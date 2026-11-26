@@ -154,7 +154,7 @@ restent utilisées par le Rush : **ne pas les dropper** dans le lot de nettoyage
 | Guide actif | `rush-sylvestre` : **35 blocs / 544 séquences**. |
 | Quêtes portées | **543 séquences** avec `questDbIds` non vide. |
 | `GuideMilestone.dofusId` | **0 bloc** renseigné en local : ce champ n'est pas une source de couverture fiable. |
-| `RUSH_DOFUS_META` | 21 ids uniques (22 entrées avec l'alias `cauchemar`), constante de code pour libellés/couleurs/images. |
+| `RUSH_DOFUS_META` | 24 entrées (dont l'alias `cauchemar`), constante de code pour libellés/couleurs/images. |
 | Incohérence de clé | `DofusItem.slug` utilise des tirets (`dom-de-pin`, `argente-scintillant`, `du-cauchemar`, `veilleur`) ; le Rush des underscores (`dom_de_pin`, `argente_scintillant`, `du_cauchemar`, `des_veilleurs`). |
 | Couverture | calculée par **intersection `questDbIds` × quêtes officielles** (prérequis + étapes + objectifs de type quête), et non par `dofusId`. |
 
@@ -427,18 +427,21 @@ Le bandeau ne lit plus `GuideMilestone.dofusId` comme clé de progression : il c
 plusieurs blocs (Cauchemar 11 blocs, Sylvestre 4, Domakuro 3), et un bloc peut servir plusieurs
 Dofus (Pandala : Domakuro + Dorigami + Tacheté).
 
-- **Trois anneaux** : `cœur` = quêtes des succès du Dofus (affiché « Quêtes du Dofus » dans
+- **Trois anneaux** : `cœur` = quêtes des succès du Dofus (affiché « Quêtes principales » dans
   l'UI, barre principale) ; `étape liée` =
   étape directe hors succès (Tacheté 2158) ; `prérequis` = quêtes à faire avant (Dorigami 8).
+- **Cartes lisibles** : chaque anneau présent est nommé (`Étape liée 0/1`, `Prérequis 0/8`), avec
+  un compteur complet ; plus de symboles `+1` / `!`. La fiche nomme les trois sections et rappelle
+  « Obtenu = toutes les lignes listées cochées ».
 - **Coche « Obtenu »** = cœur complet **ET** étapes liées complètes **ET** prérequis suivis
   présents terminés. Les succès prérequis sans quête mesurable restent informatifs.
 - **Cartes principales** : 13 Dofus dont le cœur est entièrement présent dans le guide
   (Émeraude, Veilleurs, Pourpre, Domakuro, Dorigami, Turquoise, Ocre, Tacheté, Ivoire, Ébène,
   Cauchemar, Dom de Pin, Sylvestre). Les autres sont sur une **seconde ligne « Dofus traversés »
   toujours visible**, avec leur couverture `présentes / total`.
-- **Limite connue** : les Dofus traversés sans `RUSH_DOFUS_META` (Nébuleux, Forgelave) ne sont
-  pas encore affichés ; Cawotte et Argenté Scintillant n'ont pas de cœur dans le guide. À
-  reprendre en H2 avec le référentiel d'affichage.
+- **Limite connue** : Cawotte et Argenté Scintillant n'ont pas de quête de cœur dans le guide
+  (seulement des étapes liées), donc pas de ligne « Dofus traversés ». À reprendre en H2 si le
+  référentiel d'affichage doit les montrer autrement.
 - **Sûreté** : aucune migration, aucun déplacement de séquence, aucun `PlayerGuideProgress`
   touché ; la progression des blocs reste inchangée.
 - **Vue Communauté** : elle reste la **mesure historique par blocs** (L6) ; la vue « Moi » est
@@ -446,7 +449,7 @@ Dofus (Pandala : Domakuro + Dorigami + Tacheté).
   étapes communauté sont projetées en clés `<subGuideRef>-<n>` pour ne plus afficher « À faire ».
 - **Fichiers** : `src/lib/dofusdex-index.ts` (index serveur), `src/lib/rush-dofus-coverage.ts`
   (règle pure), `GuildStatusPanel`, `PublicDofusProgressPanel`, `RushTimelineClient`,
-  `RushDofusDetailModal` (sections « Quêtes du Dofus » / « Étape liée » / « Prérequis »).
+  `RushDofusDetailModal` (sections « Quêtes principales » / « Étape liée » / « Prérequis »).
 - **Tests** : `tests/unit/rush-dofus-coverage.test.ts` (18 cas synthétiques) + gardes de source
   repointées. Le filtre timeline utilise désormais les blocs qui portent les quêtes du Dofus,
   pas le seul tag de bloc.

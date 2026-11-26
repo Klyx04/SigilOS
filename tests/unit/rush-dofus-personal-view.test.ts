@@ -48,7 +48,7 @@ describe("panneau Dofus — personnage actif d'abord", () => {
         expect(panel).toContain("const done = source?.core.done ?? 0");
         expect(panel).toContain("const total = source?.core.total ?? card.core.total");
         expect(panel).toContain("milestoneIdsByDofus");
-        expect(panel).toContain("quêtes du Dofus validées par ${characterLabel}");
+        expect(panel).toContain("quêtes principales validées par ${characterLabel}");
     });
 
     it("la timeline remplace les lignes du personnage actif par son état local", () => {

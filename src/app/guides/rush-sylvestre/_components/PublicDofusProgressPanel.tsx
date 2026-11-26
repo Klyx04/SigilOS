@@ -69,7 +69,7 @@ type View = "personal" | "community";
 function cardTitle(card: DofusCoverageCard, en: boolean): string {
     const linkedMissing = card.linked.total - card.linked.present;
     const parts = [
-        `${en ? "Dofus quests" : "Quêtes du Dofus"} ${card.core.done}/${card.core.total}`,
+        `${en ? "Main quests" : "Quêtes principales"} ${card.core.done}/${card.core.total}`,
         card.linked.present > 0
             ? `${en ? "linked step" : "étape liée"} ${card.linked.done}/${card.linked.present}${
                   linkedMissing > 0
@@ -289,7 +289,7 @@ export function PublicDofusProgressPanel({
             } · ${openCard.missingCoreQuestIds.length} ${en ? "outside the guide" : "hors guide"}`;
         }
         const parts = [
-            `${openCard.core.done}/${openCard.core.total} ${en ? "Dofus quests" : "quêtes du Dofus"}`,
+            `${openCard.core.done}/${openCard.core.total} ${en ? "main quests" : "quêtes principales"}`,
         ];
         if (openCard.linked.present > 0) {
             const missing = openCard.linked.total - openCard.linked.present;
@@ -387,17 +387,25 @@ export function PublicDofusProgressPanel({
                 </div>
                 <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
                     {countDone}/{total}
-                    {linkedRemaining > 0 ? (
-                        <span className="text-warning" title={en ? "Linked step remaining" : "Étape liée restante"}>
-                            {" "}+{linkedRemaining}
-                        </span>
-                    ) : null}
-                    {prereqRemaining > 0 ? (
-                        <span className="text-danger" title={en ? "Tracked prerequisite incomplete" : "Prérequis suivi incomplet"}>
-                            {" "}!
-                        </span>
-                    ) : null}
                 </span>
+                {!partial && card.linked.present > 0 ? (
+                    <span
+                        className={`text-[9px] leading-tight ${
+                            linkedRemaining > 0 ? "text-warning" : "text-muted-foreground"
+                        }`}
+                    >
+                        {en ? "Linked step" : "Étape liée"} {card.linked.done}/{card.linked.present}
+                    </span>
+                ) : null}
+                {!partial && card.prereq.present > 0 ? (
+                    <span
+                        className={`text-[9px] leading-tight ${
+                            prereqRemaining > 0 ? "text-danger" : "text-muted-foreground"
+                        }`}
+                    >
+                        {en ? "Prereq." : "Prérequis"} {card.prereq.done}/{card.prereq.present}
+                    </span>
+                ) : null}
                 {!partial && card.id === "ocre" ? (
                     <span className="font-mono text-[9px] tabular-nums text-muted-foreground">
                         {ocreRowLabel}
@@ -423,7 +431,9 @@ export function PublicDofusProgressPanel({
                     </span>
                     {view === "personal" ? (
                         <span className="text-[11px] text-muted-foreground">
-                            {en ? "Dofus quests (achievement)" : "quêtes du Dofus (succès)"}
+                            {en
+                                ? "main quests (bar) · linked steps and prereqs count toward obtained"
+                                : "quêtes principales (barre) · étapes liées et prérequis comptent pour l'obtenu"}
                         </span>
                     ) : (
                         <span className="text-[11px] text-muted-foreground">

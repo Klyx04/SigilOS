@@ -48,3 +48,29 @@ describe("fiche Dofus — un compte, une ligne", () => {
         expect(source).toContain("+{extra}");
     });
 });
+
+describe("fiche Dofus — libellés de progression", () => {
+    it("ne superpose pas un en-tête « Quêtes » aux trois groupes", () => {
+        const source = read("src/components/dofus-quests/rush/RushDofusDetailModal.tsx");
+        expect(source).toContain("{!hasRoles ? (");
+        expect(source).toContain('core: en ? "Main quests" : "Quêtes principales"');
+        expect(source).toContain("succès du Dofus · barre de progression");
+        expect(source).toContain("Obtenu = toutes les lignes listées cochées");
+    });
+
+    it("les cartes nomment l'étape liée et les prérequis au lieu de +1 / !", () => {
+        const sources = [
+            read("src/app/guides/rush-sylvestre/_components/PublicDofusProgressPanel.tsx"),
+            read("src/app/dashboard/[guildId]/quetes-dofus/guide/[slug]/GuildStatusPanel.tsx"),
+        ];
+        for (const source of sources) {
+            expect(source).toContain("Étape liée");
+            expect(source).toContain("Prérequis");
+            expect(source).not.toContain("+{linkedRemaining}");
+            expect(source).not.toContain('{" "}!');
+        }
+        // La barre et l'obtenu sont expliqués à côté du titre, sur les deux bandeaux.
+        expect(sources[0]).toContain("comptent pour l'obtenu");
+        expect(sources[1]).toContain("barre = quêtes principales");
+    });
+});

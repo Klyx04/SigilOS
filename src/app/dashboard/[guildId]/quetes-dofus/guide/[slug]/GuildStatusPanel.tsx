@@ -129,7 +129,7 @@ function byCardId(cards: ReadonlyArray<DofusCoverageCard>): Map<string, DofusCov
 
 /** Résumé accessible d'une carte : les trois anneaux, jamais seulement le cœur. */
 function statTitle(stat: DofusStat): string {
-    const parts = [`Quêtes du Dofus ${stat.done}/${stat.total}`];
+    const parts = [`Quêtes principales ${stat.done}/${stat.total}`];
     if (stat.linked.present > 0) {
         const missing = stat.linked.total - stat.linked.present;
         parts.push(
@@ -514,8 +514,8 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
             ? `Voir le détail du Dofus ${d.label} — ${present}/${total} quêtes couvertes (couverture partielle)`
             : `Voir le détail du Dofus ${statTitle(d)} — ${d.pct} %, ${
                   personal
-                      ? `${d.done}/${d.total} quêtes du Dofus validées par ${characterLabel}`
-                      : `${d.done}/${d.total} quêtes du Dofus validées par au moins un personnage`
+                      ? `${d.done}/${d.total} quêtes principales validées par ${characterLabel}`
+                      : `${d.done}/${d.total} quêtes principales validées par au moins un personnage`
               }`;
 
         return (
@@ -572,17 +572,35 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
 
                 <span className="text-[10px] font-mono tabular-nums text-muted-foreground">
                     {countDone}/{countTotal}
-                    {linkedRemaining > 0 ? (
-                        <span className="text-warning" title="Étape liée restante">
-                            {" "}+{linkedRemaining}
-                        </span>
-                    ) : null}
-                    {prereqRemaining > 0 ? (
-                        <span className="text-danger" title="Prérequis suivi incomplet">
-                            {" "}!
-                        </span>
-                    ) : null}
                 </span>
+                {!partial && d.linked.present > 0 ? (
+                    <span
+                        className={`text-[9px] leading-tight ${
+                            linkedRemaining > 0 ? "text-warning" : "text-muted-foreground"
+                        }`}
+                        title={
+                            linkedRemaining > 0
+                                ? `${linkedRemaining} étape(s) liée(s) restante(s)`
+                                : undefined
+                        }
+                    >
+                        Étape liée {d.linked.done}/{d.linked.present}
+                    </span>
+                ) : null}
+                {!partial && d.prereq.present > 0 ? (
+                    <span
+                        className={`text-[9px] leading-tight ${
+                            prereqRemaining > 0 ? "text-danger" : "text-muted-foreground"
+                        }`}
+                        title={
+                            prereqRemaining > 0
+                                ? `${prereqRemaining} prérequis suivi(s) incomplet(s)`
+                                : undefined
+                        }
+                    >
+                        Prérequis {d.prereq.done}/{d.prereq.present}
+                    </span>
+                ) : null}
             </button>
         );
     };
@@ -591,10 +609,13 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
         <div className="p-4 rounded-[6px] bg-surface border border-border">
             {/* Header */}
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <div className="flex min-w-0 items-center gap-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                     <Users className="w-4 h-4 text-muted-foreground" />
                     <span className="text-xs font-medium text-foreground">
                         {scope === "me" ? "Ma progression par Dofus" : "Progression Guilde par Dofus"}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground">
+                        barre = quêtes principales · étape liée et prérequis pour l'obtenu
                     </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -662,7 +683,7 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
                         ? !selected.card.fullCore
                             ? `${selected.card.core.present}/${selected.card.core.total} couvertes · ${selected.card.missingCoreQuestIds.length} hors guide`
                             : scope === "me"
-                            ? `${selected.done}/${selected.total} quêtes du Dofus${
+                            ? `${selected.done}/${selected.total} quêtes principales${
                                   selected.linked.present > 0
                                       ? ` · ${selected.linked.done}/${selected.linked.present} étape liée${
                                             selected.linked.total > selected.linked.present
@@ -675,7 +696,7 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
                                       ? ` · ${selected.prereq.done}/${selected.prereq.present} prérequis`
                                       : ""
                               }${selected.obtained ? " · obtenu" : ""}`
-                            : `${selected.done}/${selected.total} quêtes du Dofus validées par au moins un personnage · ${selected.membersInProgress.length} personnage(s)`
+                            : `${selected.done}/${selected.total} quêtes principales validées par au moins un personnage · ${selected.membersInProgress.length} personnage(s)`
                         : ""
                 }
                 quests={selectedQuestRows}

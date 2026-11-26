@@ -65,7 +65,13 @@ describe("couverture du guide actif — snapshot réel", () => {
 
     it("les Dofus traversés restent hors des cartes principales", () => {
         const partial = new Map(result.partial.map((card) => [card.id, card]));
-        expect([...partial.keys()].sort()).toEqual(["abyssal", "argente", "des_glaces"]);
+        expect([...partial.keys()].sort()).toEqual([
+            "abyssal",
+            "argente",
+            "des_glaces",
+            "forgelave",
+            "nebuleux",
+        ]);
         expect(partial.get("argente")).toMatchObject({
             core: { present: 12, total: 32 },
         });
@@ -74,6 +80,12 @@ describe("couverture du guide actif — snapshot réel", () => {
         });
         expect(partial.get("des_glaces")).toMatchObject({
             core: { present: 28, total: 52 },
+        });
+        expect(partial.get("forgelave")).toMatchObject({
+            core: { present: 8, total: 28 },
+        });
+        expect(partial.get("nebuleux")).toMatchObject({
+            core: { present: 5, total: 85 },
         });
         expect(result.cards.some((card) => card.id === "argente")).toBe(false);
     });

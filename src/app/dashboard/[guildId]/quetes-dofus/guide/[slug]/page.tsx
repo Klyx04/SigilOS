@@ -11,6 +11,7 @@ import { CharacterQuestSelector } from "@/components/dofus-quests/CharacterQuest
 import OptimizedGuideClient from "./OptimizedGuideClient";
 import RushTimelineClient from "./RushTimelineClient";
 import { resolveRushRoute } from "@/lib/rush-route";
+import { DOFUSDEX_COVERAGE_INDEX } from "@/lib/dofusdex-index";
 import { resolveDofusClassId } from "@/lib/dofus-assets";
 import { toOcrePanelData } from "@/lib/ocre-soul-stones";
 
@@ -189,6 +190,33 @@ export default async function OptimizedGuideUserPage({ params, searchParams }: P
         playerClass: routeClass,
     });
 
+    /**
+     * Payload compact pour la couverture Dofus : le client n'a besoin que des
+     * `questDbIds` et des libellés, pas des `playerProgress`, tips, liens et enfants
+     * du guide complet. Sans ce compact, la page envoyait deux fois la trame.
+     */
+    const coverageMilestones = ((guide.milestones as any[]) || []).map((milestone) => ({
+        id: milestone.id,
+        title: milestone.title,
+        type: milestone.type,
+        chapter: milestone.chapter,
+        chapterLabel: milestone.chapterLabel,
+        order: milestone.order,
+        isOptional: milestone.isOptional,
+        dofusId: milestone.dofusId ?? null,
+        sequences: (milestone.sequences ?? []).map((sequence: any) => ({
+            id: sequence.id,
+            subGuideRef: sequence.subGuideRef,
+            subGuideName: sequence.subGuideName ?? null,
+            stepFrom: sequence.stepFrom ?? null,
+            stepTo: sequence.stepTo ?? null,
+            questDbIds: sequence.questDbIds ?? [],
+            isSuccess: sequence.isSuccess ?? false,
+            activityTags: sequence.activityTags,
+            icon: sequence.icon ?? null,
+        })),
+    }));
+
     return (
         <div className="flex flex-col w-full h-full">
 
@@ -219,6 +247,8 @@ export default async function OptimizedGuideUserPage({ params, searchParams }: P
                                 isUnderConstruction: guide.isUnderConstruction ?? false,
                             }}
                             milestones={routeMilestones as any}
+                            coverageMilestones={coverageMilestones as any}
+                            dofusIndex={DOFUSDEX_COVERAGE_INDEX}
                             guildProgress={allProgress}
                             initialResourceChecks={resourceChecks}
                             canViewSucces={user.canViewSucces}

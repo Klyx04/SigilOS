@@ -420,6 +420,38 @@ bonne quête, le bon bloc est ouvert, le personnage actif est conservé.
 - **Dokille** : le tracker `KROKILLES:[...]` reste ; la trame officielle est affichée à côté.
 - Ces trois cas sont **explicites et documentés**, pas des listes de quêtes cachées.
 
+#### 4.3.1 H1 — cartes Dofus par quêtes (correctif livré localement le 26/11/2026)
+
+Le bandeau ne lit plus `GuideMilestone.dofusId` comme clé de progression : il croise les
+`questDbIds` des séquences avec `public/game-data/dofusdex.json`. Un Dofus peut donc traverser
+plusieurs blocs (Cauchemar 11 blocs, Sylvestre 4, Domakuro 3), et un bloc peut servir plusieurs
+Dofus (Pandala : Domakuro + Dorigami + Tacheté).
+
+- **Trois anneaux** : `cœur` = quêtes des succès du Dofus (barre principale) ; `étape liée` =
+  étape directe hors succès (Tacheté 2158) ; `prérequis` = quêtes à faire avant (Dorigami 8).
+- **Coche « Obtenu »** = cœur complet **ET** étapes liées complètes **ET** prérequis suivis
+  présents terminés. Les succès prérequis sans quête mesurable restent informatifs.
+- **Cartes principales** : 13 Dofus dont le cœur est entièrement présent dans le guide
+  (Émeraude, Veilleurs, Pourpre, Domakuro, Dorigami, Turquoise, Ocre, Tacheté, Ivoire, Ébène,
+  Cauchemar, Dom de Pin, Sylvestre). Les autres vont dans la tuile `+N Dofus traversés`.
+- **Limite connue** : les Dofus traversés sans `RUSH_DOFUS_META` (Nébuleux, Forgelave) ne sont
+  pas encore affichés ; Cawotte et Argenté Scintillant n'ont pas de cœur dans le guide. À
+  reprendre en H2 avec le référentiel d'affichage.
+- **Sûreté** : aucune migration, aucun déplacement de séquence, aucun `PlayerGuideProgress`
+  touché ; la progression des blocs reste inchangée.
+- **Vue Communauté** : elle reste la **mesure historique par blocs** (L6) ; la vue « Moi » est
+  la nouvelle mesure par quêtes. Le libellé « mesure par blocs » le dit à l'écran, et les
+  étapes communauté sont projetées en clés `<subGuideRef>-<n>` pour ne plus afficher « À faire ».
+- **Fichiers** : `src/lib/dofusdex-index.ts` (index serveur), `src/lib/rush-dofus-coverage.ts`
+  (règle pure), `GuildStatusPanel`, `PublicDofusProgressPanel`, `RushTimelineClient`,
+  `RushDofusDetailModal` (sections Cœur / Étape liée / Prérequis).
+- **Tests** : `tests/unit/rush-dofus-coverage.test.ts` (18 cas synthétiques) + gardes de source
+  repointées. Le filtre timeline utilise désormais les blocs qui portent les quêtes du Dofus,
+  pas le seul tag de bloc.
+- **Test local** : base `sigilos_h1` + seed local de scénarios (hors dépôt, non versionné :
+  Tacheté, Dorigami, Cauchemar, Ocre, Sylvestre, Veilleurs, Argenté, Pandala, zéro). Aucun
+  push/PR avant validation utilisateur.
+
 ### 4.4 DofusDex ISO — modèle, import, God
 
 #### 4.4.1 Pas de nouvelle table : réutiliser `DofusQuestChain` / `DofusQuestEntry`

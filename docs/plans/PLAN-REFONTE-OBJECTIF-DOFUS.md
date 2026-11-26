@@ -439,6 +439,10 @@ Dofus (Pandala : Domakuro + Dorigami + Tacheté).
   (Émeraude, Veilleurs, Pourpre, Domakuro, Dorigami, Turquoise, Ocre, Tacheté, Ivoire, Ébène,
   Cauchemar, Dom de Pin, Sylvestre). Les autres sont sur une **seconde ligne « Dofus traversés »
   toujours visible**, avec leur couverture `présentes / total`.
+- **5 Dofus traversés** : Argenté 12/32, Abyssal 5/40, Des Glaces 28/52, Nébuleux 5/85,
+  Forgelave 8/28.
+- **Ordre des cartes** : bloc principal (celui qui porte le plus de quêtes de cœur), pas le
+  premier bloc prérequis isolé.
 - **Limite connue** : Cawotte et Argenté Scintillant n'ont pas de quête de cœur dans le guide
   (seulement des étapes liées), donc pas de ligne « Dofus traversés ». À reprendre en H2 si le
   référentiel d'affichage doit les montrer autrement.
@@ -450,12 +454,14 @@ Dofus (Pandala : Domakuro + Dorigami + Tacheté).
 - **Fichiers** : `src/lib/dofusdex-index.ts` (index serveur), `src/lib/rush-dofus-coverage.ts`
   (règle pure), `GuildStatusPanel`, `PublicDofusProgressPanel`, `RushTimelineClient`,
   `RushDofusDetailModal` (sections « Quêtes principales » / « Étape liée » / « Prérequis »).
-- **Tests** : `tests/unit/rush-dofus-coverage.test.ts` (18 cas synthétiques) + gardes de source
-  repointées. Le filtre timeline utilise désormais les blocs qui portent les quêtes du Dofus,
-  pas le seul tag de bloc.
+- **Tests** : `tests/unit/rush-dofus-coverage.test.ts` (20 cas synthétiques) +
+  `tests/unit/rush-dofus-coverage-active.test.ts` (fixture réelle : 13 cartes, 5 traversés) +
+  gardes de source repointées. Le filtre timeline utilise désormais les blocs qui portent les
+  quêtes du Dofus, pas le seul tag de bloc.
 - **Test local** : base `sigilos_h1` + seed local de scénarios (hors dépôt, non versionné :
-  Tacheté, Dorigami, Cauchemar, Ocre, Sylvestre, Veilleurs, Argenté, Pandala, zéro). Aucun
-  push/PR avant validation utilisateur.
+  `npx tsx src/temp/seed-h1-scenarios.ts <scenario>` — Tacheté, Dorigami, Cauchemar, Ocre,
+  Sylvestre, Veilleurs, Argenté, Pandala, zéro). Aucun push/PR avant validation utilisateur ;
+  état de reprise (worktree, commits, port, DB) dans `docs/agents/activeContext.md`.
 
 ### 4.4 DofusDex ISO — modèle, import, God
 
@@ -982,3 +988,4 @@ prisma/seed-data/dofus-quests/*-compiled.json
 | 26/11/2026 | **Correctif sous-blocs** (`b6bcf902`, PR **#1569**) : éditeur isolé par bloc (`key`), remontée immédiate de la liste au studio (`onChildrenChange`), helpers `upsertRushChild`/`removeRushChild`. 13 tests ciblés, `tsc` 0, lint 0. |
 | 26/11/2026 | **Lot Rush Live/UX** (`346095ce`, PR **#1568**) : présence par `surface` (dashboard/overlay) et `characterSlot`, registre des sockets actifs (plus de faux « a quitté le guide » à la fermeture de l'overlay), arrivées/départs « a ouvert/fermé l'overlay », suppression du mode discret, icônes de classe, regroupement par compte dans les fiches Dofus/donjons, monstres cliquables, favicons DofusNoobs/DofusDB en tête de fiche. |
 | 26/11/2026 | **Images Ocre + options overlay** (`580f51ca`, PR **#1568**) : image résolue par `dofusdbId` en **espace entité** (le proxy vérifie l'identité), plus aucun repli construit depuis l'id Metamob (301 → un AUTRE monstre), rafraîchissement silencieux de la PiP ; menu « Quête Ocre » sans compteur, « Donjons X / X », reset de bloc aligné sur le reset complet (repère + fiche + ressources + donjons, rollback compris). |
+| 26/11/2026 | **H1 cartes Dofus** livré **localement** (branche `feat/rush-dofus-cards-h1`, commits depuis `8a0371c2`, **pas de PR**) : 13 cartes + 5 traversés, trois anneaux, coche « Obtenu », libellés `Quêtes principales` / `Étape liée` / `Prérequis` (plus de `+1`/`!`), fiche sans en-tête redondant. 8 719 tests / 857 fichiers, `tsc` 0, lint 0. Prochain : test local user, puis H2/L1. |

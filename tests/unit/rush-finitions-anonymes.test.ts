@@ -129,7 +129,7 @@ describe("F1 — progression personnelle par Dofus, et l'Ocre en deux mesures", 
     it("l'Ocre affiche les blocs ET les captures, jamais un pourcentage unique", () => {
         const panel = stripComments(read(DOFUS_PANEL));
         const modal = stripComments(read(DETAIL_MODAL));
-        expect(panel).toContain("{card.core.done}/{card.core.total}");
+        expect(panel).toContain("{countDone}/{total}");
         expect(panel).toMatch(/card\.id === "ocre" \? \([\s\S]{0,200}ocreRowLabel/);
         expect(panel).toContain("<RushDofusDetailModal");
         // La fiche porte l'icône Ocre et les DEUX mesures, avec les deux cas honnêtes.

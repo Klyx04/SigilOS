@@ -129,7 +129,7 @@ function byCardId(cards: ReadonlyArray<DofusCoverageCard>): Map<string, DofusCov
 
 /** Résumé accessible d'une carte : les trois anneaux, jamais seulement le cœur. */
 function statTitle(stat: DofusStat): string {
-    const parts = [`Cœur ${stat.done}/${stat.total}`];
+    const parts = [`Quêtes du Dofus ${stat.done}/${stat.total}`];
     if (stat.linked.present > 0) {
         const missing = stat.linked.total - stat.linked.present;
         parts.push(
@@ -165,7 +165,7 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
     dofusIndex: DofusCoverageIndex;
     /** Cartes principales (cœur présent dans le guide), calculées sans progression. */
     coverageCards: DofusCoverageCard[];
-    /** Dofus traversés : couverture partielle, derrière la tuile `+N`. */
+    /** Dofus traversés : couverture partielle, sur une seconde ligne toujours visible. */
     coveragePartial: DofusCoverageCard[];
     /** Quêtes transversales par Dofus, avec leur rôle (cœur / étape liée / prérequis). */
     questsByDofus: Record<string, DofusCoverageQuestRef[]>;
@@ -189,7 +189,6 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
     /** Vue par défaut : **le personnage actif** (même état que les blocs, mise à jour immédiate).
      *  « Tous les personnages » reste à un clic pour la vue granulaire de la guilde. */
     const [scope, setScope] = useState<"all" | "me">("me");
-    const [showPartial, setShowPartial] = useState(false);
 
     /**
      * Toutes les lignes de la guilde, **sauf les profils hérités du même compte** (même
@@ -489,6 +488,105 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
 
     if (dofusStats.length === 0) return null;
 
+    const renderDofusCard = (d: DofusStat, partial = false) => {
+        const personal = scope === "me";
+        const isActive = activeFilter === d.id;
+        const isAllDone = !partial && d.obtained;
+        const linkedRemaining = partial
+            ? 0
+            : Math.max(0, d.linked.present - d.linked.done);
+        const prereqRemaining = partial
+            ? 0
+            : Math.max(0, d.prereq.present - d.prereq.done);
+        const present = d.card.core.present;
+        const total = d.card.core.total;
+        const pct = partial
+            ? total > 0
+                ? Math.round((present / total) * 100)
+                : 0
+            : d.pct;
+        const countDone = partial ? present : d.done;
+        const countTotal = partial ? total : d.total;
+        const title = partial
+            ? `${d.label} — ${present}/${total} quêtes couvertes (couverture partielle)`
+            : `${statTitle(d)} — cliquer pour le détail par personnage`;
+        const aria = partial
+            ? `Voir le détail du Dofus ${d.label} — ${present}/${total} quêtes couvertes (couverture partielle)`
+            : `Voir le détail du Dofus ${statTitle(d)} — ${d.pct} %, ${
+                  personal
+                      ? `${d.done}/${d.total} quêtes du Dofus validées par ${characterLabel}`
+                      : `${d.done}/${d.total} quêtes du Dofus validées par au moins un personnage`
+              }`;
+
+        return (
+            <button
+                key={d.id}
+                type="button"
+                onClick={() => setOpenDofusId(d.id)}
+                aria-label={aria}
+                aria-pressed={isActive}
+                className={`relative flex flex-col items-center gap-1 p-1.5 text-center cursor-pointer shrink-0 w-[78px] rounded-[4px] border transition-colors ${
+                    partial
+                        ? "border-dashed border-border hover:border-muted-foreground"
+                        : isActive
+                          ? "border-success bg-success/5"
+                          : isAllDone
+                            ? "border-success/40 bg-success/5 hover:border-success/60"
+                            : "border-transparent hover:border-border"
+                }`}
+                title={title}
+            >
+                {/* Dofus icon */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={d.imageUrl} alt={d.label} className="w-7 h-7 object-contain" />
+                {isAllDone ? (
+                    <span
+                        className="absolute right-1 top-1 grid h-3.5 w-3.5 place-items-center rounded-full bg-success text-[8px] font-bold text-background"
+                        aria-hidden="true"
+                    >
+                        ✓
+                    </span>
+                ) : null}
+
+                <span
+                    className={`text-[11px] truncate max-w-full leading-tight ${
+                        isAllDone ? "text-success" : "text-muted-foreground"
+                    }`}
+                >
+                    {d.label}
+                </span>
+
+                {partial ? (
+                    <span className="text-[9px] leading-none text-muted-foreground">partiel</span>
+                ) : null}
+
+                <div className="w-full h-1 bg-elevated rounded-[2px] overflow-hidden">
+                    <div
+                        className="h-full rounded-[2px] transition-all duration-300"
+                        style={{
+                            width: `${pct}%`,
+                            background: isAllDone ? "var(--success)" : d.color,
+                        }}
+                    />
+                </div>
+
+                <span className="text-[10px] font-mono tabular-nums text-muted-foreground">
+                    {countDone}/{countTotal}
+                    {linkedRemaining > 0 ? (
+                        <span className="text-warning" title="Étape liée restante">
+                            {" "}+{linkedRemaining}
+                        </span>
+                    ) : null}
+                    {prereqRemaining > 0 ? (
+                        <span className="text-danger" title="Prérequis suivi incomplet">
+                            {" "}!
+                        </span>
+                    ) : null}
+                </span>
+            </button>
+        );
+    };
+
     return (
         <div className="p-4 rounded-[6px] bg-surface border border-border">
             {/* Header */}
@@ -527,124 +625,22 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
             {/* Dofus — un asset du jeu se pose NU : pas de tuile teintée, pas de bordure,
                 pas d'échelle au survol. La couleur ne sert qu'à l'état (filtre actif / terminé). */}
             <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-thin scrollbar-thumb-zinc-800 scrollbar-track-transparent -mx-1 px-1">
-                {mainStats.map((d) => {
-                    const personal = scope === "me";
-                    const isAllDone = d.obtained;
-                    const isActive = activeFilter === d.id;
-                    const linkedRemaining = Math.max(0, d.linked.present - d.linked.done);
-                    const prereqRemaining = Math.max(0, d.prereq.present - d.prereq.done);
-
-                    return (
-                        <button
-                            key={d.id}
-                            type="button"
-                            onClick={() => setOpenDofusId(d.id)}
-                            aria-label={`Voir le détail du Dofus ${statTitle(d)} — ${d.pct} %, ${
-                                personal
-                                    ? `${d.done}/${d.total} quêtes de cœur validées par ${characterLabel}`
-                                    : `${d.done}/${d.total} quêtes de cœur validées par au moins un personnage`
-                            }`}
-                            aria-pressed={isActive}
-                            className={`relative flex flex-col items-center gap-1 p-1.5 text-center cursor-pointer shrink-0 w-[78px] rounded-[4px] border transition-colors ${
-                                isActive
-                                    ? "border-success bg-success/5"
-                                    : isAllDone
-                                      ? "border-success/40 bg-success/5 hover:border-success/60"
-                                      : "border-transparent hover:border-border"
-                            }`}
-                            title={`${statTitle(d)} — cliquer pour le détail par personnage`}
-                        >
-                            {/* Dofus icon */}
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                                src={d.imageUrl}
-                                alt={d.label}
-                                className="w-7 h-7 object-contain"
-                            />
-                            {isAllDone ? (
-                                <span
-                                    className="absolute right-1 top-1 grid h-3.5 w-3.5 place-items-center rounded-full bg-success text-[8px] font-bold text-background"
-                                    aria-hidden="true"
-                                >
-                                    ✓
-                                </span>
-                            ) : null}
-
-                            {/* Label — casse normale, la couleur dit « terminé » */}
-                            <span className={`text-[11px] truncate max-w-full leading-tight ${isAllDone ? "text-success" : "text-muted-foreground"}`}>
-                                {d.label}
-                            </span>
-
-                            {/* Barre de progression — donnée, donc filet + aplat plat */}
-                            <div className="w-full h-1 bg-elevated rounded-[2px] overflow-hidden">
-                                <div
-                                    className="h-full rounded-[2px] transition-all duration-300"
-                                    style={{
-                                        width: `${d.pct}%`,
-                                        background: isAllDone ? "var(--success)" : d.color,
-                                    }}
-                                />
-                            </div>
-
-                            {/* Percentage compact — le compteur exact est dans l'infobulle et la fiche */}
-                            <span className="text-[10px] font-mono tabular-nums text-muted-foreground">
-                                {d.done}/{d.total}
-                                {linkedRemaining > 0 ? (
-                                    <span className="text-warning" title="Étape liée restante">
-                                        {" "}+{linkedRemaining}
-                                    </span>
-                                ) : null}
-                                {prereqRemaining > 0 ? (
-                                    <span className="text-danger" title="Prérequis suivi incomplet">
-                                        {" "}!
-                                    </span>
-                                ) : null}
-                            </span>
-                        </button>
-                    );
-                })}
-                {partialStats.length > 0 ? (
-                    <button
-                        type="button"
-                        onClick={() => setShowPartial((value) => !value)}
-                        aria-expanded={showPartial}
-                        aria-label={`Voir ${partialStats.length} Dofus traversés`}
-                        title="Dofus traversés — couverture partielle"
-                        className="flex w-[78px] shrink-0 cursor-pointer flex-col items-center gap-1 rounded-[4px] border border-dashed border-border p-1.5 text-center transition-colors hover:border-muted-foreground"
-                    >
-                        <span className="grid h-7 w-7 place-items-center rounded-full border border-border font-mono text-xs text-muted-foreground">
-                            +{partialStats.length}
-                        </span>
-                        <span className="max-w-full truncate text-[11px] leading-tight text-muted-foreground">
-                            traversés
-                        </span>
-                    </button>
-                ) : null}
+                {mainStats.map((d) => renderDofusCard(d))}
             </div>
 
-            {showPartial && partialStats.length > 0 ? (
-                <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-border pt-2">
-                    <span className="mr-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                        Dofus traversés
-                    </span>
-                    {partialStats.map((stat) => (
-                        <button
-                            key={stat.id}
-                            type="button"
-                            onClick={() => setOpenDofusId(stat.id)}
-                            title={`${stat.label} — ${stat.card.core.present}/${stat.card.core.total} couvertes`}
-                            className="inline-flex items-center gap-1 rounded-[3px] border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground transition-colors hover:border-muted-foreground hover:text-foreground"
-                        >
-                            {stat.imageUrl ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img src={stat.imageUrl} alt="" aria-hidden="true" className="h-3.5 w-3.5 object-contain" />
-                            ) : null}
-                            <span>{stat.label}</span>
-                            <span className="font-mono tabular-nums">
-                                {stat.card.core.present}/{stat.card.core.total}
-                            </span>
-                        </button>
-                    ))}
+            {partialStats.length > 0 ? (
+                <div className="mt-3 border-t border-border pt-2">
+                    <div className="mb-1 flex flex-wrap items-baseline gap-x-2">
+                        <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                            Dofus traversés
+                        </span>
+                        <span className="text-[10px] text-muted-foreground">
+                            couverture partielle — quêtes présentes dans le guide
+                        </span>
+                    </div>
+                    <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-thin scrollbar-thumb-zinc-800 scrollbar-track-transparent -mx-1 px-1">
+                        {partialStats.map((d) => renderDofusCard(d, true))}
+                    </div>
                 </div>
             ) : null}
 
@@ -666,7 +662,7 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
                         ? !selected.card.fullCore
                             ? `${selected.card.core.present}/${selected.card.core.total} couvertes · ${selected.card.missingCoreQuestIds.length} hors guide`
                             : scope === "me"
-                            ? `${selected.done}/${selected.total} cœur${
+                            ? `${selected.done}/${selected.total} quêtes du Dofus${
                                   selected.linked.present > 0
                                       ? ` · ${selected.linked.done}/${selected.linked.present} étape liée${
                                             selected.linked.total > selected.linked.present
@@ -679,7 +675,7 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
                                       ? ` · ${selected.prereq.done}/${selected.prereq.present} prérequis`
                                       : ""
                               }${selected.obtained ? " · obtenu" : ""}`
-                            : `${selected.done}/${selected.total} quêtes de cœur validées par au moins un personnage · ${selected.membersInProgress.length} personnage(s)`
+                            : `${selected.done}/${selected.total} quêtes du Dofus validées par au moins un personnage · ${selected.membersInProgress.length} personnage(s)`
                         : ""
                 }
                 quests={selectedQuestRows}

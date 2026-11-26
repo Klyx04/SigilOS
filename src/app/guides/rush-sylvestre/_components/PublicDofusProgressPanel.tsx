@@ -69,7 +69,7 @@ type View = "personal" | "community";
 function cardTitle(card: DofusCoverageCard, en: boolean): string {
     const linkedMissing = card.linked.total - card.linked.present;
     const parts = [
-        `${en ? "Core" : "Cœur"} ${card.core.done}/${card.core.total}`,
+        `${en ? "Dofus quests" : "Quêtes du Dofus"} ${card.core.done}/${card.core.total}`,
         card.linked.present > 0
             ? `${en ? "linked step" : "étape liée"} ${card.linked.done}/${card.linked.present}${
                   linkedMissing > 0
@@ -104,7 +104,7 @@ export function PublicDofusProgressPanel({
     bookmarkedSeqId: string | null;
     /** Cartes principales : cœur entièrement présent dans le guide. */
     cards: DofusCoverageCard[];
-    /** Dofus traversés : couverture partielle, derrière la tuile `+N`. */
+    /** Dofus traversés : couverture partielle, sur une seconde ligne toujours visible. */
     partial: DofusCoverageCard[];
     /** Quêtes transversales par Dofus, avec leur rôle (cœur / étape liée / prérequis). */
     questsByDofus: Record<string, DofusCoverageQuestRef[]>;
@@ -117,7 +117,6 @@ export function PublicDofusProgressPanel({
     const en = locale === "en";
     const [view, setView] = useState<View>("personal");
     const [openDofusId, setOpenDofusId] = useState<string | null>(null);
-    const [showPartial, setShowPartial] = useState(false);
     const [community, setCommunity] = useState<PanelState>({ status: "idle" });
     /** Une seule requête communauté par ouverture de page, même si on change d'onglet. */
     const communityRequested = useRef(false);
@@ -289,7 +288,9 @@ export function PublicDofusProgressPanel({
                 en ? "covered" : "couvertes"
             } · ${openCard.missingCoreQuestIds.length} ${en ? "outside the guide" : "hors guide"}`;
         }
-        const parts = [`${openCard.core.done}/${openCard.core.total} ${en ? "core" : "cœur"}`];
+        const parts = [
+            `${openCard.core.done}/${openCard.core.total} ${en ? "Dofus quests" : "quêtes du Dofus"}`,
+        ];
         if (openCard.linked.present > 0) {
             const missing = openCard.linked.total - openCard.linked.present;
             parts.push(
@@ -311,11 +312,100 @@ export function PublicDofusProgressPanel({
 
     const switchView = (next: View) => {
         setOpenDofusId(null);
-        setShowPartial(false);
         setView(next);
     };
 
     const ocreRowLabel = ocreSnapshot ? `${ocreSnapshot.progress} % capt.` : "capt. —";
+
+    const renderPersonalCard = (card: DofusCoverageCard, partial = false) => {
+        const label = card.label;
+        const present = card.core.present;
+        const total = card.core.total;
+        const pct = total > 0
+            ? Math.round(((partial ? present : card.core.done) / total) * 100)
+            : 0;
+        const linkedRemaining = partial
+            ? 0
+            : Math.max(0, card.linked.present - card.linked.done);
+        const prereqRemaining = partial
+            ? 0
+            : Math.max(0, card.prereq.present - card.prereq.done);
+        const isAllDone = !partial && card.obtained;
+        const countDone = partial ? present : card.core.done;
+        const title = partial
+            ? `${label} — ${present}/${total} ${en ? "covered (partial)" : "couvertes (partiel)"}`
+            : cardTitle(card, en) + (card.id === "ocre" ? ` · ${ocreRowLabel}` : "");
+        const aria = partial
+            ? `${en ? "See coverage of" : "Voir la couverture de"} ${label} — ${present}/${total} ${en ? "quests covered" : "quêtes couvertes"}`
+            : `${en ? "See my progress on" : "Voir ma progression sur"} ${label} — ${cardTitle(card, en)}`;
+
+        return (
+            <button
+                key={card.id}
+                type="button"
+                onClick={() => setOpenDofusId(card.id)}
+                aria-label={aria}
+                title={title}
+                className={`relative flex w-[78px] shrink-0 cursor-pointer flex-col items-center gap-1 rounded-[4px] border p-1.5 text-center transition-colors ${
+                    partial
+                        ? "border-dashed border-border hover:border-muted-foreground"
+                        : "border-transparent hover:border-border"
+                }`}
+            >
+                {card.imageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={card.imageUrl} alt="" aria-hidden="true" className="h-7 w-7 object-contain" />
+                ) : null}
+                {isAllDone ? (
+                    <span
+                        className="absolute right-1 top-1 grid h-3.5 w-3.5 place-items-center rounded-full bg-success text-[8px] font-bold text-background"
+                        aria-hidden="true"
+                    >
+                        ✓
+                    </span>
+                ) : null}
+                <span
+                    className={`max-w-full truncate text-[11px] leading-tight ${
+                        isAllDone ? "text-success" : "text-muted-foreground"
+                    }`}
+                >
+                    {label}
+                </span>
+                {partial ? (
+                    <span className="text-[9px] leading-none text-muted-foreground">
+                        {en ? "partial" : "partiel"}
+                    </span>
+                ) : null}
+                <div className="h-1 w-full overflow-hidden rounded-[2px] bg-elevated">
+                    <div
+                        className="h-full rounded-[2px] transition-all duration-300"
+                        style={{
+                            width: `${pct}%`,
+                            background: isAllDone ? "var(--success)" : card.color,
+                        }}
+                    />
+                </div>
+                <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
+                    {countDone}/{total}
+                    {linkedRemaining > 0 ? (
+                        <span className="text-warning" title={en ? "Linked step remaining" : "Étape liée restante"}>
+                            {" "}+{linkedRemaining}
+                        </span>
+                    ) : null}
+                    {prereqRemaining > 0 ? (
+                        <span className="text-danger" title={en ? "Tracked prerequisite incomplete" : "Prérequis suivi incomplet"}>
+                            {" "}!
+                        </span>
+                    ) : null}
+                </span>
+                {!partial && card.id === "ocre" ? (
+                    <span className="font-mono text-[9px] tabular-nums text-muted-foreground">
+                        {ocreRowLabel}
+                    </span>
+                ) : null}
+            </button>
+        );
+    };
 
     return (
         <div className="rounded-[6px] border border-border bg-surface p-4">
@@ -333,7 +423,7 @@ export function PublicDofusProgressPanel({
                     </span>
                     {view === "personal" ? (
                         <span className="text-[11px] text-muted-foreground">
-                            {en ? "core quests of each Dofus" : "quêtes de cœur de chaque Dofus"}
+                            {en ? "Dofus quests (achievement)" : "quêtes du Dofus (succès)"}
                         </span>
                     ) : (
                         <span className="text-[11px] text-muted-foreground">
@@ -405,120 +495,23 @@ export function PublicDofusProgressPanel({
             {view === "personal" && (cards.length > 0 || partial.length > 0) ? (
                 <>
                     <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-                        {cards.map((card) => {
-                            const label = card.label;
-                            const pct =
-                                card.core.total > 0
-                                    ? Math.round((card.core.done / card.core.total) * 100)
-                                    : 0;
-                            const linkedRemaining = Math.max(
-                                0,
-                                card.linked.present - card.linked.done
-                            );
-                            const prereqRemaining = Math.max(
-                                0,
-                                card.prereq.present - card.prereq.done
-                            );
-                            const isAllDone = card.obtained;
-                            return (
-                                <button
-                                    key={card.id}
-                                    type="button"
-                                    onClick={() => setOpenDofusId(card.id)}
-                                    aria-label={`${en ? "See my progress on" : "Voir ma progression sur"} ${label} — ${cardTitle(card, en)}`}
-                                    title={cardTitle(card, en) + (card.id === "ocre" ? ` · ${ocreRowLabel}` : "")}
-                                    className="relative flex w-[78px] shrink-0 cursor-pointer flex-col items-center gap-1 rounded-[4px] border border-transparent p-1.5 text-center transition-colors hover:border-border"
-                                >
-                                    {card.imageUrl ? (
-                                        // eslint-disable-next-line @next/next/no-img-element
-                                        <img src={card.imageUrl} alt="" aria-hidden="true" className="h-7 w-7 object-contain" />
-                                    ) : null}
-                                    {isAllDone ? (
-                                        <span
-                                            className="absolute right-1 top-1 grid h-3.5 w-3.5 place-items-center rounded-full bg-success text-[8px] font-bold text-background"
-                                            aria-hidden="true"
-                                        >
-                                            ✓
-                                        </span>
-                                    ) : null}
-                                    <span
-                                        className={`max-w-full truncate text-[11px] leading-tight ${
-                                            isAllDone ? "text-success" : "text-muted-foreground"
-                                        }`}
-                                    >
-                                        {label}
-                                    </span>
-                                    <div className="h-1 w-full overflow-hidden rounded-[2px] bg-elevated">
-                                        <div
-                                            className="h-full rounded-[2px] transition-all duration-300"
-                                            style={{
-                                                width: `${pct}%`,
-                                                background: isAllDone ? "var(--success)" : card.color,
-                                            }}
-                                        />
-                                    </div>
-                                    <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
-                                        {card.core.done}/{card.core.total}
-                                        {linkedRemaining > 0 ? (
-                                            <span className="text-warning" title={en ? "Linked step remaining" : "Étape liée restante"}>
-                                                {" "}+{linkedRemaining}
-                                            </span>
-                                        ) : null}
-                                        {prereqRemaining > 0 ? (
-                                            <span className="text-danger" title={en ? "Tracked prerequisite incomplete" : "Prérequis suivi incomplet"}>
-                                                {" "}!
-                                            </span>
-                                        ) : null}
-                                    </span>
-                                    {card.id === "ocre" ? (
-                                        <span className="font-mono text-[9px] tabular-nums text-muted-foreground">
-                                            {ocreRowLabel}
-                                        </span>
-                                    ) : null}
-                                </button>
-                            );
-                        })}
-                        {partial.length > 0 ? (
-                            <button
-                                type="button"
-                                onClick={() => setShowPartial((value) => !value)}
-                                aria-expanded={showPartial}
-                                aria-label={`${en ? "Show" : "Voir"} ${partial.length} ${en ? "partially covered Dofus" : "Dofus traversés"}`}
-                                title={en ? "Partially covered Dofus" : "Dofus traversés — couverture partielle"}
-                                className="flex w-[78px] shrink-0 cursor-pointer flex-col items-center gap-1 rounded-[4px] border border-dashed border-border p-1.5 text-center transition-colors hover:border-muted-foreground"
-                            >
-                                <span className="grid h-7 w-7 place-items-center rounded-full border border-border font-mono text-xs text-muted-foreground">
-                                    +{partial.length}
-                                </span>
-                                <span className="max-w-full truncate text-[11px] leading-tight text-muted-foreground">
-                                    {en ? "partial" : "traversés"}
-                                </span>
-                            </button>
-                        ) : null}
+                        {cards.map((card) => renderPersonalCard(card))}
                     </div>
-                    {showPartial && partial.length > 0 ? (
-                        <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-border pt-2">
-                            <span className="mr-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                                {en ? "Partially covered" : "Dofus traversés"}
-                            </span>
-                            {partial.map((card) => (
-                                <button
-                                    key={card.id}
-                                    type="button"
-                                    onClick={() => setOpenDofusId(card.id)}
-                                    title={`${card.label} — ${card.core.present}/${card.core.total} ${en ? "covered" : "couvertes"}`}
-                                    className="inline-flex items-center gap-1 rounded-[3px] border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground transition-colors hover:border-muted-foreground hover:text-foreground"
-                                >
-                                    {card.imageUrl ? (
-                                        // eslint-disable-next-line @next/next/no-img-element
-                                        <img src={card.imageUrl} alt="" aria-hidden="true" className="h-3.5 w-3.5 object-contain" />
-                                    ) : null}
-                                    <span>{card.label}</span>
-                                    <span className="font-mono tabular-nums">
-                                        {card.core.present}/{card.core.total}
-                                    </span>
-                                </button>
-                            ))}
+                    {partial.length > 0 ? (
+                        <div className="mt-3 border-t border-border pt-2">
+                            <div className="mb-1 flex flex-wrap items-baseline gap-x-2">
+                                <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                                    {en ? "Partial Dofus" : "Dofus traversés"}
+                                </span>
+                                <span className="text-[10px] text-muted-foreground">
+                                    {en
+                                        ? "partial coverage — quests present in the guide"
+                                        : "couverture partielle — quêtes présentes dans le guide"}
+                                </span>
+                            </div>
+                            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+                                {partial.map((card) => renderPersonalCard(card, true))}
+                            </div>
                         </div>
                     ) : null}
                 </>

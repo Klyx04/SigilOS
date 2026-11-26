@@ -110,6 +110,8 @@ describe("branchement de la fiche Dofus", () => {
     it("le filtre Dofus actif est retirable depuis la barre d'actions", () => {
         const client = read(CLIENT);
         expect(client).toContain("Retirer le filtre");
-        expect(client).toContain("onClick={() => setDofusFilter(null)}");
+        expect(client).toContain("onClick={() => handleDofusFilterChange(null)}");
+        // Le filtre suit les blocs qui portent les quêtes du Dofus, pas le seul tag du bloc.
+        expect(client).toContain("dofusFilterMilestoneIds");
     });
 });

@@ -30,6 +30,7 @@ import {
     primaryDofusMember,
     type DofusQuestStatus,
 } from "@/lib/rush-dofus-progress";
+import type { DofusCoverageRole } from "@/lib/dofusdex-index";
 import { questTypeIconPath } from "@/lib/quest-type-icon";
 import { getClass } from "@/lib/dofus-assets";
 import { cn } from "@/lib/utils";
@@ -37,6 +38,8 @@ import { cn } from "@/lib/utils";
 export type DofusDetailQuest = DofusQuestStatus & {
     /** Asset de la quête (`icone-quete.png` par défaut côté appelant). */
     asset?: string | null;
+    /** Rôle DofusDex : cœur, étape liée ou prérequis (H1). */
+    role?: DofusCoverageRole;
 };
 
 export type DofusDetailMember = {
@@ -109,6 +112,26 @@ export function RushDofusDetailModal({
     const [questMembersOpen, setQuestMembersOpen] = useState<string | null>(null);
     // Onglet « Avancement » : un compte par ligne (les mules vont dans le `+N`).
     const memberGroups = groupDofusMembersByOwner(members ?? []);
+    // H1 — trois sections quand le rôle DofusDex est fourni. Les autres appelants
+    // (anciennes fiches) gardent une liste unique : le rôle est optionnel.
+    const questIndex = new Map(quests.map((quest, index) => [quest, index]));
+    const roleLabels: Record<DofusCoverageRole, string> = {
+        core: en ? "Core" : "Cœur",
+        linked: en ? "Linked step" : "Étape liée",
+        prerequisite: en ? "Prerequisites" : "Prérequis",
+    };
+    const hasRoles = quests.some((quest) => !!quest.role);
+    const questGroups = (
+        hasRoles
+            ? (["core", "linked", "prerequisite"] as const)
+                  .map((role) => ({
+                      role,
+                      label: roleLabels[role],
+                      quests: quests.filter((quest) => quest.role === role),
+                  }))
+                  .filter((group) => group.quests.length > 0)
+            : [{ role: null, label: null, quests }]
+    );
     // Un nouveau Dofus (ou une fermeture) repart sur les quêtes et referme les listes.
     useEffect(() => {
         setQuestMembersOpen(null);
@@ -201,10 +224,27 @@ export function RushDofusDetailModal({
                                             : "Aucune quête de ce guide n'est liée à ce Dofus."}
                                     </p>
                                 ) : (
-                                    <ul className="mt-1.5 space-y-1">
-                                        {quests.map((quest, index) => {
-                                            const status = quest.done ? "done" : quest.current ? "current" : "todo";
-                                            const rowKey = `${quest.id}-${index}`;
+                                    <>
+                                    {questGroups.map((group) => (
+                                        <div
+                                            key={group.role ?? "all"}
+                                            className={group.role ? "mt-2 first:mt-0" : ""}
+                                        >
+                                            {group.label ? (
+                                                <div className="flex items-baseline justify-between gap-2">
+                                                    <p className="text-[11px] font-semibold text-foreground">
+                                                        {group.label}
+                                                    </p>
+                                                    <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
+                                                        {group.quests.filter((quest) => quest.done).length}/{group.quests.length}
+                                                    </span>
+                                                </div>
+                                            ) : null}
+                                            <ul className="mt-1.5 space-y-1">
+                                                {group.quests.map((quest) => {
+                                                    const index = questIndex.get(quest) ?? 0;
+                                                    const status = quest.done ? "done" : quest.current ? "current" : "todo";
+                                                    const rowKey = `${quest.id}-${index}`;
                                             const isMembersOpen = questMembersOpen === rowKey;
                                             const listedMembers = (quest.members ?? []).filter(
                                                 (member) => member.done || member.current
@@ -391,8 +431,11 @@ export function RushDofusDetailModal({
                                                     ) : null}
                                                 </li>
                                             );
-                                        })}
-                                    </ul>
+                                                })}
+                                            </ul>
+                                        </div>
+                                    ))}
+                                    </>
                                 )}
                             </section>
 

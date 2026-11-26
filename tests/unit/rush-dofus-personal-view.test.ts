@@ -29,20 +29,26 @@ describe("panneau Dofus — personnage actif d'abord", () => {
 
     it("les cartes et la fiche lisent les personnages, pas les profils", () => {
         const panel = read(PANEL);
-        expect(panel).toContain("panelCharacters.flatMap");
-        expect(panel).toContain("panelProgress.some");
+        expect(panel).toContain("panelCharacters");
+        expect(panel).toContain("perCharacter");
         expect(panel).toContain("character.characterSlot");
         expect(panel).toContain("character.name");
-        expect(panel).toContain("personnage(s) engagé(s)");
+        expect(panel).toContain("membersInProgress");
+        // Un personnage sans ligne sur ce Dofus n'est pas « engagé » (compteur de la modale).
+        expect(panel).toContain("if (rows.length === 0) continue;");
+        // L'aria-label porte les trois anneaux, pas seulement le cœur.
+        expect(panel).toContain("statTitle(d)");
+        // Les lignes legacy `<subGuideRef>-<n>` sont reprojetées en ids de séquence.
+        expect(panel).toContain("sequenceIdByStepKey");
     });
 
-    it("le pourcentage personnel suit les quêtes, pas les blocs", () => {
+    it("le pourcentage personnel suit les quêtes de cœur, pas les blocs", () => {
         const panel = read(PANEL);
-        expect(panel).toContain("viewerDone");
-        expect(panel).toContain("viewerTotal");
-        expect(panel).toContain("viewerPct");
-        expect(panel).toContain("const displayPct = personal ? d.viewerPct : d.pct");
-        expect(panel).toContain("quêtes validées par ${characterLabel}");
+        expect(panel).toContain("computeDofusCoverage");
+        expect(panel).toContain("const done = source?.core.done ?? 0");
+        expect(panel).toContain("const total = source?.core.total ?? card.core.total");
+        expect(panel).toContain("milestoneIdsByDofus");
+        expect(panel).toContain("quêtes de cœur validées par ${characterLabel}");
     });
 
     it("la timeline remplace les lignes du personnage actif par son état local", () => {

@@ -6,6 +6,15 @@
 > consultables via `git log -p -- docs/agents/activeContext.md` (l'historique git n'est pas concerné).
 > En fin de session : ajouter le nouveau bloc EN HAUT, et **sortir le 7ᵉ** (récupérable via `git log`).
 
+## 📝 Session 26/11/2026 (suite 82) — **Rush : cartes Dofus par quêtes (H1)** — branche `feat/rush-dofus-cards-h1` (locale, **pas de PR**)
+
+> **Demande user (verbatim)** : « on affiche pas dans la progression par dofus le dofus dorigami (3 quêtes sans compter les prérequis hors succès du dofus) et le dofus Tacheté (3 quêtes de base…) » · « on conserve certains blocs qui ont une certaine forme d'incohérence » · « branche dédiée avec un seed dédié de test, complètement hermétique » · « ne push pas ni PR, j'aimerai tester en local ».
+> **Mesuré** : le panneau lisait `GuideMilestone.dofusId` (10 cartes seulement) ; Dorigami/Tacheté/Dom de Pin invisibles, Domakuro 19/19, Cauchemar 13 au lieu de 39+1, Ocre 11 au lieu de 8, Sylvestre 5 au lieu de 10+1, Veilleurs 68 au lieu de 15 ; la page module Dorigami a 2 quêtes principales au lieu de 3.
+> **Fait** : `src/lib/dofusdex-index.ts` (cœur / étape liée / prérequis) + `src/lib/rush-dofus-coverage.ts` (13 cartes + traversés, coche Obtenu) ; `GuildStatusPanel`, `PublicDofusProgressPanel`, `RushTimelineClient` (filtre par blocs porteurs), `RushDofusDetailModal` (3 sections) ; tuile `+N` sur les deux bandeaux ; base `sigilos_h1` clonée + seed local de scénarios (hors dépôt, non versionné).
+> **Preuves** : **8 717 tests / 857 fichiers ✅** · `tsc` 0 · `lint` 0 erreur · page publique 3002 : Dorigami 3/3 + prérequis 8/8, Tacheté 3/3 + étape 1/1 + obtenu, Dom de Pin 16/16, `+3 traversés` · rendu SSR interne : Tacheté 3/3 + `+1` sans coche, 3/3+1/1 avec coche ; Dorigami 3/3 + prérequis 6/8 sans coche · fixture réelle `rush-dofus-coverage-active` (13 cartes / 3 traversés) · revue reviewer : points 1-4, 6-13 corrigés ; Communauté reste la mesure par blocs (L6).
+> **Reste** : test local utilisateur (les 13 cartes, scénarios du seed), H2 (Dofus traversés sans méta Nébuleux/Forgelave, étiquettes `1 quête · 5 succès`, chapitres 4 Cavaliers, choix exclusifs hors DofusDex), L1 avant tout split/move, L4 DofusDex ISO (page Dorigami 2→3), puis PR seulement sur feu vert.
+> **Rotation** : bloc « suite 76 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
+
 ## 📝 Session 26/11/2026 (suite 81) — **Rush : sous-blocs, présence PiP, densité et images Ocre** — PR **#1567** (doc), **#1568** (live/UX/images), **#1569** (sous-blocs)
 
 > **Demande user (verbatim)** : « la sauvegarde d'un sous-bloc déplacé entre des quêtes ne marche pas » · « l'ouverture de l'overlay doit être détectée comme une arrivée sur l'overlay » · « afficher les icônes de classe avec le pseudo » · « supprimer le mode discret » · « grouper les personnages d'un même compte » · « rendre les monstres à combattre cliquables » · « favicons DofusNoobs/DofusDB en haut de la modale » · « dans l'overlay il y a encore des monstres/archimonstres avec leur icône placeholder, la modale Metamob du guide navigateur marche bien et on affiche souvent de mauvaises images » · « Quête Ocre sans chiffre, Donjons X / X, réinitialiser le bloc comme le reset complet ».
@@ -50,15 +59,6 @@
 > **Preuves** : **8 608 tests ✅** (844 fichiers) · `tsc` 0 · `lint` 0 · aucune migration · 5 cas purs + test source des 3 surfaces.
 > **Reste** : déployer la bêta ; vérifier **0 event 33/1M sur 24 h** ; ⑮ manuel, ⑱ `test`, batch succès, perf agrégat, graphe ㉙, raccourcis ㉚ ; prod standby. **32** à ignorer, **34** optionnel.
 > **Rotation** : bloc « suite 71 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
-
-## 📝 Session 26/11/2026 (suite 76) — **Sentry Rush lot A : PiP publique, rate limit, donjons, icône** — branche `fix/sentry-rush-lot-a-2026-11-26` (PR **#1560**)
-
-> **Demande user (verbatim)** : « traitement maintenant les bugs sentry stp » · plan mesuré des 4 bugs réels (36 PiP publique, 38 rate limit, 37 N+1 donjons, 35 icône `donjon-valide`).
-> **Mesuré** : la PiP publique (`isGuest`, `guildId="public"`) montait `useRushDungeonStates` en eager → `getUserContext("public")` sans `profileId` → « Profile ID manquant » ; `toggleMilestoneProgress` jetait au rate limit 30/min → Sentry + « Erreur réseau » ; `applyDungeonChecks` faisait un `upsert` par donjon (12 à 173 requêtes) ; `donjon-valide` fabriquait `/game-data/achievements/donjon-valide.png` (404).
-> **Fait** : `enabled` sur le hook + `enabled: !isGuest` ; `RATE_LIMIT_RESULT` (`success:false`, `code:"RATE_LIMITED"`) retourné par les **11** rate limits membres, plus de throw ; resets dashboard/overlay lisent `success` ; `applyDungeonChecks` en `createMany` + `updateMany` par lot de 50 ; `donjon-valide` → `null` (glyphe Trophy conservé). Tests `sentry-rush-lot-a`, `achievement-icon-candidates`.
-> **Preuves** : **8 599 tests ✅** (842 fichiers) · `tsc` 0 · `lint` 0 · aucune migration · aucun appel membre depuis la PiP publique (test source).
-> **Reste** : déployer la bêta, puis résoudre **36/37/38/35** dans Sentry ; **32** à ignorer (faux positif documenté) ; **33/1M** hydratation = lot B ; **34** optionnel. Rien en prod (standby).
-> **Rotation** : bloc « suite 70 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
 
 
 

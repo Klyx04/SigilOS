@@ -116,7 +116,7 @@ export function RushDofusDetailModal({
     // (anciennes fiches) gardent une liste unique : le rôle est optionnel.
     const questIndex = new Map(quests.map((quest, index) => [quest, index]));
     const roleLabels: Record<DofusCoverageRole, string> = {
-        core: en ? "Core" : "Cœur",
+        core: en ? "Dofus quests" : "Quêtes du Dofus",
         linked: en ? "Linked step" : "Étape liée",
         prerequisite: en ? "Prerequisites" : "Prérequis",
     };

@@ -106,8 +106,8 @@ describe("rush-dofus-accent — état accessible du bandeau Dofus (T2)", () => {
     expect(panel).toContain("<button");
     expect(panel).toContain("aria-label={aria}");
     expect(panel).toContain("Voir le détail du Dofus ${statTitle(d)}");
-    expect(panel).toContain("${d.done}/${d.total} quêtes du Dofus validées par ${characterLabel}");
-    expect(panel).toContain("${d.done}/${d.total} quêtes du Dofus validées par au moins un personnage");
+    expect(panel).toContain("${d.done}/${d.total} quêtes principales validées par ${characterLabel}");
+    expect(panel).toContain("${d.done}/${d.total} quêtes principales validées par au moins un personnage");
   });
 
   it("annonce le titre et la description de la modale ouverte", () => {
@@ -119,7 +119,7 @@ describe("rush-dofus-accent — état accessible du bandeau Dofus (T2)", () => {
     );
     expect(detail).toContain("<DialogTitle");
     expect(detail).toContain("<DialogDescription");
-    expect(panel).toContain("selected.done}/${selected.total} quêtes du Dofus validées par au moins un personnage");
+    expect(panel).toContain("selected.done}/${selected.total} quêtes principales validées par au moins un personnage");
   });
 
   it("garde le geste de filtre dans la modale (le seul filtre Dofus réel)", () => {

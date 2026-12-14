@@ -66,4 +66,9 @@ describe("rush-dofus-meta (source unique des Dofus du rush)", () => {
     expect(index.cauchemar.color).toBe(index.du_cauchemar.color);
     expect(index.cauchemar.label).toBe(index.du_cauchemar.label);
   });
+
+  it("affiche « Cauchemar » sans le « Du » sur les deux clés", () => {
+    expect(getDofusMeta("du_cauchemar")?.label).toBe("Cauchemar");
+    expect(getDofusMeta("cauchemar")?.label).toBe("Cauchemar");
+  });
 });

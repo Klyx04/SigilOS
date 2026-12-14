@@ -43,9 +43,9 @@ export const RUSH_DOFUS_META: RushDofusMeta[] = [
     { id: "emeraude", label: "Émeraude", color: "#10b981", imageUrl: "/module-dofus/Dofus_Emeraude.png" },
     { id: "dolmanax", label: "Dolmanax", color: "#ef4444", imageUrl: "/module-dofus/Dofus_Dolmanax.png" },
     { id: "des_glaces", label: "Des Glaces", color: "#93c5fd", imageUrl: "/module-dofus/Dofus_Des_Glaces.png" },
-    { id: "du_cauchemar", label: "Du Cauchemar", color: "#7c3aed", imageUrl: "/module-dofus/Dofus_Du_Cauchemar.png" },
+    { id: "du_cauchemar", label: "Cauchemar", color: "#7c3aed", imageUrl: "/module-dofus/Dofus_Du_Cauchemar.png" },
     // Alias historique de l'overlay (`cauchemar`), qui lisait les deux clés.
-    { id: "cauchemar", label: "Du Cauchemar", color: "#7c3aed", imageUrl: "/module-dofus/Dofus_Du_Cauchemar.png" },
+    { id: "cauchemar", label: "Cauchemar", color: "#7c3aed", imageUrl: "/module-dofus/Dofus_Du_Cauchemar.png" },
     { id: "des_veilleurs", label: "Des Veilleurs", color: "#38bdf8", imageUrl: "/module-dofus/Dofus_Veilleur.png" },
     { id: "domakuro", label: "Domakuro", color: "#84cc16", imageUrl: "/module-dofus/Dofus_Domakuro.png" },
     { id: "dorigami", label: "Dorigami", color: "#f472b6", imageUrl: "/module-dofus/Dofus_Dorigami.png" },

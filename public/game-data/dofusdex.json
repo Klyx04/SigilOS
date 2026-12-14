@@ -5,7 +5,7 @@
     "unityVersion": "6000.3.16f1",
     "readWith": "UnityPy read_typetree()"
   },
-  "generatedAt": "2026-11-17T19:09:20.264911+00:00",
+  "generatedAt": "2026-12-14T18:16:40.285756+00:00",
   "stepTypes": {
     "1": "achievement",
     "2": "npc",
@@ -13,10 +13,10 @@
     "4": "achievement"
   },
   "counts": {
-    "dofus": 30,
-    "steps": 115,
+    "dofus": 31,
+    "steps": 116,
     "prerequisites": 109,
-    "objectives": 783,
+    "objectives": 793,
     "unresolved": 0
   },
   "unresolved": [],
@@ -574,13 +574,118 @@
       ]
     },
     {
+      "id": 37,
+      "name": "Dofus de la Source",
+      "gfxId": "23040",
+      "color": "2a3945",
+      "minLevel": 10,
+      "maxLevel": 40,
+      "order": 3,
+      "isPrimordial": false,
+      "isEvent": false,
+      "prerequisites": [],
+      "steps": [
+        {
+          "order": 0,
+          "type": "achievement",
+          "id": 9104,
+          "name": "Le héraut des siècles",
+          "level": 200,
+          "hideObjectives": false,
+          "objectives": [
+            {
+              "order": -1,
+              "objectiveId": null,
+              "type": "achievement",
+              "id": 9104,
+              "name": "Le héraut des siècles",
+              "level": 200,
+              "isAchievement": true
+            },
+            {
+              "order": 0,
+              "objectiveId": 18448,
+              "type": "quest",
+              "id": 2551,
+              "name": "Open Source",
+              "level": 10
+            },
+            {
+              "order": 1,
+              "objectiveId": 18449,
+              "type": "quest",
+              "id": 2552,
+              "name": "La Bellaphone endormie",
+              "level": 10
+            },
+            {
+              "order": 7,
+              "objectiveId": 18450,
+              "type": "quest",
+              "id": 2573,
+              "name": "La mémoire de l'eau",
+              "level": 10
+            },
+            {
+              "order": 2,
+              "objectiveId": 18560,
+              "type": "quest",
+              "id": 2568,
+              "name": "La fureur de la protectrice",
+              "level": 10
+            },
+            {
+              "order": 3,
+              "objectiveId": 18561,
+              "type": "quest",
+              "id": 2569,
+              "name": "Un vent de liberté",
+              "level": 10
+            },
+            {
+              "order": 4,
+              "objectiveId": 18562,
+              "type": "quest",
+              "id": 2570,
+              "name": "En quête de ses racines",
+              "level": 10
+            },
+            {
+              "order": 5,
+              "objectiveId": 18563,
+              "type": "quest",
+              "id": 2571,
+              "name": "Les fleurs du mal",
+              "level": 10
+            },
+            {
+              "order": 6,
+              "objectiveId": 18564,
+              "type": "quest",
+              "id": 2572,
+              "name": "La justice est aveugle",
+              "level": 10
+            },
+            {
+              "order": 8,
+              "objectiveId": 18565,
+              "type": "quest",
+              "id": 2574,
+              "name": "Le nouveau gardien",
+              "level": 10
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": 16,
       "name": "Dofus Cawotte",
       "gfxId": "23006",
       "color": "32452a",
       "minLevel": 40,
       "maxLevel": 80,
-      "order": 3,
+      "order": 4,
       "isPrimordial": false,
       "isEvent": false,
       "prerequisites": [
@@ -772,7 +877,7 @@
       "color": "452a2a",
       "minLevel": 50,
       "maxLevel": 100,
-      "order": 4,
+      "order": 5,
       "isPrimordial": false,
       "isEvent": false,
       "prerequisites": [],
@@ -845,7 +950,7 @@
       "color": "32452a",
       "minLevel": 40,
       "maxLevel": 120,
-      "order": 5,
+      "order": 6,
       "isPrimordial": true,
       "isEvent": false,
       "prerequisites": [
@@ -1085,7 +1190,7 @@
       "color": "2a3945",
       "minLevel": 100,
       "maxLevel": 200,
-      "order": 6,
+      "order": 7,
       "isPrimordial": false,
       "isEvent": false,
       "prerequisites": [],
@@ -1295,7 +1400,7 @@
       "color": "32452a",
       "minLevel": 100,
       "maxLevel": 120,
-      "order": 7,
+      "order": 8,
       "isPrimordial": false,
       "isEvent": false,
       "prerequisites": [],
@@ -1336,7 +1441,7 @@
       "color": "452a45",
       "minLevel": 15,
       "maxLevel": 130,
-      "order": 8,
+      "order": 9,
       "isPrimordial": false,
       "isEvent": false,
       "prerequisites": [],
@@ -1401,7 +1506,7 @@
       "color": "452a2a",
       "minLevel": 110,
       "maxLevel": 130,
-      "order": 9,
+      "order": 10,
       "isPrimordial": true,
       "isEvent": false,
       "prerequisites": [
@@ -1566,7 +1671,7 @@
       "color": "452a45",
       "minLevel": 30,
       "maxLevel": 140,
-      "order": 10,
+      "order": 11,
       "isPrimordial": false,
       "isEvent": false,
       "prerequisites": [],
@@ -1663,7 +1768,7 @@
       "color": "452a45",
       "minLevel": 140,
       "maxLevel": 170,
-      "order": 11,
+      "order": 12,
       "isPrimordial": false,
       "isEvent": false,
       "prerequisites": [
@@ -1839,7 +1944,7 @@
       "color": "2a3945",
       "minLevel": 100,
       "maxLevel": 180,
-      "order": 12,
+      "order": 13,
       "isPrimordial": true,
       "isEvent": false,
       "prerequisites": [
@@ -2012,7 +2117,7 @@
       "color": "453a2a",
       "minLevel": 40,
       "maxLevel": 180,
-      "order": 13,
+      "order": 14,
       "isPrimordial": true,
       "isEvent": false,
       "prerequisites": [
@@ -2231,7 +2336,7 @@
       "color": "2a3945",
       "minLevel": 100,
       "maxLevel": 200,
-      "order": 14,
+      "order": 15,
       "isPrimordial": false,
       "isEvent": false,
       "prerequisites": [],
@@ -2880,7 +2985,7 @@
       "color": "2a3945",
       "minLevel": 100,
       "maxLevel": 200,
-      "order": 15,
+      "order": 16,
       "isPrimordial": false,
       "isEvent": false,
       "prerequisites": [
@@ -3843,7 +3948,7 @@
       "color": "2a3945",
       "minLevel": 180,
       "maxLevel": 200,
-      "order": 16,
+      "order": 17,
       "isPrimordial": false,
       "isEvent": false,
       "prerequisites": [],
@@ -4310,7 +4415,7 @@
       "color": "32452a",
       "minLevel": 180,
       "maxLevel": 200,
-      "order": 17,
+      "order": 18,
       "isPrimordial": false,
       "isEvent": false,
       "prerequisites": [
@@ -4446,7 +4551,7 @@
       "color": "452a2a",
       "minLevel": 180,
       "maxLevel": 200,
-      "order": 18,
+      "order": 19,
       "isPrimordial": false,
       "isEvent": false,
       "prerequisites": [
@@ -4777,7 +4882,7 @@
       "color": "45452a",
       "minLevel": 180,
       "maxLevel": 200,
-      "order": 19,
+      "order": 20,
       "isPrimordial": true,
       "isEvent": false,
       "prerequisites": [
@@ -5282,7 +5387,7 @@
       "color": "452a45",
       "minLevel": 120,
       "maxLevel": 200,
-      "order": 20,
+      "order": 21,
       "isPrimordial": true,
       "isEvent": false,
       "prerequisites": [
@@ -5677,7 +5782,7 @@
       "color": "452a2a",
       "minLevel": 180,
       "maxLevel": 200,
-      "order": 21,
+      "order": 22,
       "isPrimordial": false,
       "isEvent": false,
       "prerequisites": [
@@ -5815,7 +5920,7 @@
       "color": "45452a",
       "minLevel": 200,
       "maxLevel": 200,
-      "order": 22,
+      "order": 23,
       "isPrimordial": false,
       "isEvent": false,
       "prerequisites": [
@@ -6300,7 +6405,7 @@
       "color": "45452a",
       "minLevel": 180,
       "maxLevel": 200,
-      "order": 23,
+      "order": 24,
       "isPrimordial": false,
       "isEvent": false,
       "prerequisites": [
@@ -6670,7 +6775,7 @@
       "color": "45452a",
       "minLevel": 170,
       "maxLevel": 200,
-      "order": 24,
+      "order": 25,
       "isPrimordial": false,
       "isEvent": false,
       "prerequisites": [
@@ -6950,7 +7055,7 @@
       "color": "2a3945",
       "minLevel": 180,
       "maxLevel": 200,
-      "order": 25,
+      "order": 26,
       "isPrimordial": false,
       "isEvent": false,
       "prerequisites": [
@@ -7423,7 +7528,7 @@
       "color": "32452a",
       "minLevel": 50,
       "maxLevel": 200,
-      "order": 26,
+      "order": 27,
       "isPrimordial": false,
       "isEvent": false,
       "prerequisites": [
@@ -8519,7 +8624,7 @@
       "color": "452a45",
       "minLevel": 90,
       "maxLevel": 200,
-      "order": 27,
+      "order": 28,
       "isPrimordial": false,
       "isEvent": false,
       "prerequisites": [
@@ -8703,7 +8808,7 @@
       "color": "452a2a",
       "minLevel": 20,
       "maxLevel": 50,
-      "order": 28,
+      "order": 30,
       "isPrimordial": false,
       "isEvent": true,
       "prerequisites": [],
@@ -8800,7 +8905,7 @@
       "color": "2a3945",
       "minLevel": 20,
       "maxLevel": 200,
-      "order": 29,
+      "order": 31,
       "isPrimordial": false,
       "isEvent": true,
       "prerequisites": [],
@@ -8881,7 +8986,7 @@
       "color": "452a45",
       "minLevel": 20,
       "maxLevel": 200,
-      "order": 30,
+      "order": 32,
       "isPrimordial": false,
       "isEvent": false,
       "prerequisites": [],

@@ -48,6 +48,11 @@ import {
 import { planRushContentSync, summarizeRushContentSyncPlan } from "@/lib/rush-content-sync";
 import { hasUnresolvedQuestRef } from "@/lib/rush-quest-refs";
 import { nextSequenceOrder } from "@/lib/rush-move";
+import {
+  planRushProgressMove,
+  rushContentSequenceIds,
+  type RushProgressMove,
+} from "@/lib/rush-progress-move";
 import { slugifyRushQuestName, uniqueRushPublicSlug } from "@/lib/rush-public-slug";
 import { normalizeRushBlockLinks } from "@/lib/rush-block-links";
 import { RUSH_CHILD_POSITION_END, RUSH_CHILD_TYPES, normalizeRushChildPosition } from "@/lib/rush-block-children";
@@ -4684,26 +4689,246 @@ export async function reorderRushMilestones(orderedIds: string[]) {
   return { success: true };
 }
 
+/** Convertit un JSON Prisma en tableau de chaînes (défensif, sans jeter). */
+function jsonStringArray(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string")
+    : [];
+}
+
+function jsonRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+type RushMoveTx = Omit<
+  typeof db,
+  "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends"
+>;
+
+/**
+ * Applique un déplacement de séquences à la progression, **dans la transaction** qui
+ * déplace les `GuideSequence` (L1) : coches et repères suivent la séquence pour tous les
+ * membres (tous profils / tous emplacements) et tous les visiteurs connectés.
+ */
+async function applyRushSequenceMove(
+  tx: RushMoveTx,
+  input: {
+    moves: RushProgressMove[];
+    targetMilestoneId: string;
+    sourceContentIdsAfter: Record<string, string[]>;
+    targetContentIdsAfter: string[];
+  }
+): Promise<{ playerChanges: number; publicChanges: number }> {
+  if (input.moves.length === 0) return { playerChanges: 0, publicChanges: 0 };
+  const milestoneIds = [
+    ...new Set([
+      ...input.moves.map((move) => move.sourceMilestoneId),
+      input.targetMilestoneId,
+    ]),
+  ];
+
+  const playerRows = await tx.playerGuideProgress.findMany({
+    where: { milestoneId: { in: milestoneIds } },
+    select: {
+      id: true,
+      profileId: true,
+      milestoneId: true,
+      characterSlot: true,
+      completedSteps: true,
+      currentStep: true,
+      isCompleted: true,
+      completedAt: true,
+    },
+  });
+
+  const publicRows = await tx.publicRushProgress.findMany({
+    where: { guideId: "rush-sylvestre" },
+    select: {
+      id: true,
+      completedMilestones: true,
+      completedSteps: true,
+      bookmarks: true,
+      currentStep: true,
+    },
+  });
+
+  const plan = planRushProgressMove({
+    moves: input.moves,
+    targetMilestoneId: input.targetMilestoneId,
+    sourceContentIdsAfter: input.sourceContentIdsAfter,
+    targetContentIdsAfter: input.targetContentIdsAfter,
+    playerRows: playerRows.map((row) => ({
+      id: row.id,
+      profileId: row.profileId,
+      milestoneId: row.milestoneId,
+      characterSlot: row.characterSlot,
+      completedSteps: jsonStringArray(row.completedSteps),
+      currentStep: row.currentStep,
+      isCompleted: row.isCompleted,
+      completedAt: row.completedAt,
+    })),
+    publicRows: publicRows.map((row) => {
+      const stepsRaw = jsonRecord(row.completedSteps);
+      const bookmarksRaw = jsonRecord(row.bookmarks);
+      const completedSteps: Record<string, string[]> = {};
+      for (const [key, value] of Object.entries(stepsRaw)) {
+        completedSteps[key] = jsonStringArray(value);
+      }
+      const bookmarks: Record<string, string> = {};
+      for (const [key, value] of Object.entries(bookmarksRaw)) {
+        if (typeof value === "string" && value.length > 0) bookmarks[key] = value;
+      }
+      return {
+        id: row.id,
+        completedMilestones: jsonStringArray(row.completedMilestones),
+        completedSteps,
+        bookmarks,
+        currentStep: row.currentStep,
+      };
+    }),
+  });
+
+  for (const change of plan.playerChanges) {
+    if (change.action === "create") {
+      await tx.playerGuideProgress.create({
+        data: {
+          profileId: change.profileId,
+          milestoneId: change.milestoneId,
+          characterSlot: change.characterSlot,
+          completedSteps: change.completedSteps,
+          currentStep: change.currentStep,
+          isCompleted: change.isCompleted,
+          completedAt: change.completedAt,
+        },
+      });
+    } else if (change.id) {
+      await tx.playerGuideProgress.update({
+        where: { id: change.id },
+        data: {
+          completedSteps: change.completedSteps,
+          currentStep: change.currentStep,
+          isCompleted: change.isCompleted,
+          completedAt: change.completedAt,
+        },
+      });
+    }
+  }
+
+  for (const change of plan.publicChanges) {
+    await tx.publicRushProgress.update({
+      where: { id: change.id },
+      data: {
+        completedMilestones: change.completedMilestones,
+        completedSteps: change.completedSteps,
+        bookmarks: change.bookmarks,
+        currentStep: change.currentStep,
+      },
+    });
+  }
+
+  return {
+    playerChanges: plan.playerChanges.length,
+    publicChanges: plan.publicChanges.length,
+  };
+}
+
 /**
  * (God) Reordonne les séquences d'un milestone (Drag & Drop)
  */
 export async function reorderRushSequences(milestoneId: string, orderedIds: string[]) {
   await requireRushAccess();
 
-  await db.$transaction(
-    orderedIds.map((id, index) =>
-      db.guideSequence.update({
-        where: { id },
-        data: { order: index, milestoneId }
-      })
-    )
-  );
+  const parsed = z
+    .object({
+      milestoneId: z.string().min(1).max(64),
+      orderedIds: z
+        .array(z.string().min(1).max(64))
+        .min(1)
+        .max(1000)
+        .refine((ids) => new Set(ids).size === ids.length, "Liste avec doublons"),
+    })
+    .safeParse({ milestoneId, orderedIds });
+  if (!parsed.success) throw new Error("Réordonnancement invalide");
+
+  const moved = await db.$transaction(async (tx) => {
+    const target = await tx.guideMilestone.findFirst({
+      where: { id: parsed.data.milestoneId, guide: { slug: "rush-sylvestre" } },
+      select: { id: true, type: true },
+    });
+    if (!target) throw new Error("Bloc introuvable dans le guide Rush");
+    if (target.type === "SEPARATEUR") throw new Error("Un séparateur ne porte pas de quêtes.");
+    if (target.type === "INFO") throw new Error("Un bloc Conseil / Tips ne porte pas de quêtes.");
+
+    const sequences = await tx.guideSequence.findMany({
+      where: {
+        id: { in: parsed.data.orderedIds },
+        milestone: { guide: { slug: "rush-sylvestre" } },
+      },
+      select: { id: true, milestoneId: true },
+    });
+    if (sequences.length !== parsed.data.orderedIds.length) {
+      throw new Error("Une ou plusieurs quêtes n'appartiennent pas au guide Rush");
+    }
+
+    const byId = new Map(sequences.map((sequence) => [sequence.id, sequence]));
+    const moves: RushProgressMove[] = sequences
+      .filter((sequence) => sequence.milestoneId !== target.id)
+      .map((sequence) => ({
+        sequenceId: sequence.id,
+        sourceMilestoneId: sequence.milestoneId,
+      }));
+
+    const sourceContentIdsAfter: Record<string, string[]> = {};
+    let targetContentIdsAfter: string[] = [];
+    if (moves.length > 0) {
+      const milestoneIds = [...new Set([...moves.map((move) => move.sourceMilestoneId), target.id])];
+      const rows = await tx.guideSequence.findMany({
+        where: { milestoneId: { in: milestoneIds } },
+        select: { id: true, milestoneId: true, activityTags: true },
+      });
+      const movedIds = new Set(moves.map((move) => move.sequenceId));
+      for (const sourceId of milestoneIds) {
+        if (sourceId === target.id) continue;
+        sourceContentIdsAfter[sourceId] = rushContentSequenceIds(
+          rows.filter((row) => row.milestoneId === sourceId && !movedIds.has(row.id))
+        );
+      }
+      targetContentIdsAfter = rushContentSequenceIds(
+        rows.filter((row) => row.milestoneId === target.id || movedIds.has(row.id))
+      );
+    }
+
+    for (let index = 0; index < parsed.data.orderedIds.length; index++) {
+      const id = parsed.data.orderedIds[index];
+      const sequence = byId.get(id);
+      if (!sequence) throw new Error("Quête introuvable dans le guide Rush");
+      const res = await tx.guideSequence.updateMany({
+        where: { id, milestoneId: sequence.milestoneId },
+        data: { order: index, milestoneId: target.id },
+      });
+      if (res.count !== 1) {
+        throw new Error("La liste a changé pendant le réordonnancement — rien n'a été appliqué");
+      }
+    }
+
+    if (moves.length > 0) {
+      await applyRushSequenceMove(tx, {
+        moves,
+        targetMilestoneId: target.id,
+        sourceContentIdsAfter,
+        targetContentIdsAfter,
+      });
+    }
+    return moves.length;
+  });
 
   await logGodWrite({
     action: "GOD_RUSH_UPDATE",
     targetType: "DATA_SYNC",
     targetId: milestoneId,
-    metadata: { op: "reorder-rush-sequences", count: orderedIds.length },
+    metadata: { op: "reorder-rush-sequences", count: orderedIds.length, moved },
   });
 
   revalidateRushContent();
@@ -4982,12 +5207,38 @@ export async function moveRushSequence(sequenceId: string, targetMilestoneId: st
       select: { order: true },
     });
 
+    // Contenu des deux blocs APRÈS le déplacement : sert à recalculer « bloc terminé »
+    // dans la même transaction (L1 — la progression suit la quête).
+    const [sourceBlock, targetBlock] = await Promise.all([
+      tx.guideMilestone.findUnique({
+        where: { id: source.milestoneId },
+        select: { sequences: { select: { id: true, activityTags: true } } },
+      }),
+      tx.guideMilestone.findUnique({
+        where: { id: target.id },
+        select: { sequences: { select: { id: true, activityTags: true } } },
+      }),
+    ]);
+    const sourceContentIdsAfter = rushContentSequenceIds(sourceBlock?.sequences ?? []).filter(
+      (id) => id !== source.id
+    );
+    const targetContentIdsAfter = [
+      ...new Set([...rushContentSequenceIds(targetBlock?.sequences ?? []), source.id]),
+    ];
+
     const updated = await tx.guideSequence.update({
       where: { id: source.id },
       data: {
         milestoneId: target.id,
         order: nextSequenceOrder(orders.map((sequence) => sequence.order)),
       },
+    });
+
+    await applyRushSequenceMove(tx, {
+      moves: [{ sequenceId: source.id, sourceMilestoneId: source.milestoneId }],
+      targetMilestoneId: target.id,
+      sourceContentIdsAfter: { [source.milestoneId]: sourceContentIdsAfter },
+      targetContentIdsAfter,
     });
 
     return { moved: true, sequence: updated };
@@ -5421,6 +5672,24 @@ export async function bulkMoveRushSequences(data: {
     });
     let order = nextSequenceOrder(orders.map((row) => row.order));
 
+    // Contenu des blocs touchés APRÈS le déplacement (L1).
+    const milestoneIds = [...new Set([...toMove.map((row) => row.milestoneId), target.id])];
+    const contentRows = await tx.guideSequence.findMany({
+      where: { milestoneId: { in: milestoneIds } },
+      select: { id: true, milestoneId: true, activityTags: true },
+    });
+    const movedIds = new Set(toMove.map((row) => row.id));
+    const sourceContentIdsAfter: Record<string, string[]> = {};
+    for (const milestoneId of milestoneIds) {
+      if (milestoneId === target.id) continue;
+      sourceContentIdsAfter[milestoneId] = rushContentSequenceIds(
+        contentRows.filter((row) => row.milestoneId === milestoneId && !movedIds.has(row.id))
+      );
+    }
+    const targetContentIdsAfter = rushContentSequenceIds(
+      contentRows.filter((row) => row.milestoneId === target.id || movedIds.has(row.id))
+    );
+
     for (const source of toMove) {
       const res = await tx.guideSequence.updateMany({
         where: { id: source.id, milestoneId: source.milestoneId },
@@ -5430,6 +5699,16 @@ export async function bulkMoveRushSequences(data: {
         throw new Error("La sélection a changé pendant le déplacement — rien n'a été déplacé");
       }
     }
+
+    await applyRushSequenceMove(tx, {
+      moves: toMove.map((row) => ({
+        sequenceId: row.id,
+        sourceMilestoneId: row.milestoneId,
+      })),
+      targetMilestoneId: target.id,
+      sourceContentIdsAfter,
+      targetContentIdsAfter,
+    });
     return toMove.length;
   });
 

@@ -124,14 +124,15 @@ ALTER ROLE sigil_ro SET default_transaction_read_only = on;
 
 ## 5. Vérification (agent)
 
-```bash
-ssh -i ~/.ssh/sigilos-agent-ro2 myvps status
-ssh -i ~/.ssh/sigilos-agent-ro2 myvps migrations
-ssh -i ~/.ssh/sigilos-agent-ro2 myvps counts
-ssh -i ~/.ssh/sigilos-agent-ro2 myvps items 123
-ssh -i ~/.ssh/sigilos-agent-ro2 myvps monsters Bouftou
-ssh -i ~/.ssh/sigilos-agent-ro2 myvps quests 438
-ssh -i ~/.ssh/sigilos-agent-ro2 myvps whoami   # doit être refusé
+```powershell
+# Clé dédiée uniquement — jamais l'alias admin `myvps` (clé id_ed25519) ; toujours IdentitiesOnly=yes.
+ssh -i "$env:USERPROFILE\.ssh\sigilos-agent-ro2" -o IdentitiesOnly=yes -o BatchMode=yes -p 2222 sigiladmin@213.32.18.129 "status"
+ssh -i "$env:USERPROFILE\.ssh\sigilos-agent-ro2" -o IdentitiesOnly=yes -o BatchMode=yes -p 2222 sigiladmin@213.32.18.129 "migrations"
+ssh -i "$env:USERPROFILE\.ssh\sigilos-agent-ro2" -o IdentitiesOnly=yes -o BatchMode=yes -p 2222 sigiladmin@213.32.18.129 "counts"
+ssh -i "$env:USERPROFILE\.ssh\sigilos-agent-ro2" -o IdentitiesOnly=yes -o BatchMode=yes -p 2222 sigiladmin@213.32.18.129 "items 123"
+ssh -i "$env:USERPROFILE\.ssh\sigilos-agent-ro2" -o IdentitiesOnly=yes -o BatchMode=yes -p 2222 sigiladmin@213.32.18.129 "monsters Bouftou"
+ssh -i "$env:USERPROFILE\.ssh\sigilos-agent-ro2" -o IdentitiesOnly=yes -o BatchMode=yes -p 2222 sigiladmin@213.32.18.129 "quests 438"
+ssh -i "$env:USERPROFILE\.ssh\sigilos-agent-ro2" -o IdentitiesOnly=yes -o BatchMode=yes -p 2222 sigiladmin@213.32.18.129 "whoami"   # doit être refusé
 ```
 
 ## 6. Règles de changement
@@ -142,7 +143,8 @@ ssh -i ~/.ssh/sigilos-agent-ro2 myvps whoami   # doit être refusé
   **jamais** grant `Account`, `Session`, `User`, `UserProfile`, `AuditLog`, `GuildConfig`.
 - Le script ne doit **jamais** transmettre `SSH_ORIGINAL_COMMAND` à `eval`/`sh -c`, ni
   accepter un nom de conteneur, de service ou de table libre.
-- Un déploiement (même bêta) reste une **action humaine** ou un lot séparé, avec smoke
-  test et rollback : ce dispositif ne le couvre pas.
+- Le déploiement **bêta** passe par la passerelle dédiée `agent-gateway.sh`
+  (`docs/agents/acces-ops-beta.md`) : SHA sur `dev`, CI verte, tags GHCR, santé vérifiée et
+  journal `agent-ops.log`. La **prod** reste humaine et hors de ce dispositif.
 - La clé privée ne quitte pas le poste du mainteneur ; aucune copie dans le dépôt, un
   gestionnaire de secrets ou une capture.

@@ -32,6 +32,8 @@
     { "action": "shell", "resource": "*rm -rf*", "effect": "ask" },
     { "action": "shell", "resource": "*Remove-Item*-Recurse*", "effect": "ask" },
     { "action": "shell", "resource": "*--no-verify*", "effect": "deny" },
+    { "action": "shell", "resource": "*myvps*", "effect": "deny" },
+    { "action": "shell", "resource": "*id_ed25519*", "effect": "deny" },
     { "action": "external_directory", "resource": "*", "effect": "ask" },
     { "action": "read", "resource": "~/.ssh/*", "effect": "deny" },
     { "action": "read", "resource": "~/.aws/*", "effect": "deny" },

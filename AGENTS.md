@@ -36,8 +36,7 @@ poste de travail, ni empreinte machine (chemin local, ID Discord, métadonnée d
 | Indexation, robots, sitemap + **checklist de bascule prod** | `docs/plans/SEO_REPRISE.md` (section « CHECKLIST … OUVERTURE PROD ») |
 | « C'est quoi ce fichier ? » | `docs/arbo/CARTE-DU-PROJET.md` |
 | Procédure ciblée | `docs/agents/` : `git-push` · `prisma-schema-change` · `add-cron-task` · **`discord-module` (§0 obligatoire avant toute nouveauté/modif Discord)** · `dev-local` · `deploy-vps` · `disaster-recovery` · `zone-volatile` · `node-runtime` |
-| **Ops VPS en écriture** (dump, archive Rush, vérif) | `docs/agents/vps-ops.md` + skill `.agents/skills/vps-ops/` — jamais `docker compose exec app-*` |
-| **Accès agent ops bêta** (commande forcée SSH, deploy-beta, dump) | `docs/agents/acces-ops-beta.md` — bêta uniquement, jamais prod |
+| **VPS & accès agent** (lecture bêta, deploy-beta après CI verte, dump, archive Rush, vérif) | skill `.agents/skills/vps-ops/` + `docs/agents/vps-ops.md` + `docs/agents/acces-ops-beta.md` + `docs/agents/vps-read-only.md` — clés dédiées à commande forcée, `IdentitiesOnly=yes`, jamais `myvps`/clé admin, jamais `docker compose exec app-*`, jamais prod |
 | **Amorce de session** + harnais agentique (règles, skills, garde-fous) | `docs/agents/harnais.md` — **§0** = le prompt générique à coller ; le reste **à la demande** |
 | **Config OpenCode** (skills partagés, permissions, commandes) | `opencode.json` + `docs/agents/harnais.md` §12 |
 | **Portabilité harnais** (lien Claude Code) | `scripts/harness-links.mjs` + `docs/agents/harnais.md` §14 |

@@ -78,6 +78,35 @@ describe("ops-runbook — harnais", () => {
     expect(SKILL).toContain("--apply");
   });
 
+  it("le skill route les deux clés bornées, le journal et le déploiement bêta après CI verte", () => {
+    expect(SKILL).toContain("sigilos-agent-ro2");
+    expect(SKILL).toContain("sigilos-agent-ops");
+    expect(SKILL).toContain("IdentitiesOnly=yes");
+    expect(SKILL).toContain("deploy-beta <sha7>");
+    expect(SKILL).toContain("agent-ops.log");
+    expect(SKILL).toContain("Verify & Build");
+    expect(SKILL).toContain("Build & Push");
+    expect(SKILL.toLowerCase()).toContain("jamais de déploiement prod");
+  });
+
+  it("la doc d'accès ops bêta fixe le piège IdentitiesOnly et la règle de déploiement", () => {
+    const access = read("docs/agents/acces-ops-beta.md");
+    expect(access).toContain("IdentitiesOnly=yes");
+    expect(access).toContain("myvps");
+    expect(access).toContain("Systématique après CI verte");
+    expect(access).toContain("Verify & Build");
+    expect(access).toContain("Build & Push");
+    expect(access).toContain("agent-ops.log");
+  });
+
+  it("la règle VPS ne présente plus le déploiement bêta comme purement humain", () => {
+    const rule = read("docs/agents/rules/07-vps.md");
+    expect(rule).toContain("IdentitiesOnly=yes");
+    expect(rule).toContain("deploy-beta <sha7>");
+    expect(rule).toContain("Prod");
+    expect(rule).not.toContain("action humaine");
+  });
+
   it("expose la mesure combats en lecture seule", () => {
     expect(SCRIPT).toContain("rush-combats");
     expect(SCRIPT).toContain("combats_constraints");

@@ -92,7 +92,7 @@ compose_exec_streamed() {
     : >"$LOG"
     (
         timeout --kill-after=30 "$MAX_S" \
-            sudo docker compose -f docker-compose.prod.yml --env-file "$ENV_FILE_C" \
+            docker compose -f docker-compose.prod.yml --env-file "$ENV_FILE_C" \
             exec -T "$SERVICE" sh -c "$*" </dev/null >"$LOG" 2>&1
         printf '%s' "$?" >"$RC_FILE"
     ) &
@@ -225,6 +225,34 @@ PRISMA_PIN="${PRISMA_PIN:-7.10.0}"
 PRISMA_TIMEOUT="${PRISMA_TIMEOUT:-900}"
 
 cd "$(dirname "$0")/.."
+
+# -----------------------------------------------------------------------------
+# Docker sans mot de passe admin : `docker` direct si le groupe docker est actif
+# (sigiladmin sur le VPS), sinon `sudo -n` si NOPASSWD, sinon `sudo` (invite).
+# La fonction garde tous les appels du script en `docker ...` (aucun sudo en dur).
+# -----------------------------------------------------------------------------
+DOCKER_MODE=""
+_docker_ready=0
+# Alias interne vers le binaire réel pour éviter la récursion de la fonction `docker`.
+docker_bin() { command docker "$@"; }
+_detect_docker() {
+    if docker_bin info >/dev/null 2>&1; then
+        DOCKER_MODE="direct"
+    elif sudo -n docker info >/dev/null 2>&1; then
+        DOCKER_MODE="sudo-n"
+    else
+        DOCKER_MODE="sudo"
+    fi
+}
+docker() {
+    if (( _docker_ready == 0 )); then _detect_docker; _docker_ready=1; fi
+    case "$DOCKER_MODE" in
+        direct) command docker "$@" ;;
+        sudo-n) sudo -n docker "$@" ;;
+        *)      sudo docker "$@" ;;
+    esac
+}
+
 # -----------------------------------------------------------------------------
 # Digest d'un tag GHCR — deux lecteurs, et la VRAIE raison d'un échec
 # -----------------------------------------------------------------------------
@@ -244,11 +272,11 @@ image_digest() {
     local img="$1" out="" d=""
     GHCR_DIGEST=""; GHCR_DIGEST_REASON=""; GHCR_DIGEST_ERROR=""
 
-    if out="$(sudo docker buildx imagetools inspect "$img" 2>&1)"; then
+    if out="$(docker buildx imagetools inspect "$img" 2>&1)"; then
         d="$(grep -oE 'sha256:[a-f0-9]{12}' <<<"$out" | head -1)"
         if [[ -n "$d" ]]; then GHCR_DIGEST="$d"; return 0; fi
     fi
-    if out="$(sudo docker manifest inspect "$img" 2>&1)"; then
+    if out="$(docker manifest inspect "$img" 2>&1)"; then
         d="$(grep -oE 'sha256:[a-f0-9]{12}' <<<"$out" | head -1)"
         if [[ -n "$d" ]]; then GHCR_DIGEST="$d"; return 0; fi
     fi
@@ -672,8 +700,8 @@ pull_image() {
     local TOTAL=0 DONE=0
     # Déjà présent localement ? → on re-tague et on passe (gain de temps pour les SHA fixes).
     # ⚠️ IMPORTANT : si SHA=="latest", GHCR a pu recevoir une nouvelle image. On ne court-circuite que pour les SHA fixes.
-    if [[ "$SHA" != "latest" ]] && sudo docker image inspect "${IMG}:${SHA}" >/dev/null 2>&1; then
-        sudo docker tag "${IMG}:${SHA}" "sigilos-${NAME}-${TARGET}:latest"
+    if [[ "$SHA" != "latest" ]] && docker image inspect "${IMG}:${SHA}" >/dev/null 2>&1; then
+        docker tag "${IMG}:${SHA}" "sigilos-${NAME}-${TARGET}:latest"
         printf "  ${C_DIM}%-20s${C_RESET} ${C_YELLOW}✓ déjà en cache (${SHA})${C_RESET}\n" "$NAME"
         return
     fi
@@ -686,7 +714,7 @@ pull_image() {
     # d'un « ✗ ÉCHEC » muet.
     local PULL_LOG
     PULL_LOG="$(mktemp)"
-    sudo docker pull "${IMG}:${SHA}" 2>&1 | tr '\r' '\n' | tee "$PULL_LOG" | while IFS= read -r line; do
+    docker pull "${IMG}:${SHA}" 2>&1 | tr '\r' '\n' | tee "$PULL_LOG" | while IFS= read -r line; do
         case "$line" in
             *"Already exists"*)   TOTAL=$((TOTAL+1)); DONE=$((DONE+1)); bar "$NAME" "$DONE" "$TOTAL";;
             *"Pulling fs layer"*) TOTAL=$((TOTAL+1)); bar "$NAME" "$DONE" "$TOTAL";;
@@ -694,9 +722,9 @@ pull_image() {
         esac
     done
     # Le code retour est perdu via le pipe → on vérifie que l'image est bien là.
-    if sudo docker image inspect "${IMG}:${SHA}" >/dev/null 2>&1; then
+    if docker image inspect "${IMG}:${SHA}" >/dev/null 2>&1; then
         # Retag :latest local (le compose utilise :latest avec --no-build)
-        sudo docker tag "${IMG}:${SHA}" "sigilos-${NAME}-${TARGET}:latest" 2>/dev/null
+        docker tag "${IMG}:${SHA}" "sigilos-${NAME}-${TARGET}:latest" 2>/dev/null
         # Dernière trame forcée à 100 % : le % compte les COUCHES (docker peut en
         # annoncer une de moins que comptées), donc il pouvait s'arrêter à 91 %
         # alors que l'image est complète — `inspect` vient justement de le prouver.
@@ -704,7 +732,7 @@ pull_image() {
         # Puis cette ligne ÉCRASE la barre (`\r\033[K`) et donne la TAILLE réelle :
         # sans l'effacement, le reste de la barre dépassait après le « ✓ ».
         local SIZE_BYTES
-        SIZE_BYTES="$(sudo docker image inspect "${IMG}:${SHA}" --format '{{.Size}}' 2>/dev/null || echo 0)"
+        SIZE_BYTES="$(docker image inspect "${IMG}:${SHA}" --format '{{.Size}}' 2>/dev/null || echo 0)"
         [[ "$SIZE_BYTES" =~ ^[0-9]+$ ]] || SIZE_BYTES=0
         printf "\r\033[K  ${C_DIM}%-20s${C_RESET} ${C_GREEN}✓ téléchargée${C_RESET} ${C_DIM}(%s Mo)${C_RESET}\n" "$NAME" "$(( SIZE_BYTES / 1048576 ))"
     else
@@ -776,14 +804,14 @@ caddy_image_check() {
     local CONTAINER="sigilos-gateway" WANT HAVE
 
     [[ -f Dockerfile.caddy ]] || return 0
-    if ! sudo docker ps --format '{{.Names}}' | grep -qx "$CONTAINER"; then
+    if ! docker ps --format '{{.Names}}' | grep -qx "$CONTAINER"; then
         return 0
     fi
 
     WANT="$(grep -m1 -oE 'FROM caddy:[0-9]+\.[0-9]+\.[0-9]+' Dockerfile.caddy | cut -d: -f2)"
     [[ -n "$WANT" ]] || { dim "   Version Caddy illisible dans Dockerfile.caddy — contrôle ignoré."; return 0; }
 
-    HAVE="$(sudo docker exec "$CONTAINER" caddy version 2>/dev/null | awk '{print $1}' | sed 's/^v//')"
+    HAVE="$(docker exec "$CONTAINER" caddy version 2>/dev/null | awk '{print $1}' | sed 's/^v//')"
     if [[ "$HAVE" == "$WANT" ]]; then
         ok "Image Caddy à jour (v$HAVE = Dockerfile)."
         return 0
@@ -791,8 +819,8 @@ caddy_image_check() {
 
     warn "Image Caddy EN RETARD : Dockerfile attend v$WANT, le conteneur sert v${HAVE:-?}."
     dim "   Rebuild en fenêtre (le proxy tombe ~2 s) :"
-    dim "     sudo docker compose -f docker-compose.prod.yml build --no-cache caddy"
-    dim "     sudo docker compose -f docker-compose.prod.yml up -d --force-recreate --no-deps caddy"
+    dim "     docker compose -f docker-compose.prod.yml build --no-cache caddy"
+    dim "     docker compose -f docker-compose.prod.yml up -d --force-recreate --no-deps caddy"
 }
 
 caddy_config_check() {
@@ -800,13 +828,13 @@ caddy_config_check() {
     local CONTAINER="sigilos-gateway" HOST_SUM CONT_SUM
 
     [[ -f Caddyfile ]] || { dim "   Caddyfile absent du dépôt — contrôle ignoré."; return; }
-    if ! sudo docker ps --format '{{.Names}}' | grep -qx "$CONTAINER"; then
+    if ! docker ps --format '{{.Names}}' | grep -qx "$CONTAINER"; then
         warn "Conteneur $CONTAINER absent — contrôle de config ignoré."
         return
     fi
 
     HOST_SUM="$(md5sum Caddyfile | awk '{print $1}')"
-    CONT_SUM="$(sudo docker exec "$CONTAINER" md5sum /etc/caddy/Caddyfile 2>/dev/null | awk '{print $1}')"
+    CONT_SUM="$(docker exec "$CONTAINER" md5sum /etc/caddy/Caddyfile 2>/dev/null | awk '{print $1}')"
     if [[ -n "$HOST_SUM" && "$HOST_SUM" == "$CONT_SUM" ]]; then
         ok "Proxy Caddy à jour (config identique au dépôt)."
         return
@@ -814,23 +842,23 @@ caddy_config_check() {
 
     warn "Proxy Caddy EN RETARD : le conteneur sert une ancienne config (bind-mount d'un fichier)."
     local NEXT_CONFIG="/tmp/Caddyfile.next"
-    if ! sudo docker cp Caddyfile "$CONTAINER:$NEXT_CONFIG" >/dev/null 2>&1; then
+    if ! docker cp Caddyfile "$CONTAINER:$NEXT_CONFIG" >/dev/null 2>&1; then
         err "Copie de la config impossible — recréation à faire à la main :"
-        dim "   sudo docker compose -f docker-compose.prod.yml --env-file $ENV_FILE_C up -d --force-recreate --no-deps caddy"
+        dim "   docker compose -f docker-compose.prod.yml --env-file $ENV_FILE_C up -d --force-recreate --no-deps caddy"
         return
     fi
-    if ! sudo docker exec "$CONTAINER" caddy validate --config "$NEXT_CONFIG" >/dev/null 2>&1; then
+    if ! docker exec "$CONTAINER" caddy validate --config "$NEXT_CONFIG" >/dev/null 2>&1; then
         err "La config Caddy du dépôt est INVALIDE — proxy non touché (l'ancienne reste en service)."
-        dim "   Détail : sudo docker exec $CONTAINER caddy validate --config $NEXT_CONFIG"
+        dim "   Détail : docker exec $CONTAINER caddy validate --config $NEXT_CONFIG"
         return
     fi
     ok "Config Caddy du dépôt valide."
     info "   Recréation du proxy (quelques secondes d'interruption)..."
-    if sudo docker compose -f docker-compose.prod.yml --env-file "$ENV_FILE_C" up -d --force-recreate --no-deps caddy; then
+    if docker compose -f docker-compose.prod.yml --env-file "$ENV_FILE_C" up -d --force-recreate --no-deps caddy; then
         ok "Proxy Caddy recréé avec la config du dépôt."
     else
         err "Échec de la recréation du proxy — à faire à la main :"
-        dim "   sudo docker compose -f docker-compose.prod.yml --env-file $ENV_FILE_C up -d --force-recreate --no-deps caddy"
+        dim "   docker compose -f docker-compose.prod.yml --env-file $ENV_FILE_C up -d --force-recreate --no-deps caddy"
     fi
 }
 
@@ -919,7 +947,7 @@ deploy() {
     git_fetch
 
     step "1" "Authentification GHCR" "Connexion au «dépôt» d'images (ghcr.io) : la clé GHCR_TOKEN (lecture seule) permet de lire les images privées. Aucune donnée n'est exécutée ici."
-    if sudo docker login ghcr.io -u "$GHCR_USER_LOWER" --password-stdin <<<"$GHCR_TOKEN" >/tmp/sigilos-login.log 2>&1; then
+    if docker login ghcr.io -u "$GHCR_USER_LOWER" --password-stdin <<<"$GHCR_TOKEN" >/tmp/sigilos-login.log 2>&1; then
         ok "Connecté au registre $GHCR_REG"
     else
         err "Échec de connexion à GHCR :"
@@ -975,12 +1003,12 @@ deploy() {
     # proprement après 240s au lieu de bloquer sans message.
     # Flag CONDITIONNEL (Compose >= 2.17) pour ne pas casser sur les versions plus anciennes.
     local COMPOSE_VER WAIT_FLAG
-    COMPOSE_VER="$(sudo docker compose version --short 2>/dev/null | grep -oE '[0-9]+\.[0-9]+' | head -1)"
+    COMPOSE_VER="$(docker compose version --short 2>/dev/null | grep -oE '[0-9]+\.[0-9]+' | head -1)"
     WAIT_FLAG=""
     if [[ -n "$COMPOSE_VER" ]] && awk -v v="$COMPOSE_VER" 'BEGIN{ split(v,p,"."); if (p[1]>2 || (p[1]==2 && p[2]>=17)) exit 0; else exit 1 }'; then
         WAIT_FLAG="--wait-timeout 240"
     fi
-    if sudo docker compose -f docker-compose.prod.yml --env-file "$ENV_FILE" up -d --no-build --wait $WAIT_FLAG app-${TARGET} worker-${TARGET} ws-${TARGET} discord-bot-${TARGET}; then
+    if docker compose -f docker-compose.prod.yml --env-file "$ENV_FILE" up -d --no-build --wait $WAIT_FLAG app-${TARGET} worker-${TARGET} ws-${TARGET} discord-bot-${TARGET}; then
         ok "Conteneurs démarrés et sains."
     else
         fail "Échec au démarrage des conteneurs."
@@ -988,7 +1016,7 @@ deploy() {
 
     step "4" "Base de données" "Met à jour la structure de la base (tables/colonnes) et range les fichiers « uploads » dans le stockage privé. Seules les migrations absentes de la base sont appliquées — aucune ne rejoue, aucune donnée n'est effacée."
     info "   Migration des fichiers uploads..."
-    if sudo docker compose -f docker-compose.prod.yml --env-file "$ENV_FILE" exec app-${TARGET} sh -c 'NO_UPDATE_NOTIFIER=1 npm_config_update_notifier=false npm run --silent migrate:uploads'; then
+    if docker compose -f docker-compose.prod.yml --env-file "$ENV_FILE" exec app-${TARGET} sh -c 'NO_UPDATE_NOTIFIER=1 npm_config_update_notifier=false npm run --silent migrate:uploads'; then
         ok "Uploads rangés dans le stockage privé."
     else
         err "Échec migration uploads."
@@ -1004,7 +1032,7 @@ deploy() {
     # commande est renommée `migration` → "No command registered for `migrate`"). On épingle la
     # version du projet (7.10.0) comme dans services/discord-bot/Dockerfile.
     local PRISMA_CMD="npx --yes prisma@${PRISMA_PIN}"
-    if sudo docker compose -f docker-compose.prod.yml --env-file "$ENV_FILE" exec -T app-${TARGET} \
+    if docker compose -f docker-compose.prod.yml --env-file "$ENV_FILE" exec -T app-${TARGET} \
         sh -c 'node /opt/prisma-cli/node_modules/prisma/build/index.js --version' >/dev/null 2>&1; then
         PRISMA_CMD="node /opt/prisma-cli/node_modules/prisma/build/index.js"
         dim "     CLI Prisma embarqué dans l'image — aucun téléchargement."

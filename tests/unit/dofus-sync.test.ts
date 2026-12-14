@@ -177,7 +177,7 @@ describe("dofus-sync — découverte des fichiers compilés", () => {
         ]);
     });
 
-    it("données réelles : 30 fichiers compilés, 4 sans DofusItem ignorés, 26 Dofus synchronisés", () => {
+    it("données réelles : 30 fichiers compilés, 4 sans DofusItem ignorés, 27 Dofus synchronisés", () => {
         const dir = path.join(process.cwd(), "prisma/seed-data/dofus-quests");
         const itemsJson = JSON.parse(readFileSync(path.join(dir, "dofus-items.json"), "utf8")) as {
             slug: string;
@@ -201,10 +201,10 @@ describe("dofus-sync — découverte des fichiers compilés", () => {
         expect(plan.report.invalidFiles).toEqual([]);
         expect(plan.report.duplicateCompiledSlugs).toEqual([]);
         expect(plan.report.unmatchedCompiledSlugs).toEqual(["argent", "argent-scint", "dotruche", "veilleurs"]);
-        expect(plan.report.items.created).toBe(26);
+        expect(plan.report.items.created).toBe(27);
         expect(plan.report.chains.created).toBe(expectedChains);
         expect(plan.report.entries.created).toBe(expectedEntries);
-        expect(plan.report.operations).toBe(26 + expectedChains + expectedEntries);
+        expect(plan.report.operations).toBe(27 + expectedChains + expectedEntries);
     });
 });
 

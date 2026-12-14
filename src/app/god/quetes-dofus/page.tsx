@@ -1,9 +1,10 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { isSuperAdmin, canAccessBrick } from "@/server/actions/super-admin-actions";
-import { Database, Tag } from "lucide-react";
+import { Database, Tag, BookOpenCheck } from "lucide-react";
 import DofusQuestGodManager from "@/components/admin/DofusQuestGodManager";
 import { DofusTagManager } from "@/components/admin/DofusTagManager";
+import DofusDexManager from "@/components/admin/DofusDexManager";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export const metadata = {
@@ -42,6 +43,10 @@ export default async function QuestsDofusGodPage() {
                         <Database className="w-4 h-4 mr-2" />
                         Quest Builder
                     </TabsTrigger>
+                    <TabsTrigger value="dofusdex" className="data-[state=active]:bg-success data-[state=active]:text-success-foreground bg-surface/50 text-muted-foreground border border-border rounded-lg px-5 py-2.5 font-medium text-sm transition-colors">
+                        <BookOpenCheck className="w-4 h-4 mr-2" />
+                        DofusDex ISO
+                    </TabsTrigger>
                     <TabsTrigger value="tags" className="data-[state=active]:bg-warning data-[state=active]:text-warning-foreground bg-surface/50 text-muted-foreground border border-border rounded-lg px-5 py-2.5 font-medium text-sm transition-colors">
                         <Tag className="w-4 h-4 mr-2" />
                         Tags Dofus
@@ -50,6 +55,10 @@ export default async function QuestsDofusGodPage() {
 
                 <TabsContent value="builder" className="space-y-6 animate-in fade-in duration-200">
                     <DofusQuestGodManager />
+                </TabsContent>
+
+                <TabsContent value="dofusdex" className="space-y-6 animate-in fade-in duration-200">
+                    <DofusDexManager />
                 </TabsContent>
 
                 <TabsContent value="tags" className="space-y-6 animate-in fade-in duration-200">

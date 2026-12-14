@@ -43,13 +43,14 @@ Cela produit `prisma/seed-data/dofus-quests/<slug>-compiled.json` avec :
 cat prisma/seed-data/dofus-quests/<slug>-compiled.json | node -e "const d=require('fs').readFileSync(0,'utf8');const j=JSON.parse(d);console.log('Succès:',j.chains.length,'Quêtes:',j.chains.reduce((n,c)=>n+c.entries.length,0),'Coords:',j.chains.flatMap(c=>c.entries).filter(e=>e.coords).length)"
 ```
 
-### 4. Seeder en base de données
+### 4. Seeder en base de données (non destructif, dry-run par défaut)
 
 ```bash
-npx tsx scripts/seed-argent-tree.ts --dofus <slug>
+npx tsx scripts/seed-argent-tree.ts --dofus <slug>            # dry-run : rapport sans écriture
+npx tsx scripts/seed-argent-tree.ts --dofus <slug> --apply    # upsert en transaction
 ```
 
-Note : le script `seed-argent-tree.ts` est générique malgré son nom.
+Le script lit aussi tous les `*-compiled.json` par leur champ `dofus` (plus de liste codée en dur). Il ne supprime jamais une chaîne ou une entrée absente (elles sont listées « absentes conservées ») et ne touche jamais `PlayerDofusQuestProgress`. Même règle côté God : `syncDofusFromCompiled({ apply: true })` / ancien bouton Seed (désormais non destructif).
 
 ### 5. Vérifier dans l'interface God
 

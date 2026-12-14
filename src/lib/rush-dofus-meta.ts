@@ -56,6 +56,9 @@ export const RUSH_DOFUS_META: RushDofusMeta[] = [
     // Couleur : **mesurée** (tracé dominant du visuel, 112,144,48 — feuille verte) —
     // c'est le seul cas sans référence canonique ailleurs dans le dépôt.
     { id: "sylvestre", label: "Sylvestre", color: "#709030", imageUrl: "/module-dofus/Dofus_Sylvestre.png" },
+    // Dofus traversés à cœur partiel : visibles dans la seconde ligne du bandeau.
+    { id: "nebuleux", label: "Nébuleux", color: "#a855f7", imageUrl: "/module-dofus/Dofus_Nebuleux.png" },
+    { id: "forgelave", label: "Forgelave", color: "#ea580c", imageUrl: "/module-dofus/Dofus_Forgelave.png" },
     // Dofus présents dans les « œufs » de l'overlay (visuels locaux vérifiés).
     { id: "cawotte", label: "Cawotte", color: "#f59e0b", imageUrl: "/module-dofus/Dofus_Cawotte.png" },
     { id: "dokoko", label: "Dokoko", color: "#a3e635", imageUrl: "/module-dofus/Dofus_Dokoko.png" },

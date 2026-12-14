@@ -187,9 +187,9 @@ Dofus Émeraude (9 objectifs + 4 prérequis), Dofus des Veilleurs (18 objectifs)
 conseils sont **tronqués à 3 950 caractères** (limite Zod de 4 000) pour qu'un Dofus
 très long ne fasse jamais refuser tout le payload.
 
-Les Dofus sans entrée `RUSH_DOFUS_META` (Dofawa, Kaliptus, Dotruche, Nébuleux,
-Forgelave, Réunification, Dofoozbz, Cacao, Dokille) reçoivent la checklist mais pas de
-`dofusId` : à ajouter au référentiel si le module les affiche un jour.
+Les Dofus sans entrée `RUSH_DOFUS_META` (Dofawa, Kaliptus, Dotruche, Réunification,
+Dofoozbz, Cacao, Dokille) reçoivent la checklist mais pas de `dofusId` : à ajouter au
+référentiel si le module les affiche un jour.
 
 **Utilisation prévue (26/11/2026)** : ce fichier devient la **trame officielle de la fiche par Dofus**
 (double vue « Ordre Rush » / « Trame DofusDex »), importée dans `DofusQuestChain`/`DofusQuestEntry`

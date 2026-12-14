@@ -13,6 +13,7 @@ import { getPublicGuideDetail } from "@/server/actions/optimized-guide-actions";
 import { getPublicAccount } from "@/server/public-account";
 import { toPublicGuideVisitor } from "@/lib/public-guide-visitor";
 import { PublicRushGuideClient } from "./_components/PublicRushGuideClient";
+import { DOFUSDEX_COVERAGE_INDEX } from "@/lib/dofusdex-index";
 import { DaWakfuFilters } from "@/components/da/DaWakfuFilters";
 import { TourProvider } from "@/components/tour/tour-provider";
 import { getServerI18n } from "@/lib/i18n/server";
@@ -216,7 +217,13 @@ export default async function PublicRushSylvestrePage() {
               visitorConnected={!!session?.user}
               locale={locale === "en" ? "en" : "fr"}
             >
-              <PublicRushGuideClient guide={guide} milestones={milestones} isConnected={!!session?.user} visitor={guideVisitor} />
+              <PublicRushGuideClient
+                guide={guide}
+                milestones={milestones}
+                dofusIndex={DOFUSDEX_COVERAGE_INDEX}
+                isConnected={!!session?.user}
+                visitor={guideVisitor}
+              />
             </TourProvider>
 
             {/* La FAQ reste hors du guide interactif : c'est du contenu de page,

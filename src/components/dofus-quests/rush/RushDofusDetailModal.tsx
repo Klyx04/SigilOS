@@ -30,13 +30,15 @@ import {
     primaryDofusMember,
     type DofusQuestStatus,
 } from "@/lib/rush-dofus-progress";
-import { questTypeIconPath } from "@/lib/quest-type-icon";
+import type { DofusCoverageRole } from "@/lib/dofusdex-index";
 import { getClass } from "@/lib/dofus-assets";
 import { cn } from "@/lib/utils";
 
 export type DofusDetailQuest = DofusQuestStatus & {
     /** Asset de la quête (`icone-quete.png` par défaut côté appelant). */
     asset?: string | null;
+    /** Rôle DofusDex : cœur, étape liée ou prérequis (H1). */
+    role?: DofusCoverageRole;
 };
 
 export type DofusDetailMember = {
@@ -66,7 +68,8 @@ export type DofusDetailTarget = {
     color: string;
 };
 
-const QUEST_ICON = questTypeIconPath("secondaire");
+/** Repli neutre commun aux surfaces Rush (jamais le sprite « ! » de type secondaire). */
+const QUEST_ICON = "/assets/icons/icone-quete.png";
 
 const PILL = {
     done: "border-success/30 bg-success/10 text-success",
@@ -109,6 +112,32 @@ export function RushDofusDetailModal({
     const [questMembersOpen, setQuestMembersOpen] = useState<string | null>(null);
     // Onglet « Avancement » : un compte par ligne (les mules vont dans le `+N`).
     const memberGroups = groupDofusMembersByOwner(members ?? []);
+    // H1 — trois sections quand le rôle DofusDex est fourni. Les autres appelants
+    // (anciennes fiches) gardent une liste unique : le rôle est optionnel.
+    const questIndex = new Map(quests.map((quest, index) => [quest, index]));
+    const roleLabels: Record<DofusCoverageRole, string> = {
+        core: en ? "Main quests" : "Quêtes principales",
+        linked: en ? "Linked step" : "Étape liée",
+        prerequisite: en ? "Prerequisites" : "Prérequis",
+    };
+    /** Une ligne sous chaque titre : d'où vient la quête et ce qu'elle compte. */
+    const roleHints: Record<DofusCoverageRole, string> = {
+        core: en ? "Dofus achievements · progress bar" : "succès du Dofus · barre de progression",
+        linked: en ? "outside achievements" : "hors succès",
+        prerequisite: en ? "to do before" : "à faire avant",
+    };
+    const hasRoles = quests.some((quest) => !!quest.role);
+    const questGroups = (
+        hasRoles
+            ? (["core", "linked", "prerequisite"] as const)
+                  .map((role) => ({
+                      role,
+                      label: roleLabels[role],
+                      quests: quests.filter((quest) => quest.role === role),
+                  }))
+                  .filter((group) => group.quests.length > 0)
+            : [{ role: null, label: null, quests }]
+    );
     // Un nouveau Dofus (ou une fermeture) repart sur les quêtes et referme les listes.
     useEffect(() => {
         setQuestMembersOpen(null);
@@ -186,14 +215,19 @@ export function RushDofusDetailModal({
                             ) : null}
 
                             <section hidden={tab !== "quests"}>
-                                <div className="flex items-baseline justify-between gap-2">
-                                    <p className="text-[11px] font-semibold text-foreground">
-                                        {en ? "Quests" : "Quêtes"}
-                                    </p>
-                                    <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
-                                        {quests.filter((quest) => quest.done).length}/{quests.length}
-                                    </span>
-                                </div>
+                                {/* Sans rôles (anciennes fiches), un seul en-tête « Quêtes ».
+                                    Avec rôles, les trois groupes portent déjà leur titre et leur
+                                    compteur : pas de « Quêtes » redondant au-dessus. */}
+                                {!hasRoles ? (
+                                    <div className="flex items-baseline justify-between gap-2">
+                                        <p className="text-[11px] font-semibold text-foreground">
+                                            {en ? "Quests" : "Quêtes"}
+                                        </p>
+                                        <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
+                                            {quests.filter((quest) => quest.done).length}/{quests.length}
+                                        </span>
+                                    </div>
+                                ) : null}
                                 {quests.length === 0 ? (
                                     <p className="mt-1 text-[11px] italic text-muted-foreground">
                                         {en
@@ -201,10 +235,32 @@ export function RushDofusDetailModal({
                                             : "Aucune quête de ce guide n'est liée à ce Dofus."}
                                     </p>
                                 ) : (
-                                    <ul className="mt-1.5 space-y-1">
-                                        {quests.map((quest, index) => {
-                                            const status = quest.done ? "done" : quest.current ? "current" : "todo";
-                                            const rowKey = `${quest.id}-${index}`;
+                                    <>
+                                    {questGroups.map((group) => (
+                                        <div
+                                            key={group.role ?? "all"}
+                                            className={group.role ? "mt-2 first:mt-0" : ""}
+                                        >
+                                            {group.label ? (
+                                                <div className="flex items-start justify-between gap-2">
+                                                    <div className="min-w-0">
+                                                        <p className="text-[11px] font-semibold text-foreground">
+                                                            {group.label}
+                                                        </p>
+                                                        <p className="text-[10px] leading-tight text-muted-foreground">
+                                                            {roleHints[group.role]}
+                                                        </p>
+                                                    </div>
+                                                    <span className="shrink-0 font-mono text-[10px] tabular-nums text-muted-foreground">
+                                                        {group.quests.filter((quest) => quest.done).length}/{group.quests.length}
+                                                    </span>
+                                                </div>
+                                            ) : null}
+                                            <ul className="mt-1.5 space-y-1">
+                                                {group.quests.map((quest) => {
+                                                    const index = questIndex.get(quest) ?? 0;
+                                                    const status = quest.done ? "done" : quest.current ? "current" : "todo";
+                                                    const rowKey = `${quest.id}-${index}`;
                                             const isMembersOpen = questMembersOpen === rowKey;
                                             const listedMembers = (quest.members ?? []).filter(
                                                 (member) => member.done || member.current
@@ -237,9 +293,12 @@ export function RushDofusDetailModal({
                                                                     <span className="block truncate text-xs font-semibold text-foreground">
                                                                         {quest.name}
                                                                     </span>
-                                                                    {quest.category ? (
-                                                                        <span className="block truncate text-[10px] text-muted-foreground">
-                                                                            {quest.category}
+                                                                    {quest.blockTitle || quest.category ? (
+                                                                        <span
+                                                                            className="block truncate text-[10px] text-muted-foreground"
+                                                                            title={[quest.blockTitle, quest.category].filter(Boolean).join(" · ") || undefined}
+                                                                        >
+                                                                            {quest.blockTitle ?? quest.category}
                                                                             {quest.variantCount && quest.variantCount > 1
                                                                                 ? ` · ${quest.variantCount} variantes`
                                                                                 : ""}
@@ -262,9 +321,12 @@ export function RushDofusDetailModal({
                                                                     <p className="truncate text-xs font-semibold text-foreground">
                                                                         {quest.name}
                                                                     </p>
-                                                                    {quest.category ? (
-                                                                        <p className="truncate text-[10px] text-muted-foreground">
-                                                                            {quest.category}
+                                                                    {quest.blockTitle || quest.category ? (
+                                                                        <p
+                                                                            className="truncate text-[10px] text-muted-foreground"
+                                                                            title={[quest.blockTitle, quest.category].filter(Boolean).join(" · ") || undefined}
+                                                                        >
+                                                                            {quest.blockTitle ?? quest.category}
                                                                             {quest.variantCount && quest.variantCount > 1
                                                                                 ? ` · ${quest.variantCount} variantes`
                                                                                 : ""}
@@ -391,8 +453,18 @@ export function RushDofusDetailModal({
                                                     ) : null}
                                                 </li>
                                             );
-                                        })}
-                                    </ul>
+                                                })}
+                                            </ul>
+                                        </div>
+                                    ))}
+                                    {hasRoles ? (
+                                        <p className="mt-2 border-t border-border/70 pt-1.5 text-[10px] leading-tight text-muted-foreground">
+                                            {en
+                                                ? "Obtained = every listed row checked (main + linked + prereqs)."
+                                                : "Obtenu = toutes les lignes listées cochées (principales + étape liée + prérequis)."}
+                                        </p>
+                                    ) : null}
+                                    </>
                                 )}
                             </section>
 

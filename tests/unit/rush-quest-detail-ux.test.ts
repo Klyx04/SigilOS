@@ -48,3 +48,50 @@ describe("fiche Dofus — un compte, une ligne", () => {
         expect(source).toContain("+{extra}");
     });
 });
+
+describe("fiche Dofus — libellés de progression", () => {
+    it("ne superpose pas un en-tête « Quêtes » aux trois groupes", () => {
+        const source = read("src/components/dofus-quests/rush/RushDofusDetailModal.tsx");
+        expect(source).toContain("{!hasRoles ? (");
+        expect(source).toContain('core: en ? "Main quests" : "Quêtes principales"');
+        expect(source).toContain("succès du Dofus · barre de progression");
+        expect(source).toContain("Obtenu = toutes les lignes listées cochées");
+    });
+
+    it("la fiche nomme le bloc porteur et n'utilise plus le sprite « ! » en repli", () => {
+        const source = read("src/components/dofus-quests/rush/RushDofusDetailModal.tsx");
+        expect(source).toContain("quest.blockTitle ?? quest.category");
+        expect(source).toContain('const QUEST_ICON = "/assets/icons/icone-quete.png"');
+        expect(source).not.toContain('questTypeIconPath("secondaire")');
+    });
+
+    it("les cartes Dofus ne tronquent plus le nom et s'adaptent sans défilement horizontal", () => {
+        const sources = [
+            read("src/app/guides/rush-sylvestre/_components/PublicDofusProgressPanel.tsx"),
+            read("src/app/dashboard/[guildId]/quetes-dofus/guide/[slug]/GuildStatusPanel.tsx"),
+        ];
+        for (const source of sources) {
+            expect(source).not.toContain("w-[78px]");
+            expect(source).not.toContain("truncate text-[11px]");
+            expect(source).toContain("grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))]");
+            expect(source).toContain("min-h-[2.5em]");
+            expect(source).toContain("whitespace-nowrap");
+        }
+    });
+
+    it("les cartes nomment l'étape liée et les prérequis au lieu de +1 / !", () => {
+        const sources = [
+            read("src/app/guides/rush-sylvestre/_components/PublicDofusProgressPanel.tsx"),
+            read("src/app/dashboard/[guildId]/quetes-dofus/guide/[slug]/GuildStatusPanel.tsx"),
+        ];
+        for (const source of sources) {
+            expect(source).toContain("Étape liée");
+            expect(source).toContain("Prérequis");
+            expect(source).not.toContain("+{linkedRemaining}");
+            expect(source).not.toContain('{" "}!');
+        }
+        // La barre et l'obtenu sont expliqués à côté du titre, sur les deux bandeaux.
+        expect(sources[0]).toContain("comptent pour l'obtenu");
+        expect(sources[1]).toContain("barre = quêtes principales");
+    });
+});

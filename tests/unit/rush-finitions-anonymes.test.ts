@@ -13,7 +13,6 @@
 
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
-import { dofusMilestoneStats } from "@/lib/rush-dofus-progress";
 
 const read = (path: string) => readFileSync(path, "utf8");
 const stripComments = (code: string) =>
@@ -91,43 +90,17 @@ describe("F3/F4/F5 — la rangée anonyme respire et dit ce qu'un profil apporte
 });
 
 describe("F1 — progression personnelle par Dofus, et l'Ocre en deux mesures", () => {
-    it("compte les blocs par Dofus, ignore un bloc sans Dofus ou d'un Dofus inconnu", () => {
-        const stats = dofusMilestoneStats(
-            [
-                { id: "o1", dofusId: "ocre" },
-                { id: "o2", dofusId: "ocre" },
-                { id: "e1", dofusId: "emeraude" },
-                { id: "sans-dofus", dofusId: null },
-                { id: "sans-champ" },
-                { id: "inconnu", dofusId: "dofus-qui-n-existe-pas" },
-            ],
-            ["o1"]
-        );
-        expect(stats.map((stat) => stat.id)).toEqual(["ocre", "emeraude"]);
-        expect(stats[0]).toMatchObject({ id: "ocre", done: 1, total: 2, pct: 50 });
-        expect(stats[1]).toMatchObject({ id: "emeraude", done: 0, total: 1, pct: 0 });
-    });
-
-    it("rend une liste vide quand rien n'est rattaché à un Dofus", () => {
-        expect(dofusMilestoneStats([{ id: "a" }], [])).toEqual([]);
-        expect(dofusMilestoneStats([], [])).toEqual([]);
-    });
-
-    it("un bloc coché deux fois ne compte qu'une fois", () => {
-        const stats = dofusMilestoneStats([{ id: "o1", dofusId: "ocre" }], ["o1", "o1"]);
-        expect(stats[0]).toMatchObject({ done: 1, total: 1, pct: 100 });
-    });
-
     it("la page branche la règle sur le guide COMPLET, pas sur la route filtrée", () => {
         const pub = stripComments(read(PUBLIC));
-        expect(pub).toContain("dofusQuestStats(rawMilestones, completedSeqIds)");
+        expect(pub).toContain("computeDofusCoverage(rawMilestones, completedSeqIds, dofusIndex)");
         expect(pub).toContain("<PublicDofusProgressPanel");
     });
 
     it("chaque Dofus est cliquable, dans LES DEUX vues (plus de rangée morte)", () => {
         const panel = stripComments(read(DOFUS_PANEL));
-        // Une fois dans « Moi », une fois dans « Communauté » : même geste, même fiche.
-        expect(panel.match(/onClick=\{\(\) => setOpenDofusId\(stat\.id\)\}/g)?.length).toBe(2);
+        // Une fois dans « Moi » (carte de couverture), une fois dans « Communauté ».
+        expect(panel).toContain("onClick={() => setOpenDofusId(card.id)}");
+        expect(panel).toContain("onClick={() => setOpenDofusId(stat.id)}");
         expect(panel).toContain("<RushDofusDetailModal");
         expect(panel).toContain("isQuestDoneBySequenceIds(ref, completedSeqIds)");
         expect(panel).toContain("ref.sequenceId === bookmarkedSeqId");
@@ -138,6 +111,13 @@ describe("F1 — progression personnelle par Dofus, et l'Ocre en deux mesures", 
         expect(panel).toContain("canSeeCommunity ? (");
         expect(panel).toContain("communityRequested.current");
         expect(panel).toContain("loadCommunityProgress");
+        // Les étapes communauté sont des ids de séquence : sans projection, tout est « À faire ».
+        expect(panel).toContain("projectRushStepKeys");
+        expect(panel).toContain("rushStepKeysBySequenceId");
+        expect(panel).toContain("projectedMembers");
+        // Un alias de bloc (`cauchemar`) ne doit pas laisser une carte sans fiche.
+        expect(panel).toContain("canonicalCommunityDofusId");
+        expect(panel).toContain("openMeta");
         // La vue « Moi » ne déclenche aucune requête : un anonyme n'en fait jamais.
         expect(panel).toContain('view !== "community"');
         // ✅ Bug du 11/11 : `community.status` dans les dépendances relançait l'effet et son
@@ -149,8 +129,8 @@ describe("F1 — progression personnelle par Dofus, et l'Ocre en deux mesures", 
     it("l'Ocre affiche les blocs ET les captures, jamais un pourcentage unique", () => {
         const panel = stripComments(read(DOFUS_PANEL));
         const modal = stripComments(read(DETAIL_MODAL));
-        expect(panel).toContain("{stat.done}/{stat.total}");
-        expect(panel).toMatch(/stat\.id === "ocre" \? \([\s\S]{0,200}ocreRowLabel/);
+        expect(panel).toContain("{countDone}/{total}");
+        expect(panel).toMatch(/card\.id === "ocre" \? \([\s\S]{0,200}ocreRowLabel/);
         expect(panel).toContain("<RushDofusDetailModal");
         // La fiche porte l'icône Ocre et les DEUX mesures, avec les deux cas honnêtes.
         expect(modal).toContain("Captures Metamob");
@@ -164,9 +144,10 @@ describe("F1 — progression personnelle par Dofus, et l'Ocre en deux mesures", 
         const modal = stripComments(read(DETAIL_MODAL));
         expect(internal).toContain("<RushDofusDetailModal");
         expect(internal).toContain("questStatusForMembers");
-        // L'asset de quête vient du sprite de type : le seed ne porte aucune icône
-        // de séquence (0/536 mesuré le 20/11/2026), `icone-quete.png` s'affichait partout.
-        expect(modal).toContain('questTypeIconPath("secondaire")');
+        // Repli neutre commun aux surfaces Rush : le sprite de type « secondaire » se lit
+        // comme une alerte « ! » (retour user du 14/12/2026), jamais en repli de la fiche.
+        expect(modal).toContain('const QUEST_ICON = "/assets/icons/icone-quete.png"');
+        expect(modal).not.toContain('questTypeIconPath("secondaire")');
         for (const label of ["Validée", "En cours", "À faire", "Membres engagés"]) {
             expect(modal, label).toContain(label);
         }

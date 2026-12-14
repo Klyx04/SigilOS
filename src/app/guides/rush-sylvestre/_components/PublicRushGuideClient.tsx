@@ -200,7 +200,11 @@ import { GuestCharacterModal } from "@/components/dofus-quests/rush/GuestCharact
 import { CharacterSwitchModal } from "@/components/dofus-quests/rush/CharacterSwitchModal";
 import { PublicMetamobModal } from "@/components/dofus-quests/rush/PublicMetamobModal";
 import { PublicOcreDungeonBridge, type PublicOcreSnapshot } from "@/components/dofus-quests/rush/PublicOcreDungeonBridge";
-import { dofusQuestStats } from "@/lib/rush-dofus-progress";
+import {
+  computeDofusCoverage,
+  dofusCoverageQuestRefsByDofus,
+} from "@/lib/rush-dofus-coverage";
+import type { DofusCoverageIndex } from "@/lib/dofusdex-index";
 import { OverlayToastProvider } from "@/components/rush/overlay-toast";
 import { PublicAlignmentModal } from "./PublicAlignmentModal";
 import { PublicRushLiveModal } from "./PublicRushLiveModal";
@@ -361,6 +365,8 @@ interface PublicRushGuideClientProps {
     rushUIConfig?: unknown;
   };
   milestones: RushMilestone[];
+  /** Index DofusDex compact (ids seulement) : la carte Dofus se calcule par quêtes. */
+  dofusIndex: DofusCoverageIndex;
   /**
    * V1d — session visiteur présente ? Non connecté ⇒ le guide reste **100 % local**
    * (aucun appel réseau), exactement comme avant.
@@ -457,7 +463,7 @@ function ResetProgressButton({
 /** Drapeau local de l accueil de premiere arrivee (V2a-4) : une seule fois par navigateur. */
 const ONBOARDING_FLAG = "sigilos:rush-public-onboarded";
 
-export function PublicRushGuideClient({ guide, milestones: rawMilestones, isConnected = false, visitor = null }: PublicRushGuideClientProps) {
+export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusIndex, isConnected = false, visitor = null }: PublicRushGuideClientProps) {
   const { t, locale } = useI18n();
   // Visite guidée du guide (phase publique `rushPublic`) : fournie par le provider
   // monté dans la page. Connecté et anonyme partagent le tronc ; les étapes du
@@ -1696,9 +1702,17 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, isConn
    * complet (`rawMilestones`) et non la route filtrée : le total d'un Dofus ne doit pas
    * changer quand on change de cité. Les succès et encarts INFO ne sont pas des quêtes.
    */
-  const myDofusStats = useMemo(
-    () => dofusQuestStats(rawMilestones, completedSeqIds),
-    [rawMilestones, completedSeqIds]
+  const dofusCoverage = useMemo(
+    () => computeDofusCoverage(rawMilestones, completedSeqIds, dofusIndex),
+    [rawMilestones, completedSeqIds, dofusIndex]
+  );
+  const dofusQuestsByDofus = useMemo(
+    () =>
+      dofusCoverageQuestRefsByDofus(rawMilestones, dofusIndex, [
+        ...dofusCoverage.cards,
+        ...dofusCoverage.partial,
+      ]),
+    [rawMilestones, dofusIndex, dofusCoverage.cards, dofusCoverage.partial]
   );
 
   // Remise à zéro : les CINQ clés de progression partent ensemble (étapes cochées,
@@ -2816,7 +2830,9 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, isConn
           milestones={rawMilestones}
           completedSeqIds={completedSeqIds}
           bookmarkedSeqId={bookmarkedSeqId}
-          personal={myDofusStats}
+          cards={dofusCoverage.cards}
+          partial={dofusCoverage.partial}
+          questsByDofus={dofusQuestsByDofus}
           ocreSnapshot={ocreSnapshot}
           canSeeCommunity={isConnected}
           metamobVerified={!!visitor?.metamobVerified}

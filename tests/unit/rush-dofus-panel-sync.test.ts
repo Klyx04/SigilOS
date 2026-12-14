@@ -109,4 +109,44 @@ describe("panneau Dofus — synchronisation avec l'état local", () => {
         expect(merged).toHaveLength(1);
         expect(merged[0].completedSteps).toEqual(["seq-1"]);
     });
+
+    it("garde la progression serveur d'un bloc hors route filtrée", () => {
+        const serverRows = [
+            {
+                profileId: "p1",
+                milestoneId: "ms-visible",
+                characterSlot: "PRINCIPAL",
+                isCompleted: false,
+                completedSteps: ["seq-visible"],
+                currentStep: null,
+            },
+            {
+                profileId: "p1",
+                milestoneId: "ms-hidden",
+                characterSlot: "PRINCIPAL",
+                isCompleted: false,
+                completedSteps: ["seq-hidden"],
+                currentStep: null,
+            },
+        ];
+        const localRows = [
+            {
+                ...serverRows[0],
+                completedSteps: [],
+            },
+        ];
+
+        const merged = mergeViewerProgressRows(
+            serverRows,
+            localRows,
+            { profileId: "p1", characterSlot: "PRINCIPAL" },
+            new Set(["ms-visible"])
+        );
+
+        expect(merged.map((row) => row.milestoneId)).toEqual(["ms-hidden", "ms-visible"]);
+        expect(merged.find((row) => row.milestoneId === "ms-hidden")?.completedSteps).toEqual([
+            "seq-hidden",
+        ]);
+        expect(merged.find((row) => row.milestoneId === "ms-visible")?.completedSteps).toEqual([]);
+    });
 });

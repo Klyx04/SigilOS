@@ -125,7 +125,7 @@ Reste **réel** : **TOCTOU DNS** et **Caddy POST** → corrigés localement (com
 |---|---|---|---|---|---|
 | B1 | `boss-fiche-simu-responsive` | Fiche boss : simulation vide + responsive des fiches avis/boss | **livré le 16/11/2026** : `knownSpellIdsForMerge` (garde vide ⇒ sorts Dofensive conservés), vues Succès empilées avant `2xl`, verrou `boss-simulation-spells`. **Complété le 17/11/2026 (#1415)** : `SpellRangeGrid` à seuil **conteneur** (`@container` + `@5xl` = 64 rem) au lieu de la fenêtre (`2xl`), prop `embedded` (plus de seconde carte sur la fiche avis/monstre) | — | `docs/CONTEXT.md` |
 
-## 2 sexies. Objectif Dofus - refonte (26/11/2026) - `PLAN-REFONTE-OBJECTIF-DOFUS.md` ; **H1 cartes Dofus** (13 cartes + 5 traversés + finitions UI 14/12, 8 722 tests) porté par une PR depuis `feat/rush-dofus-cards-h1` (débloqué par #1579) ; L0-L6 sans migration, L7 après accord ; PR → H2 → L1 → L2.
+## 2 sexies. Objectif Dofus - refonte (26/11/2026) - `PLAN-REFONTE-OBJECTIF-DOFUS.md` ; **H1 cartes Dofus mergé** (#1580, 13 cartes + 5 traversés + finitions UI) ; **L1 déplacements Rush livré** (#1583 : progression conservée dans la transaction) ; **DofusDex client 3.8 actualisé** (#1584 : 31 progressions, Dofus de la Source) ; L0-L6 sans migration, L7 après accord ; reste **L0 bêta (clé RO à renouveler)** → L3/L4 (DofusDex ISO + God) → données 3.8/Mapmonde → refonte UI sur maquettes (hub → fiche → avancement guilde).
 
 ## 3. P2 — Dette, hygiène, documentation (ordre souple)
 

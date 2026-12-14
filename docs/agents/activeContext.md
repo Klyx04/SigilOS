@@ -6,6 +6,14 @@
 > consultables via `git log -p -- docs/agents/activeContext.md` (l'historique git n'est pas concerné).
 > En fin de session : ajouter le nouveau bloc EN HAUT, et **sortir le 7ᵉ** (récupérable via `git log`).
 
+## 📝 Session 14/12/2026 (suite 84) — **Accès agent VPS borné (RO + ops bêta), L0 bêta et skill vps-ops** — PR **#1586–#1588**, **#1589**
+
+> **Demande user (verbatim)** : « reprenons le contexte de la session précédente devenait trop grand » · « on a un skill qui définit ta façon d'accéder au vps ? … pour que tu saches le faire en autonomie ? quid des déploiements vps après la ci verte côté github … comment je sais moi ? t'as accès à quoi maintenant globalement sur le vps ? ».
+> **Fait** : **#1586** passerelle `agent-gateway.sh` (commande forcée bêta : `status`, `list-beta`, `deploy-beta`, `dump`, `verify`, `class-watch`, journal `~/backups/agent-ops.log`, `deploy-cd.sh` sans sudo) + `acces-ops-beta.md` ; **#1587** enchaînement des verbes composés ; **#1588** verbes de mesure RO (`dofusdex`, `guides`, `game`, `volumes`) dans `agent-ro.sh`. **L0 bêta** : dump `~/backups/sigilos-beta-2026-12-14-2010.dump` (13 Mo) + mesure RO (26 Dofus, 0 succès conteneur, Source absente, 151 donjons, 543 séquences Rush). **Skill `vps-ops` + `lot-pr` + règle `07-vps` + garde-fous OpenCode** : deux clés dédiées (`sigilos-agent-ro2`, `sigilos-agent-ops`), `IdentitiesOnly=yes`, `myvps`/`id_ed25519` interdits à l'agent, déploiement bêta systématique après `Verify & Build` + `Build & Push` vertes et annoncé (sha + santé), jamais prod.
+> **Preuves** : tests ciblés `ops-runbook` + `harness-config` ; `tsc` 0 ; `npm run test:run` ; `lint` 0 ; `dev` = `311f913c` ; bêta saine.
+> **Reste** : L3 sync Dofus non destructive → L4 import DofusDex 3.8 + God → M1/M2 (Mapmonde + contenu 3.8 + God) → maquettes UI L2/L5/L6 → L7 Ganymède ; correctifs P0/P1 de l'audit (100 % (0/N), rate limit, `guildId`, quêtes cliquables publiques).
+> **Rotation** : bloc « suite 78 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
+
 ## 📝 Session 14/12/2026 (suite 83) — **Socle Rush/Dofus : déplacements sûrs (L1) + DofusDex client 3.8** — PR **#1583**, **#1584**
 
 > **Demande user (verbatim)** : « allez » (lot 1 : bêta + socle DofusDex) · « ne te fie jamais à la base locale, la finalité est toujours la bêta / prod sur le VPS (bêta pour l'instant) » · maquettes trouvées dans `Téléchargements` (`maquette-1-hub-quetes-dofus.html`, `maquette-2-fiche-dofus-emeraude.html`, `maquette-3-avancement-guilde.html`, `refonte-pages.md`).
@@ -52,15 +60,5 @@
 > **Preuves** : **8 628 tests / 847 fichiers ✅** · `tsc` 0 · `lint` 0 erreur · `security:audit` franchie · manifeste local `class-catalog.json` (Bellaphone `preview`, `codeDofusbookId: 20`) · `class-catalog` 11 cas + `class-catalog-cron` 5 · aucune migration.
 > **Reste (mise à jour 26/11)** : déploiement fait ; poser les lignes crontab `class-watch` beta **et** prod (secrets séparés, 04h45/04h50) ; lancer `./scripts/ops/vps.sh class-watch beta|prod` (dry-run puis `--apply`) ; lancer `CLASS_SPELLS` sur bêta/prod (ou attendre le dimanche) et vérifier `ClassSpellbook.classId=20` ; ajouter la quête de classe Bellaphone à `RUSH_CLASS_QUESTS` quand Tougli/DofusDB l'expose. La maquette overlay tight est **livrée par #1564** (recherche différée, reprise multi-repères, cartes verrouillées, grille bento).
 > **Rotation** : bloc « suite 73 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
-
-## 📝 Session 26/11/2026 (suite 78) — **Rush : une étape à choix = une quête, et choix du donjon** — branche `fix/rush-choice-counts-2026-11-26` (PR **#1562**)
-
-> **Demande user (verbatim)** : captures Turquoise **17/18** avec l'étape 66 « 2 variantes · 1 étape », « Alignement 2/4 » **45/47** alors que le bloc est validé, et « le bouton chercher un groupe … semble prendre que le 1er de la liste ».
-> **Mesuré** : la fiche Dofus, le rail des blocs et l'overlay comptaient les **séquences brutes** (les deux variantes = deux quêtes → 17/18 et 45/47) ; « Chercher un groupe » visait `allDungeons.find((d) => !!d.id)`, donc toujours le premier donjon résolu.
-> **Fait** : `dofusQuestRefsForMilestone` replie les groupes (`collapseChoiceGroups`, `variantSteps`/`variantSequenceIds`/`variantCount`) ; `isQuestDone`/`isQuestDoneBySequenceIds` acceptent une variante ; `dofusQuestStats` et la communauté utilisent la même unité ; `stepCounts` dans `RushChapterNav`, `RushChapterSidebar` et `RushOverlayChapterBar` ; « Chercher un groupe » ouvre un menu des donjons résolus (dédupliqués), avec bouton direct s'il n'y en a qu'un.
-> **Preuves** : **8 612 tests ✅** (845 fichiers) · `tsc` 0 · `lint` 0 · tests `rush-dofus-progress` (variante = 1 quête, 100 %) et `rush-dungeon-group-search`.
-> **Reste** : déployer la bêta (#1561/#1562) puis vérifier Turquoise 17/17, Alignement 2/4 45/45 et le menu à deux donjons ; puis ⑮ manuel, ⑱ `test`, batch succès, perf agrégat, graphe ㉙, raccourcis ㉚ ; prod standby.
-> **Rotation** : bloc « suite 72 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
-
 
 

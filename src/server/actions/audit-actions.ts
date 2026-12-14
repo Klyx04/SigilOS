@@ -73,6 +73,7 @@ export type AuditAction =
     | "GOD_RUSH_UI_UPDATE"        // Écriture de la config UI/UX du rush (pense-bête + modale lancement)
     | "GOD_QUEST_DATA_UPDATE"     // Écriture sur les quêtes Dofus (sous-god) — P2 traçage
     | "GOD_GAME_DATA_UPDATE"      // Écriture sur les données de jeu (sous-god) — P2 traçage
+    | "GOD_DOFUSDEX_SYNC"         // Synchronisation non destructive du DofusDex compilé (L3) — dry-run/apply
     | "GOD_TICKET_ACTION"         // Action support ticket (sous-god) — P2 traçage
     | "GOD_DOC_UPDATE"            // Écriture doc (sous-god) — P2 traçage
     | "MISSION_XP_OVERRIDE"

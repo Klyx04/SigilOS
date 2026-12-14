@@ -37,16 +37,41 @@ const picomatchReport = (): AuditReport => ({
 const BEFORE_EXPIRY = new Date("2026-11-18T12:00:00Z");
 const AFTER_EXPIRY = new Date("2026-11-25T00:00:00Z");
 
+/** Exception historique (retirée de la politique active le 14/12/2026) : sert à tester la règle. */
+const PICOMATCH_EXCEPTION = {
+    advisory: GHSA,
+    expiresAt: "2026-11-24",
+    reason:
+        "picomatch ReDoS (CVE-2026-112366), aucune version corrigée au 17/11/2026 ; " +
+        "code atteint uniquement par le loader de build de Sentry (withSentryConfig), " +
+        "absent de l'image standalone.",
+};
+const WITH_EXCEPTION = [PICOMATCH_EXCEPTION];
+
 describe("security-gate-policy — exception nominative et datée", () => {
     it("couvre la chaîne complète avant l'expiration", () => {
-        const exception = findApplicableException({ report: picomatchReport(), now: BEFORE_EXPIRY });
+        const exception = findApplicableException({
+            report: picomatchReport(),
+            now: BEFORE_EXPIRY,
+            exceptions: WITH_EXCEPTION,
+        });
         expect(exception).not.toBeNull();
         expect(exception?.advisory).toBe(GHSA);
         expect(exception?.packages).toHaveLength(4);
     });
 
     it("n'existe plus après l'expiration (la porte ré-échoue)", () => {
-        expect(findApplicableException({ report: picomatchReport(), now: AFTER_EXPIRY })).toBeNull();
+        expect(
+            findApplicableException({
+                report: picomatchReport(),
+                now: AFTER_EXPIRY,
+                exceptions: WITH_EXCEPTION,
+            })
+        ).toBeNull();
+    });
+
+    it("aucune exception active ne laisse passer picomatch", () => {
+        expect(findApplicableException({ report: picomatchReport(), now: BEFORE_EXPIRY })).toBeNull();
     });
 
     it("refuse dès qu'une AUTRE faille est présente dans le lot", () => {
@@ -55,19 +80,25 @@ describe("security-gate-policy — exception nominative et datée", () => {
             severity: "high",
             via: [{ title: "Autre", url: "https://github.com/advisories/GHSA-aaaa-bbbb-cccc" }],
         };
-        expect(findApplicableException({ report, now: BEFORE_EXPIRY })).toBeNull();
+        expect(
+            findApplicableException({ report, now: BEFORE_EXPIRY, exceptions: WITH_EXCEPTION })
+        ).toBeNull();
     });
 
     it("refuse un avis sans URL (fail-closed)", () => {
         const report = picomatchReport();
         (report.vulnerabilities!.picomatch.via as any[]) = [{ title: "sans lien" }];
-        expect(findApplicableException({ report, now: BEFORE_EXPIRY })).toBeNull();
+        expect(
+            findApplicableException({ report, now: BEFORE_EXPIRY, exceptions: WITH_EXCEPTION })
+        ).toBeNull();
     });
 
     it("refuse une dépendance absente du rapport (fail-closed)", () => {
         const report = picomatchReport();
         delete report.vulnerabilities!["@rollup/pluginutils"];
-        expect(findApplicableException({ report, now: BEFORE_EXPIRY })).toBeNull();
+        expect(
+            findApplicableException({ report, now: BEFORE_EXPIRY, exceptions: WITH_EXCEPTION })
+        ).toBeNull();
     });
 
     it("refuse un rapport vide ou sans vulnérabilité bloquante", () => {

@@ -18,19 +18,13 @@
  *     ⇒ pas d'exception, la porte échoue comme avant.
  *
  * À retirer dès que picomatch publie un correctif (ou au plus tard à `expiresAt`).
+ *
+ * **État au 14/12/2026** : l'exception `GHSA-fc5q-39xc-vjpf` (expirée le 24/11/2026) est retirée ;
+ * l'avis n'apparaît plus dans le rapport `npm audit --omit=dev` et aucune exception n'est active.
  */
 
 /** Exceptions actives de la porte « livré » (GATE 1). Toute extension est un nouveau commit. */
-export const PROD_AUDIT_EXCEPTIONS = [
-    {
-        advisory: "GHSA-fc5q-39xc-vjpf",
-        expiresAt: "2026-11-24",
-        reason:
-            "picomatch ReDoS (CVE-2026-112366), aucune version corrigée au 17/11/2026 ; " +
-            "code atteint uniquement par le loader de build de Sentry (withSentryConfig), " +
-            "absent de l'image standalone.",
-    },
-];
+export const PROD_AUDIT_EXCEPTIONS = [];
 
 const GHSA_PATTERN = /GHSA-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}/i;
 

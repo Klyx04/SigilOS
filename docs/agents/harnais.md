@@ -137,7 +137,7 @@ test vérifie que chaque geste dangereux y est couvert.
 | `sigilos-da-wakfu` | tout habillage visuel du Rush (overlay, guide public, guide membre), puis passation au dashboard | la DA « Gouache Wakfu » : tokens `--da-*`, signatures, contraste, coût de rendu, règle « habillage seul » |
 | `responsive` | toute UI, layout, page, composant, classe Tailwind ou bug d'affichage mobile/tablette/desktop | `.agents/skills/responsive/` — les 8 règles non négociables (mobile-first, aucune largeur fixe, `svh`/`dvh`, reflow à 320 px) **et** la vérification obligatoire 390 / 768 / 1 024 / 1 440 + zoom 200 % ; cliquet `tests/unit/responsive-guard.test.ts` |
 | `metamob-api` | tout appel Metamob (routes, schémas Zod, échanges, propositions) | la vérification de la doc officielle + `scripts/check-metamob-api.mjs` |
-| `vps-ops` | toute écriture VPS (dump, archive Rush, suppression, vérification) | le conteneur `ops-*`, le dry-run avant `--apply`, la sauvegarde et la preuve avant/après |
+| `vps-ops` | toute action VPS (lecture bêta, deploy-beta après CI verte, dump, archive Rush, vérification) | les clés dédiées à commande forcée (`sigilos-agent-ro2`, `sigilos-agent-ops`) avec `IdentitiesOnly=yes`, le journal `agent-ops.log`, le conteneur `ops-*`, le dry-run avant `--apply`, la sauvegarde et la preuve avant/après |
 
 Emplacement : **`.agents/skills/<nom>/SKILL.md`** (versionné). Le `name` doit être **identique au nom du
 dossier** ; la `description` (≤ 1 024 caractères) est ce qui déclenche le skill. Un skill global du même

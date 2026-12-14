@@ -6,7 +6,9 @@ description: Ops VPS — runbook d'écriture (dump, archive Rush, vérification)
 
 > **Rôle** : ce document dit **comment** exécuter une opération d'écriture sur le VPS
 > (sauvegarde, remplacement du guide Rush, vérification) sans bricolage. La **lecture**
-> seule vit dans `vps-read-only.md` ; ici, c'est l'écriture : **humaine**, sauvegardée et prouvée.
+> seule vit dans `vps-read-only.md` ; l'**ops bêta pilotée par l'agent** (passerelle à commande
+> forcée, `deploy-beta`, `dump`, `verify`) vit dans `acces-ops-beta.md` et le skill `vps-ops`.
+> Ici, le runbook d'écriture reste sauvegardé et prouvé ; la prod reste humaine.
 
 ## 0. Pourquoi un conteneur dédié
 
@@ -90,7 +92,8 @@ dont **Bellaphone** (`classId=20`, 44 sorts). Preuve : `ClassSpellbook.classId=2
 
 - Il ne déclenche **pas** l'import God : le seed reste local et part par le navigateur.
 - Il ne remplace pas les décisions : reset de progression, ouverture prod, V-C.
-- Il ne donne **aucune** clé d'écriture à l'agent : `agent-ro` reste lecture seule.
+- Il ne donne **aucune** clé générique à l'agent : `agent-ro` reste lecture seule ; seules les
+  ops **bêta** fermées de `agent-gateway.sh` (`acces-ops-beta.md`) sont accessibles, jamais la prod.
 
 ## 5. Dette connue
 

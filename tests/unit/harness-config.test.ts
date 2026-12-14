@@ -183,6 +183,16 @@ describe("harnais agentique", () => {
             expectEffect("shell", command, "deny");
         }
 
+        /* Clé admin VPS (myvps / id_ed25519) hors de portée de l'agent : seules les clés
+           dédiées à commande forcée sont autorisées. */
+        expectEffect("shell", "ssh myvps status", "deny");
+        expectEffect("shell", "ssh -i C:/Users/x/.ssh/id_ed25519 sigiladmin@h", "deny");
+        expectEffect(
+            "shell",
+            'ssh -i C:/Users/x/.ssh/sigilos-agent-ops -o IdentitiesOnly=yes -p 2222 sigiladmin@h "status"',
+            undefined,
+        );
+
         /* Lecture des secrets : l'outil ET le shell — sinon le garde-fou est décoratif
            (mesuré le 23/11/2026 : `Get-Content .env` lisait 53 lignes sans demande). */
         expectEffect("read", ".env", "deny");

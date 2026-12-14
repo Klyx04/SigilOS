@@ -11,7 +11,7 @@
 ## 0. Reprise immédiate
 
 - 🎯 **Rush (mesuré 22/11)** : 536 séquences · 527 `pos_tags` (0 sans monde) · 527 prérequis (0 orphelin) · 518/536 cartographiables · 3 succès 3/3 · bêta 8d7528ff, dev 2275227c.
-- 📌 **Gestes Rush** : état unique dans `RUSH-DEVELOPPEMENT-SUITE.md` « ⚡ Restes — fiche unique » (**26/11** : #1531-#1557 — sous-blocs, reset/perso, panneau Dofus/mules, PiP, présence ; restent ⑮-⑱, batch, ops) ; prod (`main` = `c190f2c7`).
+- 📌 **Gestes Rush** : `RUSH-DEVELOPPEMENT-SUITE.md` « ⚡ Restes — fiche unique » ; prod `main` = `c190f2c7`.
 - ⚡ **Perf web (21/11)** : guide **2,5→3,1–3,3 req/s**, accueil **21,9**, CSS **34,5→69** ; **P0 (#1476)** → **B-3** (profil 3 champs, TTL stats 3 min, `proxy-image` async) livrés ; **bêta à redéployer**. P2/P3 : `docs/plans/PERF-WEB.md`.
 - 🔐 **Sécurité (21/11)** : **#1485/#1486/#1487 mergés** (CSP prod sans wildcard, base dev loopback, guards hors `use server`, Caddy sans `.env.prod`, **`game-data` RW** car l'app écrit) → **redéployer la bêta** (2 bots, Caddy, 1 upload God, 1 cron).
 - 🧭 **Bloc vs quête (20/11/2026)** : valider un **bloc** ne consulte plus le verrou donjon/prérequis (confort) ; la validation **quête par quête** le garde, fail-closed. Le toast affiche le message serveur exact.
@@ -125,7 +125,7 @@ Reste **réel** : **TOCTOU DNS** et **Caddy POST** → corrigés localement (com
 |---|---|---|---|---|---|
 | B1 | `boss-fiche-simu-responsive` | Fiche boss : simulation vide + responsive des fiches avis/boss | **livré le 16/11/2026** : `knownSpellIdsForMerge` (garde vide ⇒ sorts Dofensive conservés), vues Succès empilées avant `2xl`, verrou `boss-simulation-spells`. **Complété le 17/11/2026 (#1415)** : `SpellRangeGrid` à seuil **conteneur** (`@container` + `@5xl` = 64 rem) au lieu de la fenêtre (`2xl`), prop `embedded` (plus de seconde carte sur la fiche avis/monstre) | — | `docs/CONTEXT.md` |
 
-## 2 sexies. Objectif Dofus - refonte (26/11/2026) - `PLAN-REFONTE-OBJECTIF-DOFUS.md` ; **H1 cartes Dofus mergé** (#1580, 13 cartes + 5 traversés + finitions UI) ; **L1 déplacements Rush livré** (#1583 : progression conservée dans la transaction) ; **DofusDex client 3.8 actualisé** (#1584 : 31 progressions, Dofus de la Source) ; L0-L6 sans migration, L7 après accord ; reste **L0 bêta (clé RO à renouveler)** → L3/L4 (DofusDex ISO + God) → données 3.8/Mapmonde → refonte UI sur maquettes (hub → fiche → avancement guilde).
+## 2 sexies. Objectif Dofus — refonte : `PLAN-REFONTE-OBJECTIF-DOFUS.md` ; H1 #1580, L1 #1583, DofusDex 3.8 #1584 mergés ; reste L0 bêta (clé RO), L3/L4, 3.8/Mapmonde, maquettes UI.
 
 ## 3. P2 — Dette, hygiène, documentation (ordre souple)
 

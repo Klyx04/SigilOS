@@ -4,7 +4,11 @@
 > `Maj+A`) : où il vit dans le client, comment il est lu, ce qu'il contient et comment
 > le seed Rush l'utilise. Il ne remplace ni `docs/reference/TOUGLI-API.md` (source
 > Tougli) ni `docs/plans/MAPPING-RUSH-SYLvestre.md` (corrélation Tougli × Dofusyelle).
-> **Dernière mesure : 17/11/2026**, client `3.6/3.7` installé localement.
+> **Dernière mesure : 14/12/2026**, client `3.8` installé localement : **31 progressions,
+> 116 étapes, 109 prérequis, 793 objectifs, 0 non résolu** — ajout du **Dofus de la Source**
+> (id 37, niveau 10–40, succès 9104 « Le héraut des siècles » + 9 quêtes). Le tableau §5
+> reste la mesure historique du 17/11/2026 (30 progressions) ; les compteurs de référence
+> vivent dans `public/game-data/dofusdex.json`.
 
 ## 1. Ce que c'est
 

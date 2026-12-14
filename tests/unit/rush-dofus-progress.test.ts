@@ -4,6 +4,7 @@ import {
   isQuestDone,
   isQuestDoneBySequenceIds,
   memberDofusProgress,
+  questStatusForMembers,
   questStepKeys,
   type DofusQuestRef,
 } from "@/lib/rush-dofus-progress";
@@ -107,6 +108,16 @@ describe("étape à choix — une seule quête dans la fiche Dofus", () => {
       variantCount: 2,
       variantSteps: ["Les ordres sont-ils les ordres ?", "On m'appelle l'Escargot"],
     });
+  });
+
+  it("expose le titre du bloc porteur, distinct du chapitre", () => {
+    const refs = dofusQuestRefsForMilestone(milestone as any);
+    expect(refs[0]).toMatchObject({
+      category: "Alignement - Partie 2/4",
+      blockTitle: "Dofus Turquoise",
+    });
+    const [status] = questStatusForMembers(refs, []);
+    expect(status.blockTitle).toBe("Dofus Turquoise");
   });
 
   it("une variante validée suffit pour la quête et pour le 100 %", () => {

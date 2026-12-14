@@ -144,9 +144,10 @@ describe("F1 — progression personnelle par Dofus, et l'Ocre en deux mesures", 
         const modal = stripComments(read(DETAIL_MODAL));
         expect(internal).toContain("<RushDofusDetailModal");
         expect(internal).toContain("questStatusForMembers");
-        // L'asset de quête vient du sprite de type : le seed ne porte aucune icône
-        // de séquence (0/536 mesuré le 20/11/2026), `icone-quete.png` s'affichait partout.
-        expect(modal).toContain('questTypeIconPath("secondaire")');
+        // Repli neutre commun aux surfaces Rush : le sprite de type « secondaire » se lit
+        // comme une alerte « ! » (retour user du 14/12/2026), jamais en repli de la fiche.
+        expect(modal).toContain('const QUEST_ICON = "/assets/icons/icone-quete.png"');
+        expect(modal).not.toContain('questTypeIconPath("secondaire")');
         for (const label of ["Validée", "En cours", "À faire", "Membres engagés"]) {
             expect(modal, label).toContain(label);
         }

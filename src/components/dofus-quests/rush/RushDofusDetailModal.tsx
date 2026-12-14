@@ -31,7 +31,6 @@ import {
     type DofusQuestStatus,
 } from "@/lib/rush-dofus-progress";
 import type { DofusCoverageRole } from "@/lib/dofusdex-index";
-import { questTypeIconPath } from "@/lib/quest-type-icon";
 import { getClass } from "@/lib/dofus-assets";
 import { cn } from "@/lib/utils";
 
@@ -69,7 +68,8 @@ export type DofusDetailTarget = {
     color: string;
 };
 
-const QUEST_ICON = questTypeIconPath("secondaire");
+/** Repli neutre commun aux surfaces Rush (jamais le sprite « ! » de type secondaire). */
+const QUEST_ICON = "/assets/icons/icone-quete.png";
 
 const PILL = {
     done: "border-success/30 bg-success/10 text-success",
@@ -293,9 +293,12 @@ export function RushDofusDetailModal({
                                                                     <span className="block truncate text-xs font-semibold text-foreground">
                                                                         {quest.name}
                                                                     </span>
-                                                                    {quest.category ? (
-                                                                        <span className="block truncate text-[10px] text-muted-foreground">
-                                                                            {quest.category}
+                                                                    {quest.blockTitle || quest.category ? (
+                                                                        <span
+                                                                            className="block truncate text-[10px] text-muted-foreground"
+                                                                            title={[quest.blockTitle, quest.category].filter(Boolean).join(" · ") || undefined}
+                                                                        >
+                                                                            {quest.blockTitle ?? quest.category}
                                                                             {quest.variantCount && quest.variantCount > 1
                                                                                 ? ` · ${quest.variantCount} variantes`
                                                                                 : ""}
@@ -318,9 +321,12 @@ export function RushDofusDetailModal({
                                                                     <p className="truncate text-xs font-semibold text-foreground">
                                                                         {quest.name}
                                                                     </p>
-                                                                    {quest.category ? (
-                                                                        <p className="truncate text-[10px] text-muted-foreground">
-                                                                            {quest.category}
+                                                                    {quest.blockTitle || quest.category ? (
+                                                                        <p
+                                                                            className="truncate text-[10px] text-muted-foreground"
+                                                                            title={[quest.blockTitle, quest.category].filter(Boolean).join(" · ") || undefined}
+                                                                        >
+                                                                            {quest.blockTitle ?? quest.category}
                                                                             {quest.variantCount && quest.variantCount > 1
                                                                                 ? ` · ${quest.variantCount} variantes`
                                                                                 : ""}

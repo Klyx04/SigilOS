@@ -245,6 +245,7 @@ export function PublicDofusProgressPanel({
                 id: ref.step,
                 name: ref.label,
                 category: ref.category,
+                blockTitle: ref.blockTitle,
                 done: isQuestDoneBySequenceIds(ref, completedSeqIds),
                 current:
                     ref.sequenceId === bookmarkedSeqId ||
@@ -346,7 +347,7 @@ export function PublicDofusProgressPanel({
                 onClick={() => setOpenDofusId(card.id)}
                 aria-label={aria}
                 title={title}
-                className={`relative flex w-[78px] shrink-0 cursor-pointer flex-col items-center gap-1 rounded-[4px] border p-1.5 text-center transition-colors ${
+                className={`relative flex w-full min-w-0 cursor-pointer flex-col items-center gap-1 rounded-[4px] border p-1.5 text-center transition-colors ${
                     partial
                         ? "border-dashed border-border hover:border-muted-foreground"
                         : "border-transparent hover:border-border"
@@ -365,7 +366,7 @@ export function PublicDofusProgressPanel({
                     </span>
                 ) : null}
                 <span
-                    className={`max-w-full truncate text-[11px] leading-tight ${
+                    className={`flex min-h-[2.5em] w-full items-center justify-center break-words text-[11px] leading-tight ${
                         isAllDone ? "text-success" : "text-muted-foreground"
                     }`}
                 >
@@ -390,7 +391,7 @@ export function PublicDofusProgressPanel({
                 </span>
                 {!partial && card.linked.present > 0 ? (
                     <span
-                        className={`text-[9px] leading-tight ${
+                        className={`whitespace-nowrap text-[9px] leading-tight ${
                             linkedRemaining > 0 ? "text-warning" : "text-muted-foreground"
                         }`}
                     >
@@ -399,7 +400,7 @@ export function PublicDofusProgressPanel({
                 ) : null}
                 {!partial && card.prereq.present > 0 ? (
                     <span
-                        className={`text-[9px] leading-tight ${
+                        className={`whitespace-nowrap text-[9px] leading-tight ${
                             prereqRemaining > 0 ? "text-danger" : "text-muted-foreground"
                         }`}
                     >
@@ -504,7 +505,7 @@ export function PublicDofusProgressPanel({
 
             {view === "personal" && (cards.length > 0 || partial.length > 0) ? (
                 <>
-                    <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+                    <div className="grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-2">
                         {cards.map((card) => renderPersonalCard(card))}
                     </div>
                     {partial.length > 0 ? (
@@ -519,7 +520,7 @@ export function PublicDofusProgressPanel({
                                         : "couverture partielle — quêtes présentes dans le guide"}
                                 </span>
                             </div>
-                            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+                            <div className="grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-2">
                                 {partial.map((card) => renderPersonalCard(card, true))}
                             </div>
                         </div>
@@ -528,7 +529,7 @@ export function PublicDofusProgressPanel({
             ) : null}
 
             {view === "community" && communityStats.length > 0 ? (
-                <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-2">
                     {communityStats.map((stat) => {
                         const meta = DOFUS_META[stat.id];
                         const label = meta?.label ?? stat.id;
@@ -541,14 +542,14 @@ export function PublicDofusProgressPanel({
                                 onClick={() => setOpenDofusId(stat.id)}
                                 aria-label={`${en ? "See where members are on" : "Voir où en sont les membres sur le Dofus"} ${label} — ${stat.pct} %, ${stat.members.length}`}
                                 title={`${label} — ${stat.pct} % — ${en ? "click for the per-member detail" : "cliquer pour le détail par membre"}`}
-                                className="relative flex w-[78px] shrink-0 cursor-pointer flex-col items-center gap-1 rounded-[4px] border border-transparent p-1.5 text-center transition-colors hover:border-border"
+                                className="relative flex w-full min-w-0 cursor-pointer flex-col items-center gap-1 rounded-[4px] border border-transparent p-1.5 text-center transition-colors hover:border-border"
                             >
                                 {meta ? (
                                     // eslint-disable-next-line @next/next/no-img-element
                                     <img src={meta.imageUrl} alt="" aria-hidden="true" className="h-7 w-7 object-contain" />
                                 ) : null}
                                 <span
-                                    className={`max-w-full truncate text-[11px] leading-tight ${
+                                    className={`flex min-h-[2.5em] w-full items-center justify-center break-words text-[11px] leading-tight ${
                                         isAllDone ? "text-success" : "text-muted-foreground"
                                     }`}
                                 >

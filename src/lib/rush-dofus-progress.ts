@@ -22,6 +22,8 @@ export type DofusQuestRef = {
     milestoneId: string;
     /** Catégorie / chapitre du bloc (`chapterLabel` à défaut le titre). */
     category: string;
+    /** Titre du bloc porteur (`GuideMilestone.title`) — plus précis que le chapitre. */
+    blockTitle?: string;
     /** Nom de la quête (libellé affiché). */
     label: string;
     /** `subGuideRef` : préfixe des clés d'étapes. */
@@ -79,6 +81,8 @@ export type DofusQuestStatus = {
     variantCount?: number;
     name: string;
     category: string;
+    /** Titre du bloc porteur, quand il est connu. */
+    blockTitle?: string;
     /** Au moins une personne (ou le lecteur) a toutes les étapes de la quête. */
     done: boolean;
     /** Quelqu'un est actuellement sur cette quête (« rendu là »). */
@@ -146,6 +150,7 @@ export function dofusQuestRefsForMilestone(
             return {
                 milestoneId: milestone.id,
                 category,
+                blockTitle: milestone.title,
                 label: item.seq.subGuideName || item.seq.subGuideRef,
                 step: item.seq.subGuideRef,
                 steps: sequenceStepCount(item.seq),
@@ -156,6 +161,7 @@ export function dofusQuestRefsForMilestone(
         return {
             milestoneId: milestone.id,
             category,
+            blockTitle: milestone.title,
             label: item.label || first.subGuideName || item.group,
             step: first.subGuideRef,
             steps: 1,
@@ -235,6 +241,7 @@ export function questStatusForMembers(
             ...(quest.variantCount ? { variantCount: quest.variantCount } : {}),
             name: quest.label,
             category: quest.category,
+            ...(quest.blockTitle ? { blockTitle: quest.blockTitle } : {}),
             done: membersDone > 0,
             current: membersHere > 0,
             membersDone,

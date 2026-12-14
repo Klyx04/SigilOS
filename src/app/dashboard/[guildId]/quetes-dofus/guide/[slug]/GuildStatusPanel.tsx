@@ -525,7 +525,7 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
                 onClick={() => setOpenDofusId(d.id)}
                 aria-label={aria}
                 aria-pressed={isActive}
-                className={`relative flex flex-col items-center gap-1 p-1.5 text-center cursor-pointer shrink-0 w-[78px] rounded-[4px] border transition-colors ${
+                className={`relative flex w-full min-w-0 flex-col items-center gap-1 p-1.5 text-center cursor-pointer rounded-[4px] border transition-colors ${
                     partial
                         ? "border-dashed border-border hover:border-muted-foreground"
                         : isActive
@@ -549,7 +549,7 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
                 ) : null}
 
                 <span
-                    className={`text-[11px] truncate max-w-full leading-tight ${
+                    className={`flex min-h-[2.5em] w-full items-center justify-center break-words text-[11px] leading-tight ${
                         isAllDone ? "text-success" : "text-muted-foreground"
                     }`}
                 >
@@ -575,7 +575,7 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
                 </span>
                 {!partial && d.linked.present > 0 ? (
                     <span
-                        className={`text-[9px] leading-tight ${
+                        className={`whitespace-nowrap text-[9px] leading-tight ${
                             linkedRemaining > 0 ? "text-warning" : "text-muted-foreground"
                         }`}
                         title={
@@ -589,7 +589,7 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
                 ) : null}
                 {!partial && d.prereq.present > 0 ? (
                     <span
-                        className={`text-[9px] leading-tight ${
+                        className={`whitespace-nowrap text-[9px] leading-tight ${
                             prereqRemaining > 0 ? "text-danger" : "text-muted-foreground"
                         }`}
                         title={
@@ -645,7 +645,7 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
 
             {/* Dofus — un asset du jeu se pose NU : pas de tuile teintée, pas de bordure,
                 pas d'échelle au survol. La couleur ne sert qu'à l'état (filtre actif / terminé). */}
-            <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-thin scrollbar-thumb-zinc-800 scrollbar-track-transparent -mx-1 px-1">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-2">
                 {mainStats.map((d) => renderDofusCard(d))}
             </div>
 
@@ -659,7 +659,7 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
                             couverture partielle — quêtes présentes dans le guide
                         </span>
                     </div>
-                    <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-thin scrollbar-thumb-zinc-800 scrollbar-track-transparent -mx-1 px-1">
+                    <div className="grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-2">
                         {partialStats.map((d) => renderDofusCard(d, true))}
                     </div>
                 </div>

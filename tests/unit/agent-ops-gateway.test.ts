@@ -49,6 +49,12 @@ describe("passerelle ops bêta — surface fermée", () => {
         expect(GATEWAY).not.toContain("log_line \"${GHCR_TOKEN");
     });
 
+    it("enchaîne les verbes composés (deploy-beta, verify) sans quitter au premier", () => {
+        const runLogged = GATEWAY.slice(GATEWAY.indexOf("run_logged()"));
+        expect(runLogged.slice(0, 300)).toContain('return "$rc"');
+        expect(runLogged.slice(0, 300)).not.toContain('exit "$rc"');
+    });
+
     it("lit GHCR_TOKEN dans un fichier 600 sans exécuter son contenu", () => {
         expect(GATEWAY).toContain("agent-ops.env");
         expect(GATEWAY).toContain("600|400");

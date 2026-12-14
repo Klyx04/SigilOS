@@ -135,7 +135,7 @@ run_logged() {
     local rc=0
     "$@" || rc=$?
     log_line "END ${label} rc=${rc}"
-    exit "$rc"
+    return "$rc"
 }
 
 cd "$REPO_DIR" 2>/dev/null || die "dépôt introuvable : $REPO_DIR"

@@ -2,7 +2,12 @@
 
 import { db } from "@/lib/prisma";
 import { getUserContext } from "@/server/actions/user-actions";
-import { isSuperAdmin } from "@/server/actions/super-admin-actions";
+import { isSuperAdmin, canAccessBrick } from "@/server/actions/super-admin-actions";
+import { auth } from "@/auth";
+import { createGodAuditLog } from "@/server/actions/audit-actions";
+import { z } from "zod";
+import { formatDofusSyncReport, DofusSyncValidationError, type DofusSyncReport } from "@/lib/dofus-sync";
+import { runDofusSync } from "@/server/dofus-sync-service";
 import { DofusQuestStatus } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { logger } from "@/lib/logger";
@@ -1566,228 +1571,82 @@ export async function updateDokilleProgress(
 }
 
 /**
- * Seed les données Dofus depuis les JSONs curatés (admin uniquement)
- * V3: Supporte les champs isSylvestreReq, isMeta, bonusSummary, weight, externalRef
- * et charge les JSONs compilés par Dofus depuis seed-data/dofus-quests/
+ * Synchronisation NON DESTRUCTIVE des données Dofus depuis les JSON compilés (L3).
+ * Dry-run par défaut, `apply: true` explicite : transaction, plafond, audit.
+ * Aucune suppression ; ne touche jamais PlayerDofusQuestProgress.
+ * RBAC : super-admin OU brique `game-data-quetes`.
+ */
+const SyncDofusSchema = z.object({
+    apply: z.boolean().optional(),
+    dofusSlug: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/).nullable().optional(),
+}).strict();
+
+export async function syncDofusFromCompiled(
+    input: z.input<typeof SyncDofusSchema> = {},
+): Promise<ActionResponse<DofusSyncReport>> {
+    const session = await auth();
+    if (!session?.user?.id) return { success: false, error: "Non authentifié" };
+
+    const allowed = (await isSuperAdmin()) || (await canAccessBrick("game-data-quetes"));
+    if (!allowed) return { success: false, error: "Accès refusé" };
+
+    const parsed = SyncDofusSchema.safeParse(input);
+    if (!parsed.success) return { success: false, error: "Paramètres invalides" };
+
+    const limited = await rateLimit(`dofus:sync:${session.user.id}`, 5, 60_000);
+    if (!limited.success) return { success: false, error: "Trop de synchronisations. Réessayez dans une minute." };
+
+    const apply = parsed.data.apply === true;
+    try {
+        const report = await runDofusSync({ apply, dofusSlug: parsed.data.dofusSlug ?? null });
+        if (apply) {
+            await createGodAuditLog({
+                action: "GOD_DOFUSDEX_SYNC",
+                targetType: "DATA_SYNC",
+                metadata: {
+                    op: "dofus-sync-compiled",
+                    dofusSlug: parsed.data.dofusSlug ?? null,
+                    itemsCreated: report.items.created,
+                    itemsUpdated: report.items.updated,
+                    chainsCreated: report.chains.created,
+                    chainsUpdated: report.chains.updated,
+                    entriesCreated: report.entries.created,
+                    entriesUpdated: report.entries.updated,
+                    entriesMoved: report.entries.moved,
+                    entriesAbsent: report.entries.absent,
+                    operations: report.operations,
+                },
+            });
+            revalidatePath("/god/quetes-dofus");
+            revalidatePath("/dashboard", "layout");
+        }
+        return { success: true, data: report };
+    } catch (error) {
+        const message = error instanceof DofusSyncValidationError
+            ? error.message
+            : "Erreur lors de la synchronisation Dofus";
+        logger.error("[syncDofusFromCompiled] error:", { error });
+        return { success: false, error: message };
+    }
+}
+
+/**
+ * Compatibilité God / seed-v3 : ancien nom, désormais NON destructif (apply explicite).
  */
 export async function seedDofusData(guildId: string): Promise<{
     success: boolean;
     error?: string;
     message?: string;
 }> {
-    // Accept super-admins (called from /god with no guildId) OR guild admins
-    const superAdmin = (process.env.IS_SUPER_ADMIN === "true") || await isSuperAdmin();
-    if (!superAdmin) {
-        const ctx = await getUserContext(guildId);
-        if (!ctx.isAdmin) return { success: false, error: "Admin uniquement" };
+    const res = await syncDofusFromCompiled({ apply: true });
+    if (!res.success || !res.data) {
+        return { success: false, error: res.error ?? "Synchronisation impossible" };
     }
-
-    try {
-        // Load items list from disk (bypassing Node cache)
-        const fs = require("fs");
-        const pathModule = require("path");
-        const itemsPath = pathModule.resolve(process.cwd(), "prisma/seed-data/dofus-quests/dofus-items.json");
-        const itemsDataRaw = fs.readFileSync(itemsPath, "utf-8");
-        const items: any[] = JSON.parse(itemsDataRaw);
-
-        // Delete any ghost Dofus that are no longer in our JSON (cleaning duplicates from old slugs)
-        const validSlugs = items.map((i: any) => i.slug);
-        const ghosts = await (db as any).dofusItem.findMany({ where: { slug: { notIn: validSlugs } } });
-        for (const ghost of ghosts) {
-            logger.debug(`[seedDofusData] Deleting ghost item: ${ghost.slug}`);
-            
-            // Delete player progresses
-            await (db as any).playerDofusProgress.deleteMany({ where: { dofusId: ghost.id } });
-            
-            // Delete chains
-            const chains = await (db as any).dofusQuestChain.findMany({ where: { dofusId: ghost.id } });
-            for (const chain of chains) {
-                await (db as any).dofusQuestEntry.deleteMany({ where: { chainId: chain.id } });
-            }
-            await (db as any).dofusQuestChain.deleteMany({ where: { dofusId: ghost.id } });
-            
-            // Delete requirements involving this ghost
-            await (db as any).dofusRequirement.deleteMany({
-                where: { OR: [ { fromDofusId: ghost.id }, { toDofusId: ghost.id } ] }
-            });
-
-            await (db as any).dofusItem.delete({ where: { id: ghost.id } });
-        }
-
-        // List of compiled chain JSON paths to load (bypassing Node cache)
-        const chainFiles = [
-            // Primordiaux
-            { slug: "emeraude", path: "prisma/seed-data/dofus-quests/emeraude-compiled.json" },
-            { slug: "turquoise", path: "prisma/seed-data/dofus-quests/turquoise-compiled.json" },
-            { slug: "ivoire", path: "prisma/seed-data/dofus-quests/ivoire-compiled.json" },
-            { slug: "ebene", path: "prisma/seed-data/dofus-quests/ebene-compiled.json" },
-            { slug: "ocre", path: "prisma/seed-data/dofus-quests/ocre-compiled.json" },
-            { slug: "pourpre", path: "prisma/seed-data/dofus-quests/pourpre-compiled.json" },
-            // Majeurs
-            { slug: "vulbis", path: "prisma/seed-data/dofus-quests/vulbis-compiled.json" },
-            { slug: "tachete", path: "prisma/seed-data/dofus-quests/tachete-compiled.json" },
-            { slug: "argente", path: "prisma/seed-data/dofus-quests/argente-compiled.json" },
-            { slug: "dom-de-pin", path: "prisma/seed-data/dofus-quests/dom-de-pin-compiled.json" },
-            { slug: "des-glaces", path: "prisma/seed-data/dofus-quests/des-glaces-compiled.json" },
-            { slug: "domakuro", path: "prisma/seed-data/dofus-quests/domakuro-compiled.json" },
-            { slug: "dorigami", path: "prisma/seed-data/dofus-quests/dorigami-compiled.json" },
-            { slug: "du-cauchemar", path: "prisma/seed-data/dofus-quests/du-cauchemar-compiled.json" },
-            { slug: "abyssal", path: "prisma/seed-data/dofus-quests/abyssal-compiled.json" },
-            { slug: "nebuleux", path: "prisma/seed-data/dofus-quests/nebuleux-compiled.json" },
-            { slug: "forgelave", path: "prisma/seed-data/dofus-quests/forgelave-compiled.json" },
-            { slug: "cacao", path: "prisma/seed-data/dofus-quests/cacao-compiled.json" },
-            { slug: "dokoko", path: "prisma/seed-data/dofus-quests/dokoko-compiled.json" },
-            { slug: "veilleur", path: "prisma/seed-data/dofus-quests/veilleur-compiled.json" },
-            { slug: "argente-scintillant", path: "prisma/seed-data/dofus-quests/argente-scintillant-compiled.json" },
-            { slug: "dokille", path: "prisma/seed-data/dofus-quests/dokille-compiled.json" },
-            // Meta / Spéciaux
-            { slug: "sylvestre", path: "prisma/seed-data/dofus-quests/sylvestre-compiled.json" },
-            // Mineurs (configs minimales)
-            { slug: "cawotte", path: "prisma/seed-data/dofus-quests/cawotte-compiled.json" },
-            { slug: "dolmanax", path: "prisma/seed-data/dofus-quests/dolmanax-compiled.json" },
-        ];
-
-        let itemCount = 0;
-        let chainCount = 0;
-        let entryCount = 0;
-        const createdItems: Record<string, string> = {};
-
-        // Upsert DofusItem records with V3 fields
-        for (const item of items) {
-            const record = await (db as any).dofusItem.upsert({
-                where: { slug: item.slug },
-                update: {
-                    name: item.name,
-                    nameShort: item.nameShort,
-                    element: item.element,
-                    rarity: item.rarity,
-                    isPrimordial: item.isPrimordial ?? false,
-                    isSylvestreReq: item.isSylvestreReq ?? false,
-                    isMeta: item.isMeta ?? false,
-                    bonusSummary: item.bonusSummary ?? null,
-                    levelRecommended: item.levelRecommended,
-                    imageUrl: item.imageUrl,
-                    color: item.color,
-                    displayOrder: item.displayOrder,
-                    description: item.description,
-                    successName: item.successName,
-                    filterCategory: item.filterCategory ?? "AUTRES",
-                },
-                create: {
-                    slug: item.slug,
-                    name: item.name,
-                    nameShort: item.nameShort,
-                    element: item.element,
-                    rarity: item.rarity,
-                    isPrimordial: item.isPrimordial ?? false,
-                    isSylvestreReq: item.isSylvestreReq ?? false,
-                    isMeta: item.isMeta ?? false,
-                    bonusSummary: item.bonusSummary ?? null,
-                    levelRecommended: item.levelRecommended,
-                    imageUrl: item.imageUrl,
-                    color: item.color,
-                    displayOrder: item.displayOrder,
-                    description: item.description,
-                    successName: item.successName,
-                    filterCategory: item.filterCategory ?? "AUTRES",
-                },
-            });
-            createdItems[item.slug] = record.id;
-            itemCount++;
-        }
-
-        // Seed chains from per-Dofus compiled JSONs
-        for (const { slug, path: filePath } of chainFiles) {
-            const dofusId = createdItems[slug];
-            if (!dofusId) continue;
-
-            let chainData: any;
-            try {
-                const fileName = pathModule.basename(filePath);
-                const resolvedPath = pathModule.join(process.cwd(), "prisma/seed-data/dofus-quests", fileName);
-                const fileContent = fs.readFileSync(resolvedPath, "utf-8");
-                chainData = JSON.parse(fileContent);
-            } catch (err) {
-                logger.error(`[seedDofusData] Could not load ${filePath}:`, { error: err });
-                continue;
-            }
-
-            // Delete existing chains before re-seeding
-            await (db as any).dofusQuestChain.deleteMany({ where: { dofusId } });
-
-            // Entrées créées pour CE Dofus (liens succès imbriqués résolus en 2ᵉ passe).
-            const seededEntries: { id: string; name: string; parentName: string | null }[] = [];
-
-            for (const section of chainData.chains ?? []) {
-                const chainRecord = await (db as any).dofusQuestChain.create({
-                    data: {
-                        dofusId,
-                        sectionType: section.sectionType ?? "MAIN_CHAIN",
-                        sectionName: section.sectionName,
-                        description: section.description ?? null,
-                        chainOrder: section.chainOrder ?? 0,
-                    },
-                });
-                chainCount++;
-
-                for (const entry of section.entries ?? []) {
-                    const entryKind = entry.entryKind === ACHIEVEMENT_KIND ? ACHIEVEMENT_KIND : QUEST_KIND;
-                    const createdEntry = await (db as any).dofusQuestEntry.create({
-                        data: {
-                            chainId: chainRecord.id,
-                            name: typeof entry.name === "string" ? entry.name : (entry.name?.name || String(entry.name)),
-                            zone: entry.zone ?? null,
-                            questType: entry.questType ?? "QUEST",
-                            stepOrder: entry.stepOrder ?? 0,
-                            isOptional: entry.isOptional ?? false,
-                            isLast: entry.isLast ?? false,
-                            isDungeon: entry.isDungeon ?? false,
-                            dofusdbId: entry.dofusdbId ?? null,
-                            notes: entry.notes ?? null,
-                            npcName: entry.npcName ?? null,
-                            npcSubArea: entry.npcSubArea ?? null,
-                            requirements: entry.requirements ?? null,
-                            itemsRequired: entry.itemsRequired ?? null,
-                            dungeonsRequired: entry.dungeonsRequired ?? null, // V3
-                            objectives: entry.objectives ?? null,
-                            coords: entry.coords ?? null,                      // V3
-                            level: entry.level ?? null,                        // V3
-                            isSynergyCandidate: entry.isSynergyCandidate ?? false,
-                            // Succès imbriqués : un conteneur ne pèse pas dans la progression.
-                            entryKind,
-                            weight: entryKind === ACHIEVEMENT_KIND ? 0 : (entry.weight ?? 1),   // V3
-                            externalRef: entry.externalRef ?? null, // V3
-                        },
-                    });
-                    seededEntries.push({ id: createdEntry.id, name: createdEntry.name, parentName: entry.parentName ?? null });
-                    entryCount++;
-                }
-            }
-
-            // 2ᵉ passe : les succès imbriqués se lient par NOM dans le JSON compilé
-            // (l'id n'existe pas encore au moment de la compilation/édition).
-            for (const { id, name, parentName } of seededEntries) {
-                if (!parentName) continue;
-                const parent = seededEntries.find((e) => e.name === parentName && e.id !== id);
-                if (!parent) continue;
-                await (db as any).dofusQuestEntry.update({
-                    where: { id },
-                    data: { parentEntryId: parent.id },
-                });
-            }
-        }
-
-        const { revalidatePath } = require("next/cache");
-        revalidatePath(`/dashboard/${guildId}/quetes-dofus`, "layout");
-
-        return {
-            success: true,
-            message: `✅ Seed terminé : ${itemCount} Dofus, ${chainCount} sections, ${entryCount} entrées (Cache vidéo Next.js purgé)`,
-        };
-    } catch (error) {
-        logger.error("[dofus-quest-actions] seedDofusData error:", { error });
-        return { success: false, error: `Erreur seed: ${(error as Error).message}` };
-    }
+    revalidatePath(`/dashboard/${guildId}/quetes-dofus`, "layout");
+    return {
+        success: true,
+        message: `✅ ${formatDofusSyncReport(res.data)}`,
+    };
 }
 
 /**

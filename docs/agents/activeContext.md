@@ -6,6 +6,15 @@
 > consultables via `git log -p -- docs/agents/activeContext.md` (l'historique git n'est pas concerné).
 > En fin de session : ajouter le nouveau bloc EN HAUT, et **sortir le 7ᵉ** (récupérable via `git log`).
 
+## 📝 Session 14/12/2026 (suite 85) — **Objectif Dofus L3 : synchronisation Dofus non destructive** — PR **#1590**
+
+> **Demande user (verbatim)** : « ok » (après cadrage « L3 → L4 → M1/M2 → maquettes 1 → 2 → 3 → L6 → L7 »).
+> **Fait** : `src/lib/dofus-sync.ts` (planner pur : découverte des `*-compiled.json` par le champ `dofus`, `DofusItem` par `slug`, chaînes par `(dofusId, sectionType, sectionName)`, entrées par id stable puis `dofusdbId + entryKind` puis nom ; renommage sans doublon, déplacement de chaîne par id, entrées absentes listées et conservées, succès conteneur poids 0 + `parentName`) ; `src/server/dofus-sync-service.ts` (dry-run par défaut, `apply` en transaction, plafond 5 000 opérations, aucune suppression, aucune écriture `PlayerDofusQuestProgress`) ; action `syncDofusFromCompiled` (RBAC super-admin ou brique `game-data-quetes`, rate limit, audit `GOD_DOFUSDEX_SYNC`) ; `seedDofusData` conservé en compatibilité non destructive ; `scripts/seed-argent-tree.ts` réécrit en CLI dry-run / `--apply` (plus de `deleteMany`, plus de liste codée en dur) ; `compileDofusChain` passe `--apply` ; doc `dofus-quest-compile.md`.
+> **Mesuré (dry-run local, 14/12)** : 30 fichiers compilés, 26 Dofus suivis, 4 fichiers sans `DofusItem` ignorés (`argent`, `argent-scint`, `dotruche`, `veilleurs`) ; `emeraude` : 1 créée / 6 mises à jour / 3 inchangées, 27 lignes de progression conservées. Aucune migration.
+> **Preuves** : `dofus-sync.test.ts` 11/11 (deuxième passage 0 changement, progression conservée, renommage sans doublon, absente conservée, déplacement, succès conteneur) ; **8 764 tests / 862 fichiers verts** ; `tsc` 0 ; `lint` 0 erreur.
+> **Reste** : L4 import DofusDex 3.8 en base + God mapping/update → M1/M2 (Mapmonde + contenu 3.8 + God) → maquettes UI L2/L5/L6 → L7 Ganymède ; correctifs P0/P1 de l'audit.
+> **Rotation** : bloc « suite 79 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
+
 ## 📝 Session 14/12/2026 (suite 84) — **Accès agent VPS borné (RO + ops bêta), L0 bêta et skill vps-ops** — PR **#1586–#1588**, **#1589**
 
 > **Demande user (verbatim)** : « reprenons le contexte de la session précédente devenait trop grand » · « on a un skill qui définit ta façon d'accéder au vps ? … pour que tu saches le faire en autonomie ? quid des déploiements vps après la ci verte côté github … comment je sais moi ? t'as accès à quoi maintenant globalement sur le vps ? ».
@@ -51,14 +60,5 @@
 > **Preuves** : mesures locales du 26/11/2026 (SQL lecture seule + rapports d'exploration) ; `git status` propre hors doc ; prochain lot **L0** (mesure bêta + dump) puis **L1** (déplacements Rush).
 > **Reste** : L0 mesure bêta/dump ; L1 helper de migration Rush ; L2 hub sans Ganymède ; décisions `D-OD1` (helper vs table), `D-OD3` (trame), `D-OD5` (sync), `D-OD7` (4 progressions hors module) ; L7 migration Ganymède après accord.
 > **Rotation** : bloc « suite 74 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
-
-## 📝 Session 26/11/2026 (suite 79) — **Bellaphone + veille souveraine des classes DofusDB** — branche `feat/bellaphone-class-2026-11-26` (PR **#1563**)
-
-> **Demande user (verbatim)** : « tu lance b1 b2 , tu siphonne bellaphone pour l'appliquer partout comme totues les autre classes , tu mets à jour un workflow pour chaque modif de classe / ajout / suppression depuis dofudb en souverain vps , pense au cron , à la beta dofudb qui est différent de la prod et qui sort du contenu en avance pas forcément tjrs à jour jusqua la sortie officielle de la mise à jour ingame .. pense à tout ».
-> **Mesuré** : DofusDB **prod 19 breeds / bêta 20** ; Bellaphone = breed **21**, `shortName.fr` Bellaphone, **22 variantes / 44 sorts / 91 grades**, symbole 128×128 ; `SmallHead_210/211` **404** sur la bêta. Deux numérotations : Dofusbook Forgelance **19** / Bellaphone **20**, breed Forgelance **20** / Bellaphone **21** ; `canonicalClassId(20)` était ambigu. Listes fermées : Songes, `VALID_CLASSES` Discord, builds Dofusbook, galerie/OG, bornes 1-19 des grimoires/Rush.
-> **Fait** : `DOFUS_CLASSES` enrichi (`dofusbookId`, `preview`, `headFallback`, Bellaphone en **fin** pour ne pas changer `DOFUS_CLASSES[0]`) + `dofusClassHead(21) → 21.png` ; listes alignées ; `canonicalClassId(value, "dofusbook"|"breed")` ; builds Dofusbook dérivés de la source unique (icône 21, couleurs) ; `class-spells-siphon` lit la **bêta** pour une classe preview et accepte `classIds`/`source` ; grimoire local Bellaphone **44 sorts** (`ClassSpellbook.classId=20`) ; workflow `class-watch` (`class-catalog` pur + `class-catalog-siphon` : manifeste par env, icônes hors code dans le volume, `GameDataChangeLog` `CLASSES`, jamais de DELETE), route cron quotidienne 04h45 + **passe complète des grimoires le dimanche**, reprise `class-spell-refresh-pending.json`, verbe ops `class-watch` (dry-run/--apply), volumes `ops-beta`/`ops-prod`, build esbuild, dataset God `CLASSES`.
-> **Preuves** : **8 628 tests / 847 fichiers ✅** · `tsc` 0 · `lint` 0 erreur · `security:audit` franchie · manifeste local `class-catalog.json` (Bellaphone `preview`, `codeDofusbookId: 20`) · `class-catalog` 11 cas + `class-catalog-cron` 5 · aucune migration.
-> **Reste (mise à jour 26/11)** : déploiement fait ; poser les lignes crontab `class-watch` beta **et** prod (secrets séparés, 04h45/04h50) ; lancer `./scripts/ops/vps.sh class-watch beta|prod` (dry-run puis `--apply`) ; lancer `CLASS_SPELLS` sur bêta/prod (ou attendre le dimanche) et vérifier `ClassSpellbook.classId=20` ; ajouter la quête de classe Bellaphone à `RUSH_CLASS_QUESTS` quand Tougli/DofusDB l'expose. La maquette overlay tight est **livrée par #1564** (recherche différée, reprise multi-repères, cartes verrouillées, grille bento).
-> **Rotation** : bloc « suite 73 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
 
 

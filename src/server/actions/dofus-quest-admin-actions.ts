@@ -778,7 +778,7 @@ export async function compileDofusChain(slug: string): Promise<ActionResponse<{ 
         );
         
         const { stdout: seedOut } = await execAsync(
-            `npx tsx scripts/seed-argent-tree.ts --dofus=${slug}`,
+            `npx tsx scripts/seed-argent-tree.ts --dofus=${slug} --apply`,
             { cwd: process.cwd() }
         );
 

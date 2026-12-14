@@ -43,6 +43,10 @@ restrict,command="/home/sigiladmin/.sigilos-agent/agent-ro.sh" ssh-ed25519 AAAA�
 | `quests [dofusDbId \| nom]` | 10 quêtes (20 sans argument) — `GameQuest` |
 | `crons` | lignes de crontab surveillées (sondages, ancienneté, rappels, `live-watch`) |
 | `csp` | valeur de `CSP_ENFORCE` |
+| `dofusdex` | volumes DofusDex bêta : Dofus, chaînes, entrées, prérequis, succès conteneurs (par slug) |
+| `guides` | guides (slug, actif, mode), blocs, séquences, `SubGuideData`, `OptimizedGuideStep` |
+| `game` | volumes des tables de jeu (`GameQuest`, `GameItem`, `Monster`, `Dungeon`, `Zone`, `Titan`…) |
+| `volumes` | estimation `pg_stat_user_tables` des tables de progression (compteurs seuls, aucun contenu) |
 
 Tout le reste (`bash`, `whoami`, `deploy`, `sudo`, `docker run`, un argument libre…)
 répond `Commande non autorisée` (code 2) et est journalisé (`logger -t sigilos-agent-ro`).

@@ -17,6 +17,10 @@
 #   quests      [dofusDbId | nom] — 10 quêtes, 20 sans argument (rôle sigil_ro)
 #   crons       lignes de crontab surveillées
 #   csp         valeur de CSP_ENFORCE
+#   dofusdex    volumes DofusDex en base bêta (Dofus, chaînes, entrées, succès conteneurs)
+#   guides      guides, blocs, séquences, sous-guides et étapes (compteurs)
+#   game        volumes des tables de jeu (quêtes, items, monstres, donjons, zones…)
+#   volumes     estimation pg_stat_user_tables des tables de progression (sans contenu)
 #
 # Toute autre commande est refusée (code 2) et journalisée.
 # Procédure et menace : docs/agents/vps-read-only.md.
@@ -126,6 +130,24 @@ SQL
     ;;
   csp)
     docker exec "$APP_CONTAINER" printenv CSP_ENFORCE
+    ;;
+  dofusdex)
+    [[ -z "${ARG:-}" ]] || deny "dofusdex ${ARG}"
+    sql -c "SELECT 'DofusItem' AS table_name, count(*) AS rows FROM \"DofusItem\" UNION ALL SELECT 'DofusQuestChain', count(*) FROM \"DofusQuestChain\" UNION ALL SELECT 'DofusQuestEntry', count(*) FROM \"DofusQuestEntry\" UNION ALL SELECT 'DofusQuestPrerequisite', count(*) FROM \"DofusQuestPrerequisite\" UNION ALL SELECT 'DofusRequirement', count(*) FROM \"DofusRequirement\";"
+    sql -c "SELECT i.slug, i.\"nameShort\", count(DISTINCT c.id) AS chains, count(DISTINCT e.id) AS entries, count(DISTINCT e.id) FILTER (WHERE e.\"entryKind\" = 'ACHIEVEMENT') AS achievements FROM \"DofusItem\" i LEFT JOIN \"DofusQuestChain\" c ON c.\"dofusId\" = i.id LEFT JOIN \"DofusQuestEntry\" e ON e.\"chainId\" = c.id GROUP BY i.id ORDER BY i.\"displayOrder\", i.slug;"
+    ;;
+  guides)
+    [[ -z "${ARG:-}" ]] || deny "guides ${ARG}"
+    sql -c "SELECT g.slug, g.\"isActive\", g.\"displayMode\", count(DISTINCT m.id) AS milestones, count(DISTINCT s.id) AS sequences, count(DISTINCT m.id) FILTER (WHERE m.\"dofusId\" IS NOT NULL) AS milestones_with_dofus FROM \"OptimizedGuide\" g LEFT JOIN \"GuideMilestone\" m ON m.\"guideId\" = g.id LEFT JOIN \"GuideSequence\" s ON s.\"milestoneId\" = m.id GROUP BY g.id ORDER BY g.slug;"
+    sql -c "SELECT 'SubGuideData' AS table_name, count(*) AS rows FROM \"SubGuideData\" UNION ALL SELECT 'OptimizedGuideStep', count(*) FROM \"OptimizedGuideStep\";"
+    ;;
+  game)
+    [[ -z "${ARG:-}" ]] || deny "game ${ARG}"
+    sql -c "SELECT 'GameQuest' AS table_name, count(*) AS rows FROM \"GameQuest\" UNION ALL SELECT 'GameItem', count(*) FROM \"GameItem\" UNION ALL SELECT 'GameItemSet', count(*) FROM \"GameItemSet\" UNION ALL SELECT 'Monster', count(*) FROM \"Monster\" UNION ALL SELECT 'MonsterStat', count(*) FROM \"MonsterStat\" UNION ALL SELECT 'Dungeon', count(*) FROM \"Dungeon\" UNION ALL SELECT 'DungeonAchievement', count(*) FROM \"DungeonAchievement\" UNION ALL SELECT 'Zone', count(*) FROM \"Zone\" UNION ALL SELECT 'Titan', count(*) FROM \"Titan\" UNION ALL SELECT 'Archimonstre', count(*) FROM \"Archimonstre\";"
+    ;;
+  volumes)
+    [[ -z "${ARG:-}" ]] || deny "volumes ${ARG}"
+    sql -c "SELECT relname, n_live_tup AS estimated_rows FROM pg_stat_user_tables WHERE relname IN ('PlayerGuideProgress','PlayerGuideDungeonState','PlayerGuideResourceCheck','PublicRushProgress','PlayerDofusProgress','PlayerDofusQuestProgress') ORDER BY relname;"
     ;;
   *)
     deny "${SSH_ORIGINAL_COMMAND:-<vide>}"

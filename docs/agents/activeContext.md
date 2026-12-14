@@ -6,6 +6,14 @@
 > consultables via `git log -p -- docs/agents/activeContext.md` (l'historique git n'est pas concerné).
 > En fin de session : ajouter le nouveau bloc EN HAUT, et **sortir le 7ᵉ** (récupérable via `git log`).
 
+## 📝 Session 14/12/2026 (suite 83) — **Socle Rush/Dofus : déplacements sûrs (L1) + DofusDex client 3.8** — PR **#1583**, **#1584**
+
+> **Demande user (verbatim)** : « allez » (lot 1 : bêta + socle DofusDex) · « ne te fie jamais à la base locale, la finalité est toujours la bêta / prod sur le VPS (bêta pour l'instant) » · maquettes trouvées dans `Téléchargements` (`maquette-1-hub-quetes-dofus.html`, `maquette-2-fiche-dofus-emeraude.html`, `maquette-3-avancement-guilde.html`, `refonte-pages.md`).
+> **Fait** : **L1** — `src/lib/rush-progress-move.ts` (règle pure) + branchement transactionnel de `moveRushSequence`, `bulkMoveRushSequences`, `reorderRushSequences` : la coche et le repère « je suis ici » suivent la séquence pour tous les profils/personnages et les visiteurs (`PublicRushProgress`), `isCompleted`/`completedAt` des deux blocs recalculés, mêmes refus qu'avant (guide `rush-sylvestre`, cible `SEPARATEUR`/`INFO`). **DofusDex client 3.8** — resiphon (`scripts/siphon-dofusdex.py`) : **31 progressions / 116 étapes / 109 prérequis / 793 objectifs**, ajout **Dofus de la Source** (id 37, succès 9104 + 9 quêtes), index de couverture à 31 entrées ; doc `docs/reference/DOFUSDEX.md` mise à jour.
+> **Preuves** : PR **#1583** et **#1584** CI vertes, mergées dans `dev` (`4a0e6bce`) ; `rush-progress-move` 27/27 + `dofusdex-client` 3/3 ; `tsc` 0 ; sécurité #1579 et H1 #1580 / Cauchemar #1582 déjà mergés.
+> **Reste lot 1** : **L0 bêta** bloqué — clé SSH lecture seule `sigilos-agent-ro2` refusée (`Permission denied (publickey)`) et dump/tunnel non disponibles depuis ce poste → mainteneur : renouveler/installer la clé ou lancer `./scripts/ops/vps.sh dump beta` ; puis **L3** sync Dofus non destructive, **L4** import DofusDex en base + God mapping (aucune migration), données 3.8/Mapmonde (monde 42/43, 29 sous-zones, 20 donjons, 5 205 monstres, tuiles client) et refonte UI sur maquettes (hub → fiche → avancement guilde).
+> **Rotation** : bloc « suite 77 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
+
 ## 📝 Session 26/11/2026 (suite 82) — **Rush : cartes Dofus par quêtes (H1)** — branche `feat/rush-dofus-cards-h1` (locale, **pas de PR**)
 
 > **Demande user (verbatim)** : « on affiche pas dans la progression par dofus le dofus dorigami (3 quêtes sans compter les prérequis hors succès du dofus) et le dofus Tacheté (3 quêtes de base…) » · « on conserve certains blocs qui ont une certaine forme d'incohérence » · « branche dédiée avec un seed dédié de test, complètement hermétique » · « ne push pas ni PR, j'aimerai tester en local ».
@@ -53,15 +61,6 @@
 > **Preuves** : **8 612 tests ✅** (845 fichiers) · `tsc` 0 · `lint` 0 · tests `rush-dofus-progress` (variante = 1 quête, 100 %) et `rush-dungeon-group-search`.
 > **Reste** : déployer la bêta (#1561/#1562) puis vérifier Turquoise 17/17, Alignement 2/4 45/45 et le menu à deux donjons ; puis ⑮ manuel, ⑱ `test`, batch succès, perf agrégat, graphe ㉙, raccourcis ㉚ ; prod standby.
 > **Rotation** : bloc « suite 72 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
-
-## 📝 Session 26/11/2026 (suite 77) — **Rush : hydratation des préférences et auto-validation donjons** — branche `fix/rush-hydration-2026-11-26` (PR **#1561**)
-
-> **Demande user (verbatim)** : « go » après l'explication des deux lots restants (lot B hydratation, auto-validation quête / donjons requis).
-> **Mesuré** : les préférences localStorage étaient lues dans des initialiseurs `useState` (personnage, route, progression, donjons, marque-pages, mode discret, particules) → premier rendu client différent du SSR ; cocher un donjon requis ne validait pas la quête, alors que le décocher la dévalidait (S0-7).
-> **Fait** : hydratation après montage sur le guide public, le guide optimisé et le timeline ; présence et particules gateées sur `hydrated` ; règle pure `shouldAutoValidateAfterDungeon` (dernier requis coché, optionnels ignorés, groupes « au choix », unresolved fail-closed) ; branchement **dashboard / overlay / public-invité** avec les clés de donjons à jour (override) ; tests `rush-hydration` et `rush-dungeon-auto-validation`.
-> **Preuves** : **8 608 tests ✅** (844 fichiers) · `tsc` 0 · `lint` 0 · aucune migration · 5 cas purs + test source des 3 surfaces.
-> **Reste** : déployer la bêta ; vérifier **0 event 33/1M sur 24 h** ; ⑮ manuel, ⑱ `test`, batch succès, perf agrégat, graphe ㉙, raccourcis ㉚ ; prod standby. **32** à ignorer, **34** optionnel.
-> **Rotation** : bloc « suite 71 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
 
 
 

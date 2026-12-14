@@ -12,7 +12,6 @@
  * il n'y a plus de quête courante (on n'invente pas une position).
  */
 
-import { RUSH_DOFUS_META, getDofusMeta } from "@/lib/rush-dofus-meta";
 import { isRushSequenceBannerMarker } from "@/lib/rush-block-types";
 import { buildMilestoneStepKeys } from "@/lib/guide-progress-helpers";
 import { collapseChoiceGroups } from "@/lib/rush-choice-groups";
@@ -23,6 +22,8 @@ export type DofusQuestRef = {
     milestoneId: string;
     /** Catégorie / chapitre du bloc (`chapterLabel` à défaut le titre). */
     category: string;
+    /** Titre du bloc porteur (`GuideMilestone.title`) — plus précis que le chapitre. */
+    blockTitle?: string;
     /** Nom de la quête (libellé affiché). */
     label: string;
     /** `subGuideRef` : préfixe des clés d'étapes. */
@@ -55,17 +56,6 @@ export type MemberDofusProgress = {
     lastDone: DofusQuestRef | null;
 };
 
-/** Progression personnelle sur un Dofus, au grain du **bloc** (même règle que le panneau communautaire). */
-export type DofusMilestoneStat = {
-    id: string;
-    label: string;
-    color: string;
-    imageUrl: string;
-    done: number;
-    total: number;
-    pct: number;
-};
-
 /** Statut d'une **quête** dans la fiche d'un Dofus (interne et public). */
 export type DofusQuestMemberStatus = {
     /** Nom affichable (personnage / pseudo du profil), borné par `questStatusForMembers`. */
@@ -91,6 +81,8 @@ export type DofusQuestStatus = {
     variantCount?: number;
     name: string;
     category: string;
+    /** Titre du bloc porteur, quand il est connu. */
+    blockTitle?: string;
     /** Au moins une personne (ou le lecteur) a toutes les étapes de la quête. */
     done: boolean;
     /** Quelqu'un est actuellement sur cette quête (« rendu là »). */
@@ -158,6 +150,7 @@ export function dofusQuestRefsForMilestone(
             return {
                 milestoneId: milestone.id,
                 category,
+                blockTitle: milestone.title,
                 label: item.seq.subGuideName || item.seq.subGuideRef,
                 step: item.seq.subGuideRef,
                 steps: sequenceStepCount(item.seq),
@@ -168,6 +161,7 @@ export function dofusQuestRefsForMilestone(
         return {
             milestoneId: milestone.id,
             category,
+            blockTitle: milestone.title,
             label: item.label || first.subGuideName || item.group,
             step: first.subGuideRef,
             steps: 1,
@@ -247,6 +241,7 @@ export function questStatusForMembers(
             ...(quest.variantCount ? { variantCount: quest.variantCount } : {}),
             name: quest.label,
             category: quest.category,
+            ...(quest.blockTitle ? { blockTitle: quest.blockTitle } : {}),
             done: membersDone > 0,
             current: membersHere > 0,
             membersDone,
@@ -254,109 +249,6 @@ export function questStatusForMembers(
             members: listed,
         };
     });
-}
-
-/**
- * Progression **par Dofus** d'une personne, à partir des blocs du guide et des blocs cochés.
- *
- * Pourquoi le bloc et pas l'étape : le panneau « Progression Communautaire » compte déjà les
- * blocs par Dofus (`GuildStatusPanel`) ; compter les étapes ici donnerait deux pourcentages
- * différents pour la même chose selon l'écran. Un bloc sans `dofusId` (chapitre non rattaché)
- * ou rattaché à un Dofus inconnu est **ignoré** — on n'invente pas une ligne.
- *
- * L'ordre est celui de `RUSH_DOFUS_META` (source unique des libellés, couleurs et visuels).
- */
-export function dofusMilestoneStats(
-    milestones: ReadonlyArray<{ id: string; dofusId?: string | null }>,
-    completedMilestoneIds: Iterable<string>
-): DofusMilestoneStat[] {
-    const completed = new Set(completedMilestoneIds);
-    const counts = new Map<string, { done: number; total: number }>();
-
-    for (const milestone of milestones) {
-        const key = milestone.dofusId?.trim().toLowerCase();
-        if (!key || !getDofusMeta(key)) continue;
-        const entry = counts.get(key) ?? { done: 0, total: 0 };
-        entry.total += 1;
-        if (completed.has(milestone.id)) entry.done += 1;
-        counts.set(key, entry);
-    }
-
-    const out: DofusMilestoneStat[] = [];
-    for (const meta of RUSH_DOFUS_META) {
-        const entry = counts.get(meta.id);
-        if (!entry || entry.total === 0) continue;
-        out.push({
-            id: meta.id,
-            label: meta.label,
-            color: meta.color,
-            imageUrl: meta.imageUrl,
-            done: entry.done,
-            total: entry.total,
-            pct: Math.round((entry.done / entry.total) * 100),
-        });
-    }
-    return out;
-}
-
-/**
- * Progression **personnelle par Dofus**, au grain de la **quête**.
- *
- * Le panneau public affichait un pourcentage par **bloc** : cocher une quête ne le faisait
- * pas bouger tant que les 8 quêtes du bloc n'étaient pas finies (mesure du 20/11/2026).
- * Ici chaque séquence cochable compte pour 1, les succès (`isSuccess`) et les encarts
- * `info_sequence` sont écartés — ce ne sont pas des quêtes. Un Dofus inconnu est ignoré.
- */
-export function dofusQuestStats(
-    milestones: ReadonlyArray<{
-        id: string;
-        dofusId?: string | null;
-        sequences?: ReadonlyArray<{
-            id: string;
-            isSuccess?: boolean;
-            activityTags?: unknown;
-        }>;
-    }>,
-    completedSequenceIds: Iterable<string>
-): DofusMilestoneStat[] {
-    const completed = new Set(completedSequenceIds);
-    const counts = new Map<string, { done: number; total: number }>();
-
-    for (const milestone of milestones) {
-        const key = milestone.dofusId?.trim().toLowerCase();
-        if (!key || !getDofusMeta(key)) continue;
-        const refs = dofusQuestRefsForMilestone(
-            {
-                id: milestone.id,
-                title: (milestone as any).title ?? "",
-                chapterLabel: (milestone as any).chapterLabel ?? null,
-                sequences: (milestone.sequences ?? []) as DofusQuestSequenceLike[],
-            },
-            { excludeSuccesses: true }
-        );
-        for (const ref of refs) {
-            const entry = counts.get(key) ?? { done: 0, total: 0 };
-            entry.total += 1;
-            if (isQuestDoneBySequenceIds(ref, completed)) entry.done += 1;
-            counts.set(key, entry);
-        }
-    }
-
-    const out: DofusMilestoneStat[] = [];
-    for (const meta of RUSH_DOFUS_META) {
-        const entry = counts.get(meta.id);
-        if (!entry || entry.total === 0) continue;
-        out.push({
-            id: meta.id,
-            label: meta.label,
-            color: meta.color,
-            imageUrl: meta.imageUrl,
-            done: entry.done,
-            total: entry.total,
-            pct: Math.round((entry.done / entry.total) * 100),
-        });
-    }
-    return out;
 }
 
 /**
@@ -683,15 +575,27 @@ export function mergeViewerProgressRows<
 >(
     serverRows: readonly T[],
     viewerRows: readonly T[],
-    viewer: { profileId: string; characterSlot?: string | null }
+    viewer: { profileId: string; characterSlot?: string | null },
+    /**
+     * Blocs réellement visibles dans la route filtrée. Quand ils sont fournis, les lignes
+     * serveur d'un bloc **hors route** (cité / Ordre / classe masqués) sont conservées :
+     * sinon un personnage perdait la progression d'un prérequis Dofus caché, alors que la
+     * couverture continuait de le compter (revue H1, point 6).
+     */
+    visibleMilestoneIds?: ReadonlySet<string>
 ): T[] {
     const slot = viewer.characterSlot || "PRINCIPAL";
-    const kept = serverRows.filter(
-        (row) =>
-            !(
-                row.profileId === viewer.profileId &&
-                (row.characterSlot || "PRINCIPAL") === slot
-            )
-    );
+    const localMilestoneIds = new Set(viewerRows.map((row) => row.milestoneId));
+    const kept = serverRows.filter((row) => {
+        const sameViewer =
+            row.profileId === viewer.profileId &&
+            (row.characterSlot || "PRINCIPAL") === slot;
+        if (!sameViewer) return true;
+        if (!visibleMilestoneIds) return false;
+        return (
+            !visibleMilestoneIds.has(row.milestoneId) &&
+            !localMilestoneIds.has(row.milestoneId)
+        );
+    });
     return [...kept, ...viewerRows];
 }

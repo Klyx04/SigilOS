@@ -103,9 +103,11 @@ describe("rush-dofus-accent — état accessible du bandeau Dofus (T2)", () => {
   );
 
   it("annonce chaque Dofus du bandeau (nom, avancement, personnages) sur un vrai bouton", () => {
-    expect(panel).toMatch(/<button[\s\S]{0,600}?aria-label=\{`Voir le détail du Dofus/);
-    expect(panel).toContain("${d.viewerDone}/${d.viewerTotal} quêtes validées par ${characterLabel}");
-    expect(panel).toContain("${d.completedMilestones}/${d.totalMilestones} blocs validés par au moins un personnage");
+    expect(panel).toContain("<button");
+    expect(panel).toContain("aria-label={aria}");
+    expect(panel).toContain("Voir le détail du Dofus ${statTitle(d)}");
+    expect(panel).toContain("${d.done}/${d.total} quêtes principales validées par ${characterLabel}");
+    expect(panel).toContain("${d.done}/${d.total} quêtes principales validées par au moins un personnage");
   });
 
   it("annonce le titre et la description de la modale ouverte", () => {
@@ -117,11 +119,12 @@ describe("rush-dofus-accent — état accessible du bandeau Dofus (T2)", () => {
     );
     expect(detail).toContain("<DialogTitle");
     expect(detail).toContain("<DialogDescription");
-    expect(panel).toContain("selected.completedMilestones}/${selected.totalMilestones} blocs validés par au moins un personnage");
+    expect(panel).toContain("selected.done}/${selected.total} quêtes principales validées par au moins un personnage");
   });
 
   it("garde le geste de filtre dans la modale (le seul filtre Dofus réel)", () => {
     expect(panel).toContain("Filtrer les quêtes sur ce Dofus");
-    expect(panel).toContain("onFilterChange(activeFilter === selected.id ? null : selected.id)");
+    expect(panel).toContain("activeFilter === selected.id ? null : selected.id");
+    expect(panel).toContain("milestoneIdsByDofus[selected.id]");
   });
 });

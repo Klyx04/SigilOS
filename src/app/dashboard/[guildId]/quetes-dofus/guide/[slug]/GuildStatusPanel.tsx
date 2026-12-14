@@ -1,482 +1,751 @@
 "use client";
 import { useMemo, memo, useState } from "react";
 import { Users, ChevronRight } from "lucide-react";
-import { dofusMetaIndex } from "@/lib/rush-dofus-meta";
-import { excludeLegacyProfilesForViewer, groupGuildProgressByCharacter, memberCompletedStepKeys, memberDofusProgress, questStatusForMembers, scopeGuildProgressForViewer, type DofusQuestRef, type MemberDofusProgress } from "@/lib/rush-dofus-progress";
-import { RushDofusDetailModal } from "@/components/dofus-quests/rush/RushDofusDetailModal";
+import {
+    excludeLegacyProfilesForViewer,
+    groupGuildProgressByCharacter,
+    memberCompletedStepKeys,
+    memberDofusProgress,
+    questStatusForMembers,
+    scopeGuildProgressForViewer,
+    type DofusQuestRef,
+} from "@/lib/rush-dofus-progress";
+import {
+    computeDofusCoverage,
+    type DofusCoverageCard,
+    type DofusCoveragePrereqRing,
+    type DofusCoverageQuestRef,
+    type DofusCoverageRing,
+} from "@/lib/rush-dofus-coverage";
+import type { DofusCoverageIndex } from "@/lib/dofusdex-index";
+import { resolveRushSeqIcon } from "@/lib/rush-guide-utils";
+import { RushDofusDetailModal, type DofusDetailQuest } from "@/components/dofus-quests/rush/RushDofusDetailModal";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type Milestone = {
-  id: string;
-  title: string;
-  chapter: number;
-  chapterLabel: string;
-  accentColor?: string | null;
-  dofusId?: string | null;
-  /** Séquences du bloc (pour projeter un bloc `isCompleted` en toutes ses quêtes). */
-  sequences?: Array<{ id: string }>;
+    id: string;
+    title: string;
+    chapter: number;
+    chapterLabel: string;
+    accentColor?: string | null;
+    dofusId?: string | null;
+    order: number;
+    sequences: Array<{
+        id: string;
+        questDbIds?: number[];
+        subGuideRef?: string;
+        subGuideName?: string | null;
+        stepFrom?: number | null;
+        stepTo?: number | null;
+        isSuccess?: boolean;
+        activityTags?: unknown;
+        icon?: string | null;
+    }>;
 };
 
 type GuildMemberProgress = {
-  profileId: string;
-  milestoneId: string;
-  /** Emplacement du personnage (`PRINCIPAL` ou pseudo de mule) — porté par la ligne. */
-  characterSlot?: string;
-  /** `User.id` interne — détecte les profils hérités du même compte. */
-  userId?: string | null;
-  isCompleted: boolean;
-  userName: string;
-  userAvatar?: string;
-  /** Clés d'étapes cochées (`<subGuideRef>-<n>` / `-all`) — fournies par `GuideProgressRow`. */
-  completedSteps?: string[];
-  /** Étape en cours du joueur (même format), s'il en a une. */
-  currentStep?: string | null;
+    profileId: string;
+    milestoneId: string;
+    /** Emplacement du personnage (`PRINCIPAL` ou pseudo de mule) — porté par la ligne. */
+    characterSlot?: string;
+    /** `User.id` interne — détecte les profils hérités du même compte. */
+    userId?: string | null;
+    isCompleted: boolean;
+    userName: string;
+    userAvatar?: string;
+    /** Clés d'étapes cochées (`<subGuideRef>-<n>` / `-all`) — fournies par `GuideProgressRow`. */
+    completedSteps?: string[];
+    /** Étape en cours du joueur (même format), s'il en a une. */
+    currentStep?: string | null;
 };
 
-// Dofus definitions — SOURCE UNIQUE (`src/lib/rush-dofus-meta.ts`), partagée avec
-// le studio God, le guide interne/public et l'overlay. (Cinq copies divergentes
-// avant le 08/10/2026 : `ebene` y valait #27272a, #52525b ou #6366f1.)
-const DOFUS_DEFS: Record<string, { label: string; color: string; imageUrl: string }> = dofusMetaIndex();
+type CharacterProgress = {
+    key: string;
+    profileId: string;
+    characterSlot: string;
+    name: string;
+    ownerName?: string | null;
+    isMule: boolean;
+    avatar?: string | null;
+    dofusClass?: string | null;
+    isViewer: boolean;
+    rows: GuildMemberProgress[];
+};
 
-type DofusMemberStat = MemberDofusProgress & {
-  profileId: string;
-  /** Personnage (`PRINCIPAL` ou pseudo de mule) — un membre peut en avoir plusieurs. */
-  characterSlot: string;
-  userName: string;
-  userAvatar?: string;
-  /** Classe Dofus du personnage (icône à côté du pseudo). */
-  dofusClass?: string | null;
-  /** Pseudo du principal quand ce personnage est une mule. */
-  ownerName?: string | null;
-  /** Personnage actif du lecteur (badge « MOI »). */
-  isViewer: boolean;
+type DofusMemberStat = {
+    profileId: string;
+    characterSlot: string;
+    userName: string;
+    userAvatar?: string;
+    dofusClass?: string | null;
+    ownerName?: string | null;
+    isViewer: boolean;
+    done: number;
+    total: number;
+    pct: number;
+    current: DofusQuestRef | null;
+    currentIndex: number;
+    obtained: boolean;
 };
 
 type DofusStat = {
-  id: string;
-  label: string;
-  color: string;
-  imageUrl: string;
-  totalMilestones: number;
-  completedMilestones: number;
-  pct: number;
-  membersInProgress: DofusMemberStat[];
-  /** Vue « Mon personnage » : avancement au grain de la **quête** (même compteur que le bloc). */
-  viewerDone: number;
-  viewerTotal: number;
-  viewerPct: number;
+    id: string;
+    label: string;
+    color: string;
+    imageUrl: string;
+    card: DofusCoverageCard;
+    linked: DofusCoverageRing;
+    prereq: DofusCoveragePrereqRing;
+    done: number;
+    total: number;
+    pct: number;
+    obtained: boolean;
+    membersInProgress: DofusMemberStat[];
 };
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function completedSequenceIds(
+    rows: ReadonlyArray<GuildMemberProgress>,
+    sequenceIdsByMilestone: ReadonlyMap<string, readonly string[]>,
+    sequenceIdByStepKey: ReadonlyMap<string, string>
+): Set<string> {
+    const completed = new Set<string>();
+    for (const row of rows) {
+        for (const id of row.completedSteps ?? []) {
+            // Lignes legacy Ganymède : `<subGuideRef>-<n>` → id de séquence.
+            completed.add(sequenceIdByStepKey.get(id) ?? id);
+        }
+        if (!row.isCompleted) continue;
+        for (const id of sequenceIdsByMilestone.get(row.milestoneId) ?? []) completed.add(id);
+    }
+    return completed;
+}
+
+function byCardId(cards: ReadonlyArray<DofusCoverageCard>): Map<string, DofusCoverageCard> {
+    return new Map(cards.map((card) => [card.id, card]));
+}
+
+/** Résumé accessible d'une carte : les trois anneaux, jamais seulement le cœur. */
+function statTitle(stat: DofusStat): string {
+    const parts = [`Quêtes principales ${stat.done}/${stat.total}`];
+    if (stat.linked.present > 0) {
+        const missing = stat.linked.total - stat.linked.present;
+        parts.push(
+            `Étape liée ${stat.linked.done}/${stat.linked.present}${missing > 0 ? ` (${missing} hors guide)` : ""}`
+        );
+    }
+    if (stat.prereq.present > 0) {
+        parts.push(`Prérequis ${stat.prereq.done}/${stat.prereq.present}`);
+    }
+    if (stat.obtained) parts.push("Obtenu");
+    return `${stat.label} — ${parts.join(" · ")}`;
+}
 
 // ─── GuildStatusPanel ─────────────────────────────────────────────────────────
 
 export const GuildStatusPanel = memo(function GuildStatusPanel({
-  milestones,
-  questsByDofus,
-  guildProgress,
-  stepKeysBySequenceId,
-  activeFilter,
-  onFilterChange,
-  onOpenQuest,
-  viewerProfileId,
-  viewerUserId,
-  activeCharacterSlot,
+    coverageMilestones,
+    dofusIndex,
+    coverageCards = [],
+    coveragePartial = [],
+    questsByDofus,
+    guildProgress,
+    stepKeysBySequenceId,
+    activeFilter,
+    onFilterChange,
+    onOpenQuest,
+    viewerProfileId,
+    viewerUserId,
+    activeCharacterSlot,
 }: {
-  milestones: Milestone[];
-  /** Quêtes ordonnées de chaque Dofus (`subGuideRef`, libellé, catégorie, nb d'étapes). */
-  questsByDofus: Record<string, DofusQuestRef[]>;
-  guildProgress: GuildMemberProgress[];
-  /** Table `sequenceId → clés d'étape` (calculée par le guide, qui porte les séquences). */
-  stepKeysBySequenceId: ReadonlyMap<string, readonly string[]>;
-  activeFilter: string | null;
-  onFilterChange: (id: string | null) => void;
-  /** Clic sur une quête de la fiche : la page ferme la fiche et va à la quête. */
-  onOpenQuest?: (sequenceId: string) => void;
-  /** Profil du lecteur : ses autres emplacements (mules) ne comptent pas dans sa ligne. */
-  viewerProfileId?: string | null;
-  /** Compte du lecteur : ses profils hérités ne sont pas affichés comme un autre membre. */
-  viewerUserId?: string | null;
-  /** Emplacement du personnage sélectionné (`PRINCIPAL` ou pseudo de mule). */
-  activeCharacterSlot?: string;
+    /** Blocs **complets** du guide (route brute) : les quêtes d'un Dofus ne changent pas avec la cité. */
+    coverageMilestones: Milestone[];
+    dofusIndex: DofusCoverageIndex;
+    /** Cartes principales (cœur présent dans le guide), calculées sans progression. */
+    coverageCards: DofusCoverageCard[];
+    /** Dofus traversés : couverture partielle, sur une seconde ligne toujours visible. */
+    coveragePartial: DofusCoverageCard[];
+    /** Quêtes transversales par Dofus, avec leur rôle (cœur / étape liée / prérequis). */
+    questsByDofus: Record<string, DofusCoverageQuestRef[]>;
+    guildProgress: GuildMemberProgress[];
+    /** Table `sequenceId → clés d'étape` (calculée par le guide, qui porte les séquences). */
+    stepKeysBySequenceId: ReadonlyMap<string, readonly string[]>;
+    activeFilter: string | null;
+    onFilterChange: (id: string | null, milestoneIds?: string[]) => void;
+    /** Clic sur une quête de la fiche : la page ferme la fiche et va à la quête. */
+    onOpenQuest?: (sequenceId: string) => void;
+    /** Profil du lecteur : ses autres emplacements (mules) ne comptent pas dans sa ligne. */
+    viewerProfileId?: string | null;
+    /** Compte du lecteur : ses profils hérités ne sont pas affichés comme un autre membre. */
+    viewerUserId?: string | null;
+    /** Emplacement du personnage sélectionné (`PRINCIPAL` ou pseudo de mule). */
+    activeCharacterSlot?: string;
 }) {
-  /** Dofus dont la modale de détail est ouverte (un clic sur un Dofus). */
-  const [openDofusId, setOpenDofusId] = useState<string | null>(null);
+    /** Dofus dont la modale de détail est ouverte (un clic sur un Dofus). */
+    const [openDofusId, setOpenDofusId] = useState<string | null>(null);
 
-  /** Vue par défaut : **le personnage actif** (même état que les blocs, mise à jour immédiate).
-   *  « Tous les personnages » reste à un clic pour la vue granulaire de la guilde. */
-  const [scope, setScope] = useState<"all" | "me">("me");
+    /** Vue par défaut : **le personnage actif** (même état que les blocs, mise à jour immédiate).
+     *  « Tous les personnages » reste à un clic pour la vue granulaire de la guilde. */
+    const [scope, setScope] = useState<"all" | "me">("me");
 
-  /**
-   * Toutes les lignes de la guilde, **sauf les profils hérités du même compte** (même
-   * `userId`, `profileId` différent) : on garde tous les personnages du profil courant
-   * (principal + mules) et tous les autres membres.
-   */
-  const allRows = useMemo(
-    () =>
-      excludeLegacyProfilesForViewer(guildProgress, {
-        profileId: viewerProfileId ?? null,
-        userId: viewerUserId ?? null,
-      }),
-    [guildProgress, viewerProfileId, viewerUserId]
-  );
-
-  /** Lignes du seul personnage actif (vue « Mon personnage »). */
-  const viewerRows = useMemo(
-    () =>
-      scopeGuildProgressForViewer(guildProgress, {
-        profileId: viewerProfileId ?? null,
-        userId: viewerUserId ?? null,
-        characterSlot: activeCharacterSlot ?? "PRINCIPAL",
-      }),
-    [guildProgress, viewerProfileId, viewerUserId, activeCharacterSlot]
-  );
-
-  const panelRows = scope === "me" ? viewerRows : allRows;
-  const characters = useMemo(() => {
-    const grouped = groupGuildProgressByCharacter(panelRows, {
-      profileId: viewerProfileId ?? null,
-      characterSlot: activeCharacterSlot ?? "PRINCIPAL",
-    });
-    // Le personnage actif reste visible même à 0 (après un reset) : sans ligne de
-    // progression, il disparaîtrait de la liste « Tous les personnages ».
-    if (viewerProfileId && !grouped.some((character) => character.isViewer)) {
-      const slot = activeCharacterSlot || "PRINCIPAL";
-      grouped.push({
-        key: `${viewerProfileId}::${slot}`,
-        profileId: viewerProfileId,
-        characterSlot: slot,
-        name: slot === "PRINCIPAL" ? "Mon personnage" : slot,
-        ownerName: null,
-        isMule: slot !== "PRINCIPAL",
-        avatar: null,
-        isViewer: true,
-        rows: [],
-      });
-    }
-    return grouped;
-  }, [panelRows, viewerProfileId, activeCharacterSlot]);
-  const panelCharacters = scope === "me" ? characters.filter((character) => character.isViewer) : characters;
-  const panelProgress = useMemo(
-    () => panelCharacters.flatMap((character) => character.rows),
-    [panelCharacters]
-  );
-  const characterLabel = characters.find((character) => character.isViewer)?.name ?? "Mon personnage";
-
-  /** Ids de séquence par bloc — un bloc `isCompleted` vaut toutes ses quêtes. */
-  const sequenceIdsByMilestone = useMemo(
-    () =>
-      new Map(
-        milestones.map((milestone) => [
-          milestone.id,
-          (milestone.sequences ?? []).map((sequence) => sequence.id),
-        ])
-      ),
-    [milestones]
-  );
-
-  const dofusStats = useMemo(() => {
-    const map = new Map<string, DofusStat>();
-
-    milestones.forEach((ms) => {
-      const dofusId = ms.dofusId;
-      if (!dofusId) return;
-      const def = DOFUS_DEFS[dofusId];
-      if (!def) return;
-
-      if (!map.has(dofusId)) {
-        map.set(dofusId, {
-          id: dofusId,
-          label: def.label,
-          color: def.color,
-          imageUrl: def.imageUrl,
-          totalMilestones: 0,
-          completedMilestones: 0,
-          pct: 0,
-          membersInProgress: [],
-          viewerDone: 0,
-          viewerTotal: 0,
-          viewerPct: 0,
-        });
-      }
-
-      const stat = map.get(dofusId)!;
-      stat.totalMilestones++;
-
-      // Check if this milestone is completed by at least one member
-      const completedBySome = panelProgress.some(
-        (p) => p.milestoneId === ms.id && p.isCompleted
-      );
-      if (completedBySome) stat.completedMilestones++;
-    });
-
-    // % par Dofus (jalons complétés par au moins un membre / jalons liés)
-    map.forEach((stat) => {
-      stat.pct = stat.totalMilestones > 0
-        ? Math.round((stat.completedMilestones / stat.totalMilestones) * 100)
-        : 0;
-    });
-
-    // Avancement par **personnage** et par Dofus — au niveau quête. Un profil peut avoir
-    // plusieurs personnages (principal + mules) : ils sont listés séparément, jamais fusionnés.
-    map.forEach((stat, dofusId) => {
-      const dofusMilestoneIds = new Set(
-        milestones.filter((m) => m.dofusId === dofusId).map((m) => m.id)
-      );
-      const quests = questsByDofus[dofusId] ?? [];
-
-      stat.membersInProgress = panelCharacters
-        .map((character) => {
-          const rows = character.rows.filter((row) => dofusMilestoneIds.has(row.milestoneId));
-          if (!rows.length) return null;
-
-          const completedSteps = memberCompletedStepKeys({
-            rows,
-            sequenceIdsByMilestone,
-            stepKeysBySequenceId,
-          });
-          const currentStep = rows.find((row) => row.currentStep)?.currentStep ?? null;
-
-          return {
-            profileId: character.profileId,
-            characterSlot: character.characterSlot,
-            userName: character.name,
-            userAvatar: character.avatar ?? undefined,
-            dofusClass: character.dofusClass ?? null,
-            ownerName: character.ownerName ?? null,
-            isViewer: character.isViewer,
-            ...memberDofusProgress(quests, completedSteps, currentStep),
-          } as DofusMemberStat;
-        })
-        .filter((member): member is DofusMemberStat => member !== null)
-        .sort((a, b) => b.pct - a.pct || a.userName.localeCompare(b.userName, "fr"));
-
-      // Vue « Mon personnage » : le pourcentage suit les **quêtes** (pas les blocs), pour
-      // bouger dès qu'une quête est cochée — même compteur que la carte de bloc.
-      const viewerStat = stat.membersInProgress.find((member) => member.isViewer) ?? null;
-      stat.viewerDone = viewerStat?.done ?? 0;
-      stat.viewerTotal = viewerStat?.total ?? 0;
-      stat.viewerPct = viewerStat?.pct ?? 0;
-    });
-
-    return Array.from(map.values()).sort((a, b) => b.totalMilestones - a.totalMilestones);
-  }, [milestones, questsByDofus, panelCharacters, sequenceIdsByMilestone, stepKeysBySequenceId]);
-
-  const totalCharacters = panelCharacters.length;
-
-  /** Dofus dont la modale est ouverte (un seul à la fois). */
-  const selected = openDofusId ? dofusStats.find((d) => d.id === openDofusId) ?? null : null;
-
-  /**
-   * Quêtes du Dofus ouvert, avec leur statut : **Validée** (toutes les étapes chez un
-   * personnage), **En cours** (l'étape courante d'un personnage), **À faire**. Chaque
-   * personnage (principal, mule, autre membre) est une ligne distincte.
-   */
-  const selectedQuestRows = useMemo(() => {
-    if (!selected) return [];
-    const quests = questsByDofus[selected.id] ?? [];
-    const dofusMilestoneIds = new Set(
-      milestones.filter((milestone) => milestone.dofusId === selected.id).map((milestone) => milestone.id)
+    /**
+     * Toutes les lignes de la guilde, **sauf les profils hérités du même compte** (même
+     * `userId`, `profileId` différent) : on garde tous les personnages du profil courant
+     * (principal + mules) et tous les autres membres.
+     */
+    const allRows = useMemo(
+        () =>
+            excludeLegacyProfilesForViewer(guildProgress, {
+                profileId: viewerProfileId ?? null,
+                userId: viewerUserId ?? null,
+            }),
+        [guildProgress, viewerProfileId, viewerUserId]
     );
-    const members = panelCharacters.flatMap((character) => {
-      const rows = character.rows.filter((row) => dofusMilestoneIds.has(row.milestoneId));
-      if (!rows.length) return [];
-      let currentStep: string | null = null;
-      for (const row of rows) {
-        if (!row.currentStep) continue;
-        const keys = stepKeysBySequenceId.get(row.currentStep);
-        currentStep = keys?.[0] ?? row.currentStep;
-      }
-      return [{
-        completedSteps: memberCompletedStepKeys({
-          rows,
-          sequenceIdsByMilestone,
-          stepKeysBySequenceId,
-        }),
-        currentStep,
-        name: character.name,
-        avatar: character.avatar ?? null,
-        dofusClass: character.dofusClass ?? null,
-        isViewer: character.isViewer,
-        muleOf: character.isMule ? character.ownerName ?? null : null,
-      }];
-    });
-    return questStatusForMembers(quests, members);
-  }, [selected, questsByDofus, milestones, panelCharacters, stepKeysBySequenceId, sequenceIdsByMilestone]);
 
-  if (dofusStats.length === 0) return null;
+    /** Lignes du seul personnage actif (vue « Mon personnage »). */
+    const viewerRows = useMemo(
+        () =>
+            scopeGuildProgressForViewer(guildProgress, {
+                profileId: viewerProfileId ?? null,
+                userId: viewerUserId ?? null,
+                characterSlot: activeCharacterSlot ?? "PRINCIPAL",
+            }),
+        [guildProgress, viewerProfileId, viewerUserId, activeCharacterSlot]
+    );
 
-  return (
-    <div className="p-4 rounded-[6px] bg-surface border border-border">
-        {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div className="flex min-w-0 items-center gap-2">
-            <Users className="w-4 h-4 text-muted-foreground" />
-            <span className="text-xs font-medium text-foreground">
-              {scope === "me" ? "Ma progression par Dofus" : "Progression Guilde par Dofus"}
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex gap-1" role="group" aria-label="Périmètre de la progression">
-              <button
-                type="button"
-                onClick={() => setScope("all")}
-                aria-pressed={scope === "all"}
-                className={`rounded-[3px] border px-1.5 py-0.5 text-[10px] font-semibold transition-colors ${scope === "all" ? "border-success/40 bg-success/10 text-success" : "border-border text-muted-foreground hover:text-foreground"}`}
-              >
-                Tous les personnages
-              </button>
-              <button
-                type="button"
-                onClick={() => setScope("me")}
-                aria-pressed={scope === "me"}
-                className={`rounded-[3px] border px-1.5 py-0.5 text-[10px] font-semibold transition-colors ${scope === "me" ? "border-success/40 bg-success/10 text-success" : "border-border text-muted-foreground hover:text-foreground"}`}
-              >
-                Mon personnage
-              </button>
-            </div>
-            <span className="text-xs font-mono tabular-nums text-muted-foreground">
-              {scope === "me"
-                ? characterLabel
-                : `${totalCharacters} personnage${totalCharacters > 1 ? "s" : ""}`}
-            </span>
-          </div>
-        </div>
+    const panelRows = scope === "me" ? viewerRows : allRows;
+    const characters = useMemo(() => {
+        const grouped = groupGuildProgressByCharacter(panelRows, {
+            profileId: viewerProfileId ?? null,
+            characterSlot: activeCharacterSlot ?? "PRINCIPAL",
+        }) as CharacterProgress[];
+        // Le personnage actif reste visible même à 0 (après un reset) : sans ligne de
+        // progression, il disparaîtrait de la liste « Tous les personnages ».
+        if (viewerProfileId && !grouped.some((character) => character.isViewer)) {
+            const slot = activeCharacterSlot || "PRINCIPAL";
+            grouped.push({
+                key: `${viewerProfileId}::${slot}`,
+                profileId: viewerProfileId,
+                characterSlot: slot,
+                name: slot === "PRINCIPAL" ? "Mon personnage" : slot,
+                ownerName: null,
+                isMule: slot !== "PRINCIPAL",
+                avatar: null,
+                dofusClass: null,
+                isViewer: true,
+                rows: [],
+            });
+        }
+        return grouped;
+    }, [panelRows, viewerProfileId, activeCharacterSlot]);
 
-        {/* Dofus — un asset du jeu se pose NU : pas de tuile teintée, pas de bordure,
-            pas d'échelle au survol. La couleur ne sert qu'à l'état (filtre actif / terminé). */}
-        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-thin scrollbar-thumb-zinc-800 scrollbar-track-transparent -mx-1 px-1">
-          {dofusStats.map((d) => {
-            const personal = scope === "me";
-            const displayPct = personal ? d.viewerPct : d.pct;
-            const isAllDone = personal
-              ? d.viewerTotal > 0 && d.viewerDone === d.viewerTotal
-              : d.completedMilestones === d.totalMilestones && d.totalMilestones > 0;
-            const isActive = activeFilter === d.id;
+    const panelCharacters = scope === "me" ? characters.filter((character) => character.isViewer) : characters;
+    const characterLabel = characters.find((character) => character.isViewer)?.name ?? "Mon personnage";
 
-            return (
-              <button
+    /** Ids de séquence par bloc — un bloc `isCompleted` vaut toutes ses quêtes. */
+    const sequenceIdsByMilestone = useMemo(
+        () =>
+            new Map(
+                coverageMilestones.map((milestone) => [
+                    milestone.id,
+                    (milestone.sequences ?? []).map((sequence) => sequence.id),
+                ])
+            ),
+        [coverageMilestones]
+    );
+
+    /** Table inverse `clé d'étape → sequenceId` pour les lignes legacy Ganymède. */
+    const sequenceIdByStepKey = useMemo(() => {
+        const map = new Map<string, string>();
+        for (const [sequenceId, keys] of stepKeysBySequenceId) {
+            for (const key of keys) if (!map.has(key)) map.set(key, sequenceId);
+        }
+        return map;
+    }, [stepKeysBySequenceId]);
+
+    /** Table `sequenceId → séquence` : une seule fois pour les assets de la fiche. */
+    const sequenceById = useMemo(() => {
+        const map = new Map<string, NonNullable<Milestone["sequences"]>[number]>();
+        for (const milestone of coverageMilestones) {
+            for (const sequence of milestone.sequences ?? []) map.set(sequence.id, sequence);
+        }
+        return map;
+    }, [coverageMilestones]);
+
+    /** Blocs « primaires » par Dofus : pour le filtre timeline, pas les prérequis. */
+    const milestoneIdsByDofus = useMemo(() => {
+        const out: Record<string, string[]> = {};
+        for (const [id, refs] of Object.entries(questsByDofus)) {
+            const preferred = refs.filter((ref) => ref.role !== "prerequisite");
+            const chosen = preferred.length > 0 ? preferred : refs;
+            out[id] = [...new Set(chosen.map((ref) => ref.milestoneId))];
+        }
+        return out;
+    }, [questsByDofus]);
+
+    /** Tous les blocs d'un Dofus, prérequis compris : pour les lignes de progression. */
+    const allMilestoneIdsByDofus = useMemo(() => {
+        const out: Record<string, string[]> = {};
+        for (const [id, refs] of Object.entries(questsByDofus)) {
+            out[id] = [...new Set(refs.map((ref) => ref.milestoneId))];
+        }
+        return out;
+    }, [questsByDofus]);
+
+    /** Couverture par personnage (tous slots, jamais fusionnés). */
+    const perCharacter = useMemo(() => {
+        const map = new Map<string, Map<string, DofusCoverageCard>>();
+        for (const character of characters) {
+            const completed = completedSequenceIds(
+                character.rows,
+                sequenceIdsByMilestone,
+                sequenceIdByStepKey
+            );
+            const coverage = computeDofusCoverage(coverageMilestones, completed, dofusIndex);
+            map.set(character.key, byCardId([...coverage.cards, ...coverage.partial]));
+        }
+        return map;
+    }, [characters, coverageMilestones, dofusIndex, sequenceIdsByMilestone, sequenceIdByStepKey]);
+
+    /** Union « au moins un personnage » pour la vue Tous les personnages. */
+    const unionById = useMemo(() => {
+        const completed = new Set<string>();
+        for (const character of characters) {
+            for (const row of character.rows) {
+                for (const id of row.completedSteps ?? []) {
+                    completed.add(sequenceIdByStepKey.get(id) ?? id);
+                }
+                if (!row.isCompleted) continue;
+                for (const id of sequenceIdsByMilestone.get(row.milestoneId) ?? []) completed.add(id);
+            }
+        }
+        const coverage = computeDofusCoverage(coverageMilestones, completed, dofusIndex);
+        return byCardId([...coverage.cards, ...coverage.partial]);
+    }, [characters, coverageMilestones, dofusIndex, sequenceIdsByMilestone, sequenceIdByStepKey]);
+
+    const viewerKey = characters.find((character) => character.isViewer)?.key ?? "";
+    const viewerById = useMemo(
+        () => perCharacter.get(viewerKey) ?? new Map<string, DofusCoverageCard>(),
+        [perCharacter, viewerKey]
+    );
+
+    const dofusStats = useMemo<DofusStat[]>(() => {
+        return [...coverageCards, ...coveragePartial]
+            .map((card) => {
+                const personal = viewerById.get(card.id) ?? null;
+                const union = unionById.get(card.id) ?? null;
+                const source = scope === "me" ? personal : union;
+                const linked = source?.linked ?? card.linked;
+                const prereq = source?.prereq ?? card.prereq;
+                const done = source?.core.done ?? 0;
+                const total = source?.core.total ?? card.core.total;
+                const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+                const obtained =
+                    scope === "me"
+                        ? personal?.obtained ?? false
+                        : characters.some(
+                              (character) => perCharacter.get(character.key)?.get(card.id)?.obtained ?? false
+                          );
+
+                const membersInProgress: DofusMemberStat[] = [];
+                for (const character of panelCharacters) {
+                    const cardData = perCharacter.get(character.key)?.get(card.id);
+                    const relevant = new Set(allMilestoneIdsByDofus[card.id] ?? []);
+                    const rows = character.rows.filter((row) =>
+                        relevant.has(row.milestoneId)
+                    );
+                    // Un personnage sans aucune ligne sur ce Dofus n'est pas « engagé » :
+                    // ne pas le lister à 0 % (ancienne règle `if (!rows.length) return null`).
+                    if (rows.length === 0) continue;
+                    const completedSteps = memberCompletedStepKeys({
+                        rows,
+                        sequenceIdsByMilestone,
+                        stepKeysBySequenceId,
+                    });
+                    const currentRaw =
+                        rows.find((row) => !!row.currentStep)?.currentStep ?? null;
+                    const currentStep = currentRaw
+                        ? stepKeysBySequenceId.get(currentRaw)?.[0] ?? currentRaw
+                        : null;
+                    // Le repère « où en est le joueur » peut être une étape liée ou un
+                    // prérequis ; la barre, elle, reste le cœur (`cardData.core`).
+                    const allRefs = questsByDofus[card.id] ?? [];
+                    const progress = memberDofusProgress(allRefs, completedSteps, currentStep);
+                    const memberDone = cardData?.core.done ?? 0;
+                    const memberTotal = cardData?.core.total ?? card.core.total;
+                    membersInProgress.push({
+                        profileId: character.profileId,
+                        characterSlot: character.characterSlot,
+                        userName: character.name,
+                        userAvatar: character.avatar ?? undefined,
+                        dofusClass: character.dofusClass ?? null,
+                        ownerName: character.ownerName ?? null,
+                        isViewer: character.isViewer,
+                        done: memberDone,
+                        total: memberTotal,
+                        pct:
+                            memberTotal > 0
+                                ? Math.round((memberDone / memberTotal) * 100)
+                                : 0,
+                        current: progress.current,
+                        currentIndex: progress.currentIndex,
+                        obtained: cardData?.obtained ?? false,
+                    });
+                }
+                membersInProgress.sort(
+                    (a, b) => b.pct - a.pct || a.userName.localeCompare(b.userName, "fr")
+                );
+
+                return {
+                    id: card.id,
+                    label: card.label,
+                    color: card.color,
+                    imageUrl: card.imageUrl,
+                    card,
+                    linked,
+                    prereq,
+                    done,
+                    total,
+                    pct,
+                    obtained,
+                    membersInProgress,
+                } satisfies DofusStat;
+            })
+            .filter((stat) => stat.total > 0);
+    }, [
+        coverageCards,
+        coveragePartial,
+        viewerById,
+        unionById,
+        scope,
+        characters,
+        perCharacter,
+        panelCharacters,
+        allMilestoneIdsByDofus,
+        sequenceIdsByMilestone,
+        stepKeysBySequenceId,
+        questsByDofus,
+    ]);
+
+    const mainStats = dofusStats.filter((stat) => stat.card.fullCore);
+    const partialStats = dofusStats.filter((stat) => !stat.card.fullCore);
+    const totalCharacters = characters.length;
+    const selected = openDofusId
+        ? dofusStats.find((stat) => stat.id === openDofusId) ?? null
+        : null;
+
+    const selectedQuestRows = useMemo<DofusDetailQuest[]>(() => {
+        if (!selected) return [];
+        const refs = questsByDofus[selected.id] ?? [];
+        const relevant = new Set(allMilestoneIdsByDofus[selected.id] ?? []);
+        const members = panelCharacters.map((character) => {
+            const rows = character.rows.filter((row) => relevant.has(row.milestoneId));
+            const completedSteps = memberCompletedStepKeys({
+                rows,
+                sequenceIdsByMilestone,
+                stepKeysBySequenceId,
+            });
+            const currentRaw = rows.find((row) => !!row.currentStep)?.currentStep ?? null;
+            const currentStep = currentRaw
+                ? stepKeysBySequenceId.get(currentRaw)?.[0] ?? currentRaw
+                : null;
+            return {
+                completedSteps,
+                currentStep,
+                name: character.name,
+                avatar: character.avatar ?? null,
+                dofusClass: character.dofusClass ?? null,
+                isViewer: character.isViewer,
+                muleOf: character.isMule ? character.ownerName ?? null : null,
+            };
+        });
+        const statuses = questStatusForMembers(refs, members);
+        const rows: DofusDetailQuest[] = [];
+        refs.forEach((ref, index) => {
+            const status = statuses[index];
+            if (!status) return;
+            const sequence = ref.sequenceId
+                ? sequenceById.get(ref.sequenceId)
+                : undefined;
+            rows.push({
+                ...status,
+                role: ref.role,
+                asset: sequence?.icon ? resolveRushSeqIcon(sequence.icon) : null,
+            });
+        });
+        return rows;
+    }, [
+        selected,
+        questsByDofus,
+        allMilestoneIdsByDofus,
+        panelCharacters,
+        sequenceIdsByMilestone,
+        stepKeysBySequenceId,
+        sequenceById,
+    ]);
+
+    if (dofusStats.length === 0) return null;
+
+    const renderDofusCard = (d: DofusStat, partial = false) => {
+        const personal = scope === "me";
+        const isActive = activeFilter === d.id;
+        const isAllDone = !partial && d.obtained;
+        const linkedRemaining = partial
+            ? 0
+            : Math.max(0, d.linked.present - d.linked.done);
+        const prereqRemaining = partial
+            ? 0
+            : Math.max(0, d.prereq.present - d.prereq.done);
+        const present = d.card.core.present;
+        const total = d.card.core.total;
+        const pct = partial
+            ? total > 0
+                ? Math.round((present / total) * 100)
+                : 0
+            : d.pct;
+        const countDone = partial ? present : d.done;
+        const countTotal = partial ? total : d.total;
+        const title = partial
+            ? `${d.label} — ${present}/${total} quêtes couvertes (couverture partielle)`
+            : `${statTitle(d)} — cliquer pour le détail par personnage`;
+        const aria = partial
+            ? `Voir le détail du Dofus ${d.label} — ${present}/${total} quêtes couvertes (couverture partielle)`
+            : `Voir le détail du Dofus ${statTitle(d)} — ${d.pct} %, ${
+                  personal
+                      ? `${d.done}/${d.total} quêtes principales validées par ${characterLabel}`
+                      : `${d.done}/${d.total} quêtes principales validées par au moins un personnage`
+              }`;
+
+        return (
+            <button
                 key={d.id}
                 type="button"
                 onClick={() => setOpenDofusId(d.id)}
-                aria-label={`Voir le détail du Dofus ${d.label} — ${displayPct} %, ${
-                  personal
-                    ? `${d.viewerDone}/${d.viewerTotal} quêtes validées par ${characterLabel}`
-                    : `${d.completedMilestones}/${d.totalMilestones} blocs validés par au moins un personnage`
-                }`}
+                aria-label={aria}
                 aria-pressed={isActive}
-                className={`relative flex flex-col items-center gap-1 p-1.5 text-center cursor-pointer shrink-0 w-[78px] rounded-[4px] border transition-colors ${
-                  isActive
-                    ? "border-success bg-success/5"
-                    : isAllDone
-                      ? "border-success/40 bg-success/5 hover:border-success/60"
-                      : "border-transparent hover:border-border"
+                className={`relative flex w-full min-w-0 flex-col items-center gap-1 p-1.5 text-center cursor-pointer rounded-[4px] border transition-colors ${
+                    partial
+                        ? "border-dashed border-border hover:border-muted-foreground"
+                        : isActive
+                          ? "border-success bg-success/5"
+                          : isAllDone
+                            ? "border-success/40 bg-success/5 hover:border-success/60"
+                            : "border-transparent hover:border-border"
                 }`}
-                title={`${d.label} — ${displayPct} % — ${
-                  personal
-                    ? `${d.viewerDone}/${d.viewerTotal} quêtes`
-                    : `${d.completedMilestones}/${d.totalMilestones} blocs`
-                } — cliquer pour le détail par personnage`}
-              >
+                title={title}
+            >
                 {/* Dofus icon */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={d.imageUrl}
-                  alt={d.label}
-                  className="w-7 h-7 object-contain"
-                />
+                <img src={d.imageUrl} alt={d.label} className="w-7 h-7 object-contain" />
                 {isAllDone ? (
-                  <span
-                    className="absolute right-1 top-1 grid h-3.5 w-3.5 place-items-center rounded-full bg-success text-[8px] font-bold text-background"
-                    aria-hidden="true"
-                  >
-                    ✓
-                  </span>
+                    <span
+                        className="absolute right-1 top-1 grid h-3.5 w-3.5 place-items-center rounded-full bg-success text-[8px] font-bold text-background"
+                        aria-hidden="true"
+                    >
+                        ✓
+                    </span>
                 ) : null}
 
-                {/* Label — casse normale, la couleur dit « terminé » */}
-                <span className={`text-[11px] truncate max-w-full leading-tight ${isAllDone ? "text-success" : "text-muted-foreground"}`}>
-                  {d.label}
+                <span
+                    className={`flex min-h-[2.5em] w-full items-center justify-center break-words text-[11px] leading-tight ${
+                        isAllDone ? "text-success" : "text-muted-foreground"
+                    }`}
+                >
+                    {d.label}
                 </span>
 
-                {/* Barre de progression — donnée, donc filet + aplat plat */}
+                {partial ? (
+                    <span className="text-[9px] leading-none text-muted-foreground">partiel</span>
+                ) : null}
+
                 <div className="w-full h-1 bg-elevated rounded-[2px] overflow-hidden">
-                  <div
-                    className="h-full rounded-[2px] transition-all duration-300"
-                    style={{
-                      width: `${displayPct}%`,
-                      background: isAllDone ? "var(--success)" : d.color,
-                    }}
-                  />
+                    <div
+                        className="h-full rounded-[2px] transition-all duration-300"
+                        style={{
+                            width: `${pct}%`,
+                            background: isAllDone ? "var(--success)" : d.color,
+                        }}
+                    />
                 </div>
 
-                {/* Percentage compact — le compteur exact est dans l'infobulle et la fiche */}
                 <span className="text-[10px] font-mono tabular-nums text-muted-foreground">
-                  {displayPct}%
+                    {countDone}/{countTotal}
                 </span>
-              </button>
-            );
-          })}
-        </div>
-
-      {/* ── Modale par Dofus : où en est chaque membre, **quête par quête** ──
-          Un clic sur un Dofus ouvre ce détail (avant : un panneau en ligne qui
-          poussait la timeline). Le filtre de timeline reste accessible d'ici. */}
-      {/* Fiche partagée avec le public : quêtes (asset + statut), membres compactes,
-          Ocre avec son icône. Le filtre de timeline reste accessible d'ici. */}
-      <RushDofusDetailModal
-        open={!!selected}
-        onClose={() => setOpenDofusId(null)}
-        dofus={
-          selected
-            ? { id: selected.id, label: selected.label, imageUrl: selected.imageUrl, color: selected.color }
-            : null
-        }
-        summary={
-          selected
-            ? scope === "me"
-              ? `${selected.viewerDone}/${selected.viewerTotal} quêtes validées par ${characterLabel}`
-              : `${selected.completedMilestones}/${selected.totalMilestones} blocs validés par au moins un personnage · ${selected.membersInProgress.length} personnage(s) engagé(s)`
-            : ""
-        }
-        quests={selectedQuestRows}
-        onOpenQuest={
-          onOpenQuest
-            ? (quest) => {
-                setOpenDofusId(null);
-                onOpenQuest(quest.sequenceId ?? quest.id);
-              }
-            : undefined
-        }
-        members={
-          selected
-            ? selected.membersInProgress.map((member) => ({
-                name: member.userName,
-                avatar: member.userAvatar ?? null,
-                dofusClass: member.dofusClass ?? null,
-                current: member.current ? member.current.label : null,
-                done: member.done,
-                total: member.total,
-                pct: member.pct,
-                muleOf: member.characterSlot !== "PRINCIPAL" ? member.ownerName ?? null : null,
-              }))
-            : undefined
-        }
-        footer={
-          selected ? (
-            <button
-              type="button"
-              onClick={() => {
-                onFilterChange(activeFilter === selected.id ? null : selected.id);
-                setOpenDofusId(null);
-              }}
-              className="inline-flex items-center gap-1.5 rounded-[4px] border border-border px-2.5 py-1.5 text-caption font-semibold text-foreground transition-colors hover:bg-elevated"
-            >
-              {activeFilter === selected.id ? "Retirer le filtre" : "Filtrer les quêtes sur ce Dofus"}
-              <ChevronRight className="h-3 w-3" />
+                {!partial && d.linked.present > 0 ? (
+                    <span
+                        className={`whitespace-nowrap text-[9px] leading-tight ${
+                            linkedRemaining > 0 ? "text-warning" : "text-muted-foreground"
+                        }`}
+                        title={
+                            linkedRemaining > 0
+                                ? `${linkedRemaining} étape(s) liée(s) restante(s)`
+                                : undefined
+                        }
+                    >
+                        Étape liée {d.linked.done}/{d.linked.present}
+                    </span>
+                ) : null}
+                {!partial && d.prereq.present > 0 ? (
+                    <span
+                        className={`whitespace-nowrap text-[9px] leading-tight ${
+                            prereqRemaining > 0 ? "text-danger" : "text-muted-foreground"
+                        }`}
+                        title={
+                            prereqRemaining > 0
+                                ? `${prereqRemaining} prérequis suivi(s) incomplet(s)`
+                                : undefined
+                        }
+                    >
+                        Prérequis {d.prereq.done}/{d.prereq.present}
+                    </span>
+                ) : null}
             </button>
-          ) : undefined
-        }
-      />
-    </div>
-  );
+        );
+    };
+
+    return (
+        <div className="p-4 rounded-[6px] bg-surface border border-border">
+            {/* Header */}
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <Users className="w-4 h-4 text-muted-foreground" />
+                    <span className="text-xs font-medium text-foreground">
+                        {scope === "me" ? "Ma progression par Dofus" : "Progression Guilde par Dofus"}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground">
+                        barre = quêtes principales · étape liée et prérequis pour l'obtenu
+                    </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex gap-1" role="group" aria-label="Périmètre de la progression">
+                        <button
+                            type="button"
+                            onClick={() => setScope("all")}
+                            aria-pressed={scope === "all"}
+                            className={`rounded-[3px] border px-1.5 py-0.5 text-[10px] font-semibold transition-colors ${scope === "all" ? "border-success/40 bg-success/10 text-success" : "border-border text-muted-foreground hover:text-foreground"}`}
+                        >
+                            Tous les personnages
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setScope("me")}
+                            aria-pressed={scope === "me"}
+                            className={`rounded-[3px] border px-1.5 py-0.5 text-[10px] font-semibold transition-colors ${scope === "me" ? "border-success/40 bg-success/10 text-success" : "border-border text-muted-foreground hover:text-foreground"}`}
+                        >
+                            Mon personnage
+                        </button>
+                    </div>
+                    <span className="text-xs font-mono tabular-nums text-muted-foreground">
+                        {scope === "me" ? characterLabel : `${totalCharacters} personnage${totalCharacters > 1 ? "s" : ""}`}
+                    </span>
+                </div>
+            </div>
+
+            {/* Dofus — un asset du jeu se pose NU : pas de tuile teintée, pas de bordure,
+                pas d'échelle au survol. La couleur ne sert qu'à l'état (filtre actif / terminé). */}
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-2">
+                {mainStats.map((d) => renderDofusCard(d))}
+            </div>
+
+            {partialStats.length > 0 ? (
+                <div className="mt-3 border-t border-border pt-2">
+                    <div className="mb-1 flex flex-wrap items-baseline gap-x-2">
+                        <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                            Dofus traversés
+                        </span>
+                        <span className="text-[10px] text-muted-foreground">
+                            couverture partielle — quêtes présentes dans le guide
+                        </span>
+                    </div>
+                    <div className="grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-2">
+                        {partialStats.map((d) => renderDofusCard(d, true))}
+                    </div>
+                </div>
+            ) : null}
+
+            <RushDofusDetailModal
+                open={!!selected}
+                onClose={() => setOpenDofusId(null)}
+                dofus={
+                    selected
+                        ? {
+                              id: selected.id,
+                              label: selected.label,
+                              imageUrl: selected.imageUrl,
+                              color: selected.color,
+                          }
+                        : null
+                }
+                summary={
+                    selected
+                        ? !selected.card.fullCore
+                            ? `${selected.card.core.present}/${selected.card.core.total} couvertes · ${selected.card.missingCoreQuestIds.length} hors guide`
+                            : scope === "me"
+                            ? `${selected.done}/${selected.total} quêtes principales${
+                                  selected.linked.present > 0
+                                      ? ` · ${selected.linked.done}/${selected.linked.present} étape liée${
+                                            selected.linked.total > selected.linked.present
+                                                ? ` (${selected.linked.total - selected.linked.present} hors guide)`
+                                                : ""
+                                        }`
+                                      : ""
+                              }${
+                                  selected.prereq.present > 0
+                                      ? ` · ${selected.prereq.done}/${selected.prereq.present} prérequis`
+                                      : ""
+                              }${selected.obtained ? " · obtenu" : ""}`
+                            : `${selected.done}/${selected.total} quêtes principales validées par au moins un personnage · ${selected.membersInProgress.length} personnage(s)`
+                        : ""
+                }
+                quests={selectedQuestRows}
+                onOpenQuest={
+                    onOpenQuest
+                        ? (quest) => {
+                              setOpenDofusId(null);
+                              onOpenQuest(quest.sequenceId ?? quest.id);
+                          }
+                        : undefined
+                }
+                members={
+                    selected
+                        ? selected.membersInProgress.map((member) => ({
+                              name: member.userName,
+                              avatar: member.userAvatar ?? null,
+                              dofusClass: member.dofusClass ?? null,
+                              current: member.current ? member.current.label : null,
+                              done: member.done,
+                              total: member.total,
+                              pct: member.pct,
+                              muleOf:
+                                  member.characterSlot !== "PRINCIPAL"
+                                      ? member.ownerName ?? null
+                                      : null,
+                          }))
+                        : undefined
+                }
+                footer={
+                    selected ? (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                onFilterChange(
+                                    activeFilter === selected.id ? null : selected.id,
+                                    selected.id
+                                        ? milestoneIdsByDofus[selected.id] ?? []
+                                        : undefined
+                                );
+                                setOpenDofusId(null);
+                            }}
+                            className="inline-flex items-center gap-1.5 rounded-[4px] border border-border px-2.5 py-1.5 text-caption font-semibold text-foreground transition-colors hover:bg-elevated"
+                        >
+                            {activeFilter === selected.id ? "Retirer le filtre" : "Filtrer les quêtes sur ce Dofus"}
+                            <ChevronRight className="h-3 w-3" />
+                        </button>
+                    ) : undefined
+                }
+            />
+        </div>
+    );
 });

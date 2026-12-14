@@ -94,7 +94,9 @@ import type { DungeonAchievementDungeon, DungeonAchievementPanelLoadInput, Dunge
 import { DungeonAchievementsModal } from "@/components/dofus-quests/rush/DungeonAchievementsModal";
 import { RushDungeonsProgressTile } from "@/components/dofus-quests/rush/RushDungeonsProgressTile";
 import { RushDungeonsOverviewModal } from "@/components/dofus-quests/rush/RushDungeonsOverviewModal";
-import { rushStepKeysBySequenceId, mergeViewerProgressRows, dofusQuestRefsForMilestone, type DofusQuestRef } from "@/lib/rush-dofus-progress";
+import { rushStepKeysBySequenceId, mergeViewerProgressRows } from "@/lib/rush-dofus-progress";
+import { computeDofusCoverage, dofusCoverageQuestRefsByDofus } from "@/lib/rush-dofus-coverage";
+import type { DofusCoverageIndex } from "@/lib/dofusdex-index";
 import {
   buildRushDungeonsOverview,
   rushDungeonsCounter,
@@ -190,7 +192,7 @@ const RETURN_TOAST_ID: { current: string | number | null } = { current: null };
 type Sequence = { id: string; subGuideRef: string; subGuideName: string; stepFrom?: number|null; stepTo?: number|null; note?: string|null; isOptional: boolean; order: number; dungeon?: DungeonRef|null; dungeons?: DungeonRef[]; dofusdbUrl?: string|null; dofuspourlesnoobsUrl?: string|null; tips?: string|null; constraints?: RushQuestConstraints|null; alignReq?: string|null; alignOrderCode?: string|null; alignLevelReq?: number|null; isSuccess?: boolean; icon?: string | null; metamobMonsterId?: number|null; activityTags?: ActivityTag[]; };
 type Milestone = { id:string; title:string; subtitle?:string|null; description?:string|null; type:string; accentColor?:string|null; imageUrl?:string|null; chapter:number; chapterLabel:string; order:number; isOptional:boolean; tips?:string|null; dofusId?:string|null; sequences:Sequence[]; children?:RushMilestoneChild[]; playerProgress?:{isCompleted:boolean;completedSteps?:any;currentStep?:string|null}[]; };
 type GuildMemberProgress = { profileId:string; milestoneId:string; characterSlot?:string; userId?:string|null; isCompleted:boolean; userName:string; userAvatar?:string; dofusClass?:string|null; currentStep?:string|null };
-type RushTimelineClientProps = { guide:{id:string;name:string;slug:string;description?:string|null;isUnderConstruction?:boolean;imageUrl?:string|null;isDiscordConfigured?:boolean}; milestones:Milestone[]; guildProgress:GuildMemberProgress[]; guildId:string; selectedCharacter?:string; currentProfileId?:string; currentUserId?:string; mules?:any[]; rushUIConfig?: RushUIConfig; currentUserProfile:{alignment?:string|null;alignmentOrder?:string|null;alignmentLevel?:number;altPseudos?:any[];dofusClass?:string|null;metamobPseudo?:string|null;metiers?:any[];pseudoDofus?:string|null;}; ocreStats?:{bosses?:{total:number;gathered:number};archis?:{total:number;gathered:number};progressPercent?:number;currentStep?:number;serverName?:string;parallelQuests?:number}|null; capturedOcreMonsterIds?:number[]; capturedMonsterNames?:string[]; ocreMonsters?:OcreMonsterLite[]; initialResourceChecks?:string[]; canViewSucces?:boolean; };
+type RushTimelineClientProps = { guide:{id:string;name:string;slug:string;description?:string|null;isUnderConstruction?:boolean;imageUrl?:string|null;isDiscordConfigured?:boolean}; milestones:Milestone[]; guildProgress:GuildMemberProgress[]; guildId:string; selectedCharacter?:string; currentProfileId?:string; currentUserId?:string; mules?:any[]; rushUIConfig?: RushUIConfig; currentUserProfile:{alignment?:string|null;alignmentOrder?:string|null;alignmentLevel?:number;altPseudos?:any[];dofusClass?:string|null;metamobPseudo?:string|null;metiers?:any[];pseudoDofus?:string|null;}; ocreStats?:{bosses?:{total:number;gathered:number};archis?:{total:number;gathered:number};progressPercent?:number;currentStep?:number;serverName?:string;parallelQuests?:number}|null; capturedOcreMonsterIds?:number[]; capturedMonsterNames?:string[]; ocreMonsters?:OcreMonsterLite[]; initialResourceChecks?:string[]; canViewSucces?:boolean; coverageMilestones:Milestone[]; dofusIndex:DofusCoverageIndex; };
 // Dofus du jeu — SOURCE UNIQUE (`src/lib/rush-dofus-meta.ts`), partagée avec le
 // studio God, le guide public et l'overlay (cinq copies divergentes avant le
 // 08/10/2026 — cf. l'en-tête du module).
@@ -1887,7 +1889,7 @@ function ContextualHelp({ label, children, className }: { label: string; childre
 // MAIN COMPONENT
 // ══════════════════════════════════════════════════════════════════════════════
 
-export default function RushTimelineClient({ guide, milestones, guildProgress, guildId, selectedCharacter="PRINCIPAL", currentProfileId, currentUserId, mules=[], currentUserProfile, rushUIConfig, ocreStats, capturedOcreMonsterIds, capturedMonsterNames, ocreMonsters=[], initialResourceChecks, canViewSucces=false }: RushTimelineClientProps) {
+export default function RushTimelineClient({ guide, milestones, coverageMilestones, dofusIndex, guildProgress, guildId, selectedCharacter="PRINCIPAL", currentProfileId, currentUserId, mules=[], currentUserProfile, rushUIConfig, ocreStats, capturedOcreMonsterIds, capturedMonsterNames, ocreMonsters=[], initialResourceChecks, canViewSucces=false }: RushTimelineClientProps) {
 const reduceMotion=useReducedMotion();
 const capturedMonsterSet=useMemo(()=>new Set(capturedOcreMonsterIds||[]),[capturedOcreMonsterIds]);
   const capturedMonsterNamesMemo=useMemo(()=>capturedMonsterNames||[], [capturedMonsterNames]);
@@ -2082,6 +2084,11 @@ const capturedMonsterSet=useMemo(()=>new Set(capturedOcreMonsterIds||[]),[captur
   }, []);
   const [loadingIds,setLoadingIds]=useState<Set<string>>(new Set);
   const [dofusFilter,setDofusFilter]=useState<string|null>(null);
+  const [dofusFilterMilestoneIds,setDofusFilterMilestoneIds]=useState<Set<string>|null>(null);
+  const handleDofusFilterChange=useCallback((id:string|null,milestoneIds?:string[])=>{
+    setDofusFilter(id);
+    setDofusFilterMilestoneIds(id&&milestoneIds&&milestoneIds.length>0?new Set(milestoneIds):null);
+  },[]);
   const [focusedSeqId,setFocusedSeqId]=useState<string|null>(null);
   /** Nom de la cible (fallback DOM quand l'id n'est pas rendu — variante, page, etc.). */
   const focusedSeqNameRef = useRef<string | null>(null);
@@ -2340,9 +2347,14 @@ const viewerProgressRows=useMemo(()=>{
 },[currentProfileId,currentUserId,effectiveAltPseudo,milestones,completedIds,completedStepsByMs,bookmarksByMs,currentUserProfile?.pseudoDofus,guildProgress]);
 const guildProgressForDofusPanel=useMemo(
   ()=>currentProfileId&&viewerProgressRows
-    ?mergeViewerProgressRows(guildProgress,viewerProgressRows,{profileId:currentProfileId,characterSlot:effectiveAltPseudo??"PRINCIPAL"})
+    ?mergeViewerProgressRows(
+        guildProgress,
+        viewerProgressRows,
+        {profileId:currentProfileId,characterSlot:effectiveAltPseudo??"PRINCIPAL"},
+        new Set(milestones.map((milestone)=>milestone.id))
+      )
     :guildProgress,
-  [guildProgress,viewerProgressRows,currentProfileId,effectiveAltPseudo]
+  [guildProgress,viewerProgressRows,currentProfileId,effectiveAltPseudo,milestones]
 );
 /**
  * Quêtes ordonnées par Dofus, pour la modale « Progression Guilde par Dofus ».
@@ -2350,14 +2362,17 @@ const guildProgressForDofusPanel=useMemo(
  * il faut donc la table inverse (clé → libellé + catégorie) côté client pour dire
  * « il en est à telle quête, dans telle catégorie » sans requête supplémentaire.
  */
-const dofusQuestsByDofus=useMemo(()=>{
-  const map:Record<string,DofusQuestRef[]>={};
-  for(const ms of contentMilestones){
-    if(!ms.dofusId) continue;
-    (map[ms.dofusId]??=[]).push(...dofusQuestRefsForMilestone(ms as any));
-  }
-  return map;
-},[contentMilestones]);
+const coveragePresence=useMemo(
+  ()=>computeDofusCoverage(coverageMilestones,[],dofusIndex),
+  [coverageMilestones,dofusIndex]
+);
+const dofusQuestsByDofus=useMemo(
+  ()=>dofusCoverageQuestRefsByDofus(coverageMilestones,dofusIndex,[
+    ...coveragePresence.cards,
+    ...coveragePresence.partial,
+  ]),
+  [coverageMilestones,dofusIndex,coveragePresence.cards,coveragePresence.partial]
+);
 // Dernier bloc (milestone) de chaque chapitre — pour la célébration « Chapitre terminé ».
 const lastMsOfChapterIds = useMemo(() => {
   const byChapter = new Map<number, Milestone[]>();
@@ -2383,12 +2398,12 @@ const timelineItems=useMemo(()=>{
   for(const ms of s){
     if(ms.type==="SEPARATEUR"){f();r.push({key:`ms-${ms.id}`,kind:"separator",ms});continue;}
     if(isRushInfoBlock(ms.type)||ms.type==="DOFUS_OBTAINED"){f();r.push({key:`ms-${ms.id}`,kind:"info",ms});continue;}
-    if(dofusFilter&&ms.dofusId!==dofusFilter)continue;
+    if(dofusFilter&&(dofusFilterMilestoneIds?!dofusFilterMilestoneIds.has(ms.id):ms.dofusId!==dofusFilter))continue;
     const nh=ms.chapter!==lch;
     if(bc===null||bc!==ms.chapter){f();bc=ms.chapter;bl=ms.chapterLabel;bsh=nh;if(nh)lch=ms.chapter;}
     b.push(ms);
   }
-  f();return r;},[milestones,dofusFilter]);
+  f();return r;},[milestones,dofusFilter,dofusFilterMilestoneIds]);
   // ─── Pagination par BLOC ────────────────────────────────────────────────────
   // Mesure du 12/11/2026 : une page = UN chapitre montait jusqu'à **89 quêtes** d'un
   // coup, et « Tout » rendait les **54 blocs** de la route d'affilée. Une page = UN bloc
@@ -3561,7 +3576,7 @@ const timelineItems=useMemo(()=>{
         return (
           <button
             type="button"
-            onClick={() => setDofusFilter(null)}
+            onClick={() => handleDofusFilterChange(null)}
             className="inline-flex shrink-0 items-center gap-1.5 rounded-[4px] border border-success/40 bg-success/10 px-2.5 py-2.5 text-xs font-semibold text-success transition-colors hover:bg-success/15"
             aria-label={`Retirer le filtre ${label}`}
             title="Retirer le filtre Dofus"
@@ -3653,7 +3668,7 @@ const timelineItems=useMemo(()=>{
       {celebrate && <MilestoneCelebrationBurst title={celebrate.title} tint={celebrate.tint ?? undefined} />}
     </AnimatePresence>
     <RushAlignmentPanel onChooseAlignment={() => setAlignmentEditOpen(true)} />
-    <GuildStatusPanel milestones={contentMilestones} questsByDofus={dofusQuestsByDofus} guildProgress={guildProgressForDofusPanel} stepKeysBySequenceId={stepKeysBySequenceId} activeFilter={dofusFilter} onFilterChange={setDofusFilter} viewerProfileId={currentProfileId} viewerUserId={currentUserId} activeCharacterSlot={effectiveAltPseudo ?? "PRINCIPAL"} onOpenQuest={scrollToSequence}/>
+    <GuildStatusPanel coverageMilestones={coverageMilestones} dofusIndex={dofusIndex} coverageCards={coveragePresence.cards} coveragePartial={coveragePresence.partial} questsByDofus={dofusQuestsByDofus} guildProgress={guildProgressForDofusPanel} stepKeysBySequenceId={stepKeysBySequenceId} activeFilter={dofusFilter} onFilterChange={handleDofusFilterChange} viewerProfileId={currentProfileId} viewerUserId={currentUserId} activeCharacterSlot={effectiveAltPseudo ?? "PRINCIPAL"} onOpenQuest={scrollToSequence}/>
     {/* Prendre par la main SANS reproposer le tour : personnage → cité (optionnelle) → première quête. */}
     <RushStartHerePanel
       state={{

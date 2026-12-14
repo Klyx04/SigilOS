@@ -154,7 +154,7 @@ restent utilisées par le Rush : **ne pas les dropper** dans le lot de nettoyage
 | Guide actif | `rush-sylvestre` : **35 blocs / 544 séquences**. |
 | Quêtes portées | **543 séquences** avec `questDbIds` non vide. |
 | `GuideMilestone.dofusId` | **0 bloc** renseigné en local : ce champ n'est pas une source de couverture fiable. |
-| `RUSH_DOFUS_META` | 21 ids uniques (22 entrées avec l'alias `cauchemar`), constante de code pour libellés/couleurs/images. |
+| `RUSH_DOFUS_META` | 24 entrées (dont l'alias `cauchemar`), constante de code pour libellés/couleurs/images. |
 | Incohérence de clé | `DofusItem.slug` utilise des tirets (`dom-de-pin`, `argente-scintillant`, `du-cauchemar`, `veilleur`) ; le Rush des underscores (`dom_de_pin`, `argente_scintillant`, `du_cauchemar`, `des_veilleurs`). |
 | Couverture | calculée par **intersection `questDbIds` × quêtes officielles** (prérequis + étapes + objectifs de type quête), et non par `dofusId`. |
 
@@ -419,6 +419,49 @@ bonne quête, le bon bloc est ouvert, le personnage actif est conservé.
   le tracker dans le % ISO.
 - **Dokille** : le tracker `KROKILLES:[...]` reste ; la trame officielle est affichée à côté.
 - Ces trois cas sont **explicites et documentés**, pas des listes de quêtes cachées.
+
+#### 4.3.1 H1 — cartes Dofus par quêtes (correctif livré localement le 26/11/2026)
+
+Le bandeau ne lit plus `GuideMilestone.dofusId` comme clé de progression : il croise les
+`questDbIds` des séquences avec `public/game-data/dofusdex.json`. Un Dofus peut donc traverser
+plusieurs blocs (Cauchemar 11 blocs, Sylvestre 4, Domakuro 3), et un bloc peut servir plusieurs
+Dofus (Pandala : Domakuro + Dorigami + Tacheté).
+
+- **Trois anneaux** : `cœur` = quêtes des succès du Dofus (affiché « Quêtes principales » dans
+  l'UI, barre principale) ; `étape liée` =
+  étape directe hors succès (Tacheté 2158) ; `prérequis` = quêtes à faire avant (Dorigami 8).
+- **Cartes lisibles** : chaque anneau présent est nommé (`Étape liée 0/1`, `Prérequis 0/8`), avec
+  un compteur complet ; plus de symboles `+1` / `!`. La fiche nomme les trois sections et rappelle
+  « Obtenu = toutes les lignes listées cochées ».
+- **Coche « Obtenu »** = cœur complet **ET** étapes liées complètes **ET** prérequis suivis
+  présents terminés. Les succès prérequis sans quête mesurable restent informatifs.
+- **Cartes principales** : 13 Dofus dont le cœur est entièrement présent dans le guide
+  (Émeraude, Veilleurs, Pourpre, Domakuro, Dorigami, Turquoise, Ocre, Tacheté, Ivoire, Ébène,
+  Cauchemar, Dom de Pin, Sylvestre). Les autres sont sur une **seconde ligne « Dofus traversés »
+  toujours visible**, avec leur couverture `présentes / total`.
+- **5 Dofus traversés** : Argenté 12/32, Abyssal 5/40, Des Glaces 28/52, Nébuleux 5/85,
+  Forgelave 8/28.
+- **Ordre des cartes** : bloc principal (celui qui porte le plus de quêtes de cœur), pas le
+  premier bloc prérequis isolé.
+- **Limite connue** : Cawotte et Argenté Scintillant n'ont pas de quête de cœur dans le guide
+  (seulement des étapes liées), donc pas de ligne « Dofus traversés ». À reprendre en H2 si le
+  référentiel d'affichage doit les montrer autrement.
+- **Sûreté** : aucune migration, aucun déplacement de séquence, aucun `PlayerGuideProgress`
+  touché ; la progression des blocs reste inchangée.
+- **Vue Communauté** : elle reste la **mesure historique par blocs** (L6) ; la vue « Moi » est
+  la nouvelle mesure par quêtes. Le libellé « mesure par blocs » le dit à l'écran, et les
+  étapes communauté sont projetées en clés `<subGuideRef>-<n>` pour ne plus afficher « À faire ».
+- **Fichiers** : `src/lib/dofusdex-index.ts` (index serveur), `src/lib/rush-dofus-coverage.ts`
+  (règle pure), `GuildStatusPanel`, `PublicDofusProgressPanel`, `RushTimelineClient`,
+  `RushDofusDetailModal` (sections « Quêtes principales » / « Étape liée » / « Prérequis »).
+- **Tests** : `tests/unit/rush-dofus-coverage.test.ts` (20 cas synthétiques) +
+  `tests/unit/rush-dofus-coverage-active.test.ts` (fixture réelle : 13 cartes, 5 traversés) +
+  gardes de source repointées. Le filtre timeline utilise désormais les blocs qui portent les
+  quêtes du Dofus, pas le seul tag de bloc.
+- **Test local** : base `sigilos_h1` + seed local de scénarios (hors dépôt, non versionné :
+  `npx tsx src/temp/seed-h1-scenarios.ts <scenario>` — Tacheté, Dorigami, Cauchemar, Ocre,
+  Sylvestre, Veilleurs, Argenté, Pandala, zéro). Aucun push/PR avant validation utilisateur ;
+  état de reprise (worktree, commits, port, DB) dans `docs/agents/activeContext.md`.
 
 ### 4.4 DofusDex ISO — modèle, import, God
 
@@ -945,3 +988,5 @@ prisma/seed-data/dofus-quests/*-compiled.json
 | 26/11/2026 | **Correctif sous-blocs** (`b6bcf902`, PR **#1569**) : éditeur isolé par bloc (`key`), remontée immédiate de la liste au studio (`onChildrenChange`), helpers `upsertRushChild`/`removeRushChild`. 13 tests ciblés, `tsc` 0, lint 0. |
 | 26/11/2026 | **Lot Rush Live/UX** (`346095ce`, PR **#1568**) : présence par `surface` (dashboard/overlay) et `characterSlot`, registre des sockets actifs (plus de faux « a quitté le guide » à la fermeture de l'overlay), arrivées/départs « a ouvert/fermé l'overlay », suppression du mode discret, icônes de classe, regroupement par compte dans les fiches Dofus/donjons, monstres cliquables, favicons DofusNoobs/DofusDB en tête de fiche. |
 | 26/11/2026 | **Images Ocre + options overlay** (`580f51ca`, PR **#1568**) : image résolue par `dofusdbId` en **espace entité** (le proxy vérifie l'identité), plus aucun repli construit depuis l'id Metamob (301 → un AUTRE monstre), rafraîchissement silencieux de la PiP ; menu « Quête Ocre » sans compteur, « Donjons X / X », reset de bloc aligné sur le reset complet (repère + fiche + ressources + donjons, rollback compris). |
+| 26/11/2026 | **H1 cartes Dofus** livré **localement** (branche `feat/rush-dofus-cards-h1`, commits depuis `8a0371c2`, **pas de PR**) : 13 cartes + 5 traversés, trois anneaux, coche « Obtenu », libellés `Quêtes principales` / `Étape liée` / `Prérequis` (plus de `+1`/`!`), fiche sans en-tête redondant. 8 719 tests / 857 fichiers, `tsc` 0, lint 0. Prochain : test local user, puis H2/L1. |
+| 14/12/2026 | **H1 finitions UI** (même branche locale) : cartes en grille `auto-fill` (plus de troncature « Du Cauchemar », anneaux sur une ligne, aucun scroll horizontal), fiche nommant le bloc porteur (`blockTitle`) et repli d'icône neutre `icone-quete.png` (plus de sprite « ! »). 8 722 tests / 857 fichiers. **Sécurité débloquée** par la PR **#1579** (`dev`). |

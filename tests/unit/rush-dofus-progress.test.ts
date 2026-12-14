@@ -1,10 +1,10 @@
 import { describe, it, expect } from "vitest";
 import {
   dofusQuestRefsForMilestone,
-  dofusQuestStats,
   isQuestDone,
   isQuestDoneBySequenceIds,
   memberDofusProgress,
+  questStatusForMembers,
   questStepKeys,
   type DofusQuestRef,
 } from "@/lib/rush-dofus-progress";
@@ -35,42 +35,6 @@ describe("rush-dofus-progress — étapes d'une quête", () => {
     expect(isQuestDone(q("B", "B", 3), new Set(["B-1", "B-2", "B-3"]))).toBe(true);
     expect(isQuestDone(q("A", "A"), new Set(["A-all"]))).toBe(true);
     expect(isQuestDone(q("A", "A"), new Set(["A-1"]))).toBe(true);
-  });
-});
-
-describe("dofusQuestStats — % personnel au grain de la quête", () => {
-  const MILESTONES = [
-    {
-      id: "m1",
-      dofusId: "pourpre",
-      sequences: [
-        { id: "q1" },
-        { id: "q2" },
-        { id: "succes", isSuccess: true },
-        { id: "info", activityTags: [{ type: "info_sequence" }] },
-      ],
-    },
-    { id: "m2", dofusId: "pourpre", sequences: [{ id: "q3" }] },
-    { id: "m3", dofusId: "inconnu", sequences: [{ id: "q4" }] },
-  ];
-
-  it("compte les quêtes, écarte succès et encarts INFO", () => {
-    expect(dofusQuestStats(MILESTONES, [])).toEqual([
-      expect.objectContaining({ id: "pourpre", done: 0, total: 3, pct: 0 }),
-    ]);
-  });
-
-  it("grimpe dès qu'une seule quête est cochée", () => {
-    expect(dofusQuestStats(MILESTONES, ["q1"])[0]).toMatchObject({ done: 1, total: 3, pct: 33 });
-    expect(dofusQuestStats(MILESTONES, ["q1", "q2", "q3"])[0]).toMatchObject({
-      done: 3,
-      total: 3,
-      pct: 100,
-    });
-  });
-
-  it("ignore un Dofus inconnu au lieu d'inventer une ligne", () => {
-    expect(dofusQuestStats(MILESTONES, ["q4"]).some((stat) => stat.id === "inconnu")).toBe(false);
   });
 });
 
@@ -144,6 +108,16 @@ describe("étape à choix — une seule quête dans la fiche Dofus", () => {
       variantCount: 2,
       variantSteps: ["Les ordres sont-ils les ordres ?", "On m'appelle l'Escargot"],
     });
+  });
+
+  it("expose le titre du bloc porteur, distinct du chapitre", () => {
+    const refs = dofusQuestRefsForMilestone(milestone as any);
+    expect(refs[0]).toMatchObject({
+      category: "Alignement - Partie 2/4",
+      blockTitle: "Dofus Turquoise",
+    });
+    const [status] = questStatusForMembers(refs, []);
+    expect(status.blockTitle).toBe("Dofus Turquoise");
   });
 
   it("une variante validée suffit pour la quête et pour le 100 %", () => {

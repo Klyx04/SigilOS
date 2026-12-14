@@ -64,7 +64,7 @@ describe("toggle God « Mode Construction » → page publique Sylvestre", () =>
             // chantier) et sur les props historiques ; `[^>]*` tolère les props ajoutées
             // depuis (V1d : `isConnected`, V2a-1 : `visitor`), sans relâcher l'assertion.
             // Le provider du tour public enveloppe le client : il reste dans la branche else.
-            /\) : \(\s*<>\s*<TourProvider[^>]*>\s*<PublicRushGuideClient guide=\{guide\} milestones=\{milestones\}[^>]*\/>/
+            /\) : \(\s*<>\s*<TourProvider[^>]*>\s*<PublicRushGuideClient\s+guide=\{guide\}\s+milestones=\{milestones\}[^>]*\/>/
         );
         expect(PAGE).not.toMatch(/heroArt/);
         expect(PAGE).toMatch(/t\.rushGuide\.underConstructionTitle/);

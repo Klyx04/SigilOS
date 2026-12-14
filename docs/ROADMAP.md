@@ -125,7 +125,7 @@ Reste **réel** : **TOCTOU DNS** et **Caddy POST** → corrigés localement (com
 |---|---|---|---|---|---|
 | B1 | `boss-fiche-simu-responsive` | Fiche boss : simulation vide + responsive des fiches avis/boss | **livré le 16/11/2026** : `knownSpellIdsForMerge` (garde vide ⇒ sorts Dofensive conservés), vues Succès empilées avant `2xl`, verrou `boss-simulation-spells`. **Complété le 17/11/2026 (#1415)** : `SpellRangeGrid` à seuil **conteneur** (`@container` + `@5xl` = 64 rem) au lieu de la fenêtre (`2xl`), prop `embedded` (plus de seconde carte sur la fiche avis/monstre) | — | `docs/CONTEXT.md` |
 
-## 2 sexies. Objectif Dofus — refonte (26/11/2026) — `PLAN-REFONTE-OBJECTIF-DOFUS.md` ; L0–L6 sans migration, L7 après accord ; L0 → L1 → L2.
+## 2 sexies. Objectif Dofus - refonte (26/11/2026) - `PLAN-REFONTE-OBJECTIF-DOFUS.md` ; **H1 cartes Dofus** (13 cartes + 5 traversés + finitions UI 14/12, 8 722 tests) porté par une PR depuis `feat/rush-dofus-cards-h1` (débloqué par #1579) ; L0-L6 sans migration, L7 après accord ; PR → H2 → L1 → L2.
 
 ## 3. P2 — Dette, hygiène, documentation (ordre souple)
 

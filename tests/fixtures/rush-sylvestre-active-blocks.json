@@ -1,0 +1,4632 @@
+{
+  "source": "guide rush-sylvestre actif local, blocs/séquences sans données personnelles",
+  "milestones": [
+    {
+      "id": "block-1",
+      "title": "Incarnam",
+      "order": 1,
+      "chapterLabel": "Route Sylvestre — partie 1",
+      "sequences": [
+        {
+          "id": "seq-1-0",
+          "questDbIds": [
+            2502
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-1-1",
+          "questDbIds": [
+            1629
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-1-2",
+          "questDbIds": [
+            1630
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-1-3",
+          "questDbIds": [
+            1631
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-1-4",
+          "questDbIds": [
+            1632
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-1-5",
+          "questDbIds": [
+            1634
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-1-6",
+          "questDbIds": [
+            1635
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-1-7",
+          "questDbIds": [
+            2004
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        }
+      ]
+    },
+    {
+      "id": "block-2",
+      "title": "Astrub",
+      "order": 2,
+      "chapterLabel": "Route Sylvestre — partie 1",
+      "sequences": [
+        {
+          "id": "seq-2-0",
+          "questDbIds": [
+            1958
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-2-1",
+          "questDbIds": [
+            1959
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-2-2",
+          "questDbIds": [
+            2009
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-2-3",
+          "questDbIds": [
+            1963
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-2-4",
+          "questDbIds": [
+            1964
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-2-5",
+          "questDbIds": [
+            1965
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-2-6",
+          "questDbIds": [
+            1966
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-2-7",
+          "questDbIds": [
+            1967
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-2-8",
+          "questDbIds": [
+            1968
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-2-9",
+          "questDbIds": [
+            1969
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-2-10",
+          "questDbIds": [
+            1970
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-2-11",
+          "questDbIds": [
+            1971
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-2-12",
+          "questDbIds": [
+            1972
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-2-13",
+          "questDbIds": [
+            1973
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-2-14",
+          "questDbIds": [
+            1974
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-2-15",
+          "questDbIds": [
+            704
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-2-16",
+          "questDbIds": [
+            716
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-2-17",
+          "questDbIds": [
+            938
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-2-18",
+          "questDbIds": [
+            1615
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-2-19",
+          "questDbIds": [
+            1677
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-2-20",
+          "questDbIds": [
+            1841
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-2-21",
+          "questDbIds": [
+            2470
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-2-22",
+          "questDbIds": [
+            1960
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-2-23",
+          "questDbIds": [
+            718
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-2-24",
+          "questDbIds": [
+            1962
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-2-25",
+          "questDbIds": [
+            1988
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-2-26",
+          "questDbIds": [
+            1989
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-2-27",
+          "questDbIds": [
+            2000
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-2-28",
+          "questDbIds": [
+            894
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-2-29",
+          "questDbIds": [
+            1990
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-2-30",
+          "questDbIds": [
+            1607
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-2-31",
+          "questDbIds": [
+            1991
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        }
+      ]
+    },
+    {
+      "id": "block-3",
+      "title": "Les prérequis des Dofus Primordiaux",
+      "order": 3,
+      "chapterLabel": "Route Sylvestre — partie 1",
+      "sequences": [
+        {
+          "id": "seq-3-0",
+          "questDbIds": [
+            1962
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-3-1",
+          "questDbIds": [
+            827
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-3-2",
+          "questDbIds": [
+            2149
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-3-3",
+          "questDbIds": [
+            2192
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-3-4",
+          "questDbIds": [
+            2193
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-3-5",
+          "questDbIds": [
+            2194
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-3-6",
+          "questDbIds": [
+            703
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-3-7",
+          "questDbIds": [
+            2450
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-3-8",
+          "questDbIds": [
+            2195
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-3-9",
+          "questDbIds": [
+            1462
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-3-10",
+          "questDbIds": [
+            231
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-3-11",
+          "questDbIds": [
+            232
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        }
+      ]
+    },
+    {
+      "id": "block-4",
+      "title": "Dofus des Veilleurs",
+      "order": 4,
+      "chapterLabel": "Route Sylvestre — partie 1",
+      "sequences": [
+        {
+          "id": "seq-4-0",
+          "questDbIds": [
+            1484
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-1",
+          "questDbIds": [
+            1485
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-2",
+          "questDbIds": [
+            1486
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-3",
+          "questDbIds": [
+            1530
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-4",
+          "questDbIds": [
+            1531
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-5",
+          "questDbIds": [
+            1532
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-6",
+          "questDbIds": [
+            1571
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-7",
+          "questDbIds": [
+            1572
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-8",
+          "questDbIds": [
+            1573
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-9",
+          "questDbIds": [
+            1608
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-10",
+          "questDbIds": [
+            1609
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-11",
+          "questDbIds": [
+            1610
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-12",
+          "questDbIds": [
+            1611
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-13",
+          "questDbIds": [
+            1612
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-14",
+          "questDbIds": [
+            1613
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-15",
+          "questDbIds": [
+            1845
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-16",
+          "questDbIds": [
+            1851
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-17",
+          "questDbIds": [
+            1853
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-18",
+          "questDbIds": [
+            1848
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-19",
+          "questDbIds": [
+            1854
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-20",
+          "questDbIds": [
+            1850
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-21",
+          "questDbIds": [
+            1847
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-22",
+          "questDbIds": [
+            1846
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-23",
+          "questDbIds": [
+            1849
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-24",
+          "questDbIds": [
+            1867
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-25",
+          "questDbIds": [
+            1868
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-26",
+          "questDbIds": [
+            1869
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-27",
+          "questDbIds": [
+            1938
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-28",
+          "questDbIds": [
+            1939
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-29",
+          "questDbIds": [
+            1871
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-30",
+          "questDbIds": [
+            1872
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-31",
+          "questDbIds": [
+            612
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-32",
+          "questDbIds": [
+            613
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-33",
+          "questDbIds": [
+            614
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-34",
+          "questDbIds": [
+            649
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-35",
+          "questDbIds": [
+            589
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-36",
+          "questDbIds": [
+            650
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-37",
+          "questDbIds": [
+            577
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-38",
+          "questDbIds": [
+            578
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-39",
+          "questDbIds": [
+            628
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-40",
+          "questDbIds": [
+            629
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-41",
+          "questDbIds": [
+            579
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-42",
+          "questDbIds": [
+            1858
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-43",
+          "questDbIds": [
+            1859
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-44",
+          "questDbIds": [
+            55
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-45",
+          "questDbIds": [
+            375
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-46",
+          "questDbIds": [
+            1316
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-47",
+          "questDbIds": [
+            710
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-48",
+          "questDbIds": [
+            711
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-49",
+          "questDbIds": [
+            1317
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-50",
+          "questDbIds": [
+            1504
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-51",
+          "questDbIds": [
+            1505
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-52",
+          "questDbIds": [
+            1506
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-53",
+          "questDbIds": [
+            1507
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-54",
+          "questDbIds": [
+            1510
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-55",
+          "questDbIds": [
+            2010
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-56",
+          "questDbIds": [
+            626
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-57",
+          "questDbIds": [
+            2014
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-58",
+          "questDbIds": [
+            2011
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-59",
+          "questDbIds": [
+            2019
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-60",
+          "questDbIds": [
+            2012
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-61",
+          "questDbIds": [
+            2013
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-62",
+          "questDbIds": [
+            1910
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-63",
+          "questDbIds": [
+            1731
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-64",
+          "questDbIds": [
+            1733
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-65",
+          "questDbIds": [
+            1734
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-66",
+          "questDbIds": [
+            1735
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-4-67",
+          "questDbIds": [
+            1736
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        }
+      ]
+    },
+    {
+      "id": "block-5",
+      "title": "Alignement - Partie 1/4",
+      "order": 5,
+      "chapterLabel": "Route Sylvestre — partie 1",
+      "sequences": [
+        {
+          "id": "seq-5-0",
+          "questDbIds": [
+            56
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-1",
+          "questDbIds": [
+            57
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-2",
+          "questDbIds": [
+            58
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-3",
+          "questDbIds": [
+            59
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-4",
+          "questDbIds": [
+            60
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-5",
+          "questDbIds": [
+            61
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-6",
+          "questDbIds": [
+            62
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-7",
+          "questDbIds": [
+            63
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-8",
+          "questDbIds": [
+            64
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-9",
+          "questDbIds": [
+            65
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-10",
+          "questDbIds": [
+            66
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-11",
+          "questDbIds": [
+            67
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-12",
+          "questDbIds": [
+            68
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-13",
+          "questDbIds": [
+            69
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-14",
+          "questDbIds": [
+            70
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-15",
+          "questDbIds": [
+            71
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-16",
+          "questDbIds": [
+            72
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-17",
+          "questDbIds": [
+            376
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-18",
+          "questDbIds": [
+            377
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-19",
+          "questDbIds": [
+            378
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-20",
+          "questDbIds": [
+            379
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-21",
+          "questDbIds": [
+            380
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-22",
+          "questDbIds": [
+            381
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-23",
+          "questDbIds": [
+            382
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-24",
+          "questDbIds": [
+            383
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-25",
+          "questDbIds": [
+            384
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-26",
+          "questDbIds": [
+            385
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-27",
+          "questDbIds": [
+            386
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-28",
+          "questDbIds": [
+            387
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-29",
+          "questDbIds": [
+            388
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-30",
+          "questDbIds": [
+            389
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-31",
+          "questDbIds": [
+            390
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-32",
+          "questDbIds": [
+            391
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-33",
+          "questDbIds": [
+            392
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-34",
+          "questDbIds": [
+            393
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-5-35",
+          "questDbIds": [
+            394
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        }
+      ]
+    },
+    {
+      "id": "block-6",
+      "title": "Dofus Emeraude",
+      "order": 6,
+      "chapterLabel": "Route Sylvestre — partie 2",
+      "sequences": [
+        {
+          "id": "seq-6-0",
+          "questDbIds": [
+            1463
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-6-1",
+          "questDbIds": [
+            1464
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-6-2",
+          "questDbIds": [
+            1465
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-6-3",
+          "questDbIds": [
+            1466
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-6-4",
+          "questDbIds": [
+            1467
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-6-5",
+          "questDbIds": [
+            1469
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-6-6",
+          "questDbIds": [
+            1470
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-6-7",
+          "questDbIds": [
+            1471
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        }
+      ]
+    },
+    {
+      "id": "block-7",
+      "title": "Dofus Pourpre",
+      "order": 7,
+      "chapterLabel": "Route Sylvestre — partie 2",
+      "sequences": [
+        {
+          "id": "seq-7-0",
+          "questDbIds": [
+            1521
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-7-1",
+          "questDbIds": [
+            1522
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-7-2",
+          "questDbIds": [
+            1527
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-7-3",
+          "questDbIds": [
+            2538
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-7-4",
+          "questDbIds": [
+            1523
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-7-5",
+          "questDbIds": [
+            1524
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-7-6",
+          "questDbIds": [
+            1525
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-7-7",
+          "questDbIds": [
+            1526
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-7-8",
+          "questDbIds": [
+            73
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-7-9",
+          "questDbIds": [
+            1528
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-7-10",
+          "questDbIds": [
+            1529
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        }
+      ]
+    },
+    {
+      "id": "block-8",
+      "title": "Alignement - Partie 2/4",
+      "order": 8,
+      "chapterLabel": "Route Sylvestre — partie 2",
+      "sequences": [
+        {
+          "id": "seq-8-0",
+          "questDbIds": [
+            74
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-1",
+          "questDbIds": [
+            75
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-2",
+          "questDbIds": [
+            76
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-3",
+          "questDbIds": [
+            77
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-4",
+          "questDbIds": [
+            78
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-5",
+          "questDbIds": [
+            79
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-6",
+          "questDbIds": [
+            80
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-7",
+          "questDbIds": [
+            81
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-8",
+          "questDbIds": [
+            82
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-9",
+          "questDbIds": [
+            83
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-10",
+          "questDbIds": [
+            84
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-11",
+          "questDbIds": [
+            85
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-12",
+          "questDbIds": [
+            86
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-13",
+          "questDbIds": [
+            87
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-14",
+          "questDbIds": [
+            88
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-15",
+          "questDbIds": [
+            89
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-16",
+          "questDbIds": [
+            90
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-17",
+          "questDbIds": [
+            91
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-18",
+          "questDbIds": [
+            92
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-19",
+          "questDbIds": [
+            93
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-20",
+          "questDbIds": [
+            94
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-21",
+          "questDbIds": [
+            257
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-22",
+          "questDbIds": [
+            258
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-23",
+          "questDbIds": [
+            259
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-24",
+          "questDbIds": [
+            260
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-25",
+          "questDbIds": [
+            261
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-26",
+          "questDbIds": [
+            262
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-27",
+          "questDbIds": [
+            263
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-28",
+          "questDbIds": [
+            264
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-29",
+          "questDbIds": [
+            265
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-30",
+          "questDbIds": [
+            266
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-31",
+          "questDbIds": [
+            280
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-32",
+          "questDbIds": [
+            281
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-33",
+          "questDbIds": [
+            282
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-34",
+          "questDbIds": [
+            283
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-35",
+          "questDbIds": [
+            284
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-36",
+          "questDbIds": [
+            285
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-37",
+          "questDbIds": [
+            286
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-38",
+          "questDbIds": [
+            290
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-39",
+          "questDbIds": [
+            289
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-40",
+          "questDbIds": [
+            291
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-41",
+          "questDbIds": [
+            293
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-42",
+          "questDbIds": [
+            294
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-43",
+          "questDbIds": [
+            295
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-44",
+          "questDbIds": [
+            296
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-45",
+          "questDbIds": [
+            395
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-46",
+          "questDbIds": [
+            396
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-47",
+          "questDbIds": [
+            397
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-48",
+          "questDbIds": [
+            398
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-49",
+          "questDbIds": [
+            399
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-50",
+          "questDbIds": [
+            400
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-51",
+          "questDbIds": [
+            401
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-52",
+          "questDbIds": [
+            402
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-53",
+          "questDbIds": [
+            403
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-54",
+          "questDbIds": [
+            404
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-55",
+          "questDbIds": [
+            405
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-56",
+          "questDbIds": [
+            406
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-57",
+          "questDbIds": [
+            407
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-58",
+          "questDbIds": [
+            408
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-59",
+          "questDbIds": [
+            409
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-60",
+          "questDbIds": [
+            410
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-61",
+          "questDbIds": [
+            411
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-62",
+          "questDbIds": [
+            412
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-63",
+          "questDbIds": [
+            413
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-64",
+          "questDbIds": [
+            414
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-65",
+          "questDbIds": [
+            246
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-66",
+          "questDbIds": [
+            247
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-67",
+          "questDbIds": [
+            248
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-68",
+          "questDbIds": [
+            250
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-69",
+          "questDbIds": [
+            251
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-70",
+          "questDbIds": [
+            252
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-71",
+          "questDbIds": [
+            253
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-72",
+          "questDbIds": [
+            255
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-73",
+          "questDbIds": [
+            256
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-74",
+          "questDbIds": [
+            445
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-75",
+          "questDbIds": [
+            267
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-76",
+          "questDbIds": [
+            268
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-77",
+          "questDbIds": [
+            446
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-78",
+          "questDbIds": [
+            270
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-79",
+          "questDbIds": [
+            271
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-80",
+          "questDbIds": [
+            273
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-81",
+          "questDbIds": [
+            274
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-82",
+          "questDbIds": [
+            272
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-83",
+          "questDbIds": [
+            275
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-84",
+          "questDbIds": [
+            276
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-85",
+          "questDbIds": [
+            277
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-86",
+          "questDbIds": [
+            278
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-87",
+          "questDbIds": [
+            279
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-88",
+          "questDbIds": [
+            305
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-89",
+          "questDbIds": [
+            306
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-90",
+          "questDbIds": [
+            307
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-8-91",
+          "questDbIds": [
+            308
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        }
+      ]
+    },
+    {
+      "id": "block-9",
+      "title": "Dofus Turquoise",
+      "order": 9,
+      "chapterLabel": "Route Sylvestre — partie 2",
+      "sequences": [
+        {
+          "id": "seq-9-0",
+          "questDbIds": [
+            1653
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-9-1",
+          "questDbIds": [
+            1654
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-9-2",
+          "questDbIds": [
+            1656
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-9-3",
+          "questDbIds": [
+            1657
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-9-4",
+          "questDbIds": [
+            1660
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-9-5",
+          "questDbIds": [
+            1658
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-9-6",
+          "questDbIds": [
+            1661
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-9-7",
+          "questDbIds": [
+            302
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-9-8",
+          "questDbIds": [
+            309
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-9-9",
+          "questDbIds": [
+            298
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-9-10",
+          "questDbIds": [
+            299
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-9-11",
+          "questDbIds": [
+            303
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-9-12",
+          "questDbIds": [
+            304
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-9-13",
+          "questDbIds": [
+            310
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-9-14",
+          "questDbIds": [
+            311
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-9-15",
+          "questDbIds": [
+            312
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-9-16",
+          "questDbIds": [
+            313
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-9-17",
+          "questDbIds": [
+            314
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-9-18",
+          "questDbIds": [
+            315
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-9-19",
+          "questDbIds": [
+            1659
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-9-20",
+          "questDbIds": [
+            1662
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-9-21",
+          "questDbIds": [
+            333
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-9-22",
+          "questDbIds": [
+            317
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-9-23",
+          "questDbIds": [
+            1663
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        }
+      ]
+    },
+    {
+      "id": "block-10",
+      "title": "Dofus Ocre",
+      "order": 10,
+      "chapterLabel": "Route Sylvestre — partie 2",
+      "sequences": [
+        {
+          "id": "seq-10-0",
+          "questDbIds": [
+            439
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        }
+      ]
+    },
+    {
+      "id": "block-11",
+      "title": "Alignement - Partie 3/4",
+      "order": 11,
+      "chapterLabel": "Route Sylvestre — partie 2",
+      "sequences": [
+        {
+          "id": "seq-11-0",
+          "questDbIds": [
+            318
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-11-1",
+          "questDbIds": [
+            321
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-11-2",
+          "questDbIds": [
+            325
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-11-3",
+          "questDbIds": [
+            326
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-11-4",
+          "questDbIds": [
+            334
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-11-5",
+          "questDbIds": [
+            335
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-11-6",
+          "questDbIds": [
+            328
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-11-7",
+          "questDbIds": [
+            451
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-11-8",
+          "questDbIds": [
+            456
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-11-9",
+          "questDbIds": [
+            457
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-11-10",
+          "questDbIds": [
+            337
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-11-11",
+          "questDbIds": [
+            343
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-11-12",
+          "questDbIds": [
+            1715
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-11-13",
+          "questDbIds": [
+            1717
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-11-14",
+          "questDbIds": [
+            1719
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-11-15",
+          "questDbIds": [
+            319
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-11-16",
+          "questDbIds": [
+            320
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-11-17",
+          "questDbIds": [
+            322
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-11-18",
+          "questDbIds": [
+            323
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-11-19",
+          "questDbIds": [
+            327
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-11-20",
+          "questDbIds": [
+            324
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-11-21",
+          "questDbIds": [
+            329
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-11-22",
+          "questDbIds": [
+            330
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-11-23",
+          "questDbIds": [
+            331
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-11-24",
+          "questDbIds": [
+            332
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-11-25",
+          "questDbIds": [
+            352
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-11-26",
+          "questDbIds": [
+            474
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-11-27",
+          "questDbIds": [
+            1716
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-11-28",
+          "questDbIds": [
+            1718
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-11-29",
+          "questDbIds": [
+            1720
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        }
+      ]
+    },
+    {
+      "id": "block-12",
+      "title": "Dofus Ébène",
+      "order": 12,
+      "chapterLabel": "Route Sylvestre — partie 3",
+      "sequences": [
+        {
+          "id": "seq-12-0",
+          "questDbIds": [
+            2035
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-12-1",
+          "questDbIds": [
+            2036
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-12-2",
+          "questDbIds": [
+            2424
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-12-3",
+          "questDbIds": [
+            2037
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-12-4",
+          "questDbIds": [
+            2038
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-12-5",
+          "questDbIds": [
+            2039
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-12-6",
+          "questDbIds": [
+            2040
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-12-7",
+          "questDbIds": [
+            2041
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-12-8",
+          "questDbIds": [
+            2042
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-12-9",
+          "questDbIds": [
+            2043
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-12-10",
+          "questDbIds": [
+            2044
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        }
+      ]
+    },
+    {
+      "id": "block-13",
+      "title": "Alignement - Partie 4/4",
+      "order": 13,
+      "chapterLabel": "Route Sylvestre — partie 3",
+      "sequences": [
+        {
+          "id": "seq-13-0",
+          "questDbIds": [
+            1721
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-13-1",
+          "questDbIds": [
+            1723
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-13-2",
+          "questDbIds": [
+            1728
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-13-3",
+          "questDbIds": [
+            1729
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-13-4",
+          "questDbIds": [
+            1730
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-13-5",
+          "questDbIds": [
+            1885
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-13-6",
+          "questDbIds": [
+            1887
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-13-7",
+          "questDbIds": [
+            1889
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-13-8",
+          "questDbIds": [
+            1891
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-13-9",
+          "questDbIds": [
+            1893
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-13-10",
+          "questDbIds": [
+            1895
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-13-11",
+          "questDbIds": [
+            1897
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-13-12",
+          "questDbIds": [
+            1899
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-13-13",
+          "questDbIds": [
+            1901
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-13-14",
+          "questDbIds": [
+            1903
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-13-15",
+          "questDbIds": [
+            1722
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-13-16",
+          "questDbIds": [
+            1724
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-13-17",
+          "questDbIds": [
+            1725
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-13-18",
+          "questDbIds": [
+            1726
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-13-19",
+          "questDbIds": [
+            1727
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-13-20",
+          "questDbIds": [
+            1886
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-13-21",
+          "questDbIds": [
+            1888
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-13-22",
+          "questDbIds": [
+            1890
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-13-23",
+          "questDbIds": [
+            1892
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-13-24",
+          "questDbIds": [
+            1894
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-13-25",
+          "questDbIds": [
+            1896
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-13-26",
+          "questDbIds": [
+            1898
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-13-27",
+          "questDbIds": [
+            1900
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-13-28",
+          "questDbIds": [
+            1902
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-13-29",
+          "questDbIds": [
+            1904
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        }
+      ]
+    },
+    {
+      "id": "block-14",
+      "title": "Ordres",
+      "order": 14,
+      "chapterLabel": "Route Sylvestre — partie 3",
+      "sequences": [
+        {
+          "id": "seq-14-0",
+          "questDbIds": [
+            433
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-14-1",
+          "questDbIds": [
+            109
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-14-2",
+          "questDbIds": [
+            120
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-14-3",
+          "questDbIds": [
+            421
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-14-4",
+          "questDbIds": [
+            1916
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-14-5",
+          "questDbIds": [
+            435
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-14-6",
+          "questDbIds": [
+            110
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-14-7",
+          "questDbIds": [
+            122
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-14-8",
+          "questDbIds": [
+            425
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-14-9",
+          "questDbIds": [
+            1918
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-14-10",
+          "questDbIds": [
+            434
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-14-11",
+          "questDbIds": [
+            111
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-14-12",
+          "questDbIds": [
+            121
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-14-13",
+          "questDbIds": [
+            423
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-14-14",
+          "questDbIds": [
+            1917
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-14-15",
+          "questDbIds": [
+            436
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-14-16",
+          "questDbIds": [
+            112
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-14-17",
+          "questDbIds": [
+            123
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-14-18",
+          "questDbIds": [
+            422
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-14-19",
+          "questDbIds": [
+            1919
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-14-20",
+          "questDbIds": [
+            438
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-14-21",
+          "questDbIds": [
+            113
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-14-22",
+          "questDbIds": [
+            125
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-14-23",
+          "questDbIds": [
+            426
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-14-24",
+          "questDbIds": [
+            1921
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-14-25",
+          "questDbIds": [
+            437
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-14-26",
+          "questDbIds": [
+            114
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-14-27",
+          "questDbIds": [
+            124
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-14-28",
+          "questDbIds": [
+            424
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-14-29",
+          "questDbIds": [
+            1920
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        }
+      ]
+    },
+    {
+      "id": "block-15",
+      "title": "Dofus Ivoire",
+      "order": 15,
+      "chapterLabel": "Route Sylvestre — partie 3",
+      "sequences": [
+        {
+          "id": "seq-15-0",
+          "questDbIds": [
+            1905
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-15-1",
+          "questDbIds": [
+            1906
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-15-2",
+          "questDbIds": [
+            1907
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-15-3",
+          "questDbIds": [
+            1908
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-15-4",
+          "questDbIds": [
+            1909
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-15-5",
+          "questDbIds": [
+            1911
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-15-6",
+          "questDbIds": [
+            1912
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-15-7",
+          "questDbIds": [
+            1913
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-15-8",
+          "questDbIds": [
+            1914
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-15-9",
+          "questDbIds": [
+            1915
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        }
+      ]
+    },
+    {
+      "id": "block-16",
+      "title": "Ocre d'Ambre",
+      "order": 16,
+      "chapterLabel": "Route Sylvestre — partie 3",
+      "sequences": [
+        {
+          "id": "seq-16-0",
+          "questDbIds": [
+            1423
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-16-1",
+          "questDbIds": [
+            1781
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-16-2",
+          "questDbIds": [
+            2442
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-16-3",
+          "questDbIds": [
+            2443
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-16-4",
+          "questDbIds": [
+            2444
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-16-5",
+          "questDbIds": [
+            2445
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-16-6",
+          "questDbIds": [
+            2451
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-16-7",
+          "questDbIds": [
+            2446
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-16-8",
+          "questDbIds": [
+            2447
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-16-9",
+          "questDbIds": [
+            2448
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        }
+      ]
+    },
+    {
+      "id": "block-17",
+      "title": "Quatre sur six",
+      "order": 17,
+      "chapterLabel": "Route Sylvestre — partie 3",
+      "sequences": [
+        {
+          "id": "seq-17-0",
+          "questDbIds": [
+            1665
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-17-1",
+          "questDbIds": [
+            1782
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-17-2",
+          "questDbIds": [
+            1784
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-17-3",
+          "questDbIds": [
+            1785
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-17-4",
+          "questDbIds": [
+            1786
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-17-5",
+          "questDbIds": [
+            1787
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-17-6",
+          "questDbIds": [
+            1788
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-17-7",
+          "questDbIds": [
+            1789
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-17-8",
+          "questDbIds": [
+            1791
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-17-9",
+          "questDbIds": [
+            1792
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-17-10",
+          "questDbIds": [
+            1793
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        }
+      ]
+    },
+    {
+      "id": "block-18",
+      "title": "Six sur six - Prérequis",
+      "order": 18,
+      "chapterLabel": "Route Sylvestre — partie 4",
+      "sequences": [
+        {
+          "id": "seq-18-0",
+          "questDbIds": [
+            158
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-18-1",
+          "questDbIds": [
+            2150
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        }
+      ]
+    },
+    {
+      "id": "block-19",
+      "title": "Frigost",
+      "order": 19,
+      "chapterLabel": "Route Sylvestre — partie 4",
+      "sequences": [
+        {
+          "id": "seq-19-0",
+          "questDbIds": [
+            615
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-19-1",
+          "questDbIds": [
+            619
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-19-2",
+          "questDbIds": [
+            581
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-19-3",
+          "questDbIds": [
+            582
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-19-4",
+          "questDbIds": [
+            590
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-19-5",
+          "questDbIds": [
+            583
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-19-6",
+          "questDbIds": [
+            620
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-19-7",
+          "questDbIds": [
+            591
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-19-8",
+          "questDbIds": [
+            543
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-19-9",
+          "questDbIds": [
+            1286
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-19-10",
+          "questDbIds": [
+            592
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-19-11",
+          "questDbIds": [
+            621
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-19-12",
+          "questDbIds": [
+            593
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-19-13",
+          "questDbIds": [
+            622
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-19-14",
+          "questDbIds": [
+            594
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-19-15",
+          "questDbIds": [
+            595
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-19-16",
+          "questDbIds": [
+            623
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-19-17",
+          "questDbIds": [
+            596
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-19-18",
+          "questDbIds": [
+            678
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-19-19",
+          "questDbIds": [
+            624
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-19-20",
+          "questDbIds": [
+            597
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-19-21",
+          "questDbIds": [
+            611
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-19-22",
+          "questDbIds": [
+            1318
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-19-23",
+          "questDbIds": [
+            1326
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-19-24",
+          "questDbIds": [
+            1327
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        }
+      ]
+    },
+    {
+      "id": "block-20",
+      "title": "Pandala",
+      "order": 20,
+      "chapterLabel": "Route Sylvestre — partie 4",
+      "sequences": [
+        {
+          "id": "seq-20-0",
+          "questDbIds": [
+            2164
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-20-1",
+          "questDbIds": [
+            2151
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-20-2",
+          "questDbIds": [
+            2163
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-20-3",
+          "questDbIds": [
+            2161
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-20-4",
+          "questDbIds": [
+            2152
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-20-5",
+          "questDbIds": [
+            2153
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-20-6",
+          "questDbIds": [
+            2154
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-20-7",
+          "questDbIds": [
+            2155
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-20-8",
+          "questDbIds": [
+            2197
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-20-9",
+          "questDbIds": [
+            2179
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-20-10",
+          "questDbIds": [
+            2176
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-20-11",
+          "questDbIds": [
+            2180
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-20-12",
+          "questDbIds": [
+            2162
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-20-13",
+          "questDbIds": [
+            2198
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-20-14",
+          "questDbIds": [
+            2200
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-20-15",
+          "questDbIds": [
+            2201
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-20-16",
+          "questDbIds": [
+            2158
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-20-17",
+          "questDbIds": [
+            2202
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-20-18",
+          "questDbIds": [
+            2204
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        }
+      ]
+    },
+    {
+      "id": "block-21",
+      "title": "Silvosse",
+      "order": 21,
+      "chapterLabel": "Route Sylvestre — partie 4",
+      "sequences": [
+        {
+          "id": "seq-21-0",
+          "questDbIds": [
+            1618
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-21-1",
+          "questDbIds": [
+            1619
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-21-2",
+          "questDbIds": [
+            1620
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-21-3",
+          "questDbIds": [
+            1621
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        }
+      ]
+    },
+    {
+      "id": "block-22",
+      "title": "Eliocalypse : Résonance",
+      "order": 22,
+      "chapterLabel": "Route Sylvestre — partie 4",
+      "sequences": [
+        {
+          "id": "seq-22-0",
+          "questDbIds": [
+            657
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-22-1",
+          "questDbIds": [
+            2062
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-22-2",
+          "questDbIds": [
+            2063
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-22-3",
+          "questDbIds": [
+            2064
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-22-4",
+          "questDbIds": [
+            2097
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-22-5",
+          "questDbIds": [
+            2098
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-22-6",
+          "questDbIds": [
+            2099
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-22-7",
+          "questDbIds": [
+            2120
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-22-8",
+          "questDbIds": [
+            2133
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-22-9",
+          "questDbIds": [
+            2135
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-22-10",
+          "questDbIds": [
+            2406
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-22-11",
+          "questDbIds": [
+            2409
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-22-12",
+          "questDbIds": [
+            2160
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-22-13",
+          "questDbIds": [
+            2408
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-22-14",
+          "questDbIds": [
+            2407
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        }
+      ]
+    },
+    {
+      "id": "block-23",
+      "title": "Ravagés",
+      "order": 23,
+      "chapterLabel": "Route Sylvestre — partie 5",
+      "sequences": [
+        {
+          "id": "seq-23-0",
+          "questDbIds": [
+            2411
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-23-1",
+          "questDbIds": [
+            2412
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-23-2",
+          "questDbIds": [
+            2413
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        }
+      ]
+    },
+    {
+      "id": "block-24",
+      "title": "Ravageurs",
+      "order": 24,
+      "chapterLabel": "Route Sylvestre — partie 5",
+      "sequences": [
+        {
+          "id": "seq-24-0",
+          "questDbIds": [
+            2424
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-24-1",
+          "questDbIds": [
+            2421
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-24-2",
+          "questDbIds": [
+            2422
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        }
+      ]
+    },
+    {
+      "id": "block-25",
+      "title": "Archipel de Valonia",
+      "order": 25,
+      "chapterLabel": "Route Sylvestre — partie 5",
+      "sequences": [
+        {
+          "id": "seq-25-0",
+          "questDbIds": [
+            2463
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-25-1",
+          "questDbIds": [
+            2464
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-25-2",
+          "questDbIds": [
+            2465
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-25-3",
+          "questDbIds": [
+            2466
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-25-4",
+          "questDbIds": [
+            2468
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-25-5",
+          "questDbIds": [
+            2471
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-25-6",
+          "questDbIds": [
+            2472
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-25-7",
+          "questDbIds": [
+            2473
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-25-8",
+          "questDbIds": [
+            2474
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-25-9",
+          "questDbIds": [
+            2475
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-25-10",
+          "questDbIds": [
+            2478
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-25-11",
+          "questDbIds": [
+            2479
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-25-12",
+          "questDbIds": [
+            2477
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-25-13",
+          "questDbIds": [
+            2480
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-25-14",
+          "questDbIds": [
+            2482
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-25-15",
+          "questDbIds": [
+            2481
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        }
+      ]
+    },
+    {
+      "id": "block-26",
+      "title": "Les quatres cavaliers",
+      "order": 26,
+      "chapterLabel": "Route Sylvestre — partie 5",
+      "sequences": [
+        {
+          "id": "seq-26-0",
+          "questDbIds": [
+            1473
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-26-1",
+          "questDbIds": [
+            1474
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-26-2",
+          "questDbIds": [
+            1475
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-26-3",
+          "questDbIds": [
+            2121
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-26-4",
+          "questDbIds": [
+            2122
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        }
+      ]
+    },
+    {
+      "id": "block-27",
+      "title": "Zone Servitude 1/2",
+      "order": 27,
+      "chapterLabel": "Route Sylvestre — partie 5",
+      "sequences": [
+        {
+          "id": "seq-27-0",
+          "questDbIds": [
+            2112
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        }
+      ]
+    },
+    {
+      "id": "block-28",
+      "title": "Zone Misère",
+      "order": 28,
+      "chapterLabel": "Route Sylvestre — partie 5",
+      "sequences": [
+        {
+          "id": "seq-28-0",
+          "questDbIds": [
+            2117
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-28-1",
+          "questDbIds": [
+            2118
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        }
+      ]
+    },
+    {
+      "id": "block-29",
+      "title": "Zone Corruption",
+      "order": 29,
+      "chapterLabel": "Route Sylvestre — partie 6",
+      "sequences": [
+        {
+          "id": "seq-29-0",
+          "questDbIds": [
+            2130
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-29-1",
+          "questDbIds": [
+            2131
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        }
+      ]
+    },
+    {
+      "id": "block-30",
+      "title": "Les donjons",
+      "order": 30,
+      "chapterLabel": "Route Sylvestre — partie 6",
+      "sequences": [
+        {
+          "id": "seq-30-0",
+          "questDbIds": [
+            2111
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-30-1",
+          "questDbIds": [
+            2132
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-30-2",
+          "questDbIds": [
+            2119
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-30-3",
+          "questDbIds": [
+            2113
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        }
+      ]
+    },
+    {
+      "id": "block-31",
+      "title": "Zone Servitude 2/2",
+      "order": 31,
+      "chapterLabel": "Route Sylvestre — partie 6",
+      "sequences": [
+        {
+          "id": "seq-31-0",
+          "questDbIds": [
+            2114
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        }
+      ]
+    },
+    {
+      "id": "block-32",
+      "title": "Zone Guerre",
+      "order": 32,
+      "chapterLabel": "Route Sylvestre — partie 6",
+      "sequences": [
+        {
+          "id": "seq-32-0",
+          "questDbIds": [
+            2115
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-32-1",
+          "questDbIds": [
+            2116
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-32-2",
+          "questDbIds": [
+            2122
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-32-3",
+          "questDbIds": [
+            2138
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-32-4",
+          "questDbIds": [
+            2136
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-32-5",
+          "questDbIds": [
+            2137
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-32-6",
+          "questDbIds": [
+            2423
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-32-7",
+          "questDbIds": [
+            2425
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-32-8",
+          "questDbIds": [
+            2420
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-32-9",
+          "questDbIds": [
+            2449
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        }
+      ]
+    },
+    {
+      "id": "block-33",
+      "title": "Six sur six",
+      "order": 33,
+      "chapterLabel": "Route Sylvestre — partie 6",
+      "sequences": [
+        {
+          "id": "seq-33-0",
+          "questDbIds": [
+            2048
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-33-1",
+          "questDbIds": [
+            2049
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-33-2",
+          "questDbIds": [
+            2050
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        }
+      ]
+    },
+    {
+      "id": "block-35",
+      "title": "Dofus Sylvestre",
+      "order": 35,
+      "chapterLabel": "Route Sylvestre — partie 6",
+      "sequences": [
+        {
+          "id": "seq-35-0",
+          "questDbIds": [
+            2486
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-35-1",
+          "questDbIds": [
+            2487
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-35-2",
+          "questDbIds": [
+            2488
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-35-3",
+          "questDbIds": [
+            2489
+          ],
+          "isSuccess": false,
+          "activityTags": []
+        },
+        {
+          "id": "seq-35-4",
+          "questDbIds": [],
+          "isSuccess": false,
+          "activityTags": [
+            {
+              "type": "sequence_banner",
+              "kind": "combat_tactique"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

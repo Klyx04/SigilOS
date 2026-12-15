@@ -1,10 +1,11 @@
 ---
-description: Intégrer un monde / sous-monde DofusDB dans la worldmap SigilOS — process ciblé (données, images, positions, VPS)
+description: Intégrer un monde / sous-monde DofusDB ou une zone du client (La Source 3.8) dans la worldmap SigilOS — process ciblé (données, images, zones, positions, VPS)
 ---
 
-# 🗺️ Intégrer un monde / sous-monde DofusDB
+# 🗺️ Intégrer un monde / sous-monde dans la worldmap
 
-Guide pas à pas pour intégrer un nouveau monde ou une sous-zone DofusDB dans la carte du monde interactive de SigilOS.
+Guide pas à pas pour intégrer un nouveau monde, un sous-monde ou une zone cliente (ex. La Source 3.8)
+dans la carte du monde interactive de SigilOS.
 
 ---
 
@@ -40,6 +41,37 @@ Ajouter ensuite, dans `src/lib/dofus-assets.ts` :
 
 > `DOFUS_WORLDS` est la liste statique utilisée par l'éditeur God (choix du monde d'une position). Le test `tests/unit/worldmap-worlds.test.ts` vérifie désormais qu'elle est **exactement** alignée sur `worlds.json` : un oubli casse la CI.
 
+### Cas client — La Source 3.8 (ne pas importer le monde 42 DofusDB)
+
+DofusDB expose un monde **42 « La Source »** avec un plan maison (écriteaux dessinés à la main) : ce
+n'est **pas** le rendu du client. Dans le client 3.8, les cartes de surface de La Source sont
+rattachées au **Monde des Douze** (monde 1, coordonnées jusqu'à `[37,71]`, qui étend `totalHeight` de
+**8 000 → 9 664**) et les Profondeurs Turquoise sont le monde **43** (41 cartes). Le monde 42 n'a
+aucune carte positionnée : il est **ignoré**.
+
+```bash
+python scripts/siphon-mapmonde-client.py            # dry-run (lecture seule du client)
+python scripts/siphon-mapmonde-client.py --apply    # écrit worldmap.json + worlds.json
+```
+
+Le script (UnityPy, 100 % local) :
+
+- ajoute les **29 sous-zones manquantes** (La Source + Beta/Expéditions/Kantil/Vulkania 3.8) et leurs
+  cartes (monde 1, 43, -1) + les **20 donjons** manquants ;
+- met à jour la géométrie des mondes existants (monde 1 `totalHeight: 9664`) et déclare **43
+  Profondeurs Turquoise** dans `worlds.json` (+ `DOFUS_WORLDS` dans `src/lib/dofus-assets.ts`) ;
+- ne supprime rien, n'écrase aucune entrée existante, refuse les mondes exclus 19/29 et reste
+  idempotent (un 2ᵉ passage affiche 0 ajout) ;
+- `outdoor` est dérivé du bit 21 de `m_flags` (mesuré sur 14 672 cartes, 100 % concordant DofusDB).
+
+Compléments du même lot : `scripts/siphon-subarea-monsters.mjs`, `scripts/siphon-dungeon-monsters.mjs`,
+`scripts/siphon-monster-races.mjs` et `scripts/siphon-unity-bestiary.py --dofus-dir <client>` (5 205
+monstres 3.8) ; le **zaap du Lac originel `[20,67]`** est ajouté à `public/game-data/zaaps.json` +
+`scripts/compile-harvest-and-zaaps.ts` ; `SigilGuesser` lit `worlds.json` (et non l'ancien
+`worldmap.json.worlds`) pour accepter les cartes Dofus 3 (`id >= 200 000 000`). La synchro God
+**Données de jeu ▸ Zones** complète enfin les sous-zones depuis `worldmap.json`
+(`src/lib/worldmap-local-zones.ts`) même si DofusDB ne les expose pas.
+
 ---
 
 ## 2. Images (non versionnées)
@@ -51,6 +83,12 @@ node scripts/sync-world-tiles.js 41     # tuiles : banques 1 / 0.75 / 0.5 / 0.25
 
 - Les cartes HD arrivent **propres** (`stripWatermarkBuffer` au vol) : aucune passe de nettoyage supplémentaire.
 - Les deux scripts sont **résumables** (les fichiers déjà présents sont sautés).
+- `sync-world-tiles.js` lit désormais les banques dans `worlds.json` (`zoom` + `customScales`), donc le
+  monde 1 (1 / 0.8 / 0.6 / 0.4 / 0.2) et le monde 43 (1 / 0.75 / 0.5 / 0.25) sont couverts sans liste
+  en dur. Mesure 3.8 : monde 1 = **1 560 / 992 / 576 / 256 / 64** tuiles ; monde 43 = **143 / 80 / 42
+  / 12** tuiles ; **226** cartes HD ajoutées. ⚠️ DofusDB **réécrit aussi des tuiles existantes** quand
+  le canevas d'un monde grandit (La Source remplace le bord bas du monde 1 sur les rangées déjà
+  servies) : relancer avec `--force` pour les écraser (`node scripts/sync-world-tiles.js --force 1`).
 - Résultat mesuré pour le monde 41 : **3** cartes HD et **160 / 84 / 40 / 12** tuiles.
 
 ---
@@ -126,7 +164,11 @@ curl -s -o /dev/null -w "%{http_code}\n" "https://beta.sigilos.fr/game-data/hd_m
 curl -s -o /dev/null -w "%{http_code}\n" "https://beta.sigilos.fr/game-data/tiles/w19/1/1.webp"       # → 404 attendu (monde retiré)
 ```
 
-Puis ouvrir la worldmap et **faire défiler le sélecteur jusqu'en bas** : « Temple Céleste » doit être le **dernier** monde (id 41, après « Sanctuaire des Jardins éternels »). Contrôler enfin la première quête du Rush.
+Puis ouvrir la worldmap et **faire défiler le sélecteur jusqu'en bas** : « Profondeurs Turquoise » doit être le **dernier** monde (id 43, après « Temple Céleste » 41). Pour La Source, contrôler
+`[31,65]` « Nécropole Ébène » (monde 1), le zaap `[20,67]`, les marqueurs de donjons (Pinacle du
+Temple / Zuhul `[21,64]`) et l'onglet God **Données de jeu ▸ Zones** (sous-zones La Source présentes
+après synchronisation des zones). Contrôler enfin la première quête du Rush et une partie SigilGuesser
+(les cartes de La Source doivent être tirables en mode Normal).
 
 > Avec la clé agent **lecture seule**, on ne peut pas lister les fichiers du VPS (`ls`) : ces vérifications HTTP sont la voie normale. Un `ssh` humain reste possible pour un `ls` ciblé.
 

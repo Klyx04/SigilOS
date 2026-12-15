@@ -358,5 +358,13 @@
     "y": -3,
     "worldId": 2,
     "subArea": "Route des âmes"
+  },
+  {
+    "id": 49,
+    "name": "Lac originel",
+    "x": 20,
+    "y": 67,
+    "worldId": 1,
+    "subArea": "Lac Originel"
   }
 ]

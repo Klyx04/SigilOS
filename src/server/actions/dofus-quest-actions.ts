@@ -663,6 +663,8 @@ export async function getGuildDofusStats(guildId: string): Promise<{
         // Top members by dofus count
         const progressByMember = new Map<string, Set<string>>();
         allProgress.forEach((p: any) => {
+            // Ne compter que les Dofus réellement OBTENUS (pas les progressions commencées).
+            if (!p.isObtained) return;
             if (!progressByMember.has(p.profileId)) progressByMember.set(p.profileId, new Set());
             progressByMember.get(p.profileId)!.add(p.dofusId);
         });
@@ -674,7 +676,7 @@ export async function getGuildDofusStats(guildId: string): Promise<{
 
         const topProfiles = await db.userProfile.findMany({
             where: { id: { in: topProfileIds } },
-            select: { id: true, discordNickname: true, pseudoDofus: true },
+            select: { id: true, discordNickname: true, pseudoDofus: true, user: { select: { image: true } } },
             take: 10,
         });
 
@@ -683,7 +685,7 @@ export async function getGuildDofusStats(guildId: string): Promise<{
             return {
                 profileId: p.id,
                 pseudo: p.discordNickname || p.pseudoDofus || "Inconnu",
-                image: null,
+                image: p.user?.image || null,
                 dofusObtained: obtained.size,
                 dofusTotal: dofusItems.length,
                 dofusList: dofusItems.map((d: any) => ({

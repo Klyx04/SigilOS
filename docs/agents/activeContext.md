@@ -6,6 +6,14 @@
 > consultables via `git log -p -- docs/agents/activeContext.md` (l'historique git n'est pas concerné).
 > En fin de session : ajouter le nouveau bloc EN HAUT, et **sortir le 7ᵉ** (récupérable via `git log`).
 
+## 📝 Session 15/12/2026 (suite 87) — **Objectif Dofus L2 : hub refondu sans Ganymède + icône Source** — PR **#1592**
+
+> **Demande user (verbatim)** : « enchaine » · « l'icone du dofus de la source à récupérer » · « l'avancement ya aucune refonte de faites » · « l'interieur des dofus non plus si ? ».
+> **Fait** : `DofusQuestHub` réécrit en DA Gouache Wakfu (maquette 1 : bandeau Rush avec dernier bloc actif / barre / % en `.da-plank` / Reprendre le Rush / Overlay PiP, cartes Suivi des Dofus et Avancement de la guilde, feedback dans le flux) ; onglet `?tab=guide` supprimé (`?tab=guide` → redirect hub, `?guide=` legacy → guide Rush), `OptimizedGuideTab.tsx` supprimé, carte Ganymède / archives / 5 icônes en dur retirées, props `guides` / `selectedGuide*` / `userProfile` supprimées de `page.tsx` ; `src/lib/rush-hub-summary.ts` (règle pure du résumé Rush) ; `DofusGemCard` + `DofusProgressRing` habillés DA (sans `<Link>` > `<button>`) ; `DofusQuestBanner` : `CharDropdown` remplacé par `CharacterQuestSelector` ; icône locale `public/module-dofus/Dofus_Source.png` (sans métadonnées) + mapping `dofus-image-url` + seed `dofus-items.json` ; `SuccesBossQuests` pointe vers `/quetes-dofus/guide/rush-sylvestre`.
+> **Preuves** : `tsc` 0 ; `eslint` 0 erreur ; `check-media-metadata` 0 métadonnée ; tests `dofus-hub-l2` 9/9, `rush-hub-summary` 5/5, `dofus-image-url` 22/22, `da-wakfu` / `rush-sylvestre-construction` / `feedback-screenshot-channel` / `rush-overlay-ocre` verts ; suite complète 8797/8798 (seul le nouveau test d'icône, corrigé depuis, échouait sur le snapshot lancé avant l'édition du mapping) ; aucune migration.
+> **Reste** : contrôle visuel bêta du hub après déploiement → **L5** (fiche Dofus à double vue : suppression Metamob/Ordre/étapes détaillées, maquette 2) → **L6** (avancement guilde / entraide, maquette 3) → M1/M2 (Mapmonde + contenu 3.8 + God) → L7 nettoyage Ganymède ; correctifs P0/P1 de l'audit.
+> **Rotation** : bloc « suite 81 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
+
 ## 📝 Session 14/12/2026 (suite 86) — **Objectif Dofus L4 : import DofusDex ISO en base + God DofusDex** — PR **#1591**
 
 > **Demande user (verbatim)** : « go ».
@@ -51,14 +59,5 @@
 > **Si le seed manque** : les 20 cas synthétiques (`rush-dofus-coverage`) et la fixture réelle (13 cartes / 5 traversés) valident la règle ; le seed ne sert qu'au rendu interne.
 > **Reste** : test local utilisateur après finitions (13 cartes + 5 traversés, scénarios du seed), push + PR de la branche, H2 (Cawotte/Argenté Scintillant sans cœur, étiquettes `1 quête · 5 succès`, chapitres 4 Cavaliers, choix exclusifs hors DofusDex), L1 avant tout split/move, L4 DofusDex ISO (page Dorigami 2→3), L5 double vue de fiche, L6 communauté/entraide, puis PR seulement sur feu vert.
 > **Rotation** : bloc « suite 76 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
-
-## 📝 Session 26/11/2026 (suite 81) — **Rush : sous-blocs, présence PiP, densité et images Ocre** — PR **#1567** (doc), **#1568** (live/UX/images), **#1569** (sous-blocs)
-
-> **Demande user (verbatim)** : « la sauvegarde d'un sous-bloc déplacé entre des quêtes ne marche pas » · « l'ouverture de l'overlay doit être détectée comme une arrivée sur l'overlay » · « afficher les icônes de classe avec le pseudo » · « supprimer le mode discret » · « grouper les personnages d'un même compte » · « rendre les monstres à combattre cliquables » · « favicons DofusNoobs/DofusDB en haut de la modale » · « dans l'overlay il y a encore des monstres/archimonstres avec leur icône placeholder, la modale Metamob du guide navigateur marche bien et on affiche souvent de mauvaises images » · « Quête Ocre sans chiffre, Donjons X / X, réinitialiser le bloc comme le reset complet ».
-> **Mesuré** : l'id d'une cible Ocre est un id **Metamob** (301), pas un id de jeu : les replis `/uploads/.../301.webp` et `/assets/dofus/monsters/301.png` servaient l'image d'un **AUTRE** monstre ; **259/337** apparences sprite absentes du cache (proxy strict = PNG 1×1), alors que l'espace entité (`dofusdbId`) est auto-réparateur et correct. Le panneau PiP gardait son instantané d'ouverture.
-> **Fait** : sous-blocs (`key` par bloc, `onChildrenChange`, helpers) ; présence par surface/personnage + registre des sockets (plus de faux départ à la fermeture de l'overlay), arrivées/départs overlay, suppression du mode discret, icônes de classe, regroupement par compte (fiches Dofus/donjons), monstres cliquables, favicons ; images Ocre résolues par `dofusdbId` en espace entité (plus aucun repli par id Metamob), rafraîchissement silencieux ; menu Ocre sans compteur, Donjons X / X, reset de bloc aligné (repère + fiche + ressources + donjons, rollback).
-> **Preuves** : **8 693 tests ✅** (855 fichiers) · `tsc` 0 · `lint` 0 erreur · 13 tests ciblés sous-blocs · 108 tests ciblés UX · 50 tests `rush-overlay-ocre` · aucune migration.
-> **Reste** : L0-L7 de la refonte (L0 mesure bêta, L1 déplacements Rush, L2 hub, L3 sync Dofus, L4 DofusDex, L5 fiche, L6 entraide, L7 Ganymède) ; Rush ⑮ manuel, ⑱ `test`, batch succès, T-6, G7/G9, graphe, raccourcis, ops bêta/prod. **Les 3 PR sont mergées dans `dev`** (#1567/#1568/#1569).
-> **Rotation** : bloc « suite 75 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
 
 

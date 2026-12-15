@@ -1,17 +1,11 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Crown, Users, ChevronDown, ExternalLink, Sparkles } from "lucide-react";
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Crown, ExternalLink, Sparkles } from "lucide-react";
 import { getClass, getAlignment, ORDERS } from "@/lib/dofus-assets";
-import { formatDofusLevel } from "@/lib/dofus-level";
+import { CharacterQuestSelector } from "./CharacterQuestSelector";
 import AlignmentModal from "./AlignmentModal";
 import OcreProgressModal, { type OcreMonsterLite } from "./OcreProgressModal";
 import { toOcrePanelData } from "@/lib/ocre-soul-stones";
@@ -19,7 +13,7 @@ import { QuestFeedbackButton } from "./QuestFeedbackButton";
 import { DofusPageOptions } from "./DofusPageOptions";
 
 
-// #148 — Styles du guide (Rush Sylvestre / Ganymède) : bandeau à l'identique.
+// #148 - Styles du guide (Rush Sylvestre) : bandeau à l'identique.
 import "@/app/dashboard/[guildId]/quetes-dofus/guide/[slug]/guide-styles.css";
 
 interface DofusQuestBannerProps {
@@ -40,61 +34,6 @@ type BannerProfile = {
 };
 
 type BannerAltPseudo = { pseudo: string; alignment?: string | null; alignmentOrder?: string | null; alignmentLevel?: number };
-
-/** Dropdown personnage — même rendu que GuideCharDropdown du guide Ganymède. */
-function CharDropdown({ selectedCharacter, mainPseudo, mainClass, mules }: {
-    selectedCharacter: string;
-    mainPseudo: string;
-    mainClass?: string | null;
-    mules?: { pseudo: string; classe?: string | null; level?: number | null }[];
-}) {
-    const router = useRouter();
-    const searchParams = useSearchParams();
-    const pathname = usePathname();
-
-    const handleSelect = (char: string) => {
-        const params = new URLSearchParams(searchParams.toString());
-        if (char === "PRINCIPAL") params.delete("character");
-        else params.set("character", char);
-        router.push(pathname + "?" + params.toString());
-    };
-
-    const currentLabel = selectedCharacter === "PRINCIPAL" ? mainPseudo : selectedCharacter;
-    const selClass = selectedCharacter === "PRINCIPAL" ? mainClass : (mules || []).find((m) => m.pseudo === selectedCharacter)?.classe || null;
-    const selIcon = selClass
-        ? (() => { const d = getClass(selClass); return d ? <img src={d.icon} alt={d.name} className="w-4 h-4 object-contain" /> : null; })()
-        : selectedCharacter === "PRINCIPAL" ? <Crown className="w-3.5 h-3.5 text-amber-500" /> : <Users className="w-3.5 h-3.5 text-blue-400" />;
-
-    return (
-        <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-                <button type="button" role="combobox" aria-expanded={false} className="gch-trigger flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-2 truncate min-w-0">{selIcon}<span className="truncate">{currentLabel}</span></span>
-                    <ChevronDown className="w-3 h-3 opacity-30 shrink-0" />
-                </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="gch-content">
-                <DropdownMenuItem onClick={() => handleSelect("PRINCIPAL")} className={"gch-opt" + (selectedCharacter === "PRINCIPAL" ? " current" : "")}>
-                    <div className="gch-opt-icon principal">{mainClass ? (() => { const d = getClass(mainClass); return d ? <img src={d.icon} alt="" className="w-4 h-4 object-contain" /> : null; })() : <Crown className="w-3 h-3 text-amber-500" />}</div>
-                    <div className="flex flex-col text-left">
-                        <span className="text-xs font-bold">{mainPseudo}</span>
-                        <span className="text-caption text-zinc-500 font-medium uppercase tracking-widest">{mainClass || "Principal"}</span>
-                    </div>
-                </DropdownMenuItem>
-                {(mules || []).length > 0 && <div className="h-px bg-white/5 my-1" />}
-                {(mules || []).map((mule) => (
-                    <DropdownMenuItem key={mule.pseudo} onClick={() => handleSelect(mule.pseudo)} className={"gch-opt" + (selectedCharacter === mule.pseudo ? " current" : "")}>
-                        <div className="gch-opt-icon mule">{mule.classe ? (() => { const d = getClass(mule.classe); return d ? <img src={d.icon} alt="" className="w-4 h-4 object-contain" /> : null; })() : <Users className="w-3 h-3 text-blue-400" />}</div>
-                        <div className="flex flex-col text-left">
-                            <span className="text-xs font-bold">{mule.pseudo}</span>
-                            <span className="text-caption text-zinc-500 font-medium uppercase tracking-widest">{formatDofusLevel(mule.level)} {mule.classe ? "• " + mule.classe : ""}</span>
-                        </div>
-                    </DropdownMenuItem>
-                ))}
-            </DropdownMenuContent>
-        </DropdownMenu>
-    );
-}
 
 // ── Composant principal ──────────────────────────────────────────────────────
 export function DofusQuestBanner({ guildId, dofusSlug, dofusColor, mainCharacter, mules, progress }: DofusQuestBannerProps) {
@@ -194,13 +133,18 @@ export function DofusQuestBanner({ guildId, dofusSlug, dofusColor, mainCharacter
                         {(() => { const d = mainCharacter?.classe ? getClass(mainCharacter.classe) : null; return d ? <img src={d.icon} alt={d.name} className="w-full h-full object-contain p-0.5" /> : <Crown className="w-5 h-5 text-amber-500" />; })()}
                     </div>
                     <div className="text-left min-w-0 flex-1">
-                        <p className="guide-hero-card-label">Personnage Actif</p>
                         {mainCharacter?.pseudo ? (
-                            <CharDropdown selectedCharacter={selectedCharacter} mainPseudo={mainCharacter.pseudo} mainClass={mainCharacter.classe} mules={mules} />
+                            <CharacterQuestSelector
+                                mainCharacter={{ pseudo: mainCharacter.pseudo, classe: mainCharacter.classe }}
+                                mules={mules}
+                            />
                         ) : (
-                            <Link href={`/dashboard/${guildId}/profile`} className="guide-hero-link-btn">
-                                <ExternalLink size={12} /> Lier mon pseudo
-                            </Link>
+                            <>
+                                <p className="guide-hero-card-label">Personnage Actif</p>
+                                <Link href={`/dashboard/${guildId}/profile`} className="guide-hero-link-btn">
+                                    <ExternalLink size={12} /> Lier mon pseudo
+                                </Link>
+                            </>
                         )}
                     </div>
                 </div>

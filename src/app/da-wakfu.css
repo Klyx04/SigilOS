@@ -1069,6 +1069,324 @@ details.da-conseil[open] .da-conseil-body {
   background: var(--da-acc);
 }
 
+/* Avancement guilde / entraide Dofus (L6). */
+.da-guild-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: .6rem;
+}
+
+.da-guild-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: .15rem;
+  min-width: 0;
+  padding: .7rem .85rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 6px 12px 6px 12px;
+  background: var(--da-card);
+}
+
+.da-guild-kpi-value {
+  color: var(--da-ink);
+  font: 700 24px/1 var(--da-font-title);
+  font-variant-numeric: tabular-nums;
+}
+
+.da-guild-kpi-label {
+  color: var(--da-muted);
+  font: 700 10px/1.4 var(--da-font-text);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.da-guild-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  .da-guild-layout {
+    grid-template-columns: 310px minmax(0, 1fr);
+  }
+}
+
+.da-guild-panel {
+  display: flex;
+  flex-direction: column;
+  gap: .7rem;
+  min-width: 0;
+  padding: .9rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 6px 12px 6px 12px;
+  background: color-mix(in srgb, var(--da-card) 55%, transparent);
+}
+
+.da-guild-head {
+  display: flex;
+  flex-direction: column;
+  gap: .6rem;
+}
+
+.da-guild-hint {
+  margin: .25rem 0 0;
+  color: var(--da-muted);
+  font: 500 12px/1.45 var(--da-font-text);
+}
+
+.da-guild-search {
+  max-width: none;
+}
+
+.da-guild-filters .da-hub-search {
+  max-width: 220px;
+}
+
+.da-guild-member-list {
+  display: flex;
+  flex-direction: column;
+  gap: .3rem;
+  max-height: 560px;
+  overflow-y: auto;
+  padding-right: .15rem;
+}
+
+.da-guild-member {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  width: 100%;
+  min-width: 0;
+  padding: .4rem .5rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 6px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.da-guild-member:hover {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc) 10%, var(--da-field));
+}
+
+.da-guild-rank {
+  width: 1.1rem;
+  flex: none;
+  color: var(--da-muted);
+  font: 600 10px var(--da-font-mono);
+  text-align: center;
+}
+
+.da-guild-avatar {
+  width: 28px;
+  height: 28px;
+  margin-left: 0;
+  flex: none;
+}
+
+.da-guild-member-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.da-guild-member-name {
+  overflow: hidden;
+  color: var(--da-ink);
+  font: 700 12px/1.3 var(--da-font-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.da-guild-member-sub {
+  color: var(--da-muted);
+  font: 500 10px/1.3 var(--da-font-text);
+}
+
+.da-guild-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: .75rem;
+}
+
+.da-guild-card {
+  display: flex;
+  flex-direction: column;
+  gap: .55rem;
+  min-width: 0;
+  padding: .75rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 6px 12px 6px 12px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.da-guild-card:hover {
+  border-color: var(--da-acc2);
+}
+
+.da-guild-card-top {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-width: 0;
+}
+
+.da-guild-card-name {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  color: var(--da-ink);
+  font: 700 15px/1.1 var(--da-font-title);
+  letter-spacing: .03em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.da-guild-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .25rem .5rem;
+  color: var(--da-muted);
+  font: 600 11px/1.4 var(--da-font-text);
+}
+
+.da-guild-card-progress {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--da-amber-ink);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.da-guild-empty {
+  margin: 0;
+  padding: .75rem .5rem;
+  color: var(--da-muted);
+  font: 500 12px/1.45 var(--da-font-text);
+  text-align: center;
+}
+
+.da-guild-drawer-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  justify-content: flex-end;
+  background: rgb(0 0 0 / .72);
+}
+
+.da-guild-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+  width: min(460px, 100%);
+  height: 100dvh;
+  overflow-y: auto;
+  padding: 1.1rem;
+  border-left: 2px solid var(--da-ln);
+  background: var(--da-bg);
+  color: var(--da-ink);
+}
+
+.da-guild-drawer-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .75rem;
+  padding-bottom: .65rem;
+  border-bottom: 1.5px solid var(--da-ln);
+}
+
+.da-guild-drawer-body {
+  display: flex;
+  flex-direction: column;
+  gap: .55rem;
+  flex: 1;
+}
+
+.da-guild-step {
+  display: flex;
+  flex-direction: column;
+  gap: .35rem;
+  padding: .6rem .7rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 6px;
+  background: var(--da-field);
+}
+
+.da-guild-step-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+.da-guild-step-title {
+  min-width: 0;
+  color: var(--da-amber-ink);
+  font: 700 12px/1.35 var(--da-font-text);
+  overflow-wrap: anywhere;
+}
+
+.da-guild-step-member {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  width: 100%;
+  padding: .2rem 0;
+  border: 0;
+  background: none;
+  color: var(--da-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.da-guild-step-member:hover .da-guild-member-name {
+  color: var(--da-acc-ink);
+}
+
+.da-guild-step-cta {
+  align-self: flex-start;
+  margin-top: .2rem;
+  padding: .35rem .6rem;
+  font-size: 11px;
+}
+
+.da-guild-obtained {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+}
+
+.da-guild-obtained-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  padding: .2rem .45rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px;
+  background: var(--da-card);
+  color: var(--da-ok);
+  font: 700 11px/1.4 var(--da-font-text);
+  cursor: pointer;
+}
+
+.da-guild-obtained-chip:hover {
+  border-color: var(--da-ok);
+}
+
 /* Fiche Dofus (L5) — trame officielle en langage guide Rush. */
 .da-fiche-head {
   display: flex;

@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-10-11T22:14:01.034Z",
+ "updatedAt": "2026-12-15T22:58:23.367Z",
  "races": [
   {
    "id": 2,
@@ -1287,6 +1287,16 @@
    "superRaceId": 49
   },
   {
+   "id": 336,
+   "name": "Thalassydres",
+   "superRaceId": 50
+  },
+  {
+   "id": 337,
+   "name": "Charbosaures",
+   "superRaceId": 50
+  },
+  {
    "id": 339,
    "name": "Krokilles Juvéniles",
    "superRaceId": 22
@@ -1320,6 +1330,41 @@
    "id": 345,
    "name": "Monstres de la Taïga de Nowel",
    "superRaceId": 24
+  },
+  {
+   "id": 346,
+   "name": "Ombrâmes",
+   "superRaceId": 50
+  },
+  {
+   "id": 347,
+   "name": "Souvenir de Tiama",
+   "superRaceId": 27
+  },
+  {
+   "id": 348,
+   "name": "Prismantiques",
+   "superRaceId": 50
+  },
+  {
+   "id": 349,
+   "name": "Mandragons",
+   "superRaceId": 50
+  },
+  {
+   "id": 350,
+   "name": "Zéphyvernes",
+   "superRaceId": 50
+  },
+  {
+   "id": 351,
+   "name": "Invocations de classe Bellaphone",
+   "superRaceId": 28
+  },
+  {
+   "id": 352,
+   "name": "Invocation des anomalies",
+   "superRaceId": 35
   }
  ],
  "superRaces": [
@@ -1462,6 +1507,10 @@
   {
    "id": 49,
    "name": "Créatures des Songes Infinis"
+  },
+  {
+   "id": 50,
+   "name": "Créatures de la Source"
   }
  ]
 }

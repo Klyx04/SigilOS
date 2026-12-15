@@ -23,12 +23,15 @@ const worlds = JSON.parse(readFileSync("public/game-data/worlds.json", "utf8")) 
     mapWidth?: number;
     mapHeight?: number;
     totalWidth?: number;
+    totalHeight?: number;
     zoom?: number[];
     name?: { fr?: string };
 }>;
 
 const worldmap = JSON.parse(readFileSync("public/game-data/worldmap.json", "utf8")) as {
-    maps: Array<{ id: number; worldMap: number; subAreaId?: number | null }>;
+    maps: Array<{ id: number; worldMap: number; subAreaId?: number | null; x?: number; y?: number; outdoor?: boolean }>;
+    subareas?: Array<{ id: number; name: string; areaId?: number | null }>;
+    dungeons?: Array<{ id: number; name: string; entranceMapId?: number | null }>;
     worlds?: Array<{ id: number }>;
 };
 
@@ -77,5 +80,55 @@ describe("mondes de la carte", () => {
             241443329, 241444353, 241445377,
         ]);
         for (const map of maps) expect(map.subAreaId).toBe(446);
+    });
+
+    it("La Source (3.8) est intégrée au Monde des Douze et non en monde 42 « plan maison »", () => {
+        const monde = worlds.find((world) => world.id === 1);
+        // La 3.8 a étendu la carte du Monde des Douze de 7 rangées vers le bas (La Source).
+        expect(monde?.totalHeight).toBe(9664);
+        expect(worlds.some((world) => world.id === 42)).toBe(false);
+
+        const subareas = new Map((worldmap.subareas ?? []).map((subarea) => [subarea.id, subarea]));
+        for (const id of [1137, 1140, 1142, 1144, 1146, 1148]) {
+            expect(subareas.get(id)?.areaId, `sous-zone ${id} absente de La Source`).toBe(104);
+        }
+        expect(subareas.get(1137)?.name).toBe("Lac Originel");
+        expect(subareas.get(1146)?.name).toBe("Nécropole Ébène");
+
+        expect(worldmap.maps.find((map) => map.id === 241970192)).toMatchObject({
+            worldMap: 1,
+            subAreaId: 1146,
+            x: 31,
+            y: 65,
+            outdoor: true,
+        });
+        // Zaap du Lac originel : [20,67], sous-zone 1137, monde 1.
+        expect(worldmap.maps.find((map) => map.id === 243140612)).toMatchObject({
+            worldMap: 1,
+            subAreaId: 1137,
+            x: 20,
+            y: 67,
+        });
+    });
+
+    it("les Profondeurs Turquoise (monde 43) sont déclarées avec leurs 41 cartes et les donjons 3.8 sont reliés", () => {
+        const profondeurs = worlds.find((world) => world.id === 43);
+        expect(profondeurs?.name?.fr).toBe("Profondeurs Turquoise");
+        expect(profondeurs?.totalWidth).toBeGreaterThan(0);
+
+        const maps43 = worldmap.maps.filter((map) => map.worldMap === 43);
+        expect(maps43).toHaveLength(41);
+        expect(new Set(maps43.map((map) => map.subAreaId))).toEqual(new Set([1138, 1139, 1161]));
+
+        const mapIds = new Set(worldmap.maps.map((map) => map.id));
+        const dungeonsById = new Map((worldmap.dungeons ?? []).map((dungeon) => [dungeon.id, dungeon]));
+        for (let id = 208; id <= 225; id++) {
+            const dungeon = dungeonsById.get(id);
+            expect(dungeon, `donjon 3.8 ${id} absent de worldmap.json`).toBeDefined();
+            expect(
+                mapIds.has(Number(dungeon?.entranceMapId)),
+                `carte d'entrée du donjon ${id} absente`,
+            ).toBe(true);
+        }
     });
 });

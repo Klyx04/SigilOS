@@ -150,8 +150,8 @@ python scripts/siphon-dofusdex.py --out src/temp/dofusdex/dofusdex.json --with-d
   `scripts/siphon-unity-bestiary.py`, qui lit déjà les bundles du client).
 - **Sortie par défaut** : `public/game-data/dofusdex.json` (245 Ko, à côté de
   `unity-bestiary.json`). Aucune description, aucun chemin machine, aucun secret.
-- **Compteurs imprimés** : 30 progressions · 115 étapes · 109 prérequis ·
-  **783 objectifs** · **0 non résolu**.
+- **Compteurs imprimés (3.8)** : 31 progressions · 116 étapes · 109 prérequis ·
+  **793 objectifs** · **0 non résolu**.
 - **Aucun appel DofusDB** : la source est le client installé. La licence LPNC-IA de
   DofusDB ne concerne pas ce siphon ; les liens DofusDB existants du guide sont
   inchangés.
@@ -195,10 +195,10 @@ Les Dofus sans entrée `RUSH_DOFUS_META` (Dofawa, Kaliptus, Dotruche, Réunifica
 Dofoozbz, Cacao, Dokille) reçoivent la checklist mais pas de `dofusId` : à ajouter au
 référentiel si le module les affiche un jour.
 
-**Utilisation prévue (26/11/2026)** : ce fichier devient la **trame officielle de la fiche par Dofus**
-(double vue « Ordre Rush » / « Trame DofusDex »), importée dans `DofusQuestChain`/`DofusQuestEntry`
-par des chaînes `DOFUSDEX_*`. Le module Dofus ne le consomme pas encore ; le cadrage, l'algorithme
-d'import et le mapping DofusDB vivent dans `docs/plans/PLAN-REFONTE-OBJECTIF-DOFUS.md` §4.4.
+**Utilisation (L4, 14/12/2026)** : la trame officielle est importée en base dans
+`DofusQuestChain`/`DofusQuestEntry` par les chaînes `DOFUSDEX_*` (voir §10). La **double vue**
+« Ordre Rush / Trame DofusDex » de la fiche Dofus reste le lot **L5** ; le cadrage et l'algorithme
+vivent dans `docs/plans/PLAN-REFONTE-OBJECTIF-DOFUS.md` §4.4.
 
 ## 9. Limites mesurées
 
@@ -213,3 +213,17 @@ d'import et le mapping DofusDB vivent dans `docs/plans/PLAN-REFONTE-OBJECTIF-DOF
    d'un Dofus, pas l'ordre de **rush** entre Dofus (celui de Dofusyelle/Tougli).
 5. Le **graphe de prérequis entre quêtes** n'est **pas** dans le DofusDex : voir
    `docs/reference/QUEST-PREREQUISITES.md` (Tougli 430/530, client 990/1 984, ET/OU).
+
+## 10. Import en base et God (L4)
+
+- **CLI** : `npx tsx scripts/import-dofusdex.ts` (dry-run, aucune écriture) puis `--apply`.
+- **God** : onglet **Quêtes Dofus ▸ DofusDex ISO** (`DofusDexManager`) : dry-run, apply (confirmation),
+  rapport, arbre par Dofus, badges créé / mis à jour / déplacé, donjons non résolus et association
+  manuelle d'un donjon local (`Dungeon.dofusdbId = id client`). Aucun appel DofusDB.
+- **Modèle** : chaînes `DOFUSDEX_PREREQUISITE` / `DOFUSDEX_MAIN` (les anciennes restent en place,
+  jamais de suppression) ; succès `ACHIEVEMENT` poids 0, objectifs quêtes enfants ou partagés
+  (une seule entrée), `dungeonsRequired[]` porte le `Dungeon.id` local.
+- **Périmètre** : 27 Dofus suivis (dont **Dofus de la Source**, ajouté à `dofus-items.json`) ;
+  **4 progressions hors module** non importées : Dofawa, Dofus Kaliptus, Dotruche, Réunification.
+- **Progression** : `PlayerDofusQuestProgress` n'est jamais modifiée ; un id existant réutilisé par
+  `(entryKind, dofusdbId)` garde sa progression.

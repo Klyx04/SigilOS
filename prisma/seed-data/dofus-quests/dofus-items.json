@@ -492,5 +492,24 @@
     "successName": "Le Safari des âmes",
     "filterCategory": "AUTRES",
     "dofusDbItemId": null
+  },
+  {
+    "slug": "source",
+    "name": "Dofus de la Source",
+    "nameShort": "Source",
+    "element": "Source",
+    "rarity": "MAJEUR",
+    "isPrimordial": false,
+    "isSylvestreReq": false,
+    "isMeta": false,
+    "bonusSummary": null,
+    "levelRecommended": 10,
+    "imageUrl": "/assets/icons/icone-quete.png",
+    "color": "#2a3945",
+    "displayOrder": 27,
+    "description": "Dofus introduit avec la mise à jour 3.8 (Dofus de la Source).",
+    "successName": "Le héraut des siècles",
+    "filterCategory": "AUTRES",
+    "dofusDbItemId": null
   }
 ]

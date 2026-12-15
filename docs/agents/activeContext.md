@@ -6,6 +6,15 @@
 > consultables via `git log -p -- docs/agents/activeContext.md` (l'historique git n'est pas concerné).
 > En fin de session : ajouter le nouveau bloc EN HAUT, et **sortir le 7ᵉ** (récupérable via `git log`).
 
+## 📝 Session 14/12/2026 (suite 86) — **Objectif Dofus L4 : import DofusDex ISO en base + God DofusDex** — PR **#1591**
+
+> **Demande user (verbatim)** : « go ».
+> **Fait** : `src/lib/dofusdex.ts` (parse/validation du client 31 progressions / 116 étapes / 109 prérequis / 793 objectifs / 0 non résolu, `canonicalDofusKey`, résolution des donjons par `dofusdbId` puis nom/boss, planner pur) ; chaînes `DOFUSDEX_PREREQUISITE` / `DOFUSDEX_MAIN`, succès conteneurs `ACHIEVEMENT` poids 0, objectifs quêtes enfants ou partagés (une seule entrée), `Dungeon.id` local dans `dungeonsRequired`, aucune suppression, progression préservée ; `src/server/dofusdex-sync-service.ts` (dry-run par défaut, apply transactionnel, plafond 10 000) ; actions `previewDofusDexImport`, `applyDofusDexImport`, `assignDungeonDofusDbId`, `listDungeonsForDofusDex` (RBAC super-admin/brique `game-data-quetes`, rate limit, audit `GOD_DOFUSDEX_SYNC`, aucun appel DofusDB) ; CLI `scripts/import-dofusdex.ts` (dry-run / `--apply`) ; onglet God « DofusDex ISO » (`DofusDexManager`) ; `Dofus de la Source` ajouté à `dofus-items.json` → 27 Dofus suivis, 4 hors module (Dofawa, Kaliptus, Dotruche, Réunification).
+> **Mesuré (local, 14/12)** : apply local après L3 = 54 chaînes + 794 entrées officielles (440 créées, 354 réutilisées/déplacées), **518 lignes de progression conservées**, 2e dry-run = **0 opération** ; donjons 6 résolus / 31 non résolus (objectifs). Aucune migration.
+> **Preuves** : `dofusdex-mapping` + `dofusdex-import` + `dofusdex-god` 20/20 ; **8 784 tests / 865 fichiers verts** ; `tsc` 0 ; `lint` 0 erreur.
+> **Reste** : appliquer l'import sur la bêta via God ▸ Quêtes Dofus ▸ DofusDex ISO (dry-run puis appliquer) → M1/M2 (Mapmonde + contenu 3.8 + God) → maquettes UI L2/L5/L6 → L7 Ganymède ; correctifs P0/P1 de l'audit.
+> **Rotation** : bloc « suite 80 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
+
 ## 📝 Session 14/12/2026 (suite 85) — **Objectif Dofus L3 : synchronisation Dofus non destructive** — PR **#1590**
 
 > **Demande user (verbatim)** : « ok » (après cadrage « L3 → L4 → M1/M2 → maquettes 1 → 2 → 3 → L6 → L7 »).
@@ -51,14 +60,5 @@
 > **Preuves** : **8 693 tests ✅** (855 fichiers) · `tsc` 0 · `lint` 0 erreur · 13 tests ciblés sous-blocs · 108 tests ciblés UX · 50 tests `rush-overlay-ocre` · aucune migration.
 > **Reste** : L0-L7 de la refonte (L0 mesure bêta, L1 déplacements Rush, L2 hub, L3 sync Dofus, L4 DofusDex, L5 fiche, L6 entraide, L7 Ganymède) ; Rush ⑮ manuel, ⑱ `test`, batch succès, T-6, G7/G9, graphe, raccourcis, ops bêta/prod. **Les 3 PR sont mergées dans `dev`** (#1567/#1568/#1569).
 > **Rotation** : bloc « suite 75 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
-
-## 📝 Session 26/11/2026 (suite 80) — **Objectif Dofus : cadrage complet et sûreté de progression** — doc `docs/plans/PLAN-REFONTE-OBJECTIF-DOFUS.md`
-
-> **Demande user (verbatim)** : « reprendre le contrôle sur les chantiers — phases restantes autour du rush sylvestre et tout ce qui le concerne + la refonte de `quetes-dofus` et de chaque page de chaque Dofus (si le Dofus n'est pas dans le rush on ne parle pas du RHS) ; suppression de `?tab=guide` et du guide Ganymède ; page refaite du suivi entre membres ; DofusDex totalement ISO client (donjons, mapping DofusDB, rien en dur, édition DofusDB) ; si on touche aux Dofus casse-t-on la progression ? Si God déplace/supprime/ajoute des blocs ou des quêtes, quelles incidences sur les Rush en cours et les différents perso ? ».
-> **Mesuré** : hub à 4 onglets, `?tab=guide` = 5 guides (163 blocs/223 quêtes + 3 archives), **89 `SubGuideData`**, **0 `OptimizedGuideStep`** ; DofusDex actuel = 433 entrées, **0 succès conteneur**, vs **30 progressions/115 étapes/109 prérequis/783 objectifs** officiels ; Rush = 35 blocs/544 séquences, 543 `questDbIds`, **0 `dofusId`** ; progression locale = 66 Dofus / **518 quêtes** (285 sur Argenté/5 persos) / 53 Rush (dont **23 Ganymède+archives**) / 112 donjons / 354 ressources. Déplacement Rush : `completedSteps` non migré, `isCompleted` non recalculé ; resync Dofus : `deleteMany` + cascade.
-> **Fait** : plan exhaustif `docs/plans/PLAN-REFONTE-OBJECTIF-DOFUS.md` (état, impacts God, architecture hub/fiche/DofusDex/entraide, L0–L7, tests, ops, décisions `D-OD1`–`D-OD10`) ; `ROADMAP.md` §2 sexies + §0 + §4 ; `docs/README.md` ; **aucun code, aucune migration, aucune donnée touchée**.
-> **Preuves** : mesures locales du 26/11/2026 (SQL lecture seule + rapports d'exploration) ; `git status` propre hors doc ; prochain lot **L0** (mesure bêta + dump) puis **L1** (déplacements Rush).
-> **Reste** : L0 mesure bêta/dump ; L1 helper de migration Rush ; L2 hub sans Ganymède ; décisions `D-OD1` (helper vs table), `D-OD3` (trame), `D-OD5` (sync), `D-OD7` (4 progressions hors module) ; L7 migration Ganymède après accord.
-> **Rotation** : bloc « suite 74 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
 
 

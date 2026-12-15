@@ -22,7 +22,9 @@ export type MemberRushSummary = {
 export async function getMemberRushProgress(
     profileId: string,
     guildId: string,
+    characterName: string = "PRINCIPAL",
 ): Promise<{ success: boolean; error?: string; data?: MemberRushSummary }> {
+    const characterSlot = characterName && characterName !== "PRINCIPAL" ? characterName : "PRINCIPAL";
     const ctx = await getUserContext(guildId);
     if (!ctx.isAuthenticated || !ctx.isMember) {
         return { success: false, error: "Accès refusé" };
@@ -50,7 +52,7 @@ export async function getMemberRushProgress(
                     order: true,
                     sequences: { select: { id: true, activityTags: true } },
                     playerProgress: {
-                        where: { profileId, characterSlot: "PRINCIPAL" },
+                        where: { profileId, characterSlot },
                         select: { isCompleted: true, completedSteps: true, currentStep: true },
                     },
                 },

@@ -18,7 +18,7 @@ interface GuildDofusOverviewProps {
     members?: GuildMemberSummary[];
     totalMembers: number;
     guildId?: string;
-    onMemberClick?: (profileId: string, pseudo: string, avatarUrl?: string) => void;
+    onMemberClick?: (profileId: string, pseudo: string, avatarUrl?: string, characterName?: string) => void;
 }
 
 /**
@@ -132,9 +132,9 @@ export function GuildDofusOverview({
         });
     };
 
-    const openMember = (profileId: string, pseudo: string, avatar?: string) => {
+    const openMember = (profileId: string, pseudo: string, avatar?: string, characterName?: string) => {
         setSelectedDofusId(null);
-        onMemberClick?.(profileId, pseudo, avatar);
+        onMemberClick?.(profileId, pseudo, avatar, characterName);
     };
 
     const selectedCardImage = selectedCard ? resolveDofusImageUrl(selectedCard.slug, selectedCard.imageUrl, selectedCard.name) : null;
@@ -411,7 +411,7 @@ export function GuildDofusOverview({
                                                     key={member.profileId}
                                                     type="button"
                                                     className="da-guild-step-member"
-                                                    onClick={() => openMember(member.profileId, member.pseudo, member.image ?? undefined)}
+                                                    onClick={() => openMember(member.profileId, member.pseudo, member.image ?? undefined, member.characterName)}
                                                 >
                                                     <span className="da-hub-avatar da-guild-avatar">
                                                         <MemberAvatar
@@ -437,7 +437,7 @@ export function GuildDofusOverview({
                                             key={member.profileId}
                                             type="button"
                                             className="da-guild-obtained-card"
-                                            onClick={() => openMember(member.profileId, member.pseudo, member.image ?? undefined)}
+                                            onClick={() => openMember(member.profileId, member.pseudo, member.image ?? undefined, member.characterName)}
                                         >
                                             <span className="da-hub-avatar da-guild-avatar">
                                                 <MemberAvatar

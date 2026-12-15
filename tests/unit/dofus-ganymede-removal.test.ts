@@ -54,7 +54,7 @@ describe("Ganymède — retrait du rendu user/god et de la modale membre", () =>
         expect(action).toContain('where: { slug: "rush-sylvestre" }');
         expect(action).toContain("guildId: internalGuildId");
         expect(action).toContain("status: \"ACTIVE\"");
-        expect(action).toContain("characterSlot: \"PRINCIPAL\"");
+        expect(action).toContain("characterSlot = characterName");
         expect(action).not.toContain("getMemberAllGuidesProgress");
     });
 });

@@ -72,7 +72,7 @@ export function DofusQuestHub({
     const [activeTab, setActiveTab] = useState<Tab>(() => normalizeTab(searchParams.get("tab")));
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState<"Tous" | "Obtenus" | "En cours" | "À faire">("Tous");
-    const [selectedMember, setSelectedMember] = useState<{ profileId: string; pseudo: string; avatarUrl?: string } | null>(null);
+    const [selectedMember, setSelectedMember] = useState<{ profileId: string; pseudo: string; avatarUrl?: string; characterName?: string } | null>(null);
     const [memberRush, setMemberRush] = useState<MemberRushSummary | null>(null);
     const [isMemberLoading, setIsMemberLoading] = useState(false);
 
@@ -85,12 +85,11 @@ export function DofusQuestHub({
         router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
     }, [pathname, router, searchParams]);
 
-    const handleMemberClick = useCallback(async (profileId: string, pseudo: string, avatarUrl?: string) => {
-        setSelectedMember({ profileId, pseudo, avatarUrl });
+    const loadMemberRush = useCallback(async (profileId: string, characterName: string) => {
         setMemberRush(null);
         setIsMemberLoading(true);
         try {
-            const res = await getMemberRushProgress(profileId, guildId);
+            const res = await getMemberRushProgress(profileId, guildId, characterName);
             if (res.success && res.data) setMemberRush(res.data);
         } catch {
             setMemberRush(null);
@@ -98,6 +97,18 @@ export function DofusQuestHub({
             setIsMemberLoading(false);
         }
     }, [guildId]);
+
+    const handleMemberClick = useCallback(async (profileId: string, pseudo: string, avatarUrl?: string, characterName?: string) => {
+        const char = characterName || "PRINCIPAL";
+        setSelectedMember({ profileId, pseudo, avatarUrl, characterName: char });
+        await loadMemberRush(profileId, char);
+    }, [loadMemberRush]);
+
+    const handleMemberCharacterChange = useCallback(async (characterName: string) => {
+        if (!selectedMember) return;
+        setSelectedMember({ ...selectedMember, characterName });
+        await loadMemberRush(selectedMember.profileId, characterName);
+    }, [loadMemberRush, selectedMember]);
 
     useEffect(() => {
         const next = normalizeTab(searchParams.get("tab"));
@@ -136,15 +147,49 @@ export function DofusQuestHub({
             }
         }), [dofusList, search, statusFilter]);
 
+    const memberCharacters = useMemo(() => {
+        if (!selectedMember) return [] as { name: string; label: string; isMule: boolean }[];
+        const profileEntry =
+            guildStats?.members?.find((m) => m.profileId === selectedMember.profileId) ??
+            guildStats?.topMembers?.find((m) => m.profileId === selectedMember.profileId);
+        const declared = profileEntry?.characters ?? [];
+        const fromStats = new Map<string, { name: string; label: string; isMule: boolean }>();
+        for (const c of declared) fromStats.set(c.name, c);
+        for (const stat of guildStats?.stats ?? []) {
+            for (const row of stat.membersProgress) {
+                if (row.profileId !== selectedMember.profileId) continue;
+                const name = row.characterName || "PRINCIPAL";
+                if (!fromStats.has(name)) {
+                    fromStats.set(name, {
+                        name,
+                        label: name === "PRINCIPAL" ? selectedMember.pseudo : name,
+                        isMule: name !== "PRINCIPAL",
+                    });
+                }
+            }
+        }
+        if (!fromStats.has("PRINCIPAL")) {
+            fromStats.set("PRINCIPAL", { name: "PRINCIPAL", label: selectedMember.pseudo, isMule: false });
+        }
+        return [...fromStats.values()];
+    }, [guildStats, selectedMember]);
+
+    const activeMemberCharacter = selectedMember?.characterName || "PRINCIPAL";
+
     const ficheDofusList = useMemo(() => {
         return normalDofusList
             .map((dofus) => {
                 const dofusStat = guildStats?.stats.find((s) => s.slug === dofus.slug);
-                const mp = dofusStat?.membersProgress.find((m) => m.profileId === selectedMember?.profileId);
+                const mp = dofusStat?.membersProgress.find(
+                    (m) =>
+                        m.profileId === selectedMember?.profileId &&
+                        (m.characterName || "PRINCIPAL") === activeMemberCharacter
+                );
                 return {
                     dofus,
                     isObtained: mp?.isObtained ?? false,
                     percent: mp?.percent ?? 0,
+                    progressLabel: mp?.progressLabel ?? null,
                 };
             })
             .sort((a, b) => {
@@ -154,7 +199,7 @@ export function DofusQuestHub({
                 if (a.percent !== b.percent) return b.percent - a.percent;
                 return a.dofus.nameShort.localeCompare(b.dofus.nameShort);
             });
-    }, [normalDofusList, guildStats, selectedMember]);
+    }, [normalDofusList, guildStats, selectedMember, activeMemberCharacter]);
 
     const characterSuffix = selectedCharacter !== "PRINCIPAL" ? `?character=${encodeURIComponent(selectedCharacter)}` : "";
     const rushHref = `/dashboard/${guildId}/quetes-dofus/guide/rush-sylvestre${characterSuffix}`;
@@ -377,7 +422,7 @@ export function DofusQuestHub({
                     members={guildStats?.members || []}
                     totalMembers={totalMembers}
                     guildId={guildId}
-                    onMemberClick={(profileId, pseudo, avatarUrl) => handleMemberClick(profileId, pseudo, avatarUrl)}
+                    onMemberClick={(profileId, pseudo, avatarUrl, characterName) => handleMemberClick(profileId, pseudo, avatarUrl, characterName)}
                 />
             )}
 
@@ -423,19 +468,44 @@ export function DofusQuestHub({
                         <div className="da-modal-body flex flex-col gap-5">
                             <div>
                                 <p className="da-hub-section-title">Dofus du membre</p>
-                                <p className="da-modal-sub mb-3">
-                                    {selectedMember.pseudo} — obtenus d&apos;abord, puis par avancement.
-                                </p>
+                                <div className="flex flex-wrap items-center gap-2 mb-3">
+                                    <span className="da-modal-sub">
+                                        {selectedMember.pseudo} — obtenus d&apos;abord, puis par avancement.
+                                    </span>
+                                    {memberCharacters.length > 1 && (
+                                        <div className="da-hub-filters" role="group" aria-label="Choisir le personnage du membre">
+                                            {memberCharacters.map((char) => (
+                                                <button
+                                                    key={char.name}
+                                                    type="button"
+                                                    className="da-hub-chip"
+                                                    aria-pressed={activeMemberCharacter === char.name}
+                                                    onClick={() => handleMemberCharacterChange(char.name)}
+                                                    title={char.isMule ? `Mule de ${selectedMember.pseudo}` : "Personnage principal"}
+                                                >
+                                                    {char.isMule ? char.name : `${char.label} (principal)`}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
                                 <div className="da-hub-member-grid">
-                                    {ficheDofusList.map(({ dofus, isObtained, percent: memberPercent }) => {
+                                    {ficheDofusList.map(({ dofus, isObtained, percent: memberPercent, progressLabel }) => {
                                         const src = dofusImageSrc(dofus);
+                                        const statusText = isObtained
+                                            ? "Obtenu"
+                                            : progressLabel
+                                                ? progressLabel
+                                                : memberPercent > 0
+                                                    ? `${memberPercent}%`
+                                                    : "À faire";
                                         return (
                                             <div
                                                 key={dofus.slug}
                                                 className="da-hub-member-dofus"
                                                 data-obtained={isObtained ? "true" : undefined}
-                                                data-idle={!isObtained && memberPercent === 0 ? "true" : undefined}
-                                                title={`${dofus.nameShort} — ${isObtained ? "Obtenu" : `${memberPercent}%`}`}
+                                                data-idle={!isObtained && memberPercent === 0 && !progressLabel ? "true" : undefined}
+                                                title={`${dofus.nameShort} — ${statusText}`}
                                             >
                                                 {src ? (
                                                     // eslint-disable-next-line @next/next/no-img-element
@@ -444,9 +514,7 @@ export function DofusQuestHub({
                                                     <DofusIcon name={dofus.nameShort} size={28} isObtained={isObtained} />
                                                 )}
                                                 <span>{dofus.nameShort}</span>
-                                                <span>
-                                                    {isObtained ? "Obtenu" : memberPercent > 0 ? `${memberPercent}%` : "À faire"}
-                                                </span>
+                                                <span>{statusText}</span>
                                                 {!isObtained && memberPercent > 0 && (
                                                     <div className="da-hub-progress w-full">
                                                         <span style={{ width: `${memberPercent}%` }} />
@@ -476,9 +544,12 @@ export function DofusQuestHub({
                                             {memberRush.activeBlock ? (
                                                 <span className="da-hub-guide-name">
                                                     Bloc {memberRush.activeBlock.chapter ?? "?"} · {memberRush.activeBlock.title}
+                                                    {activeMemberCharacter !== "PRINCIPAL" ? ` — ${activeMemberCharacter}` : ""}
                                                 </span>
                                             ) : (
-                                                <span className="da-hub-guide-name">Rush Sylvestre</span>
+                                                <span className="da-hub-guide-name">
+                                                    Rush Sylvestre{activeMemberCharacter !== "PRINCIPAL" ? ` — ${activeMemberCharacter}` : ""}
+                                                </span>
                                             )}
                                             <span className="da-hub-guide-sub">
                                                 {memberRush.completedSteps} / {memberRush.totalSteps} étapes

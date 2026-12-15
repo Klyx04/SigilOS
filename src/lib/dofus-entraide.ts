@@ -13,7 +13,17 @@ export type EntraideMemberProgress = {
     percent: number;
     isObtained: boolean;
     currentQuestNames?: string[];
+    characterName?: string;
+    ownerPseudo?: string;
+    progressLabel?: string | null;
 };
+
+/** Un personnage compte « en cours » s'il a une progression réelle ou une quête active. */
+export function isDofusInProgress(member: EntraideMemberProgress): boolean {
+    if (member.isObtained) return false;
+    if (member.percent > 0) return true;
+    return !!member.currentQuestNames?.some((name) => name.trim().length > 0);
+}
 
 export type EntraideDofusStat = {
     dofusId: string;
@@ -41,7 +51,7 @@ export function groupDofusMembersByStep(
 ): EntraideStepGroup[] {
     const groups = new Map<string, EntraideMemberProgress[]>();
     for (const member of members) {
-        if (member.isObtained) continue;
+        if (!isDofusInProgress(member)) continue;
         const step = member.currentQuestNames?.find((name) => name.trim())?.trim() || UNKNOWN_STEP;
         const list = groups.get(step);
         if (list) list.push(member);
@@ -64,7 +74,7 @@ export type EntraideDofusCard = EntraideDofusStat & {
 
 export function buildEntraideCards(stats: ReadonlyArray<EntraideDofusStat>): EntraideDofusCard[] {
     return stats.map((stat) => {
-        const inProgress = stat.membersProgress.filter((member) => !member.isObtained);
+        const inProgress = stat.membersProgress.filter(isDofusInProgress);
         const stepGroups = groupDofusMembersByStep(inProgress);
         return {
             ...stat,
@@ -80,7 +90,7 @@ export function countActiveDofusMembers(cards: ReadonlyArray<EntraideDofusCard>)
     const profiles = new Set<string>();
     for (const card of cards) {
         for (const member of card.membersProgress) {
-            if (member.isObtained || member.percent > 0) profiles.add(member.profileId);
+            if (member.isObtained || isDofusInProgress(member)) profiles.add(member.profileId);
         }
     }
     return profiles.size;

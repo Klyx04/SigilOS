@@ -13,7 +13,7 @@ export function DofusProgressRing({
     percent,
     size = 80,
     strokeWidth = 6,
-    color = "#10b981",
+    color = "var(--da-acc, #10b981)",
     isObtained = false,
     showText = true,
 }: DofusProgressRingProps) {
@@ -21,7 +21,7 @@ export function DofusProgressRing({
     const circumference = 2 * Math.PI * radius;
     const offset = circumference - (percent / 100) * circumference;
 
-    const displayColor = isObtained ? "#fbbf24" : color;
+    const displayColor = isObtained ? "var(--da-ok, #fbbf24)" : color;
 
     return (
         <div className="relative flex items-center justify-center" style={{ width: size, height: size }}>
@@ -37,7 +37,7 @@ export function DofusProgressRing({
                     cy={size / 2}
                     r={radius}
                     fill="none"
-                    stroke="rgba(255,255,255,0.07)"
+                    style={{ stroke: "var(--da-line, rgba(255,255,255,0.07))" }}
                     strokeWidth={strokeWidth}
                 />
                 {/* Progress arc */}
@@ -46,14 +46,14 @@ export function DofusProgressRing({
                     cy={size / 2}
                     r={radius}
                     fill="none"
-                    stroke={displayColor}
+                    style={{
+                        stroke: displayColor,
+                        transition: "stroke-dashoffset 0.8s cubic-bezier(0.4, 0, 0.2, 1)",
+                    }}
                     strokeWidth={strokeWidth}
                     strokeLinecap="round"
                     strokeDasharray={circumference}
                     strokeDashoffset={offset}
-                    style={{
-                        transition: "stroke-dashoffset 0.8s cubic-bezier(0.4, 0, 0.2, 1)",
-                    }}
                 />
             </svg>
             {showText && (
@@ -63,7 +63,7 @@ export function DofusProgressRing({
                     ) : (
                         <span
                             className="text-xs font-bold tabular-nums"
-                            style={{ color: percent > 0 ? displayColor : "rgba(255,255,255,0.4)" }}
+                            style={{ color: percent > 0 ? displayColor : "var(--da-muted, rgba(255,255,255,0.4))" }}
                         >
                             {percent}%
                         </span>

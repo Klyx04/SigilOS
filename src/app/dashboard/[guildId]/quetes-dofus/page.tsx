@@ -6,14 +6,13 @@ import { isModuleEnabled } from "@/server/actions/module-actions";
 import { UnifiedModuleHeader } from "@/components/layout/unified-module-header";
 import { Gem } from "lucide-react";
 import { getDofusListWithProgress, getGuildDofusStats } from "@/server/actions/dofus-quest-actions";
-import { getOptimizedGuides, getOptimizedGuideDetail, getGuildOptimizedGuideProgress } from "@/server/actions/optimized-guide-actions";
+import { getOptimizedGuideDetail, getGuildOptimizedGuideProgress } from "@/server/actions/optimized-guide-actions";
+import { getActivePresence } from "@/server/actions/presence-actions";
 import { DofusQuestHub } from "@/components/dofus-quests/DofusQuestHub";
 import { CharacterQuestSelector } from "@/components/dofus-quests/CharacterQuestSelector";
+import { buildRushHubSummary, type RushHubMilestoneLike } from "@/lib/rush-hub-summary";
 import { db } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
-
-import { ActivitiesNav } from "@/components/layout/activities-nav";
-import { AuroraBackground } from "@/components/ui/aurora-background";
 import { ModuleTourReplayButton } from "@/components/tour/module-tour-replay-button";
 
 type Props = {
@@ -27,7 +26,8 @@ export default async function QuetesDofusPage({ params, searchParams }: Props) {
 
     const { guildId } = await params;
     const resolvedSearchParams = await searchParams;
-    const character = resolvedSearchParams?.character as string || "PRINCIPAL";
+    const character = (resolvedSearchParams?.character as string) || "PRINCIPAL";
+    const altPseudo = character !== "PRINCIPAL" ? character : undefined;
 
     const user = await getUserContext(guildId);
     if (!user.canViewQuests) return <AccessDenied />;
@@ -35,70 +35,51 @@ export default async function QuetesDofusPage({ params, searchParams }: Props) {
     const enabled = await isModuleEnabled(guildId, "quests");
     if (!enabled && !user.isSuperAdmin) return <AccessDenied />;
 
-    // Fetch data in parallel
-    const [dofusResult, guildStatsResult, guidesResult, rushSylvestre] = await Promise.all([
+    const characterQuery = character !== "PRINCIPAL" ? `?character=${encodeURIComponent(character)}` : "";
+
+    // L'ancien onglet de guides optimisés et le paramètre legacy « guide » sont retirés (L2).
+    if (resolvedSearchParams?.tab === "guide") {
+        redirect(`/dashboard/${guildId}/quetes-dofus${characterQuery}`);
+    }
+    const legacyGuide = typeof resolvedSearchParams?.guide === "string" ? resolvedSearchParams.guide : null;
+    if (legacyGuide) {
+        if (legacyGuide === "rush-sylvestre") {
+            redirect(`/dashboard/${guildId}/quetes-dofus/guide/rush-sylvestre${characterQuery}`);
+        }
+        redirect(`/dashboard/${guildId}/quetes-dofus${characterQuery}`);
+    }
+
+    // Fetch data in parallel — uniquement ce que le hub affiche (L2 : props mortes retirées).
+    const [dofusResult, guildStatsResult, rushGuide, rushDetail, rushGuildProgress, presenceResult] = await Promise.all([
         getDofusListWithProgress(guildId, character),
         getGuildDofusStats(guildId),
-        getOptimizedGuides(guildId),
         db.optimizedGuide.findUnique({
             where: { slug: "rush-sylvestre" },
             select: { isUnderConstruction: true, isActive: true },
         }).catch(() => null),
+        getOptimizedGuideDetail("rush-sylvestre", guildId, altPseudo).catch((error) => {
+            logger.warn("[Quest Page] Rush detail fetch failed (non-fatal)", { error });
+            return null;
+        }),
+        getGuildOptimizedGuideProgress("rush-sylvestre", guildId).catch(() => null),
+        getActivePresence(guildId, 1).catch(() => null),
     ]);
 
     const dofusList = dofusResult.success ? (dofusResult.data ?? []) : [];
     const guildStats = guildStatsResult.success ? guildStatsResult.data ?? null : null;
-    const guides = guidesResult.success ? guidesResult.guides ?? [] : [];
 
-    // Fetch user profile for Metamob sync status
-    const profile = user.profileId ? await db.userProfile.findUnique({
-        where: { id: user.profileId },
-        select: {
-            metamobPseudo: true,
-            metamobVerified: true,
-            metamobLastSync: true,
-            metamobQuestSlug: true,
-        }
-    }) : null;
+    const rushMilestones: RushHubMilestoneLike[] =
+        rushDetail?.success && rushDetail.guide
+            ? (((rushDetail.guide as { milestones?: unknown }).milestones as RushHubMilestoneLike[]) ?? [])
+            : [];
+    const rushSummary = rushMilestones.length > 0 ? buildRushHubSummary(rushMilestones) : null;
 
-    const userProfile = profile ? {
-        metamobPseudo: profile.metamobPseudo,
-        metamobVerified: profile.metamobVerified,
-        metamobLastSync: profile.metamobLastSync?.toISOString() || null,
-        metamobQuestSlug: profile.metamobQuestSlug,
-    } : null;
-
-    const guideSlug = resolvedSearchParams?.guide as string || (guides.length > 0 ? guides[0].slug : null);
-
-    let guideDetail = null;
-    let guideUserProgress = null;
-    let guideGuildProgress = null;
-
-    if (guideSlug) {
-        try {
-            const detailRes = await getOptimizedGuideDetail(guideSlug, guildId);
-            if (detailRes.success && detailRes.guide) {
-                guideDetail = detailRes.guide;
-                guideUserProgress = detailRes.guide.milestones.flatMap((m: any) => m.playerProgress || []);
-                
-                const membersContext = await getGuildOptimizedGuideProgress(guideSlug, guildId);
-                // Phase I : lignes allégées renvoyées par le serveur (shape inchangée).
-                guideGuildProgress = membersContext.allProgress || [];
-            }
-        } catch (e) {
-            logger.error("[Quest Page] Error fetching guide details", { error: e });
-        }
-    }
-
-    const serializedGuides = JSON.parse(JSON.stringify(guides));
-    const serializedGuideDetail = guideDetail ? JSON.parse(JSON.stringify(guideDetail)) : null;
-    const serializedGuideUserProgress = guideUserProgress ? JSON.parse(JSON.stringify(guideUserProgress)) : null;
-    const serializedGuideGuildProgress = guideGuildProgress ? JSON.parse(JSON.stringify(guideGuildProgress)) : null;
+    const rushAllProgress = rushGuildProgress?.success ? (rushGuildProgress.allProgress ?? []) : [];
+    const rushActiveMembers = new Set(rushAllProgress.map((row) => row.profileId)).size;
+    const onlineMembers = presenceResult?.success ? (presenceResult.totalActive ?? 0) : 0;
 
     return (
         <div className="relative min-h-[calc(100vh-4rem)] pb-12">
-            <AuroraBackground className="absolute inset-0 z-0 opacity-20 pointer-events-none" />
-
             <div className="relative z-10 max-w-7xl mx-auto space-y-8">
                 <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6" data-tour="quetes-header">
                     <UnifiedModuleHeader
@@ -108,13 +89,13 @@ export default async function QuetesDofusPage({ params, searchParams }: Props) {
                         backHref={`/dashboard/${guildId}`}
                         actions={<ModuleTourReplayButton phase="quetesDofus" />}
                     />
-                    
+
                     <div className="flex-shrink-0 lg:mb-1" data-tour="quetes-character">
-                        <CharacterQuestSelector 
-                            mainCharacter={{ 
-                                pseudo: user.pseudoDofus || user.name || "Principal", 
-                                classe: user.classe 
-                             }}
+                        <CharacterQuestSelector
+                            mainCharacter={{
+                                pseudo: user.pseudoDofus || user.name || "Principal",
+                                classe: user.classe,
+                            }}
                             mules={user.altPseudos as any || []}
                         />
                     </div>
@@ -127,15 +108,12 @@ export default async function QuetesDofusPage({ params, searchParams }: Props) {
                         <DofusQuestHub
                             dofusList={dofusList}
                             guildStats={guildStats}
-                            guides={serializedGuides}
-                            rushSylvestreGuide={rushSylvestre}
+                            rushSylvestreGuide={rushGuide}
+                            rushSummary={rushSummary}
+                            rushActiveMembers={rushActiveMembers}
+                            onlineMembers={onlineMembers}
                             guildId={guildId}
                             selectedCharacter={character}
-                            userProfile={userProfile}
-                            selectedGuideSlug={guideSlug}
-                            selectedGuideDetail={serializedGuideDetail}
-                            selectedGuideUserProgress={serializedGuideUserProgress}
-                            selectedGuideGuildProgress={serializedGuideGuildProgress}
                         />
                     </div>
                 )}
@@ -144,7 +122,7 @@ export default async function QuetesDofusPage({ params, searchParams }: Props) {
     );
 }
 
-function EmptyState({ guildId, isAdmin }: { guildId: string; isAdmin: boolean }) {
+function EmptyState({ isAdmin }: { guildId: string; isAdmin: boolean }) {
     return (
         <div className="flex flex-col items-center justify-center py-20 gap-4 text-center">
             <div

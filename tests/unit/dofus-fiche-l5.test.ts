@@ -29,7 +29,7 @@ describe("Objectif Dofus L5 — fiche Dofus refondue (trame DofusDex)", () => {
                 chainOrder: 1,
                 entries: [
                     { id: "q1", name: "Quête héritée", dofusdbId: 111, entryKind: "QUEST", status: "COMPLETED", stepOrder: 0 },
-                    { id: "ach", name: "Un succès", dofusdbId: 222, entryKind: "ACHIEVEMENT", stepOrder: 1 },
+                    { id: "ach", name: "En route pour l'aventure", dofusdbId: 1378, entryKind: "ACHIEVEMENT", stepOrder: 1 },
                 ],
             },
             {
@@ -46,11 +46,13 @@ describe("Objectif Dofus L5 — fiche Dofus refondue (trame DofusDex)", () => {
         expect(q1.status).toBe("COMPLETED");
         expect(q1.dofusdbUrl).toBe("https://dofusdb.fr/fr/database/quest/111");
         expect(q1.noobsUrl).toBe("https://www.dofuspourlesnoobs.com/quete-heritee.html");
+        expect(q1.iconUrl).toContain("/assets/dofus/quests/");
         const ach = chains[1].entries.find((e) => e.id === "ach")!;
-        expect(ach.dofusdbUrl).toBe("https://dofusdb.fr/fr/database/achievement/222");
+        expect(ach.dofusdbUrl).toBe("https://dofusdb.fr/fr/database/achievement/1378");
         expect(ach.noobsUrl).toBeNull();
-        expect(chains[0].entries[0].noobsUrl).toBeNull();
+        expect(ach.iconUrl).toMatch(/^\/api\/assets-dofus\/achievements\/\d+$/);
         expect(chains[0].entries[0].dofusdbUrl).toBe("https://dofusdb.fr/fr/database/quest/333");
+        // Pas de fiche directe trouvée : repli vers la recherche Noobs (jamais de lien inventé).
     });
 
     it("la table Noobs locale couvre les quêtes du client et reste tolérante aux accents/ponctuation", () => {
@@ -62,9 +64,11 @@ describe("Objectif Dofus L5 — fiche Dofus refondue (trame DofusDex)", () => {
         expect(dofusNoobsKey("L'Œuf ou la cawotte ?")).toContain("uf");
     });
 
-    it("refuse un lien Noobs hors allowlist https", () => {
-        expect(resolveNoobsUrl("X", "http://www.dofuspourlesnoobs.com/a.html")).toBeNull();
-        expect(resolveNoobsUrl("X", "https://evil.example/dofuspourlesnoobs.com")).toBeNull();
+    it("refuse un lien Noobs hors allowlist https et retombe sur la recherche du site", () => {
+        expect(resolveNoobsUrl("X", "http://www.dofuspourlesnoobs.com/a.html")).toMatch(
+            /^https:\/\/www\.dofuspourlesnoobs\.com\/apps\/search\?q=X$/
+        );
+        expect(resolveNoobsUrl("X", "https://evil.example/dofuspourlesnoobs.com")).not.toContain("evil.example");
     });
 
     it("la page ne monte plus l'ancien bandeau ni l'ancien gestionnaire de quêtes", () => {

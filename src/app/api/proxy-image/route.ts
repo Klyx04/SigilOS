@@ -81,8 +81,6 @@ const ALLOWED_DOMAINS = new Set([
   // Root domains
   "imgur.com",
   "dofuspourlesnoobs.com",
-  "ganymede-dofus.com",
-  "ganymede-app.com",
   "dofusbook.net",
   "d-bk.net",
   "ankama.com",

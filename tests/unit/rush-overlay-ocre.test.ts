@@ -480,12 +480,8 @@ describe("câblage — overlay interne seulement", () => {
     expect(page).not.toContain("ocreMonsters = monsters;");
   });
 
-  it("le bandeau des guides « par Dofus » fait la MÊME conversion (iso partout)", () => {
-    // Mesure du 09/11/2026 : le bandeau castait les monstres bruts
-    // (`as unknown as OcreMonsterLite[]`), donc même défaut sur `/quetes-dofus/<dofus>`.
-    const banner = read("src/components/dofus-quests/DofusQuestBanner.tsx");
-    expect(banner).toContain("toOcrePanelData({ monsters: ocreRes.data.monsters }).monsters");
-    expect(banner).not.toContain("as unknown as OcreMonsterLite[]");
+  it("l'ancien bandeau Ganymède DofusQuestBanner a été supprimé (la fiche L5 ne le monte plus)", () => {
+    expect(existsSync("src/components/dofus-quests/DofusQuestBanner.tsx")).toBe(false);
   });
 
   it("l'écriture passe par la file partagée, bornée côté serveur (rate limit + pause)", () => {

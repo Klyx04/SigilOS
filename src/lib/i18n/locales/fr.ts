@@ -754,7 +754,7 @@ export const fr = {
                     { q: "Demandez-vous mon mot de passe Ankama ?", a: "Non, jamais. SigilOS n'a aucun lien avec votre compte Ankama : vous connectez uniquement Discord, qui ne transmet ni mot de passe ni données de compte de jeu." },
                     { q: "Comment mes données sont-elles protégées ?", a: "Les données sont isolées par guilde : chaque membre ne voit que sa guilde. Les jetons de session ont une durée limitée (8 heures) avec rotation, et les données sensibles sont chiffrées au repos en base." },
                     { q: "Comment supprimer mes données (RGPD) ?", a: "Vous pouvez supprimer votre compte et vos données directement depuis votre profil (self-service), ou en faire la demande auprès du meneur de votre guilde ou via le support Discord, conformément au RGPD. Sans guilde active, le compte est également retiré des listes." },
-                    { q: "D'où viennent les données Dofus ?", a: "Les ressources et données complémentaires proviennent de DofusDB (licence LPNC-IA 1.0) et de Ganymède. Dofus est une marque déposée d'Ankama Games ; SigilOS est une plateforme indépendante." },
+                    { q: "D'où viennent les données Dofus ?", a: "Les ressources et données complémentaires proviennent de DofusDB (licence LPNC-IA 1.0). Dofus est une marque déposée d'Ankama Games ; SigilOS est une plateforme indépendante." },
                 ],
             },
             support: {

@@ -18,7 +18,7 @@ interface GuildDofusOverviewProps {
     members?: GuildMemberSummary[];
     totalMembers: number;
     guildId?: string;
-    onMemberClick?: (profileId: string, pseudo: string, avatarUrl?: string) => void;
+    onMemberClick?: (profileId: string, pseudo: string, avatarUrl?: string, characterName?: string) => void;
 }
 
 /**
@@ -28,7 +28,7 @@ interface GuildDofusOverviewProps {
  * des blocs Rush. Ici on répond à « qui est bloqué où, et qui peut l'aider ? » :
  *   · membres (Dofus obtenus) sélectionnables ;
  *   · grille des Dofus avec le nombre de membres en cours et l'étape la plus bloquante ;
- *   · tiroir par Dofus groupant les membres par quête en cours, avec création de sortie.
+ *   · modale centrée par Dofus (onglets En cours / Possèdent, sortie contextuelle).
  */
 export function GuildDofusOverview({
     stats,
@@ -42,7 +42,9 @@ export function GuildDofusOverview({
     const [search, setSearch] = useState("");
     const [categoryFilter, setCategoryFilter] = useState("Tous");
     const [selectedDofusId, setSelectedDofusId] = useState<string | null>(null);
+    const [drawerTab, setDrawerTab] = useState<"progress" | "obtained">("progress");
     const [drawerSearch, setDrawerSearch] = useState("");
+    const [selectedStep, setSelectedStep] = useState("");
     const [djModal, setDjModal] = useState<{ open: boolean; questName?: string }>({ open: false });
 
     const cards = useMemo(() => buildEntraideCards(stats as any), [stats]);
@@ -90,6 +92,13 @@ export function GuildDofusOverview({
 
     const selectedCard = cards.find((card) => card.dofusId === selectedDofusId) ?? null;
 
+    const openDofus = (card: (typeof cards)[number]) => {
+        setSelectedDofusId(card.dofusId);
+        setDrawerSearch("");
+        setDrawerTab(card.inProgressCount > 0 ? "progress" : "obtained");
+        setSelectedStep(card.topStep?.step ?? "");
+    };
+
     useEffect(() => {
         if (!selectedCard) return;
         const onKey = (e: KeyboardEvent) => {
@@ -99,9 +108,9 @@ export function GuildDofusOverview({
         return () => window.removeEventListener("keydown", onKey);
     }, [selectedCard]);
 
-    const drawerMatchesQuery = (name: string) => {
+    const drawerMatchesQuery = (value: string) => {
         const query = drawerSearch.trim().toLowerCase();
-        return !query || name.toLowerCase().includes(query);
+        return !query || value.toLowerCase().includes(query);
     };
 
     const drawerGroups: EntraideStepGroup[] = selectedCard
@@ -116,14 +125,19 @@ export function GuildDofusOverview({
         ? selectedCard.obtainedMembers.filter((m) => drawerMatchesQuery(m.pseudo))
         : [];
 
-    const openSortie = (step?: string) => {
-        setDjModal({ open: true, questName: step && step !== "Étape non précisée" ? step : undefined });
+    const openSortie = () => {
+        setDjModal({
+            open: true,
+            questName: selectedStep && selectedStep !== "Étape non précisée" ? selectedStep : undefined,
+        });
     };
 
-    const openMember = (profileId: string, pseudo: string, avatar?: string) => {
+    const openMember = (profileId: string, pseudo: string, avatar?: string, characterName?: string) => {
         setSelectedDofusId(null);
-        onMemberClick?.(profileId, pseudo, avatar);
+        onMemberClick?.(profileId, pseudo, avatar, characterName);
     };
+
+    const selectedCardImage = selectedCard ? resolveDofusImageUrl(selectedCard.slug, selectedCard.imageUrl, selectedCard.name) : null;
 
     return (
         <div className="flex flex-col gap-5">
@@ -245,10 +259,7 @@ export function GuildDofusOverview({
                                         key={card.dofusId}
                                         type="button"
                                         className="da-guild-card"
-                                        onClick={() => {
-                                            setSelectedDofusId(card.dofusId);
-                                            setDrawerSearch("");
-                                        }}
+                                        onClick={() => openDofus(card)}
                                     >
                                         <div className="da-guild-card-top">
                                             <span className="da-hub-dofus-icon">
@@ -297,117 +308,184 @@ export function GuildDofusOverview({
 
             {selectedCard && (
                 <div
-                    className="da-guild-drawer-bg"
+                    className="da-guild-modal-bg"
                     onClick={() => setSelectedDofusId(null)}
                 >
                     <div
                         role="dialog"
                         aria-modal="true"
                         aria-label={`Entraide ${selectedCard.name}`}
-                        className="da-guild-drawer"
+                        className="da-guild-modal"
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <div className="da-guild-drawer-head">
-                            <div className="min-w-0">
-                                <p className="da-hub-eyebrow">Entraide Guilde · Par étape</p>
-                                <h2 className="da-fiche-title">{selectedCard.name}</h2>
-                                <p className="da-guild-hint">
-                                    {selectedCard.obtainedCount}/{selectedCard.totalMembers} possèdent ·{" "}
-                                    {selectedCard.inProgressCount} en cours
-                                </p>
+                        <div className="da-guild-modal-head">
+                            <div className="da-guild-modal-title">
+                                <span className="da-hub-dofus-icon">
+                                    {selectedCardImage ? (
+                                        // eslint-disable-next-line @next/next/no-img-element
+                                        <img src={selectedCardImage.replace(/^\/public/, "")} alt="" />
+                                    ) : (
+                                        <CheckCircle2 className="w-4 h-4" />
+                                    )}
+                                </span>
+                                <div className="min-w-0">
+                                    <p className="da-hub-eyebrow">Entraide Guilde · Par étape</p>
+                                    <h2 className="da-fiche-title">{selectedCard.name}</h2>
+                                    <p className="da-guild-hint">
+                                        {selectedCard.obtainedCount}/{selectedCard.totalMembers} possèdent ·{" "}
+                                        {selectedCard.inProgressCount} en cours
+                                    </p>
+                                </div>
                             </div>
                             <button
                                 type="button"
                                 className="da-btn"
                                 onClick={() => setSelectedDofusId(null)}
-                                aria-label="Fermer le tiroir"
+                                aria-label="Fermer la fenêtre"
                             >
                                 <X className="w-4 h-4" />
                             </button>
                         </div>
 
-                        <div className="da-hub-search">
-                            <Search className="da-hub-search-icon" />
-                            <input
-                                type="text"
-                                value={drawerSearch}
-                                onChange={(e) => setDrawerSearch(e.target.value)}
-                                placeholder="Filtrer par membre ou étape..."
-                                aria-label="Filtrer le tiroir"
-                                className="da-hub-input"
-                            />
+                        <div className="da-guild-modal-tools">
+                            <div className="da-guild-tabs" role="tablist" aria-label="Vue de l'entraide">
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={drawerTab === "progress"}
+                                    className="da-hub-chip"
+                                    aria-pressed={drawerTab === "progress"}
+                                    onClick={() => setDrawerTab("progress")}
+                                >
+                                    En cours ({selectedCard.inProgressCount})
+                                </button>
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={drawerTab === "obtained"}
+                                    className="da-hub-chip"
+                                    aria-pressed={drawerTab === "obtained"}
+                                    onClick={() => setDrawerTab("obtained")}
+                                >
+                                    Possèdent ({selectedCard.obtainedCount})
+                                </button>
+                            </div>
+                            <div className="da-hub-search da-guild-modal-search">
+                                <Search className="da-hub-search-icon" />
+                                <input
+                                    type="text"
+                                    value={drawerSearch}
+                                    onChange={(e) => setDrawerSearch(e.target.value)}
+                                    placeholder="Filtrer par membre..."
+                                    aria-label="Filtrer par membre"
+                                    className="da-hub-input"
+                                />
+                            </div>
                         </div>
 
-                        <div className="da-guild-drawer-body">
-                            <p className="da-hub-section-title">En cours d&apos;obtention</p>
-                            {drawerGroups.length === 0 ? (
-                                <p className="da-guild-empty">Aucun membre en cours sur ce Dofus.</p>
-                            ) : (
-                                drawerGroups.map((group) => (
-                                    <div key={group.step} className="da-guild-step">
-                                        <div className="da-guild-step-head">
-                                            <span className="da-guild-step-title">{group.step}</span>
-                                            <span className="da-coord">{group.members.length}</span>
-                                        </div>
-                                        {group.members.map((member) => (
-                                            <button
-                                                key={member.profileId}
-                                                type="button"
-                                                className="da-guild-step-member"
-                                                onClick={() => openMember(member.profileId, member.pseudo, member.image ?? undefined)}
-                                            >
-                                                <span className="da-hub-avatar da-guild-avatar">
-                                                    <MemberAvatar
-                                                        src={member.image}
-                                                        name={member.pseudo}
-                                                        alt={member.pseudo}
-                                                        fallbackClassName="text-caption font-semibold"
-                                                    />
-                                                </span>
-                                                <span className="da-guild-member-name">{member.pseudo}</span>
-                                                <span className="da-guild-guide-count">{member.percent}%</span>
-                                            </button>
-                                        ))}
-                                        <button
-                                            type="button"
-                                            className="da-btn da-guild-step-cta"
-                                            onClick={() => openSortie(group.step)}
+                        <div className="da-guild-modal-body">
+                            {drawerTab === "progress" ? (
+                                drawerGroups.length === 0 ? (
+                                    <p className="da-guild-empty">Aucun membre en cours sur ce Dofus.</p>
+                                ) : (
+                                    drawerGroups.map((group) => (
+                                        <div
+                                            key={group.step}
+                                            className="da-guild-step"
+                                            data-selected={selectedStep === group.step ? "true" : undefined}
                                         >
-                                            Proposer une sortie
-                                        </button>
-                                    </div>
-                                ))
-                            )}
-
-                            <p className="da-hub-section-title">Possèdent le Dofus</p>
-                            {obtainedInDrawer.length === 0 ? (
+                                            <div className="da-guild-step-head">
+                                                <button
+                                                    type="button"
+                                                    className="da-guild-step-select-btn"
+                                                    onClick={() => setSelectedStep(group.step)}
+                                                    aria-pressed={selectedStep === group.step}
+                                                    title="Choisir cette étape pour la sortie"
+                                                >
+                                                    {group.step}
+                                                </button>
+                                                <span className="da-coord">{group.members.length}</span>
+                                            </div>
+                                            {group.members.map((member) => (
+                                                <button
+                                                    key={member.profileId}
+                                                    type="button"
+                                                    className="da-guild-step-member"
+                                                    onClick={() => openMember(member.profileId, member.pseudo, member.image ?? undefined, member.characterName)}
+                                                >
+                                                    <span className="da-hub-avatar da-guild-avatar">
+                                                        <MemberAvatar
+                                                            src={member.image}
+                                                            name={member.pseudo}
+                                                            alt={member.pseudo}
+                                                            fallbackClassName="text-caption font-semibold"
+                                                        />
+                                                    </span>
+                                                    <span className="da-guild-member-name">{member.pseudo}</span>
+                                                    <span className="da-guild-guide-count">{member.percent}%</span>
+                                                </button>
+                                            ))}
+                                        </div>
+                                    ))
+                                )
+                            ) : obtainedInDrawer.length === 0 ? (
                                 <p className="da-guild-empty">Personne ne l&apos;a encore obtenu.</p>
                             ) : (
-                                <div className="da-guild-obtained">
+                                <div className="da-guild-obtained-grid">
                                     {obtainedInDrawer.map((member) => (
                                         <button
                                             key={member.profileId}
                                             type="button"
-                                            className="da-guild-obtained-chip"
-                                            onClick={() => openMember(member.profileId, member.pseudo, member.image ?? undefined)}
+                                            className="da-guild-obtained-card"
+                                            onClick={() => openMember(member.profileId, member.pseudo, member.image ?? undefined, member.characterName)}
                                         >
-                                            <CheckCircle2 className="w-3 h-3" />
-                                            {member.pseudo}
+                                            <span className="da-hub-avatar da-guild-avatar">
+                                                <MemberAvatar
+                                                    src={member.image}
+                                                    name={member.pseudo}
+                                                    alt={member.pseudo}
+                                                    fallbackClassName="text-caption font-semibold"
+                                                />
+                                            </span>
+                                            <span className="da-guild-member-name">{member.pseudo}</span>
+                                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                                         </button>
                                     ))}
                                 </div>
                             )}
                         </div>
 
-                        <button
-                            type="button"
-                            className="da-btn"
-                            data-variant="main"
-                            onClick={() => openSortie(selectedCard.topStep?.step)}
-                        >
-                            <Users className="w-4 h-4" />
-                            Créer une sortie entraide Discord
-                        </button>
+                        <div className="da-guild-modal-foot">
+                            {drawerTab === "progress" && selectedCard.stepGroups.length > 0 ? (
+                                <label className="da-guild-sortie-step">
+                                    <span>Étape de la sortie</span>
+                                    <select
+                                        className="da-hub-input"
+                                        value={selectedStep}
+                                        onChange={(e) => setSelectedStep(e.target.value)}
+                                    >
+                                        {selectedCard.stepGroups.map((group) => (
+                                            <option key={group.step} value={group.step}>
+                                                {group.step} ({group.members.length})
+                                            </option>
+                                        ))}
+                                        <option value="">Sans étape précise</option>
+                                    </select>
+                                </label>
+                            ) : (
+                                <p className="da-guild-hint">Choisis un membre pour voir sa fiche ou créer une sortie.</p>
+                            )}
+                            <button
+                                type="button"
+                                className="da-btn"
+                                data-variant="main"
+                                onClick={openSortie}
+                                disabled={drawerTab === "progress" && selectedCard.stepGroups.length === 0}
+                            >
+                                <Users className="w-4 h-4" />
+                                Créer une sortie
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}

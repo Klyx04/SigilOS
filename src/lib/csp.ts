@@ -91,7 +91,6 @@ export function buildCsp({ nonce, enforce }: BuildCspOptions): {
         "https://dofusskinmanga.com",
         "https://barbofus.com https://www.barbofus.com https://static.barbofus.com",
         "https://www.google.com https://*.gstatic.com",
-        "https://ganymede-dofus.com https://ganymede-app.com",
         "https://cdn.static.dofensive.com", // icônes de sorts Dofensive (fiches boss / simulation)
         "https://images.unsplash.com",
         "https://i.imgur.com",
@@ -113,7 +112,6 @@ export function buildCsp({ nonce, enforce }: BuildCspOptions): {
         "https://cdn.discordapp.com https://media.discordapp.net",
         "https://api.dofusdu.de https://api.dofusdb.fr https://static.dofusdb.fr https://dofusdb.s3.eu-west-3.amazonaws.com https://dofusdb.fr",
         "https://www.dofusbook.net https://static.dofusbook.net https://s.d-bk.net",
-        "https://ganymede-dofus.com https://ganymede-app.com",
         "https://cdn.static.dofensive.com",
         "https://i.imgur.com https://images.unsplash.com https://unavatar.io",
         "https://static.ankama.com https://www.ankama.com https://www.dofus.com https://www.dofuspourlesnoobs.com",

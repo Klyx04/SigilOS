@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
@@ -29,15 +29,8 @@ describe("hydratation Rush — préférences lues après montage", () => {
         expect(code).toContain("setHydrated(true)");
     });
 
-    it("le guide optimisé hydrate marque-pages, mode discret et particules", () => {
-        const code = read(OPTIMIZED);
-        expect(code).not.toContain("const [bookmarkId, setBookmarkId] = useState<string | null>(() =>");
-        expect(code).not.toContain("const [incognito, setIncognito] = useState(() =>");
-        expect(code).not.toContain("const [particlesEnabled, setParticlesEnabled] = useState(() =>");
-        expect(code).toContain("const [hydrated, setHydrated] = useState(false)");
-        expect(code).toContain("localStorage.getItem(`guide-incognito-${guildId}`)");
-        expect(code).toContain("localStorage.getItem(`guide-particles-${guildId}`)");
-        expect(code).toContain("setHydrated(true)");
+    it("l'ancien guide Ganymède (OptimizedGuideClient) a été supprimé", () => {
+        expect(existsSync(path.join(process.cwd(), OPTIMIZED))).toBe(false);
     });
 
     it("le timeline Rush hydrate ses particules", () => {

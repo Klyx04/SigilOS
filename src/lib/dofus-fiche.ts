@@ -9,6 +9,8 @@
  *     sinon table locale issue du sitemap — aucun appel réseau à l'exécution).
  */
 import NOOBS_LINKS from "@/data/dofus-noobs-links.json";
+import ACHIEVEMENTS_JSON from "../../public/game-data/achievements.json";
+import { QUEST_TYPE_KEYS, questTypeIconPath, type QuestTypeKey } from "@/lib/quest-type-icon";
 
 export type DofusFicheStatus = "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED";
 
@@ -22,6 +24,7 @@ export type DofusFicheEntry = {
     isOptional: boolean;
     isDungeon: boolean;
     status: DofusFicheStatus;
+    iconUrl: string | null;
     dofusdbUrl: string | null;
     noobsUrl: string | null;
 };
@@ -45,6 +48,8 @@ type RawEntry = {
     isOptional?: boolean | null;
     isDungeon?: boolean | null;
     status?: string | null;
+    questType?: string | null;
+    localImageUrl?: string | null;
     dofusdbId?: number | null;
     dofusdbUrl?: string | null;
     dofuspourlesnoobsUrl?: string | null;
@@ -73,6 +78,13 @@ export function dofusNoobsKey(value: string | null | undefined): string {
         .replace(/[^a-z0-9]/g, "");
 }
 
+const ACHIEVEMENT_ICON_BY_ID = new Map<number, number>();
+for (const achievement of (ACHIEVEMENTS_JSON as { achievements?: Array<{ id?: number; iconId?: number }> }).achievements ?? []) {
+    if (typeof achievement.id === "number" && typeof achievement.iconId === "number") {
+        ACHIEVEMENT_ICON_BY_ID.set(achievement.id, achievement.iconId);
+    }
+}
+
 const NOOBS_BY_KEY = new Map<string, string>();
 for (const [name, url] of Object.entries(NOOBS_LINKS as Record<string, string>)) {
     const key = dofusNoobsKey(name);
@@ -97,7 +109,7 @@ function toStatus(value: unknown): DofusFicheStatus {
     return value === "COMPLETED" || value === "IN_PROGRESS" ? value : "NOT_STARTED";
 }
 
-export function resolveNoobsUrl(name: string | null | undefined, explicit?: unknown): string | null {
+export function resolveNoobsDirectUrl(name: string | null | undefined, explicit?: unknown): string | null {
     const direct = safeHttpsUrl(explicit, "dofuspourlesnoobs.com");
     if (direct) return direct;
     const rawName = String(name ?? "").trim();
@@ -105,6 +117,29 @@ export function resolveNoobsUrl(name: string | null | undefined, explicit?: unkn
     const byName = NOOBS_BY_NAME.get(rawName);
     if (byName) return byName;
     return NOOBS_BY_KEY.get(dofusNoobsKey(rawName)) ?? null;
+}
+
+export function resolveNoobsUrl(name: string | null | undefined, explicit?: unknown): string | null {
+    const direct = resolveNoobsDirectUrl(name, explicit);
+    if (direct) return direct;
+    const rawName = String(name ?? "").trim();
+    if (!rawName) return null;
+    // Repli : recherche sur le site (jamais de page inventée) — le joueur garde un lien Noobs exploitable.
+    return `https://www.dofuspourlesnoobs.com/apps/search?q=${encodeURIComponent(rawName)}`;
+}
+
+function questIconUrl(entry: RawEntry & { entryKind: string; dofusdbId?: number | null }): string | null {
+    const local = typeof entry.localImageUrl === "string" && entry.localImageUrl.startsWith("/") ? entry.localImageUrl : null;
+    if (entry.entryKind === "ACHIEVEMENT") {
+        const iconId = entry.dofusdbId ? ACHIEVEMENT_ICON_BY_ID.get(entry.dofusdbId) : null;
+        if (iconId) return `/api/assets-dofus/achievements/${iconId}`;
+        return local ?? "/assets/dofus/icons/trophy.png";
+    }
+    const questType = typeof entry.questType === "string" ? entry.questType : "";
+    if ((QUEST_TYPE_KEYS as readonly string[]).includes(questType)) {
+        return questTypeIconPath(questType as QuestTypeKey);
+    }
+    return local ?? "/assets/dofus/quests/type-secondaire.webp";
 }
 
 export function buildDofusFicheChains(chains: ReadonlyArray<RawChain>): DofusFicheChain[] {
@@ -157,11 +192,11 @@ export function buildDofusFicheChains(chains: ReadonlyArray<RawChain>): DofusFic
                     const noobsUrl =
                         entryKind === "ACHIEVEMENT"
                             ? null
-                            : resolveNoobsUrl(entry.name, entry.dofuspourlesnoobsUrl)
+                            : resolveNoobsDirectUrl(entry.name, entry.dofuspourlesnoobsUrl)
                                 ?? safeHttpsUrl(entry.externalRef, "dofuspourlesnoobs.com")
                                 ?? (entry.dofusdbId ? legacyNoobsByDbId.get(entry.dofusdbId) : undefined)
                                 ?? (key ? legacyNoobsByName.get(key) : undefined)
-                                ?? null;
+                                ?? resolveNoobsUrl(entry.name);
                     return {
                         id: entry.id,
                         name: entry.name ?? "Quête",
@@ -172,6 +207,7 @@ export function buildDofusFicheChains(chains: ReadonlyArray<RawChain>): DofusFic
                         isOptional: !!entry.isOptional,
                         isDungeon: !!entry.isDungeon,
                         status: toStatus(entry.status),
+                        iconUrl: questIconUrl({ ...entry, entryKind }),
                         dofusdbUrl,
                         noobsUrl,
                     };

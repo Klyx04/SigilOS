@@ -6,9 +6,9 @@ const key = (s) => {
   return t.replace(/[^a-z0-9]/g, '');
 };
 
-const res = await fetch('https://www.dofuspourlesnoobs.com/sitemap.xml');
-if (!res.ok) throw new Error(`sitemap HTTP ${res.status}`);
-const xml = await res.text();
+const sitemapRes = await fetch('https://www.dofuspourlesnoobs.com/sitemap.xml');
+if (!sitemapRes.ok) throw new Error(`sitemap HTTP ${sitemapRes.status}`);
+const xml = await sitemapRes.text();
 const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
 const byKey = new Map();
 for (const url of locs) {
@@ -33,9 +33,57 @@ for (const f of fs.readdirSync('prisma/seed-data/dofus-quests').filter((f) => f.
 }
 
 const out = {};
+const missing = [];
 for (const name of [...names].sort((a, b) => a.localeCompare(b, 'fr'))) {
   const url = byKey.get(key(name));
   if (url) out[name] = url;
+  else missing.push(name);
 }
+
+// Les titres renvoyés par la recherche Weebly sont du texte brut : on normalise
+// seulement les espaces (pas de décodage/retrait HTML, qui ouvrirait la porte à
+// une double-interprétation d'entités).
+const decode = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
+
+async function searchNoobs(name) {
+  const r = await fetch('https://www.dofuspourlesnoobs.com/apps/search?q=' + encodeURIComponent(name), {
+    headers: { 'User-Agent': 'Mozilla/5.0 (compatible; SigilOS-link-resolver/1.0)' },
+  });
+  if (!r.ok) return null;
+  const html = await r.text();
+  const items = [...html.matchAll(/<li>\s*<a href="([^"]+)"[\s\S]*?<h3>([\s\S]*?)<\/h3>/g)];
+  const wanted = key(name);
+  for (const [, href, title] of items) {
+    if (key(decode(title)) === wanted) {
+      return new URL(href, 'https://www.dofuspourlesnoobs.com/').toString();
+    }
+  }
+  return null;
+}
+
+let resolvedBySearch = 0;
+const stillMissing = [];
+const queue = [...missing];
+const workers = Array.from({ length: 3 }, async () => {
+  while (queue.length) {
+    const name = queue.shift();
+    try {
+      const url = await searchNoobs(name);
+      if (url) {
+        out[name] = url;
+        resolvedBySearch++;
+        console.log('+', name, '->', url);
+      } else {
+        stillMissing.push(name);
+      }
+    } catch {
+      stillMissing.push(name);
+    }
+    await new Promise((r) => setTimeout(r, 80));
+  }
+});
+await Promise.all(workers);
+
 fs.writeFileSync('src/data/dofus-noobs-links.json', JSON.stringify(out, null, 2) + '\n');
-console.log(`noobs links: ${Object.keys(out).length} / ${names.size} noms résolus`);
+console.log(`noobs links: ${Object.keys(out).length} / ${names.size} (sitemap ${Object.keys(out).length - resolvedBySearch}, recherche ${resolvedBySearch}, restants ${stillMissing.length})`);
+console.log('restants:', stillMissing.slice(0, 30));

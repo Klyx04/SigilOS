@@ -17,6 +17,7 @@ import { resolveDofusImageUrl } from "@/lib/dofus-image-url";
 import { ACHIEVEMENT_KIND, QUEST_KIND } from "@/lib/dofus-quest-tree";
 import { emitGuildActivity } from "@/server/guild-activity-emit";
 import { ALL_KROKILLE_MONSTERS } from "@/components/dofus-quests/DofusDokilleTracker";
+import { parseDokilleProgress, parseDolmanaxProgress, parseOcreProgress } from "@/lib/dofus-special-progress";
 
 export type ActionResponse<T = void> = {
     success: boolean;
@@ -114,6 +115,17 @@ export type MemberProgressDetail = {
     percent: number;
     currentQuestNames?: string[];
     isObtained: boolean;
+    /** Personnage concerné (`PRINCIPAL` ou pseudo de mule). */
+    characterName?: string;
+    ownerPseudo?: string;
+    /** Libellé spécial (Dolmanax/Dokille/Ocre) quand la progression n'est pas un % classique. */
+    progressLabel?: string | null;
+};
+
+export type MemberCharacterSummary = {
+    name: string;
+    label: string;
+    isMule: boolean;
 };
 
 export type GuildDofusStats = {
@@ -138,6 +150,7 @@ export type MemberDofusSummary = {
     dofusObtained: number;
     dofusTotal: number;
     dofusList: { slug: string; name: string; color: string | null; isObtained: boolean }[];
+    characters?: MemberCharacterSummary[];
 };
 
 export type GuildMemberSummary = {
@@ -146,6 +159,7 @@ export type GuildMemberSummary = {
     image: string | null;
     dofusObtained: number;
     dofusTotal: number;
+    characters?: MemberCharacterSummary[];
 };
 
 export type MemberOnQuest = {
@@ -569,81 +583,166 @@ export async function getGuildDofusStats(guildId: string): Promise<{
 
         const internalGuildId = guildConfig.id;
 
-        // Count active members
-        const totalMembers = await db.userProfile.count({
+        const memberProfiles = await db.userProfile.findMany({
             where: { guildId: internalGuildId, status: "ACTIVE" },
+            select: {
+                id: true,
+                discordNickname: true,
+                pseudoDofus: true,
+                altPseudos: true,
+                metamobPseudo: true,
+                ocreProgressSnapshot: true,
+                user: { select: { image: true } },
+            },
+            orderBy: { discordNickname: "asc" },
         });
+        const totalMembers = memberProfiles.length;
+        const profileById = new Map<string, any>(memberProfiles.map((p: any) => [p.id, p]));
 
-        // Get all Dofus items
+        const characterListFor = (p: any): MemberCharacterSummary[] => {
+            const main = p.discordNickname || p.pseudoDofus || "Inconnu";
+            const list: MemberCharacterSummary[] = [{ name: "PRINCIPAL", label: main, isMule: false }];
+            const seen = new Set<string>();
+            for (const raw of Array.isArray(p.altPseudos) ? p.altPseudos : []) {
+                const pseudo = typeof raw === "string" ? raw : raw?.pseudo;
+                if (typeof pseudo !== "string" || !pseudo.trim() || seen.has(pseudo)) continue;
+                seen.add(pseudo);
+                list.push({ name: pseudo, label: pseudo, isMule: true });
+            }
+            return list;
+        };
+        const charactersByProfile = new Map<string, MemberCharacterSummary[]>();
+        for (const p of memberProfiles as any[]) charactersByProfile.set(p.id, characterListFor(p));
+
         const dofusItems = await (db as any).dofusItem.findMany({
             orderBy: { displayOrder: "asc" },
-            select: { 
-                id: true, 
-                slug: true, 
-                name: true, 
-                nameShort: true, 
-                color: true, 
+            select: {
+                id: true,
+                slug: true,
+                name: true,
+                nameShort: true,
+                color: true,
                 imageUrl: true,
                 filterCategory: true,
             },
         });
+        const dofusById = new Map<string, any>(dofusItems.map((d: any) => [d.id, d]));
 
-        // Get all player Dofus progress for their PRINCIPAL character (avoid duplicates from alts)
+        // Tous les personnages (PRINCIPAL + mules), pas seulement le principal.
         const allProgress = await (db as any).playerDofusProgress.findMany({
-            where: { guildId: internalGuildId, characterName: "PRINCIPAL" },
+            where: { guildId: internalGuildId },
             include: {
                 profile: {
                     select: {
                         id: true,
                         discordNickname: true,
                         pseudoDofus: true,
-                        user: { select: { image: true } }
-                    }
-                }
-            }
-        });
-
-        // Get active quest progress for PRINCIPAL character
-        const activeQuests = await (db as any).playerDofusQuestProgress.findMany({
-            where: {
-                guildId: internalGuildId,
-                status: "IN_PROGRESS",
-                characterName: "PRINCIPAL"
+                        metamobPseudo: true,
+                        ocreProgressSnapshot: true,
+                        user: { select: { image: true } },
+                    },
+                },
             },
-            include: {
-                quest: { select: { id: true, name: true, chain: { select: { dofusId: true } } } }
-            }
         });
 
-        const questsByDofusAndProfile = new Map<string, string[]>();
-        activeQuests.forEach((aq: any) => {
-            const key = `${aq.quest.chain.dofusId}_${aq.profileId}`;
-            if (!questsByDofusAndProfile.has(key)) questsByDofusAndProfile.set(key, []);
-            questsByDofusAndProfile.get(key)!.push(aq.quest.name);
+        const activeQuests = await (db as any).playerDofusQuestProgress.findMany({
+            where: { guildId: internalGuildId, status: "IN_PROGRESS" },
+            include: {
+                quest: { select: { id: true, name: true, chain: { select: { dofusId: true } } } },
+            },
         });
+
+        const questsByDofusCharacter = new Map<string, string[]>();
+        for (const aq of activeQuests as any[]) {
+            const char = aq.characterName || "PRINCIPAL";
+            const key = `${aq.quest.chain.dofusId}_${aq.profileId}_${char}`;
+            const list = questsByDofusCharacter.get(key);
+            if (list) list.push(aq.quest.name);
+            else questsByDofusCharacter.set(key, [aq.quest.name]);
+        }
 
         const progressMap = new Map<string, MemberProgressDetail[]>();
-        allProgress.forEach((p: any) => {
-            if (!progressMap.has(p.dofusId)) progressMap.set(p.dofusId, []);
-            const currentQuests = questsByDofusAndProfile.get(`${p.dofusId}_${p.profileId}`) || [];
-            
-            progressMap.get(p.dofusId)!.push({
+        const seenRows = new Set<string>();
+        for (const p of allProgress as any[]) {
+            const dofus = dofusById.get(p.dofusId);
+            if (!dofus) continue;
+            const char = p.characterName || "PRINCIPAL";
+            const profile = profileById.get(p.profile.id) ?? p.profile;
+            const ownerPseudo = profile.discordNickname || profile.pseudoDofus || "Inconnu";
+            const base: MemberProgressDetail = {
                 profileId: p.profile.id,
-                pseudo: p.profile.discordNickname || p.profile.pseudoDofus || "Inconnu",
+                pseudo: ownerPseudo,
                 image: p.profile.user?.image || null,
                 percent: p.completionPercent,
                 isObtained: p.isObtained,
-                currentQuestNames: currentQuests
-            });
-        });
+                currentQuestNames: questsByDofusCharacter.get(`${p.dofusId}_${p.profileId}_${char}`) || [],
+                characterName: char,
+                ownerPseudo,
+                progressLabel: null,
+            };
+
+            if (dofus.slug === "dolmanax") {
+                const special = parseDolmanaxProgress({ notes: p.notes, completionPercent: p.completionPercent, isObtained: p.isObtained });
+                base.percent = special.percent;
+                base.progressLabel = special.label;
+                base.currentQuestNames = special.active ? [special.label] : [];
+            } else if (dofus.slug === "dokille") {
+                const special = parseDokilleProgress({ notes: p.notes, completionPercent: p.completionPercent, isObtained: p.isObtained });
+                base.percent = special.percent;
+                base.progressLabel = special.label;
+                base.currentQuestNames = special.active ? [special.label] : [];
+            } else if (dofus.slug === "ocre") {
+                const special = parseOcreProgress({
+                    snapshot: profile.ocreProgressSnapshot,
+                    metamobPseudo: profile.metamobPseudo,
+                    isObtained: p.isObtained,
+                });
+                base.percent = special.percent;
+                base.progressLabel = special.label;
+                base.currentQuestNames = special.active ? [special.label] : [];
+            }
+
+            if (!progressMap.has(p.dofusId)) progressMap.set(p.dofusId, []);
+            progressMap.get(p.dofusId)!.push(base);
+            seenRows.add(`${p.dofusId}_${p.profileId}_${char}`);
+        }
+
+        // Ocre : la progression vit dans le snapshot Metamob du profil, pas toujours dans
+        // PlayerDofusProgress. On ajoute une ligne PRINCIPAL si un % réel existe (lié + lancé).
+        const ocreItem = (dofusItems as any[]).find((d) => d.slug === "ocre");
+        if (ocreItem) {
+            for (const profile of memberProfiles as any[]) {
+                const key = `${ocreItem.id}_${profile.id}_PRINCIPAL`;
+                if (seenRows.has(key)) continue;
+                const special = parseOcreProgress({
+                    snapshot: profile.ocreProgressSnapshot,
+                    metamobPseudo: profile.metamobPseudo,
+                    isObtained: false,
+                });
+                if (!special.active) continue;
+                const ownerPseudo = profile.discordNickname || profile.pseudoDofus || "Inconnu";
+                if (!progressMap.has(ocreItem.id)) progressMap.set(ocreItem.id, []);
+                progressMap.get(ocreItem.id)!.push({
+                    profileId: profile.id,
+                    pseudo: ownerPseudo,
+                    image: profile.user?.image || null,
+                    percent: special.percent,
+                    isObtained: false,
+                    currentQuestNames: [special.label],
+                    characterName: "PRINCIPAL",
+                    ownerPseudo,
+                    progressLabel: special.label,
+                });
+            }
+        }
 
         const stats: GuildDofusStats[] = dofusItems.map((d: any) => {
             const members = progressMap.get(d.id) ?? [];
-            const obtainedCount = members.filter(m => m.isObtained).length;
-            const avgPercent = members.length > 0 
+            const obtainedCount = new Set(members.filter((m) => m.isObtained).map((m) => m.profileId)).size;
+            const avgPercent = members.length > 0
                 ? Math.round(members.reduce((sum, m) => sum + m.percent, 0) / members.length)
                 : 0;
-            
+
             return {
                 dofusId: d.id,
                 slug: d.slug,
@@ -656,29 +755,33 @@ export async function getGuildDofusStats(guildId: string): Promise<{
                 obtainedCount,
                 obtainedPercent: totalMembers > 0 ? Math.round((obtainedCount / totalMembers) * 100) : 0,
                 avgPercent,
-                membersProgress: members.sort((a, b) => b.percent - a.percent)
+                membersProgress: [...members].sort((a, b) => b.percent - a.percent || (a.characterName || "").localeCompare(b.characterName || "")),
             };
         });
 
-        // Top members by dofus count
+        // Top members by obtained Dofus count (unique profile)
         const progressByMember = new Map<string, Set<string>>();
-        allProgress.forEach((p: any) => {
-            // Ne compter que les Dofus réellement OBTENUS (pas les progressions commencées).
-            if (!p.isObtained) return;
+        for (const p of allProgress as any[]) {
+            if (!p.isObtained) continue;
             if (!progressByMember.has(p.profileId)) progressByMember.set(p.profileId, new Set());
             progressByMember.get(p.profileId)!.add(p.dofusId);
-        });
+        }
+        for (const d of stats) {
+            for (const m of d.membersProgress) {
+                if (!m.isObtained) continue;
+                if (!progressByMember.has(m.profileId)) progressByMember.set(m.profileId, new Set());
+                progressByMember.get(m.profileId)!.add(d.dofusId);
+            }
+        }
 
         const topProfileIds = [...progressByMember.entries()]
             .sort((a, b) => b[1].size - a[1].size)
             .slice(0, 10)
             .map(([id]) => id);
 
-        const topProfiles = await db.userProfile.findMany({
-            where: { id: { in: topProfileIds } },
-            select: { id: true, discordNickname: true, pseudoDofus: true, user: { select: { image: true } } },
-            take: 10,
-        });
+        const topProfiles = (memberProfiles as any[])
+            .filter((p) => topProfileIds.includes(p.id))
+            .sort((a, b) => (progressByMember.get(b.id)?.size ?? 0) - (progressByMember.get(a.id)?.size ?? 0));
 
         const topMembers: MemberDofusSummary[] = topProfiles.map((p: any) => {
             const obtained = progressByMember.get(p.id) ?? new Set();
@@ -688,6 +791,7 @@ export async function getGuildDofusStats(guildId: string): Promise<{
                 image: p.user?.image || null,
                 dofusObtained: obtained.size,
                 dofusTotal: dofusItems.length,
+                characters: charactersByProfile.get(p.id) ?? characterListFor(p),
                 dofusList: dofusItems.map((d: any) => ({
                     slug: d.slug,
                     name: d.nameShort,
@@ -697,19 +801,7 @@ export async function getGuildDofusStats(guildId: string): Promise<{
             };
         });
 
-        // Full active member list (for member search across the guild)
-        const memberProfiles = await db.userProfile.findMany({
-            where: { guildId: internalGuildId, status: "ACTIVE" },
-            select: {
-                id: true,
-                discordNickname: true,
-                pseudoDofus: true,
-                user: { select: { image: true } },
-            },
-            orderBy: { discordNickname: "asc" },
-        });
-
-        const members: GuildMemberSummary[] = memberProfiles.map((p: any) => {
+        const members: GuildMemberSummary[] = (memberProfiles as any[]).map((p: any) => {
             const obtained = progressByMember.get(p.id) ?? new Set<string>();
             return {
                 profileId: p.id,
@@ -717,6 +809,7 @@ export async function getGuildDofusStats(guildId: string): Promise<{
                 image: p.user?.image || null,
                 dofusObtained: obtained.size,
                 dofusTotal: dofusItems.length,
+                characters: charactersByProfile.get(p.id) ?? characterListFor(p),
             };
         });
 

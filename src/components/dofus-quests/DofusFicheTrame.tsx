@@ -159,9 +159,15 @@ function FicheTreeRow({
                     <span className="da-node" aria-hidden="true">{done ? "✓" : "★"}</span>
                     <div className="da-card da-fiche-card">
                         <div className="da-fiche-row-head">
-                            <div className="min-w-0">
-                                <span className="da-fiche-kicker">Succès</span>
-                                <h3 className="da-qtitle">{entry.name}</h3>
+                            <div className="da-fiche-row-title min-w-0">
+                                {entry.iconUrl && (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img src={entry.iconUrl} alt="" loading="lazy" className="da-fiche-quest-icon" />
+                                )}
+                                <div className="min-w-0">
+                                    <span className="da-fiche-kicker">Succès</span>
+                                    <h3 className="da-qtitle">{entry.name}</h3>
+                                </div>
                             </div>
                             {subtree && (
                                 <span className="da-coord shrink-0">{subtree.completed}/{subtree.total}</span>
@@ -200,7 +206,13 @@ function FicheTreeRow({
             </button>
             <div className="da-card da-fiche-card">
                 <div className="da-fiche-row-head">
-                    <h3 className="da-qtitle">{entry.name}</h3>
+                    <div className="da-fiche-row-title min-w-0">
+                        {entry.iconUrl && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={entry.iconUrl} alt="" loading="lazy" className="da-fiche-quest-icon" />
+                        )}
+                        <h3 className="da-qtitle">{entry.name}</h3>
+                    </div>
                     <div className="da-chips da-fiche-links">
                         {entry.level ? <span className="da-coord">Niv. {entry.level}</span> : null}
                         {entry.isDungeon ? <span className="da-coord">Donjon</span> : null}

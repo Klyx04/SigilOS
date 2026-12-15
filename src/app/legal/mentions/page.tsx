@@ -61,13 +61,6 @@ export default async function MentionsPage() {
                         . <em>« Données issues de DofusDB. Utilisation soumise à la licence LPNC-IA 1.0. »</em>
                     </li>
                     <li>
-                        <strong>Ganymède :</strong> Parcours d'optimisation, guides et étapes de quêtes issus du site{" "}
-                        <a href="https://ganymede-app.com/" target="_blank" rel="noopener noreferrer">
-                            Ganymède
-                        </a>
-                        .
-                    </li>
-                    <li>
                         <strong>Dofus pour les Noobs :</strong> Guides, parcours de quêtes et contenus de référence du site{" "}
                         <a href="https://www.dofuspourlesnoobs.com/" target="_blank" rel="noopener noreferrer">
                             Dofus pour les Noobs

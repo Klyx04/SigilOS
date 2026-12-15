@@ -59,11 +59,13 @@ describe("Objectif Dofus L6 — entraide guilde", () => {
                 ],
             },
         ]);
-        expect(cards[0].inProgressCount).toBe(3);
+        expect(cards[0].inProgressCount).toBe(2);
         expect(cards[0].topStep?.step).toBe("Dark Vlad");
         expect(cards[0].topStep?.members).toHaveLength(2);
         expect(cards[0].obtainedMembers.map((m) => m.pseudo)).toEqual(["Dora"]);
         expect(countActiveDofusMembers(cards)).toBe(3);
+        expect(member("f", "Fay", { percent: 0, currentQuestNames: ["Quête active"] }).isObtained).toBe(false);
+        expect(groupDofusMembersByStep([member("f", "Fay", { percent: 0, currentQuestNames: ["Quête active"] })])[0].step).toBe("Quête active");
     });
 
     it("l'UI est en DA Gouache Wakfu et branche DjPostCreateModal pour les sorties", () => {
@@ -71,25 +73,34 @@ describe("Objectif Dofus L6 — entraide guilde", () => {
         expect(code).toContain("da-guild-summary");
         expect(code).toContain("da-guild-layout");
         expect(code).toContain("da-guild-card");
-        expect(code).toContain("da-guild-drawer");
+        expect(code).toContain("da-guild-modal");
+        expect(code).toContain("da-guild-obtained-grid");
         expect(code).toContain("da-plank");
         expect(code).toContain("DjPostCreateModal");
-        expect(code).toContain("Proposer une sortie");
-        expect(code).toContain("Créer une sortie entraide Discord");
+        expect(code).toContain("Créer une sortie");
+        expect(code).toContain("Étape de la sortie");
+        // Plus de bouton « Proposer une sortie » répété sous chaque étape.
+        expect(code).not.toContain("Proposer une sortie");
         expect(code).not.toMatch(/backdrop-blur/);
         expect(code).not.toMatch(/font-black/);
         expect(code).not.toContain("framer-motion");
         expect(code).not.toMatch(/\bRush\b/);
         const css = read(CSS);
         expect(css).toMatch(/\.da-guild-layout\s*\{/);
-        expect(css).toMatch(/\.da-guild-drawer\s*\{/);
+        expect(css).toMatch(/\.da-guild-modal\s*\{/);
+        expect(css).toMatch(/align-items:\s*center/);
         expect(css).toMatch(/@media \(min-width: 1024px\)\s*\{\s*\.da-guild-layout/);
     });
 
-    it("les stats guilde ne comptent plus les Dofus commencés comme obtenus et portent l'avatar", () => {
+    it("les stats guilde ne comptent plus les Dofus commencés comme obtenus, portent l'avatar et les personnages", () => {
         const actions = codeOf(ACTIONS);
-        expect(actions).toContain("if (!p.isObtained) return;");
-        expect(actions).toContain("select: { id: true, discordNickname: true, pseudoDofus: true, user: { select: { image: true } } }");
+        expect(actions).toContain("if (!p.isObtained) continue;");
+        expect(actions).toContain("altPseudos: true");
+        expect(actions).toContain("charactersByProfile");
+        expect(actions).toContain("characterName: char");
         expect(actions).toContain("image: p.user?.image || null");
+        expect(actions).toContain("parseDolmanaxProgress");
+        expect(actions).toContain("parseDokilleProgress");
+        expect(actions).toContain("parseOcreProgress");
     });
 });

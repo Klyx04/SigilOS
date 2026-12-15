@@ -589,6 +589,663 @@ details.da-conseil[open] .da-conseil-body {
   transform: rotate(3deg) translateY(-1px);
 }
 
+/* ── Hub Objectif Dofus (L2) — maquette 1, sans Ganymède ─────────────────── */
+.da-hub {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-width: 0;
+  padding: clamp(1rem, 2.4vw, 1.75rem);
+  border: 1.5px solid var(--da-ln);
+  border-radius: 12px;
+  background: var(--da-bg);
+  color: var(--da-ink);
+}
+
+.da-hub a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.da-hub-rush {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+  margin-bottom: 1.25rem;
+  padding: clamp(1rem, 2.2vw, 1.65rem);
+  border: 1.6px solid var(--da-acc2);
+  border-radius: 6px 12px 6px 12px;
+  background: color-mix(in srgb, var(--da-acc2) 14%, var(--da-card));
+}
+
+@media (min-width: 720px) {
+  .da-hub-rush {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 1.5rem;
+  }
+}
+
+.da-hub-eyebrow {
+  margin: 0;
+  color: var(--da-acc-ink);
+  font: 700 11px/1.4 var(--da-font-text);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.da-hub-title {
+  margin: .3rem 0 .45rem;
+  color: var(--da-ink);
+  font: 700 clamp(1.6rem, 4vw, 2rem)/1 var(--da-font-title);
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+
+.da-hub-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  margin-left: .5rem;
+  padding: .15rem .45rem;
+  border: 1.5px solid var(--da-amber);
+  border-radius: 4px;
+  background: var(--da-field);
+  color: var(--da-amber-ink);
+  font: 700 10px/1.4 var(--da-font-text);
+  letter-spacing: .08em;
+  vertical-align: middle;
+}
+
+.da-hub-desc {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--da-muted);
+  font: 500 13.5px/1.55 var(--da-font-text);
+}
+
+.da-hub-desc strong {
+  color: var(--da-ink);
+}
+
+.da-hub-track {
+  height: 6px;
+  max-width: 480px;
+  margin: .85rem 0;
+  overflow: hidden;
+  border: 1px solid var(--da-ln);
+  border-radius: 4px;
+  background: var(--da-field);
+}
+
+.da-hub-fill {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--da-acc);
+  transition: width .4s ease;
+}
+
+.da-hub-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem;
+}
+
+.da-hub-rush-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .5rem;
+}
+
+@media (min-width: 720px) {
+  .da-hub-rush-side {
+    align-items: flex-end;
+    text-align: right;
+  }
+}
+
+.da-hub-members {
+  margin: 0;
+  color: var(--da-muted);
+  font: 600 12px/1.4 var(--da-font-text);
+}
+
+.da-hub-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+@media (min-width: 820px) {
+  .da-hub-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.da-hub-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  min-width: 0;
+  padding: clamp(1rem, 2vw, 1.35rem);
+  border: 1.5px solid var(--da-ln);
+  border-radius: 6px 12px 6px 12px;
+  background: var(--da-card);
+}
+
+.da-hub-card h3 {
+  margin: .2rem 0 .35rem;
+  color: var(--da-ink);
+  font: 700 clamp(1.2rem, 2.4vw, 1.4rem)/1.05 var(--da-font-title);
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+
+.da-hub-card p {
+  margin: 0;
+  color: var(--da-muted);
+  font: 500 13px/1.55 var(--da-font-text);
+}
+
+.da-hub-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+  margin-bottom: .35rem;
+}
+
+.da-hub-eggs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem;
+}
+
+.da-hub-egg {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+
+.da-hub-online {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  color: var(--da-acc-ink);
+  font: 700 12px/1.4 var(--da-font-text);
+}
+
+.da-hub-online::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--da-ok);
+}
+
+.da-hub-avatars {
+  display: flex;
+  align-items: center;
+}
+
+.da-hub-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-left: -6px;
+  overflow: hidden;
+  border: 2px solid var(--da-line);
+  border-radius: 50%;
+  background: var(--da-field);
+  color: var(--da-acc-ink);
+  font: 700 11px var(--da-font-text);
+}
+
+.da-hub-avatar:first-child {
+  margin-left: 0;
+}
+
+.da-hub-back-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+  margin-bottom: .9rem;
+}
+
+.da-hub-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem;
+}
+
+.da-hub-search {
+  position: relative;
+  flex: 1 1 220px;
+  max-width: 320px;
+  min-width: 0;
+}
+
+.da-hub-search-icon {
+  position: absolute;
+  top: 50%;
+  left: .65rem;
+  width: 15px;
+  height: 15px;
+  color: var(--da-muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.da-hub-input {
+  width: 100%;
+  padding: .55rem .75rem .55rem 2rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 6px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font: 600 13px var(--da-font-text);
+}
+
+.da-hub-input::placeholder {
+  color: var(--da-muted);
+}
+
+.da-hub-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+}
+
+.da-hub-chip {
+  padding: .4rem .65rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 6px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  font: 700 11px/1.3 var(--da-font-text);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.da-hub-chip:hover {
+  color: var(--da-ink);
+}
+
+.da-hub-chip[aria-pressed="true"] {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc) 16%, var(--da-card));
+  color: var(--da-ink);
+}
+
+.da-hub-grid-dofus {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .85rem;
+}
+
+@media (min-width: 560px) {
+  .da-hub-grid-dofus {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .da-hub-grid-dofus {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .da-hub-grid-dofus {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.da-hub-empty {
+  grid-column: 1 / -1;
+  padding: 2.5rem 1rem;
+  border: 1.5px dashed var(--da-ln);
+  border-radius: 6px 12px 6px 12px;
+  color: var(--da-muted);
+  font: 700 12px/1.4 var(--da-font-text);
+  letter-spacing: .08em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.da-hub-feedback {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 1rem;
+}
+
+.da-hub-section-title {
+  margin: 0 0 .35rem;
+  color: var(--da-ink);
+  font: 700 12px/1.4 var(--da-font-text);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.da-hub-member-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .5rem;
+}
+
+@media (min-width: 640px) {
+  .da-hub-member-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.da-hub-member-dofus {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .25rem;
+  min-width: 0;
+  padding: .5rem .35rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 6px;
+  background: var(--da-card);
+  text-align: center;
+}
+
+.da-hub-member-dofus[data-obtained="true"] {
+  border-color: var(--da-ok);
+  background: var(--da-ok-soft);
+}
+
+.da-hub-member-dofus[data-idle="true"] {
+  opacity: .6;
+}
+
+.da-hub-member-dofus img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.da-hub-member-dofus span {
+  max-width: 100%;
+  color: var(--da-muted);
+  font: 700 10px/1.2 var(--da-font-text);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.da-hub-guide-row {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  margin-bottom: .6rem;
+  padding: .65rem .75rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 6px 12px 6px 12px;
+  background: var(--da-card);
+}
+
+.da-hub-guide-row:last-child {
+  margin-bottom: 0;
+}
+
+.da-hub-guide-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.da-hub-guide-name {
+  display: block;
+  overflow: hidden;
+  color: var(--da-ink);
+  font: 700 12px/1.3 var(--da-font-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.da-hub-guide-sub {
+  display: block;
+  overflow: hidden;
+  color: var(--da-muted);
+  font: 500 11px/1.3 var(--da-font-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.da-hub-guide-count {
+  flex: none;
+  color: var(--da-muted);
+  font: 600 11px var(--da-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.da-hub-dofus-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  overflow: hidden;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 6px;
+  background: var(--da-field);
+}
+
+.da-hub-dofus-icon img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.da-hub-progress {
+  height: 5px;
+  margin-top: .3rem;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--da-field);
+}
+
+.da-hub-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--da-acc);
+}
+
+/* Fiche Dofus (grille tab=dofus) — matière de carte de la DA, une seule teinte. */
+.da-dofus-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: .55rem;
+  min-width: 0;
+  padding: .8rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 6px 12px 6px 12px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  transition: border-color .15s, transform .1s;
+}
+
+.da-dofus-card:hover {
+  border-color: var(--da-acc2);
+  transform: translateY(-1px);
+}
+
+.da-dofus-card[data-obtained="true"] {
+  border-color: var(--da-ok);
+  background: color-mix(in srgb, var(--da-ok) 6%, var(--da-card));
+}
+
+.da-dofus-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .35rem;
+}
+
+.da-dofus-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem;
+  min-width: 0;
+}
+
+.da-dofus-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: .2rem;
+  padding: .1rem .3rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  font: 700 9px/1.4 var(--da-font-text);
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+.da-dofus-card-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: .25rem;
+}
+
+.da-dofus-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 6px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  cursor: pointer;
+}
+
+.da-dofus-icon-btn:hover {
+  border-color: var(--da-acc2);
+  color: var(--da-ink);
+}
+
+.da-dofus-icon-btn[data-active="true"] {
+  border-color: var(--da-acc2);
+  color: var(--da-acc-ink);
+}
+
+.da-dofus-icon-btn[data-obtained="true"] {
+  border-color: var(--da-ok);
+  background: var(--da-ok-soft);
+  color: var(--da-ok);
+}
+
+.da-dofus-card-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .25rem;
+  padding: .25rem 0 .1rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.da-dofus-card-ring {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.da-dofus-card-ring img {
+  position: absolute;
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+}
+
+.da-dofus-card-name {
+  max-width: 100%;
+  color: var(--da-ink);
+  font: 700 15px/1.1 var(--da-font-title);
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.da-dofus-card[data-obtained="true"] .da-dofus-card-name {
+  color: var(--da-ok);
+}
+
+.da-dofus-card-progress {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  min-width: 0;
+}
+
+.da-dofus-card-progress-track {
+  flex: 1;
+  min-width: 0;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--da-field);
+}
+
+.da-dofus-card-progress-track > span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--da-acc);
+}
+
+.da-dofus-card[data-obtained="true"] .da-dofus-card-progress-track > span {
+  background: var(--da-ok);
+}
+
+.da-dofus-card-percent {
+  flex: none;
+  color: var(--da-muted);
+  font: 600 10px var(--da-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.da-dofus-card-lock {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .3rem;
+  color: var(--da-muted);
+  font: 600 10px/1.4 var(--da-font-text);
+}
+
+.da-dofus-card-level {
+  margin: 0;
+  color: var(--da-muted);
+  font: 500 10px/1.4 var(--da-font-text);
+  text-align: center;
+}
+
 /* ── Étape à variantes exclusives ────────────────────────────────────────── */
 /* Une seule étape, N quêtes dont une seule est jouée : la carte le dit AVANT les
    lignes, qui gardent leur anatomie (nœud + carte) et tous leurs gestes. */

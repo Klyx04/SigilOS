@@ -24,6 +24,7 @@ import Link from "next/link";
 import Image from "next/image";
 import type { GuildDofusStats, MemberDofusSummary, GuildMemberSummary } from "@/server/actions/dofus-quest-actions";
 import { getDofusColor } from "./dofus-colors";
+import { resolveDofusImageUrl } from "@/lib/dofus-image-url";
 import {
     Select,
     SelectContent,
@@ -336,11 +337,12 @@ export function GuildDofusOverview({ stats, topMembers, members = [], totalMembe
                                     {/* Top Row : Icon + Nom + Ratio */}
                                     <div className="flex items-start gap-3">
                                         <div className="w-11 h-11 rounded-xl bg-background border border-border flex items-center justify-center flex-shrink-0 p-1">
-                                            {s.imageUrl ? (
-                                                <img 
-                                                    src={s.slug === "dofoozbz" ? "/module-dofus/Dofus_Dofoozbz.png" : s.imageUrl.replace(/^\/public/, "")} 
-                                                    alt={s.nameShort} 
-                                                    className="w-full h-full object-contain" 
+                                            {resolveDofusImageUrl(s.slug, s.imageUrl, s.name) ? (
+                                                // eslint-disable-next-line @next/next/no-img-element
+                                                <img
+                                                    src={resolveDofusImageUrl(s.slug, s.imageUrl, s.name)!.replace(/^\/public/, "")}
+                                                    alt={s.nameShort}
+                                                    className="w-full h-full object-contain"
                                                 />
                                             ) : (
                                                 <Gem className="w-6 h-6 text-muted-foreground" />
@@ -417,11 +419,12 @@ export function GuildDofusOverview({ stats, topMembers, members = [], totalMembe
                             <div className="p-5 border-b border-border flex items-start justify-between gap-4 bg-surface">
                                 <div className="flex items-center gap-3.5">
                                     <div className="w-12 h-12 rounded-xl bg-background border border-border p-1.5 flex items-center justify-center flex-shrink-0">
-                                        {selectedDofus.imageUrl ? (
-                                            <img 
-                                                src={selectedDofus.slug === "dofoozbz" ? "/module-dofus/Dofus_Dofoozbz.png" : selectedDofus.imageUrl.replace(/^\/public/, "")} 
-                                                alt={selectedDofus.nameShort} 
-                                                className="w-full h-full object-contain" 
+                                        {resolveDofusImageUrl(selectedDofus.slug, selectedDofus.imageUrl, selectedDofus.name) ? (
+                                            // eslint-disable-next-line @next/next/no-img-element
+                                            <img
+                                                src={resolveDofusImageUrl(selectedDofus.slug, selectedDofus.imageUrl, selectedDofus.name)!.replace(/^\/public/, "")}
+                                                alt={selectedDofus.nameShort}
+                                                className="w-full h-full object-contain"
                                             />
                                         ) : (
                                             <Gem className="w-6 h-6 text-muted-foreground" />

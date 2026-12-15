@@ -10,11 +10,14 @@
  * et les réglages existants sont **préservés** (`update: {}` pour les régions),
  * les noms des listes d'exclusion ne sont jamais réécrits.
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { db } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { dofusDbFetch } from "@/lib/dofusdb-limiter";
 import { isIgnoredZone } from "@/lib/game-data-ignores";
 import { diffFields, recordGameDataChanges, type GameDataChangeEntry } from "@/lib/game-data-changelog";
+import { collectLocalWorldmapZones } from "@/lib/worldmap-local-zones";
 
 export interface ZonesSyncResult {
     synced: number;
@@ -128,6 +131,27 @@ export async function syncZonesFromDofusDbCore(
             synced++;
         }
         areaSkip += items.length;
+    }
+
+    // 3. Filet local : sous-zones du client déjà versionnées dans `worldmap.json`
+    //    (La Source 3.8 et les zones nouvelles que DofusDB n'expose pas encore).
+    //    On ne crée que les absentes — jamais d'écrasement d'une zone ou d'un réglage existant.
+    try {
+        const worldmapPath = join(process.cwd(), "public", "game-data", "worldmap.json");
+        const localZones = collectLocalWorldmapZones(JSON.parse(readFileSync(worldmapPath, "utf8")));
+        for (const zone of localZones) {
+            if (isIgnoredZone(zone.name)) continue;
+            if (existingZones.has(zone.name)) continue;
+            await db.zone.upsert({
+                where: { name: zone.name },
+                update: {},
+                create: { name: zone.name, level: zone.level },
+            });
+            journalZone(zone.name, zone.level);
+            synced++;
+        }
+    } catch (error) {
+        logger.warn("[zones-siphon] filet local worldmap.json ignoré", { error: String(error) });
     }
 
     logger.info(`[zones-siphon] ${synced} zone(s) synchronisée(s)`);

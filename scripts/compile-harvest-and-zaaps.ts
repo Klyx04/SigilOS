@@ -72,7 +72,10 @@ const DOFUS_ZAAPS = [
     { id: 46, name: "Pâturages", x: 2, y: -5, worldId: 2, subArea: "Pâturages" },
     { id: 47, name: "Cimetière d'Incarnam", x: 3, y: 0, worldId: 2, subArea: "Cimetière" },
     // Second zaap d'Incarnam sur la Route des âmes (mesuré : case (4,-3), monde 2, sa 450).
-    { id: 48, name: "Route des âmes (nord)", x: 4, y: -3, worldId: 2, subArea: "Route des âmes" }
+    { id: 48, name: "Route des âmes (nord)", x: 4, y: -3, worldId: 2, subArea: "Route des âmes" },
+
+    // --- LA SOURCE (3.8, worldId: 1) ---
+    { id: 49, name: "Lac originel", x: 20, y: 67, worldId: 1, subArea: "Lac Originel" }
 ];
 
 type SpotData = { x: number; y: number; count: number; subAreaId: number; worldId: number };

@@ -14,8 +14,9 @@ export const MAP_OCEAN_TONE = '#a9c6bb';
  * monde 1 compris. La grille d'une banque vaut `ceil(totalWidth*scale/250)` ×
  * `ceil(totalHeight*scale/250)` — vérifié par le nombre de fichiers de chaque banque
  * (échelle : largeur × hauteur = total) :
- * - monde 1 (10 000×8 000) : 40×32 = **1 280** · 32×26 = **832** · 24×20 = **480** ·
- *   16×13 = **208** · 8×7 = **56** ;
+ * - monde 1 (10 000×9 664 depuis la 3.8 et l'extension La Source : 7 rangées de plus
+ *   en bas, les anciennes tuiles gardent leur index) : 40×39 = **1 560** · 32×31 = **992** ·
+ *   24×24 = **576** · 16×16 = **256** · 8×8 = **64** ;
  * - monde 2 (4 750×3 904) : 19×16 = **304** · 15×12 = 180 · 10×8 = 80 · 5×4 = 20 ;
  * - monde 38 (4 085×2 861) : 17×12 = **204** · 13×9 = 117 · 9×6 = 54 · 5×3 = 15.
  * En 256 px la même formule donne 32×25 = 800 pour le monde 1 à 0,8 (fichiers :

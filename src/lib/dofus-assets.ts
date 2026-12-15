@@ -478,6 +478,7 @@ export const DOFUS_WORLDS = [
     { id: 38, name: "Village des Brigandins" },
     { id: 40, name: "Sanctuaire des Jardins éternels" },
     { id: 41, name: "Temple Céleste" },
+    { id: 43, name: "Profondeurs Turquoise" },
 ] as const;
 
 export function getWorldName(worldMapId?: number | null, locale: string = "fr"): string {

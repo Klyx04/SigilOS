@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useTransition } from "react";
 import Link from "next/link";
-import { Check, CheckCircle2, Crown, Gem, Lock, RefreshCw, Sparkles } from "lucide-react";
+import { Check, CheckCircle2, Lock, RefreshCw } from "lucide-react";
 import { DofusProgressRing } from "./DofusProgressRing";
 import { DofusIcon } from "./DofusIcon";
 import { toggleDofusObtained } from "@/server/actions/dofus-quest-actions";
@@ -78,21 +78,9 @@ export function DofusGemCard({ dofus, guildId, selectedCharacter = "PRINCIPAL" }
             <div className="da-dofus-card-top">
                 <div className="da-dofus-card-tags">
                     {dofus.rarity && <span className="da-dofus-tag">{dofus.rarity}</span>}
-                    {dofus.isPrimordial && (
-                        <span className="da-dofus-tag" title="Dofus Primordial">
-                            <Crown className="w-2.5 h-2.5" /> Primordial
-                        </span>
-                    )}
-                    {dofus.isMeta && (
-                        <span className="da-dofus-tag" title="Dofus Méta">
-                            <Sparkles className="w-2.5 h-2.5" /> Méta
-                        </span>
-                    )}
-                    {dofus.isSylvestreReq && (
-                        <span className="da-dofus-tag" title="Requis pour le Sylvestre">
-                            <Gem className="w-2.5 h-2.5" /> Sylvestre
-                        </span>
-                    )}
+                    {dofus.isPrimordial && <span className="da-dofus-tag" title="Dofus Primordial">Primordial</span>}
+                    {dofus.isMeta && <span className="da-dofus-tag" title="Dofus Méta">Méta</span>}
+                    {dofus.isSylvestreReq && <span className="da-dofus-tag" title="Requis pour le Sylvestre">Sylvestre</span>}
                 </div>
                 <div className="da-dofus-card-actions">
                     <button

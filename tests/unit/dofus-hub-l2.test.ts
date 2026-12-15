@@ -44,6 +44,8 @@ describe("Objectif Dofus L2 — hub sans Ganymède", () => {
         expect(hub).toContain("Avancement de la guilde");
         expect(hub).toContain("Reprendre le Rush");
         expect(hub).toMatch(/Ouvrir l(?:&apos;|')Overlay PiP/);
+        expect(hub).toContain("OpenRushOverlayButton");
+        expect(hub).not.toContain("/overlay/guide/");
         expect(hub).toContain("da-hub-rush");
         expect(hub).toContain("da-hub-grid");
         expect(hub).toContain('data-variant="main"');
@@ -96,6 +98,8 @@ describe("Objectif Dofus L2 — hub sans Ganymède", () => {
         expect(card).not.toContain("#6366f1");
         expect(card).not.toMatch(/backdrop-blur/);
         expect(card).not.toMatch(/linear-gradient/);
+        // Les tags sont textuels : plus de pictos génériques (Crown/Sparkles/Gem) dans les tags.
+        expect(card).not.toMatch(/<Crown\b|<Sparkles\b|<Gem\b/);
         // Plus de <Link> qui enveloppe un <button> (HTML invalide / hydratation).
         expect(card).toContain("<div className=\"da-dofus-card\"");
     });

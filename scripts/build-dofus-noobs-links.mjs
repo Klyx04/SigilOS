@@ -40,15 +40,10 @@ for (const name of [...names].sort((a, b) => a.localeCompare(b, 'fr'))) {
   else missing.push(name);
 }
 
-const decode = (s) => s
-  .replace(/<[^>]+>/g, '')
-  .replace(/&amp;/g, '&')
-  .replace(/&#0?39;|&#x27;|&apos;/g, "'")
-  .replace(/&quot;/g, '"')
-  .replace(/&nbsp;|&#160;/g, ' ')
-  .replace(/&oelig;|&#339;/g, 'œ')
-  .replace(/&agrave;/g, 'à')
-  .trim();
+// Les titres renvoyés par la recherche Weebly sont du texte brut : on normalise
+// seulement les espaces (pas de décodage/retrait HTML, qui ouvrirait la porte à
+// une double-interprétation d'entités).
+const decode = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 
 async function searchNoobs(name) {
   const r = await fetch('https://www.dofuspourlesnoobs.com/apps/search?q=' + encodeURIComponent(name), {

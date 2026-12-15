@@ -1,27 +1,22 @@
 import { auth } from "@/auth";
-import { redirect } from "next/navigation";
+import { redirect, notFound } from "next/navigation";
 import AccessDenied from "@/components/access-denied";
 import { getUserContext } from "@/server/actions/user-actions";
 import { isModuleEnabled } from "@/server/actions/module-actions";
-import { ArrowLeft, Trophy, TreePine, Sparkles } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import {
     getDofusDetailWithChains,
-    getGuildHeatmapForDofus,
     updateDolmanaxProgress,
     updateDokilleProgress,
-    getUserCompletedQuestIds,
 } from "@/server/actions/dofus-quest-actions";
-import { DofusQuestManagerV3 } from "@/components/dofus-quests/DofusQuestManagerV3";
-import { DofusProgressRing } from "@/components/dofus-quests/DofusProgressRing";
-import { DofusIcon } from "@/components/dofus-quests/DofusIcon";
-import { getDofusColor } from "@/components/dofus-quests/dofus-colors";
-import { DofusOcreMetamob } from "@/components/dofus-quests/DofusOcreMetamob";
 import { DofusDolmanaxTracker } from "@/components/dofus-quests/DofusDolmanaxTracker";
 import { DofusDokilleTracker, ALL_KROKILLE_MONSTERS } from "@/components/dofus-quests/DofusDokilleTracker";
-import { notFound } from "next/navigation";
-import { linkOcreAccount } from "@/server/actions/ocre-actions";
-import { DofusQuestBanner } from "@/components/dofus-quests/DofusQuestBanner";
+import { DofusFicheTrame } from "@/components/dofus-quests/DofusFicheTrame";
+import { CharacterQuestSelector } from "@/components/dofus-quests/CharacterQuestSelector";
+import { DofusIcon } from "@/components/dofus-quests/DofusIcon";
+import { buildDofusFicheChains } from "@/lib/dofus-fiche";
+import { resolveDofusImageUrl } from "@/lib/dofus-image-url";
 
 type Props = {
     params: Promise<{ guildId: string; dofusSlug: string }>;
@@ -33,10 +28,9 @@ export default async function DofusDetailPage({ params, searchParams }: Props) {
     if (!session?.user) redirect("/");
 
     const { guildId, dofusSlug } = await params;
-    const character = (await searchParams)?.character as string || "PRINCIPAL";
+    const character = ((await searchParams)?.character as string) || "PRINCIPAL";
 
-    // #165 — Le Dofus Ocre est géré par le module dédié /quete-ocre
-    // La page /quetes-dofus/ocre est un doublon avec des images dofusdb cassées
+    // Le Dofus Ocre est géré par le module dédié /quete-ocre.
     if (dofusSlug === "ocre") {
         redirect(`/dashboard/${guildId}/quete-ocre`);
     }
@@ -48,21 +42,20 @@ export default async function DofusDetailPage({ params, searchParams }: Props) {
     if (!enabled && !user.isSuperAdmin) return <AccessDenied />;
 
     const isDolmanax = dofusSlug === "dolmanax";
-    const [result, heatmapResult, globalCompletedResult, almanaxList] = await Promise.all([
+    const [result, almanaxList] = await Promise.all([
         getDofusDetailWithChains(guildId, dofusSlug, character),
-        getGuildHeatmapForDofus(guildId, dofusSlug),
-        getUserCompletedQuestIds(guildId, character),
         isDolmanax ? (await import("@/server/actions/resources-actions")).getUpcomingAlmanax() : Promise.resolve([]),
     ]);
 
     if (!result.success || !result.data) return notFound();
 
-    const { dofus, chains, prereqsByQuestId = {} } = result.data;
-    const color = getDofusColor(dofus.slug, dofus.color || "#6366f1");
-    const heatmapData = heatmapResult.success ? heatmapResult.data ?? null : null;
+    const { dofus, chains } = result.data;
+    const ficheChains = buildDofusFicheChains(chains as any);
+    const imageSrc = (() => {
+        const resolved = resolveDofusImageUrl(dofus.slug, dofus.imageUrl, dofus.nameShort);
+        return resolved ? resolved.replace(/^\/public/, "") : null;
+    })();
 
-
-    // Extract pages from notes if available (Format: "PAGES:X")
     let initialPages = 0;
     if (dofus.notes && dofus.notes.startsWith("PAGES:")) {
         initialPages = parseInt(dofus.notes.split(":")[1], 10) || 0;
@@ -70,7 +63,6 @@ export default async function DofusDetailPage({ params, searchParams }: Props) {
         initialPages = Math.round((dofus.progressPercent * 365) / 100);
     }
 
-    // Extract captured Krokilles from notes if available (Format: "KROKILLES:[...]")
     let initialCapturedKrokilles: string[] = [];
     if (dofus.notes && dofus.notes.startsWith("KROKILLES:")) {
         try {
@@ -82,201 +74,100 @@ export default async function DofusDetailPage({ params, searchParams }: Props) {
         initialCapturedKrokilles = [...ALL_KROKILLE_MONSTERS];
     }
 
+    const backHref = `/dashboard/${guildId}/quetes-dofus?tab=dofus${character !== "PRINCIPAL" ? `&character=${encodeURIComponent(character)}` : ""}`;
+
     return (
-        <div className="space-y-6 pb-12">
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-                <Link
-                    href={`/dashboard/${guildId}/quetes-dofus?tab=dofus${character !== "PRINCIPAL" ? `&character=${character}` : ""}`}
-                    className="inline-flex items-center gap-2 text-base font-bold text-muted-foreground hover:text-foreground transition-all group/back"
+        <div className="relative min-h-[calc(100vh-4rem)] pb-12">
+            <div className="relative z-10 max-w-7xl mx-auto">
+                <div
+                    data-da="wakfu"
+                    data-theme="dark"
+                    data-block="emeraude"
+                    data-quality="high"
+                    className="da-hub da-grain flex flex-col gap-5"
                 >
-                    <ArrowLeft className="w-5 h-5 transition-transform group-hover/back:-translate-x-1" />
-                    Retour à la liste des Dofus
-                </Link>
-            </div>
+                    <div className="da-fiche-head">
+                        <Link href={backHref} className="da-fiche-back">
+                            <ArrowLeft className="w-4 h-4" />
+                            Retour à la liste des Dofus
+                        </Link>
 
-            {/* #148 — Bandeau mule/alignement/metamob façon Rush Sylvestre / Ganymède */}
-            <DofusQuestBanner
-                guildId={guildId}
-                dofusSlug={dofusSlug}
-                dofusColor={color}
-                mainCharacter={{ pseudo: user.pseudoDofus || user.name || "Principal", classe: user.classe }}
-                mules={(user.altPseudos as any) || []}
-                progress={{
-                    completedQuests: dofus.completedQuests ?? 0,
-                    totalQuests: dofus.totalQuests ?? 0,
-                    percent: dofus.progressPercent ?? 0,
-                }}
-            />
+                        <div className="da-fiche-title-row">
+                            <div className="da-fiche-identity">
+                                {imageSrc ? (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img src={imageSrc} alt={dofus.name} className="da-fiche-icon" />
+                                ) : (
+                                    <DofusIcon name={dofus.name} size={64} isObtained={dofus.isObtained} />
+                                )}
+                                <div className="min-w-0">
+                                    <p className="da-hub-eyebrow">
+                                        Objectif Dofus · {dofus.isPrimordial ? "Primordial" : dofus.rarity}
+                                    </p>
+                                    <h1 className="da-fiche-name">{dofus.name}</h1>
+                                    <div className="da-chips da-fiche-tags">
+                                        {dofus.levelRecommended > 0 && (
+                                            <span className="da-coord">Niv. {dofus.levelRecommended}+</span>
+                                        )}
+                                        {dofus.isSylvestreReq && <span className="da-coord">Requis Sylvestre</span>}
+                                        {dofus.isMeta && <span className="da-coord">Méta</span>}
+                                        {dofus.isObtained && <span className="da-coord">Obtenu</span>}
+                                    </div>
+                                    {dofus.successName && (
+                                        <p className="da-fiche-desc">
+                                            Succès : <strong>{dofus.successName}</strong>
+                                        </p>
+                                    )}
+                                    {dofus.bonusSummary && <p className="da-fiche-desc">{dofus.bonusSummary}</p>}
+                                    {dofus.description && <p className="da-fiche-desc">{dofus.description}</p>}
+                                </div>
+                            </div>
 
-            {/* Dofus hero header — teinte d'immersion sans glow premium */}
-            <div
-                className="relative overflow-hidden rounded-md px-6 py-8 flex flex-col sm:flex-row items-center gap-6 border border-border"
-                style={{
-                    background: `linear-gradient(135deg, ${color}14 0%, transparent 60%)`,
-                }}
-            >
-                {/* Dofus image + ring */}
-                <div className="relative flex-shrink-0">
-                    <DofusProgressRing
-                        percent={dofus.progressPercent}
-                        size={120}
-                        strokeWidth={6}
-                        color={color}
-                        isObtained={dofus.isObtained}
-                    />
-                    <div className="absolute inset-0 flex items-center justify-center">
-                        {/* Icône réelle du Dofus (public/module-dofus/Dofus_*.png) */}
-                        <DofusIcon
-                            name={dofus.name}
-                            size={64}
-                            color={color}
-                            isObtained={dofus.isObtained}
-                        />
-                    </div>
-                </div>
-
-                {/* Info */}
-                <div className="flex-1 text-center sm:text-left">
-                    <div className="flex items-center gap-2 justify-center sm:justify-start mb-1 flex-wrap">
-                        <span
-                            className="text-caption font-semibold uppercase tracking-widest px-2 py-0.5 rounded-full"
-                            style={{ background: `${color}20`, color, border: `1px solid ${color}44` }}
-                        >
-                            {dofus.isPrimordial ? "Primordial" : dofus.rarity}
-                        </span>
-                        {(dofus as any).isMeta && (
-                            <span
-                                className="flex items-center gap-1 text-caption font-black uppercase tracking-widest px-2 py-0.5 rounded-full text-success"
-                                style={{ background: "rgba(34,197,94,0.15)", border: "1px solid rgba(34,197,94,0.35)" }}
-                            >
-                                <TreePine className="w-2.5 h-2.5" /> Méta-Dofus
-                            </span>
-                        )}
-                        {(dofus as any).isSylvestreReq && !(dofus as any).isMeta && (
-                            <span
-                                className="flex items-center gap-1 text-caption font-bold uppercase tracking-widest px-2 py-0.5 rounded-full text-success/70"
-                                style={{ background: "rgba(34,197,94,0.08)", border: "1px solid rgba(34,197,94,0.2)" }}
-                            >
-                                <Sparkles className="w-2.5 h-2.5" /> Requis Sylvestre
-                            </span>
-                        )}
-                        <span className="text-xs text-muted-foreground/50">Niveau {dofus.levelRecommended}+</span>
-                    </div>
-                    <h1 className="text-2xl sm:text-3xl font-black text-foreground mb-1 tracking-tight">{dofus.name}</h1>
-                    {dofus.successName && (
-                        <p className="text-sm text-muted-foreground">
-                            Succès : <span style={{ color }} className="font-bold">{dofus.successName}</span>
-                        </p>
-                    )}
-                    {(dofus as any).bonusSummary && (
-                        <p className="text-xs text-muted-foreground/60 mt-1 font-medium">
-                            ✦ {(dofus as any).bonusSummary}
-                        </p>
-                    )}
-                    {dofus.description && (
-                        <p className="text-sm text-muted-foreground/80 mt-2 max-w-4xl font-medium leading-relaxed">{dofus.description}</p>
-                    )}
-
-                    {/* Progress bar + stats */}
-                    <div className="mt-4 flex flex-col gap-2 max-w-xl mx-auto sm:mx-0">
-                        <div className="flex items-center justify-between text-xs text-muted-foreground">
-                            <span className="font-black uppercase tracking-widest text-caption">Progression</span>
-                            <span className="tabular-nums font-bold">{dofus.completedQuests}/{dofus.totalQuests} étapes</span>
+                            <div className="da-fiche-selector">
+                                <CharacterQuestSelector
+                                    mainCharacter={{
+                                        pseudo: user.pseudoDofus || user.name || "Principal",
+                                        classe: user.classe,
+                                    }}
+                                    mules={(user.altPseudos as any) || []}
+                                />
+                            </div>
                         </div>
-                        <div className="h-2 rounded-full overflow-hidden bg-foreground/[0.08]">
-                            <div
-                                className="h-full rounded-full transition-all duration-300 "
-                                style={{
-                                    width: `${dofus.progressPercent}%`,
-                                    background: color,
+                    </div>
+
+                    {dofusSlug === "dolmanax" && (
+                        <div className="da-fiche-extra">
+                            <DofusDolmanaxTracker
+                                guildId={guildId}
+                                initialPages={initialPages}
+                                upcomingAlmanax={almanaxList}
+                                onSave={async (pages) => {
+                                    "use server";
+                                    await updateDolmanaxProgress(guildId, dofus.id, pages, character);
                                 }}
                             />
                         </div>
-                    </div>
+                    )}
 
-                    {/* Obtained badge */}
-                    {dofus.isObtained && (
-                        <div
-                            className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold"
-                            style={{ background: `${color}22`, color, border: `1px solid ${color}44` }}
-                        >
-                            <Trophy className="w-4 h-4" />
-                            Dofus obtenu !
-                            {dofus.obtainedAt && (
-                                <span className="text-xs opacity-60 ml-1">
-                                    le {new Date(dofus.obtainedAt).toLocaleDateString("fr-FR")}
-                                </span>
-                            )}
+                    {dofusSlug === "dokille" && (
+                        <div className="da-fiche-extra">
+                            <DofusDokilleTracker
+                                guildId={guildId}
+                                dofusId={dofus.id}
+                                dofusColor={dofus.color || "#b8cf6a"}
+                                isObtained={dofus.isObtained}
+                                initialCaptured={dofus.isObtained ? ALL_KROKILLE_MONSTERS : initialCapturedKrokilles}
+                                onSave={async (monsters) => {
+                                    "use server";
+                                    return updateDokilleProgress(guildId, dofus.id, monsters, character);
+                                }}
+                            />
                         </div>
                     )}
+
+                    <DofusFicheTrame key={character} guildId={guildId} character={character} chains={ficheChains} />
                 </div>
             </div>
-
-
-            {/* ── Special slug renderers ── */}
-            {dofusSlug === "ocre" && (
-                <div
-                    className="rounded-3xl p-6 border transition-all duration-300"
-                    style={{
-                        background: `linear-gradient(135deg, ${color}10 0%, var(--foreground)/[0.05] 100%)`,
-                        border: `1px solid ${color}25`,
-                    }}
-                >
-                    <div className="text-caption font-black text-muted-foreground uppercase tracking-widest mb-4 flex items-center gap-2">
-                        <span style={{ color }}>⬡</span> Progression Metamob
-                    </div>
-                    <DofusOcreMetamob
-                        guildId={guildId}
-                        metamobUsername={user.metamobPseudo || null}
-                        onLinkMetamob={async (pseudo) => {
-                            "use server";
-                            return linkOcreAccount({ guildId, pseudo });
-                        }}
-                    />
-                </div>
-            )}
-
-            {dofusSlug === "dolmanax" && (
-                <div
-                    className="rounded-3xl p-6 border transition-all duration-300 bg-surface border-border"
-                >
-                    <DofusDolmanaxTracker
-                        guildId={guildId}
-                        initialPages={initialPages}
-                        upcomingAlmanax={almanaxList}
-                        onSave={async (pages) => {
-                            "use server";
-                            await updateDolmanaxProgress(guildId, dofus.id, pages, character);
-                        }}
-                    />
-                </div>
-            )}
-
-            <DofusQuestManagerV3
-                guildId={guildId}
-                dofus={dofus}
-                chains={chains}
-                dofusColor={color}
-                heatmapData={heatmapData}
-                selectedCharacter={character}
-                initialGlobalCompletedIds={globalCompletedResult.success ? globalCompletedResult.data : []}
-                prereqsByQuestId={prereqsByQuestId}
-                customSlotAfterPrerequisites={
-                    dofusSlug === "dokille" ? (
-                        <DofusDokilleTracker
-                            guildId={guildId}
-                            dofusId={dofus.id}
-                            dofusColor={color}
-                            isObtained={dofus.isObtained}
-                            initialCaptured={dofus.isObtained ? ALL_KROKILLE_MONSTERS : initialCapturedKrokilles}
-                            onSave={async (monsters) => {
-                                "use server";
-                                return updateDokilleProgress(guildId, dofus.id, monsters, character);
-                            }}
-                        />
-                    ) : undefined
-                }
-            />
         </div>
     );
 }

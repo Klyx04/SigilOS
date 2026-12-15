@@ -10,7 +10,7 @@
     "maxScale": 1,
     "startScale": 0.6000000238418579,
     "totalWidth": 10000,
-    "totalHeight": 8000,
+    "totalHeight": 9664,
     "zoom": [
       1,
       0.800000011920929,
@@ -2672,5 +2672,29 @@
     ],
     "createdAt": "2026-06-23T11:50:25.606Z",
     "updatedAt": "2026-06-23T11:50:25.606Z"
+  },
+  {
+    "id": 43,
+    "origineX": 1055,
+    "origineY": 350,
+    "mapWidth": 404.0,
+    "mapHeight": 287.0,
+    "minScale": 0.25,
+    "maxScale": 1.0,
+    "startScale": 0.5,
+    "totalWidth": 2659,
+    "totalHeight": 3149,
+    "zoom": [
+      1.0,
+      0.75,
+      0.5,
+      0.25
+    ],
+    "visibleOnMap": true,
+    "name": {
+      "fr": "Profondeurs Turquoise"
+    },
+    "className": "WorldMapData",
+    "m_id": 43
   }
 ]

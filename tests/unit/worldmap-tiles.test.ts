@@ -19,9 +19,9 @@ describe('WORLDMAP_TILE_SIZE', () => {
             return cols * rows;
         });
 
-    it('reproduit la pyramide servie du monde 1 (10 000×8 000)', () => {
-        expect(pyramid(10000, 8000, [1, 0.800000011920929, 0.6000000238418579, 0.4000000059604645, 0.20000000298023224]))
-            .toEqual([1280, 832, 480, 208, 56]);
+    it('reproduit la pyramide servie du monde 1 agrandi par la 3.8 (10 000×9 664)', () => {
+        expect(pyramid(10000, 9664, [1, 0.800000011920929, 0.6000000238418579, 0.4000000059604645, 0.20000000298023224]))
+            .toEqual([1560, 992, 576, 256, 64]);
     });
 
     it('reproduit la pyramide servie des mondes 2 et 38 (pas d\'exception)', () => {

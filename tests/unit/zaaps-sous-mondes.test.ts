@@ -87,6 +87,17 @@ describe("zaaps — sous-mondes (Incarnam, Château de Harebourg, Crocuzko)", ()
     expect(at(-77, -73, 1)).toHaveLength(1);
   });
 
+  it("La Source (3.8) : le zaap du Lac originel est en [20,67], monde 1", () => {
+    const hits = at(20, 67, 1);
+    expect(hits).toHaveLength(1);
+    expect(hits[0].name).toBe("Lac originel");
+    expect(hits[0].subArea).toBe("Lac Originel");
+
+    const nearest = findNearestZaap(ZAAPS, { x: 21, y: 65, worldId: 1 });
+    expect(nearest?.sameWorld).toBe(true);
+    expect(nearest?.zaap.name).toBe("Lac originel");
+  });
+
   it("comportement réel : chaque sous-monde trouve SON zaap, marqué sameWorld", () => {
     const chateau = findNearestZaap(ZAAPS, { x: -66, y: -77, worldId: 12 });
     expect(chateau?.sameWorld).toBe(true);

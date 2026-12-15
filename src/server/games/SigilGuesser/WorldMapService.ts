@@ -46,6 +46,27 @@ export class WorldMapService {
             const fileContent = fs.readFileSync(filePath, 'utf8');
             const data = JSON.parse(fileContent);
 
+            // Source de vérité des mondes = `worlds.json` (comme la carte interactive).
+            // `worldmap.json.worlds` n'est qu'un ancien sous-ensemble (3 lignes) : s'y fier
+            // excluait les cartes Dofus 3 (id >= 200 000 000) du monde 1 — dont La Source.
+            let declaredWorldIds = new Set<number>();
+            try {
+                const worldsPath = path.join(process.cwd(), 'public', 'game-data', 'worlds.json');
+                const worldsRaw = JSON.parse(fs.readFileSync(worldsPath, 'utf8'));
+                if (Array.isArray(worldsRaw)) {
+                    declaredWorldIds = new Set(
+                        worldsRaw
+                            .map((w: any) => Number(w?.id))
+                            .filter((id: number) => Number.isSafeInteger(id) && id > 0)
+                    );
+                }
+            } catch {
+                declaredWorldIds = new Set();
+            }
+            if (declaredWorldIds.size === 0) {
+                declaredWorldIds = new Set((data.worlds || []).map((w: any) => Number(w.id)));
+            }
+
             const excludedKeywords = [
                 // General Interiors/Dungeons/Kanojedo
                 "donjon", "tunnel", "souterrain", "cave", "crypt", "labyrinthe", 
@@ -92,12 +113,9 @@ export class WorldMapService {
                     const isPlayableWorld = m.worldMap > 0 && m.worldMap !== 3;
                     
                     // Tactical / technical maps often have extreme IDs.
-                    // NOTE: les mondes Dofus 3 (37, 39, 40, 41...) utilisent des IDs de cartes >= 200 000 000.
-                    // On n'exclut donc que les cartes "techniques" qui n'appartiennent PAS à un monde officiellement
-                    // déclaré dans worldmap.json.worlds (ex: 37, 40 siphonnés). Les autres mondes Dofus 3 ajoutés
-                    // à worldmap.json.worlds seront automatiquement jouables.
-                    const declaredWorldIds = new Set((data.worlds || []).map((w: any) => w.id));
-                    const isTechnicalMap = m.id >= 200000000 && !declaredWorldIds.has(m.worldMap);
+                    // NOTE: les mondes Dofus 3 (37, 40, 41, 43...) utilisent des IDs de cartes >= 200 000 000 ;
+                    // toute carte rattachée à un monde déclaré dans `worlds.json` est jouable (La Source en 3.8).
+                    const isTechnicalMap = m.id >= 200000000 && !declaredWorldIds.has(Number(m.worldMap));
 
                     // FIX KANOJEDO / [0, 0] BUG:
                     // In Dofus client dumps, unanchored interior/dungeon maps default to (0, 0).
@@ -136,7 +154,7 @@ export class WorldMapService {
             });
             logger.info("[WorldMapService] Worldmap data loaded", { maps: this.maps.size, playable: this.playableMaps.length });
         } catch (error) {
-            console.error('[WorldMapService] ❌ Failed to load worldmap data:', error);
+            logger.error("[WorldMapService] Failed to load worldmap data", { error: String(error) });
         }
     }
 

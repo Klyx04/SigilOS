@@ -20,6 +20,7 @@ import { DofusIcon } from "./DofusIcon";
 import { MemberAvatar } from "@/components/shared/member-avatar";
 import { GuildDofusOverview } from "./GuildDofusOverview";
 import { QuestFeedbackButton } from "./QuestFeedbackButton";
+import { OpenRushOverlayButton } from "./OpenRushOverlayButton";
 import { getMemberAllGuidesProgress } from "@/server/actions/optimized-guide-actions";
 import type {
     DofusItemWithProgress,
@@ -160,7 +161,6 @@ export function DofusQuestHub({
 
     const characterSuffix = selectedCharacter !== "PRINCIPAL" ? `?character=${encodeURIComponent(selectedCharacter)}` : "";
     const rushHref = `/dashboard/${guildId}/quetes-dofus/guide/rush-sylvestre${characterSuffix}`;
-    const overlayHref = `/overlay/guide/${guildId}/rush-sylvestre${characterSuffix}`;
 
     const summary = rushSummary;
     const activeBlock = summary?.activeBlock ?? null;
@@ -221,9 +221,9 @@ export function DofusQuestHub({
                                 <Link href={rushHref} className="da-btn" data-variant="main">
                                     Reprendre le Rush <ArrowRight className="w-4 h-4" />
                                 </Link>
-                                <Link href={overlayHref} target="_blank" rel="noopener noreferrer" className="da-btn">
+                                <OpenRushOverlayButton guildId={guildId} character={selectedCharacter} className="da-btn">
                                     Ouvrir l&apos;Overlay PiP
-                                </Link>
+                                </OpenRushOverlayButton>
                             </div>
                         </div>
                         <div className="da-hub-rush-side">

@@ -11,14 +11,14 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 const read = (path: string) => readFileSync(path, "utf8");
 
 const OVERLAY_HEADER = read("src/app/overlay/guide/[guildId]/[slug]/components/RushOverlayHeader.tsx");
 const DASHBOARD = read("src/app/dashboard/[guildId]/quetes-dofus/guide/[slug]/RushTimelineClient.tsx");
 const PUBLIC_GUIDE = read("src/app/guides/rush-sylvestre/_components/PublicRushGuideClient.tsx");
-const LEGACY_GUIDE = read("src/app/dashboard/[guildId]/quetes-dofus/guide/[slug]/OptimizedGuideClient.tsx");
+const LEGACY_GUIDE_PATH = "src/app/dashboard/[guildId]/quetes-dofus/guide/[slug]/OptimizedGuideClient.tsx";
 
 describe("vocabulaire du Rush — un mot par chose", () => {
   it("les compteurs de quêtes disent « quêtes » (plus « étapes »)", () => {
@@ -36,7 +36,7 @@ describe("vocabulaire du Rush — un mot par chose", () => {
   });
 
   it("le compteur de blocs dit « blocs » (il compte des jalons, pas des quêtes)", () => {
-    expect(LEGACY_GUIDE).toContain("{milestones.length} blocs complétés");
+    expect(existsSync(LEGACY_GUIDE_PATH)).toBe(false);
     // En-tête de progression du dashboard : `completedIds` porte des ids de BLOCS
     // (`playerProgress.isCompleted`), jamais des ids de quêtes.
     expect(DASHBOARD).toContain("{completedCount} / {tMs} blocs");
@@ -47,7 +47,6 @@ describe("vocabulaire du Rush — un mot par chose", () => {
       ["RushOverlayHeader", OVERLAY_HEADER],
       ["RushTimelineClient", DASHBOARD],
       ["PublicRushGuideClient", PUBLIC_GUIDE],
-      ["OptimizedGuideClient", LEGACY_GUIDE],
     ] as const) {
       expect(code, `${name} compte encore en « étapes »`).not.toMatch(/\}\s*étapes\s*(complétées)?\s*\(/);
     }

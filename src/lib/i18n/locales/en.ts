@@ -744,7 +744,7 @@ export const en: Translations = {
                     { q: "Do you ask for my Ankama password?", a: "No, never. SigilOS has no connection to your Ankama account: you only sign in with Discord, which never transmits passwords or game account credentials." },
                     { q: "How is my data protected?", a: "Data is strictly isolated per guild: members only have access to their guild's data. Session tokens have short lifespans (8 hours) with automated rotation, and sensitive data is encrypted at rest in the database." },
                     { q: "How do I delete my data (GDPR)?", a: "You can delete your account and associated data directly from your user profile (self-service), or request deletion from your guild leader or Discord support, in full compliance with GDPR. Without an active guild, accounts are pruned from public lists." },
-                    { q: "Where does Dofus data come from?", a: "Game assets and complementary data are sourced from DofusDB (LPNC-IA 1.0 license) and Ganymede. Dofus is a registered trademark of Ankama Games; SigilOS is an independent community project." },
+                    { q: "Where does Dofus data come from?", a: "Game assets and complementary data are sourced from DofusDB (LPNC-IA 1.0 license). Dofus is a registered trademark of Ankama Games; SigilOS is an independent community project." },
                 ],
             },
             support: {

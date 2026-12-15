@@ -91,7 +91,6 @@ export default async function SuperAdminPage(props: {
             { brick: "tickets", target: `${godRoute}?tab=tickets` },
             { brick: "docs", target: `${godRoute}/docs` },
             { brick: "game-data-quetes", target: `${godRoute}/quetes-dofus` },
-            { brick: "game-data-guides", target: `${godRoute}/dofus-guides` },
             { brick: "game-data-rush", target: `${godRoute}/rush-sylvestre` },
         ];
         // 1) Une brique accessible (grant PIM) → sa cible

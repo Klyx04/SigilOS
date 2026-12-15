@@ -5,11 +5,8 @@ import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import {
     ArrowRight,
-    BookOpen,
-    CheckCircle2,
     ChevronLeft,
     Construction,
-    ExternalLink,
     RefreshCw,
     Search,
     Users,
@@ -21,7 +18,7 @@ import { MemberAvatar } from "@/components/shared/member-avatar";
 import { GuildDofusOverview } from "./GuildDofusOverview";
 import { QuestFeedbackButton } from "./QuestFeedbackButton";
 import { OpenRushOverlayButton } from "./OpenRushOverlayButton";
-import { getMemberAllGuidesProgress } from "@/server/actions/optimized-guide-actions";
+import { getMemberRushProgress, type MemberRushSummary } from "@/server/actions/rush-member-actions";
 import type {
     DofusItemWithProgress,
     GuildDofusStats,
@@ -76,7 +73,7 @@ export function DofusQuestHub({
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState<"Tous" | "Obtenus" | "En cours" | "À faire">("Tous");
     const [selectedMember, setSelectedMember] = useState<{ profileId: string; pseudo: string; avatarUrl?: string } | null>(null);
-    const [memberGuideProgress, setMemberGuideProgress] = useState<any[]>([]);
+    const [memberRush, setMemberRush] = useState<MemberRushSummary | null>(null);
     const [isMemberLoading, setIsMemberLoading] = useState(false);
 
     const handleTabChange = useCallback((tab: Tab) => {
@@ -90,13 +87,13 @@ export function DofusQuestHub({
 
     const handleMemberClick = useCallback(async (profileId: string, pseudo: string, avatarUrl?: string) => {
         setSelectedMember({ profileId, pseudo, avatarUrl });
-        setMemberGuideProgress([]);
+        setMemberRush(null);
         setIsMemberLoading(true);
         try {
-            const res = await getMemberAllGuidesProgress(profileId, guildId);
-            if (res.success) setMemberGuideProgress(res.guideProgress ?? []);
+            const res = await getMemberRushProgress(profileId, guildId);
+            if (res.success && res.data) setMemberRush(res.data);
         } catch {
-            setMemberGuideProgress([]);
+            setMemberRush(null);
         } finally {
             setIsMemberLoading(false);
         }
@@ -462,61 +459,37 @@ export function DofusQuestHub({
                             </div>
 
                             <div>
-                                <p className="da-hub-section-title">Guides suivis</p>
+                                <p className="da-hub-section-title">Rush Sylvestre</p>
                                 {isMemberLoading ? (
                                     <div className="flex items-center justify-center py-6">
                                         <RefreshCw className="w-5 h-5 animate-spin" />
                                     </div>
-                                ) : memberGuideProgress.length === 0 ? (
-                                    <p className="da-modal-sub py-4 text-center">Aucun guide entamé</p>
+                                ) : !memberRush || !memberRush.started ? (
+                                    <p className="da-modal-sub py-4 text-center">Aucune progression Rush commencée</p>
                                 ) : (
-                                    <div>
-                                        {memberGuideProgress.map((gp) => {
-                                            const correspondingDofus = dofusList.find((d) => d.slug === gp.guideSlug);
-                                            const src = correspondingDofus ? dofusImageSrc(correspondingDofus) : null;
-                                            return (
-                                                <div key={gp.guideId} className="da-hub-guide-row">
-                                                    <span className="da-hub-dofus-icon">
-                                                        {src ? (
-                                                            // eslint-disable-next-line @next/next/no-img-element
-                                                            <img src={src} alt="" loading="lazy" />
-                                                        ) : (
-                                                            <BookOpen className="w-4 h-4" />
-                                                        )}
-                                                    </span>
-                                                    <div className="da-hub-guide-meta">
-                                                        <div className="flex items-center gap-1.5 min-w-0">
-                                                            <span className="da-hub-guide-name">{gp.guideName}</span>
-                                                            {gp.guideSlug && (
-                                                                <Link
-                                                                    href={`/dashboard/${guildId}/quetes-dofus/guide/${gp.guideSlug}`}
-                                                                    target="_blank"
-                                                                    className="shrink-0"
-                                                                    title="Ouvrir le guide"
-                                                                >
-                                                                    <ExternalLink className="w-3 h-3" />
-                                                                </Link>
-                                                            )}
-                                                        </div>
-                                                        {gp.activeMilestone ? (
-                                                            <span className="da-hub-guide-sub">
-                                                                En cours : {gp.activeMilestone.title}
-                                                            </span>
-                                                        ) : gp.total > 0 ? (
-                                                            <span className="da-hub-guide-sub inline-flex items-center gap-1">
-                                                                <CheckCircle2 className="w-3 h-3" /> Guide terminé
-                                                            </span>
-                                                        ) : null}
-                                                        <div className="da-hub-progress">
-                                                            <span style={{ width: `${Math.min(100, Math.max(0, gp.percent ?? 0))}%` }} />
-                                                        </div>
-                                                    </div>
-                                                    <span className="da-hub-guide-count">
-                                                        {gp.percent}% · {gp.completed}/{gp.total}
-                                                    </span>
-                                                </div>
-                                            );
-                                        })}
+                                    <div className="da-hub-guide-row">
+                                        <span className="da-hub-dofus-icon">
+                                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                                            <img src="/module-dofus/Dofus_Sylvestre.png" alt="" loading="lazy" />
+                                        </span>
+                                        <div className="da-hub-guide-meta">
+                                            {memberRush.activeBlock ? (
+                                                <span className="da-hub-guide-name">
+                                                    Bloc {memberRush.activeBlock.chapter ?? "?"} · {memberRush.activeBlock.title}
+                                                </span>
+                                            ) : (
+                                                <span className="da-hub-guide-name">Rush Sylvestre</span>
+                                            )}
+                                            <span className="da-hub-guide-sub">
+                                                {memberRush.completedSteps} / {memberRush.totalSteps} étapes
+                                            </span>
+                                            <div className="da-hub-progress">
+                                                <span style={{ width: `${Math.min(100, Math.max(0, memberRush.percent))}%` }} />
+                                            </div>
+                                        </div>
+                                        <span className="da-hub-guide-count">
+                                            {memberRush.percent}%
+                                        </span>
                                     </div>
                                 )}
                             </div>

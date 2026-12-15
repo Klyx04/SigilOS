@@ -49,6 +49,13 @@ describe("resolveDofusImageUrl (#206 Dofoobz)", () => {
         expect(resolveDofusImageUrl("dom-de-pin", "https://api.dofusdb.fr/img/items/2307.png", "Dom de Pin")).toBe(
             "/module-dofus/Dom_De_Pin.png"
         );
+        // Dofus de la Source (3.8) : nom complet et nom court résolvent l'asset local.
+        expect(resolveDofusImageUrl("source", "/assets/icons/icone-quete.png", "Dofus de la Source")).toBe(
+            "/module-dofus/Dofus_Source.png"
+        );
+        expect(resolveDofusImageUrl("source", "/assets/icons/icone-quete.png", "Source")).toBe(
+            "/module-dofus/Dofus_Source.png"
+        );
     });
 
     it("retombe sur l'imageUrl d'origine pour un Dofus inconnu / custom (pas d'asset local)", () => {

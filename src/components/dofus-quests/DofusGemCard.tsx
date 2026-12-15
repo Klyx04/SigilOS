@@ -1,15 +1,14 @@
 "use client";
 
 import { useState, useEffect, useTransition } from "react";
-import Image from "next/image";
 import Link from "next/link";
-import { Crown, Gem, Lock, Sparkles, RefreshCw } from "lucide-react";
+import { Check, CheckCircle2, Crown, Gem, Lock, RefreshCw, Sparkles } from "lucide-react";
 import { DofusProgressRing } from "./DofusProgressRing";
 import { DofusIcon } from "./DofusIcon";
 import { toggleDofusObtained } from "@/server/actions/dofus-quest-actions";
 import type { DofusItemWithProgress } from "@/server/actions/dofus-quest-actions";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
+import { resolveDofusImageUrl } from "@/lib/dofus-image-url";
 
 interface DofusGemCardProps {
     dofus: DofusItemWithProgress;
@@ -17,47 +16,35 @@ interface DofusGemCardProps {
     selectedCharacter?: string;
 }
 
-function getContrastTextColor(hexColor: string): string {
-    const hex = hexColor.replace("#", "");
-    if (hex.length < 6) return "#ffffff";
-    const r = parseInt(hex.substring(0, 2), 16) || 0;
-    const g = parseInt(hex.substring(2, 4), 16) || 0;
-    const b = parseInt(hex.substring(4, 6), 16) || 0;
-    const yiq = (r * 299 + g * 587 + b * 114) / 1000;
-    return yiq >= 160 ? "#090d16" : "#ffffff";
+function dofusImageSrc(dofus: Pick<DofusItemWithProgress, "slug" | "imageUrl" | "name">): string | null {
+    const resolved = resolveDofusImageUrl(dofus.slug, dofus.imageUrl, dofus.name);
+    return resolved ? resolved.replace(/^\/public/, "") : null;
 }
 
 export function DofusGemCard({ dofus, guildId, selectedCharacter = "PRINCIPAL" }: DofusGemCardProps) {
     const [isObtained, setIsObtained] = useState(dofus.isObtained);
     const [isPending, startTransition] = useTransition();
-    const [syncAllMules, setSyncAllMules] = useState(() => {
-        if (typeof window !== "undefined") {
-            return localStorage.getItem("dofus-sync-all-mules") === "true";
-        }
-        return false;
-    });
+    const [syncAllMules, setSyncAllMules] = useState(false);
 
     useEffect(() => {
         setIsObtained(dofus.isObtained);
     }, [dofus.isObtained, selectedCharacter]);
 
     useEffect(() => {
-        const handleSyncChange = () => {
+        const readSync = () => {
             setSyncAllMules(localStorage.getItem("dofus-sync-all-mules") === "true");
         };
-        window.addEventListener("dofus-sync-all-mules-changed", handleSyncChange);
-        return () => window.removeEventListener("dofus-sync-all-mules-changed", handleSyncChange);
+        readSync();
+        window.addEventListener("dofus-sync-all-mules-changed", readSync);
+        return () => window.removeEventListener("dofus-sync-all-mules-changed", readSync);
     }, []);
 
-    const color = dofus.color || "#6366f1";
+    const color = dofus.color || undefined;
     const hasChain = dofus.totalQuests > 0;
-    const isLocked = !hasChain; // No quest data yet
+    const src = dofusImageSrc(dofus);
 
-    function handleToggleObtained(e: React.MouseEvent) {
-        e.preventDefault();
-        e.stopPropagation();
+    function handleToggleObtained() {
         if (isPending) return;
-
         const newVal = !isObtained;
         setIsObtained(newVal);
         startTransition(async () => {
@@ -70,228 +57,117 @@ export function DofusGemCard({ dofus, guildId, selectedCharacter = "PRINCIPAL" }
                 }
             } else {
                 toast.error(res.error || "Erreur de mise à jour");
-                setIsObtained(!newVal); // rollback
+                setIsObtained(!newVal);
             }
         });
     }
 
+    function handleToggleSyncAllMules() {
+        const nextVal = !syncAllMules;
+        setSyncAllMules(nextVal);
+        localStorage.setItem("dofus-sync-all-mules", String(nextVal));
+        window.dispatchEvent(new Event("dofus-sync-all-mules-changed"));
+    }
+
+    const href = dofus.slug === "ocre"
+        ? `/dashboard/${guildId}/quete-ocre`
+        : `/dashboard/${guildId}/quetes-dofus/${dofus.slug}${selectedCharacter !== "PRINCIPAL" ? `?character=${encodeURIComponent(selectedCharacter)}` : ""}`;
+
     return (
-        <Link
-            href={
-                dofus.slug === "ocre"
-                    ? `/dashboard/${guildId}/quete-ocre`
-                    : `/dashboard/${guildId}/quetes-dofus/${dofus.slug}${selectedCharacter !== "PRINCIPAL" ? `?character=${selectedCharacter}` : ""}`
-            }
-            className="group relative flex flex-col rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 will-change-transform"
-            style={{
-                background: `linear-gradient(145deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.02) 100%)`,
-                border: `1px solid ${isObtained ? color + "66" : "rgba(255,255,255,0.08)"}`,
-                boxShadow: isObtained
-                    ? `0 0 20px ${color}22, 0 4px 24px rgba(0,0,0,0.4)`
-                    : `0 4px 24px rgba(0,0,0,0.3)`,
-            }}
-        >
-            {/* Glow overlay on hover */}
-            <div
-                className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none rounded-2xl"
-                style={{
-                    background: `radial-gradient(ellipse at 50% 0%, ${color}18 0%, transparent 70%)`,
-                }}
-            />
-
-            {/* Tags Section */}
-            <div className="absolute top-2 left-2 z-10 flex flex-wrap gap-1 max-w-[85%]">
-                {/* Main Dynamic Tag (The one you edit in God Mode) */}
-                {dofus.rarity && (
-                    <span
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-caption font-black uppercase tracking-wider shadow-sm border"
-                        style={{
-                            background: `${color}15`,
-                            color,
-                            borderColor: `${color}30`,
-                        }}
+        <div className="da-dofus-card" data-obtained={isObtained ? "true" : "false"}>
+            <div className="da-dofus-card-top">
+                <div className="da-dofus-card-tags">
+                    {dofus.rarity && <span className="da-dofus-tag">{dofus.rarity}</span>}
+                    {dofus.isPrimordial && (
+                        <span className="da-dofus-tag" title="Dofus Primordial">
+                            <Crown className="w-2.5 h-2.5" /> Primordial
+                        </span>
+                    )}
+                    {dofus.isMeta && (
+                        <span className="da-dofus-tag" title="Dofus Méta">
+                            <Sparkles className="w-2.5 h-2.5" /> Méta
+                        </span>
+                    )}
+                    {dofus.isSylvestreReq && (
+                        <span className="da-dofus-tag" title="Requis pour le Sylvestre">
+                            <Gem className="w-2.5 h-2.5" /> Sylvestre
+                        </span>
+                    )}
+                </div>
+                <div className="da-dofus-card-actions">
+                    <button
+                        type="button"
+                        onClick={handleToggleSyncAllMules}
+                        className="da-dofus-icon-btn"
+                        data-active={syncAllMules ? "true" : undefined}
+                        aria-pressed={syncAllMules}
+                        aria-label={syncAllMules ? "Synchronisation multi-personnages active" : "Synchronisation multi-personnages inactive"}
+                        title={syncAllMules ? "Sync multi-personnages ACTIVE (appliquer à tous)" : "Sync multi-personnages INACTIVE (seulement ce perso)"}
                     >
-                        {dofus.rarity}
-                    </span>
-                )}
-
-                {/* Functional Icons (Discrete indicators) */}
-                {dofus.isPrimordial && (
-                    <div className="w-5 h-5 rounded-md bg-warning/10 border border-warning/30 flex items-center justify-center text-warning shadow-sm" title="Dofus Primordial">
-                        <Crown className="w-3 h-3" />
-                    </div>
-                )}
-                {dofus.isMeta && (
-                    <div className="w-5 h-5 rounded-md bg-info/10 border border-info/30 flex items-center justify-center text-info shadow-sm" title="Dofus Méta">
-                        <Sparkles className="w-3 h-3" />
-                    </div>
-                )}
-                {dofus.isSylvestreReq && (
-                    <div className="w-5 h-5 rounded-md bg-success/10 border border-success/30 flex items-center justify-center text-success shadow-sm" title="Requis pour le Sylvestre">
-                        <Gem className="w-3 h-3" />
-                    </div>
-                )}
+                        <RefreshCw className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={handleToggleObtained}
+                        disabled={isPending}
+                        className="da-dofus-icon-btn"
+                        data-obtained={isObtained ? "true" : undefined}
+                        aria-label={isObtained ? "Dofus obtenu — cliquer pour annuler" : "Marquer comme obtenu"}
+                        title={isObtained ? "Dofus obtenu (cliquer pour retirer)" : "Marquer ce Dofus comme obtenu"}
+                    >
+                        {isPending ? (
+                            <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                        ) : isObtained ? (
+                            <CheckCircle2 className="w-4 h-4" />
+                        ) : (
+                            <Check className="w-3.5 h-3.5 opacity-60" />
+                        )}
+                    </button>
+                </div>
             </div>
-            {/* Sync all mules toggle */}
-            <button
-                onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    const nextVal = !syncAllMules;
-                    setSyncAllMules(nextVal);
-                    localStorage.setItem("dofus-sync-all-mules", String(nextVal));
-                    window.dispatchEvent(new Event("dofus-sync-all-mules-changed"));
-                }}
-                className={`absolute top-2.5 right-24 sm:right-28 z-10 w-6 h-6 rounded-full flex items-center justify-center transition-all duration-200 border ${
-                    syncAllMules ? "bg-info/10 border-info/30 text-info" : "bg-surface/80 border-border text-muted-foreground hover:text-info-foreground"
-                }`}
-                style={{
-                    borderColor: syncAllMules ? `${color}66` : undefined,
-                    color: syncAllMules ? color : undefined,
-                    boxShadow: syncAllMules ? `0 0 8px ${color}33` : undefined,
-                }}
-                title={syncAllMules ? "Sync multi-personnages ACTIVE (Appliquer à tous)" : "Sync multi-personnages INACTIVE (Seulement ce perso)"}
-            >
-                <RefreshCw className="w-3 h-3" />
-            </button>
 
-            {/* Obtained toggle button (badge avec contraste garanti et lueur maîtrisée) */}
-            <button
-                onClick={handleToggleObtained}
-                disabled={isPending}
-                className={cn(
-                    "absolute top-2.5 right-2.5 z-10 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider transition-all duration-200 border shadow-sm",
-                    isObtained
-                        ? "shadow-md hover:scale-105"
-                        : "bg-surface/90 border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground hover:bg-elevated"
-                )}
-                style={isObtained ? {
-                    background: color,
-                    borderColor: `${color}cc`,
-                    color: getContrastTextColor(color),
-                    boxShadow: `0 2px 8px rgba(0,0,0,0.3), 0 0 6px ${color}40`,
-                } : undefined}
-                title={isObtained ? "Dofus obtenu (cliquer pour retirer)" : "Marquer ce Dofus comme obtenu"}
-                aria-label={isObtained ? "Dofus obtenu — cliquer pour annuler" : "Marquer comme obtenu"}
-            >
-                {isPending ? (
-                    <RefreshCw className="w-3 h-3 animate-spin" />
-                ) : isObtained ? (
-                    <>
-                        <span className="text-xs font-black">✓</span>
-                        <span className="hidden sm:inline">Obtenu</span>
-                    </>
-                ) : (
-                    <>
-                        <span className="text-[10px] opacity-70">○</span>
-                        <span className="hidden sm:inline">À valider</span>
-                    </>
-                )}
-            </button>
-
-            {/* Image + Ring */}
-            <div className="flex flex-col items-center pt-10 pb-4 px-4">
-                <div className="relative">
+            <Link href={href} className="da-dofus-card-main">
+                <div className="da-dofus-card-ring">
                     <DofusProgressRing
                         percent={dofus.progressPercent}
-                        size={90}
-                        strokeWidth={5}
+                        size={86}
+                        strokeWidth={4}
                         color={color}
                         isObtained={isObtained}
                         showText={false}
                     />
-                    <div className="absolute inset-0 flex items-center justify-center">
-                        <div className="relative flex items-center justify-center transition-all duration-300 group- will-change-transform">
-                            {dofus.imageUrl ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img
-                                    src={dofus.slug === "dofoozbz" ? "/module-dofus/Dofus_Dofoozbz.png" : dofus.imageUrl.replace(/^\/public/, "")}
-                                    alt={dofus.nameShort}
-                                    width={56}
-                                    height={56}
-                                    className="object-contain"
-                                    style={{
-                                        filter: isObtained
-                                            ? `drop-shadow(0 0 8px ${color}88)`
-                                            : `drop-shadow(0 0 3px ${color}22)`,
-                                    }}
-                                />
-                            ) : dofus.nameShort ? (
-                                <DofusIcon
-                                    name={dofus.nameShort}
-                                    size={56}
-                                    color={color}
-                                    isObtained={isObtained}
-                                />
-                            ) : (
-                                <Gem className="w-8 h-8 opacity-40" style={{ color }} />
-                            )}
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {/* Info */}
-            <div className="flex flex-col px-4 pb-4 gap-1">
-                <h3
-                    className={cn(
-                        "text-sm font-bold text-center leading-tight transition-colors",
-                        isObtained ? "" : "text-foreground"
+                    {src ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={src} alt={dofus.nameShort} loading="lazy" />
+                    ) : (
+                        <DofusIcon
+                            name={dofus.nameShort}
+                            size={52}
+                            color={color}
+                            isObtained={isObtained}
+                        />
                     )}
-                    style={isObtained ? { color } : undefined}
-                >
-                    {dofus.nameShort}
-                </h3>
+                </div>
+                <span className="da-dofus-card-name">{dofus.nameShort}</span>
+            </Link>
 
-                {hasChain ? (
-                    <div className="flex items-center justify-center gap-1.5 mt-1">
-                        <div
-                            className="flex-1 h-1 rounded-full overflow-hidden bg-muted/60"
-                        >
-                            <div
-                                className="h-full rounded-full transition-all duration-300"
-                                style={{
-                                    width: `${dofus.progressPercent}%`,
-                                    background: isObtained
-                                        ? `linear-gradient(90deg, ${color}, #fbbf24)`
-                                        : color,
-                                }}
-                            />
-                        </div>
-                        <span 
-                            className="text-caption tabular-nums font-black" 
-                            style={{ color: dofus.progressPercent > 0 ? color : undefined }}
-                        >
-                            {dofus.progressPercent}%
-                        </span>
-                        <span className="text-caption tabular-nums text-muted-foreground whitespace-nowrap">
-                            ({dofus.completedQuests}/{dofus.totalQuests})
-                        </span>
+            {hasChain ? (
+                <div className="da-dofus-card-progress">
+                    <div className="da-dofus-card-progress-track">
+                        <span style={{ width: `${Math.min(100, Math.max(0, dofus.progressPercent))}%` }} />
                     </div>
-                ) : (
-                    <div className="flex items-center justify-center gap-1 mt-1">
-                        <Lock className="w-3 h-3 text-muted-foreground" />
-                        <span className="text-caption text-muted-foreground">Guide à venir</span>
-                    </div>
-                )}
-
-                {dofus.levelRecommended > 0 && (
-                    <p className="text-caption text-muted-foreground text-center mt-0.5">
-                        Niveau {dofus.levelRecommended}+
-                    </p>
-                )}
-            </div>
-
-            {/* Bottom accent line */}
-            <div
-                className="h-0.5 w-full transition-all duration-300"
-                style={{
-                    background: isObtained
-                        ? `linear-gradient(90deg, transparent, ${color}, transparent)`
-                        : `linear-gradient(90deg, transparent, ${color}44, transparent)`,
-                    opacity: isObtained ? 1 : 0.5,
-                }}
-            />
-        </Link>
+                    <span className="da-dofus-card-percent">
+                        {isObtained ? "Obtenu" : `${dofus.progressPercent}%`}
+                    </span>
+                </div>
+            ) : (
+                <div className="da-dofus-card-lock">
+                    <Lock className="w-3 h-3" /> Guide à venir
+                </div>
+            )}
+            {dofus.levelRecommended > 0 && (
+                <p className="da-dofus-card-level">Niveau {dofus.levelRecommended}+</p>
+            )}
+        </div>
     );
 }

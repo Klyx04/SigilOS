@@ -83,7 +83,7 @@ export function SuccesBossQuests({ guildId, data, bossName }: { guildId: string;
                         <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
                             <Flame className="w-3.5 h-3.5 text-warning" /> En rush Sylvestre ({data.rushActive.length})
                         </p>
-                        <Link href={`/dashboard/${guildId}/quetes-dofus?guide=rush-sylvestre`} className="text-[11px] font-bold text-warning hover:underline">
+                        <Link href={`/dashboard/${guildId}/quetes-dofus/guide/rush-sylvestre`} className="text-[11px] font-bold text-warning hover:underline">
                             Ouvrir le Rush Sylvestre →
                         </Link>
                     </div>
@@ -166,7 +166,7 @@ export function SuccesBossQuests({ guildId, data, bossName }: { guildId: string;
                                                     <h5 className="text-sm font-bold text-foreground leading-snug">{q.name}</h5>
                                                     {q.level ? <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface border border-border text-muted-foreground">Niv. {q.level}</span> : null}
                                                     {q.isRush && (
-                                                        <Link href={`/dashboard/${guildId}/quetes-dofus?guide=rush-sylvestre`} className="text-[10px] font-bold inline-flex items-center gap-1 mt-0.5 text-warning">
+                                                        <Link href={`/dashboard/${guildId}/quetes-dofus/guide/rush-sylvestre`} className="text-[10px] font-bold inline-flex items-center gap-1 mt-0.5 text-warning">
                                                             <Flame className="w-2.5 h-2.5" /> Rush Sylvestre
                                                         </Link>
                                                     )}

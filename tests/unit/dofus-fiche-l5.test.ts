@@ -1,0 +1,112 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { buildDofusFicheChains, dofusNoobsKey, resolveNoobsUrl } from "@/lib/dofus-fiche";
+
+const read = (path: string) => readFileSync(path, "utf8");
+const codeOf = (path: string) =>
+    read(path)
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/(^|[^:])\/\/[^\n]*/g, "$1");
+
+const PAGE = "src/app/dashboard/[guildId]/quetes-dofus/[dofusSlug]/page.tsx";
+const TRAME = "src/components/dofus-quests/DofusFicheTrame.tsx";
+const CSS = "src/app/da-wakfu.css";
+
+describe("Objectif Dofus L5 — fiche Dofus refondue (trame DofusDex)", () => {
+    it("ne garde que les chaînes officielles DofusDex et résout DofusDB + DofusNoobs", () => {
+        const chains = buildDofusFicheChains([
+            {
+                id: "legacy",
+                sectionType: "PREREQUISITE",
+                sectionName: "Ancien",
+                chainOrder: 0,
+                entries: [{ id: "old", name: "Quête héritée", dofusdbId: 111, externalRef: "https://www.dofuspourlesnoobs.com/quete-heritee.html" }],
+            },
+            {
+                id: "main",
+                sectionType: "DOFUSDEX_MAIN",
+                sectionName: "Trame officielle (DofusDex)",
+                chainOrder: 1,
+                entries: [
+                    { id: "q1", name: "Quête héritée", dofusdbId: 111, entryKind: "QUEST", status: "COMPLETED", stepOrder: 0 },
+                    { id: "ach", name: "Un succès", dofusdbId: 222, entryKind: "ACHIEVEMENT", stepOrder: 1 },
+                ],
+            },
+            {
+                id: "pre",
+                sectionType: "DOFUSDEX_PREREQUISITE",
+                sectionName: "Prérequis officiels (DofusDex)",
+                chainOrder: 0,
+                entries: [{ id: "q0", name: "Prérequis", dofusdbId: 333, entryKind: "QUEST", status: "IN_PROGRESS", stepOrder: 0 }],
+            },
+        ]);
+
+        expect(chains.map((c) => c.id)).toEqual(["pre", "main"]);
+        const q1 = chains[1].entries.find((e) => e.id === "q1")!;
+        expect(q1.status).toBe("COMPLETED");
+        expect(q1.dofusdbUrl).toBe("https://dofusdb.fr/fr/database/quest/111");
+        expect(q1.noobsUrl).toBe("https://www.dofuspourlesnoobs.com/quete-heritee.html");
+        const ach = chains[1].entries.find((e) => e.id === "ach")!;
+        expect(ach.dofusdbUrl).toBe("https://dofusdb.fr/fr/database/achievement/222");
+        expect(ach.noobsUrl).toBeNull();
+        expect(chains[0].entries[0].noobsUrl).toBeNull();
+        expect(chains[0].entries[0].dofusdbUrl).toBe("https://dofusdb.fr/fr/database/quest/333");
+    });
+
+    it("la table Noobs locale couvre les quêtes du client et reste tolérante aux accents/ponctuation", () => {
+        const table = JSON.parse(read("src/data/dofus-noobs-links.json")) as Record<string, string>;
+        expect(Object.keys(table).length).toBeGreaterThan(300);
+        const [name, url] = Object.entries(table)[0];
+        expect(resolveNoobsUrl(name)).toBe(url);
+        expect(resolveNoobsUrl(`  ${name.toUpperCase()}  `)).toBe(url);
+        expect(dofusNoobsKey("L'Œuf ou la cawotte ?")).toContain("uf");
+    });
+
+    it("refuse un lien Noobs hors allowlist https", () => {
+        expect(resolveNoobsUrl("X", "http://www.dofuspourlesnoobs.com/a.html")).toBeNull();
+        expect(resolveNoobsUrl("X", "https://evil.example/dofuspourlesnoobs.com")).toBeNull();
+    });
+
+    it("la page ne monte plus l'ancien bandeau ni l'ancien gestionnaire de quêtes", () => {
+        const page = codeOf(PAGE);
+        expect(page).not.toContain("DofusQuestBanner");
+        expect(page).not.toContain("DofusQuestManagerV3");
+        expect(page).not.toContain("DofusTimelineQuest");
+        expect(page).not.toContain("getGuildHeatmapForDofus");
+        expect(page).not.toContain("getUserCompletedQuestIds");
+        expect(page).not.toContain("Metamob");
+        expect(page).not.toContain("heatmapData");
+        expect(page).toContain("DofusFicheTrame");
+        expect(page).toContain("buildDofusFicheChains");
+        expect(page.match(/CharacterQuestSelector/g)?.length ?? 0).toBeGreaterThan(0);
+        expect(page).toContain('data-da="wakfu"');
+        // Trackers spéciaux conservés.
+        expect(page).toContain("DofusDolmanaxTracker");
+        expect(page).toContain("DofusDokilleTracker");
+    });
+
+    it("la trame est en DA Gouache Wakfu (rail, nœud, carte) et garde les liens par quête", () => {
+        const trame = codeOf(TRAME);
+        expect(trame).toContain("da-rail");
+        expect(trame).toContain("da-row");
+        expect(trame).toContain("da-node");
+        expect(trame).toContain("da-card");
+        expect(trame).toContain("entry.dofusdbUrl");
+        expect(trame).toContain("entry.noobsUrl");
+        expect(trame).toContain("toggleQuestStatus");
+        expect(trame).not.toMatch(/backdrop-blur/);
+        expect(trame).not.toMatch(/font-black/);
+        expect(trame).not.toContain("Metamob");
+        expect(trame).not.toContain("Ordre");
+        expect(trame).not.toContain("Progression");
+        const css = read(CSS);
+        expect(css).toMatch(/\.da-fiche-head\s*\{/);
+        expect(css).toMatch(/\.da-fiche-link\s*\{/);
+    });
+
+    it("le générateur de liens Noobs reste un script reproductible hors exécution", () => {
+        const script = read("scripts/build-dofus-noobs-links.mjs");
+        expect(script).toContain("dofuspourlesnoobs.com/sitemap.xml");
+        expect(script).toContain("dofus-noobs-links.json");
+    });
+});

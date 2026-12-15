@@ -80,14 +80,12 @@ describe("Objectif Dofus L2 — hub sans Ganymède", () => {
         expect(hub).toContain('data-da="wakfu"');
     });
 
-    it("un seul sélecteur de personnage : la page garde CharacterQuestSelector, le bandeau ne duplique plus", () => {
+    it("un seul sélecteur de personnage : la page garde CharacterQuestSelector, l'ancien bandeau est supprimé", () => {
         const page = codeOf(PAGE);
         const hub = codeOf(HUB);
-        const banner = codeOf(BANNER);
         expect(page.match(/CharacterQuestSelector/g)?.length ?? 0).toBeGreaterThan(0);
         expect(hub).not.toContain("CharacterQuestSelector");
-        expect(banner).not.toContain("function CharDropdown");
-        expect(banner).toContain("CharacterQuestSelector");
+        expect(existsSync(BANNER)).toBe(false);
     });
 
     it("les cartes Dofus suivent la DA (pas de couleur Tailwind générique ni de boîte imbriquée)", () => {

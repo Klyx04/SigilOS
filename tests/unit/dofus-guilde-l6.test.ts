@@ -71,18 +71,22 @@ describe("Objectif Dofus L6 — entraide guilde", () => {
         expect(code).toContain("da-guild-summary");
         expect(code).toContain("da-guild-layout");
         expect(code).toContain("da-guild-card");
-        expect(code).toContain("da-guild-drawer");
+        expect(code).toContain("da-guild-modal");
+        expect(code).toContain("da-guild-obtained-grid");
         expect(code).toContain("da-plank");
         expect(code).toContain("DjPostCreateModal");
-        expect(code).toContain("Proposer une sortie");
-        expect(code).toContain("Créer une sortie entraide Discord");
+        expect(code).toContain("Créer une sortie");
+        expect(code).toContain("Étape de la sortie");
+        // Plus de bouton « Proposer une sortie » répété sous chaque étape.
+        expect(code).not.toContain("Proposer une sortie");
         expect(code).not.toMatch(/backdrop-blur/);
         expect(code).not.toMatch(/font-black/);
         expect(code).not.toContain("framer-motion");
         expect(code).not.toMatch(/\bRush\b/);
         const css = read(CSS);
         expect(css).toMatch(/\.da-guild-layout\s*\{/);
-        expect(css).toMatch(/\.da-guild-drawer\s*\{/);
+        expect(css).toMatch(/\.da-guild-modal\s*\{/);
+        expect(css).toMatch(/align-items:\s*center/);
         expect(css).toMatch(/@media \(min-width: 1024px\)\s*\{\s*\.da-guild-layout/);
     });
 

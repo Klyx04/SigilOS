@@ -114,16 +114,6 @@ const nextConfig: NextConfig = {
         hostname: "static.barbofus.com",
       },
       {
-        // Ganymede-dofus.com — quest/dungeon/guide icon assets used in guide web_text
-        protocol: "https",
-        hostname: "ganymede-dofus.com",
-      },
-      {
-        // Ganymede-app.com — guide-step icon assets used in guide web_text
-        protocol: "https",
-        hostname: "ganymede-app.com",
-      },
-      {
         // Dofensive — icônes de sorts (fiches boss / simulation tactique)
         protocol: "https",
         hostname: "cdn.static.dofensive.com",

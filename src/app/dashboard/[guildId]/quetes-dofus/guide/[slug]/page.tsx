@@ -4,11 +4,9 @@ import { Suspense } from "react";
 import { auth } from "@/auth";
 import { getUserContext } from "@/server/actions/user-actions";
 import { logger } from "@/lib/logger";
-import { getOptimizedGuideDetail, getGuildOptimizedGuideProgress, listSubGuides, getRushResourceChecks } from "@/server/actions/optimized-guide-actions";
+import { getOptimizedGuideDetail, getGuildOptimizedGuideProgress, getRushResourceChecks } from "@/server/actions/optimized-guide-actions";
 import { getMemberProfile } from "@/server/actions/profile-actions";
 import { resolveRushUIConfig } from "@/lib/rush-ui-config";
-import { CharacterQuestSelector } from "@/components/dofus-quests/CharacterQuestSelector";
-import OptimizedGuideClient from "./OptimizedGuideClient";
 import RushTimelineClient from "./RushTimelineClient";
 import { resolveRushRoute } from "@/lib/rush-route";
 import { DOFUSDEX_COVERAGE_INDEX } from "@/lib/dofusdex-index";
@@ -29,11 +27,6 @@ export default async function OptimizedGuideUserPage({ params, searchParams }: P
     const character = (resolvedSearchParams?.character as string) || "PRINCIPAL";
     const altPseudo = character !== "PRINCIPAL" ? character : undefined;
 
-    // Contexte de navigation croisée (lien vers un sous-guide d'un AUTRE guide) :
-    // résolu CÔTÉ SERVEUR → passé en props au client (fiabilité, pas de useSearchParams).
-    const fromSlug = (resolvedSearchParams?.from as string) || null;
-    const fromTitle = (resolvedSearchParams?.fromTitle as string) || null;
-
     const user = await getUserContext(guildId);
 
     let guideContext: Awaited<ReturnType<typeof getOptimizedGuideDetail>>;
@@ -49,33 +42,14 @@ export default async function OptimizedGuideUserPage({ params, searchParams }: P
     }
 
     const guide = guideContext.guide as any;
-    const isTimeline = guide.displayMode === "TIMELINE";
+    // Seul le guide Rush Sylvestre (TIMELINE) est servi : les guides Ganymède/archives ne sont plus rendus.
+    if (guide.displayMode !== "TIMELINE") notFound();
 
-    // Fetch Guild members progress (non-blocking) — Phase I : agrégation serveur.
-    // Le serveur renvoie les lignes allégées (shape client inchangée) + les agrégats
-    // presenceMap/uniqueGuildMembers (AUDIT-MILITAIRE §2.1).
     let allProgress: any[] = [];
-    let serverUniqueGuildMembers: any[] = [];
-    let serverPresenceMap: any = {};
-    let subGuideIdMap: Record<number, string> = {};
-    let subGuideTotals: Record<string, number> = {};
     try {
-        const [membersContext, subsRes] = await Promise.all([
-            getGuildOptimizedGuideProgress(slug, guildId),
-            listSubGuides(),
-        ]);
+        const membersContext = await getGuildOptimizedGuideProgress(slug, guildId);
         allProgress = membersContext.allProgress || [];
-        serverUniqueGuildMembers = membersContext.uniqueGuildMembers || [];
-        serverPresenceMap = membersContext.presenceMap || {};
-        if (subsRes.success && Array.isArray(subsRes.subs)) {
-            subsRes.subs.forEach((s: any) => {
-                if (s.ganymadeId) subGuideIdMap[s.ganymadeId] = s.guideRef;
-                if (s.guideRef && s.totalSteps) subGuideTotals[s.guideRef] = s.totalSteps;
-            });
-        }
     } catch (e) {
-        // Non fatal : la page s'affiche sans ces données ⇒ `warn`, jamais `error`
-        // (un `logger.error` devient une **Issue Sentry**, cf. `sentry.server.config.ts`).
         logger.warn("[Guide Page] Guild progress fetch failed (non-fatal)", { error: e });
     }
 
@@ -225,72 +199,33 @@ export default async function OptimizedGuideUserPage({ params, searchParams }: P
                     <div className="animate-spin w-8 h-8 border-4 border-emerald-500 border-t-transparent rounded-full" />
                 </div>
             }>
-                {isTimeline ? (
-                    /* ⚠️ Aucun conteneur de défilement ici : le rail de droite
-                       (`RushChapterSidebar`, `position: sticky`) doit se caler sur le
-                       VRAI scrolleur de l'application, `<main data-scroll-container>`.
-                       Deux `overflow` intermédiaires (`overflow-hidden` + `overflow-y-auto`
-                       sur une colonne de hauteur automatique) créaient une boîte de
-                       défilement **qui ne défile jamais** : le `sticky` n'avait plus
-                       aucune course et le panneau partait avec la page (mesure du
-                       22/10/2026 — même règle que le guide public, qui n'a aucun wrapper). */
-                    <div className="flex-1" style={{ padding: "0 clamp(20px, 3vw, 48px)" }}>
-                        <div style={{ maxWidth: 1360, marginInline: "auto" }}>
-                        <RushTimelineClient
-                            key={character}
-                            guide={{
-                                id: guide.id,
-                                name: guide.name,
-                                slug: guide.slug,
-                                description: guide.description,
-                                imageUrl: guide.imageUrl,
-                                isUnderConstruction: guide.isUnderConstruction ?? false,
-                            }}
-                            milestones={routeMilestones as any}
-                            coverageMilestones={coverageMilestones as any}
-                            dofusIndex={DOFUSDEX_COVERAGE_INDEX}
-                            guildProgress={allProgress}
-                            initialResourceChecks={resourceChecks}
-                            canViewSucces={user.canViewSucces}
-                            guildId={guildId}
-                            selectedCharacter={character}
-                            currentProfileId={user.profileId ?? undefined}
-                            currentUserId={user.id ?? undefined}
-                            mules={mules}
-                            rushUIConfig={resolveRushUIConfig((guide as any).rushUIConfig)}
-                            currentUserProfile={{
-                                alignment: userProfile.alignment,
-                                alignmentOrder: userProfile.alignmentOrder,
-                                alignmentLevel: userProfile.alignmentLevel,
-                                altPseudos: mules,
-                                dofusClass: userProfile.dofusClass,
-                                metamobPseudo: userProfile.metamobPseudo,
-                                metiers: userProfile.metiers,
-                                pseudoDofus: userProfile.pseudoDofus,
-                            }}
-                            ocreStats={ocreStats}
-                            capturedOcreMonsterIds={Array.from(capturedOcreMonsterIds)}
-                            capturedMonsterNames={capturedMonsterNames}
-                            ocreMonsters={ocreMonsters}
-                        />
-                        </div>
-                        </div>
-                ) : (
-                    <OptimizedGuideClient
+                {/* ⚠️ Aucun conteneur de défilement ici : le rail de droite
+                    (`RushChapterSidebar`, `position: sticky`) doit se caler sur le
+                    VRAI scrolleur de l'application, `<main data-scroll-container>`. */}
+                <div className="flex-1" style={{ padding: "0 clamp(20px, 3vw, 48px)" }}>
+                    <div style={{ maxWidth: 1360, marginInline: "auto" }}>
+                    <RushTimelineClient
                         key={character}
-                        guide={guide}
+                        guide={{
+                            id: guide.id,
+                            name: guide.name,
+                            slug: guide.slug,
+                            description: guide.description,
+                            imageUrl: guide.imageUrl,
+                            isUnderConstruction: guide.isUnderConstruction ?? false,
+                        }}
                         milestones={routeMilestones as any}
-                        userProgress={guide.milestones.flatMap((m: any) => m.playerProgress || [])}
+                        coverageMilestones={coverageMilestones as any}
+                        dofusIndex={DOFUSDEX_COVERAGE_INDEX}
                         guildProgress={allProgress}
-                        serverUniqueGuildMembers={serverUniqueGuildMembers}
-                        serverPresenceMap={serverPresenceMap}
+                        initialResourceChecks={resourceChecks}
+                        canViewSucces={user.canViewSucces}
                         guildId={guildId}
                         selectedCharacter={character}
-                        mainCharacter={{
-                            pseudo: user.pseudoDofus || user.name || "Principal",
-                            classe: user.classe,
-                        }}
+                        currentProfileId={user.profileId ?? undefined}
+                        currentUserId={user.id ?? undefined}
                         mules={mules}
+                        rushUIConfig={resolveRushUIConfig((guide as any).rushUIConfig)}
                         currentUserProfile={{
                             alignment: userProfile.alignment,
                             alignmentOrder: userProfile.alignmentOrder,
@@ -298,16 +233,16 @@ export default async function OptimizedGuideUserPage({ params, searchParams }: P
                             altPseudos: mules,
                             dofusClass: userProfile.dofusClass,
                             metamobPseudo: userProfile.metamobPseudo,
+                            metiers: userProfile.metiers,
                             pseudoDofus: userProfile.pseudoDofus,
                         }}
                         ocreStats={ocreStats}
+                        capturedOcreMonsterIds={Array.from(capturedOcreMonsterIds)}
+                        capturedMonsterNames={capturedMonsterNames}
                         ocreMonsters={ocreMonsters}
-                        subGuideIdMap={subGuideIdMap}
-                        subGuideTotals={subGuideTotals}
-                        fromSlug={fromSlug}
-                        fromTitle={fromTitle}
                     />
-                )}
+                    </div>
+                    </div>
             </Suspense>
         </div>
     );

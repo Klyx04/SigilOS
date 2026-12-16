@@ -1,5 +1,5 @@
 /**
- * GANYMEDE — Présence temps réel du module guide (Phase E).
+ * Guide Rush — Présence temps réel du module guide.
  *
  * Même architecture que la révocation God (R4, socket-r4.ts) :
  * Redis pub/sub → room Socket.IO → broadcast client.

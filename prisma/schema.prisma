@@ -3340,25 +3340,9 @@ model OptimizedGuide {
   rushUIConfig        Json?
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
-  steps               OptimizedGuideStep[]
   milestones          GuideMilestone[]
   resourceChecks      PlayerGuideResourceCheck[]
   dungeonStates       PlayerGuideDungeonState[]
-}
-
-model OptimizedGuideStep {
-  id          String         @id @default(cuid())
-  guideId     String
-  order       Int
-  title       String
-  description String?
-  questIds    String[]
-  customTasks Json?          @default("[]")
-  objectives  Json?          @default("[]")
-  guide       OptimizedGuide @relation(fields: [guideId], references: [id], onDelete: Cascade)
-
-  @@index([guideId])
-  @@index([guideId, order])
 }
 
 // Noeud de l'arbre de progression : représente un objectif majeur du jeu
@@ -3598,21 +3582,6 @@ enum GuideMilestoneType {
   SEPARATEUR      // Titre simple de section / séparateur visuel
   COMBAT_TACTIQUE       // Bloc d'information : combat tactique (mécanique, non cochable)
   COMBAT_SEMI_TACTIQUE  // Bloc d'information : combat semi-tactique (non cochable)
-}
-
-// Stocke le JSON complet d'un sous-guide Ganymède (GP1, GP2, etc.)
-// Permet d'afficher les étapes détaillées quand un membre consulte une séquence
-model SubGuideData {
-  id          String   @id @default(cuid())
-  guideRef    String   @unique // "GP1", "GP2", "GP3"... Clé de lookup
-  ganymadeId  Int      @unique // ID numérique sur ganymede-app.com
-  guideName   String           // "[GP1] Incarnam & Astrub"
-  totalSteps  Int      @default(0)
-  steps       Json             // Array of { id, stepNumber, web_text, pos_x, pos_y }
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  @@index([guideRef])
 }
 
 enum GodNotifyType {

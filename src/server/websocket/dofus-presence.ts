@@ -1,7 +1,7 @@
 /**
  * PAGE PAR-DOFUS — Présence temps réel (chantier #37, suite).
  *
- * Même architecture que guide-presence.ts (Ganymède) :
+ * Même architecture que guide-presence.ts (guide Rush) :
  * Redis pub/sub → room Socket.IO → broadcast client.
  *
  *   - Les server actions PUBLIENT des events sur `dofus:${guildId}:${slug}`
@@ -11,7 +11,7 @@
  *     avec EXPIRE 45s ; les entrées non rafraîchies depuis 45s sont purgées.
  *     ZÉRO écriture Postgres pour la présence.
  *   - Position courante du membre = `questId` (quête ouverte / survolée), l'équivalent
- *     du `milestoneId` de la timeline Ganymède.
+ *     du `milestoneId` de la timeline Rush.
  *   - Batching des broadcasts : fenêtre glissante 500ms par room.
  *   - Guild isolation fail-closed : chaque handler vérifie l'appartenance
  *     (isMemberOfGuild) avant de rejoindre une room.

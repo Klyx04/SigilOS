@@ -510,7 +510,7 @@ export default function GODChangelogPage() {
                                 </div>
                                 <div className="space-y-2">
                                     <Label className="text-caption font-semibold text-muted-foreground uppercase tracking-wide">Titre</Label>
-                                    <Input value={form.title} onChange={e => handleChange('title', e.target.value)} placeholder="Ex: Refonte du Guide Ganymède" className="h-11 bg-surface/50 border-border rounded-xl" />
+                                    <Input value={form.title} onChange={e => handleChange('title', e.target.value)} placeholder="Ex: Refonte du guide Rush" className="h-11 bg-surface/50 border-border rounded-xl" />
                                 </div>
                                 <div className="space-y-2">
                                     <Label className="text-caption font-semibold text-muted-foreground uppercase tracking-wide">Résumé (annonce Discord / aperçu)</Label>

@@ -26,7 +26,7 @@ import { BRAND_ICONS } from "@/lib/source-icons";
 import { SpellData, SpellRangeGrid } from "./SpellRangeGrid";
 import { BossMechanicsView, type BossPassiveData } from "@/components/boss/BossMechanicsView";
 import { formatDofusEffectLine, SpellDamageSummaryChips, cleanDofusText } from "@/lib/dofus-effects-formatter";
-import { enrichPassiveIfNeeded, normalizeSpellEffectDetails } from "@/lib/dofus-spells";
+import { enrichPassiveIfNeeded, isRenderableDofusEffectLine, normalizeSpellEffectDetails } from "@/lib/dofus-spells";
 import { ZoneLocationCard } from "@/components/worldmap/ZoneLocationCard";
 import { DungeonMinimapCard } from "@/app/boss/[dungeonId]/_components/DungeonMinimapCard";
 import { PublicBossAchievementsTab } from "@/app/boss/[dungeonId]/_components/PublicBossAchievementsTab";
@@ -408,6 +408,7 @@ export function SuccesBossGuide({
                         .filter((d) => SCOPE_RULES[scope].match(d))
                         .map((d) => ({
                             id: d.id,
+                            slug: d.slug ?? null,
                             name: d.name,
                             bossName: d.bossName || d.name,
                             level: d.level ?? 0,
@@ -441,7 +442,7 @@ export function SuccesBossGuide({
     useEffect(() => {
         if (!dungeonParam || dungeons.length === 0) return;
         if (deepLinkHandledRef.current) return;
-        const match = dungeons.find((d) => d.id === dungeonParam || d.slug === dungeonParam);
+        const match = dungeons.find((d) => d.id === dungeonParam || d.slug === dungeonParam || (d.dofusdbId != null && String(d.dofusdbId) === dungeonParam));
         if (!match) return;
         deepLinkHandledRef.current = true;
         setSelected(match);
@@ -1201,9 +1202,10 @@ export function SuccesBossGuide({
                                             {spells.map((spell: any) => {
                                                 const isExpanded = !!expandedSpells[spell.id];
                                                 const details = normalizeSpellEffectDetails(spell);
-                                                const criticals = spell.unityCriticalEffects?.length > 0
+                                                const criticals = (spell.unityCriticalEffects?.length > 0
                                                     ? spell.unityCriticalEffects
-                                                    : (Array.isArray(spell.criticalEffects) ? spell.criticalEffects : []);
+                                                    : (Array.isArray(spell.criticalEffects) ? spell.criticalEffects : []))
+                                                    .filter(isRenderableDofusEffectLine);
                                                 const hasBody = details.length > 0 || spell.description || spell.unityDescription || criticals.length > 0 || spell.hasCriticalEffects === false;
 
                                                 return (

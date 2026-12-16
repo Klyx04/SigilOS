@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-15T22:56:40.156Z",
+  "updatedAt": "2026-12-16T12:01:02.306Z",
   "totalDungeons": 207,
   "totalMonsters": 1170,
   "dungeons": [
@@ -2786,7 +2786,7 @@
           "isBoss": false,
           "raceId": 2,
           "raceName": "Bandits d'Amakna",
-          "level": 200,
+          "level": 440,
           "gradesCount": 8
         },
         {
@@ -14624,7 +14624,7 @@
           "isBoss": false,
           "raceId": 148,
           "raceName": "Grand Jeu",
-          "level": 1,
+          "level": 50,
           "gradesCount": 5
         }
       ]
@@ -26202,28 +26202,7 @@
       "monsters": [],
       "raceId": 324,
       "raceName": "Titans",
-      "familyMonsters": [
-        {
-          "id": 8062,
-          "name": "Gargandyas",
-          "imageUrl": "https://api.dofusdb.fr/img/monsters/2513.png",
-          "isBoss": true,
-          "raceId": 324,
-          "raceName": "Titans",
-          "level": 200,
-          "gradesCount": 1
-        },
-        {
-          "id": 8427,
-          "name": "Zuhul le Gardien",
-          "imageUrl": "https://api.dofusdb.fr/img/monsters/2694.png",
-          "isBoss": true,
-          "raceId": 324,
-          "raceName": "Titans",
-          "level": 1600,
-          "gradesCount": 6
-        }
-      ]
+      "familyMonsters": []
     },
     {
       "id": 208,
@@ -26244,28 +26223,7 @@
       "monsters": [],
       "raceId": 324,
       "raceName": "Titans",
-      "familyMonsters": [
-        {
-          "id": 8062,
-          "name": "Gargandyas",
-          "imageUrl": "https://api.dofusdb.fr/img/monsters/2513.png",
-          "isBoss": true,
-          "raceId": 324,
-          "raceName": "Titans",
-          "level": 200,
-          "gradesCount": 1
-        },
-        {
-          "id": 8427,
-          "name": "Zuhul le Gardien",
-          "imageUrl": "https://api.dofusdb.fr/img/monsters/2694.png",
-          "isBoss": true,
-          "raceId": 324,
-          "raceName": "Titans",
-          "level": 1600,
-          "gradesCount": 6
-        }
-      ]
+      "familyMonsters": []
     },
     {
       "id": 209,
@@ -26279,7 +26237,7 @@
           "isBoss": true,
           "raceId": 346,
           "raceName": "Ombrâmes",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ],
@@ -26291,7 +26249,7 @@
           "isBoss": false,
           "raceId": 346,
           "raceName": "Ombrâmes",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26301,7 +26259,7 @@
           "isBoss": false,
           "raceId": 346,
           "raceName": "Ombrâmes",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26311,7 +26269,7 @@
           "isBoss": false,
           "raceId": 346,
           "raceName": "Ombrâmes",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26321,7 +26279,7 @@
           "isBoss": false,
           "raceId": 346,
           "raceName": "Ombrâmes",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26331,7 +26289,7 @@
           "isBoss": true,
           "raceId": 346,
           "raceName": "Ombrâmes",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ],
@@ -26345,7 +26303,7 @@
           "isBoss": false,
           "raceId": 346,
           "raceName": "Ombrâmes",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26355,7 +26313,7 @@
           "isBoss": false,
           "raceId": 346,
           "raceName": "Ombrâmes",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26365,7 +26323,7 @@
           "isBoss": false,
           "raceId": 346,
           "raceName": "Ombrâmes",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26375,7 +26333,7 @@
           "isBoss": false,
           "raceId": 346,
           "raceName": "Ombrâmes",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26385,7 +26343,7 @@
           "isBoss": true,
           "raceId": 346,
           "raceName": "Ombrâmes",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ]
@@ -26402,7 +26360,7 @@
           "isBoss": true,
           "raceId": 346,
           "raceName": "Ombrâmes",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ],
@@ -26414,7 +26372,7 @@
           "isBoss": false,
           "raceId": 346,
           "raceName": "Ombrâmes",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26424,7 +26382,7 @@
           "isBoss": false,
           "raceId": 346,
           "raceName": "Ombrâmes",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26434,7 +26392,7 @@
           "isBoss": false,
           "raceId": 346,
           "raceName": "Ombrâmes",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26444,7 +26402,7 @@
           "isBoss": false,
           "raceId": 346,
           "raceName": "Ombrâmes",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26454,7 +26412,7 @@
           "isBoss": true,
           "raceId": 346,
           "raceName": "Ombrâmes",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ],
@@ -26468,7 +26426,7 @@
           "isBoss": false,
           "raceId": 346,
           "raceName": "Ombrâmes",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26478,7 +26436,7 @@
           "isBoss": false,
           "raceId": 346,
           "raceName": "Ombrâmes",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26488,7 +26446,7 @@
           "isBoss": false,
           "raceId": 346,
           "raceName": "Ombrâmes",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26498,7 +26456,7 @@
           "isBoss": false,
           "raceId": 346,
           "raceName": "Ombrâmes",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26508,7 +26466,7 @@
           "isBoss": true,
           "raceId": 346,
           "raceName": "Ombrâmes",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ]
@@ -26525,7 +26483,7 @@
           "isBoss": true,
           "raceId": 337,
           "raceName": "Charbosaures",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ],
@@ -26537,7 +26495,7 @@
           "isBoss": false,
           "raceId": 337,
           "raceName": "Charbosaures",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26547,7 +26505,7 @@
           "isBoss": false,
           "raceId": 337,
           "raceName": "Charbosaures",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26557,7 +26515,7 @@
           "isBoss": false,
           "raceId": 337,
           "raceName": "Charbosaures",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26567,7 +26525,7 @@
           "isBoss": false,
           "raceId": 337,
           "raceName": "Charbosaures",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26577,7 +26535,7 @@
           "isBoss": true,
           "raceId": 337,
           "raceName": "Charbosaures",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ],
@@ -26591,7 +26549,7 @@
           "isBoss": false,
           "raceId": 337,
           "raceName": "Charbosaures",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26601,7 +26559,7 @@
           "isBoss": false,
           "raceId": 337,
           "raceName": "Charbosaures",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26611,7 +26569,7 @@
           "isBoss": false,
           "raceId": 337,
           "raceName": "Charbosaures",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26621,7 +26579,7 @@
           "isBoss": false,
           "raceId": 337,
           "raceName": "Charbosaures",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26631,7 +26589,7 @@
           "isBoss": true,
           "raceId": 337,
           "raceName": "Charbosaures",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         },
         {
@@ -26641,7 +26599,7 @@
           "isBoss": false,
           "raceId": 337,
           "raceName": "Charbosaures",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         }
       ]
@@ -26658,7 +26616,7 @@
           "isBoss": true,
           "raceId": 337,
           "raceName": "Charbosaures",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ],
@@ -26670,7 +26628,7 @@
           "isBoss": false,
           "raceId": 337,
           "raceName": "Charbosaures",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26680,7 +26638,7 @@
           "isBoss": false,
           "raceId": 337,
           "raceName": "Charbosaures",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26690,7 +26648,7 @@
           "isBoss": false,
           "raceId": 337,
           "raceName": "Charbosaures",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26700,7 +26658,7 @@
           "isBoss": false,
           "raceId": 337,
           "raceName": "Charbosaures",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26710,7 +26668,7 @@
           "isBoss": true,
           "raceId": 337,
           "raceName": "Charbosaures",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ],
@@ -26724,7 +26682,7 @@
           "isBoss": false,
           "raceId": 337,
           "raceName": "Charbosaures",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26734,7 +26692,7 @@
           "isBoss": false,
           "raceId": 337,
           "raceName": "Charbosaures",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26744,7 +26702,7 @@
           "isBoss": false,
           "raceId": 337,
           "raceName": "Charbosaures",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26754,7 +26712,7 @@
           "isBoss": false,
           "raceId": 337,
           "raceName": "Charbosaures",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26764,7 +26722,7 @@
           "isBoss": true,
           "raceId": 337,
           "raceName": "Charbosaures",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         },
         {
@@ -26774,7 +26732,7 @@
           "isBoss": false,
           "raceId": 337,
           "raceName": "Charbosaures",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         }
       ]
@@ -26791,7 +26749,7 @@
           "isBoss": true,
           "raceId": 350,
           "raceName": "Zéphyvernes",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ],
@@ -26803,7 +26761,7 @@
           "isBoss": false,
           "raceId": 350,
           "raceName": "Zéphyvernes",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26813,7 +26771,7 @@
           "isBoss": false,
           "raceId": 350,
           "raceName": "Zéphyvernes",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26823,7 +26781,7 @@
           "isBoss": false,
           "raceId": 350,
           "raceName": "Zéphyvernes",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26833,7 +26791,7 @@
           "isBoss": false,
           "raceId": 350,
           "raceName": "Zéphyvernes",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26843,7 +26801,7 @@
           "isBoss": true,
           "raceId": 350,
           "raceName": "Zéphyvernes",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ],
@@ -26857,7 +26815,7 @@
           "isBoss": false,
           "raceId": 350,
           "raceName": "Zéphyvernes",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26867,7 +26825,7 @@
           "isBoss": false,
           "raceId": 350,
           "raceName": "Zéphyvernes",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26877,7 +26835,7 @@
           "isBoss": false,
           "raceId": 350,
           "raceName": "Zéphyvernes",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26887,7 +26845,7 @@
           "isBoss": false,
           "raceId": 350,
           "raceName": "Zéphyvernes",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26897,7 +26855,7 @@
           "isBoss": true,
           "raceId": 350,
           "raceName": "Zéphyvernes",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ]
@@ -26914,7 +26872,7 @@
           "isBoss": true,
           "raceId": 350,
           "raceName": "Zéphyvernes",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ],
@@ -26926,7 +26884,7 @@
           "isBoss": false,
           "raceId": 350,
           "raceName": "Zéphyvernes",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26936,7 +26894,7 @@
           "isBoss": false,
           "raceId": 350,
           "raceName": "Zéphyvernes",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26946,7 +26904,7 @@
           "isBoss": false,
           "raceId": 350,
           "raceName": "Zéphyvernes",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26956,7 +26914,7 @@
           "isBoss": false,
           "raceId": 350,
           "raceName": "Zéphyvernes",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26966,7 +26924,7 @@
           "isBoss": true,
           "raceId": 350,
           "raceName": "Zéphyvernes",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ],
@@ -26980,7 +26938,7 @@
           "isBoss": false,
           "raceId": 350,
           "raceName": "Zéphyvernes",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -26990,7 +26948,7 @@
           "isBoss": false,
           "raceId": 350,
           "raceName": "Zéphyvernes",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27000,7 +26958,7 @@
           "isBoss": false,
           "raceId": 350,
           "raceName": "Zéphyvernes",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27010,7 +26968,7 @@
           "isBoss": false,
           "raceId": 350,
           "raceName": "Zéphyvernes",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27020,7 +26978,7 @@
           "isBoss": true,
           "raceId": 350,
           "raceName": "Zéphyvernes",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ]
@@ -27037,7 +26995,7 @@
           "isBoss": true,
           "raceId": 349,
           "raceName": "Mandragons",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ],
@@ -27049,7 +27007,7 @@
           "isBoss": false,
           "raceId": 349,
           "raceName": "Mandragons",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27059,7 +27017,7 @@
           "isBoss": false,
           "raceId": 349,
           "raceName": "Mandragons",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27069,7 +27027,7 @@
           "isBoss": false,
           "raceId": 349,
           "raceName": "Mandragons",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27079,7 +27037,7 @@
           "isBoss": false,
           "raceId": 349,
           "raceName": "Mandragons",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27089,7 +27047,7 @@
           "isBoss": true,
           "raceId": 349,
           "raceName": "Mandragons",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ],
@@ -27103,7 +27061,7 @@
           "isBoss": false,
           "raceId": 349,
           "raceName": "Mandragons",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27113,7 +27071,7 @@
           "isBoss": false,
           "raceId": 349,
           "raceName": "Mandragons",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27123,7 +27081,7 @@
           "isBoss": false,
           "raceId": 349,
           "raceName": "Mandragons",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27133,7 +27091,7 @@
           "isBoss": false,
           "raceId": 349,
           "raceName": "Mandragons",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27143,7 +27101,7 @@
           "isBoss": true,
           "raceId": 349,
           "raceName": "Mandragons",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ]
@@ -27160,7 +27118,7 @@
           "isBoss": true,
           "raceId": 349,
           "raceName": "Mandragons",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ],
@@ -27172,7 +27130,7 @@
           "isBoss": false,
           "raceId": 349,
           "raceName": "Mandragons",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27182,7 +27140,7 @@
           "isBoss": false,
           "raceId": 349,
           "raceName": "Mandragons",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27192,7 +27150,7 @@
           "isBoss": false,
           "raceId": 349,
           "raceName": "Mandragons",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27202,7 +27160,7 @@
           "isBoss": false,
           "raceId": 349,
           "raceName": "Mandragons",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27212,7 +27170,7 @@
           "isBoss": true,
           "raceId": 349,
           "raceName": "Mandragons",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ],
@@ -27226,7 +27184,7 @@
           "isBoss": false,
           "raceId": 349,
           "raceName": "Mandragons",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27236,7 +27194,7 @@
           "isBoss": false,
           "raceId": 349,
           "raceName": "Mandragons",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27246,7 +27204,7 @@
           "isBoss": false,
           "raceId": 349,
           "raceName": "Mandragons",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27256,7 +27214,7 @@
           "isBoss": false,
           "raceId": 349,
           "raceName": "Mandragons",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27266,7 +27224,7 @@
           "isBoss": true,
           "raceId": 349,
           "raceName": "Mandragons",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ]
@@ -27283,7 +27241,7 @@
           "isBoss": true,
           "raceId": 348,
           "raceName": "Prismantiques",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ],
@@ -27295,7 +27253,7 @@
           "isBoss": false,
           "raceId": 348,
           "raceName": "Prismantiques",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27305,7 +27263,7 @@
           "isBoss": false,
           "raceId": 348,
           "raceName": "Prismantiques",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27315,7 +27273,7 @@
           "isBoss": false,
           "raceId": 348,
           "raceName": "Prismantiques",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27325,7 +27283,7 @@
           "isBoss": false,
           "raceId": 348,
           "raceName": "Prismantiques",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27335,7 +27293,7 @@
           "isBoss": true,
           "raceId": 348,
           "raceName": "Prismantiques",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ],
@@ -27349,7 +27307,7 @@
           "isBoss": false,
           "raceId": 348,
           "raceName": "Prismantiques",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27359,7 +27317,7 @@
           "isBoss": false,
           "raceId": 348,
           "raceName": "Prismantiques",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27369,7 +27327,7 @@
           "isBoss": false,
           "raceId": 348,
           "raceName": "Prismantiques",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27379,7 +27337,7 @@
           "isBoss": false,
           "raceId": 348,
           "raceName": "Prismantiques",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27389,7 +27347,7 @@
           "isBoss": true,
           "raceId": 348,
           "raceName": "Prismantiques",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ]
@@ -27406,7 +27364,7 @@
           "isBoss": true,
           "raceId": 348,
           "raceName": "Prismantiques",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ],
@@ -27418,7 +27376,7 @@
           "isBoss": false,
           "raceId": 348,
           "raceName": "Prismantiques",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27428,7 +27386,7 @@
           "isBoss": false,
           "raceId": 348,
           "raceName": "Prismantiques",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27438,7 +27396,7 @@
           "isBoss": false,
           "raceId": 348,
           "raceName": "Prismantiques",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27448,7 +27406,7 @@
           "isBoss": false,
           "raceId": 348,
           "raceName": "Prismantiques",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27458,7 +27416,7 @@
           "isBoss": true,
           "raceId": 348,
           "raceName": "Prismantiques",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ],
@@ -27472,7 +27430,7 @@
           "isBoss": false,
           "raceId": 348,
           "raceName": "Prismantiques",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27482,7 +27440,7 @@
           "isBoss": false,
           "raceId": 348,
           "raceName": "Prismantiques",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27492,7 +27450,7 @@
           "isBoss": false,
           "raceId": 348,
           "raceName": "Prismantiques",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27502,7 +27460,7 @@
           "isBoss": false,
           "raceId": 348,
           "raceName": "Prismantiques",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27512,7 +27470,7 @@
           "isBoss": true,
           "raceId": 348,
           "raceName": "Prismantiques",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ]
@@ -27529,7 +27487,7 @@
           "isBoss": true,
           "raceId": 336,
           "raceName": "Thalassydres",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ],
@@ -27541,7 +27499,7 @@
           "isBoss": false,
           "raceId": 336,
           "raceName": "Thalassydres",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27551,7 +27509,7 @@
           "isBoss": false,
           "raceId": 336,
           "raceName": "Thalassydres",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27561,7 +27519,7 @@
           "isBoss": false,
           "raceId": 336,
           "raceName": "Thalassydres",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27571,7 +27529,7 @@
           "isBoss": false,
           "raceId": 336,
           "raceName": "Thalassydres",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27581,7 +27539,7 @@
           "isBoss": true,
           "raceId": 336,
           "raceName": "Thalassydres",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ],
@@ -27595,7 +27553,7 @@
           "isBoss": false,
           "raceId": 336,
           "raceName": "Thalassydres",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27605,7 +27563,7 @@
           "isBoss": false,
           "raceId": 336,
           "raceName": "Thalassydres",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27615,7 +27573,7 @@
           "isBoss": false,
           "raceId": 336,
           "raceName": "Thalassydres",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27625,7 +27583,7 @@
           "isBoss": false,
           "raceId": 336,
           "raceName": "Thalassydres",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27635,7 +27593,7 @@
           "isBoss": true,
           "raceId": 336,
           "raceName": "Thalassydres",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ]
@@ -27652,7 +27610,7 @@
           "isBoss": true,
           "raceId": 336,
           "raceName": "Thalassydres",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ],
@@ -27664,7 +27622,7 @@
           "isBoss": false,
           "raceId": 336,
           "raceName": "Thalassydres",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27674,7 +27632,7 @@
           "isBoss": false,
           "raceId": 336,
           "raceName": "Thalassydres",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27684,7 +27642,7 @@
           "isBoss": false,
           "raceId": 336,
           "raceName": "Thalassydres",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27694,7 +27652,7 @@
           "isBoss": false,
           "raceId": 336,
           "raceName": "Thalassydres",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27704,7 +27662,7 @@
           "isBoss": true,
           "raceId": 336,
           "raceName": "Thalassydres",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ],
@@ -27718,7 +27676,7 @@
           "isBoss": false,
           "raceId": 336,
           "raceName": "Thalassydres",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27728,7 +27686,7 @@
           "isBoss": false,
           "raceId": 336,
           "raceName": "Thalassydres",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27738,7 +27696,7 @@
           "isBoss": false,
           "raceId": 336,
           "raceName": "Thalassydres",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27748,7 +27706,7 @@
           "isBoss": false,
           "raceId": 336,
           "raceName": "Thalassydres",
-          "level": 10,
+          "level": 212,
           "gradesCount": 6
         },
         {
@@ -27758,7 +27716,7 @@
           "isBoss": true,
           "raceId": 336,
           "raceName": "Thalassydres",
-          "level": 10,
+          "level": 220,
           "gradesCount": 6
         }
       ]
@@ -27782,28 +27740,7 @@
       "monsters": [],
       "raceId": 324,
       "raceName": "Titans",
-      "familyMonsters": [
-        {
-          "id": 8062,
-          "name": "Gargandyas",
-          "imageUrl": "https://api.dofusdb.fr/img/monsters/2513.png",
-          "isBoss": true,
-          "raceId": 324,
-          "raceName": "Titans",
-          "level": 200,
-          "gradesCount": 1
-        },
-        {
-          "id": 8427,
-          "name": "Zuhul le Gardien",
-          "imageUrl": "https://api.dofusdb.fr/img/monsters/2694.png",
-          "isBoss": true,
-          "raceId": 324,
-          "raceName": "Titans",
-          "level": 1600,
-          "gradesCount": 6
-        }
-      ]
+      "familyMonsters": []
     },
     {
       "id": 222,
@@ -27824,28 +27761,7 @@
       "monsters": [],
       "raceId": 324,
       "raceName": "Titans",
-      "familyMonsters": [
-        {
-          "id": 8062,
-          "name": "Gargandyas",
-          "imageUrl": "https://api.dofusdb.fr/img/monsters/2513.png",
-          "isBoss": true,
-          "raceId": 324,
-          "raceName": "Titans",
-          "level": 200,
-          "gradesCount": 1
-        },
-        {
-          "id": 8427,
-          "name": "Zuhul le Gardien",
-          "imageUrl": "https://api.dofusdb.fr/img/monsters/2694.png",
-          "isBoss": true,
-          "raceId": 324,
-          "raceName": "Titans",
-          "level": 1600,
-          "gradesCount": 6
-        }
-      ]
+      "familyMonsters": []
     },
     {
       "id": 223,
@@ -27866,28 +27782,7 @@
       "monsters": [],
       "raceId": 324,
       "raceName": "Titans",
-      "familyMonsters": [
-        {
-          "id": 8062,
-          "name": "Gargandyas",
-          "imageUrl": "https://api.dofusdb.fr/img/monsters/2513.png",
-          "isBoss": true,
-          "raceId": 324,
-          "raceName": "Titans",
-          "level": 200,
-          "gradesCount": 1
-        },
-        {
-          "id": 8427,
-          "name": "Zuhul le Gardien",
-          "imageUrl": "https://api.dofusdb.fr/img/monsters/2694.png",
-          "isBoss": true,
-          "raceId": 324,
-          "raceName": "Titans",
-          "level": 1600,
-          "gradesCount": 6
-        }
-      ]
+      "familyMonsters": []
     },
     {
       "id": 224,
@@ -27908,28 +27803,7 @@
       "monsters": [],
       "raceId": 324,
       "raceName": "Titans",
-      "familyMonsters": [
-        {
-          "id": 8062,
-          "name": "Gargandyas",
-          "imageUrl": "https://api.dofusdb.fr/img/monsters/2513.png",
-          "isBoss": true,
-          "raceId": 324,
-          "raceName": "Titans",
-          "level": 200,
-          "gradesCount": 1
-        },
-        {
-          "id": 8427,
-          "name": "Zuhul le Gardien",
-          "imageUrl": "https://api.dofusdb.fr/img/monsters/2694.png",
-          "isBoss": true,
-          "raceId": 324,
-          "raceName": "Titans",
-          "level": 1600,
-          "gradesCount": 6
-        }
-      ]
+      "familyMonsters": []
     },
     {
       "id": 225,
@@ -27950,28 +27824,7 @@
       "monsters": [],
       "raceId": 324,
       "raceName": "Titans",
-      "familyMonsters": [
-        {
-          "id": 8062,
-          "name": "Gargandyas",
-          "imageUrl": "https://api.dofusdb.fr/img/monsters/2513.png",
-          "isBoss": true,
-          "raceId": 324,
-          "raceName": "Titans",
-          "level": 200,
-          "gradesCount": 1
-        },
-        {
-          "id": 8427,
-          "name": "Zuhul le Gardien",
-          "imageUrl": "https://api.dofusdb.fr/img/monsters/2694.png",
-          "isBoss": true,
-          "raceId": 324,
-          "raceName": "Titans",
-          "level": 1600,
-          "gradesCount": 6
-        }
-      ]
+      "familyMonsters": []
     }
   ],
   "monsters": [
@@ -28022,16 +27875,6 @@
       "isBoss": false,
       "raceId": 268,
       "raceName": "Mélomaniaques",
-      "level": 1,
-      "gradesCount": 5
-    },
-    {
-      "id": 5440,
-      "name": "Roulette Défectueuse",
-      "imageUrl": "https://api.dofusdb.fr/img/monsters/1668.png",
-      "isBoss": false,
-      "raceId": 148,
-      "raceName": "Grand Jeu",
       "level": 1,
       "gradesCount": 5
     },
@@ -28126,36 +27969,6 @@
       "gradesCount": 5
     },
     {
-      "id": 8411,
-      "name": "Albâtrix",
-      "imageUrl": "https://api.dofusdb.fr/img/monsters/2666.png",
-      "isBoss": false,
-      "raceId": 348,
-      "raceName": "Prismantiques",
-      "level": 10,
-      "gradesCount": 6
-    },
-    {
-      "id": 8394,
-      "name": "Amertume de la Psychopompe",
-      "imageUrl": "https://api.dofusdb.fr/img/monsters/2673.png",
-      "isBoss": true,
-      "raceId": 346,
-      "raceName": "Ombrâmes",
-      "level": 10,
-      "gradesCount": 6
-    },
-    {
-      "id": 8384,
-      "name": "Brasillon",
-      "imageUrl": "https://api.dofusdb.fr/img/monsters/2693.png",
-      "isBoss": false,
-      "raceId": 337,
-      "raceName": "Charbosaures",
-      "level": 10,
-      "gradesCount": 6
-    },
-    {
       "id": 4048,
       "name": "Chafer Éclaireur",
       "imageUrl": "https://api.dofusdb.fr/img/monsters/179.png",
@@ -28176,126 +27989,6 @@
       "gradesCount": 5
     },
     {
-      "id": 8383,
-      "name": "Colère de la Protectrice",
-      "imageUrl": "https://api.dofusdb.fr/img/monsters/2647.png",
-      "isBoss": true,
-      "raceId": 337,
-      "raceName": "Charbosaures",
-      "level": 10,
-      "gradesCount": 6
-    },
-    {
-      "id": 8419,
-      "name": "Coniféroce",
-      "imageUrl": "https://api.dofusdb.fr/img/monsters/2660.png",
-      "isBoss": false,
-      "raceId": 349,
-      "raceName": "Mandragons",
-      "level": 10,
-      "gradesCount": 6
-    },
-    {
-      "id": 8416,
-      "name": "Déni de la Juge",
-      "imageUrl": "https://api.dofusdb.fr/img/monsters/2669.png",
-      "isBoss": true,
-      "raceId": 348,
-      "raceName": "Prismantiques",
-      "level": 10,
-      "gradesCount": 6
-    },
-    {
-      "id": 8423,
-      "name": "Dodonte",
-      "imageUrl": "https://api.dofusdb.fr/img/monsters/2686.png",
-      "isBoss": false,
-      "raceId": 350,
-      "raceName": "Zéphyvernes",
-      "level": 10,
-      "gradesCount": 6
-    },
-    {
-      "id": 8418,
-      "name": "Dracinaire",
-      "imageUrl": "https://api.dofusdb.fr/img/monsters/2659.png",
-      "isBoss": false,
-      "raceId": 349,
-      "raceName": "Mandragons",
-      "level": 10,
-      "gradesCount": 6
-    },
-    {
-      "id": 8392,
-      "name": "Drâkéron",
-      "imageUrl": "https://api.dofusdb.fr/img/monsters/2655.png",
-      "isBoss": false,
-      "raceId": 346,
-      "raceName": "Ombrâmes",
-      "level": 10,
-      "gradesCount": 6
-    },
-    {
-      "id": 8377,
-      "name": "Dralamet",
-      "imageUrl": "https://api.dofusdb.fr/img/monsters/2677.png",
-      "isBoss": false,
-      "raceId": 336,
-      "raceName": "Thalassydres",
-      "level": 10,
-      "gradesCount": 6
-    },
-    {
-      "id": 8391,
-      "name": "Ékocâtrix",
-      "imageUrl": "https://api.dofusdb.fr/img/monsters/2652.png",
-      "isBoss": false,
-      "raceId": 346,
-      "raceName": "Ombrâmes",
-      "level": 10,
-      "gradesCount": 6
-    },
-    {
-      "id": 8421,
-      "name": "Fardeau de l'Historienne",
-      "imageUrl": "https://api.dofusdb.fr/img/monsters/2664.png",
-      "isBoss": true,
-      "raceId": 349,
-      "raceName": "Mandragons",
-      "level": 10,
-      "gradesCount": 6
-    },
-    {
-      "id": 8380,
-      "name": "Flammècheur",
-      "imageUrl": "https://api.dofusdb.fr/img/monsters/2651.png",
-      "isBoss": false,
-      "raceId": 337,
-      "raceName": "Charbosaures",
-      "level": 10,
-      "gradesCount": 6
-    },
-    {
-      "id": 8379,
-      "name": "Ignécaille",
-      "imageUrl": "https://api.dofusdb.fr/img/monsters/2650.png",
-      "isBoss": false,
-      "raceId": 337,
-      "raceName": "Charbosaures",
-      "level": 10,
-      "gradesCount": 6
-    },
-    {
-      "id": 8390,
-      "name": "Kâméléombre",
-      "imageUrl": "https://api.dofusdb.fr/img/monsters/2653.png",
-      "isBoss": false,
-      "raceId": 346,
-      "raceName": "Ombrâmes",
-      "level": 10,
-      "gradesCount": 6
-    },
-    {
       "id": 4051,
       "name": "Kardorim",
       "imageUrl": "https://api.dofusdb.fr/img/monsters/1287.png",
@@ -28306,76 +27999,6 @@
       "gradesCount": 5
     },
     {
-      "id": 8381,
-      "name": "Lézardent",
-      "imageUrl": "https://api.dofusdb.fr/img/monsters/2649.png",
-      "isBoss": false,
-      "raceId": 337,
-      "raceName": "Charbosaures",
-      "level": 10,
-      "gradesCount": 6
-    },
-    {
-      "id": 8422,
-      "name": "Lézarélé",
-      "imageUrl": "https://api.dofusdb.fr/img/monsters/2685.png",
-      "isBoss": false,
-      "raceId": 350,
-      "raceName": "Zéphyvernes",
-      "level": 10,
-      "gradesCount": 6
-    },
-    {
-      "id": 8415,
-      "name": "Marbragon",
-      "imageUrl": "https://api.dofusdb.fr/img/monsters/2668.png",
-      "isBoss": false,
-      "raceId": 348,
-      "raceName": "Prismantiques",
-      "level": 10,
-      "gradesCount": 6
-    },
-    {
-      "id": 8426,
-      "name": "Mélancolie de la Vagabonde",
-      "imageUrl": "https://api.dofusdb.fr/img/monsters/2689.png",
-      "isBoss": true,
-      "raceId": 350,
-      "raceName": "Zéphyvernes",
-      "level": 10,
-      "gradesCount": 6
-    },
-    {
-      "id": 8374,
-      "name": "Murhaine",
-      "imageUrl": "https://api.dofusdb.fr/img/monsters/2657.png",
-      "isBoss": false,
-      "raceId": 336,
-      "raceName": "Thalassydres",
-      "level": 10,
-      "gradesCount": 6
-    },
-    {
-      "id": 8409,
-      "name": "Nacréléon",
-      "imageUrl": "https://api.dofusdb.fr/img/monsters/2665.png",
-      "isBoss": false,
-      "raceId": 348,
-      "raceName": "Prismantiques",
-      "level": 10,
-      "gradesCount": 6
-    },
-    {
-      "id": 8425,
-      "name": "Plumosaure",
-      "imageUrl": "https://api.dofusdb.fr/img/monsters/2688.png",
-      "isBoss": false,
-      "raceId": 350,
-      "raceName": "Zéphyvernes",
-      "level": 10,
-      "gradesCount": 6
-    },
-    {
       "id": 1084,
       "name": "Rasboul Mineur",
       "imageUrl": "https://api.dofusdb.fr/img/monsters/602.png",
@@ -28384,96 +28007,6 @@
       "raceName": "Herboricoles",
       "level": 10,
       "gradesCount": 5
-    },
-    {
-      "id": 8376,
-      "name": "Reptikal",
-      "imageUrl": "https://api.dofusdb.fr/img/monsters/2676.png",
-      "isBoss": false,
-      "raceId": 336,
-      "raceName": "Thalassydres",
-      "level": 10,
-      "gradesCount": 6
-    },
-    {
-      "id": 8420,
-      "name": "Scorbois",
-      "imageUrl": "https://api.dofusdb.fr/img/monsters/2663.png",
-      "isBoss": false,
-      "raceId": 349,
-      "raceName": "Mandragons",
-      "level": 10,
-      "gradesCount": 6
-    },
-    {
-      "id": 8375,
-      "name": "Scorpioche",
-      "imageUrl": "https://api.dofusdb.fr/img/monsters/2675.png",
-      "isBoss": false,
-      "raceId": 336,
-      "raceName": "Thalassydres",
-      "level": 10,
-      "gradesCount": 6
-    },
-    {
-      "id": 8389,
-      "name": "Sépulkrâne",
-      "imageUrl": "https://api.dofusdb.fr/img/monsters/2654.png",
-      "isBoss": false,
-      "raceId": 346,
-      "raceName": "Ombrâmes",
-      "level": 10,
-      "gradesCount": 6
-    },
-    {
-      "id": 8378,
-      "name": "Tiama",
-      "imageUrl": "https://api.dofusdb.fr/img/monsters/2678.png",
-      "isBoss": true,
-      "raceId": 336,
-      "raceName": "Thalassydres",
-      "level": 10,
-      "gradesCount": 6
-    },
-    {
-      "id": 8424,
-      "name": "Tornagon",
-      "imageUrl": "https://api.dofusdb.fr/img/monsters/2687.png",
-      "isBoss": false,
-      "raceId": 350,
-      "raceName": "Zéphyvernes",
-      "level": 10,
-      "gradesCount": 6
-    },
-    {
-      "id": 8413,
-      "name": "Tortivoire",
-      "imageUrl": "https://api.dofusdb.fr/img/monsters/2667.png",
-      "isBoss": false,
-      "raceId": 348,
-      "raceName": "Prismantiques",
-      "level": 10,
-      "gradesCount": 6
-    },
-    {
-      "id": 8417,
-      "name": "Troncaille",
-      "imageUrl": "https://api.dofusdb.fr/img/monsters/2658.png",
-      "isBoss": false,
-      "raceId": 349,
-      "raceName": "Mandragons",
-      "level": 10,
-      "gradesCount": 6
-    },
-    {
-      "id": 8382,
-      "name": "Volcroqueur",
-      "imageUrl": "https://api.dofusdb.fr/img/monsters/2656.png",
-      "isBoss": false,
-      "raceId": 337,
-      "raceName": "Charbosaures",
-      "level": 10,
-      "gradesCount": 6
     },
     {
       "id": 4049,
@@ -29792,6 +29325,16 @@
       "isBoss": true,
       "raceId": 255,
       "raceName": "Rebelles de la futaie",
+      "level": 50,
+      "gradesCount": 5
+    },
+    {
+      "id": 5440,
+      "name": "Roulette Défectueuse",
+      "imageUrl": "https://api.dofusdb.fr/img/monsters/1668.png",
+      "isBoss": false,
+      "raceId": 148,
+      "raceName": "Grand Jeu",
       "level": 50,
       "gradesCount": 5
     },
@@ -35896,16 +35439,6 @@
       "gradesCount": 5
     },
     {
-      "id": 2793,
-      "name": "Krtek",
-      "imageUrl": "https://api.dofusdb.fr/img/monsters/65.png",
-      "isBoss": false,
-      "raceId": 2,
-      "raceName": "Bandits d'Amakna",
-      "level": 200,
-      "gradesCount": 8
-    },
-    {
       "id": 5812,
       "name": "Lunorbe",
       "imageUrl": "https://api.dofusdb.fr/img/monsters/749.png",
@@ -36194,6 +35727,16 @@
       "raceName": "Crocodailles de Crocuzko",
       "level": 212,
       "gradesCount": 5
+    },
+    {
+      "id": 8411,
+      "name": "Albâtrix",
+      "imageUrl": "https://api.dofusdb.fr/img/monsters/2666.png",
+      "isBoss": false,
+      "raceId": 348,
+      "raceName": "Prismantiques",
+      "level": 212,
+      "gradesCount": 6
     },
     {
       "id": 7918,
@@ -36496,6 +36039,16 @@
       "gradesCount": 5
     },
     {
+      "id": 8384,
+      "name": "Brasillon",
+      "imageUrl": "https://api.dofusdb.fr/img/monsters/2693.png",
+      "isBoss": false,
+      "raceId": 337,
+      "raceName": "Charbosaures",
+      "level": 212,
+      "gradesCount": 6
+    },
+    {
       "id": 3405,
       "name": "Brikoglours",
       "imageUrl": "https://api.dofusdb.fr/img/monsters/982.png",
@@ -36684,6 +36237,16 @@
       "raceName": "Chocomanciens",
       "level": 212,
       "gradesCount": 5
+    },
+    {
+      "id": 8419,
+      "name": "Coniféroce",
+      "imageUrl": "https://api.dofusdb.fr/img/monsters/2660.png",
+      "isBoss": false,
+      "raceId": 349,
+      "raceName": "Mandragons",
+      "level": 212,
+      "gradesCount": 6
     },
     {
       "id": 7208,
@@ -36906,6 +36469,16 @@
       "gradesCount": 5
     },
     {
+      "id": 8423,
+      "name": "Dodonte",
+      "imageUrl": "https://api.dofusdb.fr/img/monsters/2686.png",
+      "isBoss": false,
+      "raceId": 350,
+      "raceName": "Zéphyvernes",
+      "level": 212,
+      "gradesCount": 6
+    },
+    {
       "id": 3394,
       "name": "Dodox",
       "imageUrl": "https://api.dofusdb.fr/img/monsters/973.png",
@@ -36996,6 +36569,16 @@
       "gradesCount": 5
     },
     {
+      "id": 8418,
+      "name": "Dracinaire",
+      "imageUrl": "https://api.dofusdb.fr/img/monsters/2659.png",
+      "isBoss": false,
+      "raceId": 349,
+      "raceName": "Mandragons",
+      "level": 212,
+      "gradesCount": 6
+    },
+    {
       "id": 7909,
       "name": "Dragacé",
       "imageUrl": "https://api.dofusdb.fr/img/monsters/678.png",
@@ -37046,6 +36629,26 @@
       "gradesCount": 5
     },
     {
+      "id": 8392,
+      "name": "Drâkéron",
+      "imageUrl": "https://api.dofusdb.fr/img/monsters/2655.png",
+      "isBoss": false,
+      "raceId": 346,
+      "raceName": "Ombrâmes",
+      "level": 212,
+      "gradesCount": 6
+    },
+    {
+      "id": 8377,
+      "name": "Dralamet",
+      "imageUrl": "https://api.dofusdb.fr/img/monsters/2677.png",
+      "isBoss": false,
+      "raceId": 336,
+      "raceName": "Thalassydres",
+      "level": 212,
+      "gradesCount": 6
+    },
+    {
       "id": 3396,
       "name": "Drosérâle",
       "imageUrl": "https://api.dofusdb.fr/img/monsters/975.png",
@@ -37094,6 +36697,16 @@
       "raceName": "Brûlâmes",
       "level": 212,
       "gradesCount": 5
+    },
+    {
+      "id": 8391,
+      "name": "Ékocâtrix",
+      "imageUrl": "https://api.dofusdb.fr/img/monsters/2652.png",
+      "isBoss": false,
+      "raceId": 346,
+      "raceName": "Ombrâmes",
+      "level": 212,
+      "gradesCount": 6
     },
     {
       "id": 3382,
@@ -37164,6 +36777,16 @@
       "raceName": "Brûlâmes",
       "level": 212,
       "gradesCount": 5
+    },
+    {
+      "id": 8380,
+      "name": "Flammècheur",
+      "imageUrl": "https://api.dofusdb.fr/img/monsters/2651.png",
+      "isBoss": false,
+      "raceId": 337,
+      "raceName": "Charbosaures",
+      "level": 212,
+      "gradesCount": 6
     },
     {
       "id": 6022,
@@ -37506,6 +37129,16 @@
       "gradesCount": 5
     },
     {
+      "id": 8379,
+      "name": "Ignécaille",
+      "imageUrl": "https://api.dofusdb.fr/img/monsters/2650.png",
+      "isBoss": false,
+      "raceId": 337,
+      "raceName": "Charbosaures",
+      "level": 212,
+      "gradesCount": 6
+    },
+    {
       "id": 3834,
       "name": "Ikargn",
       "imageUrl": "https://api.dofusdb.fr/img/monsters/1207.png",
@@ -37634,6 +37267,16 @@
       "raceName": "Enutrofors",
       "level": 212,
       "gradesCount": 5
+    },
+    {
+      "id": 8390,
+      "name": "Kâméléombre",
+      "imageUrl": "https://api.dofusdb.fr/img/monsters/2653.png",
+      "isBoss": false,
+      "raceId": 346,
+      "raceName": "Ombrâmes",
+      "level": 212,
+      "gradesCount": 6
     },
     {
       "id": 8089,
@@ -37786,6 +37429,26 @@
       "gradesCount": 5
     },
     {
+      "id": 8381,
+      "name": "Lézardent",
+      "imageUrl": "https://api.dofusdb.fr/img/monsters/2649.png",
+      "isBoss": false,
+      "raceId": 337,
+      "raceName": "Charbosaures",
+      "level": 212,
+      "gradesCount": 6
+    },
+    {
+      "id": 8422,
+      "name": "Lézarélé",
+      "imageUrl": "https://api.dofusdb.fr/img/monsters/2685.png",
+      "isBoss": false,
+      "raceId": 350,
+      "raceName": "Zéphyvernes",
+      "level": 212,
+      "gradesCount": 6
+    },
+    {
       "id": 4451,
       "name": "Li-Fo",
       "imageUrl": "https://api.dofusdb.fr/img/monsters/1421.png",
@@ -37886,6 +37549,16 @@
       "gradesCount": 5
     },
     {
+      "id": 8415,
+      "name": "Marbragon",
+      "imageUrl": "https://api.dofusdb.fr/img/monsters/2668.png",
+      "isBoss": false,
+      "raceId": 348,
+      "raceName": "Prismantiques",
+      "level": 212,
+      "gradesCount": 6
+    },
+    {
       "id": 3407,
       "name": "Mécanofoux",
       "imageUrl": "https://api.dofusdb.fr/img/monsters/984.png",
@@ -37966,6 +37639,16 @@
       "gradesCount": 5
     },
     {
+      "id": 8374,
+      "name": "Murhaine",
+      "imageUrl": "https://api.dofusdb.fr/img/monsters/2657.png",
+      "isBoss": false,
+      "raceId": 336,
+      "raceName": "Thalassydres",
+      "level": 212,
+      "gradesCount": 6
+    },
+    {
       "id": 4449,
       "name": "N'yalg",
       "imageUrl": "https://api.dofusdb.fr/img/monsters/1419.png",
@@ -37974,6 +37657,16 @@
       "raceName": "Serviteurs de l'indicible",
       "level": 212,
       "gradesCount": 5
+    },
+    {
+      "id": 8409,
+      "name": "Nacréléon",
+      "imageUrl": "https://api.dofusdb.fr/img/monsters/2665.png",
+      "isBoss": false,
+      "raceId": 348,
+      "raceName": "Prismantiques",
+      "level": 212,
+      "gradesCount": 6
     },
     {
       "id": 3392,
@@ -38146,6 +37839,16 @@
       "gradesCount": 5
     },
     {
+      "id": 8425,
+      "name": "Plumosaure",
+      "imageUrl": "https://api.dofusdb.fr/img/monsters/2688.png",
+      "isBoss": false,
+      "raceId": 350,
+      "raceName": "Zéphyvernes",
+      "level": 212,
+      "gradesCount": 6
+    },
+    {
       "id": 6653,
       "name": "Porkzebuth",
       "imageUrl": "https://api.dofusdb.fr/img/monsters/2191.png",
@@ -38264,6 +37967,16 @@
       "raceName": "Corbacs (Expéditions)",
       "level": 212,
       "gradesCount": 5
+    },
+    {
+      "id": 8376,
+      "name": "Reptikal",
+      "imageUrl": "https://api.dofusdb.fr/img/monsters/2676.png",
+      "isBoss": false,
+      "raceId": 336,
+      "raceName": "Thalassydres",
+      "level": 212,
+      "gradesCount": 6
     },
     {
       "id": 4442,
@@ -38414,6 +38127,36 @@
       "raceName": "Rats Bontariens (Expéditions)",
       "level": 212,
       "gradesCount": 5
+    },
+    {
+      "id": 8420,
+      "name": "Scorbois",
+      "imageUrl": "https://api.dofusdb.fr/img/monsters/2663.png",
+      "isBoss": false,
+      "raceId": 349,
+      "raceName": "Mandragons",
+      "level": 212,
+      "gradesCount": 6
+    },
+    {
+      "id": 8375,
+      "name": "Scorpioche",
+      "imageUrl": "https://api.dofusdb.fr/img/monsters/2675.png",
+      "isBoss": false,
+      "raceId": 336,
+      "raceName": "Thalassydres",
+      "level": 212,
+      "gradesCount": 6
+    },
+    {
+      "id": 8389,
+      "name": "Sépulkrâne",
+      "imageUrl": "https://api.dofusdb.fr/img/monsters/2654.png",
+      "isBoss": false,
+      "raceId": 346,
+      "raceName": "Ombrâmes",
+      "level": 212,
+      "gradesCount": 6
     },
     {
       "id": 6473,
@@ -38636,6 +38379,16 @@
       "gradesCount": 5
     },
     {
+      "id": 8424,
+      "name": "Tornagon",
+      "imageUrl": "https://api.dofusdb.fr/img/monsters/2687.png",
+      "isBoss": false,
+      "raceId": 350,
+      "raceName": "Zéphyvernes",
+      "level": 212,
+      "gradesCount": 6
+    },
+    {
       "id": 5669,
       "name": "Torréfactueur",
       "imageUrl": "https://api.dofusdb.fr/img/monsters/1849.png",
@@ -38644,6 +38397,16 @@
       "raceName": "Chocomanciens",
       "level": 212,
       "gradesCount": 5
+    },
+    {
+      "id": 8413,
+      "name": "Tortivoire",
+      "imageUrl": "https://api.dofusdb.fr/img/monsters/2667.png",
+      "isBoss": false,
+      "raceId": 348,
+      "raceName": "Prismantiques",
+      "level": 212,
+      "gradesCount": 6
     },
     {
       "id": 8087,
@@ -38694,6 +38457,16 @@
       "raceName": "Calcinés",
       "level": 212,
       "gradesCount": 5
+    },
+    {
+      "id": 8417,
+      "name": "Troncaille",
+      "imageUrl": "https://api.dofusdb.fr/img/monsters/2658.png",
+      "isBoss": false,
+      "raceId": 349,
+      "raceName": "Mandragons",
+      "level": 212,
+      "gradesCount": 6
     },
     {
       "id": 7787,
@@ -38836,6 +38609,16 @@
       "gradesCount": 5
     },
     {
+      "id": 8382,
+      "name": "Volcroqueur",
+      "imageUrl": "https://api.dofusdb.fr/img/monsters/2656.png",
+      "isBoss": false,
+      "raceId": 337,
+      "raceName": "Charbosaures",
+      "level": 212,
+      "gradesCount": 6
+    },
+    {
       "id": 8040,
       "name": "Voracle",
       "imageUrl": "https://api.dofusdb.fr/img/monsters/2510.png",
@@ -38904,6 +38687,16 @@
       "raceName": "Submergés",
       "level": 212,
       "gradesCount": 5
+    },
+    {
+      "id": 8394,
+      "name": "Amertume de la Psychopompe",
+      "imageUrl": "https://api.dofusdb.fr/img/monsters/2673.png",
+      "isBoss": true,
+      "raceId": 346,
+      "raceName": "Ombrâmes",
+      "level": 220,
+      "gradesCount": 6
     },
     {
       "id": 4882,
@@ -39056,6 +38849,16 @@
       "gradesCount": 5
     },
     {
+      "id": 8383,
+      "name": "Colère de la Protectrice",
+      "imageUrl": "https://api.dofusdb.fr/img/monsters/2647.png",
+      "isBoss": true,
+      "raceId": 337,
+      "raceName": "Charbosaures",
+      "level": 220,
+      "gradesCount": 6
+    },
+    {
       "id": 3416,
       "name": "Comte Harebourg",
       "imageUrl": "https://api.dofusdb.fr/img/monsters/993.png",
@@ -39134,6 +38937,26 @@
       "raceName": "Rhoarims",
       "level": 220,
       "gradesCount": 1
+    },
+    {
+      "id": 8416,
+      "name": "Déni de la Juge",
+      "imageUrl": "https://api.dofusdb.fr/img/monsters/2669.png",
+      "isBoss": true,
+      "raceId": 348,
+      "raceName": "Prismantiques",
+      "level": 220,
+      "gradesCount": 6
+    },
+    {
+      "id": 8421,
+      "name": "Fardeau de l'Historienne",
+      "imageUrl": "https://api.dofusdb.fr/img/monsters/2664.png",
+      "isBoss": true,
+      "raceId": 349,
+      "raceName": "Mandragons",
+      "level": 220,
+      "gradesCount": 6
     },
     {
       "id": 6014,
@@ -39234,6 +39057,16 @@
       "raceName": "Corbacs (Expéditions)",
       "level": 220,
       "gradesCount": 5
+    },
+    {
+      "id": 8426,
+      "name": "Mélancolie de la Vagabonde",
+      "imageUrl": "https://api.dofusdb.fr/img/monsters/2689.png",
+      "isBoss": true,
+      "raceId": 350,
+      "raceName": "Zéphyvernes",
+      "level": 220,
+      "gradesCount": 6
     },
     {
       "id": 3534,
@@ -39466,6 +39299,16 @@
       "gradesCount": 5
     },
     {
+      "id": 8378,
+      "name": "Tiama",
+      "imageUrl": "https://api.dofusdb.fr/img/monsters/2678.png",
+      "isBoss": true,
+      "raceId": 336,
+      "raceName": "Thalassydres",
+      "level": 220,
+      "gradesCount": 6
+    },
+    {
       "id": 7852,
       "name": "Tofu Royal",
       "imageUrl": "https://api.dofusdb.fr/img/monsters/204.png",
@@ -39544,6 +39387,16 @@
       "raceName": "Mélomaniaques",
       "level": 360,
       "gradesCount": 6
+    },
+    {
+      "id": 2793,
+      "name": "Krtek",
+      "imageUrl": "https://api.dofusdb.fr/img/monsters/65.png",
+      "isBoss": false,
+      "raceId": 2,
+      "raceName": "Bandits d'Amakna",
+      "level": 440,
+      "gradesCount": 8
     },
     {
       "id": 681,

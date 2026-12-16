@@ -55,6 +55,8 @@ interface SeedData {
         challenges?: any[];
         dungeons?: any[];
         bounties?: any[];
+        monsters?: any[];
+        titans?: any[];
     };
 }
 
@@ -106,6 +108,7 @@ async function main() {
         // Maps for ID resolution
         const zoneIdMap = new Map<string, string>();
         const challengeIdMap = new Map<string, string>();
+        const familyIdMap = new Map<string, string>();
 
         // === ZONES ===
         if (seedData.data.zones && Array.isArray(seedData.data.zones)) {
@@ -170,7 +173,7 @@ async function main() {
                         where: { name: family.name }
                     });
 
-                    await tx.monsterFamily.upsert({
+                    const upsertedFamily = await tx.monsterFamily.upsert({
                         where: { name: family.name },
                         update: {
                             description: family.description,
@@ -194,6 +197,7 @@ async function main() {
                             } : undefined
                         }
                     });
+                    if (family.id) familyIdMap.set(String(family.id), upsertedFamily.id);
 
                     if (existing) {
                         console.log(`  ✏️  Updated: ${family.name}`);
@@ -207,6 +211,46 @@ async function main() {
                     console.error(`  ❌ Error processing family "${family.name}":`, error);
                     throw error;
                 }
+            }
+        }
+
+        // === MONSTERS (bestiaire 3.8 absent des familles déjà synchronisées) ===
+        if (seedData.data.monsters && Array.isArray(seedData.data.monsters)) {
+            console.log(`\n🐾 [MONSTERS] Processing ${seedData.data.monsters.length} monsters...`);
+            for (const monster of seedData.data.monsters) {
+                if (!monster?.name) continue;
+                // Mapping famille par id JSON, puis par nom (les ids d'export peuvent différer
+                // entre environnements), puis lecture directe en base si besoin.
+                let resolvedFamilyId = monster.familyId ? familyIdMap.get(String(monster.familyId)) : undefined;
+                if (!resolvedFamilyId && monster.familyName) {
+                    const byName = seedData.data.families?.find((f: any) => f.name === monster.familyName);
+                    if (byName?.id) resolvedFamilyId = familyIdMap.get(String(byName.id));
+                }
+                if (!resolvedFamilyId && monster.familyName) {
+                    const found = await tx.monsterFamily.findUnique({ where: { name: String(monster.familyName) }, select: { id: true } });
+                    resolvedFamilyId = found?.id;
+                }
+                if (!resolvedFamilyId) continue;
+                const existing = await tx.monster.findFirst({ where: { name: monster.name, familyId: resolvedFamilyId } });
+                if (existing) {
+                    await tx.monster.update({
+                        where: { id: existing.id },
+                        data: {
+                            level: monster.level ?? existing.level,
+                            imageUrl: monster.imageUrl ?? existing.imageUrl,
+                        },
+                    });
+                } else {
+                    await tx.monster.create({
+                        data: {
+                            name: monster.name,
+                            familyId: resolvedFamilyId,
+                            level: monster.level ?? null,
+                            imageUrl: monster.imageUrl ?? null,
+                        },
+                    });
+                }
+                totalProcessed++;
             }
         }
 
@@ -322,6 +366,9 @@ async function main() {
                             isExpedition: dungeon.isExpedition,
                             expeditionModes: dungeon.expeditionModes,
                             expeditionMechanics: dungeon.expeditionMechanics,
+                            ...(dungeon.dofusdbId != null ? { dofusdbId: dungeon.dofusdbId } : {}),
+                            ...(dungeon.mapId != null ? { mapId: dungeon.mapId } : {}),
+                            ...(dungeon.isOcreQuest != null ? { isOcreQuest: dungeon.isOcreQuest } : {}),
                         },
                         create: {
                             name: dungeon.name,
@@ -338,6 +385,9 @@ async function main() {
                             isExpedition: dungeon.isExpedition ?? false,
                             expeditionModes: dungeon.expeditionModes,
                             expeditionMechanics: dungeon.expeditionMechanics,
+                            dofusdbId: dungeon.dofusdbId ?? null,
+                            mapId: dungeon.mapId ?? null,
+                            isOcreQuest: dungeon.isOcreQuest ?? false,
                         }
                     });
 
@@ -390,6 +440,53 @@ async function main() {
                     console.error(`  ❌ Error processing dungeon "${dungeon.name}":`, error);
                     throw error;
                 }
+            }
+        }
+
+        // === TITANS ===
+        if (seedData.data.titans && Array.isArray(seedData.data.titans)) {
+            console.log(`\n👑 [TITANS] Processing ${seedData.data.titans.length} titans...`);
+            for (const titan of seedData.data.titans) {
+                if (!titan?.slug || !titan?.name) continue;
+                // Upsert idempotent : slug d'abord, puis dofusdbId (un Titan déjà seedé
+                // sous un ancien slug est corrigé au lieu de créer un doublon).
+                const bySlug = await tx.titan.findUnique({ where: { slug: titan.slug } });
+                const existing = bySlug ?? (titan.dofusdbId != null
+                    ? await tx.titan.findFirst({ where: { dofusdbId: titan.dofusdbId } })
+                    : null);
+                const update: any = {
+                    name: titan.name,
+                    level: titan.level ?? 200,
+                    zone: titan.zone ?? null,
+                    mapName: titan.mapName ?? null,
+                    dofusdbId: titan.dofusdbId ?? null,
+                };
+                if (titan.imageUrl) update.imageUrl = titan.imageUrl;
+                if (existing) {
+                    if (existing.slug !== titan.slug) update.slug = titan.slug;
+                    await tx.titan.update({ where: { id: existing.id }, data: update });
+                } else {
+                    await tx.titan.create({
+                        data: {
+                            ...update,
+                            slug: titan.slug,
+                            description: titan.description ?? null,
+                            imageUrl: titan.imageUrl ?? null,
+                            dpnlUrl: titan.dpnlUrl ?? null,
+                            dofensiveUrl: titan.dofensiveUrl ?? null,
+                            dofuspourlesnoobsUrl: titan.dofuspourlesnoobsUrl ?? null,
+                            questName: titan.questName ?? null,
+                            questUrl: titan.questUrl ?? null,
+                            scheduleConfig: titan.scheduleConfig ?? {},
+                            seasonBosses: titan.seasonBosses ?? [],
+                            seasons: titan.seasons ?? [],
+                            currentSeason: titan.currentSeason ?? null,
+                            maxMembers: titan.maxMembers ?? 4,
+                            isPermanent: titan.isPermanent ?? true,
+                        },
+                    });
+                }
+                totalProcessed++;
             }
         }
 

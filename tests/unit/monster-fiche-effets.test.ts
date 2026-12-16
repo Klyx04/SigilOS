@@ -52,6 +52,11 @@ describe("MonsterFicheView — le brut du client n'est plus publié", () => {
         expect(src()).toMatch(/isRenderableDofusEffectLine/);
     });
 
+    it("nettoie le passif et la description de repli (balises <b>, <sprite>…)", () => {
+        expect(src()).toMatch(/cleanDofusText\(passive\.description\)/);
+        expect(src()).toMatch(/cleanDofusText\(description\)/);
+    });
+
     it("passe chaque effet par le formateur partagé (icône + couleur d'élément)", () => {
         // La fiche boss utilisait déjà `formatDofusEffectLine` ; la fiche monstre affichait du texte
         // nu, sans picto d'élément (incohérence relevée le 20/10/2026).

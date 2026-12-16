@@ -3,6 +3,7 @@ import * as path from "path";
 import { logger } from "@/lib/logger";
 import { dofusDbFetch } from "@/lib/dofusdb-limiter";
 import { diffCollection, recordGameDataChanges } from "@/lib/game-data-changelog";
+import { getUnityMonster } from "@/lib/unity-bestiary";
 
 const OUTPUT_PATH = path.join(process.cwd(), "public", "game-data", "dungeon-monsters.json");
 function norm(str: string | null | undefined): string {
@@ -22,6 +23,62 @@ export interface LocalMonsterEntry {
     level?: number;
     subLabel?: string;
     imageUrl?: string | null;
+}
+
+export interface LocalDungeonMonsterEntry {
+    id: number;
+    name: string;
+    imageUrl?: string | null;
+    isBoss?: boolean;
+    raceId?: number | null;
+    raceName?: string | null;
+    level?: number | null;
+    gradesCount?: number;
+}
+
+export interface LocalDungeonCatalogueEntry {
+    id: number;
+    name: string;
+    cleanName?: string | null;
+    bosses: LocalDungeonMonsterEntry[];
+    monsters: LocalDungeonMonsterEntry[];
+    raceId: number | null;
+    raceName: string | null;
+    familyMonsters: LocalDungeonMonsterEntry[];
+}
+
+export interface LocalDungeonMonstersDataset {
+    updatedAt?: string;
+    totalDungeons?: number;
+    totalMonsters?: number;
+    dungeons: LocalDungeonCatalogueEntry[];
+    monsters: LocalDungeonMonsterEntry[];
+}
+
+let localDungeonDatasetCache: LocalDungeonMonstersDataset | null = null;
+
+/**
+ * Lecture complète (mais mise en cache process) du catalogue local des donjons et
+ * de leurs monstres. Source unique pour la carte du monde, les fiches et les pickers.
+ */
+export function readLocalDungeonMonstersDataset(): LocalDungeonMonstersDataset | null {
+    if (localDungeonDatasetCache) return localDungeonDatasetCache;
+    try {
+        if (!fs.existsSync(OUTPUT_PATH)) return null;
+        const parsed = JSON.parse(fs.readFileSync(OUTPUT_PATH, "utf-8")) as Partial<LocalDungeonMonstersDataset>;
+        if (!parsed || !Array.isArray(parsed.dungeons)) return null;
+        localDungeonDatasetCache = {
+            updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : undefined,
+            totalDungeons: Number(parsed.totalDungeons) || parsed.dungeons.length,
+            totalMonsters: Number(parsed.totalMonsters) || (Array.isArray(parsed.monsters) ? parsed.monsters.length : 0),
+            dungeons: parsed.dungeons,
+            monsters: Array.isArray(parsed.monsters) ? parsed.monsters : [],
+        };
+        return localDungeonDatasetCache;
+    } catch (e) {
+        logger.warn("[dungeon-monsters] Dataset local illisible", e);
+        return null;
+    }
 }
 
 /**
@@ -322,7 +379,14 @@ export async function siphonDungeonMonstersDataset(): Promise<SiphonResult> {
                 (data.data || []).forEach((m: any) => {
                     const r = raceMap.get(m.race);
                     const grades = m.grades || [];
-                    const topGrade = grades[grades.length - 1] || grades[0] || {};
+                    // Grade le plus haut = niveau maximal (les grades 3.8 d'un boss mettent
+                    // le palier 220 en tête et le palier Aventure 10 en dernier).
+                    const topGrade = grades.reduce((best: any, g: any) => ((Number(g?.level) || 0) > (Number(best?.level) || 0) ? g : best), grades[0] || {});
+                    const unity = getUnityMonster(m.id);
+                    const unityLevels = Array.isArray(unity?.grades)
+                        ? unity.grades.map((g: any) => Number(g?.level)).filter((n: number) => Number.isFinite(n) && n > 0)
+                        : [];
+                    const clientLevel = unityLevels.length > 0 ? Math.max(...unityLevels) : 0;
                     mobMap.set(m.id, {
                         id: m.id,
                         name: m.name?.fr || "Monstre",
@@ -330,7 +394,7 @@ export async function siphonDungeonMonstersDataset(): Promise<SiphonResult> {
                         isBoss: !!m.isBoss,
                         raceId: m.race ?? null,
                         raceName: r ? r.name : (m.subtype?.name?.fr || "Monstre"),
-                        level: topGrade.level || 0,
+                        level: clientLevel || topGrade.level || 0,
                         gradesCount: grades.length
                     });
                 });
@@ -363,7 +427,8 @@ export async function siphonDungeonMonstersDataset(): Promise<SiphonResult> {
             }
         }
 
-        const familyMonsters = primaryRace
+        // Race 324 « Titans » : partagée par plusieurs Titans, jamais une compo de salle.
+        const familyMonsters = primaryRace && primaryRace.id !== 324 && primaryRace.name !== "Titans"
             ? primaryRace.monsterIds.map(id => mobMap.get(id)).filter(Boolean)
             : [];
 

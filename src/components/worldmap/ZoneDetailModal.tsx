@@ -2,6 +2,7 @@
 // dark-locked — module volontairement sombre (V2 Dual-Theme Phase 2C) : ne PAS utiliser les tokens thème-aware ici (voir memo 21/08 + prompt 22/08).
 
 import React, { useState, useEffect, useMemo } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Swords, ShieldAlert, ChevronDown, Loader2, MapPin, Ghost, Sparkles, Info, ChevronUp, Coins, ExternalLink, Map, Layers, Search, Users } from 'lucide-react';
@@ -16,7 +17,13 @@ import { getBountyFiche, type BountyFichePayload } from '@/server/actions/bounty
 import { BountyFicheView } from '@/components/succes/BountyFicheView';
 import { groupZoneFamilies } from '@/lib/zone-families';
 import { monsterFicheHref } from '@/lib/bestiaire-fiche';
+import { slugifyBossName } from '@/lib/boss-slug';
 import { FilterDropdown } from '@/components/ui/filter-dropdown';
+
+const RushMonsterFicheModal = dynamic(
+    () => import('@/components/dofus-quests/rush/RushMonsterFicheModal').then((mod) => mod.RushMonsterFicheModal),
+    { ssr: false },
+);
 
 interface ZoneDetailModalProps {
     isOpen: boolean;
@@ -29,9 +36,11 @@ interface ZoneDetailModalProps {
     mapId?: number;
     /** Mode public : masque les données de guilde (archimonstres, échanges Ocre). */
     isPublic?: boolean;
+    /** Clic sur un donjon de la zone : ouvre la fiche boss ciblée (modale interne ou publique). */
+    onOpenDungeon?: (dungeon: any) => void;
 }
 
-export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, worldId, subAreaId, mapId: mapIdProp, isPublic = false }: ZoneDetailModalProps) {
+export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, worldId, subAreaId, mapId: mapIdProp, isPublic = false, onOpenDungeon }: ZoneDetailModalProps) {
     const isGuildMode = !isPublic && !!guildId;
     const resolvedMapId = mapIdProp ?? position?.mapId;
     const [activeTab, setActiveTab] = useState<string>("tuile");
@@ -49,6 +58,8 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
     const [dungeons, setDungeons] = useState<any[]>([]);
     const [trades, setTrades] = useState<any[]>([]);
     const [tradesLoading, setTradesLoading] = useState(false);
+    /** Fiche monstre interne ouverte depuis la carte (onglet Familles / Archimonstres). */
+    const [monsterFiche, setMonsterFiche] = useState<{ slug: string; name: string } | null>(null);
 
     const [error, setError] = useState<string | null>(null);
 
@@ -172,7 +183,8 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
 
 
     return (
-        <Dialog open={isOpen} onOpenChange={onClose}>
+        <>
+        <Dialog open={isOpen} onOpenChange={(open) => { if (!open && !monsterFiche) onClose(); }}>
             <DialogContent 
                 showCloseButton={false} 
                 className="w-[95vw] max-w-6xl bg-[#080a10] border border-emerald-500/20 ring-1 ring-inset ring-white/[0.04] shadow-[0_50px_100px_rgba(0,0,0,0.9)] rounded-2xl md:rounded-[2rem] text-foreground p-0 overflow-hidden flex flex-col h-[min(850px,90vh)]"
@@ -313,7 +325,13 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                     </p>
                                                     <div className="space-y-2">
                                                         {dungeons.map((dj: any) => (
-                                                            <div key={dj.id} className="flex items-center gap-3 p-2.5 rounded-xl bg-background/50 border border-border/40 hover:border-amber-500/30 transition-all">
+                                                            <button
+                                                                key={dj.id}
+                                                                type="button"
+                                                                onClick={() => onOpenDungeon?.(dj)}
+                                                                title={`Voir la fiche de ${dj.bossName || dj.name}`}
+                                                                className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-border/40 bg-background/50 p-2.5 text-left transition-all hover:border-amber-500/30 hover:bg-background/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                            >
                                                                 <div className="w-8 h-8 rounded-lg bg-black/40 border border-border/60 flex items-center justify-center shrink-0 overflow-hidden">
                                                                     {dj.imageUrl ? (
                                                                         <img src={dj.imageUrl} alt="" className="w-6 h-6 object-contain" />
@@ -323,9 +341,10 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                                 </div>
                                                                 <div className="flex-1 min-w-0">
                                                                     <p className="text-xs font-bold text-foreground truncate leading-none">{dj.name}</p>
-                                                                    <p className="text-[11px] text-muted-foreground">Niv. {dj.level}</p>
+                                                                    <p className="text-[11px] text-muted-foreground">Niv. {dj.level}{dj.bossName ? ` · ${dj.bossName}` : ""}</p>
                                                                 </div>
-                                                            </div>
+                                                                <ExternalLink size={12} className="shrink-0 text-muted-foreground/50" aria-hidden="true" />
+                                                            </button>
                                                         ))}
                                                     </div>
                                                 </div>
@@ -389,7 +408,16 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                                     <img src={archi.image} alt="" className="w-8 h-8 object-contain" />
                                                                 </div>
                                                                 <div className="flex-1 min-w-0">
-                                                                    {archiFicheHref ? (
+                                                                    {isGuildMode ? (
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => setMonsterFiche({ slug: slugifyBossName(archi.name), name: archi.name })}
+                                                                            title={`Ouvrir la fiche interne de ${archi.name}`}
+                                                                            className={`block max-w-full truncate text-left text-xs font-bold leading-tight hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${showGuildStatus ? (isMissing ? 'text-rose-400' : 'text-emerald-400') : 'text-foreground'}`}
+                                                                        >
+                                                                            {archi.name}
+                                                                        </button>
+                                                                    ) : archiFicheHref ? (
                                                                         <Link
                                                                             href={archiFicheHref}
                                                                             title={`Ouvrir la fiche de ${archi.name}`}
@@ -517,9 +545,12 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                         </div>
                                                         <div className="space-y-2">
                                                             {dungeons.map((dj) => (
-                                                                <div 
-                                                                    key={dj.id} 
-                                                                    className="flex items-center gap-3 p-3 rounded-xl bg-surface/50 border border-border/60 hover:border-amber-500/30 transition-all"
+                                                                <button
+                                                                    key={dj.id}
+                                                                    type="button"
+                                                                    onClick={() => onOpenDungeon?.(dj)}
+                                                                    title={`Voir la fiche de ${dj.bossName || dj.name}`}
+                                                                    className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-border/60 bg-surface/50 p-3 text-left transition-all hover:border-amber-500/30 hover:bg-surface/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                                                 >
                                                                     <div className="w-9 h-9 rounded-lg bg-black/40 border border-border/60 overflow-hidden flex items-center justify-center shrink-0">
                                                                         {dj.imageUrl ? (
@@ -530,9 +561,10 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                                     </div>
                                                                     <div className="flex-1 min-w-0">
                                                                         <p className="text-xs font-bold text-foreground truncate leading-none mb-0.5">{dj.name}</p>
-                                                                        <p className="text-[11px] text-amber-400/70">Niveau {dj.level} · {dj.bossName}</p>
+                                                                        <p className="text-[11px] text-amber-400/70">Niveau {dj.level} · {dj.bossName || "Boss"}</p>
                                                                     </div>
-                                                                </div>
+                                                                    <ExternalLink size={12} className="shrink-0 text-muted-foreground/50" aria-hidden="true" />
+                                                                </button>
                                                             ))}
                                                         </div>
                                                     </section>
@@ -694,6 +726,19 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                                             </>
                                                                         );
 
+                                                                        if (isGuildMode) {
+                                                                            return (
+                                                                                <button
+                                                                                    key={m.id}
+                                                                                    type="button"
+                                                                                    onClick={() => setMonsterFiche({ slug: slugifyBossName(m.name), name: m.name })}
+                                                                                    title={`Ouvrir la fiche interne de ${m.name}`}
+                                                                                    className={`${rowClass} text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
+                                                                                >
+                                                                                    {rowContent}
+                                                                                </button>
+                                                                            );
+                                                                        }
                                                                         return ficheHref ? (
                                                                             <Link
                                                                                 key={m.id}
@@ -752,5 +797,13 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                 </div>
             </DialogContent>
         </Dialog>
+        {monsterFiche && (
+            <RushMonsterFicheModal
+                slug={monsterFiche.slug}
+                name={monsterFiche.name}
+                onClose={() => setMonsterFiche(null)}
+            />
+        )}
+        </>
     );
 }

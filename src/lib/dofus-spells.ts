@@ -195,6 +195,32 @@ const ELEMENT_ALIASES: Record<string, SpellElementKey> = {
     neutre: "neutre",
 };
 
+const DOFUS_SPRITE_LABELS: Record<string, string> = {
+    pa: "PA",
+    pm: "PM",
+    pv: "PV",
+    tour: "tour",
+    terre: "Terre",
+    feu: "Feu",
+    eau: "Eau",
+    air: "Air",
+};
+
+function spriteLabelFor(rawName: string, match: string, offset: number, whole: string): string {
+    const key = String(rawName ?? "").trim().toLowerCase();
+    // Icône d'érosion : le texte qui suit (« PV érodés ») porte déjà l'information.
+    if (key === "erosion") return "";
+    const label = DOFUS_SPRITE_LABELS[key];
+    if (!label) return "";
+    const after = whole.slice(offset + match.length, offset + match.length + 16);
+    const before = whole.slice(Math.max(0, offset - 16), offset);
+    const word = new RegExp(`(^|[^\\p{L}])${label}(?=$|[^\\p{L}])`, "iu");
+    // Le client répète souvent le libellé après l'icône (« 1 <sprite PA> PA utilisé »,
+    // « <sprite terre> Terre ») : on ne le double pas.
+    if (word.test(after) || word.test(before)) return "";
+    return label;
+}
+
 /**
  * Nettoie les scories de balises Dofus Unity résiduelles dans les libellés de sorts :
  * - `case{{-ps}}` / `case{{~ps}}` -> `cases` (ou `case` si 1 case)
@@ -202,6 +228,8 @@ const ELEMENT_ALIASES: Record<string, SpellElementKey> = {
  * - `{{-ps}}` / `{{~ps}}` / `{{-p}}` / `{{~p}}` -> `s`
  * - `{{?}}` et toute balise `{{...}}` orpheline -> supprimée
  * - `Dommagess` -> `Dommages`
+ * - balises littérales `<b>`, `<i>`, `<color=…>` -> retirées (le texte reste) ;
+ *   `<br>` -> saut de ligne ; `<sprite name="…">` -> libellé lisible (PA, PM, PV, tour, élément)
  */
 export function cleanDofusText(text: string | null | undefined): string {
     if (!text) return "";
@@ -210,6 +238,17 @@ export function cleanDofusText(text: string | null | undefined): string {
     s = s.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
     // Balises HTML littérales (Unity injecte parfois <br />, <br>, <br/>) → saut de ligne
     s = s.replace(/<br\s*\/?>/gi, "\n");
+    // Icônes du client (<sprite name="PA">, <sprite name="terre">…) → texte lisible
+    s = s.replace(/<sprite\s+name=["']([^"']+)["']\s*\/?>/gi, (match, name, offset, whole) =>
+        spriteLabelFor(String(name), match, offset, whole)
+    );
+    // Mise en forme et balises de variables restantes (le contenu reste, la balise part)
+    s = s.replace(
+        /<\/?(?:b|strong|i|em|u|s|span|color|font|p|div|li|ul|ol|small|sup|sub|center|h[1-6])(?:=[^>]*|\s+[^>]*)?\s*\/?>/gi,
+        ""
+    );
+    // Espace insécable littéral (aucun décodage d'entités produisant du HTML)
+    s = s.replace(/&nbsp;/gi, " ");
     // Gérer "1 case{{-ps}}" vs "N case{{-ps}}" (où N != 1)
     s = s.replace(/\b1\s+(\w+)\{\{[~-]?p?s\}\}/gi, "1 $1");
     // Pluriel général précédé d'un mot : "4 case{{-ps}}" -> "4 cases"
@@ -470,32 +509,34 @@ export function normalizeSpellEffectDetails(
 
     // Si on a déjà des effectDetails structurés
     if (Array.isArray(spell.effectDetails) && spell.effectDetails.length > 0) {
-        return spell.effectDetails.map((eff: any) => {
-            const cleanedLabel = cleanDofusText(eff.label ?? "");
-            let damage = eff.damage ?? null;
-            let pushDistance = typeof eff.pushDistance === "number" ? eff.pushDistance : null;
+        return spell.effectDetails
+            .map((eff: any) => {
+                const cleanedLabel = cleanDofusText(eff.label ?? "");
+                let damage = eff.damage ?? null;
+                let pushDistance = typeof eff.pushDistance === "number" ? eff.pushDistance : null;
 
-            if (!damage && cleanedLabel) {
-                const parsed = extractDamageFromLabel(cleanedLabel);
-                if (parsed) {
-                    damage = { element: parsed.element, min: parsed.min, max: parsed.max };
+                if (!damage && cleanedLabel) {
+                    const parsed = extractDamageFromLabel(cleanedLabel);
+                    if (parsed) {
+                        damage = { element: parsed.element, min: parsed.min, max: parsed.max };
+                    }
                 }
-            }
-            if (pushDistance === null && cleanedLabel) {
-                pushDistance = extractPushFromLabel(cleanedLabel);
-            }
+                if (pushDistance === null && cleanedLabel) {
+                    pushDistance = extractPushFromLabel(cleanedLabel);
+                }
 
-            return {
-                label: cleanedLabel,
-                duration: eff.duration ?? null,
-                triggerDuration: eff.triggerDuration ?? null,
-                triggers: Array.isArray(eff.triggers) ? eff.triggers : [],
-                masks: Array.isArray(eff.masks) ? eff.masks : [],
-                stateDescription: eff.stateDescription ?? null,
-                damage,
-                pushDistance,
-            };
-        });
+                return {
+                    label: cleanedLabel,
+                    duration: eff.duration ?? null,
+                    triggerDuration: eff.triggerDuration ?? null,
+                    triggers: Array.isArray(eff.triggers) ? eff.triggers : [],
+                    masks: Array.isArray(eff.masks) ? eff.masks : [],
+                    stateDescription: eff.stateDescription ?? null,
+                    damage,
+                    pushDistance,
+                };
+            })
+            .filter((eff) => isRenderableDofusEffectLine(eff.label));
     }
 
     // Sinon, repli sur les chaînes de texte d'effets (unityEffects ou effects)
@@ -505,23 +546,25 @@ export function normalizeSpellEffectDetails(
 
     if (rawList.length === 0) return [];
 
-    return rawList.map((raw: string) => {
-        const cleaned = cleanDofusText(raw);
-        const durationMatch = cleaned.match(/\s*-\s*(\d+\s*tours?|infini)\s*$/i);
-        const label = durationMatch ? cleaned.slice(0, durationMatch.index).trim() : cleaned;
-        const duration = durationMatch ? durationMatch[1] : null;
-        const damage = extractDamageFromLabel(cleaned);
-        const pushDistance = extractPushFromLabel(cleaned);
+    return rawList
+        .map((raw: string) => {
+            const cleaned = cleanDofusText(raw);
+            const durationMatch = cleaned.match(/\s*-\s*(\d+\s*tours?|infini)\s*$/i);
+            const label = durationMatch ? cleaned.slice(0, durationMatch.index).trim() : cleaned;
+            const duration = durationMatch ? durationMatch[1] : null;
+            const damage = extractDamageFromLabel(cleaned);
+            const pushDistance = extractPushFromLabel(cleaned);
 
-        return {
-            label,
-            duration,
-            triggers: [],
-            masks: [],
-            damage: damage ? { element: damage.element, min: damage.min, max: damage.max } : null,
-            pushDistance,
-        };
-    });
+            return {
+                label,
+                duration,
+                triggers: [],
+                masks: [],
+                damage: damage ? { element: damage.element, min: damage.min, max: damage.max } : null,
+                pushDistance,
+            };
+        })
+        .filter((eff) => isRenderableDofusEffectLine(eff.label));
 }
 
 /**

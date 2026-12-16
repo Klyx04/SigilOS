@@ -36,6 +36,7 @@ import { cn } from "@/lib/utils";
 import { playSoundEffect } from "@/lib/sounds";
 import { parseZoneShape } from "@/lib/zone-minimap";
 import { hasKnownGameCoords } from "@/lib/worldmap-tiles";
+import { buildDungeonMarkers, findDungeonMarkerAtCoords } from "@/lib/worldmap-dungeons";
 
 const LeafletMapCore = dynamic<any>(() => import('./leaflet-map-core'), {
     ssr: false,
@@ -567,15 +568,24 @@ export default function InteractiveMapV2({
         return index;
     }, [worldMap.maps]);
 
-    const groupedDungeons = useMemo(() => {
+    const dungeonMarkers = useMemo(() => {
         if (!worldMap || activeMaps.length === 0) return [];
-        const results: any[] = [];
-        dungeonsByMapId.forEach((dungeons, mapId) => {
-            const mapNode = mapsById.get(mapId);
-            if (mapNode) results.push({ mapId, dungeons, mapNode, isOcreQuest: ocreMapIds.has(mapId) });
-        });
-        return results;
-    }, [activeMaps.length, mapsById, dungeonsByMapId, ocreMapIds]);
+        return buildDungeonMarkers(
+            (worldMap.dungeons ?? []) as any[],
+            mapsById,
+            selectedWorldId,
+            ocreMapIds,
+        );
+    }, [worldMap, activeMaps.length, mapsById, selectedWorldId, ocreMapIds]);
+
+    const groupedDungeons = useMemo(() => {
+        // Un seul marqueur par coordonnée, variantes Normal / Aventure regroupées :
+        // plus de marqueurs empilés pour les 5 copies « Pinacle du Temple (Aventure) ».
+        return dungeonMarkers.map((marker) => ({
+            ...marker,
+            dungeons: marker.dungeons.map((d: any) => ({ ...d, __isOcreQuest: marker.isOcreQuest })),
+        }));
+    }, [dungeonMarkers]);
 
     // NEW: Comprehensive index of ALL maps at a coordinate (for layer switching)
     const allLayersByCoords = useMemo(() => {
@@ -1410,22 +1420,16 @@ export default function InteractiveMapV2({
                                 {/* Selection Quick Action */}
                                 <AnimatePresence mode="wait">
                                     {selectedPosition && (() => {
-                                        // Vérifier si cette position a un donjon/boss (pour ouvrir la modale en 1 clic)
-                                        const posMapNode = selectedPosition.mapId
-                                            ? (mapsById.get(selectedPosition.mapId) || allMapsById.get(selectedPosition.mapId))
-                                            : (mapsByCoords.get(`${selectedPosition.x},${selectedPosition.y}`) || allWorldMapsByCoords.get(`${selectedPosition.x},${selectedPosition.y}`));
-                                        const posMapId = selectedPosition.mapId || posMapNode?.id;
-                                        let posDungeons = posMapId ? dungeonsByMapId.get(posMapId) : undefined;
-                                        if (!posDungeons || posDungeons.length === 0) {
-                                            const matched = worldMap.dungeons?.filter(d => {
-                                                const dMapId = d.mapId || d.entranceMapId;
-                                                const m = dMapId ? allMapsById.get(dMapId) : undefined;
-                                                return m && m.x === selectedPosition.x && m.y === selectedPosition.y;
-                                            });
-                                            if (matched && matched.length > 0) {
-                                                posDungeons = matched;
-                                            }
-                                        }
+                                        // Vérifier si cette position a un donjon/boss (marqueur par coordonnées,
+                                        // variantes Normal / Aventure fusionnées).
+                                        const markerAtPosition = findDungeonMarkerAtCoords(
+                                            dungeonMarkers,
+                                            selectedPosition.x,
+                                            selectedPosition.y,
+                                        );
+                                        const posDungeons = markerAtPosition
+                                            ? markerAtPosition.dungeons.map((d: any) => ({ ...d, __isOcreQuest: markerAtPosition.isOcreQuest }))
+                                            : undefined;
                                         return (
                                             <div key={`action-${selectedPosition.x}-${selectedPosition.y}`} className="flex items-center gap-2">
                                                 {posDungeons && posDungeons.length > 0 && (
@@ -2900,6 +2904,15 @@ export default function InteractiveMapV2({
                                 zoneName={resolvedZoneName}
                                 subAreaId={currentSubAreaId}
                                 worldId={selectedWorldId}
+                                onOpenDungeon={(dungeon: any) => {
+                                    if (!dungeon?.id) return;
+                                    setShowZoneDetail(false);
+                                    setSelectedDungeon([{
+                                        id: dungeon.id,
+                                        name: dungeon.name,
+                                        optimalPlayerLevel: dungeon.level,
+                                    } as any]);
+                                }}
                             />
                         );
                     })()}

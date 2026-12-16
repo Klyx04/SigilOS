@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { CheckCircle2, Circle, ExternalLink, Loader2, MapPin, Crown, Users, Search, Calendar, Layers, Swords, Clock, ScrollText, Zap, Target } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -12,6 +13,7 @@ import { getLinkedQuests } from "@/server/actions/dofus-quest-actions";
 import { SuccesBossQuests, type BossLinkedQuestsData } from "./SuccesBossQuests";
 import { getBossDofensiveSpells, getDofensiveDungeonForBoss, type DofensiveDungeonInfo } from "@/server/actions/dofensive-actions";
 import { mergeDofensiveSpells } from "@/lib/dofensive-spells";
+import { cleanDofusText, isRenderableDofusEffectLine } from "@/lib/dofus-spells";
 import { resolveDofusAssetImageUrl } from "@/lib/dofus-image-url";
 import { SpellRangeGrid } from "@/components/succes/SpellRangeGrid";
 import { MonsterStatsSummary } from "@/components/succes/MonsterStatsSummary";
@@ -108,7 +110,9 @@ export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit:
     const [filter, setFilter] = useState<"all" | "done" | "todo">("all");
     const [stats, setStats] = useState<any>(null);
     const [loadingStats, setLoadingStats] = useState(false);
-    const [activeGradeIndex, setActiveGradeIndex] = useState(0);
+    const [activeGradeIndex, setActiveGradeIndex] = useState<number | null>(null);
+    const searchParams = useSearchParams();
+    const titanParam = searchParams.get("titan");
     const [detailTab, setDetailTab] = useState<"info" | "sim" | "monsters" | "quetes">("info");
     const [linkedQuests, setLinkedQuests] = useState<BossLinkedQuestsData | null>(null);
     const [activeSpellId, setActiveSpellId] = useState<number | undefined>(undefined);
@@ -146,13 +150,28 @@ export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit:
 
     const selected = titans.find((d) => d.id === selectedId) ?? null;
 
+    // Deep-link `?titan=<slug|id|dofusdbId>` : ouvre directement le bon titan
+    // (depuis la carte du monde ou l'overlay), jamais la liste générique.
+    useEffect(() => {
+        if (!titanParam || titans.length === 0) return;
+        const key = titanParam.trim().toLowerCase();
+        const match = titans.find((t) =>
+            t.id === titanParam
+            || t.slug?.toLowerCase() === key
+            || (t.dofusdbId != null && String(t.dofusdbId) === key)
+            || t.name.toLowerCase() === key
+        );
+        if (match) setSelectedId(match.id);
+    }, [titanParam, titans]);
+
     // Stats & sorts du titan (local-first via getMonsterStats / Dofensive).
     useEffect(() => {
         if (!selected) { setStats(null); return; }
         let cancelled = false;
         setLoadingStats(true);
         setStats(null);
-        getMonsterStats(selected.name, undefined)
+        setActiveGradeIndex(null);
+        getMonsterStats(selected.name, undefined, false, selected.dofusdbId ?? undefined)
             .then(async (res) => {
                 if (cancelled) return;
                 if (res.success && res.data) {
@@ -185,7 +204,7 @@ export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit:
         let cancelled = false;
         const name = selected.name;
         const map = selected.mapName ?? undefined;
-        getDungeonMonsters(name, map)
+        getDungeonMonsters(name, map, selected.dofusdbId ?? undefined)
             .then((res) => { if (!cancelled && res.success && res.data) setFamily(res.data); })
             .catch(() => {});
         getDofensiveDungeonForBoss(name, map)
@@ -420,7 +439,7 @@ export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit:
                             <div className="space-y-4">
                                 <MonsterStatsSummary
                                     grades={grades}
-                                    activeGradeIndex={activeGradeIndex}
+                                    activeGradeIndex={activeGradeIndex ?? (grades.length > 0 ? grades.length - 1 : null)}
                                     onGradeChange={(idx) => setActiveGradeIndex(idx)}
                                 />
 
@@ -433,10 +452,18 @@ export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit:
                                                 const rangeStr = hasRange
                                                     ? (spell.minRange === spell.range ? `${spell.range} PO` : `${spell.minRange ?? 0}-${spell.range} PO`)
                                                     : null;
-                                                const criticals = Array.isArray(spell.criticalEffects) ? spell.criticalEffects : [];
-                                                const effects = Array.isArray(spell.effectDetails) && spell.effectDetails.length > 0
+                                                const criticals = (Array.isArray(spell.criticalEffects) ? spell.criticalEffects : [])
+                                                    .map((c: any) => cleanDofusText(String(c ?? "")))
+                                                    .filter((c: string) => isRenderableDofusEffectLine(c));
+                                                const rawEffects = Array.isArray(spell.effectDetails) && spell.effectDetails.length > 0
                                                     ? spell.effectDetails
                                                     : (Array.isArray(spell.effects) ? spell.effects : []);
+                                                const effects = rawEffects
+                                                    .map((eff: any) => ({
+                                                        label: cleanDofusText(typeof eff === "string" ? eff : eff?.label ?? ""),
+                                                        duration: eff?.duration ? cleanDofusText(String(eff.duration)) : "",
+                                                    }))
+                                                    .filter((eff: any) => isRenderableDofusEffectLine(eff.label));
                                                 return (
                                                     <div key={spell.id ?? i} className="rounded-xl bg-surface/60 border border-border p-3 space-y-2">
                                                         <div className="flex items-center gap-2.5">
@@ -465,20 +492,16 @@ export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit:
                                                                 </div>
                                                             </div>
                                                         </div>
-                                                        {spell.description && <p className="text-[11px] text-muted-foreground leading-relaxed">{spell.description}</p>}
+                                                        {spell.description && <p className="whitespace-pre-line text-[11px] text-muted-foreground leading-relaxed">{cleanDofusText(spell.description)}</p>}
                                                         {effects.length > 0 && (
                                                             <div className="space-y-1">
                                                                 <span className="block text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Effet principal</span>
                                                                 <ul className="space-y-1">
-                                                                    {effects.slice(0, 6).map((eff: any, ei: number) => {
-                                                                        const label = typeof eff === "string" ? eff : eff?.label ?? "";
-                                                                        if (!label) return null;
-                                                                        return (
-                                                                            <li key={ei} className="text-[11px] text-muted-foreground leading-relaxed">
-                                                                                <span className="text-foreground font-semibold">{label}</span>{eff?.duration ? ` · ${eff.duration}` : ""}
-                                                                            </li>
-                                                                        );
-                                                                    })}
+                                                                    {effects.slice(0, 6).map((eff: any, ei: number) => (
+                                                                        <li key={ei} className="text-[11px] text-muted-foreground leading-relaxed">
+                                                                            <span className="text-foreground font-semibold">{eff.label}</span>{eff.duration ? ` · ${eff.duration}` : ""}
+                                                                        </li>
+                                                                    ))}
                                                                 </ul>
                                                             </div>
                                                         )}
@@ -512,7 +535,7 @@ export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit:
                     )}
 
                     {selected.description && (
-                        <p className="text-sm text-muted-foreground leading-relaxed">{selected.description}</p>
+                        <p className="whitespace-pre-line text-sm text-muted-foreground leading-relaxed">{cleanDofusText(selected.description)}</p>
                     )}
 
                     {(() => {
@@ -554,7 +577,7 @@ export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit:
                                     dungeonMaps={dungeonMaps?.maps ?? undefined}
                                     dungeonName={dungeonMaps?.dungeonName}
                                     grades={stats?.grades?.map((g: any) => ({ level: g.level })) ?? []}
-                                    activeGradeIndex={activeGradeIndex}
+                                    activeGradeIndex={activeGradeIndex ?? undefined}
                                     onGradeChange={(idx) => setActiveGradeIndex(idx)}
                                     monsters={(family?.monsters ?? []).map((m) => ({ id: m.id, name: m.name, isBoss: m.isBoss, imageUrl: m.imageUrl }))}
                                     entityScale={4}

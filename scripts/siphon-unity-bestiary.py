@@ -199,6 +199,7 @@ def main():
     parser = argparse.ArgumentParser(description="Siphon du bestiaire et mécaniques Dofus Unity.")
     parser.add_argument("--dofus-dir", help="Chemin du dossier Dofus Unity (Dofus-dofus3)")
     parser.add_argument("--out", default="public/game-data/unity-bestiary.json", help="Fichier JSON de sortie")
+    parser.add_argument("--states-out", default="public/game-data/spell-states.json", help="Fichier JSON des noms d'états de sorts")
     parser.add_argument("--icons", action="store_true", default=True, help="Extraire les icônes de sorts en WebP")
     args = parser.parse_args()
 
@@ -220,8 +221,9 @@ def main():
     spells_db = load_bundle_dict(data_dir / "data_assets_spellsdataroot.asset.bundle")
     spelllevels_db = load_bundle_dict(data_dir / "data_assets_spelllevelsdataroot.asset.bundle")
     effects_db = load_bundle_dict(data_dir / "data_assets_effectsdataroot.asset.bundle")
+    spellstates_db = load_bundle_dict(data_dir / "data_assets_spellstatesdataroot.asset.bundle")
 
-    print(f"  Monstres : {len(monsters_db)} | Sorts : {len(spells_db)} | Niveaux : {len(spelllevels_db)}")
+    print(f"  Monstres : {len(monsters_db)} | Sorts : {len(spells_db)} | Niveaux : {len(spelllevels_db)} | États : {len(spellstates_db)}")
 
     # Collecter les icônes à extraire
     icon_ids_to_extract = set()
@@ -419,6 +421,18 @@ def main():
         json.dump(bestiary, f, ensure_ascii=False, indent=2)
 
     print(f"\n✅ {len(bestiary)} monstres exportés dans {out_path} ({out_path.stat().st_size // 1024} Ko)")
+
+    # Noms d'états de sorts (résolution des lignes « État 7205 » des effets Unity)
+    states_out = Path(args.states_out)
+    states_out.parent.mkdir(parents=True, exist_ok=True)
+    spell_states = {}
+    for state_id, state_data in spellstates_db.items():
+        state_name = get_str(state_data.get("nameId", 0))
+        if state_name:
+            spell_states[str(state_id)] = state_name
+    with open(states_out, "w", encoding="utf-8") as f:
+        json.dump(spell_states, f, ensure_ascii=False, separators=(",", ":"))
+    print(f"✨ {len(spell_states)} états de sorts exportés dans {states_out}")
 
     # Extraction des icônes si demandé
     if args.icons and icon_ids_to_extract:

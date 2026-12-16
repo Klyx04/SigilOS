@@ -6,6 +6,13 @@
 > consultables via `git log -p -- docs/agents/activeContext.md` (l'historique git n'est pas concerné).
 > En fin de session : ajouter le nouveau bloc EN HAUT, et **sortir le 7ᵉ** (récupérable via `git log`).
 
+## 📝 Session 16/12/2026 (suite 93) — **Objectif Dofus L7 : suppression complète Ganymède (code, tables, données, migration)** — PR **#1602**
+
+> **Demande user (verbatim)** : « L7 Ganymède … on degage tout le contenu ganymede , et si il est encore dans la rgpd etc aussi partout ».
+> **Fait** : migration destructive `20270209000000_drop_ganymede_tables` (suppression des guides `progression-complete` + `rush-sylvestre-archive-*`, `DROP TABLE "OptimizedGuideStep"`, `"SubGuideData"` ; SQL inverse documenté ; accord explicite 16/12) ; schéma Prisma nettoyé (`OptimizedGuideStep`, `SubGuideData`, `OptimizedGuide.steps`) ; `upsertOptimizedGuide` (dead code) supprimé, `updateStepProgress` ne lit plus `SubGuideData`, `scripts/siphon-guide-images.ts` + `build:siphon` supprimés, `scripts/agent-ro.sh` nettoyé ; classe CSS `ganymade-step-text` → `guide-step-text` (composant + 72 sélecteurs CSS), commentaires/attrs `guideid`/`guidename` nettoyés ; export local des données fait avant migration (hors dépôt) ; test `dofus-ganymede-removal` étendu (**8/8**). `tsc` 0, lint 0 erreur.
+> **Preuves** : `npx vitest run tests/unit/dofus-ganymede-removal.test.ts` 8/8 ; tests ciblés 29/29 ; `tsc` 0 ; lint 0 erreur ; suite 8864/8866 (2 timeouts disque A: connus, repassés verts en `--testTimeout=30000`).
+> **Reste** : dump bêta avant déploiement puis `deploy-beta <sha7>` (migration destructive jouée par le déploiement) ; vérifier sur la bêta `guides` = 1 guide (`rush-sylvestre`) et absence des 2 tables.
+> **Rotation** : bloc « suite 87 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
 
 ## 📝 Session 16/12/2026 (suite 92) — **Harnais : boucle de vérification, budgets de contexte, MCP Sentry lecture seule** — PR **#1601**
 
@@ -49,13 +56,6 @@
 > **Reste** : M1/M2 (Mapmonde + contenu 3.8 + God) → L7 nettoyage Ganymède (migration à valider) ; `getGuildDofusStats` reste limité au personnage PRINCIPAL (mules à traiter) ; quêtes sans correspondance sitemap Noobs (DofusDB seul) ; correctifs P0/P1 de l'audit.
 > **Rotation** : bloc « suite 82 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
 
-## 📝 Session 15/12/2026 (suite 87) — **Objectif Dofus L2 : hub refondu sans Ganymède + icône Source** — PR **#1592**
-
-> **Demande user (verbatim)** : « enchaine » · « l'icone du dofus de la source à récupérer » · « l'avancement ya aucune refonte de faites » · « l'interieur des dofus non plus si ? ».
-> **Fait** : `DofusQuestHub` réécrit en DA Gouache Wakfu (maquette 1 : bandeau Rush avec dernier bloc actif / barre / % en `.da-plank` / Reprendre le Rush / Overlay PiP, cartes Suivi des Dofus et Avancement de la guilde, feedback dans le flux) ; onglet `?tab=guide` supprimé (`?tab=guide` → redirect hub, `?guide=` legacy → guide Rush), `OptimizedGuideTab.tsx` supprimé, carte Ganymède / archives / 5 icônes en dur retirées, props `guides` / `selectedGuide*` / `userProfile` supprimées de `page.tsx` ; `src/lib/rush-hub-summary.ts` (règle pure du résumé Rush) ; `DofusGemCard` + `DofusProgressRing` habillés DA (sans `<Link>` > `<button>`) ; `DofusQuestBanner` : `CharDropdown` remplacé par `CharacterQuestSelector` ; icône locale `public/module-dofus/Dofus_Source.png` (sans métadonnées) + mapping `dofus-image-url` + seed `dofus-items.json` ; `SuccesBossQuests` pointe vers `/quetes-dofus/guide/rush-sylvestre`.
-> **Preuves** : `tsc` 0 ; `eslint` 0 erreur ; `check-media-metadata` 0 métadonnée ; tests `dofus-hub-l2` 9/9, `rush-hub-summary` 5/5, `dofus-image-url` 22/22, `da-wakfu` / `rush-sylvestre-construction` / `feedback-screenshot-channel` / `rush-overlay-ocre` verts ; suite complète 8797/8798 (seul le nouveau test d'icône, corrigé depuis, échouait sur le snapshot lancé avant l'édition du mapping) ; aucune migration.
-> **Reste** : contrôle visuel bêta du hub après déploiement → **L5** (fiche Dofus à double vue : suppression Metamob/Ordre/étapes détaillées, maquette 2) → **L6** (avancement guilde / entraide, maquette 3) → M1/M2 (Mapmonde + contenu 3.8 + God) → L7 nettoyage Ganymède ; correctifs P0/P1 de l'audit.
-> **Rotation** : bloc « suite 81 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
 
 
 

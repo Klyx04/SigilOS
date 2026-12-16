@@ -357,7 +357,7 @@ export function memberDofusProgress(
  * Table `sequenceId → clés d'étape` pour un ensemble de blocs Rush.
  *
  * La base stocke `completedSteps` en **ids de séquence** pour le Rush (et en
- * clés `<subGuideRef>-<n>` pour le legacy Ganymède). Les règles de statut
+ * clés `<subGuideRef>-<n>` pour les étapes legacy). Les règles de statut
  * (`questStatusForMembers`, `memberDofusProgress`) raisonnent en **clés** :
  * cette table est la projection unique, partagée par l'interne et le public.
  */
@@ -383,7 +383,7 @@ export function rushStepKeysBySequenceId(
 /**
  * Projette des `completedSteps` Rush (ids de séquence) vers les clés d'étape
  * attendues par `questStatusForMembers`. Une valeur déjà au format clé
- * (Ganymède) est conservée telle quelle — jamais devinée.
+ * (legacy) est conservée telle quelle — jamais devinée.
  */
 export function projectRushStepKeys(
     completedSteps: Iterable<string>,

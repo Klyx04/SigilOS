@@ -1,5 +1,5 @@
 /**
- * GANYMEDE — Couche temps réel du module guide (Phase E).
+ * Guide Rush — Couche temps réel du module guide.
  *
  * Même architecture que src/lib/socket-r4.ts (R4 god:revoked) :
  *   - le serveur Next.js (server actions) PUBLIE des events ici ;

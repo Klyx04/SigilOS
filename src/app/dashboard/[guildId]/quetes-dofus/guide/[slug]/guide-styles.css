@@ -1805,24 +1805,24 @@
 }
 
 /* Legacy Ganymède formatting fallbacks & Premium Enhancements */
-.ganymade-step-text {
+.guide-step-text {
   font-family: inherit;
   color: #d1d5db;
   font-size: 0.95rem;
   line-height: 1.7;
 }
 
-.ganymade-step-text a { 
+.guide-step-text a { 
   color: #60a5fa; 
   text-decoration: underline; 
   transition: color 0.2s;
 }
-.ganymade-step-text a:hover {
+.guide-step-text a:hover {
   color: #93c5fd;
 }
 
 /* Perfect alignment for all inline images/icons */
-.ganymade-step-text img { 
+.guide-step-text img { 
   display: inline-block !important;
   vertical-align: middle !important;
   border-radius: 0.375rem; 
@@ -1834,7 +1834,7 @@
   transition: transform 0.2s;
   cursor: zoom-in;
 }
-.ganymade-step-text img:hover {
+.guide-step-text img:hover {
   transform: scale(1.05);
 }
 
@@ -1947,15 +1947,15 @@
 }
 
 /* Standardize Quest, Monster, Dungeon and Item Icons Inside Entity Tags */
-.ganymade-step-text img[src*="icon"], 
-.ganymade-step-text img[src*="book"], 
-.ganymade-step-text img[src*="skull"],
-.ganymade-step-text img[width="20"],
-.ganymade-step-text img[height="20"],
-.ganymade-step-text .tag-item img,
-.ganymade-step-text .tag-quest img,
-.ganymade-step-text .tag-monster img,
-.ganymade-step-text .tag-dungeon img,
+.guide-step-text img[src*="icon"], 
+.guide-step-text img[src*="book"], 
+.guide-step-text img[src*="skull"],
+.guide-step-text img[width="20"],
+.guide-step-text img[height="20"],
+.guide-step-text .tag-item img,
+.guide-step-text .tag-quest img,
+.guide-step-text .tag-monster img,
+.guide-step-text .tag-dungeon img,
 .clickable-entity img {
   width: 18px !important;
   height: 18px !important;
@@ -1971,17 +1971,17 @@
 }
 
 /* Premium Layout for Resource lists and Prerequisites: Sleek and Slim Cards Grid */
-.ganymade-step-text ul,
-.ganymade-step-text ol {
+.guide-step-text ul,
+.guide-step-text ol {
   padding-left: 1.25rem;
   margin: 0.75rem 0;
 }
 
 /* Only style the specific custom-tag card items as grids, leaving standard text items to flow naturally */
-.ganymade-step-text ul:has(.tag-item),
-.ganymade-step-text ol:has(.tag-item),
-.ganymade-step-text ul:has(.tag-monster),
-.ganymade-step-text ol:has(.tag-monster) {
+.guide-step-text ul:has(.tag-item),
+.guide-step-text ol:has(.tag-item),
+.guide-step-text ul:has(.tag-monster),
+.guide-step-text ol:has(.tag-monster) {
   list-style: none !important;
   padding-left: 0 !important;
   display: grid;
@@ -1991,10 +1991,10 @@
 }
 
 /* Slim Card list items - Strictly borderless with a clean accent left line */
-.ganymade-step-text li.tag-item,
-.ganymade-step-text li.tag-monster,
-.ganymade-step-text li.tag-dungeon,
-.ganymade-step-text li.tag-quest {
+.guide-step-text li.tag-item,
+.guide-step-text li.tag-monster,
+.guide-step-text li.tag-dungeon,
+.guide-step-text li.tag-quest {
   display: flex !important;
   align-items: center !important;
   gap: 0.6rem !important;
@@ -2010,72 +2010,72 @@
 }
 
 /* Hide default bullets for our cards */
-.ganymade-step-text li.tag-item::before,
-.ganymade-step-text li.tag-monster::before,
-.ganymade-step-text li.tag-dungeon::before,
-.ganymade-step-text li.tag-quest::before {
+.guide-step-text li.tag-item::before,
+.guide-step-text li.tag-monster::before,
+.guide-step-text li.tag-dungeon::before,
+.guide-step-text li.tag-quest::before {
   display: none !important;
 }
 
 /* Colorize specific card categories based on class list names */
-.ganymade-step-text li.tag-quest,
-.ganymade-step-text li.tag-quests {
+.guide-step-text li.tag-quest,
+.guide-step-text li.tag-quests {
   border-left-color: #f59e0b !important;
   background: rgba(245, 158, 11, 0.02) !important;
 }
-.ganymade-step-text li.tag-monster,
-.ganymade-step-text li.tag-monsters {
+.guide-step-text li.tag-monster,
+.guide-step-text li.tag-monsters {
   border-left-color: #f97316 !important; /* Coral Orange */
   background: rgba(249, 115, 22, 0.02) !important;
 }
-.ganymade-step-text li.tag-boss,
-.ganymade-step-text li.tag-bosses {
+.guide-step-text li.tag-boss,
+.guide-step-text li.tag-bosses {
   border-left-color: #f43f5e !important; /* Rose Red */
   background: rgba(244, 63, 94, 0.02) !important;
 }
-.ganymade-step-text li.tag-dungeon {
+.guide-step-text li.tag-dungeon {
   border-left-color: #d4a853 !important;
   background: rgba(212, 168, 83, 0.02) !important;
 }
-.ganymade-step-text li.tag-resource,
-.ganymade-step-text li.tag-resources {
+.guide-step-text li.tag-resource,
+.guide-step-text li.tag-resources {
   border-left-color: #34d399 !important; /* Leaf Green */
   background: rgba(52, 211, 153, 0.02) !important;
 }
-.ganymade-step-text li.tag-item,
-.ganymade-step-text li.tag-items {
+.guide-step-text li.tag-item,
+.guide-step-text li.tag-items {
   border-left-color: #cbd5e1 !important;
   background: rgba(255, 255, 255, 0.01) !important;
 }
 
 /* Hover effects with transform and subtle shadow */
-.ganymade-step-text li.tag-item:hover,
-.ganymade-step-text li.tag-items:hover,
-.ganymade-step-text li.tag-monster:hover,
-.ganymade-step-text li.tag-monsters:hover,
-.ganymade-step-text li.tag-boss:hover,
-.ganymade-step-text li.tag-bosses:hover,
-.ganymade-step-text li.tag-dungeon:hover,
-.ganymade-step-text li.tag-quest:hover,
-.ganymade-step-text li.tag-quests:hover,
-.ganymade-step-text li.tag-resource:hover,
-.ganymade-step-text li.tag-resources:hover {
+.guide-step-text li.tag-item:hover,
+.guide-step-text li.tag-items:hover,
+.guide-step-text li.tag-monster:hover,
+.guide-step-text li.tag-monsters:hover,
+.guide-step-text li.tag-boss:hover,
+.guide-step-text li.tag-bosses:hover,
+.guide-step-text li.tag-dungeon:hover,
+.guide-step-text li.tag-quest:hover,
+.guide-step-text li.tag-quests:hover,
+.guide-step-text li.tag-resource:hover,
+.guide-step-text li.tag-resources:hover {
   background: rgba(255, 255, 255, 0.035) !important;
 }
 
-.ganymade-step-text li.tag-quest:hover,
-.ganymade-step-text li.tag-quests:hover { box-shadow: 0 4px 10px rgba(245, 158, 11, 0.06); }
-.ganymade-step-text li.tag-monster:hover,
-.ganymade-step-text li.tag-monsters:hover { box-shadow: 0 4px 10px rgba(249, 115, 22, 0.06); }
-.ganymade-step-text li.tag-boss:hover,
-.ganymade-step-text li.tag-bosses:hover { box-shadow: 0 4px 10px rgba(244, 63, 94, 0.06); }
-.ganymade-step-text li.tag-dungeon:hover { box-shadow: 0 4px 10px rgba(212, 168, 83, 0.06); }
-.ganymade-step-text li.tag-resource:hover,
-.ganymade-step-text li.tag-resources:hover { box-shadow: 0 4px 10px rgba(52, 211, 153, 0.06); }
+.guide-step-text li.tag-quest:hover,
+.guide-step-text li.tag-quests:hover { box-shadow: 0 4px 10px rgba(245, 158, 11, 0.06); }
+.guide-step-text li.tag-monster:hover,
+.guide-step-text li.tag-monsters:hover { box-shadow: 0 4px 10px rgba(249, 115, 22, 0.06); }
+.guide-step-text li.tag-boss:hover,
+.guide-step-text li.tag-bosses:hover { box-shadow: 0 4px 10px rgba(244, 63, 94, 0.06); }
+.guide-step-text li.tag-dungeon:hover { box-shadow: 0 4px 10px rgba(212, 168, 83, 0.06); }
+.guide-step-text li.tag-resource:hover,
+.guide-step-text li.tag-resources:hover { box-shadow: 0 4px 10px rgba(52, 211, 153, 0.06); }
 
 /* Sleek inline quantity indicator - Borderless */
-.ganymade-step-text li strong,
-.ganymade-step-text li b {
+.guide-step-text li strong,
+.guide-step-text li b {
   font-size: 0.8rem;
   color: #fbbf24 !important;
   font-family: monospace;
@@ -2087,10 +2087,10 @@
 }
 
 /* Sleek Medium/Large images - Borderless */
-.ganymade-step-text img[width="100"],
-.ganymade-step-text img[height="100"],
-.ganymade-step-text img[src*="dofus"],
-.ganymade-step-text .img-large {
+.guide-step-text img[width="100"],
+.guide-step-text img[height="100"],
+.guide-step-text img[src*="dofus"],
+.guide-step-text .img-large {
   width: 54px !important;
   height: 54px !important;
   display: inline-block !important;
@@ -2314,7 +2314,7 @@
 }
 
 /* Checklist taskItem layout */
-.ganymade-step-text ul[data-type="taskList"] { 
+.guide-step-text ul[data-type="taskList"] { 
   list-style: none; 
   padding-left: 0; 
   margin: 1rem 0; 
@@ -2322,7 +2322,7 @@
   flex-direction: column;
   gap: 0.5rem;
 }
-.ganymade-step-text li[data-type="taskItem"] { 
+.guide-step-text li[data-type="taskItem"] { 
   position: relative; 
   padding-left: 1.5rem; 
   margin-bottom: 0; 
@@ -2331,7 +2331,7 @@
   flex-wrap: wrap;
   gap: 0.4rem;
 }
-.ganymade-step-text li[data-type="taskItem"]::before { 
+.guide-step-text li[data-type="taskItem"]::before { 
   content: "✦"; 
   position: absolute; 
   left: 0.25rem; 
@@ -2342,8 +2342,8 @@
   font-size: 0.8rem;
 }
 
-.ganymade-step-text strong,
-.ganymade-step-text b { 
+.guide-step-text strong,
+.guide-step-text b { 
   color: #fff; 
   font-weight: 800; 
 }
@@ -2378,8 +2378,8 @@
   .step-title {
     font-size: 1.75rem;
   }
-  .ganymade-step-text ul:has(.tag-item),
-  .ganymade-step-text ol:has(.tag-item) {
+  .guide-step-text ul:has(.tag-item),
+  .guide-step-text ol:has(.tag-item) {
     grid-template-columns: 1fr;
   }
 }

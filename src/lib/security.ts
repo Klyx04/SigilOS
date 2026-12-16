@@ -43,7 +43,7 @@ export function sanitizeHtml(input: string | null, maxLength: number = 100000, s
     // Strict mode for Presentation (Bio/Description)
     const config: any = strict
         ? { ALLOWED_TAGS: ['b', 'i', 'u', 'strong', 'em', 'br'] }
-        : { ADD_ATTR: ['target', 'dofusdbid', 'dofusdbId', 'name', 'type', 'imageurl', 'src', 'alt', 'guideid', 'stepid', 'stepnumber', 'guidename', 'label', 'baseurl', 'data-id', 'data-type', 'questid', 'questname', 'status', 'referrerpolicy', 'loading'] }; // Normal mode: allow safe HTML + custom Dofus/Ganymede attrs including img src
+        : { ADD_ATTR: ['target', 'dofusdbid', 'dofusdbId', 'name', 'type', 'imageurl', 'src', 'alt', 'stepid', 'stepnumber', 'label', 'baseurl', 'data-id', 'data-type', 'questid', 'questname', 'status', 'referrerpolicy', 'loading'] }; // Normal mode: allow safe HTML + custom Dofus attrs including img src
 
     if (options?.forbidTags?.length) {
         config.FORBID_TAGS = [...options.forbidTags];

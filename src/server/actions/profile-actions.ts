@@ -1321,7 +1321,7 @@ const UpdateMuleAlignmentSchema = z.object({
 
 /**
  * Met à jour l'alignement d'UNE mule (altPseudos du profil).
- * Utilisé par les modules guide (Ganymède / Rush Sylvestre) quand on édite
+ * Utilisé par le module guide (Rush Sylvestre) quand on édite
  * l'alignement d'une mule : la donnée vit dans le MÊME tableau `altPseudos`
  * que le profil perso → la synchro est parfaite dans les deux sens.
  */

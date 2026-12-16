@@ -94,4 +94,26 @@ describe("fiche Dofus — libellés de progression", () => {
         expect(sources[0]).toContain("comptent pour l'obtenu");
         expect(sources[1]).toContain("barre = quêtes principales");
     });
+
+    it("Dofus traversés : progression sur les quêtes du guide, couverture affichée à part", () => {
+        const sources = [
+            read("src/app/guides/rush-sylvestre/_components/PublicDofusProgressPanel.tsx"),
+            read("src/app/dashboard/[guildId]/quetes-dofus/guide/[slug]/GuildStatusPanel.tsx"),
+        ];
+        for (const source of sources) {
+            expect(source).toContain("couverture partielle — barre = quêtes faites");
+            expect(source).toContain("quêtes du guide (couverture)");
+            expect(source).not.toContain("Math.round((present / total) * 100)");
+        }
+        expect(sources[0]).toContain("Math.round((done / present) * 100)");
+        expect(sources[1]).toContain("Math.round((d.done / present) * 100)");
+    });
+
+    it("la fiche succès distingue quêtes du succès, succès prérequis et objets à obtenir", () => {
+        const chip = read("src/components/dofus-quests/rush/SuccessChip.tsx");
+        expect(chip).toContain("Quêtes du succès");
+        expect(chip).toContain("Succès du jeu à débloquer avant celui-ci");
+        expect(chip).toContain("sous-prérequis");
+        expect(chip).toContain("Aucun objet à obtenir en plus des quêtes");
+    });
 });

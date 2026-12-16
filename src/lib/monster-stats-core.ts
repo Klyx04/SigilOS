@@ -29,7 +29,7 @@ import { getLocalMonsterStatAny, getLocalMonsterStatByIdAny, persistMonsterStat 
 import { encycloGrade, encycloIdentity, resolveEncycloNames } from "@/lib/dofus-encyclo";
 import { getDofensiveDungeonForBoss } from "@/lib/dofensive-api";
 import { getUnityMonster, findUnityMonsterBySlug, type UnityMonsterData } from "@/lib/unity-bestiary";
-import { extractDamageFromLabel, formatInvocationLabel, type SpellElementKey } from "@/lib/dofus-spells";
+import { extractDamageFromLabel, formatInvocationLabel, isRenderableDofusEffectLine, type SpellElementKey } from "@/lib/dofus-spells";
 import { NO_DAMAGE_BONUS, type MonsterDamageStats } from "@/lib/dofus-monster-damage";
 import { deriveGradeCombatStats } from "@/lib/dofus-monster-grades";
 
@@ -63,7 +63,11 @@ function resolveUnityEffectLabel(effect: unknown): string {
 }
 
 function mapUnityEffects(effects: unknown): string[] {
-    return Array.isArray(effects) ? effects.map((e) => resolveUnityEffectLabel(e)) : [];
+    if (!Array.isArray(effects)) return [];
+    // Certains effets Unity ne sont qu'un id nu non résolu (« 32988 ») : jamais publié.
+    return effects
+        .map((e) => resolveUnityEffectLabel(e))
+        .filter((label) => isRenderableDofusEffectLine(label));
 }
 
 /**

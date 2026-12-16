@@ -243,7 +243,7 @@ export function MonsterFicheView({
                                             {spell.range !== undefined ? <span className="font-mono text-[10px] text-muted-foreground">{spell.range} PO</span> : null}
                                         </div>
                                         {enriched && enriched.conditions.length > 0 ? (
-                                            <p className="mt-1 text-[10px] text-muted-foreground">{enriched.conditions.join(" · ")}</p>
+                                            <p className="mt-1 text-[10px] text-muted-foreground">{enriched.conditions.map((c: string) => cleanDofusText(c)).join(" · ")}</p>
                                         ) : null}
                                         {renderedEffects.length > 0 ? (
                                             <ul className="mt-1 space-y-0.5">
@@ -258,7 +258,7 @@ export function MonsterFicheView({
                                                 ))}
                                             </ul>
                                         ) : description ? (
-                                            <p className="mt-1 text-[11px] italic text-muted-foreground">{description}</p>
+                                            <p className="mt-1 text-[11px] italic text-muted-foreground">{cleanDofusText(description)}</p>
                                         ) : null}
                                     </div>
                                 </div>
@@ -273,10 +273,10 @@ export function MonsterFicheView({
                 <div className="rounded-xl border border-border bg-background/40 p-4">
                     <h2 className="flex items-center gap-2 text-sm font-bold text-foreground">
                         <Sparkles className="h-4 w-4 text-muted-foreground" />
-                        {passive.name || (fr ? "Passif de combat" : "Combat passive")}
+                        {cleanDofusText(passive.name) || (fr ? "Passif de combat" : "Combat passive")}
                     </h2>
                     <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-muted-foreground">
-                        {passive.description}
+                        {cleanDofusText(passive.description)}
                     </p>
                 </div>
             )}

@@ -48,7 +48,7 @@ import { PublicBossAchievementsTab } from "./PublicBossAchievementsTab";
 import type { PublicLinkedQuestsData, PublicDungeonAchievement } from "@/server/actions/public-boss-tabs-actions";
 import { BossMechanicsView } from "@/components/boss/BossMechanicsView";
 import { formatDofusEffectLine, SpellDamageSummaryChips, cleanDofusText } from "@/lib/dofus-effects-formatter";
-import { enrichPassiveIfNeeded, normalizeSpellEffectDetails } from "@/lib/dofus-spells";
+import { enrichPassiveIfNeeded, isRenderableDofusEffectLine, normalizeSpellEffectDetails } from "@/lib/dofus-spells";
 import { DocContent } from "@/components/doc/doc-content";
 import { buildBossFicheTabs } from "@/lib/boss-fiche-tabs";
 import { monsterFicheHref } from "@/lib/monster-fiche";
@@ -864,9 +864,10 @@ export function PublicBossDetailClient({
               {spells.map((spell: any) => {
                 const isExpanded = !!expandedSpells[spell.id];
                 const details = normalizeSpellEffectDetails(spell);
-                const criticals = spell.unityCriticalEffects?.length > 0
+                const criticals = (spell.unityCriticalEffects?.length > 0
                   ? spell.unityCriticalEffects
-                  : (Array.isArray(spell.criticalEffects) ? spell.criticalEffects : []);
+                  : (Array.isArray(spell.criticalEffects) ? spell.criticalEffects : []))
+                  .filter(isRenderableDofusEffectLine);
                 const hasBody = details.length > 0 || spell.description || spell.unityDescription || criticals.length > 0 || spell.hasCriticalEffects === false;
 
                 return (

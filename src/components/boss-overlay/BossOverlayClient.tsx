@@ -43,7 +43,7 @@ import { SpellData, SpellRangeGrid } from "@/components/succes/SpellRangeGrid";
 import { OverlayPinNotice } from "@/components/overlay-pin-notice";
 import { BossMechanicsView, type BossPassiveData } from "@/components/boss/BossMechanicsView";
 import { formatDofusEffectLine, SpellDamageSummaryChips, cleanDofusText } from "@/lib/dofus-effects-formatter";
-import { enrichPassiveIfNeeded, normalizeSpellEffectDetails } from "@/lib/dofus-spells";
+import { enrichPassiveIfNeeded, isRenderableDofusEffectLine, normalizeSpellEffectDetails } from "@/lib/dofus-spells";
 import { encycloProperties } from "@/lib/dofus-encyclo";
 import { getMultiBossConfig } from "@/lib/dungeon-multi-boss";
 
@@ -359,13 +359,13 @@ function SpellCard({
             </p>
           )}
 
-          {spell.effects && spell.effects.length > 0 ? (
+          {Array.isArray(spell.effects) && spell.effects.filter(isRenderableDofusEffectLine).length > 0 ? (
             <div className="space-y-1">
               <span className="text-[10px] font-semibold text-white/40 uppercase tracking-wide block">
                 {isEn ? "Effects" : "Effets"}
               </span>
               <div className="max-h-48 overflow-y-auto space-y-1.5 p-2.5 rounded-lg bg-black/40 border border-white/[0.07] overlay-scroll">
-                {spell.effects.map((eff, i) => (
+                {spell.effects.filter(isRenderableDofusEffectLine).map((eff: string, i: number) => (
                   <div key={i} className="flex items-center gap-1.5 text-[11px] leading-relaxed text-zinc-200">
                     <span className="w-1 h-1 rounded-full bg-white/25 shrink-0" />
                     <span className="flex-1">{formatDofusEffectLine(eff)}</span>
@@ -379,13 +379,13 @@ function SpellCard({
             </p>
           )}
 
-          {spell.criticalEffects && spell.criticalEffects.length > 0 && (
+          {Array.isArray(spell.criticalEffects) && spell.criticalEffects.filter(isRenderableDofusEffectLine).length > 0 && (
             <div className="space-y-1">
               <span className="text-[10px] font-semibold text-amber-500/90 uppercase tracking-wide block">
                 {isEn ? "Critical effects" : "Effets critiques"}
               </span>
               <div className="max-h-36 overflow-y-auto space-y-1.5 p-2 rounded-lg bg-black/40 border border-white/[0.07] overlay-scroll">
-                {spell.criticalEffects.map((eff, i) => (
+                {spell.criticalEffects.filter(isRenderableDofusEffectLine).map((eff: string, i: number) => (
                   <div key={i} className="flex items-center gap-1.5 text-[11px] leading-relaxed text-zinc-200">
                     <span className="w-1 h-1 rounded-full bg-amber-500/50 shrink-0" />
                     <span className="flex-1">{formatDofusEffectLine(eff)}</span>

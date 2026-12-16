@@ -171,7 +171,8 @@ export function DjCloseModal({ isOpen, post, guildId, onClose, onClosed, adminMo
     // ── Points & clôture ────────────────────────────────────────────────────
     // Clôture unitaire : le niveau qui compte est celui du donjon visé.
     const singleEntry = dungeonIndex !== null ? getMultiDungeons(post.dungeonsJson)[dungeonIndex] ?? null : null;
-    const dungeonLevel = singleEntry?.level ?? post.dungeon?.level ?? null;
+    // Un post Titan n'a pas de donjon : son niveau porte les mêmes paliers de points.
+    const dungeonLevel = singleEntry?.level ?? post.dungeon?.level ?? (post.mode === "TITAN" ? post.titan?.level : null) ?? null;
     const pts = getPointsFromLevel(dungeonLevel);
 
     function handleConfirm() {
@@ -271,8 +272,10 @@ export function DjCloseModal({ isOpen, post, guildId, onClose, onClosed, adminMo
                                 <p className="text-xs text-foreground leading-relaxed">
                                     Valide les membres qui ont <strong className="text-foreground">réellement participé</strong> pour leur attribuer{" "}
                                     <strong className="text-violet-300">+{pts} point{pts > 1 ? "s" : ""} de contribution</strong>.
-                                    {post.dungeon && (
-                                        <span className="ml-1 text-muted-foreground">(Donjon niveau {post.dungeon.level})</span>
+                                    {dungeonLevel != null && (
+                                        <span className="ml-1 text-muted-foreground">
+                                            ({post.mode === "TITAN" ? "Titan" : "Donjon"} niveau {dungeonLevel})
+                                        </span>
                                     )}
                                     {" "}<span className="text-muted-foreground">Tu ne reçois pas de point en tant que créateur.</span>
                                 </p>
@@ -441,6 +444,17 @@ export function DjCloseModal({ isOpen, post, guildId, onClose, onClosed, adminMo
                                     </AnimatePresence>
                                 </div>
                             </div>
+
+                            {post.mode === "TITAN" && (
+                                <p className="rounded-xl border border-warning/20 bg-warning/5 px-3.5 py-2.5 text-xs text-muted-foreground">
+                                    <strong className="text-foreground">{title}</strong> sera marqué comme vaincu pour tous les membres validés.
+                                </p>
+                            )}
+                            {post.mode === "DEFI" && (
+                                <p className="rounded-xl border border-warning/20 bg-warning/5 px-3.5 py-2.5 text-xs text-muted-foreground">
+                                    Le défi <strong className="text-foreground">{title}</strong> sera validé pour tous les membres validés.
+                                </p>
+                            )}
 
                             {/* #138 — Validation des succès (obligatoire si le post porte des succès) */}
                             {successItems.length > 0 && (

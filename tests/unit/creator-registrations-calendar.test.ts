@@ -1,14 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockDb, mockRateLimit, mockGetUserContext, mockProcessRegistration } = vi.hoisted(() => ({
+const { mockDb, mockRateLimit, mockGetUserContext, mockProcessRegistration, mockCreateNotification, mockEmitGuildActivity } = vi.hoisted(() => ({
   mockDb: {
     guildConfig: { findUnique: vi.fn() },
-    guildEvent: { findUnique: vi.fn() },
+    guildEvent: { findUnique: vi.fn(), findFirst: vi.fn(), create: vi.fn() },
+    eventParticipant: { create: vi.fn() },
     userProfile: { findFirst: vi.fn(), findMany: vi.fn() },
   },
   mockRateLimit: vi.fn(),
   mockGetUserContext: vi.fn(),
   mockProcessRegistration: vi.fn(),
+  mockCreateNotification: vi.fn(),
+  mockEmitGuildActivity: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({ db: mockDb }));
@@ -27,11 +30,17 @@ vi.mock("@/server/discord", () => ({
   createForumPost: vi.fn(),
 }));
 vi.mock("@/server/calendar-service", () => ({ processRegistration: mockProcessRegistration }));
+vi.mock("@/server/actions/notification-actions", () => ({ createNotification: mockCreateNotification }));
+vi.mock("@/server/guild-activity-emit", () => ({ emitGuildActivity: mockEmitGuildActivity }));
 
+import { auth } from "@/auth";
 import {
+  createCalendarEvent,
   registerMemberByOrganizer,
   getCalendarGuildMembersForRegistration,
 } from "@/server/actions/calendar-actions";
+
+const mockAuth = auth as unknown as ReturnType<typeof vi.fn>;
 
 const CREATOR_CTX = {
   id: "u-creator",
@@ -43,6 +52,7 @@ const CREATOR_CTX = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockAuth.mockResolvedValue({ user: { id: "u-creator" } });
   mockGetUserContext.mockResolvedValue(CREATOR_CTX);
   mockRateLimit.mockResolvedValue({ success: true });
   mockDb.guildConfig.findUnique.mockResolvedValue({ id: "guild-internal" });
@@ -58,6 +68,14 @@ beforeEach(() => {
     { id: "profile-1", userId: "user-1", discordNickname: "Pseudo", pseudoDofus: "Dofus", user: { image: null } },
   ]);
   mockProcessRegistration.mockResolvedValue({ success: true, isReserve: false });
+  mockDb.guildEvent.findFirst.mockResolvedValue(null);
+  mockDb.guildEvent.create.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
+    id: "event-new",
+    ...data,
+  }));
+  mockDb.eventParticipant.create.mockResolvedValue({});
+  mockCreateNotification.mockResolvedValue({});
+  mockEmitGuildActivity.mockResolvedValue(undefined);
 });
 
 describe("registerMemberByOrganizer — inscription par le créateur/admin", () => {
@@ -83,7 +101,7 @@ describe("registerMemberByOrganizer — inscription par le créateur/admin", () 
     expect(mockProcessRegistration).toHaveBeenCalledTimes(1);
   });
 
-  it("raid officiel : seul le capitaine peut inscrire (même règle que l'exclusion)", async () => {
+  it("raid officiel : un administrateur peut aussi inscrire un participant", async () => {
     mockDb.guildEvent.findUnique.mockResolvedValue({
       id: "event-raid",
       guildId: "guild-internal",
@@ -93,9 +111,8 @@ describe("registerMemberByOrganizer — inscription par le créateur/admin", () 
     });
     mockGetUserContext.mockResolvedValue({ ...CREATOR_CTX, id: "u-admin", canManageCalendar: true });
     const res = await registerMemberByOrganizer("discord-g1", "event-raid", "profile-1");
-    expect(res.success).toBe(false);
-    expect(String(res.error)).toMatch(/capitaine/i);
-    expect(mockProcessRegistration).not.toHaveBeenCalled();
+    expect(res.success).toBe(true);
+    expect(mockProcessRegistration).toHaveBeenCalledTimes(1);
   });
 
   it("refuse un miroir agenda (lecture seule)", async () => {
@@ -125,6 +142,60 @@ describe("registerMemberByOrganizer — inscription par le créateur/admin", () 
     const res = await registerMemberByOrganizer("discord-g1", "event-1", "profile-1");
     expect(res).toEqual(expect.objectContaining({ success: false, code: "RATE_LIMITED" }));
     expect(mockProcessRegistration).not.toHaveBeenCalled();
+  });
+});
+
+describe("createCalendarEvent — inscrire des membres pendant la création", () => {
+  beforeEach(() => {
+    mockGetUserContext.mockResolvedValue({ ...CREATOR_CTX, canManageCalendar: true });
+  });
+
+  it("ajoute les membres sélectionnés (REGISTERED puis RESERVE selon la capacité) et notifie", async () => {
+    mockDb.userProfile.findMany.mockResolvedValue([
+      { id: "profile-a", userId: "u-a", discordNickname: "Alpha", pseudoDofus: "Alpha", user: { image: null } },
+      { id: "profile-b", userId: "u-b", discordNickname: "Beta", pseudoDofus: "Beta", user: { image: null } },
+      { id: "profile-c", userId: "u-c", discordNickname: "Gamma", pseudoDofus: "Gamma", user: { image: null } },
+    ]);
+    const res = await createCalendarEvent("discord-g1", {
+      title: "Sortie test",
+      type: "EVENT_GUILD",
+      startDate: new Date(Date.now() + 86_400_000),
+      endDate: new Date(Date.now() + 90_000_000),
+      maxParticipants: 2,
+      publishOnDiscord: false,
+      memberProfileIds: ["profile-c", "profile-a", "profile-b"],
+    } as any);
+    expect(res.success, (res as { error?: string }).error).toBe(true);
+    const events = mockDb.eventParticipant.create.mock.calls.map((call) => call[0].data);
+    expect(events).toEqual([
+      expect.objectContaining({ userId: "u-creator", status: "REGISTERED", position: 1 }),
+      expect.objectContaining({ userId: "u-c", status: "REGISTERED", position: 2 }),
+      expect.objectContaining({ userId: "u-a", status: "RESERVE", position: 3 }),
+      expect.objectContaining({ userId: "u-b", status: "RESERVE", position: 4 }),
+    ]);
+    expect(mockCreateNotification).toHaveBeenCalledTimes(3);
+    expect(mockCreateNotification).toHaveBeenCalledWith(
+      "u-c",
+      "SYSTEM_INFO",
+      expect.stringContaining("événement"),
+      expect.stringContaining("Sortie test"),
+      "/dashboard/discord-g1/calendar",
+      "discord-g1"
+    );
+  });
+
+  it("refuse un profil cible absent de la guilde avant de créer l'événement", async () => {
+    mockDb.userProfile.findMany.mockResolvedValue([]);
+    const res = await createCalendarEvent("discord-g1", {
+      title: "Sortie test",
+      type: "EVENT_GUILD",
+      startDate: new Date(Date.now() + 86_400_000),
+      endDate: new Date(Date.now() + 90_000_000),
+      publishOnDiscord: false,
+      memberProfileIds: ["profile-inconnu"],
+    } as any);
+    expect(res.success).toBe(false);
+    expect(mockDb.guildEvent.create).not.toHaveBeenCalled();
   });
 });
 

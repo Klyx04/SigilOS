@@ -28,6 +28,7 @@ import { getNpcEntries } from "@/server/game/npc-data";
 import { buildClassDispatchFields, buildClassSelectRow, type DispatchEntry } from "@/server/discord-class-dispatch";
 import { syncDjMirror } from "@/server/agenda-mirror-sync";
 import { withDjSerializableTransaction } from "@/server/dj-join-transaction";
+import { planDjPresetParticipants, type DjPresetEntry } from "@/lib/dj-preset-members";
 import { loadEmojiResolver } from "@/server/discord-app-emojis";
 import { classEmojiName } from "@/lib/discord-emoji-catalog";
 import { dungeonFicheHref } from "@/lib/dungeon-fiche";
@@ -351,6 +352,8 @@ const createPostSchema = z.object({
      * Validée côté serveur contre le roster : une classe non possédée est refusée.
      */
     creatorClass: z.string().max(30).nullable().optional(),
+    /** Membres à inscrire d'office dès la création (profils actifs de la guilde). */
+    memberProfileIds: z.array(z.string().min(1).max(64)).max(20).default([]),
 });
 
 /**
@@ -368,6 +371,8 @@ const createMultiPostSchema = z.object({
         maxMembers: z.number().min(2).max(8).optional(),
         /** #26 — classes recherchées **de ce donjon** (jamais la liste globale pour tous). */
         requiredClasses: z.array(z.string().max(30)).max(DOFUS_CLASSES.length).default([]),
+        /** Membres à inscrire d'office sur CE donjon dès la création. */
+        memberProfileIds: z.array(z.string().min(1).max(64)).max(20).default([]),
     })).min(2).max(5),
     maxMembers: z.number().min(2).max(8).default(4),
     requiredClasses: z.array(z.string()).default([]),
@@ -412,6 +417,96 @@ const updatePostSchema = z.object({
 
 async function expireOldPosts(guildId: string) {
     // Les posts ne s'expirent plus automatiquement. Ils restent actifs jusqu'à fermeture manuelle.
+}
+
+type DjPresetProfile = {
+    id: string;
+    userId: string;
+    discordNickname: string | null;
+    pseudoDofus: string | null;
+    dofusPseudo: string | null;
+    classe: string | null;
+    notificationPrefs: unknown;
+};
+
+/**
+ * Résout les profils **actifs de la guilde du post** sélectionnés à la création.
+ * Fail-closed : un id inconnu, archivé ou d'une autre guilde refuse la création entière.
+ * Le créateur est ignoré (il occupe déjà sa place implicitement).
+ */
+async function loadDjPresetProfiles(
+    guildIdInternal: string,
+    profileIds: readonly string[],
+    creatorProfileId: string
+): Promise<{ ok: true; profiles: DjPresetProfile[] } | { ok: false; error: string }> {
+    const unique = [...new Set(profileIds)].filter((id) => id !== creatorProfileId);
+    if (unique.length === 0) return { ok: true, profiles: [] };
+    const rows = await (db as any).userProfile.findMany({
+        where: { id: { in: unique }, guildId: guildIdInternal, status: "ACTIVE" },
+        select: {
+            id: true,
+            userId: true,
+            discordNickname: true,
+            pseudoDofus: true,
+            dofusPseudo: true,
+            classe: true,
+            notificationPrefs: true,
+        },
+    });
+    if (rows.length !== unique.length) {
+        return { ok: false, error: "Un membre sélectionné est introuvable dans cette guilde." };
+    }
+    const byId = new Map((rows as DjPresetProfile[]).map((row) => [row.id, row]));
+    return {
+        ok: true,
+        profiles: unique.map((id) => byId.get(id)).filter((p): p is DjPresetProfile => Boolean(p)),
+    };
+}
+
+/** Notifie les membres pré-inscrits (après le commit, jamais bloquant). */
+async function notifyDjPresetTargets(input: {
+    guildId: string;
+    entries: readonly DjPresetEntry[];
+    profiles: readonly DjPresetProfile[];
+    title: string;
+    namesByProfile?: Map<string, string[]>;
+    imageUrl?: string | null;
+}) {
+    if (input.entries.length === 0) return;
+    const byProfile = new Map<string, DjPresetEntry[]>();
+    for (const entry of input.entries) {
+        const list = byProfile.get(entry.profileId) ?? [];
+        list.push(entry);
+        byProfile.set(entry.profileId, list);
+    }
+    const profileById = new Map(input.profiles.map((profile) => [profile.id, profile]));
+    try {
+        const { createNotification } = await import("@/server/actions/notification-actions");
+        for (const [profileId, entries] of byProfile) {
+            const profile = profileById.get(profileId);
+            if (!profile?.userId) continue;
+            const prefs = (profile.notificationPrefs as Record<string, unknown> | null) ?? {};
+            if (prefs.donjons === false) continue;
+            const waitlisted = entries.every((entry) => entry.status === "PENDING");
+            const names = input.namesByProfile?.get(profileId) ?? [];
+            const suffix = names.length > 0 ? ` — ${names.join(", ")}` : "";
+            await createNotification(
+                profile.userId,
+                "SYSTEM_INFO",
+                "Inscription à un groupe DJ",
+                `Tu as été inscrit${waitlisted ? " en file d'attente" : ""} au groupe « ${input.title} »${suffix} par l'organisateur.`,
+                `/dashboard/${input.guildId}/donjons-et-quetes`,
+                input.guildId,
+                undefined,
+                input.imageUrl ?? null,
+                "DUNGEON"
+            );
+        }
+    } catch (notifyError) {
+        logger.warn("[DJ create] notification des membres pré-inscrits échouée (non bloquant)", {
+            error: String(notifyError),
+        });
+    }
 }
 
 async function sendDiscordNotification(
@@ -1679,11 +1774,12 @@ export async function createDjPost(
     const user = await getUserContext(guildId);
     if (!user.canViewFinder) return { success: false, error: "Accès refusé" };
     if (!user.profileId) return { success: false, error: "Profil introuvable" };
+    const creatorProfileId = user.profileId;
 
     const parsed = createPostSchema.safeParse(input);
     if (!parsed.success) return { success: false, error: "Données invalides" };
 
-    const { mentionRoleIds, creatorClass, ...rest } = parsed.data;
+    const { mentionRoleIds, creatorClass, memberProfileIds, ...rest } = parsed.data;
     const mentionRoleId = mentionRoleIds.length > 0 ? mentionRoleIds.join(",") : null;
 
     try {
@@ -1692,7 +1788,7 @@ export async function createDjPost(
         // lecture de profil en échec doit produire un message, pas faire tomber l'action.
         const ownedCreatorClass = resolveOwnedClass(
             creatorClass,
-            await loadClassProfileByProfileId(user.profileId)
+            await loadClassProfileByProfileId(creatorProfileId)
         );
         if (!ownedCreatorClass.success) return { success: false, error: ownedCreatorClass.error };
 
@@ -1701,6 +1797,9 @@ export async function createDjPost(
             select: { id: true, djPingRoleIds: true },
         });
         if (!guildConfig) return { success: false, error: "Guilde introuvable" };
+
+        const preset = await loadDjPresetProfiles(guildConfig.id, memberProfileIds, creatorProfileId);
+        if (!preset.ok) return { success: false, error: preset.error };
 
         // SECURITY: Validate every mentionRoleId against the admin-configured whitelist
         if (mentionRoleIds.length > 0) {
@@ -1742,43 +1841,91 @@ export async function createDjPost(
             rest.maxMembers = titan.maxMembers ?? rest.maxMembers;
         }
 
-        const post = await (db as any).djSearchPost.create({
-            data: {
-                ...rest,
-                questUrl: finalQuestUrl,
-                guildId: guildConfig.id,
-                profileId: user.profileId,
-                mentionRoleId,
-                // Classe du créateur : dans l'enveloppe `dungeonsJson` (pas de colonne dédiée,
-                // le créateur n'est pas un participant). Absente ⇒ repli `profile.classe`.
-                ...(ownedCreatorClass.classe
-                    ? { dungeonsJson: withDjCreatorClass(null, ownedCreatorClass.classe) }
-                    : {}),
-                expiresAt: new Date(Date.now() + 100 * 365 * 24 * 60 * 60 * 1000),
-                // Note: creator is NOT added as a participant — they occupy 1 slot implicitly
-            },
-            include: {
-                dungeon: {
-                    include: {
-                        achievements: {
-                            include: {
-                                challenge: { select: { id: true, name: true, iconUrl: true, slug: true } },
+        const created = await withDjSerializableTransaction(async (tx) => {
+            const createdPost = await (tx as any).djSearchPost.create({
+                data: {
+                    ...rest,
+                    questUrl: finalQuestUrl,
+                    guildId: guildConfig.id,
+                    profileId: creatorProfileId,
+                    mentionRoleId,
+                    // Classe du créateur : dans l'enveloppe `dungeonsJson` (pas de colonne dédiée,
+                    // le créateur n'est pas un participant). Absente ⇒ repli `profile.classe`.
+                    ...(ownedCreatorClass.classe
+                        ? { dungeonsJson: withDjCreatorClass(null, ownedCreatorClass.classe) }
+                        : {}),
+                    expiresAt: new Date(Date.now() + 100 * 365 * 24 * 60 * 60 * 1000),
+                    // Note: creator is NOT added as a participant — they occupy 1 slot implicitly
+                },
+                include: {
+                    dungeon: {
+                        include: {
+                            achievements: {
+                                include: {
+                                    challenge: { select: { id: true, name: true, iconUrl: true, slug: true } },
+                                },
                             },
                         },
                     },
+                    defi: { select: { id: true, name: true, imageUrl: true, zone: true } },
+                    titan: { select: { id: true, name: true, imageUrl: true, zone: true, level: true, maxMembers: true } },
                 },
-                defi: { select: { id: true, name: true, imageUrl: true, zone: true } },
-                titan: { select: { id: true, name: true, imageUrl: true, zone: true, level: true, maxMembers: true } },
-            },
+            });
+
+            const plan = planDjPresetParticipants({
+                post: { dungeonsJson: createdPost.dungeonsJson, maxMembers: createdPost.maxMembers },
+                existingParticipants: [],
+                targets: preset.profiles.map((profile) => ({ profileId: profile.id, userId: profile.userId })),
+                dungeonIndex: null,
+            });
+            for (const entry of plan.entries) {
+                await (tx as any).djSearchParticipant.create({
+                    data: {
+                        postId: createdPost.id,
+                        profileId: entry.profileId,
+                        userId: entry.userId,
+                        classe: null,
+                        message: null,
+                        status: entry.status,
+                        dungeonIndex: entry.dungeonIndex,
+                    },
+                });
+            }
+            if (plan.fullSimplePost) {
+                await (tx as any).djSearchPost.update({
+                    where: { id: createdPost.id },
+                    data: { status: "FULL" },
+                });
+            }
+            return { post: createdPost, plan };
         });
+        const { post, plan } = created;
 
         // Discord notification
         if (rest.isDiscordPublished) {
             const authorName = user.name || "Membre";
-            const embed = await buildPostEmbed(post, authorName, guildId);
+            const profileById = new Map(preset.profiles.map((profile) => [profile.id, profile]));
+            const postForEmbed = {
+                ...post,
+                status: plan.fullSimplePost ? "FULL" : post.status,
+                participants: plan.entries.map((entry) => ({
+                    status: entry.status,
+                    dungeonIndex: entry.dungeonIndex,
+                    classe: null,
+                    profile: profileById.get(entry.profileId),
+                })),
+            };
+            const embed = await buildPostEmbed(postForEmbed, authorName, guildId);
             const creatorDiscordId = await getDiscordId(user.id || "");
-            await sendDiscordNotification(guildId, post, embed, mentionRoleId, creatorDiscordId);
+            await sendDiscordNotification(guildId, postForEmbed, embed, mentionRoleId, creatorDiscordId);
         }
+        await notifyDjPresetTargets({
+            guildId,
+            entries: plan.entries,
+            profiles: preset.profiles,
+            title: post.questName || (post as any).dungeon?.name || "Groupe",
+            imageUrl: (post as any).dungeon?.imageUrl ?? null,
+        });
 
 
         revalidatePath(`/dashboard/${guildId}/donjons-et-quetes`);
@@ -1803,6 +1950,7 @@ export async function createDjPosts(
     const user = await getUserContext(guildId);
     if (!user.canViewFinder) return { success: false, error: "Accès refusé" };
     if (!user.profileId) return { success: false, error: "Profil introuvable" };
+    const creatorProfileId = user.profileId;
 
     const parsed = createMultiPostSchema.safeParse(input);
     if (!parsed.success) return { success: false, error: "Données invalides" };
@@ -1815,7 +1963,7 @@ export async function createDjPosts(
         // `try` pour qu'un échec de lecture du profil reste un message d'erreur.
         const ownedCreatorClass = resolveOwnedClass(
             creatorClass,
-            await loadClassProfileByProfileId(user.profileId)
+            await loadClassProfileByProfileId(creatorProfileId)
         );
         if (!ownedCreatorClass.success) return { success: false, error: ownedCreatorClass.error };
 
@@ -1824,6 +1972,14 @@ export async function createDjPosts(
             select: { id: true, djPingRoleIds: true },
         });
         if (!guildConfig) return { success: false, error: "Guilde introuvable" };
+
+        const preset = await loadDjPresetProfiles(
+            guildConfig.id,
+            posts.flatMap((p) => p.memberProfileIds ?? []),
+            creatorProfileId
+        );
+        if (!preset.ok) return { success: false, error: preset.error };
+        const presetById = new Map(preset.profiles.map((profile) => [profile.id, profile]));
 
         // SECURITY: Validate every mentionRoleId against the admin-configured whitelist
         if (mentionRoleIds.length > 0) {
@@ -1892,35 +2048,98 @@ export async function createDjPosts(
             ? withDjCreatorClass({ _items: multiItems }, ownedCreatorClass.classe)
             : multiItems;
 
-        const post = await (db as any).djSearchPost.create({
-            data: {
-                mode: "DONJON",
-                dungeonId: null,
-                dungeonsJson,
-                questId: null,
-                questName: null,
-                questUrl: null,
-                wantedAchievementIds: [],
-                maxMembers: rest.maxMembers,
-                message: null,
-                targetDate: null,
-                requiredClasses: rest.requiredClasses,
-                isDiscordPublished: rest.isDiscordPublished,
-                mentionRoleId,
-                guildId: guildConfig.id,
-                profileId: user.profileId,
-                expiresAt: new Date(Date.now() + 100 * 365 * 24 * 60 * 60 * 1000),
-            },
+        const created = await withDjSerializableTransaction(async (tx) => {
+            const createdPost = await (tx as any).djSearchPost.create({
+                data: {
+                    mode: "DONJON",
+                    dungeonId: null,
+                    dungeonsJson,
+                    questId: null,
+                    questName: null,
+                    questUrl: null,
+                    wantedAchievementIds: [],
+                    maxMembers: rest.maxMembers,
+                    message: null,
+                    targetDate: null,
+                    requiredClasses: rest.requiredClasses,
+                    isDiscordPublished: rest.isDiscordPublished,
+                    mentionRoleId,
+                    guildId: guildConfig.id,
+                    profileId: creatorProfileId,
+                    expiresAt: new Date(Date.now() + 100 * 365 * 24 * 60 * 60 * 1000),
+                },
+            });
+
+            const existing: Array<{ profileId: string; status: string; dungeonIndex: number | null }> = [];
+            const entries: DjPresetEntry[] = [];
+            const namesByProfile = new Map<string, string[]>();
+            for (let index = 0; index < posts.length; index++) {
+                const postInput = posts[index];
+                const targets = (postInput.memberProfileIds ?? [])
+                    .map((id) => presetById.get(id))
+                    .filter((profile): profile is DjPresetProfile => Boolean(profile))
+                    .map((profile) => ({ profileId: profile.id, userId: profile.userId }));
+                const plan = planDjPresetParticipants({
+                    post: { dungeonsJson: createdPost.dungeonsJson, maxMembers: rest.maxMembers },
+                    existingParticipants: existing,
+                    targets,
+                    dungeonIndex: index,
+                });
+                for (const entry of plan.entries) {
+                    await (tx as any).djSearchParticipant.create({
+                        data: {
+                            postId: createdPost.id,
+                            profileId: entry.profileId,
+                            userId: entry.userId,
+                            classe: null,
+                            message: null,
+                            status: entry.status,
+                            dungeonIndex: entry.dungeonIndex,
+                        },
+                    });
+                    entries.push(entry);
+                    existing.push({
+                        profileId: entry.profileId,
+                        status: entry.status,
+                        dungeonIndex: entry.dungeonIndex,
+                    });
+                    const dungeonName = byId.get(postInput.dungeonId)?.name;
+                    if (dungeonName) {
+                        const list = namesByProfile.get(entry.profileId) ?? [];
+                        list.push(dungeonName);
+                        namesByProfile.set(entry.profileId, list);
+                    }
+                }
+            }
+            return { post: createdPost, entries, namesByProfile };
         });
+        const { post, entries, namesByProfile } = created;
 
         // Discord : UN seul message, UN embed PAR donjon, UN seul ping
         if (rest.isDiscordPublished) {
             const authorName = user.name || "Membre";
-            const embeds = await buildMultiPostEmbeds(post, authorName);
+            const profileById = new Map(preset.profiles.map((profile) => [profile.id, profile]));
+            const postForEmbed = {
+                ...post,
+                participants: entries.map((entry) => ({
+                    status: entry.status,
+                    dungeonIndex: entry.dungeonIndex,
+                    classe: null,
+                    profile: profileById.get(entry.profileId),
+                })),
+            };
+            const embeds = await buildMultiPostEmbeds(postForEmbed, authorName);
             logger.debug(`[createDjPosts] ${embeds.length} embed(s) Discord multi-donjons`);
             const creatorDiscordId = await getDiscordId(user.id || "");
-            await sendMultiDiscordNotification(guildId, post, embeds, mentionRoleId, creatorDiscordId, authorName);
+            await sendMultiDiscordNotification(guildId, postForEmbed, embeds, mentionRoleId, creatorDiscordId, authorName);
         }
+        await notifyDjPresetTargets({
+            guildId,
+            entries,
+            profiles: preset.profiles,
+            title: "Session multi-donjons",
+            namesByProfile,
+        });
 
         revalidatePath(`/dashboard/${guildId}/donjons-et-quetes`);
         await notifyDjUpdate(guildId);

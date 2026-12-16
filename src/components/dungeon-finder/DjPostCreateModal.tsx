@@ -15,8 +15,9 @@ import {
     Plus, Search, Swords, Map, Zap, Crown,
     Users, CheckCircle2, X, ChevronsUpDown, Check, ChevronRight, ScrollText, Hash, AlertTriangle, Layers
 } from "lucide-react";
-import { createDjPost, createDjPosts } from "@/server/actions/dungeon-finder-actions";
+import { createDjPost, createDjPosts, getDjGuildMembersForClose } from "@/server/actions/dungeon-finder-actions";
 import { CreatorClassSelector } from "@/components/shared/creator-class-selector";
+import { MemberMultiPicker } from "@/components/shared/member-multi-picker";
 import { DjMultiDungeonModal, type MultiDungeonSelection } from "./DjMultiDungeonModal";
 import { getDungeonsWithAchievements } from "@/server/actions/game-data-actions";
 import { AchievementIcon } from "@/components/ui/achievement-icon";
@@ -190,6 +191,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
     // pré-sélectionne le personnage principal. Ce n'est PAS « les classes recherchées ».
     const [creatorClass, setCreatorClass] = useState<string | null>(null);
     const [isDiscordPublished, setIsDiscordPublished] = useState(false);
+    const [presetMemberProfileIds, setPresetMemberProfileIds] = useState<string[]>([]);
     const [mentionRoleIds, setMentionRoleIds] = useState<string[]>([]);
     const [discordRoles, setDiscordRoles] = useState<{ id: string, name: string, color: string }[]>([]);
     const [isLoadingRoles, setIsLoadingRoles] = useState(false);
@@ -241,6 +243,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
             setTargetDate("");
             setRequiredClasses([]);
             setIsDiscordPublished(isDiscordConfigured === true);
+            setPresetMemberProfileIds([]);
             setMentionRoleIds([]);
             setRolesError(null);
             setRolesReloadKey(0);
@@ -489,6 +492,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                     maxMembers: s.maxMembers ?? maxMembers,
                     // #26 — classes recherchées propres à ce donjon (l'UI les demande par donjon)
                     requiredClasses: s.requiredClasses ?? [],
+                    memberProfileIds: s.memberProfileIds ?? [],
                 })),
                 maxMembers,
                 requiredClasses,
@@ -553,6 +557,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
             creatorClass: creatorClass ?? undefined,
             isDiscordPublished,
             mentionRoleIds,
+            memberProfileIds: presetMemberProfileIds,
         };
 
         startTransition(async () => {
@@ -998,6 +1003,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                                 <span className="text-caption text-muted-foreground">
                                                     {s.achievements.length > 0 ? `${s.achievements.length} succès` : "sans succès"}
                                                     {s.targetDate ? ` · ${new Date(s.targetDate).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}` : ""}
+                                                    {(s.memberProfileIds?.length ?? 0) > 0 ? ` · ${s.memberProfileIds.length} membre${s.memberProfileIds.length > 1 ? "s" : ""}` : ""}
                                                 </span>
                                                 {s.message && <span className="text-caption text-muted-foreground truncate">· {s.message}</span>}
                                             </div>
@@ -1153,6 +1159,32 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                     description="Ton personnage principal et tes mules du profil SigilOS. Une classe que tu ne possèdes pas ne peut pas être choisie."
                                 />
 
+                                {multiDungeons && multiDungeons.length >= 2 ? (
+                                    <p className="m-0 rounded-lg border border-border bg-surface/50 px-3 py-2 text-caption text-muted-foreground">
+                                        Membres à inscrire : choisis-les par donjon dans « MODIFIER » (un même membre peut être inscrit à plusieurs donjons).
+                                    </p>
+                                ) : (
+                                    <MemberMultiPicker
+                                        loadMembers={async () => {
+                                            const res = await getDjGuildMembersForClose(guildId);
+                                            if (!res.success || !res.data) {
+                                                return { success: false, error: res.error || "Impossible de charger les membres." };
+                                            }
+                                            return {
+                                                success: true,
+                                                data: res.data.map((member) => ({
+                                                    id: member.id,
+                                                    name: member.name,
+                                                    image: member.image,
+                                                })),
+                                            };
+                                        }}
+                                        selectedIds={presetMemberProfileIds}
+                                        onChange={setPresetMemberProfileIds}
+                                        title="Inscrire des membres à la création"
+                                        hint="Optionnel — ils seront inscrits au groupe dès la publication (file d'attente si le groupe est complet)."
+                                    />
+                                )}
 
                                 {/* Classes Requises */}
                                 <div className="space-y-3">
@@ -1483,6 +1515,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                 de Dialog Radix qui provoquait une couche/largeur résiduelle) */}
             <DjMultiDungeonModal
                 isOpen={isMultiOpen}
+                guildId={guildId}
                 initial={multiDungeons ?? undefined}
                 onClose={() => setIsMultiOpen(false)}
                 onConfirm={(selections) => {

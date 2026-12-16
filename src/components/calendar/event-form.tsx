@@ -8,6 +8,8 @@
 import { useState, useEffect, useMemo } from "react";
 import { z } from "zod";
 import { CreatorClassSelector } from "@/components/shared/creator-class-selector";
+import { MemberMultiPicker } from "@/components/shared/member-multi-picker";
+import { getCalendarGuildMembersForRegistration } from "@/server/actions/calendar-actions";
 import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format, parse, addHours, isBefore, startOfDay } from "date-fns";
@@ -230,6 +232,8 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
     // doit pas voir l'édition d'un autre champ échouer.
     const initialCreatorClass: string | null = (initialData?.creatorClass as string | null | undefined) ?? null;
     const [creatorClass, setCreatorClass] = useState<string | null>(initialCreatorClass);
+    /** Membres pré-inscrits à la création (ignorés en édition). */
+    const [presetMemberProfileIds, setPresetMemberProfileIds] = useState<string[]>([]);
     
     // Raid eligibility (kamas gate) for the creator
     const [creatorRaidEligibility, setCreatorRaidEligibility] = useState<{ isEligible: boolean; totalDonated: number; raidRequireKamaDonation?: boolean } | null>(null);
@@ -501,6 +505,7 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
                 ...(creatorClass && (!initialData?.id || creatorClass !== initialCreatorClass)
                     ? { creatorClass }
                     : {}),
+                ...(!initialData ? { memberProfileIds: presetMemberProfileIds } : {}),
                 metadata: values.type === "RAID_OFFICIAL" ? {
                     raidType,
                     raidLabel: raidDef?.label,
@@ -513,6 +518,7 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
             };
 
             await onSubmit(submissionData);
+            if (!initialData) setPresetMemberProfileIds([]);
         } catch (error) {
             console.error(error);
         } finally {
@@ -1235,6 +1241,31 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
                                 <FormMessage />
                             </FormItem>
                         )}
+                    />
+                )}
+
+                {!initialData && (
+                    <MemberMultiPicker
+                        loadMembers={async () => {
+                            const res = await getCalendarGuildMembersForRegistration(guildId);
+                            if (!res.success || !res.data) {
+                                return { success: false, error: res.error || "Impossible de charger les membres." };
+                            }
+                            return {
+                                success: true,
+                                data: res.data.map((member) => ({
+                                    id: member.id,
+                                    name: member.name,
+                                    image: member.image,
+                                })),
+                            };
+                        }}
+                        selectedIds={presetMemberProfileIds}
+                        onChange={setPresetMemberProfileIds}
+                        title="Inscrire des membres (optionnel)"
+                        hint={isRaid
+                            ? "Optionnel — inscription d'office, file d'attente si le raid est complet."
+                            : "Optionnel — inscription d'office, file d'attente si le maximum est atteint."}
                     />
                 )}
 

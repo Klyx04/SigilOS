@@ -109,6 +109,8 @@ const CreateRunSchema = z.object({
     linkedStuffThumbnail: z.string().nullable().optional(),
     linkedStuffUrl: z.string().nullable().optional(),
     leaderClass: z.string().optional(),
+    /** Membres à inscrire d'office dès la création (profils actifs de la guilde). */
+    memberProfileIds: z.array(z.string().min(1).max(64)).max(20).default([]),
 }).refine((data) => {
     if (data.epreuveCode) return true; // Épreuve bypasse la restriction objectifs
     const isParadoxeOrHigher = data.difficulty.startsWith("PARADOXE") || data.difficulty.startsWith("CAUCHEMAR");
@@ -199,6 +201,35 @@ export async function createDreamRun(guildId: string, data: z.infer<typeof Creat
         return { success: false, error: "Vous avez déjà une run active" };
     }
 
+    // Membres pré-inscrits : profils actifs de la guilde uniquement, ordre conservé,
+    // leader ignoré (il occupe le slot 1).
+    const requestedMemberIds = [...new Set(validated.data.memberProfileIds)];
+    let presetMembers: Array<{ id: string; userId: string; notificationPrefs: unknown }> = [];
+    if (requestedMemberIds.length > 0) {
+        const guildConfig = await db.guildConfig.findUnique({
+            where: { discordGuildId: guildId },
+            select: { id: true },
+        });
+        if (!guildConfig) return { success: false, error: "Guilde non trouvée" };
+        const rows = await db.userProfile.findMany({
+            where: { id: { in: requestedMemberIds }, guildId: guildConfig.id, status: "ACTIVE" },
+            select: { id: true, userId: true, notificationPrefs: true },
+        });
+        if (rows.length !== requestedMemberIds.length) {
+            return { success: false, error: "Un membre sélectionné est introuvable dans cette guilde." };
+        }
+        const byId = new Map(rows.map((row) => [row.id, row]));
+        presetMembers = requestedMemberIds
+            .map((id) => byId.get(id))
+            .filter((row): row is NonNullable<typeof row> => Boolean(row))
+            .filter((row) => row.userId !== ctx.userId)
+            .map((row) => ({
+                id: row.id,
+                userId: row.userId,
+                notificationPrefs: row.notificationPrefs,
+            }));
+    }
+
     const run = await db.dreamRun.create({
         data: {
             guildId: ctx.guildId,
@@ -240,6 +271,48 @@ export async function createDreamRun(guildId: string, data: z.infer<typeof Creat
                 linkedStuffUrl: validated.data.linkedStuffUrl ?? null,
             }
         });
+    }
+
+    // Membres pré-inscrits (création) : slots 2..4 libres, puis file d'attente.
+    if (presetMembers.length > 0) {
+        const usedSlots = new Set([1]);
+        let maxPosition = 0;
+        const createdPreset: Array<{ userId: string; waitlisted: boolean }> = [];
+        for (const member of presetMembers) {
+            const nextSlot = [2, 3, 4].find((slot) => !usedSlots.has(slot));
+            if (nextSlot) {
+                usedSlots.add(nextSlot);
+                await db.dreamRunMember.create({
+                    data: { runId: run.id, userId: member.userId, slot: nextSlot },
+                });
+                createdPreset.push({ userId: member.userId, waitlisted: false });
+            } else {
+                maxPosition += 1;
+                await db.dreamWaitlist.create({
+                    data: { runId: run.id, userId: member.userId, position: maxPosition },
+                });
+                createdPreset.push({ userId: member.userId, waitlisted: true });
+            }
+        }
+        try {
+            for (const member of presetMembers) {
+                const prefs = (member.notificationPrefs as Record<string, unknown> | null) ?? {};
+                if (prefs.songes === false) continue;
+                const waitlisted = createdPreset.find((entry) => entry.userId === member.userId)?.waitlisted ?? false;
+                await createNotification(
+                    member.userId,
+                    "SYSTEM_INFO",
+                    "Inscription à une run Songes",
+                    `Tu as été inscrit${waitlisted ? " en file d'attente" : ""} à une run Songes par l'organisateur.`,
+                    `/dashboard/${guildId}/songes`,
+                    guildId
+                );
+            }
+        } catch (notifyError) {
+            logger.warn("[Songes] notification des membres pré-inscrits échouée (non bloquant)", {
+                error: String(notifyError),
+            });
+        }
     }
 
     // Auto-publish to Discord if requested — l'échec n'est jamais MUET : la run existe,

@@ -4,9 +4,10 @@ const { mockDb, mockRateLimit, mockGetUserContext, mockCreateNotification, mockS
   vi.hoisted(() => ({
     mockDb: {
       guildConfig: { findUnique: vi.fn() },
-      userProfile: { findFirst: vi.fn(), findUnique: vi.fn() },
-      djSearchPost: { findUnique: vi.fn(), update: vi.fn() },
+      userProfile: { findFirst: vi.fn(), findUnique: vi.fn(), findMany: vi.fn() },
+      djSearchPost: { findUnique: vi.fn(), update: vi.fn(), create: vi.fn(), count: vi.fn() },
       djSearchParticipant: { create: vi.fn() },
+      dungeon: { findMany: vi.fn() },
       $transaction: vi.fn(),
     },
     mockRateLimit: vi.fn(),
@@ -36,7 +37,7 @@ vi.mock("@/server/discord", () => ({
 vi.mock("@/server/agenda-mirror-sync", () => ({ syncDjMirror: mockSyncMirror }));
 vi.mock("@/server/actions/notification-actions", () => ({ createNotification: mockCreateNotification }));
 
-import { addDjParticipantByCreator } from "@/server/actions/dungeon-finder-actions";
+import { addDjParticipantByCreator, createDjPost, createDjPosts } from "@/server/actions/dungeon-finder-actions";
 
 const OWNER_CTX = {
   id: "user-owner",
@@ -86,7 +87,19 @@ beforeEach(() => {
   });
   mockDb.djSearchPost.findUnique.mockResolvedValue(simplePost());
   mockDb.djSearchPost.update.mockResolvedValue({});
+  mockDb.djSearchPost.count.mockResolvedValue(0);
+  mockDb.djSearchPost.create.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
+    id: "post-new",
+    ...data,
+    profile: { userId: "user-owner" },
+    dungeon: null,
+    defi: null,
+    titan: null,
+  }));
+  mockDb.userProfile.findUnique.mockResolvedValue(null);
+  mockDb.userProfile.findMany.mockResolvedValue([]);
   mockDb.djSearchParticipant.create.mockResolvedValue({});
+  mockDb.dungeon.findMany.mockResolvedValue([]);
   mockDb.$transaction.mockImplementation(async (callback: (tx: typeof mockDb) => unknown) => callback(mockDb));
   mockCreateNotification.mockResolvedValue({});
   mockSyncMirror.mockResolvedValue(undefined);
@@ -188,5 +201,83 @@ describe("addDjParticipantByCreator — inscription par le créateur/admin", () 
     const res = await addDjParticipantByCreator("guild-1", "post-1", "profile-target");
     expect(res).toEqual(expect.objectContaining({ success: false, code: "RATE_LIMITED" }));
     expect(mockDb.$transaction).not.toHaveBeenCalled();
+  });
+});
+
+describe("création d'un post DJ avec membres pré-inscrits", () => {
+  const baseInput = {
+    mode: "DONJON" as const,
+    dungeonId: "d1",
+    questId: null,
+    questName: null,
+    questUrl: null,
+    wantedAchievementIds: [],
+    maxMembers: 2,
+    message: null,
+    targetDate: null,
+    requiredClasses: [],
+    isDiscordPublished: false,
+    mentionRoleIds: [],
+  };
+
+  beforeEach(() => {
+    mockDb.djSearchPost.count.mockResolvedValue(0);
+    mockDb.guildConfig.findUnique.mockResolvedValue({ id: "guild-internal", djPingRoleIds: [] });
+    mockDb.userProfile.findMany.mockResolvedValue([
+      { id: "p1", userId: "u1", discordNickname: "Un", pseudoDofus: "Dofus 1", dofusPseudo: null, classe: null, notificationPrefs: {} },
+      { id: "p2", userId: "u2", discordNickname: "Deux", pseudoDofus: "Dofus 2", dofusPseudo: null, classe: null, notificationPrefs: {} },
+    ]);
+  });
+
+  it("inscrit les membres choisis : ACCEPTED puis PENDING et post simple FULL", async () => {
+    const res = await createDjPost("guild-1", {
+      ...baseInput,
+      memberProfileIds: ["p1", "p2"],
+    } as any);
+    expect(res.success).toBe(true);
+    const created = mockDb.djSearchParticipant.create.mock.calls.map((call) => call[0].data);
+    expect(created).toEqual([
+      expect.objectContaining({ profileId: "p1", userId: "u1", status: "ACCEPTED", dungeonIndex: null }),
+      expect.objectContaining({ profileId: "p2", userId: "u2", status: "PENDING", dungeonIndex: null }),
+    ]);
+    expect(mockDb.djSearchPost.update).toHaveBeenCalledWith({
+      where: { id: "post-new" },
+      data: { status: "FULL" },
+    });
+    expect(mockCreateNotification).toHaveBeenCalledTimes(2);
+  });
+
+  it("refuse avant création si un membre sélectionné n'est pas actif dans la guilde", async () => {
+    mockDb.userProfile.findMany.mockResolvedValue([]);
+    const res = await createDjPost("guild-1", {
+      ...baseInput,
+      memberProfileIds: ["p-inconnu"],
+    } as any);
+    expect(res.success).toBe(false);
+    expect(mockDb.djSearchPost.create).not.toHaveBeenCalled();
+  });
+
+  it("post multi : inscrit les membres sélectionnés par donjon", async () => {
+    mockDb.dungeon.findMany.mockResolvedValue([
+      { id: "d1", name: "Donjon 1", bossName: "B1", level: 10, imageUrl: null, achievements: [] },
+      { id: "d2", name: "Donjon 2", bossName: "B2", level: 20, imageUrl: null, achievements: [] },
+    ]);
+    const res = await createDjPosts("guild-1", {
+      posts: [
+        { dungeonId: "d1", wantedAchievementIds: [], message: null, targetDate: null, maxMembers: 2, requiredClasses: [], memberProfileIds: ["p1"] },
+        { dungeonId: "d2", wantedAchievementIds: [], message: null, targetDate: null, maxMembers: 4, requiredClasses: [], memberProfileIds: ["p1", "p2"] },
+      ],
+      maxMembers: 4,
+      requiredClasses: [],
+      isDiscordPublished: false,
+      mentionRoleIds: [],
+    } as any);
+    expect(res.success).toBe(true);
+    const created = mockDb.djSearchParticipant.create.mock.calls.map((call) => call[0].data);
+    expect(created).toEqual([
+      expect.objectContaining({ profileId: "p1", status: "ACCEPTED", dungeonIndex: 0 }),
+      expect.objectContaining({ profileId: "p1", status: "ACCEPTED", dungeonIndex: 1 }),
+      expect.objectContaining({ profileId: "p2", status: "ACCEPTED", dungeonIndex: 1 }),
+    ]);
   });
 });

@@ -30,7 +30,8 @@ import {
 } from "@/components/ui/command";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { createDreamRun } from "@/server/actions/songes/dream-run-actions";
+import { createDreamRun, getSongesGuildMembersForClose } from "@/server/actions/songes/dream-run-actions";
+import { MemberMultiPicker } from "@/components/shared/member-multi-picker";
 import { getDiscordRolesAction } from "@/server/actions/user-actions";
 import { getDiscordChannelInfo } from "@/server/actions/discord-actions";
 import { PingEstimate } from "@/components/shared/ping-estimate";
@@ -63,6 +64,7 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
     useEffect(() => {
         if (open) {
             setStep(1);
+            setPresetMemberProfileIds([]);
         }
     }, [open]);
 
@@ -93,6 +95,8 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
     // Classe du meneur : le roster (main + mules) est chargé par le sélecteur partagé,
     // qui pré-sélectionne le personnage principal. Aucun défaut inventé côté écran.
     const [leaderClass, setLeaderClass] = useState<string | null>(null);
+    /** Membres pré-inscrits à la création (profils actifs de la guilde). */
+    const [presetMemberProfileIds, setPresetMemberProfileIds] = useState<string[]>([]);
     const router = useRouter();
     const [isPending, startTransition] = useTransition();
 
@@ -199,12 +203,14 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
                     linkedStuffThumbnail: selectedStuff?.previewData?.thumbnail || null,
                     linkedStuffUrl: selectedStuff?.url || null,
                     leaderClass: leaderClass || undefined,
+                    memberProfileIds: presetMemberProfileIds,
                 });
                 if (result.success) {
                     toast.success("Run créée avec succès !");
                     if (result.discordWarning) toast.warning("Discord : " + result.discordWarning);
                     setOpen(false);
                     setObjectives([]);
+                    setPresetMemberProfileIds([]);
                     router.refresh();
                 } else if (result.resetAt) {
                     setRateLimitReset(result.resetAt);
@@ -236,12 +242,14 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
                     linkedStuffThumbnail: selectedStuff?.previewData?.thumbnail || null,
                     linkedStuffUrl: selectedStuff?.url || null,
                     leaderClass: leaderClass || undefined,
+                    memberProfileIds: presetMemberProfileIds,
                 });
                 if (result.success) {
                     toast.success(`Épreuve ${epreuve.code} lancée !`);
                     if (result.discordWarning) toast.warning("Discord : " + result.discordWarning);
                     setOpen(false);
                     setSelectedEpreuve(null);
+                    setPresetMemberProfileIds([]);
                     router.refresh();
                 } else if (result.resetAt) {
                     setRateLimitReset(result.resetAt);
@@ -693,6 +701,27 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
                             </div>
                         )}
                     </div>
+
+                    <MemberMultiPicker
+                        loadMembers={async () => {
+                            const res = await getSongesGuildMembersForClose(guildId);
+                            if (!res.success || !res.data) {
+                                return { success: false, error: res.error || "Impossible de charger les membres." };
+                            }
+                            return {
+                                success: true,
+                                data: res.data.map((member) => ({
+                                    id: member.id,
+                                    name: member.name,
+                                    image: member.image,
+                                })),
+                            };
+                        }}
+                        selectedIds={presetMemberProfileIds}
+                        onChange={setPresetMemberProfileIds}
+                        title="Inscrire des membres (optionnel)"
+                        hint="Optionnel — slots 2 à 4, puis file d'attente."
+                    />
 
                     <div className="pt-8 border-t border-border mt-4">
                         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full">

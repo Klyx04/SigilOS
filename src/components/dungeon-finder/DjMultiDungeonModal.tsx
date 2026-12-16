@@ -9,6 +9,8 @@ import { Plus, Search, X, CheckCircle2, Trophy, CalendarClock, Swords, Users } f
 import { getDungeonsWithAchievements } from "@/server/actions/game-data-actions";
 import { AchievementIcon } from "@/components/ui/achievement-icon";
 import { DOFUS_CLASSES } from "@/lib/dofus-assets";
+import { MemberMultiPicker } from "@/components/shared/member-multi-picker";
+import { getDjGuildMembersForClose } from "@/server/actions/dungeon-finder-actions";
 
 type Dungeon = {
     id: string;
@@ -34,10 +36,13 @@ export type MultiDungeonSelection = {
     maxMembers: number;
     /** #26 — classes recherchées PAR donjon (vide = toutes les classes acceptées). */
     requiredClasses: string[];
+    /** Membres à inscrire d'office sur CE donjon dès la création. */
+    memberProfileIds: string[];
 };
 
 interface DjMultiDungeonModalProps {
     isOpen: boolean;
+    guildId: string;
     onClose: () => void;
     /** Sélection initiale (retour de la modale) pour édition. */
     initial?: MultiDungeonSelection[];
@@ -47,7 +52,7 @@ interface DjMultiDungeonModalProps {
 const MAX_DUNGEONS = 5;
 const MIN_DUNGEONS = 2;
 
-export function DjMultiDungeonModal({ isOpen, onClose, initial, onConfirm }: DjMultiDungeonModalProps) {
+export function DjMultiDungeonModal({ isOpen, guildId, onClose, initial, onConfirm }: DjMultiDungeonModalProps) {
     const [dungeons, setDungeons] = useState<Dungeon[]>([]);
     const [loading, setLoading] = useState(false);
     const [search, setSearch] = useState("");
@@ -89,11 +94,11 @@ export function DjMultiDungeonModal({ isOpen, onClose, initial, onConfirm }: DjM
             toast.error(`Maximum ${MAX_DUNGEONS} donjons par publication.`);
             return;
         }
-        setSelections(prev => [...prev, { dungeon: d, achievements: [], message: "", targetDate: "", maxMembers: 4, requiredClasses: [] }]);
+        setSelections(prev => [...prev, { dungeon: d, achievements: [], message: "", targetDate: "", maxMembers: 4, requiredClasses: [], memberProfileIds: [] }]);
         setExpandedId(d.id);
     }
 
-    function updateSelection(id: string, patch: Partial<Pick<MultiDungeonSelection, "achievements" | "message" | "targetDate" | "maxMembers" | "requiredClasses">>) {
+    function updateSelection(id: string, patch: Partial<Pick<MultiDungeonSelection, "achievements" | "message" | "targetDate" | "maxMembers" | "requiredClasses" | "memberProfileIds">>) {
         setSelections(prev => prev.map(s => s.dungeon.id === id ? { ...s, ...patch } : s));
     }
 
@@ -318,6 +323,27 @@ export function DjMultiDungeonModal({ isOpen, onClose, initial, onConfirm }: DjM
                                                     })}
                                                 </div>
                                             </div>
+
+                                            <MemberMultiPicker
+                                                loadMembers={async () => {
+                                                    const res = await getDjGuildMembersForClose(guildId);
+                                                    if (!res.success || !res.data) {
+                                                        return { success: false, error: res.error || "Impossible de charger les membres." };
+                                                    }
+                                                    return {
+                                                        success: true,
+                                                        data: res.data.map((member) => ({
+                                                            id: member.id,
+                                                            name: member.name,
+                                                            image: member.image,
+                                                        })),
+                                                    };
+                                                }}
+                                                selectedIds={s.memberProfileIds ?? []}
+                                                onChange={(ids) => updateSelection(s.dungeon.id, { memberProfileIds: ids })}
+                                                title="Inscrire des membres sur ce donjon"
+                                                hint={`Optionnel — capacité ${s.maxMembers} (créateur inclus), file d'attente au-delà.`}
+                                            />
 
                                             {/* Date — OPTIONNELLE (heure facultative) */}
                                             <div className="space-y-1.5">

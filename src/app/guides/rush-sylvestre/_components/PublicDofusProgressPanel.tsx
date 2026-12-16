@@ -285,9 +285,11 @@ export function PublicDofusProgressPanel({
         }
         if (!openCard) return "";
         if (!openCard.fullCore) {
-            return `${openCard.core.present}/${openCard.core.total} ${
-                en ? "covered" : "couvertes"
-            } · ${openCard.missingCoreQuestIds.length} ${en ? "outside the guide" : "hors guide"}`;
+            return `${openCard.core.done}/${openCard.core.present} ${
+                en ? "quests done in the guide" : "quêtes faites dans le guide"
+            } · ${en ? "coverage" : "couverture"} ${openCard.core.present}/${openCard.core.total} · ${
+                openCard.missingCoreQuestIds.length
+            } ${en ? "outside the guide" : "hors guide"}`;
         }
         const parts = [
             `${openCard.core.done}/${openCard.core.total} ${en ? "main quests" : "quêtes principales"}`,
@@ -322,9 +324,16 @@ export function PublicDofusProgressPanel({
         const label = card.label;
         const present = card.core.present;
         const total = card.core.total;
-        const pct = total > 0
-            ? Math.round(((partial ? present : card.core.done) / total) * 100)
-            : 0;
+        const done = card.core.done;
+        // Dofus traversé : la barre suit les quêtes **faites** parmi celles présentes dans le
+        // guide (jamais la couverture statique present/total, qui restait figée à 12/32).
+        const pct = partial
+            ? present > 0
+                ? Math.round((done / present) * 100)
+                : 0
+            : total > 0
+              ? Math.round((done / total) * 100)
+              : 0;
         const linkedRemaining = partial
             ? 0
             : Math.max(0, card.linked.present - card.linked.done);
@@ -332,12 +341,13 @@ export function PublicDofusProgressPanel({
             ? 0
             : Math.max(0, card.prereq.present - card.prereq.done);
         const isAllDone = !partial && card.obtained;
-        const countDone = partial ? present : card.core.done;
+        const countDone = done;
+        const countTotal = partial ? present : total;
         const title = partial
-            ? `${label} — ${present}/${total} ${en ? "covered (partial)" : "couvertes (partiel)"}`
+            ? `${label} — ${done}/${present} ${en ? "done in the guide" : "quêtes faites dans le guide"} (${en ? "coverage" : "couverture"} ${present}/${total})`
             : cardTitle(card, en) + (card.id === "ocre" ? ` · ${ocreRowLabel}` : "");
         const aria = partial
-            ? `${en ? "See coverage of" : "Voir la couverture de"} ${label} — ${present}/${total} ${en ? "quests covered" : "quêtes couvertes"}`
+            ? `${en ? "See progress on" : "Voir la progression sur"} ${label} — ${done}/${present} ${en ? "quests done in the guide" : "quêtes faites dans le guide"}, ${present}/${total} ${en ? "covered" : "couvertes"}`
             : `${en ? "See my progress on" : "Voir ma progression sur"} ${label} — ${cardTitle(card, en)}`;
 
         return (
@@ -387,8 +397,16 @@ export function PublicDofusProgressPanel({
                     />
                 </div>
                 <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
-                    {countDone}/{total}
+                    {countDone}/{countTotal}
                 </span>
+                {partial ? (
+                    <span
+                        className="whitespace-nowrap text-[8px] leading-none text-muted-foreground"
+                        title={`${present}/${total} quêtes du guide (couverture)`}
+                    >
+                        {en ? "covered" : "couvert"} {present}/{total}
+                    </span>
+                ) : null}
                 {!partial && card.linked.present > 0 ? (
                     <span
                         className={`whitespace-nowrap text-[9px] leading-tight ${
@@ -433,8 +451,8 @@ export function PublicDofusProgressPanel({
                     {view === "personal" ? (
                         <span className="text-[11px] text-muted-foreground">
                             {en
-                                ? "main quests (bar) · linked steps and prereqs count toward obtained"
-                                : "quêtes principales (barre) · étapes liées et prérequis comptent pour l'obtenu"}
+                                ? "main quests (bar) · linked steps and prereqs count toward obtained · counters only on quests present in the guide"
+                                : "quêtes principales (barre) · étapes liées et prérequis comptent pour l'obtenu · compteurs sur les quêtes présentes dans le guide"}
                         </span>
                     ) : (
                         <span className="text-[11px] text-muted-foreground">
@@ -516,8 +534,8 @@ export function PublicDofusProgressPanel({
                                 </span>
                                 <span className="text-[10px] text-muted-foreground">
                                     {en
-                                        ? "partial coverage — quests present in the guide"
-                                        : "couverture partielle — quêtes présentes dans le guide"}
+                                        ? "partial coverage — bar = done among quests present in the guide"
+                                        : "couverture partielle — barre = quêtes faites parmi celles présentes dans le guide"}
                                 </span>
                             </div>
                             <div className="grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-2">

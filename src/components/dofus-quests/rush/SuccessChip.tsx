@@ -324,8 +324,8 @@ function ItemsModal({
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
           <p className="m-0 mb-1.5 px-1 text-[10px] leading-snug text-muted-foreground">
-            Directement demandés par ce succès. Les objets des succès prérequis ont leur propre
-            fiche.
+            Directement demandés par ce succès (pas par ses succès prérequis). Les objets marqués
+            « Ressource » sont déjà dans le détail d'une quête ; les autres sont à posséder en plus.
           </p>
           <ul className="space-y-1">
             {items.map((item) => (
@@ -687,9 +687,9 @@ function SuccessSheet({
                         : "Hors guide"}
                   </span>
                   <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
-                    Quêtes {done}/{rows.length}
+                    Quêtes du succès {done}/{rows.length}
                     {prerequisites.length > 0
-                      ? ` · Prérequis ${prerequisitesDone}/${prerequisites.length}`
+                      ? ` · Succès prérequis ${prerequisitesDone}/${prerequisites.length}`
                       : ""}
                   </span>
                 </div>
@@ -706,10 +706,15 @@ function SuccessSheet({
                       onClick={() => setItemsOpen(true)}
                       className="inline-flex shrink-0 cursor-pointer items-center gap-0.5 rounded-[3px] border border-border bg-elevated px-1.5 py-0.5 text-[10px] font-semibold text-foreground transition-colors hover:border-accent/50 hover:text-accent"
                     >
-                      Voir les {possessions.items.length}
+                      Voir les {possessions.extras.length > 0 ? possessions.extras.length : possessions.items.length}
                       <ChevronRight className="h-3 w-3" aria-hidden="true" />
                     </button>
                   </div>
+                  <p className="m-0 mt-0.5 text-[9px] leading-snug text-muted-foreground">
+                    {possessions.extras.length > 0
+                      ? `${possessions.extras.length} objet${possessions.extras.length > 1 ? "s" : ""} à posséder en plus des quêtes.`
+                      : "Aucun objet à obtenir en plus des quêtes : tout est déjà suivi dans les ressources de quête."}
+                  </p>
                   {possessions.extras.length > 0 && (
                     <ul className="m-0 mt-1 flex flex-wrap gap-1 p-0">
                       {possessions.extras.slice(0, 6).map((item) => (
@@ -735,7 +740,7 @@ function SuccessSheet({
                   <p className="m-0 mt-1 text-[9px] leading-snug text-muted-foreground">
                     {possessions.extras.length > 0
                       ? "Directement demandés par ce succès — les objets des succès prérequis ont leur propre fiche."
-                      : "Tous les objets requis sont déjà listés dans le détail d'une quête du guide."}
+                      : "Directement demandés par ce succès : les objets des succès prérequis ont leur propre fiche, et les ressources ci-dessous sont déjà dans le détail de leur quête."}
                   </p>
                   {possessions.coveredCount > 0 && possessions.extras.length > 0 && (
                     <p className="m-0 mt-0.5 text-[9px] text-muted-foreground">
@@ -959,6 +964,9 @@ function SuccessSheet({
                       {prerequisitesDone} / {prerequisites.length}
                     </span>
                   </div>
+                  <p className="m-0 px-1 pb-1.5 text-[10px] leading-snug text-muted-foreground">
+                    Succès du jeu à débloquer avant celui-ci — ce ne sont pas des quêtes du guide.
+                  </p>
                   <ul className="space-y-1">
                     {prerequisites.map((prereq) => {
                       const children = nestedPrerequisites.get(prereq.id) ?? [];
@@ -995,7 +1003,11 @@ function SuccessSheet({
                             </span>
                           </div>
                           {children.length > 0 && (
-                            <ul className="ml-6 space-y-0.5 border-l border-border pb-1.5 pl-2">
+                            <details className="ml-6 border-l border-border pb-1.5 pl-2">
+                              <summary className="cursor-pointer text-[10px] text-muted-foreground hover:text-foreground">
+                                {children.length} sous-prérequis ({children.filter((c) => c.state === "done").length} faits)
+                              </summary>
+                              <ul className="mt-0.5 space-y-0.5">
                               {children.slice(0, 8).map((child) => (
                                 <li
                                   key={child.id}
@@ -1027,7 +1039,8 @@ function SuccessSheet({
                                   +{children.length - 8} autre(s)
                                 </li>
                               )}
-                            </ul>
+                              </ul>
+                            </details>
                           )}
                         </li>
                       );

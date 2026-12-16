@@ -40,7 +40,7 @@
 | 8 | `presentation-access` | `presentation:view` existe mais n'est pas ouverte au rôle Membre ; l'ancienne page `/presentation` rend encore le règlement | 1 occurrence dans `src/` | ouvrir la permission + trancher la page | — | **D-P1** |
 ### 1bis. Reste de l'audit sécurité (13/11/2026)
 
-- **Audit 13/11** : soldé (CSP bêta, jeton legacy coupé 13/12, intent OFF, cAdvisor absent, migrations notifications 15/11). **Reste** : après le 13/12/2026, supprimer la branche legacy de `src/lib/storage-utils.ts` (HMAC nu, `getLegacySecret`, `legacyTokenWarned`), `STORAGE_LEGACY_TOKENS_UNTIL` et réécrire `tests/unit/storage-token-legacy.test.ts` en « ancien format refusé ».
+- **Audit 13/11** : soldé (CSP bêta, jeton legacy coupé 13/12, intent OFF, cAdvisor absent, migrations notifications 15/11). **Branche legacy retirée le 16/12/2026** : `src/lib/storage-utils.ts` ne garde que `<expiry>.<hmac>`, `STORAGE_LEGACY_TOKENS_UNTIL` supprimé, `tests/unit/storage-token-legacy.test.ts` verrouille « ancien format refusé ».
 ## 2. P1 — Chantiers produit (ordre proposé)
 
 | Rang | ID | Chantier | État mesuré | Prochain lot | Plan | Bloqué par |

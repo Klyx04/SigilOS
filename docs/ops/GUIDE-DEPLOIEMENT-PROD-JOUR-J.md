@@ -132,8 +132,8 @@ R2_BUCKET_NAME="sigilos-backups"
 BACKUP_ENCRYPTION_KEY="<clé GPG/AES — à conserver HORS du VPS>"
 ```
 
-> `STORAGE_LEGACY_TOKENS_UNTIL` est **optionnel** : à ne retirer qu'après le 13/12/2026 (liens Discord
-> déjà envoyés). Voir `.env.example` § « VALIDATION DE DÉMARRAGE ».
+> Les anciens jetons de stockage (HMAC nu sans expiration) sont refusés depuis le 16/12/2026 :
+> `STORAGE_LEGACY_TOKENS_UNTIL` n'existe plus. Voir `.env.example` § « VALIDATION DE DÉMARRAGE ».
 
 ---
 

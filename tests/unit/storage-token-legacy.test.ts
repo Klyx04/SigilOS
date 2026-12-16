@@ -8,10 +8,10 @@ vi.mock("@/lib/logger", () => ({
 import { signStorageUrl, verifyStorageToken } from "@/lib/storage-utils";
 
 /**
- * AUD-04 (audit 13/11/2026) — la branche « legacy » (HMAC nu, sans expiration)
- * reste acceptée pour les liens déjà émis, mais une date de coupure
- * (`STORAGE_LEGACY_TOKENS_UNTIL`) permet de la retirer. Une date invalide est
- * fail-closed.
+ * AUD-04 (audit 13/11/2026) — la branche « legacy » (HMAC nu, sans expiration,
+ * signé avec AUTH_SECRET) est retirée depuis le 16/12/2026 : l'ancien format est
+ * toujours refusé, même avec AUTH_SECRET et une date de coupure encore future.
+ * Seul le format `<expiry>.<hmac>` signé avec `STORAGE_SIGNING_SECRET` est accepté.
  */
 const PATH = "proofs/guilde-interne/preuve.webp";
 const AUTH_SECRET = "a".repeat(32);
@@ -40,24 +40,18 @@ afterEach(() => {
     else process.env.STORAGE_LEGACY_TOKENS_UNTIL = ORIGINAL_CUTOFF;
 });
 
-describe("jetons de stockage — legacy et expiration", () => {
-    it("accepte un jeton legacy quand aucune date de coupure n'est posée", () => {
-        expect(verifyStorageToken(PATH, legacyToken(PATH))).toBe(true);
-    });
-
-    it("refuse le legacy après la date de coupure", () => {
-        process.env.STORAGE_LEGACY_TOKENS_UNTIL = new Date(Date.now() - 86_400_000).toISOString();
+describe("jetons de stockage — ancien format refusé, expiration du format signé", () => {
+    it("refuse un jeton legacy même si AUTH_SECRET est configuré", () => {
         expect(verifyStorageToken(PATH, legacyToken(PATH))).toBe(false);
     });
 
-    it("accepte le legacy avant la date de coupure", () => {
+    it("refuse un jeton legacy même si STORAGE_LEGACY_TOKENS_UNTIL est encore dans le futur", () => {
         process.env.STORAGE_LEGACY_TOKENS_UNTIL = new Date(Date.now() + 86_400_000).toISOString();
-        expect(verifyStorageToken(PATH, legacyToken(PATH))).toBe(true);
+        expect(verifyStorageToken(PATH, legacyToken(PATH))).toBe(false);
     });
 
-    it("refuse le legacy si la date de coupure est invalide (fail-closed)", () => {
-        process.env.STORAGE_LEGACY_TOKENS_UNTIL = "pas-une-date";
-        expect(verifyStorageToken(PATH, legacyToken(PATH))).toBe(false);
+    it("refuse un HMAC nu dont la forme n'a pas de point (aucun repli)", () => {
+        expect(verifyStorageToken(PATH, createHmac("sha256", SIGNING_SECRET).update(PATH).digest("hex"))).toBe(false);
     });
 
     it("accepte un jeton neuf valide et refuse un jeton expiré", () => {
@@ -65,7 +59,13 @@ describe("jetons de stockage — legacy et expiration", () => {
         expect(verifyStorageToken(PATH, signStorageUrl(PATH, -1))).toBe(false);
     });
 
-    it("refuse un jeton émis pour un autre chemin", () => {
-        expect(verifyStorageToken("proofs/autre/preuve.webp", legacyToken(PATH))).toBe(false);
+    it("refuse un jeton neuf émis pour un autre chemin", () => {
+        expect(verifyStorageToken("proofs/autre/preuve.webp", signStorageUrl(PATH, 3_600))).toBe(false);
+    });
+
+    it("refuse un jeton vide ou mal formé", () => {
+        expect(verifyStorageToken(PATH, "")).toBe(false);
+        expect(verifyStorageToken(PATH, "pasunjeton")).toBe(false);
+        expect(verifyStorageToken(PATH, ".abc")).toBe(false);
     });
 });

@@ -13,24 +13,15 @@ import { getAppBaseUrl } from "@/lib/utils";
 //     without touching auth
 //   • embed an expiry timestamp (`<epoch>.<hmac>`) — tokens are time-limited
 //   • compare with timingSafeEqual (constant time, no timing side-channel)
-//   • accept the legacy format (plain HMAC over path with AUTH_SECRET) as a
-//     TRANSITION fallback so already-issued URLs keep working until they age out.
+//   • reject the legacy format (bare HMAC over path with AUTH_SECRET): the
+//     transition fallback was removed on 16/12/2026 after the 13/12/2026 cutoff.
 // ═══════════════════════════════════════════════════════════════════════════════
 
 const DEFAULT_TTL_SECONDS = 60 * 60 * 24; // 24h default
 
-/** Évite de répéter l'avertissement legacy à chaque requête. */
-let legacyTokenWarned = false;
-
 // New dedicated signing secret — fail-closed if missing.
 function getSigningSecret(): string | null {
     return process.env.STORAGE_SIGNING_SECRET || null;
-}
-
-// Legacy secret used by previously-issued tokens (AUTH_SECRET). Only used to
-// VERIFY legacy tokens, never to sign new ones.
-function getLegacySecret(): string | null {
-    return process.env.AUTH_SECRET || null;
 }
 
 /** Issue d'une suppression d'objet — aucune exception n'est jamais remontée. */
@@ -136,16 +127,14 @@ function safeEqual(a: string, b: string): boolean {
 
 /**
  * Verify a storage token for a given path.
- * Accepts:
- *   1. New format `<expiry>.<hmac>` signed with STORAGE_SIGNING_SECRET (with expiration)
- *   2. Legacy format (plain HMAC over path with AUTH_SECRET) — transition fallback,
- *      no expiry on these but they will disappear as URLs are re-signed.
+ * Only accepts the `<expiry>.<hmac>` format signed with STORAGE_SIGNING_SECRET.
+ * The former legacy format (bare HMAC with AUTH_SECRET) is always refused.
  */
 export function verifyStorageToken(path: string, token: string): boolean {
     if (!token) return false;
     const nowSeconds = Math.floor(Date.now() / 1000);
 
-    // ── New format: `<expiry>.<hmac>` ─────────────────────────────────────────
+    // ── Format signé : `<expiry>.<hmac>` ──────────────────────────────────────
     const dotIndex = token.indexOf(".");
     if (dotIndex > 0) {
         const expStr = token.slice(0, dotIndex);
@@ -163,33 +152,7 @@ export function verifyStorageToken(path: string, token: string): boolean {
         return false;
     }
 
-    // ── Legacy format: bare HMAC over path (no expiry) ────────────────────────
-    // Transition only: verify against AUTH_SECRET so previously issued URLs keep
-    // working until they are re-signed. Not used to sign new tokens.
-    //
-    // 🔐 AUD-04 (audit 13/11/2026) : date de coupure optionnelle. Tant que la
-    // variable n'est pas posée, le comportement historique est conservé (liens
-    // déjà envoyés sur Discord). Dès qu'elle est posée et dépassée, la branche
-    // legacy est refusée ; une date invalide est fail-closed.
-    const legacyUntil = process.env.STORAGE_LEGACY_TOKENS_UNTIL?.trim();
-    if (legacyUntil) {
-        const cutoff = Date.parse(legacyUntil);
-        if (!Number.isFinite(cutoff) || Date.now() > cutoff) return false;
-    }
-
-    const legacySecret = getLegacySecret();
-    if (!legacySecret) return false;
-    const legacyHmac = createHmac("sha256", legacySecret).update(path).digest("hex");
-    if (token.length === legacyHmac.length && safeEqual(token, legacyHmac)) {
-        if (!legacyTokenWarned) {
-            legacyTokenWarned = true;
-            logger.warn(
-                "[Storage] Jeton legacy (sans expiration) accepté — posez STORAGE_LEGACY_TOKENS_UNTIL pour le retirer.",
-            );
-        }
-        return true;
-    }
-
+    // Ancien format (HMAC nu sans expiration) : retiré le 16/12/2026 (AUD-04).
     return false;
 }
 

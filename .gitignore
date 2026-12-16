@@ -193,7 +193,6 @@ services/discord-bot/node_modules/
 # créée par `npm run sync:shared` (hook `prebuild`/`predev`) ou par le Dockerfile du bot.
 /services/discord-bot/shared/
 /scripts/database-janitor.js
-/scripts/siphon-guide-images.js
 /scripts/succes-speciaux.js
 /scripts/backfill-dungeon-completion.js
 /scripts/seed-v3-compiled.js

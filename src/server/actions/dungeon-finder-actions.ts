@@ -3012,6 +3012,197 @@ export async function joinDjPost(
     }
 }
 
+const addDjParticipantByCreatorSchema = z.object({
+    targetProfileId: z.string().min(1).max(64),
+    dungeonIndexes: z.array(z.number().int().min(0).max(9)).max(10).nullable().optional(),
+});
+
+/**
+ * Inscrire **un autre membre** à un post DJ — réservé au créateur du post ou à un admin.
+ *
+ * Mêmes règles que `joinDjPost` : isolement tenant, post ouvert, cible active de la
+ * guilde du post, capacité par donjon (`resolveDjJoinCapacity`), groupe plein ⇒ file
+ * d'attente (`PENDING`), post simple ⇒ `FULL` quand le groupe est complet, jamais de
+ * doublon, notification de la cible et miroirs Discord/agenda après le commit.
+ * Auth + RBAC fail-closed, Zod borné, rate limit Redis (20/min par organisateur).
+ */
+export async function addDjParticipantByCreator(
+    guildId: string,
+    postId: string,
+    targetProfileId: string,
+    options?: { dungeonIndexes?: number[] | null }
+): Promise<ActionResponse> {
+    const user = await getUserContext(guildId);
+    if (!user.canViewFinder) return { success: false, error: "Accès refusé" };
+    if (!user.profileId) return { success: false, error: "Profil introuvable" };
+
+    const parsed = addDjParticipantByCreatorSchema.safeParse({
+        targetProfileId,
+        dungeonIndexes: options?.dungeonIndexes ?? null,
+    });
+    if (!parsed.success) return { success: false, error: "Données invalides" };
+
+    const limiter = await rateLimit(`dj-creator-add:${guildId}:${user.profileId}`, 20, 60_000);
+    if (!limiter.success) {
+        return { success: false, code: "RATE_LIMITED", error: "Trop de requêtes, réessaie dans un instant." } as ActionResponse;
+    }
+
+    try {
+        const outcome = await withDjSerializableTransaction(async (tx) => {
+            const post = await (tx as any).djSearchPost.findUnique({
+                where: { id: postId },
+                include: {
+                    participants: {
+                        select: { id: true, profileId: true, status: true, dungeonIndex: true },
+                    },
+                    profile: { select: { userId: true } },
+                },
+            });
+
+            if (!post) return { ok: false as const, error: "Post introuvable" };
+            const djTenant = await assertPostGuildTenant(guildId, post.guildId);
+            if (!djTenant.ok) return { ok: false as const, error: djTenant.error || "Accès refusé" };
+
+            // RBAC : créateur du post ou administrateur de la guilde uniquement.
+            if (post.profileId !== user.profileId && !user.isAdmin) {
+                return { ok: false as const, error: "Seul le créateur du post ou un administrateur peut inscrire un membre." };
+            }
+            if (post.status !== "OPEN" && post.status !== "FULL") {
+                return { ok: false as const, error: "Ce post n'est plus ouvert" };
+            }
+            if (parsed.data.targetProfileId === post.profileId) {
+                return { ok: false as const, error: "Le créateur occupe déjà sa place." };
+            }
+
+            // Isolation de guilde : la cible doit être un profil actif de la guilde du post.
+            const target = await (tx as any).userProfile.findFirst({
+                where: {
+                    id: parsed.data.targetProfileId,
+                    guildId: post.guildId,
+                    status: "ACTIVE",
+                },
+                select: {
+                    id: true,
+                    userId: true,
+                    discordNickname: true,
+                    pseudoDofus: true,
+                    notificationPrefs: true,
+                },
+            });
+            if (!target?.userId) return { ok: false as const, error: "Membre introuvable dans cette guilde" };
+
+            const entries = getMultiDungeons(post.dungeonsJson);
+            const isMulti = entries.length > 0;
+            const requested = isMulti
+                ? [...new Set((parsed.data.dungeonIndexes ?? [])
+                    .map((n) => Math.floor(Number(n)))
+                    .filter((n) => Number.isFinite(n) && n >= 0 && n < entries.length))]
+                    .sort((a, b) => a - b)
+                : [];
+            if (isMulti && requested.length === 0) {
+                return { ok: false as const, error: "Choisis au moins un donjon à attribuer." };
+            }
+
+            const targets: (number | null)[] = isMulti ? requested : [null];
+            const existing = post.participants.filter((p: any) => p.profileId === target.id);
+            const joined: number[] = [];
+            const waitlisted: number[] = [];
+            let skipped = 0;
+
+            for (const index of targets) {
+                if (existing.some((p: any) => (isMulti ? p.dungeonIndex === index : true))) {
+                    skipped += 1;
+                    continue;
+                }
+                const capacity = resolveDjJoinCapacity(post, isMulti ? index : null);
+                const newStatus: "ACCEPTED" | "PENDING" = capacity.full ? "PENDING" : "ACCEPTED";
+                await (tx as any).djSearchParticipant.create({
+                    data: {
+                        postId,
+                        profileId: target.id,
+                        userId: target.userId,
+                        classe: null,
+                        message: null,
+                        status: newStatus,
+                        dungeonIndex: isMulti ? index : null,
+                    },
+                });
+                if (newStatus === "PENDING") waitlisted.push(index as number);
+                else joined.push(index as number);
+            }
+
+            if (joined.length === 0 && waitlisted.length === 0) {
+                return {
+                    ok: false as const,
+                    error: isMulti
+                        ? "Ce membre est déjà inscrit à ce donjon (ou en file d'attente)."
+                        : "Ce membre est déjà inscrit ou en file d'attente.",
+                };
+            }
+
+            if (!isMulti && joined.length > 0) {
+                const acceptedNow = resolveDjJoinCapacity(post, null).acceptedCount + joined.length;
+                if (acceptedNow >= post.maxMembers) {
+                    await (tx as any).djSearchPost.update({
+                        where: { id: postId },
+                        data: { status: "FULL" },
+                    });
+                }
+            }
+
+            return { ok: true as const, post, target, joined, waitlisted, skipped, entries };
+        });
+
+        if (!outcome.ok) return { success: false, error: outcome.error };
+        const { post, target, joined, waitlisted, skipped, entries } = outcome;
+
+        // Notifier la cible (après le commit, jamais dans la transaction rejouable).
+        if (target.notificationPrefs?.donjons !== false) {
+            try {
+                const { createNotification } = await import("@/server/actions/notification-actions");
+                const postTitle = post.questName || post.dungeon?.name || "Groupe";
+                const names = [...joined, ...waitlisted]
+                    .map((i) => entries[i]?.name)
+                    .filter((n: string | undefined): n is string => !!n);
+                const suffix = names.length > 0 ? ` — ${names.join(", ")}` : "";
+                const onWaitlist = joined.length === 0;
+                await createNotification(
+                    target.userId,
+                    "SYSTEM_INFO",
+                    "Inscription à un groupe DJ",
+                    `Tu as été inscrit${onWaitlist ? " en file d'attente" : ""} au groupe « ${postTitle} »${suffix} par l'organisateur.`,
+                    `/dashboard/${guildId}/donjons-et-quetes`,
+                    guildId,
+                    undefined,
+                    post.dungeon?.imageUrl ?? null,
+                    "DUNGEON"
+                );
+            } catch (notifyError) {
+                logger.warn("[addDjParticipantByCreator] notification de la cible échouée (non bloquant)", {
+                    error: String(notifyError),
+                });
+            }
+        }
+
+        updateDjDiscordEmbed(guildId, postId).catch(() => { });
+        revalidatePath(`/dashboard/${guildId}/donjons-et-quetes`);
+        await notifyDjUpdate(guildId);
+        await syncDjMirror(guildId, postId);
+        return {
+            success: true,
+            data: {
+                waitlisted: waitlisted.length > 0 && joined.length === 0,
+                joined: joined.length,
+                waitlistedCount: waitlisted.length,
+                skipped,
+            } as any,
+        };
+    } catch (error) {
+        logger.error("[addDjParticipantByCreator]", error);
+        return { success: false, error: "Erreur lors de l'inscription" };
+    }
+}
+
 /**
  * Quitter un post DJ — **par donjon** (#26).
  *

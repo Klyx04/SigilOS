@@ -1,0 +1,146 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { mockDb, mockRateLimit, mockGetUserContext, mockProcessRegistration } = vi.hoisted(() => ({
+  mockDb: {
+    guildConfig: { findUnique: vi.fn() },
+    guildEvent: { findUnique: vi.fn() },
+    userProfile: { findFirst: vi.fn(), findMany: vi.fn() },
+  },
+  mockRateLimit: vi.fn(),
+  mockGetUserContext: vi.fn(),
+  mockProcessRegistration: vi.fn(),
+}));
+
+vi.mock("@/lib/prisma", () => ({ db: mockDb }));
+vi.mock("@/lib/logger", () => ({
+  logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
+}));
+vi.mock("@/auth", () => ({ auth: vi.fn() }));
+vi.mock("@/lib/ratelimit", () => ({ rateLimit: mockRateLimit }));
+vi.mock("@/server/actions/user-actions", () => ({ getUserContext: mockGetUserContext }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/server/discord", () => ({
+  deleteChannelMessage: vi.fn(),
+  updateChannelMessage: vi.fn(),
+  sendChannelMessage: vi.fn(),
+  fetchChannel: vi.fn(),
+  createForumPost: vi.fn(),
+}));
+vi.mock("@/server/calendar-service", () => ({ processRegistration: mockProcessRegistration }));
+
+import {
+  registerMemberByOrganizer,
+  getCalendarGuildMembersForRegistration,
+} from "@/server/actions/calendar-actions";
+
+const CREATOR_CTX = {
+  id: "u-creator",
+  isAuthenticated: true,
+  isMember: true,
+  canViewCalendar: true,
+  canManageCalendar: false,
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mockGetUserContext.mockResolvedValue(CREATOR_CTX);
+  mockRateLimit.mockResolvedValue({ success: true });
+  mockDb.guildConfig.findUnique.mockResolvedValue({ id: "guild-internal" });
+  mockDb.guildEvent.findUnique.mockResolvedValue({
+    id: "event-1",
+    guildId: "guild-internal",
+    creatorId: "u-creator",
+    type: "EVENT_GUILD",
+    metadata: null,
+  });
+  mockDb.userProfile.findFirst.mockResolvedValue({ userId: "user-target" });
+  mockDb.userProfile.findMany.mockResolvedValue([
+    { id: "profile-1", userId: "user-1", discordNickname: "Pseudo", pseudoDofus: "Dofus", user: { image: null } },
+  ]);
+  mockProcessRegistration.mockResolvedValue({ success: true, isReserve: false });
+});
+
+describe("registerMemberByOrganizer — inscription par le créateur/admin", () => {
+  it("le créateur inscrit un membre avec la même règle d'inscription (capacité/file)", async () => {
+    const res = await registerMemberByOrganizer("discord-g1", "event-1", "profile-1");
+    expect(res.success).toBe(true);
+    expect(mockProcessRegistration).toHaveBeenCalledWith("discord-g1", "event-1", "user-target", undefined);
+    expect(mockRateLimit).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuse un membre sans permission de gestion ni rôle créateur", async () => {
+    mockGetUserContext.mockResolvedValue({ ...CREATOR_CTX, id: "u-other" });
+    const res = await registerMemberByOrganizer("discord-g1", "event-1", "profile-1");
+    expect(res.success).toBe(false);
+    expect(String(res.error)).toMatch(/créateur|administrateur/i);
+    expect(mockProcessRegistration).not.toHaveBeenCalled();
+  });
+
+  it("un gestionnaire calendrier peut inscrire un membre", async () => {
+    mockGetUserContext.mockResolvedValue({ ...CREATOR_CTX, id: "u-admin", canManageCalendar: true });
+    const res = await registerMemberByOrganizer("discord-g1", "event-1", "profile-1");
+    expect(res.success).toBe(true);
+    expect(mockProcessRegistration).toHaveBeenCalledTimes(1);
+  });
+
+  it("raid officiel : seul le capitaine peut inscrire (même règle que l'exclusion)", async () => {
+    mockDb.guildEvent.findUnique.mockResolvedValue({
+      id: "event-raid",
+      guildId: "guild-internal",
+      creatorId: "u-captain",
+      type: "RAID_OFFICIAL",
+      metadata: null,
+    });
+    mockGetUserContext.mockResolvedValue({ ...CREATOR_CTX, id: "u-admin", canManageCalendar: true });
+    const res = await registerMemberByOrganizer("discord-g1", "event-raid", "profile-1");
+    expect(res.success).toBe(false);
+    expect(String(res.error)).toMatch(/capitaine/i);
+    expect(mockProcessRegistration).not.toHaveBeenCalled();
+  });
+
+  it("refuse un miroir agenda (lecture seule)", async () => {
+    mockDb.guildEvent.findUnique.mockResolvedValue({
+      id: "event-mirror",
+      guildId: "guild-internal",
+      creatorId: "u-creator",
+      type: "DUNGEON_FARM",
+      metadata: { source: { kind: "DJ", djPostId: "post-1" } },
+    });
+    const res = await registerMemberByOrganizer("discord-g1", "event-mirror", "profile-1");
+    expect(res.success).toBe(false);
+    expect(String(res.error)).toMatch(/miroir/i);
+    expect(mockProcessRegistration).not.toHaveBeenCalled();
+  });
+
+  it("refuse une cible absente de la guilde", async () => {
+    mockDb.userProfile.findFirst.mockResolvedValue(null);
+    const res = await registerMemberByOrganizer("discord-g1", "event-1", "profile-autre");
+    expect(res.success).toBe(false);
+    expect(String(res.error)).toMatch(/introuvable/i);
+    expect(mockProcessRegistration).not.toHaveBeenCalled();
+  });
+
+  it("retourne un refus propre quand le quota est dépassé", async () => {
+    mockRateLimit.mockResolvedValue({ success: false });
+    const res = await registerMemberByOrganizer("discord-g1", "event-1", "profile-1");
+    expect(res).toEqual(expect.objectContaining({ success: false, code: "RATE_LIMITED" }));
+    expect(mockProcessRegistration).not.toHaveBeenCalled();
+  });
+});
+
+describe("getCalendarGuildMembersForRegistration", () => {
+  it("liste les membres actifs de la guilde pour le sélecteur", async () => {
+    const res = await getCalendarGuildMembersForRegistration("discord-g1");
+    expect(res.success).toBe(true);
+    expect(res.data).toEqual([
+      expect.objectContaining({ id: "profile-1", userId: "user-1", name: "Pseudo" }),
+    ]);
+  });
+
+  it("refuse sans accès calendrier", async () => {
+    mockGetUserContext.mockResolvedValue({ ...CREATOR_CTX, canViewCalendar: false });
+    const res = await getCalendarGuildMembersForRegistration("discord-g1");
+    expect(res.success).toBe(false);
+    expect(mockDb.userProfile.findMany).not.toHaveBeenCalled();
+  });
+});

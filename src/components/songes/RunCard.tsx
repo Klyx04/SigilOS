@@ -37,13 +37,16 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import {
+    addDreamRunMemberByLeader,
     sendJoinRequest,
     getMemberProfiles,
     getMyJoinRequestStatus,
+    getSongesGuildMembersForClose,
     cancelJoinRequest,
     leaveDreamRun,
     respondToJoinRequest
 } from "@/server/actions/songes/dream-run-actions";
+import { QuickAddMember } from "@/components/shared/quick-add-member";
 import {
     DIFFICULTIES,
     OBJECTIVES,
@@ -303,6 +306,44 @@ export function RunCard({ run, currentUserId, canJoinSonges = true, isAdmin = fa
                 <div className="flex items-center justify-between gap-3 mb-1">
                     <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Membres</span>
                 </div>
+                {(isLeader || isAdmin) && run.status === "RECRUITING" && (
+                    <QuickAddMember
+                        key={run.id}
+                        title="Inscrire un membre"
+                        hint="Ajout d'office — premier slot libre, sinon file d'attente."
+                        loadMembers={async () => {
+                            const res = await getSongesGuildMembersForClose(guildId);
+                            if (!res.success || !res.data) {
+                                return { success: false, error: res.error || "Impossible de charger les membres." };
+                            }
+                            const already = new Set([
+                                ...run.members.map((m) => m.userId),
+                                ...run.waitlist.map((w) => w.userId),
+                            ]);
+                            return {
+                                success: true,
+                                data: res.data
+                                    .filter((m) => !already.has(m.userId))
+                                    .map((m) => ({ id: m.id, name: m.name, image: m.image })),
+                            };
+                        }}
+                        onAdd={async (member) => {
+                            const res = await addDreamRunMemberByLeader(guildId, run.id, member.id);
+                            if (!res.success) {
+                                return { success: false, error: res.error || "Inscription impossible." };
+                            }
+                            const waitlisted = Boolean((res as { waitlisted?: boolean }).waitlisted);
+                            return {
+                                success: true,
+                                message: waitlisted ? "Membre placé en file d'attente." : "Membre inscrit dans l'équipe.",
+                            };
+                        }}
+                        onDone={() => {
+                            router.refresh();
+                            onRefresh?.();
+                        }}
+                    />
+                )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {[1, 2, 3, 4].map((slot) => {
                         const member = run.members.find((m) => m.slot === slot);

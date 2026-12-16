@@ -112,7 +112,7 @@ export const StepRow = ({ step, isChecked, onToggle, onMapClick, guideRef }: any
           {hasPos && <MapBadge posX={step.pos_x} posY={step.pos_y} mapName={step.map} onClick={onMapClick} />}
         </div>
         <div 
-          className={`text-caption leading-relaxed ganymade-step-text transition-all duration-300 ${isChecked ? "text-zinc-600 grayscale opacity-40 italic line-through decoration-emerald-500/30" : "text-zinc-400"}`} 
+          className={`text-caption leading-relaxed guide-step-text transition-all duration-300 ${isChecked ? "text-zinc-600 grayscale opacity-40 italic line-through decoration-emerald-500/30" : "text-zinc-400"}`} 
           onClick={handleTextClick}
           // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml
           dangerouslySetInnerHTML={{ __html: sanitizeHtml(

@@ -390,7 +390,7 @@ export async function getOptimizedGuideDetail(slug: string, guildId: string, alt
 
   // ── Normalisation Rush : exposer `completedStepIds` & `bookmarkedSeqId` (seq-id) ──
   // Le module Rush raisonne par `seq.id` ; la base stocke `completedSteps` / `currentStep`
-  // (seq-ids pour Rush ; step-keys Ganymède `GPx-N` pour le legacy/Duffus). On projette
+  // (seq-ids pour Rush ; step-keys legacy `GPx-N` pour les anciennes données). On projette
   // une vue seq-id sur `playerProgress[0]` pour que l'overlay et le dashboard lisent
   // correctement l'état coché / repère (sinon `completedStepIds` était `undefined`).
   // Règle PARTAGÉE : `info_sequence` (conseil) et `sequence_banner` (combat) ne sont pas
@@ -431,88 +431,6 @@ export async function getOptimizedGuideDetail(slug: string, guildId: string, alt
 }
 
 /**
- * (Admin) Créer ou mettre à jour un guide.
- */
-export async function upsertOptimizedGuide(
-  guildId: string | undefined,
-  data: {
-    id?: string;
-    slug: string;
-    name: string;
-    description?: string;
-    imageUrl?: string;
-    isActive: boolean;
-    steps: {
-      id?: string;
-      order: number;
-      title: string;
-      description?: string;
-      questIds: string[];
-      objectives?: any[];
-      customTasks?: any;
-    }[];
-  }
-) {
-  const isGod = await isSuperAdmin();
-  if (!isGod) {
-    if (!guildId) throw new Error("Guild ID requis");
-    const ctx = await getUserContext(guildId);
-    if (!ctx.isAdmin) throw new Error("Droits administrateur requis");
-  }
-
-  const { id, steps, ...guideData } = data;
-
-  if (id) {
-    // Update
-    const guide = await db.optimizedGuide.update({
-      where: { id },
-      data: guideData,
-    });
-
-    // Delete existing steps completely (it's simpler to rebuild)
-    await db.optimizedGuideStep.deleteMany({
-      where: { guideId: id },
-    });
-
-    // Create steps
-    if (steps && steps.length > 0) {
-      await db.optimizedGuideStep.createMany({
-        data: steps.map((s) => ({
-          ...s,
-          id: undefined, 
-          guideId: id,
-          // Migration logic: if objectives is missing but questIds exists, convert it
-          objectives: s.objectives || (s.questIds ? s.questIds.map(qid => ({ type: 'QUEST', id: qid })) : []),
-          customTasks: s.customTasks || []
-        })),
-      });
-    }
-
-    revalidatePath(`/god/dofus-guides`);
-    if (guildId) revalidatePath(`/dashboard/${guildId}/quetes-dofus/guide/${guideData.slug}`);
-    return { success: true, guide };
-  } else {
-    // Create
-    const guide = await db.optimizedGuide.create({
-      data: {
-        ...guideData,
-        steps: {
-          create: steps.map((s) => ({ 
-            ...s, 
-            id: undefined,
-            objectives: s.objectives || (s.questIds ? s.questIds.map(qid => ({ type: 'QUEST', id: qid })) : []),
-            customTasks: s.customTasks || []
-          })),
-        },
-      },
-    });
-
-    revalidatePath(`/god/dofus-guides`);
-    return { success: true, guide };
-  }
-}
-
-/**
  * (Admin) Supprimer un guide.
  */
 export async function deleteOptimizedGuide(guildId: string | undefined, guideId: string) {
@@ -527,7 +445,7 @@ export async function deleteOptimizedGuide(guildId: string | undefined, guideId:
     where: { id: guideId },
   });
 
-  revalidatePath(`/god/dofus-guides`);
+  revalidatePath(`/god/rush-sylvestre`);
   return { success: true };
 }
 
@@ -1453,22 +1371,9 @@ export async function updateStepProgress(guildId: string, milestoneId: string, c
   const regularSeqs = milestone?.sequences.filter(s => !isInfoSeq(s)) || [];
   const totalSeqCount = regularSeqs.length;
 
-  // Étapes réelles des sous-guides SANS bornes (stepFrom/stepTo) — nécessaires pour
-  // décider si toutes leurs étapes sont cochées (le jalon se complète alors automatiquement).
-  const unboundedRefs = [...new Set(regularSeqs.filter(s => !s.stepFrom || !s.stepTo).map(s => s.subGuideRef))];
-  const stepsByRef: Record<string, number[]> = {};
-  if (unboundedRefs.length > 0) {
-    const subGuides = await db.subGuideData.findMany({ where: { guideRef: { in: unboundedRefs } } });
-    for (const sg of subGuides) {
-      const arr = Array.isArray(sg.steps) ? (sg.steps as unknown[]) : [];
-      stepsByRef[sg.guideRef] = arr
-        .map((s: any) => s?.stepNumber)
-        .filter((n: unknown): n is number => typeof n === "number");
-    }
-  }
-
-  // Un jalon est COMPLÉTÉ quand toutes les étapes de tous ses sous-guides sont cochées
-  // (fix : on comparait des IDs de séquences aux clés des étapes → toujours faux → 0/N).
+  // Les sous-guides legacy ont été supprimés (L7) : seules les séquences
+  // bornées par `stepFrom`/`stepTo` restent mesurables ici. Le Rush utilise
+  // `setRushSequenceProgress` (ids de séquence) et n'appelle pas cette action.
   const checkedSet = new Set(validSteps);
   const isSeqFullyChecked = (seq: { subGuideRef: string; stepFrom?: number | null; stepTo?: number | null }): boolean => {
     if (seq.stepFrom && seq.stepTo) {
@@ -1477,9 +1382,7 @@ export async function updateStepProgress(guildId: string, milestoneId: string, c
       }
       return true;
     }
-    const stepNumbers = stepsByRef[seq.subGuideRef];
-    if (!stepNumbers || stepNumbers.length === 0) return false;
-    return stepNumbers.every(n => checkedSet.has(`${seq.subGuideRef}-${n}`));
+    return false;
   };
   const isAllCompleted = totalSeqCount > 0 && regularSeqs.every(isSeqFullyChecked);
 
@@ -1734,7 +1637,7 @@ async function findSequenceBlockedByMissingDungeon(
 }
 
 /**
- * Action Rush dédiée : valide des séquences par leur ID (pas par step-keys Ganymède).
+ * Action Rush dédiée : valide des séquences par leur ID (pas par step-keys legacy).
  * Le module Rush stocke les séquences par `seq.id` ; `updateStepProgress` (partagé avec
  * Duffus) filtre en `GPx-N` et casserait la persistance. Ici on écrit les seq-ids bruts
  * et on calcule la complétion du jalon contre ses séquences de contenu (hors info).
@@ -2753,7 +2656,7 @@ export async function upsertMilestone(data: {
     metadata: { op: id ? "update-milestone" : "create-milestone", title: milestoneData.title, guideId },
   });
 
-  revalidatePath("/god/dofus-guides");
+  revalidatePath("/god/rush-sylvestre");
   return { success: true, milestone };
 }
 
@@ -2770,7 +2673,7 @@ export async function deleteMilestone(milestoneId: string) {
     targetId: milestoneId,
     metadata: { op: "delete-milestone" },
   });
-  revalidatePath("/god/dofus-guides");
+  revalidatePath("/god/rush-sylvestre");
   return { success: true };
 }
 
@@ -2803,7 +2706,7 @@ export async function upsertSequence(data: {
     metadata: { op: id ? "update-sequence" : "create-sequence", subGuideRef: seqData.subGuideRef, milestoneId },
   });
 
-  revalidatePath("/god/dofus-guides");
+  revalidatePath("/god/rush-sylvestre");
   return { success: true, sequence };
 }
 
@@ -2820,7 +2723,7 @@ export async function deleteSequence(sequenceId: string) {
     targetId: sequenceId,
     metadata: { op: "delete-sequence" },
   });
-  revalidatePath("/god/dofus-guides");
+  revalidatePath("/god/rush-sylvestre");
   return { success: true };
 }
 
@@ -2837,7 +2740,7 @@ export async function deleteAllMilestones(guideId: string) {
     targetId: guideId,
     metadata: { op: "delete-all-milestones" },
   });
-  revalidatePath("/god/dofus-guides");
+  revalidatePath("/god/rush-sylvestre");
   return { success: true };
 }
 
@@ -3120,7 +3023,7 @@ export async function updateGuideSettings(
     metadata: { op: "update-guide-settings", data },
   });
 
-  revalidatePath("/god/dofus-guides");
+  revalidatePath("/god/rush-sylvestre");
   return { success: true, guide };
 }
 

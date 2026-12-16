@@ -48,7 +48,7 @@ const WINDOW_MS = 60 * 60 * 1000; // 1h
 const RATE_LIMIT = 5; // 5 feedbacks/heure/utilisateur
 
 /**
- * Soumet un feedback depuis les pages « Les Dofus Dofus » (Hub, Détail Dofus, Rush Sylvestre, Ganymède, Guilde).
+ * Soumet un feedback depuis les pages « Les Dofus Dofus » (Hub, Détail Dofus, Rush Sylvestre, Guilde).
  *
  * SECURITY (fail-closed) :
  * - auth() obligatoire

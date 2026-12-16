@@ -13,7 +13,7 @@ description: Plan de Reprise d'Activité (PRA) — Restore depuis un backup chif
 Le dump `pg_dumpall` contient **100%** de l'état applicatif :
 - Profils utilisateurs (`User`, `Account`, `UserProfile`), mules, planning et disponibilités.
 - Builds Galerie de Stuff (`dofusBookLinks`), classes associées et tags.
-- Progression Quêtes Dofus, Dokille (20 krokilles) et Rush Sylvestre / Ganymède (`UserGuideProgress`, bookmarks, étapes).
+- Progression Quêtes Dofus, Dokille (20 krokilles) et Rush Sylvestre (`PlayerGuideProgress`, coches de ressources/donjons, repères).
 - Donjons, Songes Infinis (`DreamRun`), Défis (`Defi`), progression succès.
 - Catalogue de jeu local (`GameItem`, zones, monstres, boss).
 - Tickets de support, sondages, notes internes et logs.

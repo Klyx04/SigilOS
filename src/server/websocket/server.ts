@@ -278,7 +278,7 @@ subClient.on("message", (channel, message) => {
     }
 });
 
-// === GANYMEDE — présence temps réel du module guide (Phase E) ===
+// === Guide Rush — présence temps réel du module guide ===
 // S'abonne à `guide:*` (events publiés par les server actions via
 // src/lib/guide-realtime.ts), gère le heartbeat de présence éphémère
 // (Set Redis EXPIRE 45s) et le batching (500ms) avant broadcast aux rooms
@@ -468,7 +468,7 @@ io.on("connection", (socket: Socket) => {
         }
     });
 
-    // === GANYMEDE GUIDE PRESENCE ===
+    // === GUIDE RUSH PRESENCE ===
     socket.on("guide:join", (data: { guildId?: string; guideSlug?: string }) => {
         guidePresence.handleJoin(socket, data).catch(() => {});
     });

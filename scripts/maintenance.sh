@@ -327,7 +327,7 @@ else
     echo "⚠️  Sondages programmés ignoré : CRON_SECRET ou APP_URL manquant"
 fi
 
-# 7. Nettoyage cache proxy-image (images Ganymède / Imgur / DofusDB)
+# 7. Nettoyage cache proxy-image (images externes / Imgur / DofusDB)
 # Supprime les fichiers de plus de 90 jours (TTL identique à la logique Node)
 echo "🖼️  Nettoyage cache proxy-image..."
 PROXY_CACHE_DIR="$ROOT_DIR/public/uploads/proxy-cache"

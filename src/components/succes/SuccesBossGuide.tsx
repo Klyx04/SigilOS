@@ -408,6 +408,7 @@ export function SuccesBossGuide({
                         .filter((d) => SCOPE_RULES[scope].match(d))
                         .map((d) => ({
                             id: d.id,
+                            slug: d.slug ?? null,
                             name: d.name,
                             bossName: d.bossName || d.name,
                             level: d.level ?? 0,
@@ -441,7 +442,7 @@ export function SuccesBossGuide({
     useEffect(() => {
         if (!dungeonParam || dungeons.length === 0) return;
         if (deepLinkHandledRef.current) return;
-        const match = dungeons.find((d) => d.id === dungeonParam || d.slug === dungeonParam);
+        const match = dungeons.find((d) => d.id === dungeonParam || d.slug === dungeonParam || (d.dofusdbId != null && String(d.dofusdbId) === dungeonParam));
         if (!match) return;
         deepLinkHandledRef.current = true;
         setSelected(match);

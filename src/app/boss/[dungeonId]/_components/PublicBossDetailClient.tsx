@@ -104,6 +104,10 @@ export interface DungeonFamily {
 interface PublicBossDetailClientProps {
   dungeon: PublicDungeon;
   monsterStats?: any;
+  /** Id DofusDB/Ankama du monstre boss (Titan) — clé exacte pour les stats. */
+  bossMonsterId?: number | null;
+  /** Zone lisible fournie par la source (ex. « La Source » pour un Titan). */
+  zoneLabel?: string | null;
   initialFamily?: DungeonFamily | null;
   initialDungeonMaps?: DofensiveDungeonInfo | null;
   /** 🎯 Avis de recherche : zone de traque, prime, critères de quête, repli de carte déclaré. */
@@ -241,6 +245,8 @@ type DetailTab = "sorts" | "sim" | "strategy" | "grades" | "loot" | "family" | "
 export function PublicBossDetailClient({
   dungeon,
   monsterStats: initialStats,
+  bossMonsterId,
+  zoneLabel,
   initialFamily,
   initialDungeonMaps,
   bountyMeta,
@@ -344,7 +350,9 @@ export function PublicBossDetailClient({
     let cancelled = false;
     setLoadingByKey((p) => ({ ...p, [entityKey]: true }));
     const target = activeMonsterName ?? (isMultiBoss ? effectiveBossName : bossName);
-    getMonsterStats(target, dungeon.name, false, undefined, locale)
+    const activeRoomMonster = activeMonsterName ? roomMonsters.find((m) => m.name === activeMonsterName) : null;
+    const targetMonsterId = activeRoomMonster?.id ?? (activeMonsterName ? undefined : (bossMonsterId ?? undefined));
+    getMonsterStats(target, dungeon.name, false, targetMonsterId, locale)
       .then(async (res) => {
         if (cancelled) return;
         if (res.success && res.data) {
@@ -660,7 +668,7 @@ export function PublicBossDetailClient({
                 </button>
                 <span className="text-xs font-semibold text-muted-foreground">
                   {t.bossPage.zoneLabel}{" "}
-                  <strong className="text-foreground">{multiBossConfig?.zoneName ?? getWorldName(effectiveCoords.worldMapId, locale)}</strong>
+                  <strong className="text-foreground">{multiBossConfig?.zoneName ?? zoneLabel ?? getWorldName(effectiveCoords.worldMapId, locale)}</strong>
                 </span>
               </div>
             )}

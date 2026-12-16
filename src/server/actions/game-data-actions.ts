@@ -1632,9 +1632,13 @@ export async function getMonsterStats(
  */
 export async function getDungeonMonsters(
     bossName: string,
-    dungeonName?: string
+    dungeonName?: string,
+    monsterId?: number
 ): Promise<ActionResponse<{ familyId: number | null; monsters: { id: number; name: string; imageUrl: string | null; isBoss: boolean }[]; source: "local" | "network" | "empty" }>> {
-    const cacheKey = `${bossName.trim().toLowerCase()}::${(dungeonName ?? "").toLowerCase()}`;
+    const safeMonsterId = Number.isFinite(Number(monsterId)) && Math.floor(Number(monsterId)) > 0
+        ? Math.floor(Number(monsterId))
+        : 0;
+    const cacheKey = `${safeMonsterId > 0 ? `id:${safeMonsterId}::` : ""}${bossName.trim().toLowerCase()}::${(dungeonName ?? "").toLowerCase()}`;
     const cached = dungeonFamilyCache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) {
         return { success: true, data: cached.data };
@@ -1645,16 +1649,25 @@ export async function getDungeonMonsters(
         const bNorm = normStr(bossName);
         const dNorm = dungeonName ? normStr(dungeonName.replace(/\s*\(\d+\)$/, "")) : "";
 
-        // 1. Recherche par correspondance donjon
-        let matchedDungeon = localData.dungeons.find((d: any) => {
-            if (dNorm && (d.cleanName === dNorm || d.cleanName.includes(dNorm) || dNorm.includes(d.cleanName))) {
-                return true;
-            }
-            if (bNorm && d.bosses?.some((b: any) => normStr(b.name) === bNorm)) {
-                return true;
-            }
-            return false;
-        });
+        // 1. Recherche par correspondance donjon. L'id monstre (quand il est connu)
+        //    tranche les homonymes et les Titans (Zuhul n'est pas Gargandyas).
+        let matchedDungeon = safeMonsterId > 0
+            ? localData.dungeons.find((d: any) =>
+                (d.bosses || []).some((b: any) => Math.floor(Number(b.id)) === safeMonsterId)
+            )
+            : undefined;
+
+        if (!matchedDungeon) {
+            matchedDungeon = localData.dungeons.find((d: any) => {
+                if (dNorm && (d.cleanName === dNorm || d.cleanName.includes(dNorm) || dNorm.includes(d.cleanName))) {
+                    return true;
+                }
+                if (bNorm && d.bosses?.some((b: any) => normStr(b.name) === bNorm)) {
+                    return true;
+                }
+                return false;
+            });
+        }
 
         if (!matchedDungeon && bNorm) {
             // Chercher par présence dans les monstres du donjon
@@ -1664,13 +1677,32 @@ export async function getDungeonMonsters(
         }
 
         if (matchedDungeon) {
-            // Fusionner les monstres du donjon et de la famille pour une complétude totale
+            // Fusionner boss, monstres du donjon et famille pour une complétude totale.
             const mapById = new Map<number, { id: number; name: string; imageUrl: string | null; isBoss: boolean }>();
+
+            // Priorité aux boss : toujours présents, même quand DofusDB laisse `monsters` vide
+            (matchedDungeon.bosses || []).forEach((b: any) => {
+                const id = Math.floor(Number(b?.id) || 0);
+                if (id <= 0 || !b?.name) return;
+                mapById.set(id, {
+                    id,
+                    name: b.name,
+                    imageUrl: b.imageUrl || null,
+                    isBoss: true,
+                });
+            });
 
             // Priorité aux monstres du donjon (salles réelles)
             (matchedDungeon.monsters || []).forEach((m: any) => {
-                mapById.set(m.id, {
-                    id: m.id,
+                const id = Math.floor(Number(m?.id) || 0);
+                if (id <= 0 || !m?.name) return;
+                const existing = mapById.get(id);
+                if (existing) {
+                    if (m.isBoss) existing.isBoss = true;
+                    return;
+                }
+                mapById.set(id, {
+                    id,
                     name: m.name,
                     imageUrl: m.imageUrl || null,
                     isBoss: !!m.isBoss,
@@ -1679,9 +1711,11 @@ export async function getDungeonMonsters(
 
             // Ajouter également les monstres de la famille si absents
             (matchedDungeon.familyMonsters || []).forEach((m: any) => {
-                if (!mapById.has(m.id)) {
-                    mapById.set(m.id, {
-                        id: m.id,
+                const id = Math.floor(Number(m?.id) || 0);
+                if (id <= 0 || !m?.name) return;
+                if (!mapById.has(id)) {
+                    mapById.set(id, {
+                        id,
                         name: m.name,
                         imageUrl: m.imageUrl || null,
                         isBoss: !!m.isBoss,

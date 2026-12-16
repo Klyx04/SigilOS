@@ -213,10 +213,13 @@ export default async function PublicBossDetailPage({ params }: PageProps) {
   const isAnomalyBoss = !!dungeon?.isAnomalyBoss;
 
   // Avis de recherche : tout est déjà siphonné (fiche + carte) ⇒ on ne rappelle AUCUNE source.
+  // Titan : son `dofusdbId` (ex. 8427 pour Zuhul) est la clé exacte du monstre — le nom du
+  // titan peut différer du nom du monstre DofusDB sans casser la fiche.
+  const bossMonsterId = titan?.dofusdbId ?? undefined;
   const [statsRes, spellsRes, familyRes, mapsRes] = await Promise.all([
     isBounty
       ? Promise.resolve({ success: true, data: bounty!.monsterStats })
-      : getMonsterStats(focusMonsterName, dungeonName, false, undefined, locale),
+      : getMonsterStats(focusMonsterName, dungeonName, false, bossMonsterId, locale),
     isBounty
       ? Promise.resolve({ success: false, data: null })
       : getBossDofensiveSpells(focusMonsterName, dungeonName, undefined, false, undefined, locale),
@@ -226,7 +229,7 @@ export default async function PublicBossDetailPage({ params }: PageProps) {
       ? Promise.resolve({ success: false, data: null })
       : isAnomalyBoss
         ? getAnomalyBossFamily(bossName)
-        : getDungeonMonsters(bossName, dungeonName),
+        : getDungeonMonsters(bossName, dungeonName, bossMonsterId),
     // Carte de combat : pour une anomalie, résolution locale puis repli map par défaut ;
     // pour un avis, la grille locale (ou le repli déclaré) fournie par `getBountyFiche`.
     isBounty
@@ -408,6 +411,8 @@ export default async function PublicBossDetailPage({ params }: PageProps) {
                   }
           }
           monsterStats={monsterStats}
+          bossMonsterId={bossMonsterId ?? null}
+          zoneLabel={isTitan ? titan?.zone ?? null : null}
           initialFamily={family}
           initialDungeonMaps={dungeonMaps ?? undefined}
           bountyMeta={bounty?.meta ?? null}

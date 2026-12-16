@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { CheckCircle2, Circle, ExternalLink, Loader2, MapPin, Crown, Users, Search, Calendar, Layers, Swords, Clock, ScrollText, Zap, Target } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -108,7 +109,9 @@ export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit:
     const [filter, setFilter] = useState<"all" | "done" | "todo">("all");
     const [stats, setStats] = useState<any>(null);
     const [loadingStats, setLoadingStats] = useState(false);
-    const [activeGradeIndex, setActiveGradeIndex] = useState(0);
+    const [activeGradeIndex, setActiveGradeIndex] = useState<number | null>(null);
+    const searchParams = useSearchParams();
+    const titanParam = searchParams.get("titan");
     const [detailTab, setDetailTab] = useState<"info" | "sim" | "monsters" | "quetes">("info");
     const [linkedQuests, setLinkedQuests] = useState<BossLinkedQuestsData | null>(null);
     const [activeSpellId, setActiveSpellId] = useState<number | undefined>(undefined);
@@ -146,13 +149,28 @@ export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit:
 
     const selected = titans.find((d) => d.id === selectedId) ?? null;
 
+    // Deep-link `?titan=<slug|id|dofusdbId>` : ouvre directement le bon titan
+    // (depuis la carte du monde ou l'overlay), jamais la liste générique.
+    useEffect(() => {
+        if (!titanParam || titans.length === 0) return;
+        const key = titanParam.trim().toLowerCase();
+        const match = titans.find((t) =>
+            t.id === titanParam
+            || t.slug?.toLowerCase() === key
+            || (t.dofusdbId != null && String(t.dofusdbId) === key)
+            || t.name.toLowerCase() === key
+        );
+        if (match) setSelectedId(match.id);
+    }, [titanParam, titans]);
+
     // Stats & sorts du titan (local-first via getMonsterStats / Dofensive).
     useEffect(() => {
         if (!selected) { setStats(null); return; }
         let cancelled = false;
         setLoadingStats(true);
         setStats(null);
-        getMonsterStats(selected.name, undefined)
+        setActiveGradeIndex(null);
+        getMonsterStats(selected.name, undefined, false, selected.dofusdbId ?? undefined)
             .then(async (res) => {
                 if (cancelled) return;
                 if (res.success && res.data) {
@@ -185,7 +203,7 @@ export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit:
         let cancelled = false;
         const name = selected.name;
         const map = selected.mapName ?? undefined;
-        getDungeonMonsters(name, map)
+        getDungeonMonsters(name, map, selected.dofusdbId ?? undefined)
             .then((res) => { if (!cancelled && res.success && res.data) setFamily(res.data); })
             .catch(() => {});
         getDofensiveDungeonForBoss(name, map)
@@ -420,7 +438,7 @@ export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit:
                             <div className="space-y-4">
                                 <MonsterStatsSummary
                                     grades={grades}
-                                    activeGradeIndex={activeGradeIndex}
+                                    activeGradeIndex={activeGradeIndex ?? (grades.length > 0 ? grades.length - 1 : null)}
                                     onGradeChange={(idx) => setActiveGradeIndex(idx)}
                                 />
 
@@ -554,7 +572,7 @@ export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit:
                                     dungeonMaps={dungeonMaps?.maps ?? undefined}
                                     dungeonName={dungeonMaps?.dungeonName}
                                     grades={stats?.grades?.map((g: any) => ({ level: g.level })) ?? []}
-                                    activeGradeIndex={activeGradeIndex}
+                                    activeGradeIndex={activeGradeIndex ?? undefined}
                                     onGradeChange={(idx) => setActiveGradeIndex(idx)}
                                     monsters={(family?.monsters ?? []).map((m) => ({ id: m.id, name: m.name, isBoss: m.isBoss, imageUrl: m.imageUrl }))}
                                     entityScale={4}

@@ -1461,7 +1461,7 @@ export function EventDetailModal({
                                         </h3>
 
                                         {event.status === "PUBLISHED" && !isMirror && !isKrala && !isExternal
-                                            && (isRaid ? isCreator : (isCreator || isAdmin || canManage)) && (
+                                            && (isCreator || isAdmin || canManage) && (
                                             <div className="mb-3">
                                                 <QuickAddMember
                                                     key={event.id}

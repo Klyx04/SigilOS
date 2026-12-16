@@ -105,7 +105,8 @@ describe("fiche Dofus — libellés de progression", () => {
             expect(source).toContain("quêtes du guide (couverture)");
             expect(source).not.toContain("Math.round((present / total) * 100)");
         }
-        expect(sources[0]).toContain("Math.round((done / present) * 100)");
+        expect(sources[0]).toContain("const total = partial ? present : officialTotal");
+        expect(sources[0]).toContain("Math.round((done / total) * 100)");
         expect(sources[1]).toContain("Math.round((d.done / present) * 100)");
     });
 

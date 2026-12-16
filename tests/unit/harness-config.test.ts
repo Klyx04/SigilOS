@@ -260,16 +260,11 @@ describe("harnais agentique", () => {
         }
         expectEffect("sentry_analyze_issue_with_seer", "*", "ask");
 
-        /* Une `allow` fourre-tout neutraliserait tous les deny : seules les exceptions nommées sont admises. */
+        /* Une `allow` fourre-tout neutraliserait tous les deny : liste exacte, toute nouvelle `allow` échoue. */
         const allowRules = config.permissions.filter((rule) => rule.effect === "allow");
-        expect(allowRules).toEqual(
-            expect.arrayContaining([
-                { action: "edit", resource: "*.env.example", effect: "allow" },
-                { action: "read", resource: "*.env.example", effect: "allow" },
-            ]),
-        );
-        expect(allowRules.some((rule) => rule.action === "*" || rule.action === "shell")).toBe(false);
-        expect(allowRules.filter((rule) => rule.action.startsWith("sentry_"))).toEqual([
+        expect(allowRules).toEqual([
+            { action: "edit", resource: "*.env.example", effect: "allow" },
+            { action: "read", resource: "*.env.example", effect: "allow" },
             { action: "sentry_find_*", resource: "*", effect: "allow" },
             { action: "sentry_get_*", resource: "*", effect: "allow" },
             { action: "sentry_search_*", resource: "*", effect: "allow" },
@@ -494,7 +489,7 @@ describe("harnais agentique", () => {
                 .replace(/\r?\n$/, "")
                 .split(/\r?\n/).length;
 
-        /* Plafond officiel : < 200 lignes par fichier d'instructions. Mesuré le 16/12/2026 : 190 l. / 14 745 o. */
+        /* Plafond officiel : 200 lignes par fichier d'instructions. Mesuré le 16/12/2026 : 190 l. / 14 745 o. */
         expect(lines("AGENTS.md")).toBeLessThanOrEqual(200);
         expect(bytes("AGENTS.md")).toBeLessThanOrEqual(16 * 1024);
 

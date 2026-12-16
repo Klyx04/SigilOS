@@ -65,5 +65,11 @@ parent ». **Budget : ~40 appels d'outils**, puis rends le rapport avec ce que t
 et juste vaut mieux qu'une exploration sans fin (mesure du 23/11/2026 : un reviewer lancé sur le
 lockfile a passé 6 minutes et 145 k tokens dans `node_modules` sans finding).
 
+**Boucle de vérification** : relis `git diff origin/dev...HEAD -- tests/` et `git status --short`.
+Signale en bloquant tout test **supprimé**, **désactivé** (`.skip`/`.only`), **affaibli** (assertion
+relâchée, seuil élargi, mock qui masque le comportement) ou tout **nouveau fichier de configuration**
+de tests non justifié par le diff. Vérifie que les tests ont réellement tourné (nombre collecté/exécuté
+si le diff le permet ; sinon note « à vérifier par le parent »).
+
 Ne modifie rien. Vérifie les invariants de `AGENTS.md` §5 (auth, `guildId`, Zod, fail-closed)
 et les tests manquants. Termine par un verdict : prêt pour PR, ou corrections à faire.

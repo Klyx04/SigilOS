@@ -7,6 +7,14 @@
 > En fin de session : ajouter le nouveau bloc EN HAUT, et **sortir le 7ᵉ** (récupérable via `git log`).
 
 
+## 📝 Session 16/12/2026 (suite 92) — **Harnais : boucle de vérification, budgets de contexte, MCP Sentry lecture seule** — PR **#1601**
+
+> **Demande user** : « très technique tout ça » puis « go » — après le benchmark local du harnais (16/12/2026), resserrer trois boulons sans révolutionner le harnais.
+> **Fait** : boucle de vérification des tests outillée — `docs/agents/rules/03-tests.md` (test d'abord rouge→vert, commit de départ + nombre de tests, revue de `git diff origin/dev...HEAD -- tests/` et `git status --short`, refus consigné fichier/test/ligne, tests réellement tournés), skill `lot-pr` (mêmes étapes dans la procédure) et sous-agent `reviewer` (checklist tests supprimés/désactivés/affaiblis/seuils élargis/nouveaux fichiers de config) ; budgets de contexte verrouillés dans `tests/unit/harness-config.test.ts` (`AGENTS.md` ≤ 200 lignes et ≤ 16 Kio, `AGENTS.md` + routeurs ≤ 18 Kio, règle ≤ 50 lignes et total ≤ 14 Kio, frontmatters skills ≤ 6 000 car.) + bloc de mesure dans `docs/agents/harnais.md` ; `opencode.json` — MCP Sentry fail-closed (`sentry_*` deny, lectures `find_*`/`get_*`/`search_*`/`render_*`/`whoami` allow, `analyze_issue_with_seer` ask) avec matrice de test ; `harnais.md` §11/§12 rafraîchi OpenCode V2 (découverte native `.agents/skills`, MCP Sentry, journal). Aucune migration.
+> **Preuves** : `npx vitest run tests/unit/harness-config.test.ts` **20/20** ; **6 outils d'écriture Sentry retirés du catalogue en session** (`add_issue_note`, `update_issue`, `link_issue`, `unlink_issue`, `onboarding_status_update`, `submit_feedback_to_sentry_team`) ; `npm run test:run` **8 862 tests / 878 fichiers verts** ; `npx tsc --noEmit` 0 ; `npm run lint` 0 erreur ; CI PR à confirmer.
+> **Reste** : QW4 protocole de dérive ; décider M1 (confinement WSL2/conteneur ou risque accepté) ; kit portable multi-projets plus tard.
+> **Rotation** : bloc « suite 86 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
+
 ## 📝 Session 16/12/2026 (suite 91) — **Objectif Dofus M1/M2 (suite) : Titan Zuhul, modale carte interne/public, mode Aventure 3.8** — PR **#1600**
 
 > **Demande** : corriger le Titan Zuhul (non reconnu + fiche fausse), refondre la modale de la carte interne, vérifier que les familles/monstres de la Source sont exacts vs client 3.8.4.9, cibler la bonne fiche au clic (carte interne → fiche interne, carte publique → fiche publique), supporter les boss/titans en **mode Aventure** de façon data-driven, mettre à jour tous les contextes et lister tous les restes.
@@ -49,12 +57,5 @@
 > **Reste** : contrôle visuel bêta du hub après déploiement → **L5** (fiche Dofus à double vue : suppression Metamob/Ordre/étapes détaillées, maquette 2) → **L6** (avancement guilde / entraide, maquette 3) → M1/M2 (Mapmonde + contenu 3.8 + God) → L7 nettoyage Ganymède ; correctifs P0/P1 de l'audit.
 > **Rotation** : bloc « suite 81 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
 
-## 📝 Session 14/12/2026 (suite 86) — **Objectif Dofus L4 : import DofusDex ISO en base + God DofusDex** — PR **#1591**
 
-> **Demande user (verbatim)** : « go ».
-> **Fait** : `src/lib/dofusdex.ts` (parse/validation du client 31 progressions / 116 étapes / 109 prérequis / 793 objectifs / 0 non résolu, `canonicalDofusKey`, résolution des donjons par `dofusdbId` puis nom/boss, planner pur) ; chaînes `DOFUSDEX_PREREQUISITE` / `DOFUSDEX_MAIN`, succès conteneurs `ACHIEVEMENT` poids 0, objectifs quêtes enfants ou partagés (une seule entrée), `Dungeon.id` local dans `dungeonsRequired`, aucune suppression, progression préservée ; `src/server/dofusdex-sync-service.ts` (dry-run par défaut, apply transactionnel, plafond 10 000) ; actions `previewDofusDexImport`, `applyDofusDexImport`, `assignDungeonDofusDbId`, `listDungeonsForDofusDex` (RBAC super-admin/brique `game-data-quetes`, rate limit, audit `GOD_DOFUSDEX_SYNC`, aucun appel DofusDB) ; CLI `scripts/import-dofusdex.ts` (dry-run / `--apply`) ; onglet God « DofusDex ISO » (`DofusDexManager`) ; `Dofus de la Source` ajouté à `dofus-items.json` → 27 Dofus suivis, 4 hors module (Dofawa, Kaliptus, Dotruche, Réunification).
-> **Mesuré (local, 14/12)** : apply local après L3 = 54 chaînes + 794 entrées officielles (440 créées, 354 réutilisées/déplacées), **518 lignes de progression conservées**, 2e dry-run = **0 opération** ; donjons 6 résolus / 31 non résolus (objectifs). Aucune migration.
-> **Preuves** : `dofusdex-mapping` + `dofusdex-import` + `dofusdex-god` 20/20 ; **8 784 tests / 865 fichiers verts** ; `tsc` 0 ; `lint` 0 erreur.
-> **Reste** : appliquer l'import sur la bêta via God ▸ Quêtes Dofus ▸ DofusDex ISO (dry-run puis appliquer) → M1/M2 (Mapmonde + contenu 3.8 + God) → maquettes UI L2/L5/L6 → L7 Ganymède ; correctifs P0/P1 de l'audit.
-> **Rotation** : bloc « suite 80 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
 

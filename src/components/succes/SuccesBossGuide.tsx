@@ -26,7 +26,7 @@ import { BRAND_ICONS } from "@/lib/source-icons";
 import { SpellData, SpellRangeGrid } from "./SpellRangeGrid";
 import { BossMechanicsView, type BossPassiveData } from "@/components/boss/BossMechanicsView";
 import { formatDofusEffectLine, SpellDamageSummaryChips, cleanDofusText } from "@/lib/dofus-effects-formatter";
-import { enrichPassiveIfNeeded, normalizeSpellEffectDetails } from "@/lib/dofus-spells";
+import { enrichPassiveIfNeeded, isRenderableDofusEffectLine, normalizeSpellEffectDetails } from "@/lib/dofus-spells";
 import { ZoneLocationCard } from "@/components/worldmap/ZoneLocationCard";
 import { DungeonMinimapCard } from "@/app/boss/[dungeonId]/_components/DungeonMinimapCard";
 import { PublicBossAchievementsTab } from "@/app/boss/[dungeonId]/_components/PublicBossAchievementsTab";
@@ -1202,9 +1202,10 @@ export function SuccesBossGuide({
                                             {spells.map((spell: any) => {
                                                 const isExpanded = !!expandedSpells[spell.id];
                                                 const details = normalizeSpellEffectDetails(spell);
-                                                const criticals = spell.unityCriticalEffects?.length > 0
+                                                const criticals = (spell.unityCriticalEffects?.length > 0
                                                     ? spell.unityCriticalEffects
-                                                    : (Array.isArray(spell.criticalEffects) ? spell.criticalEffects : []);
+                                                    : (Array.isArray(spell.criticalEffects) ? spell.criticalEffects : []))
+                                                    .filter(isRenderableDofusEffectLine);
                                                 const hasBody = details.length > 0 || spell.description || spell.unityDescription || criticals.length > 0 || spell.hasCriticalEffects === false;
 
                                                 return (

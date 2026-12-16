@@ -23,6 +23,7 @@ import {
     Target,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { cleanDofusText } from "@/lib/dofus-spells";
 import type { BountyFichePayload } from "@/server/actions/bounty-actions";
 import { SuccesBossEncyclo } from "@/components/succes/SuccesBossEncyclo";
 import { SpellRangeGrid } from "@/components/succes/SpellRangeGrid";
@@ -244,7 +245,7 @@ export function BountyFicheView({
                                     {s.castTestLos === false && <span className="text-[10px] text-emerald-400/80">sans LdV</span>}
                                 </div>
                                 {s.description && (
-                                    <p className="mt-1 text-[11px] italic text-muted-foreground">{s.description}</p>
+                                    <p className="mt-1 whitespace-pre-line text-[11px] italic text-muted-foreground">{cleanDofusText(s.description)}</p>
                                 )}
                             </div>
                         ))

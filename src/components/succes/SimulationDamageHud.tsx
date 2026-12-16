@@ -25,7 +25,7 @@
 import { EyeOff, Move, Swords, Target, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/client";
-import { formatDamageRange, type SpellDamageLine, type SpellElementKey } from "@/lib/dofus-spells";
+import { cleanDofusText, formatDamageRange, type SpellDamageLine, type SpellElementKey } from "@/lib/dofus-spells";
 import { effectShortLabel, EFFECT_KIND_COLOR, EFFECT_KIND_ICON, type ClassifiedEffect, type SpellEffectKind } from "@/lib/dofus-spell-effects";
 import { DOFUS_STAT_ASSET_BASE, STAT_THEMES, dofusStatHex } from "@/lib/dofus-stats-theme";
 
@@ -429,8 +429,8 @@ export function SimulationDamageHud({
 
             {/* Description officielle du sort (sous le nom) — même source que la fiche. */}
             {spell?.description ? (
-                <p className={cn("text-[10px] leading-snug", isBoard ? "text-zinc-400" : "text-muted-foreground")}>
-                    {spell.description}
+                <p className={cn("text-[10px] leading-snug whitespace-pre-line", isBoard ? "text-zinc-400" : "text-muted-foreground")}>
+                    {cleanDofusText(spell.description)}
                 </p>
             ) : null}
 

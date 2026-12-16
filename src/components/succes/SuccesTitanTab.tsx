@@ -13,6 +13,7 @@ import { getLinkedQuests } from "@/server/actions/dofus-quest-actions";
 import { SuccesBossQuests, type BossLinkedQuestsData } from "./SuccesBossQuests";
 import { getBossDofensiveSpells, getDofensiveDungeonForBoss, type DofensiveDungeonInfo } from "@/server/actions/dofensive-actions";
 import { mergeDofensiveSpells } from "@/lib/dofensive-spells";
+import { cleanDofusText, isRenderableDofusEffectLine } from "@/lib/dofus-spells";
 import { resolveDofusAssetImageUrl } from "@/lib/dofus-image-url";
 import { SpellRangeGrid } from "@/components/succes/SpellRangeGrid";
 import { MonsterStatsSummary } from "@/components/succes/MonsterStatsSummary";
@@ -451,10 +452,18 @@ export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit:
                                                 const rangeStr = hasRange
                                                     ? (spell.minRange === spell.range ? `${spell.range} PO` : `${spell.minRange ?? 0}-${spell.range} PO`)
                                                     : null;
-                                                const criticals = Array.isArray(spell.criticalEffects) ? spell.criticalEffects : [];
-                                                const effects = Array.isArray(spell.effectDetails) && spell.effectDetails.length > 0
+                                                const criticals = (Array.isArray(spell.criticalEffects) ? spell.criticalEffects : [])
+                                                    .map((c: any) => cleanDofusText(String(c ?? "")))
+                                                    .filter((c: string) => isRenderableDofusEffectLine(c));
+                                                const rawEffects = Array.isArray(spell.effectDetails) && spell.effectDetails.length > 0
                                                     ? spell.effectDetails
                                                     : (Array.isArray(spell.effects) ? spell.effects : []);
+                                                const effects = rawEffects
+                                                    .map((eff: any) => ({
+                                                        label: cleanDofusText(typeof eff === "string" ? eff : eff?.label ?? ""),
+                                                        duration: eff?.duration ? cleanDofusText(String(eff.duration)) : "",
+                                                    }))
+                                                    .filter((eff: any) => isRenderableDofusEffectLine(eff.label));
                                                 return (
                                                     <div key={spell.id ?? i} className="rounded-xl bg-surface/60 border border-border p-3 space-y-2">
                                                         <div className="flex items-center gap-2.5">
@@ -483,20 +492,16 @@ export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit:
                                                                 </div>
                                                             </div>
                                                         </div>
-                                                        {spell.description && <p className="text-[11px] text-muted-foreground leading-relaxed">{spell.description}</p>}
+                                                        {spell.description && <p className="whitespace-pre-line text-[11px] text-muted-foreground leading-relaxed">{cleanDofusText(spell.description)}</p>}
                                                         {effects.length > 0 && (
                                                             <div className="space-y-1">
                                                                 <span className="block text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Effet principal</span>
                                                                 <ul className="space-y-1">
-                                                                    {effects.slice(0, 6).map((eff: any, ei: number) => {
-                                                                        const label = typeof eff === "string" ? eff : eff?.label ?? "";
-                                                                        if (!label) return null;
-                                                                        return (
-                                                                            <li key={ei} className="text-[11px] text-muted-foreground leading-relaxed">
-                                                                                <span className="text-foreground font-semibold">{label}</span>{eff?.duration ? ` · ${eff.duration}` : ""}
-                                                                            </li>
-                                                                        );
-                                                                    })}
+                                                                    {effects.slice(0, 6).map((eff: any, ei: number) => (
+                                                                        <li key={ei} className="text-[11px] text-muted-foreground leading-relaxed">
+                                                                            <span className="text-foreground font-semibold">{eff.label}</span>{eff.duration ? ` · ${eff.duration}` : ""}
+                                                                        </li>
+                                                                    ))}
                                                                 </ul>
                                                             </div>
                                                         )}
@@ -530,7 +535,7 @@ export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit:
                     )}
 
                     {selected.description && (
-                        <p className="text-sm text-muted-foreground leading-relaxed">{selected.description}</p>
+                        <p className="whitespace-pre-line text-sm text-muted-foreground leading-relaxed">{cleanDofusText(selected.description)}</p>
                     )}
 
                     {(() => {

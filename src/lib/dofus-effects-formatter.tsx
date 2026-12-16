@@ -1,6 +1,6 @@
 import React from "react";
 import { cn } from "@/lib/utils";
-import { cleanDofusText, damageLinesFromEffects } from "@/lib/dofus-spells";
+import { cleanDofusText, damageLinesFromEffects, isRenderableDofusEffectLine } from "@/lib/dofus-spells";
 
 export { cleanDofusText };
 
@@ -69,7 +69,7 @@ export function SpellDamageSummaryChips({
  * - Air : text-emerald-400 / text-teal-400
  */
 export function formatDofusEffectLine(text: string): React.ReactNode {
-  if (!text) return null;
+  if (!text || !isRenderableDofusEffectLine(text)) return null;
 
   // Nettoyage préalable des scories Unity ({{~ps}}, etc.)
   const cleaned = cleanDofusText(text);

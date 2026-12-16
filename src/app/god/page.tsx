@@ -33,7 +33,6 @@ import { AnnouncementPanel } from "./components/announcement-panel";
 import { StorageOverviewPanel } from "@/components/admin/storage-overview-panel";
 import { TicketDashboard } from "./components/ticket-dashboard";
 import GameDataInterface from "@/components/admin/GameDataInterface";
-import { EventZoneManager } from "@/components/admin/EventZoneManager";
 
 import { OverviewTabs } from "./components/overview-tabs";
 import { GodLoadingSkeleton } from "./ui";
@@ -384,11 +383,9 @@ export default async function SuperAdminPage(props: {
                                 <GameDataInterface />
                             </Suspense>
 
-                            <div className="border-t border-border pt-10 space-y-6">
-                                <Suspense fallback={<div className="animate-pulse bg-surface h-96 rounded-xl border border-border" />}>
-                                    <EventZoneManager />
-                                </Suspense>
-                            </div>
+                            {/* Les zones saisonnières/événementielles vivent désormais dans l'éditeur
+                                « Zones » (ZoneManager) : un seul écran pour les zones, les sources
+                                DofusDB/client et les événements. */}
 
                             {/* Avis de recherche : **éditeur** de l'interface Game Data (onglet « Avis de
                                 recherche » des Éditeurs) — plus de route dédiée ni de carte d'accès :

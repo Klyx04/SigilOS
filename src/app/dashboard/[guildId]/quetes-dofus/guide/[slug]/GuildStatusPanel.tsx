@@ -500,18 +500,20 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
             : Math.max(0, d.prereq.present - d.prereq.done);
         const present = d.card.core.present;
         const total = d.card.core.total;
+        // Dofus traversé : la barre suit les quêtes **faites** parmi celles présentes dans le
+        // guide (jamais la couverture statique present/total, qui restait figée).
         const pct = partial
-            ? total > 0
-                ? Math.round((present / total) * 100)
+            ? present > 0
+                ? Math.round((d.done / present) * 100)
                 : 0
             : d.pct;
-        const countDone = partial ? present : d.done;
-        const countTotal = partial ? total : d.total;
+        const countDone = d.done;
+        const countTotal = partial ? present : d.total;
         const title = partial
-            ? `${d.label} — ${present}/${total} quêtes couvertes (couverture partielle)`
+            ? `${d.label} — ${d.done}/${present} quêtes faites dans le guide (couverture ${present}/${total})`
             : `${statTitle(d)} — cliquer pour le détail par personnage`;
         const aria = partial
-            ? `Voir le détail du Dofus ${d.label} — ${present}/${total} quêtes couvertes (couverture partielle)`
+            ? `Voir la progression sur ${d.label} — ${d.done}/${present} quêtes faites dans le guide, ${present}/${total} couvertes (couverture partielle)`
             : `Voir le détail du Dofus ${statTitle(d)} — ${d.pct} %, ${
                   personal
                       ? `${d.done}/${d.total} quêtes principales validées par ${characterLabel}`
@@ -573,6 +575,14 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
                 <span className="text-[10px] font-mono tabular-nums text-muted-foreground">
                     {countDone}/{countTotal}
                 </span>
+                {partial ? (
+                    <span
+                        className="whitespace-nowrap text-[8px] leading-none text-muted-foreground"
+                        title={`${present}/${total} quêtes du guide (couverture)`}
+                    >
+                        couvert {present}/{total}
+                    </span>
+                ) : null}
                 {!partial && d.linked.present > 0 ? (
                     <span
                         className={`whitespace-nowrap text-[9px] leading-tight ${
@@ -594,8 +604,8 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
                         }`}
                         title={
                             prereqRemaining > 0
-                                ? `${prereqRemaining} prérequis suivi(s) incomplet(s)`
-                                : undefined
+                                ? `${prereqRemaining} prérequis suivi(s) incomplet(s) — quêtes à faire avant l'obtenu, comptées parmi celles présentes dans le guide`
+                                : "Quêtes prérequises présentes dans le guide (à faire avant l'obtenu)"
                         }
                     >
                         Prérequis {d.prereq.done}/{d.prereq.present}
@@ -615,7 +625,7 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
                         {scope === "me" ? "Ma progression par Dofus" : "Progression Guilde par Dofus"}
                     </span>
                     <span className="text-[10px] text-muted-foreground">
-                        barre = quêtes principales · étape liée et prérequis pour l'obtenu
+                        barre = quêtes principales · étape liée et prérequis pour l'obtenu · compteurs sur les quêtes présentes dans le guide
                     </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -656,7 +666,7 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
                             Dofus traversés
                         </span>
                         <span className="text-[10px] text-muted-foreground">
-                            couverture partielle — quêtes présentes dans le guide
+                            couverture partielle — barre = quêtes faites parmi celles présentes dans le guide
                         </span>
                     </div>
                     <div className="grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-2">
@@ -681,7 +691,7 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
                 summary={
                     selected
                         ? !selected.card.fullCore
-                            ? `${selected.card.core.present}/${selected.card.core.total} couvertes · ${selected.card.missingCoreQuestIds.length} hors guide`
+                            ? `${selected.done}/${selected.card.core.present} quêtes faites dans le guide · couverture ${selected.card.core.present}/${selected.card.core.total} · ${selected.card.missingCoreQuestIds.length} hors guide`
                             : scope === "me"
                             ? `${selected.done}/${selected.total} quêtes principales${
                                   selected.linked.present > 0

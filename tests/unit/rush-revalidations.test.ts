@@ -45,6 +45,7 @@ const CONTENT_ACTIONS = [
 const PROGRESS_ACTIONS = [
   "setRushSequenceProgress",
   "toggleMilestoneProgress",
+  "validateSuccessMilestones",
   "setRushResourceChecks",
   "setRushDungeonState",
   "applyRushAlignmentFromSequence",

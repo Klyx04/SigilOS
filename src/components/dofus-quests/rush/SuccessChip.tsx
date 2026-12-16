@@ -558,26 +558,27 @@ function SuccessSheet({
     const applied: SuccessValidationUpdate[] = [];
     const failures: string[] = [];
     try {
-      const { toggleMilestoneProgress } = await import(
+      const { validateSuccessMilestones } = await import(
         "@/server/actions/optimized-guide-actions"
       );
-      for (const write of validationWrites) {
-        try {
-          const result = await toggleMilestoneProgress(
-            validation.guildId,
-            write.milestoneId,
-            true,
-            validation.altPseudo,
-            write.scopeSequenceIds
+      try {
+        const result = await validateSuccessMilestones(
+          validation.guildId,
+          validationWrites.map((write) => ({
+            milestoneId: write.milestoneId,
+            scopeSequenceIds: write.scopeSequenceIds,
+          })),
+          validation.altPseudo
+        );
+        if (!result || !("success" in result) || !result.success) {
+          failures.push(
+            result && "error" in result ? result.error : "refus serveur"
           );
-          if (!result || !("success" in result) || !result.success) {
-            failures.push(`${write.title} : ${result && "error" in result ? result.error : "refus serveur"}`);
-            continue;
-          }
-          applied.push(...write.updates);
-        } catch {
-          failures.push(`${write.title} : erreur réseau`);
+        } else {
+          applied.push(...result.updates);
         }
+      } catch {
+        failures.push("erreur réseau");
       }
     } finally {
       setValidating(false);

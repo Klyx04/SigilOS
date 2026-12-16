@@ -15,6 +15,9 @@ export const metadata = {
     description: "Trouvez des compagnons pour vos donjons et quêtes.",
 };
 
+/** Tous les statuts chargés côté client : le filtre « Posts fermés » peut alors les révéler. */
+const FINDER_POST_STATUSES = ["OPEN", "FULL", "CLOSED", "EXPIRED"];
+
 export default async function FinderPage({
     params,
 }: {
@@ -34,7 +37,7 @@ export default async function FinderPage({
 
     // Fetch initial posts + DJ settings (SSR)
     const [postsResult, isDiscordConfigured] = await Promise.all([
-        getDjPosts(guildId, {}),
+        getDjPosts(guildId, { status: FINDER_POST_STATUSES }),
         getDjChannelConfigured(guildId),
     ]);
     const initialPosts: DjPostWithDetails[] = postsResult.success ? (postsResult.data ?? []) : [];
@@ -42,7 +45,7 @@ export default async function FinderPage({
     // Server Action bound to this guild (passed to client for refresh)
     async function refreshPosts(): Promise<DjPostWithDetails[]> {
         "use server";
-        const res = await getDjPosts(guildId, {});
+        const res = await getDjPosts(guildId, { status: FINDER_POST_STATUSES });
         return res.success ? (res.data ?? []) : [];
     }
 

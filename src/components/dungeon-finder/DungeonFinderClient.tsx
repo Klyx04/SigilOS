@@ -10,7 +10,7 @@ import { DjPostCard } from "./DjPostCard";
 import { DjPostCreateModal } from "./DjPostCreateModal";
 import { DjFiltersBar, type DjFiltersState } from "./DjFiltersBar";
 import type { DjPostWithDetails } from "@/server/actions/dungeon-finder-actions";
-import { getDjDungeonStats, summarizeDjDungeons } from "@/lib/dungeon-finder-utils";
+import { getDjDungeonStats, getMultiDungeons, summarizeDjDungeons } from "@/lib/dungeon-finder-utils";
 
 const DEFAULT_FILTERS: DjFiltersState = {
     search: "",
@@ -104,25 +104,40 @@ export function DungeonFinderClient({
 
     // Client-side filter
     const filteredPosts = useMemo(() => {
-        const term = filters.search.toLowerCase();
+        const term = filters.search.trim().toLowerCase();
         return posts.filter((p) => {
             if (!filters.showClosed && (p.status === "CLOSED" || p.status === "EXPIRED")) return false;
             if (filters.mode && p.mode !== filters.mode) return false;
+            const multiDungeons = getMultiDungeons(p.dungeonsJson);
             if (term) {
-                const dName = p.dungeon?.name.toLowerCase() || "";
-                const dBoss = p.dungeon?.bossName.toLowerCase() || "";
-                const qName = p.questName?.toLowerCase() || "";
-                if (!dName.includes(term) && !dBoss.includes(term) && !qName.includes(term)) return false;
+                // Recherche sur tous les modes : donjon, boss, quête, titan, défi, multi-donjons.
+                const haystack = [
+                    p.dungeon?.name,
+                    p.dungeon?.bossName,
+                    p.questName,
+                    p.titanName,
+                    p.titan?.name,
+                    p.defiName,
+                    p.defi?.name,
+                    ...multiDungeons.flatMap((d) => [d.name, d.bossName]),
+                ]
+                    .filter(Boolean)
+                    .join(" ")
+                    .toLowerCase();
+                if (!haystack.includes(term)) return false;
             }
-            if (p.dungeon) {
-                if (p.dungeon.level < filters.minLevel || p.dungeon.level > filters.maxLevel) return false;
-            }
+            // Niveau : donjon simple ou titan (les autres modes n'ont pas de niveau fiable).
+            const level = p.dungeon?.level ?? (p.mode === "TITAN" ? p.titan?.level : null) ?? null;
+            if (level != null && (level < filters.minLevel || level > filters.maxLevel)) return false;
             if (filters.onlyWithSpots) {
                 // Un post multi reste listé tant qu'**un** donjon a une place (#203).
                 if (summarizeDjDungeons(getDjDungeonStats(p)).allFull) return false;
             }
             if (filters.onlyWithAchievement) {
-                if (!p.wantedAchievementIds || p.wantedAchievementIds.length === 0) return false;
+                const hasAchievements =
+                    (p.wantedAchievementIds?.length ?? 0) > 0 ||
+                    multiDungeons.some((d) => (d.wantedAchievementIds?.length ?? 0) > 0);
+                if (!hasAchievements) return false;
             }
             return true;
         });
@@ -161,7 +176,7 @@ export function DungeonFinderClient({
                         <DjFiltersBar
                             filters={filters}
                             onChange={setFilters}
-                            total={activePostsCount}
+                            total={modeCounts[""] ?? activePostsCount}
                             filtered={filteredPosts.length}
                             modeCounts={modeCounts}
                         />

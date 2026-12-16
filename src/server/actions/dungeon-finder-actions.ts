@@ -2504,6 +2504,7 @@ export async function closeDjPostWithContributions(
                 dungeonsJson: true,
                 mode: true,
                 titanId: true,
+                titan: { select: { level: true } },
                 dungeon: { select: { level: true } },
             },
         });
@@ -2522,7 +2523,10 @@ export async function closeDjPostWithContributions(
             where: { id: post.guildId },
             select: { pointsConfig: true },
         });
-        const pts = resolveDjContributionPoints(post.dungeon?.level, guildCfg?.pointsConfig);
+        const pts = resolveDjContributionPoints(
+            post.dungeon?.level ?? (post.mode === "TITAN" ? post.titan?.level : null),
+            guildCfg?.pointsConfig
+        );
 
         // Close the post
         await (db as any).djSearchPost.update({
@@ -3587,6 +3591,9 @@ export async function getDjPosts(
                 },
                 defi: {
                     select: { id: true, name: true, imageUrl: true, zone: true },
+                },
+                titan: {
+                    select: { id: true, name: true, imageUrl: true, zone: true, level: true, maxMembers: true },
                 },
                 profile: {
                     select: {

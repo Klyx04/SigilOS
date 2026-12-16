@@ -7,7 +7,7 @@ import crypto from "node:crypto";
 
 // ─── Cache disque persistant ─────────────────────────────────────────────────
 // Les images proxifiées sont mises en cache localement pour être indépendantes
-// des sources externes (imgur, DofusDB, Ganymède…). Durée : 90 jours.
+// des sources externes (imgur, DofusDB…). Durée : 90 jours.
 // Dossier ignoré par git : /public/uploads/proxy-cache/
 const CACHE_DIR = path.join(process.cwd(), "public", "uploads", "proxy-cache");
 const CACHE_TTL_MS = 90 * 24 * 60 * 60 * 1000; // 90 jours

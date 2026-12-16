@@ -139,7 +139,6 @@ SQL
   guides)
     [[ -z "${ARG:-}" ]] || deny "guides ${ARG}"
     sql -c "SELECT g.slug, g.\"isActive\", g.\"displayMode\", count(DISTINCT m.id) AS milestones, count(DISTINCT s.id) AS sequences, count(DISTINCT m.id) FILTER (WHERE m.\"dofusId\" IS NOT NULL) AS milestones_with_dofus FROM \"OptimizedGuide\" g LEFT JOIN \"GuideMilestone\" m ON m.\"guideId\" = g.id LEFT JOIN \"GuideSequence\" s ON s.\"milestoneId\" = m.id GROUP BY g.id ORDER BY g.slug;"
-    sql -c "SELECT 'SubGuideData' AS table_name, count(*) AS rows FROM \"SubGuideData\" UNION ALL SELECT 'OptimizedGuideStep', count(*) FROM \"OptimizedGuideStep\";"
     ;;
   game)
     [[ -z "${ARG:-}" ]] || deny "game ${ARG}"

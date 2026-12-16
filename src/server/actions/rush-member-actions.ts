@@ -3,7 +3,7 @@
 /**
  * Progression Rush Sylvestre d'un membre ciblé (modale « Fiche du membre » du hub).
  *
- * Remplace l'ancienne lecture « tous les guides actifs » (guides/archives Ganymède inclus) :
+ * Remplace l'ancienne lecture « tous les guides actifs » (guides/archives legacy inclus) :
  * on ne renvoie plus que le résumé Rush Sylvestre.
  */
 import { db } from "@/lib/prisma";

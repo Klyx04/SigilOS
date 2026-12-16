@@ -95,6 +95,8 @@ const GuildEventSchema = z.object({
      * Validée côté serveur contre son roster (main + mules), fail-closed.
      */
     creatorClass: z.string().max(30).nullable().optional(),
+    /** Membres à inscrire d'office dès la création (profils actifs de la guilde). */
+    memberProfileIds: z.array(z.string().min(1).max(64)).max(20).default([]),
 }).refine(data => data.endDate > data.startDate, {
     message: "La date de fin doit être après la date de début",
     path: ["endDate"]
@@ -704,7 +706,46 @@ export async function createCalendarEvent(guildId: string, data: GuildEventInput
         });
         if (!guildConfig) return { success: false, error: "Guilde non trouvée" };
 
-        const { publishOnDiscord, missionIds, mentionRoleIds, creatorClass, ...eventData } = validated.data;
+        const { publishOnDiscord, missionIds, mentionRoleIds, creatorClass, memberProfileIds, ...eventData } = validated.data;
+
+        // Membres pré-inscrits : profils actifs de la guilde uniquement, ordre de sélection
+        // conservé, créateur ignoré (il est inscrit d'office juste après la création).
+        const requestedMemberIds = [...new Set(memberProfileIds)];
+        let presetMembers: Array<{
+            id: string;
+            userId: string;
+            displayName: string;
+            notificationPrefs: unknown;
+        }> = [];
+        if (requestedMemberIds.length > 0) {
+            const rows = await db.userProfile.findMany({
+                where: { id: { in: requestedMemberIds }, guildId: guildConfig.id, status: "ACTIVE" },
+                select: {
+                    id: true,
+                    userId: true,
+                    discordNickname: true,
+                    pseudoDofus: true,
+                    notificationPrefs: true,
+                },
+            });
+            if (rows.length !== requestedMemberIds.length) {
+                return { success: false, error: "Un membre sélectionné est introuvable dans cette guilde." };
+            }
+            const byId = new Map(rows.map((row) => [row.id, row]));
+            presetMembers = requestedMemberIds
+                .map((id) => byId.get(id))
+                .filter((row): row is NonNullable<typeof row> => Boolean(row))
+                .filter((row) => row.userId !== ctx.id)
+                .map((row) => ({
+                    id: row.id,
+                    userId: row.userId,
+                    displayName: getDisplayName({
+                        discordNickname: row.discordNickname,
+                        pseudoDofus: row.pseudoDofus,
+                    }),
+                    notificationPrefs: row.notificationPrefs,
+                }));
+        }
 
         // Classe du créateur : validée contre SON roster (main + mules), fail-closed —
         // une classe qu'il ne possède pas n'est jamais écrite sur son inscription.
@@ -849,7 +890,48 @@ export async function createCalendarEvent(guildId: string, data: GuildEventInput
             }
         });
 
-
+        // Membres pré-inscrits (création) : mêmes règles de capacité que l'inscription
+        // directe (REGISTERED tant qu'il reste une place, puis RESERVE / file d'attente).
+        if (presetMembers.length > 0) {
+            const max = eventData.maxParticipants ?? null;
+            let registered = 1; // le créateur occupe la position 1
+            let position = 1;
+            const createdPreset: Array<{ userId: string; isReserve: boolean }> = [];
+            for (const member of presetMembers) {
+                position += 1;
+                const isReserve = max !== null && registered >= max;
+                if (!isReserve) registered += 1;
+                await db.eventParticipant.create({
+                    data: {
+                        eventId: event.id,
+                        userId: member.userId,
+                        status: isReserve ? "RESERVE" : "REGISTERED",
+                        position,
+                    },
+                });
+                createdPreset.push({ userId: member.userId, isReserve });
+            }
+            try {
+                const { createNotification } = await import("@/server/actions/notification-actions");
+                for (const member of presetMembers) {
+                    const prefs = (member.notificationPrefs as Record<string, unknown> | null) ?? {};
+                    if (prefs.calendar === false) continue;
+                    const isReserve = createdPreset.find((entry) => entry.userId === member.userId)?.isReserve ?? false;
+                    await createNotification(
+                        member.userId,
+                        "SYSTEM_INFO",
+                        "Inscription à un événement",
+                        `Tu as été inscrit${isReserve ? " en file d'attente" : ""} à l'événement « ${event.title} » par l'organisateur.`,
+                        `/dashboard/${guildId}/calendar`,
+                        guildId
+                    );
+                }
+            } catch (notifyError) {
+                logger.warn("[Calendar] notification des membres pré-inscrits échouée (non bloquant)", {
+                    error: String(notifyError),
+                });
+            }
+        }
 
         // Auto-publish if requested
         let discordSent = false;
@@ -1054,7 +1136,7 @@ export async function updateCalendarEvent(guildId: string, eventId: string, data
         }
 
         // Exclude virtual fields
-        const { publishOnDiscord, missionIds, mentionRoleIds, creatorClass, ...updateData } = validated.data;
+        const { publishOnDiscord, missionIds, mentionRoleIds, creatorClass, memberProfileIds: _memberProfileIds, ...updateData } = validated.data;
         if (isPastDay(updateData.startDate)) {
             return { success: false, error: "Impossible de déplacer un événement sur un jour passé." };
         }
@@ -2128,11 +2210,9 @@ export async function registerMemberByOrganizer(
         if (!event) return { success: false, error: "Événement introuvable" };
 
         const isCreator = event.creatorId === ctx.id;
-        // Même règle que l'exclusion : un raid officiel n'est piloté que par son capitaine.
-        if (event.type === "RAID_OFFICIAL" && !isCreator) {
-            return { success: false, error: "Seul le capitaine du raid peut inscrire un participant." };
-        }
-        if (!isCreator && !ctx.canManageCalendar) {
+        // Créateur, admin ou gestionnaire calendrier — y compris sur un raid officiel
+        // (demande user : un admin doit pouvoir inscrire partout, pas seulement sur ses posts).
+        if (!isCreator && !ctx.isAdmin && !ctx.canManageCalendar) {
             return {
                 success: false,
                 error: "Seul le créateur de l'événement ou un administrateur peut inscrire un participant.",

@@ -24,7 +24,7 @@ describe("inscriptions par le créateur — branchement des trois surfaces", () 
     const modal = read("src/components/calendar/event-detail-modal.tsx");
     expect(modal).toContain("QuickAddMember");
     expect(modal).toContain("registerMemberByOrganizer(");
-    expect(modal).toContain("isRaid ? isCreator : (isCreator || isAdmin || canManage)");
+    expect(modal).toContain("(isCreator || isAdmin || canManage)");
     const actions = read("src/server/actions/calendar-actions.ts");
     expect(actions).toContain("export async function registerMemberByOrganizer");
     expect(actions).toContain("event-organizer-add:");
@@ -50,5 +50,54 @@ describe("inscriptions par le créateur — branchement des trois surfaces", () 
     expect(source).toContain("w-full");
     expect(source).toContain("min-w-0");
     expect(source).not.toMatch(/w-\[\d+px\]/);
+  });
+});
+
+describe("inscriptions pendant la création — les trois surfaces", () => {
+  const picker = read("src/components/shared/member-multi-picker.tsx");
+
+  it("le sélecteur multi-membres est accessible et responsive", () => {
+    expect(picker).toContain("MemberMultiPicker");
+    expect(picker).toContain("role=\"checkbox\"");
+    expect(picker).toContain("min-h-11");
+    expect(picker).toContain("min-w-0");
+    expect(picker).not.toMatch(/w-\[\d+px\]/);
+  });
+
+  it("Donjons & Quêtes : création simple et multi-donjons pré-inscrivent les membres", () => {
+    const create = read("src/components/dungeon-finder/DjPostCreateModal.tsx");
+    expect(create).toContain("MemberMultiPicker");
+    expect(create).toContain("presetMemberProfileIds");
+    expect(create).toContain("getDjGuildMembersForClose(guildId)");
+    expect(create).toContain("memberProfileIds: presetMemberProfileIds");
+    expect(create).toContain("memberProfileIds: s.memberProfileIds ?? []");
+    const multi = read("src/components/dungeon-finder/DjMultiDungeonModal.tsx");
+    expect(multi).toContain("MemberMultiPicker");
+    expect(multi).toContain("memberProfileIds");
+    const actions = read("src/server/actions/dungeon-finder-actions.ts");
+    expect(actions).toContain("loadDjPresetProfiles");
+    expect(actions).toContain("planDjPresetParticipants(");
+  });
+
+  it("Calendrier : la création d'événement/raid propose le sélecteur", () => {
+    const form = read("src/components/calendar/event-form.tsx");
+    expect(form).toContain("MemberMultiPicker");
+    expect(form).toContain("presetMemberProfileIds");
+    expect(form).toContain("getCalendarGuildMembersForRegistration(guildId)");
+    expect(form).toContain("memberProfileIds: presetMemberProfileIds");
+    const actions = read("src/server/actions/calendar-actions.ts");
+    expect(actions).toContain("presetMembers");
+    expect(actions).toContain("isReserve ? \"RESERVE\" : \"REGISTERED\"");
+  });
+
+  it("Songes : la création de run propose le sélecteur", () => {
+    const create = read("src/components/songes/CreateRunButton.tsx");
+    expect(create).toContain("MemberMultiPicker");
+    expect(create).toContain("presetMemberProfileIds");
+    expect(create).toContain("getSongesGuildMembersForClose(guildId)");
+    expect(create).toContain("memberProfileIds: presetMemberProfileIds");
+    const actions = read("src/server/actions/songes/dream-run-actions.ts");
+    expect(actions).toContain("presetMembers");
+    expect(actions).toContain("dreamWaitlist.create");
   });
 });

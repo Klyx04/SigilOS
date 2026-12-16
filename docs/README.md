@@ -84,6 +84,7 @@ docs/
 │   ├── PLAN-GOD-TELEMETRIE-OVERVIEW.md  God : télémétrie lisible (filtre guilde, chemins complets) + vue d'ensemble allégée
 
 │   ├── PLAN-RAID.md                raid : clôture/no-show, strat, overlay, données (relevé mesuré 01/10/2026)
+│   ├── PLAN-INSCRIPTIONS-CREATEUR.md  inscriptions par le créateur (rang 67) : règles, garde-fous, preuves
 │   ├── MODULE-RUSH-SYLVESTRE.md    module Rush Sylvestre : carte des fichiers + chantiers (agrégateur)
 │   ├── REFONTE-EDITEUR-RUSH.md    éditeur God Rush : audit UX mesuré + lots E1→E5 (studio 3 panneaux)
 │   ├── PLAN-ESPACE-VISITEUR.md     chantier PV : compte Discord public, profil visiteur, progression en base, annuaire par serveur (RGPD)

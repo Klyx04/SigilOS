@@ -780,6 +780,121 @@ export async function joinDreamRun(guildId: string, runId: string) {
     return { success: true, waitlisted: false };
 }
 
+const AddDreamRunMemberSchema = z.object({
+    targetProfileId: z.string().min(1).max(64),
+});
+
+/**
+ * **Inscriptions par le créateur** — le leader de la run (ou un admin) inscrit un
+ * autre membre d'office. Mêmes règles que `joinDreamRun` : run en recrutement,
+ * isolement guilde, premier slot libre (1..4) sinon file d'attente (`DreamWaitlist`),
+ * jamais de doublon ; la demande PENDING éventuelle de la cible est consommée.
+ * Auth + RBAC fail-closed, Zod borné, rate limit Redis, embed Discord + miroir agenda.
+ */
+export async function addDreamRunMemberByLeader(guildId: string, runId: string, targetProfileId: string) {
+    const ctx = await getGuildUserContext(guildId);
+    if (!ctx) return { success: false, error: "Non authentifié ou non autorisé" };
+
+    const parsed = AddDreamRunMemberSchema.safeParse({ targetProfileId });
+    if (!parsed.success) return { success: false, error: "Données invalides" };
+
+    const limiter = await rateLimit(`dream-organizer-add:${guildId}:${ctx.userId}`, 20, 60_000);
+    if (!limiter.success) {
+        return { success: false, code: "RATE_LIMITED", error: "Trop de requêtes. Veuillez réessayer plus tard." };
+    }
+
+    try {
+        const guildConfig = await db.guildConfig.findUnique({
+            where: { discordGuildId: ctx.guildId },
+            select: { id: true },
+        });
+        if (!guildConfig) return { success: false, error: "Guilde non trouvée" };
+
+        const run = await db.dreamRun.findFirst({
+            where: { id: runId, guildId: ctx.guildId },
+            include: { members: true, waitlist: true },
+        });
+        if (!run) return { success: false, error: "Run non trouvée" };
+
+        if (run.leaderId !== ctx.userId && !ctx.isAdmin) {
+            return { success: false, error: "Seul le leader de la run ou un administrateur peut inscrire un membre." };
+        }
+        if (run.status !== "RECRUITING") {
+            return { success: false, error: "Cette run n'est plus en recrutement" };
+        }
+
+        const target = await db.userProfile.findFirst({
+            where: { id: parsed.data.targetProfileId, guildId: guildConfig.id, status: "ACTIVE" },
+            select: { userId: true, notificationPrefs: true },
+        });
+        if (!target?.userId) return { success: false, error: "Membre introuvable dans cette guilde" };
+
+        if (run.members.some((m) => m.userId === target.userId)) {
+            return { success: false, error: "Ce membre est déjà dans cette run" };
+        }
+        if (run.waitlist.some((w) => w.userId === target.userId)) {
+            return { success: false, error: "Ce membre est déjà en file d'attente" };
+        }
+
+        const usedSlots = new Set(run.members.map((m) => m.slot));
+        const nextSlot = [1, 2, 3, 4].find((slot) => !usedSlots.has(slot));
+        let waitlisted = false;
+
+        if (nextSlot) {
+            try {
+                await db.dreamRunMember.create({
+                    data: { runId, userId: target.userId, slot: nextSlot },
+                });
+            } catch (error: any) {
+                if (error?.code === "P2002") {
+                    return { success: false, error: "Ce slot vient tout juste d'être pris par un autre joueur. Veuillez réessayer." };
+                }
+                throw error;
+            }
+        } else {
+            const maxPosition = run.waitlist.length > 0
+                ? Math.max(...run.waitlist.map((w) => w.position))
+                : 0;
+            await db.dreamWaitlist.create({
+                data: { runId, userId: target.userId, position: maxPosition + 1 },
+            });
+            waitlisted = true;
+        }
+
+        // Une demande en attente de la cible n'a plus lieu d'être : elle est déjà inscrite.
+        await db.dreamJoinRequest.deleteMany({
+            where: { runId, userId: target.userId, status: "PENDING" },
+        });
+
+        const targetPrefs = (target.notificationPrefs as Record<string, unknown> | null) ?? {};
+        if (targetPrefs.songes !== false) {
+            try {
+                await createNotification(
+                    target.userId,
+                    "SYSTEM_INFO",
+                    "Inscription à une run Songes",
+                    `Tu as été inscrit${waitlisted ? " en file d'attente" : ""} à une run Songes par le chef de run.`,
+                    `/dashboard/${guildId}/songes`,
+                    guildId
+                );
+            } catch (notifyError) {
+                logger.warn("[addDreamRunMemberByLeader] notification de la cible échouée (non bloquant)", {
+                    error: String(notifyError),
+                });
+            }
+        }
+
+        revalidatePath(`/dashboard/${ctx.guildId}/songes`);
+        const { updateDiscordRunEmbed } = await import("@/server/songes-service");
+        await updateDiscordRunEmbed(ctx.guildId, runId);
+        await syncSongesMirror(guildId, runId);
+        return { success: true, waitlisted };
+    } catch (error) {
+        logger.error("[addDreamRunMemberByLeader]", error);
+        return { success: false, error: "Erreur lors de l'inscription" };
+    }
+}
+
 export async function leaveDreamRun(guildId: string, runId: string) {
     const ctx = await getGuildUserContext(guildId);
     if (!ctx) return { success: false, error: "Non authentifié ou non autorisé" };

@@ -26,6 +26,7 @@ import {
 } from "@/server/calendar-message-cleanup";
 import { startOfWeek, addDays } from "date-fns";
 import { getAppBaseUrl } from "@/lib/utils";
+import { getDisplayName } from "@/lib/display-name";
 import { resolveOwnedClass } from "@/lib/user-character-classes";
 import { loadClassProfileByUserId } from "@/server/character-class-profile";
 import { Prisma } from "@prisma/client";
@@ -2074,6 +2075,137 @@ export async function registerForEvent(
     } catch (error) {
         logger.error("[Calendar] registerForEvent Error:", error);
         return { success: false, error: "Erreur lors de l'inscription" };
+    }
+}
+
+const OrganizerAddParticipantSchema = z.object({
+    targetProfileId: z.string().min(1).max(64),
+    classe: z.string().trim().max(30).optional(),
+});
+
+/**
+ * **Inscriptions par le créateur** — le créateur de l'événement (ou un gestionnaire
+ * du calendrier, capitaine seul pour un raid officiel) inscrit un autre membre d'office.
+ *
+ * Réutilise `processRegistration` : mêmes règles que l'inscription directe (places
+ * REGISTERED + CONFIRMED, file d'attente RESERVE, contrôle RAID_MEMBER / rôles / kamas,
+ * embed Discord rafraîchi). Isolation guilde sur l'événement ET sur le profil cible,
+ * miroir agenda refusé (lecture seule), Zod borné, rate limit Redis.
+ */
+export async function registerMemberByOrganizer(
+    guildId: string,
+    eventId: string,
+    targetProfileId: string,
+    data?: { classe?: string }
+) {
+    const ctx = await getUserContext(guildId);
+    if (!ctx.isAuthenticated) return { success: false, error: "Non authentifié" };
+    if (!ctx.isMember) return { success: false, error: "Membre requis" };
+    if (!(ctx as any).canViewCalendar) return { success: false, error: "Accès calendrier requis" };
+
+    const parsed = OrganizerAddParticipantSchema.safeParse({
+        targetProfileId,
+        classe: data?.classe,
+    });
+    if (!parsed.success) return { success: false, error: "Données invalides" };
+
+    const limiter = await rateLimit(`event-organizer-add:${guildId}:${ctx.id ?? "anon"}`, 20, 60_000);
+    if (!limiter.success) {
+        return { success: false, code: "RATE_LIMITED", error: "Trop de requêtes, réessaie dans un instant." };
+    }
+
+    try {
+        const guildConfig = await db.guildConfig.findUnique({
+            where: { discordGuildId: guildId },
+            select: { id: true },
+        });
+        if (!guildConfig) return { success: false, error: "Guilde non trouvée" };
+
+        const event = await db.guildEvent.findUnique({
+            where: { id: eventId, guildId: guildConfig.id },
+            select: { creatorId: true, type: true },
+        });
+        if (!event) return { success: false, error: "Événement introuvable" };
+
+        const isCreator = event.creatorId === ctx.id;
+        // Même règle que l'exclusion : un raid officiel n'est piloté que par son capitaine.
+        if (event.type === "RAID_OFFICIAL" && !isCreator) {
+            return { success: false, error: "Seul le capitaine du raid peut inscrire un participant." };
+        }
+        if (!isCreator && !ctx.canManageCalendar) {
+            return {
+                success: false,
+                error: "Seul le créateur de l'événement ou un administrateur peut inscrire un participant.",
+            };
+        }
+
+        if (await isReadonlyMirror(guildId, eventId)) {
+            return { success: false, error: MIRROR_READONLY_ERROR };
+        }
+
+        const target = await db.userProfile.findFirst({
+            where: { id: parsed.data.targetProfileId, guildId: guildConfig.id, status: "ACTIVE" },
+            select: { userId: true },
+        });
+        if (!target?.userId) return { success: false, error: "Membre introuvable dans cette guilde" };
+
+        const { processRegistration } = await import("@/server/calendar-service");
+        const outcome = await processRegistration(
+            guildId,
+            eventId,
+            target.userId,
+            parsed.data.classe ? { classe: parsed.data.classe } : undefined
+        );
+        if (outcome.success) revalidatePath(`/dashboard/${guildId}/calendar`);
+        return outcome;
+    } catch (error) {
+        logger.error("[Calendar] registerMemberByOrganizer Error:", error);
+        return { success: false, error: "Erreur lors de l'inscription" };
+    }
+}
+
+/**
+ * Liste légère des membres actifs de la guilde pour le sélecteur « Inscrire un membre »
+ * du calendrier (nom d'affichage public uniquement, jamais le nom de compte).
+ */
+export async function getCalendarGuildMembersForRegistration(guildId: string) {
+    const ctx = await getUserContext(guildId);
+    if (!ctx.isAuthenticated || !ctx.isMember || !(ctx as any).canViewCalendar) {
+        return { success: false, error: "Accès refusé", data: [] as Array<{ id: string; userId: string; name: string; image: string | null }> };
+    }
+    try {
+        const guildConfig = await db.guildConfig.findUnique({
+            where: { discordGuildId: guildId },
+            select: { id: true },
+        });
+        if (!guildConfig) return { success: false, error: "Guilde introuvable", data: [] };
+
+        const profiles = await db.userProfile.findMany({
+            where: { guildId: guildConfig.id, status: "ACTIVE" },
+            select: {
+                id: true,
+                userId: true,
+                discordNickname: true,
+                pseudoDofus: true,
+                user: { select: { image: true } },
+            },
+            orderBy: { pseudoDofus: "asc" },
+        });
+        return {
+            success: true,
+            data: profiles.map((p) => ({
+                id: p.id,
+                userId: p.userId,
+                name: getDisplayName({
+                    discordNickname: p.discordNickname,
+                    pseudoDofus: p.pseudoDofus,
+                }),
+                image: p.user.image,
+            })),
+        };
+    } catch (error) {
+        logger.error("[Calendar] getCalendarGuildMembersForRegistration Error:", error);
+        return { success: false, error: "Erreur serveur", data: [] };
     }
 }
 

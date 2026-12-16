@@ -830,7 +830,7 @@ responsive 390/768/1 024/1 440 ; `da-wakfu`.
 | **2 — Lisibilité** | close : #1531/#1532, #1536, #1539, #1540, #1542 | — |
 | **3 — Données** | ⑭ bêta appliquée ; ⑫/⑬ positions ; ⑯ clos par mesure ; ⑰ acté | **⑮ 98 conseils Brâkmarien** (manuel), **⑱ séquence `test`**, prod |
 | **4 — Ops / vérifs** | bêta : vérifier le dernier lot déployé (#1561–#1564) ; prod **standby** | V-C purge WebP, contrôle visuel, migrations/bot/crons |
-| **5 — Perf / décisions** | E2 écarté, itérations 5/6 supprimées, **D-G1 cadré** (L6) | **T-6**, G7/G9, graphe ㉙, raccourcis ㉚, **batch succès** |
+| **5 — Perf / décisions** | E2 écarté, itérations 5/6 supprimées, **D-G1 cadré** (L6), **batch succès #1611** | **T-6**, G7/G9, graphe ㉙, raccourcis ㉚ |
 
 ### Interleave — restes Rush et chantiers adjacents
 
@@ -838,7 +838,7 @@ Le plan **ne remplace pas** la fiche unique du Rush. Il la séquence :
 
 | Reste Rush / adjacent | État | Interaction avec ce plan |
 |---|---|---|
-| Batch de validation des succès (perf) | à faire | après L1 (mêmes actions) ; ne pas mélanger |
+| Batch de validation des succès (perf) | **livré #1611** (16/12) | action `validateSuccessMilestones` + plan pur ; terminé |
 | T-6 contextes → Zustand + profiler | à faire | indépendant ; après L1/L2 |
 | Graphe des succès (㉙) | idée | indépendant ; après L5 |
 | Raccourcis overlay + sélecteur de bloc (㉚) | idée | indépendant ; après L5 |

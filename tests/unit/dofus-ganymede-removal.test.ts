@@ -91,6 +91,9 @@ describe("Ganymède — L7 : suppression complète (schéma, migration, code, do
         expect(agentRo).not.toContain("OptimizedGuideStep");
         const pkg = JSON.parse(read("package.json"));
         expect(pkg.scripts?.["build:siphon"]).toBeUndefined();
+        // Le bundle supprimé ne doit plus être construit par l'image Docker.
+        expect(read("Dockerfile")).not.toContain("build:siphon");
+        expect(read(".gitignore")).not.toContain("siphon-guide-images.js");
     });
 
     it("l'ancien style ganymade-step-text a disparu du composant et de la CSS", () => {

@@ -6,7 +6,7 @@
 > Historique complet (171 blocs) : `docs/agents/journal-sessions-2026.md` — **à la demande**, jamais au démarrage.
 > **Tenue.** Un chantier livré quitte le tableau et rejoint le §5. Aucun récit de session ici.
 > **Plus aucun fichier d'amorce** (15/11/2026) : l'ordre et l'état vivent ici ; `docs/plans/` ne porte que les références de module (décisions, mesures).
-> **Dernière MàJ** : 26/11/2026 · SHA courant injecté par `/reprise`.
+> **Dernière MàJ** : 16/12/2026 · SHA courant injecté par `/reprise`.
 
 ## 0. Reprise immédiate
 
@@ -200,6 +200,7 @@ Reste **réel** : **TOCTOU DNS** et **Caddy POST** → corrigés localement (com
 
 | ID | Chantier | Livré |
 |---|---|---|
+| `HARNAIS-RENFORTS` | Boucle de vérification des tests, budgets de contexte testés, MCP Sentry lecture seule, note OpenCode V2 — verrou `harness-config` | 16/12/2026 |
 | `OPS-RUNBOOK` · `RUSH-REVALIDATIONS` · `RUSH-UI-LIVE` | Ops VPS · 20 actions revalidées · UI (icônes, blocs ouverts, projection, temps réel, bloc sans verrou) — verrous **10 + 5 + 7** | 20/11/2026 |
 | `MISSIONS-SONDAGES` | Visuels (Songes/Anomalies/familles), « Sans ping » publie l'annonce, embeds supprimés à la clôture, modale 3xl, éditeur UI (tokens/responsive/a11y) — verrous 18/6/4/9 | 17/11/2026 |
 | `ESSAI-NOTIF-DASHBOARD` | Fin d'essai — deux chemins couverts, idempotence corrigée (clé durable 90 j écrite après un envoi réussi), embed « Dashboard présent / pas de compte » (`buildTrialEndNotice`) — verrou `trial-end` **14** | 16/11/2026 |

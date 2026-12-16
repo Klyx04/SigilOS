@@ -60,6 +60,12 @@ OpenCode y accède par le routage de `AGENTS.md` et des `AGENTS.md` de zone (§1
 La règle qui gouverne tout : **ce qui est lu à chaque session doit rester petit** ; ce qui est gros vit
 en archive et ne s'ouvre qu'à la demande.
 
+**Budgets gardés (16/12/2026)** : `tests/unit/harness-config.test.ts` borne `AGENTS.md` (≤ 200 lignes,
+≤ 16 Kio), `AGENTS.md` + routeurs de zone (≤ 18 Kio), chaque règle (≤ 50 lignes), le total des règles
+(≤ 14 Kio) et les métadonnées des skills (≤ 6 000 caractères). Mesure de départ : `AGENTS.md`
+190 lignes / 14 745 octets ; 7 règles 178 lignes / 11 958 octets ; 12 skills 4 083 caractères de
+frontmatter (~1 k tokens au repos).
+
 ## 2. Baseline mesurée le 19/10/2026 (avant ce lot)
 
 | Élément | Mesure |
@@ -126,7 +132,7 @@ test vérifie que chaque geste dangereux y est couvert.
 
 | Skill | Se déclenche quand… | Remplace |
 |---|---|---|
-| `lot-pr` | « implémente le lot X », « fais la PR » | la procédure de branche → tests → PR → merge |
+| `lot-pr` | « implémente le lot X », « fais la PR » | la procédure de branche → test d'abord → revue du diff `tests/` → PR → merge |
 | `prisma-change` | un changement touche `schema.prisma` / une migration | la procédure avec **arrêt obligatoire** |
 | `cron-task` | ajouter/modifier une tâche cron | route + télémétrie + `maintenance.sh` |
 | `sentry-triage` | « erreur Sentry », « 500 en prod », « régression » | le tri manuel via MCP |
@@ -167,6 +173,12 @@ interprétation, aucun LLM. Deux niveaux :
 Le test ne se contente pas de vérifier la présence des règles : il rejoue une **matrice de commandes**
 réelles (`Set-Content .env foo`, `echo x >> .env.local`, `git push -f`, …) avec la sémantique d'OpenCode
 (dernière règle qui matche). Retirer une ligne de cette table fait échouer la CI.
+
+**MCP Sentry (16/12/2026)** : politique **fail-closed** — `sentry_*` en `deny` par défaut, seuls les
+outils de lecture (`find_*`, `get_*`, `search_*`, `render_*`, `whoami`) sont en `allow`, et
+`analyze_issue_with_seer` en `ask` (analyse coûteuse). Mesuré en session : les 6 outils d'écriture
+(`add_issue_note`, `update_issue`, `link_issue`, `unlink_issue`, `onboarding_status_update`,
+`submit_feedback_to_sentry_team`) ont disparu du catalogue après rechargement.
 
 Limite connue : les motifs shell sont une **liste de verbes** (`Get-Content`, `cat`, `grep`…), pas une
 barrière système ; un agent déterminé peut lire autrement (`node -e …`). Le bac à sable reste le vrai
@@ -246,6 +258,7 @@ credentials : si un jour une base est branchée, ce sera un rôle **read-only** 
 | 22/11/2026 | **Lot 3** | liens locaux `.agents/skills` + `.claude/skills` (gitignorés) · scorecard de mesure · `/fin` déclenche `reviewer` · source `.cline/skills` conservée |
 | 23/11/2026 | **PR 1** | source déplacée vers `.agents/skills` (standard Agent Skills) · liens `.cline/skills` + `.claude/skills` recréés par `harness:links` (`--check`, idempotent) · `install:safe` + CI · Cline opérationnel via le lien |
 | 23/11/2026 | **PR 2** | règles déplacées vers `docs/agents/rules` · hooks `.ps1` retirés (permissions OpenCode = garde active, testées ligne par ligne) · `.clineignore` supprimé · lien `.cline/skills` retiré · `git push --force` et écriture `.env` en `deny` · Cline désinstallé |
+| 16/12/2026 | **Renforts** | boucle de vérification des tests (règle `03-tests` + skill `lot-pr` + `reviewer`) · budgets de contexte gardés · MCP Sentry fail-closed (lecture seule, Seer `ask`) · note skills OpenCode V2 corrigée |
 
 ## 12. OpenCode — le même harnais, autre hôte
 
@@ -257,18 +270,19 @@ credentials : si un jour une base est branchée, ce sera un rôle **read-only** 
 |---|---|---|
 | Contrat | `AGENTS.md` + `AGENTS.md` de zone (`src/`, `tests/`, `docs/`, `services/`) | Toujours chargé, route vers les règles |
 | Règles de zone | `docs/agents/rules/01..07` | Source unique ; routées par `AGENTS.md` et les `AGENTS.md` de zone |
-| Skills | `.agents/skills/**/SKILL.md` | Source unique versionnée, branchée par `"skills": [".agents/skills"]` |
+| Skills | `.agents/skills/**/SKILL.md` | Source unique versionnée, auto-découverte par OpenCode V2 (et `"skills": [".agents/skills"]` en précédence) |
 | Garde-fous | `opencode.json` → `permissions` | `.env` deny (édition et commandes), `--no-verify` deny, `--force` deny ; migrations et gestes destructifs ask |
 | Rituels | `.opencode/commands/reprise.md` et `fin.md` | Reprise (SHA + amorce) et fin de session (DoD + `reviewer`) |
-| MCP | `opencode.json` → `mcp.servers.sentry` | Sentry connecté via OAuth, URL `https://mcp.sentry.dev/mcp` |
+| MCP | `opencode.json` → `mcp.servers.sentry` | Sentry connecté via OAuth ; lectures seules `allow`, écritures `deny`, Seer `ask` |
 | Ignore | `opencode.json` → `watcher.ignore` | Binaires et artefacts hors du scan de l'agent |
 
 **Pourquoi `.agents/skills` et pas une copie** : une seule source versionnée, aucun doublon. Claude Code
 la lit via un lien local (`npm run harness:links`) ; c'est le standard Agent Skills, donc Codex et les
 autres hôtes la découvrent sans configuration.
 
-**Lancer depuis la racine** : `"skills": [".agents/skills"]` est relatif au répertoire de travail
-OpenCode, pas au fichier `opencode.json`. Depuis un sous-dossier, les skills ne seraient pas trouvés.
+**Découverte des skills (OpenCode V2, 16/12/2026)** : `.agents/skills` est découvert nativement depuis le
+dossier courant jusqu'à la racine ; la ligne `"skills": [".agents/skills"]` reste une précédence haute,
+mais son chemin relatif ne se résout que depuis la racine. Lancer depuis la racine reste recommandé.
 
 **Vérifier** : `npx vitest run tests/unit/harness-config.test.ts` · `/reprise` · `/fin` · `opencode mcp list`.
 

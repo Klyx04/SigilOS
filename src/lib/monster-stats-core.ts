@@ -29,7 +29,8 @@ import { getLocalMonsterStatAny, getLocalMonsterStatByIdAny, persistMonsterStat 
 import { encycloGrade, encycloIdentity, resolveEncycloNames } from "@/lib/dofus-encyclo";
 import { getDofensiveDungeonForBoss } from "@/lib/dofensive-api";
 import { getUnityMonster, findUnityMonsterBySlug, type UnityMonsterData } from "@/lib/unity-bestiary";
-import { extractDamageFromLabel, formatInvocationLabel, type SpellElementKey } from "@/lib/dofus-spells";
+import { extractDamageFromLabel, formatInvocationLabel, isRenderableDofusEffectLine, type SpellElementKey } from "@/lib/dofus-spells";
+import { resolveDofusStateLabels, resolveDofusStateLabelsDeep } from "@/lib/dofus-states";
 import { NO_DAMAGE_BONUS, type MonsterDamageStats } from "@/lib/dofus-monster-damage";
 import { deriveGradeCombatStats } from "@/lib/dofus-monster-grades";
 
@@ -59,11 +60,17 @@ function normSpellName(s: string): string {
  * reçoivent déjà le texte humain, et le client n'embarque pas les 5 129 noms de monstres.
  */
 function resolveUnityEffectLabel(effect: unknown): string {
-    return formatInvocationLabel(String(effect ?? ""), (id) => getUnityMonster(id)?.name ?? null);
+    return resolveDofusStateLabels(
+        formatInvocationLabel(String(effect ?? ""), (id) => getUnityMonster(id)?.name ?? null)
+    );
 }
 
 function mapUnityEffects(effects: unknown): string[] {
-    return Array.isArray(effects) ? effects.map((e) => resolveUnityEffectLabel(e)) : [];
+    if (!Array.isArray(effects)) return [];
+    // Certains effets Unity ne sont qu'un id nu non résolu (« 32988 ») : jamais publié.
+    return effects
+        .map((e) => resolveUnityEffectLabel(e))
+        .filter((label) => isRenderableDofusEffectLine(label));
 }
 
 /**
@@ -235,7 +242,7 @@ function enrichWithUnityData(data: any, monsterName: string, monsterId?: number)
     } catch (err) {
         // Non bloquant
     }
-    return data;
+    return resolveDofusStateLabelsDeep(data);
 }
 
 /**
@@ -257,7 +264,7 @@ function degradedReason(res: Response): "quota" | "network" {
  */
 function buildMonsterDataFromUnity(unity: UnityMonsterData): any {
     const damageStats = unityDamageStats(unity);
-    return {
+    const payload = {
         id: unity.id,
         name: unity.name,
         nameEn: null,
@@ -332,6 +339,7 @@ function buildMonsterDataFromUnity(unity: UnityMonsterData): any {
         passive: unity.passive || undefined,
         unity,
     };
+    return resolveDofusStateLabelsDeep(payload);
 }
 
 /** Origine d'une fiche monstre : `siphon` = ligne `MonsterStat`, `unity` = bestiaire du client. */

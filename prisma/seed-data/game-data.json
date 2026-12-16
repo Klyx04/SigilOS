@@ -1,6 +1,6 @@
 {
-  "version": "3.0",
-  "exportedAt": "2026-06-23T11:56:28.868Z",
+  "version": "3.1-3.8",
+  "exportedAt": "2026-12-16T12:03:44.825Z",
   "exportedBy": "cmofl0yzj002iocog1ibhd032",
   "data": {
     "zones": [
@@ -173,6 +173,132 @@
         "updatedAt": "2026-06-03T18:10:54.968Z",
         "eventZoneKey": null,
         "isEventZone": false
+      },
+      {
+        "id": "z38-lac-originel",
+        "name": "Lac Originel",
+        "level": 10,
+        "dpnlUrl": null
+      },
+      {
+        "id": "z38-profondeurs-turquoise",
+        "name": "Profondeurs Turquoise",
+        "level": 10,
+        "dpnlUrl": null
+      },
+      {
+        "id": "z38-echos-hieratiques",
+        "name": "Échos Hiératiques",
+        "level": 200,
+        "dpnlUrl": null
+      },
+      {
+        "id": "z38-ecailles-pourpres",
+        "name": "Écailles Pourpres",
+        "level": 10,
+        "dpnlUrl": null
+      },
+      {
+        "id": "z38-arene-vitrifiee",
+        "name": "Arène Vitrifiée",
+        "level": 200,
+        "dpnlUrl": null
+      },
+      {
+        "id": "z38-jardin-ocre",
+        "name": "Jardin Ocre",
+        "level": 10,
+        "dpnlUrl": null
+      },
+      {
+        "id": "z38-archives-d-ecorce",
+        "name": "Archives d'Écorce",
+        "level": 200,
+        "dpnlUrl": null
+      },
+      {
+        "id": "z38-mont-emeraude",
+        "name": "Mont Émeraude",
+        "level": 10,
+        "dpnlUrl": null
+      },
+      {
+        "id": "z38-cachette-du-vent-voyageur",
+        "name": "Cachette du Vent Voyageur",
+        "level": 200,
+        "dpnlUrl": null
+      },
+      {
+        "id": "z38-necropole-ebene",
+        "name": "Nécropole Ébène",
+        "level": 10,
+        "dpnlUrl": null
+      },
+      {
+        "id": "z38-puits-des-ombrames",
+        "name": "Puits des Ombrâmes",
+        "level": 200,
+        "dpnlUrl": null
+      },
+      {
+        "id": "z38-tour-d-ivoire",
+        "name": "Tour d'Ivoire",
+        "level": 10,
+        "dpnlUrl": null
+      },
+      {
+        "id": "z38-ordalie-des-justes",
+        "name": "Ordalie des Justes",
+        "level": 200,
+        "dpnlUrl": null
+      },
+      {
+        "id": "z38-invasion-de-l-eveil-plage-de-corail",
+        "name": "Invasion de l'Éveil - Plage de Corail",
+        "level": 50,
+        "dpnlUrl": null
+      },
+      {
+        "id": "z38-invasion-de-l-eveil-foret-d-amakna",
+        "name": "Invasion de l'Éveil - Forêt d'Amakna",
+        "level": 50,
+        "dpnlUrl": null
+      },
+      {
+        "id": "z38-invasion-de-l-eveil-foret-des-masques",
+        "name": "Invasion de l'Éveil - Forêt des Masques",
+        "level": 50,
+        "dpnlUrl": null
+      },
+      {
+        "id": "z38-invasion-de-l-eveil-ile-des-wabbits",
+        "name": "Invasion de l'Éveil - Île des Wabbits",
+        "level": 50,
+        "dpnlUrl": null
+      },
+      {
+        "id": "z38-ruines-boreales",
+        "name": "Ruines Boréales",
+        "level": 10,
+        "dpnlUrl": null
+      },
+      {
+        "id": "z38-profondeurs-vulkaines",
+        "name": "Profondeurs vulkaines",
+        "level": 200,
+        "dpnlUrl": null
+      },
+      {
+        "id": "z38-souvenirs-de-tiama",
+        "name": "Souvenirs de Tiama",
+        "level": 10,
+        "dpnlUrl": null
+      },
+      {
+        "id": "z38-pinacle-du-temple",
+        "name": "Pinacle du Temple",
+        "level": 200,
+        "dpnlUrl": null
       }
     ],
     "families": [
@@ -870,6 +996,79 @@
         "level": 150,
         "monsters": [],
         "zoneNames": []
+      },
+      {
+        "id": "f38-titans",
+        "name": "Titans",
+        "zoneIds": []
+      },
+      {
+        "id": "f38-invocations-de-titans",
+        "name": "Invocations de Titans",
+        "zoneIds": []
+      },
+      {
+        "id": "f38-thalassydres",
+        "name": "Thalassydres",
+        "zoneIds": [
+          "z38-profondeurs-turquoise",
+          "z38-echos-hieratiques"
+        ]
+      },
+      {
+        "id": "f38-charbosaures",
+        "name": "Charbosaures",
+        "zoneIds": [
+          "z38-ecailles-pourpres",
+          "z38-arene-vitrifiee"
+        ]
+      },
+      {
+        "id": "f38-ombrames",
+        "name": "Ombrâmes",
+        "zoneIds": [
+          "z38-necropole-ebene",
+          "z38-puits-des-ombrames"
+        ]
+      },
+      {
+        "id": "f38-souvenir-de-tiama",
+        "name": "Souvenir de Tiama",
+        "zoneIds": []
+      },
+      {
+        "id": "f38-prismantiques",
+        "name": "Prismantiques",
+        "zoneIds": [
+          "z38-tour-d-ivoire",
+          "z38-ordalie-des-justes"
+        ]
+      },
+      {
+        "id": "f38-mandragons",
+        "name": "Mandragons",
+        "zoneIds": [
+          "z38-jardin-ocre",
+          "z38-archives-d-ecorce"
+        ]
+      },
+      {
+        "id": "f38-zephyvernes",
+        "name": "Zéphyvernes",
+        "zoneIds": [
+          "z38-mont-emeraude",
+          "z38-cachette-du-vent-voyageur"
+        ]
+      },
+      {
+        "id": "f38-invocations-de-classe-bellaphone",
+        "name": "Invocations de classe Bellaphone",
+        "zoneIds": []
+      },
+      {
+        "id": "f38-invocation-des-anomalies",
+        "name": "Invocation des anomalies",
+        "zoneIds": []
       }
     ],
     "challenges": [
@@ -6181,6 +6380,596 @@
         "isEventDungeon": false,
         "dofusdbId": null,
         "achievements": []
+      },
+      {
+        "id": "client-207",
+        "name": "Temple de Gargandyas",
+        "bossName": "Gargandyas",
+        "level": 200,
+        "dpnlUrl": null,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2513.png",
+        "isExpedition": false,
+        "expeditionModes": null,
+        "expeditionMechanics": null,
+        "isOcreQuest": false,
+        "dofusdbId": 207,
+        "mapId": 237240320,
+        "achievements": []
+      },
+      {
+        "id": "client-208",
+        "name": "Pinacle du Temple",
+        "bossName": "Zuhul le Gardien",
+        "level": 200,
+        "dpnlUrl": null,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2694.png",
+        "isExpedition": false,
+        "expeditionModes": null,
+        "expeditionMechanics": null,
+        "isOcreQuest": false,
+        "dofusdbId": 208,
+        "mapId": 243139584,
+        "achievements": []
+      },
+      {
+        "id": "client-209",
+        "name": "Puits des Ombrâmes (Aventure)",
+        "bossName": "Amertume de la Psychopompe",
+        "level": 30,
+        "dpnlUrl": null,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2673.png",
+        "isExpedition": false,
+        "expeditionModes": null,
+        "expeditionMechanics": null,
+        "isOcreQuest": false,
+        "dofusdbId": 209,
+        "mapId": 241972244,
+        "achievements": []
+      },
+      {
+        "id": "client-210",
+        "name": "Puits des Ombrâmes",
+        "bossName": "Amertume de la Psychopompe",
+        "level": 200,
+        "dpnlUrl": null,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2673.png",
+        "isExpedition": false,
+        "expeditionModes": null,
+        "expeditionMechanics": null,
+        "isOcreQuest": false,
+        "dofusdbId": 210,
+        "mapId": 241972244,
+        "achievements": []
+      },
+      {
+        "id": "client-211",
+        "name": "Arène Vitrifiée (Aventure)",
+        "bossName": "Colère de la Protectrice",
+        "level": 30,
+        "dpnlUrl": null,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2647.png",
+        "isExpedition": false,
+        "expeditionModes": null,
+        "expeditionMechanics": null,
+        "isOcreQuest": false,
+        "dofusdbId": 211,
+        "mapId": 244974849,
+        "achievements": []
+      },
+      {
+        "id": "client-212",
+        "name": "Arène Vitrifiée",
+        "bossName": "Colère de la Protectrice",
+        "level": 200,
+        "dpnlUrl": null,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2647.png",
+        "isExpedition": false,
+        "expeditionModes": null,
+        "expeditionMechanics": null,
+        "isOcreQuest": false,
+        "dofusdbId": 212,
+        "mapId": 244974849,
+        "achievements": []
+      },
+      {
+        "id": "client-213",
+        "name": "Cachette du Vent Voyageur (Aventure)",
+        "bossName": "Mélancolie de la Vagabonde",
+        "level": 30,
+        "dpnlUrl": null,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2689.png",
+        "isExpedition": false,
+        "expeditionModes": null,
+        "expeditionMechanics": null,
+        "isOcreQuest": false,
+        "dofusdbId": 213,
+        "mapId": 244191495,
+        "achievements": []
+      },
+      {
+        "id": "client-214",
+        "name": "Cachette du Vent Voyageur",
+        "bossName": "Mélancolie de la Vagabonde",
+        "level": 200,
+        "dpnlUrl": null,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2689.png",
+        "isExpedition": false,
+        "expeditionModes": null,
+        "expeditionMechanics": null,
+        "isOcreQuest": false,
+        "dofusdbId": 214,
+        "mapId": 244191495,
+        "achievements": []
+      },
+      {
+        "id": "client-215",
+        "name": "Archives d'Écorce (Aventure)",
+        "bossName": "Fardeau de l'Historienne",
+        "level": 30,
+        "dpnlUrl": null,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2664.png",
+        "isExpedition": false,
+        "expeditionModes": null,
+        "expeditionMechanics": null,
+        "isOcreQuest": false,
+        "dofusdbId": 215,
+        "mapId": 243270407,
+        "achievements": []
+      },
+      {
+        "id": "client-216",
+        "name": "Archives d'Écorce",
+        "bossName": "Fardeau de l'Historienne",
+        "level": 200,
+        "dpnlUrl": null,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2664.png",
+        "isExpedition": false,
+        "expeditionModes": null,
+        "expeditionMechanics": null,
+        "isOcreQuest": false,
+        "dofusdbId": 216,
+        "mapId": 243270407,
+        "achievements": []
+      },
+      {
+        "id": "client-217",
+        "name": "Ordalie des Justes (Aventure)",
+        "bossName": "Déni de la Juge",
+        "level": 30,
+        "dpnlUrl": null,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2669.png",
+        "isExpedition": false,
+        "expeditionModes": null,
+        "expeditionMechanics": null,
+        "isOcreQuest": false,
+        "dofusdbId": 217,
+        "mapId": 241973515,
+        "achievements": []
+      },
+      {
+        "id": "client-218",
+        "name": "Ordalie des Justes",
+        "bossName": "Déni de la Juge",
+        "level": 200,
+        "dpnlUrl": null,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2669.png",
+        "isExpedition": false,
+        "expeditionModes": null,
+        "expeditionMechanics": null,
+        "isOcreQuest": false,
+        "dofusdbId": 218,
+        "mapId": 241973515,
+        "achievements": []
+      },
+      {
+        "id": "client-219",
+        "name": "Échos Hiératiques (Aventure)",
+        "bossName": "Tiama",
+        "level": 30,
+        "dpnlUrl": null,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2678.png",
+        "isExpedition": false,
+        "expeditionModes": null,
+        "expeditionMechanics": null,
+        "isOcreQuest": false,
+        "dofusdbId": 219,
+        "mapId": 245367305,
+        "achievements": []
+      },
+      {
+        "id": "client-220",
+        "name": "Échos Hiératiques",
+        "bossName": "Tiama",
+        "level": 200,
+        "dpnlUrl": null,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2678.png",
+        "isExpedition": false,
+        "expeditionModes": null,
+        "expeditionMechanics": null,
+        "isOcreQuest": false,
+        "dofusdbId": 220,
+        "mapId": 245367305,
+        "achievements": []
+      },
+      {
+        "id": "client-221",
+        "name": "Pinacle du Temple (Aventure)",
+        "bossName": "Zuhul le Gardien",
+        "level": 40,
+        "dpnlUrl": null,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2694.png",
+        "isExpedition": false,
+        "expeditionModes": null,
+        "expeditionMechanics": null,
+        "isOcreQuest": false,
+        "dofusdbId": 221,
+        "mapId": 243013126,
+        "achievements": []
+      }
+    ],
+    "monsters": [
+      {
+        "name": "Bourgeon de Dathura",
+        "familyId": "f38-invocation-des-anomalies",
+        "familyName": "Invocation des anomalies",
+        "level": 20,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/1854.png"
+      },
+      {
+        "name": "Golem Malakite",
+        "familyId": "f38-invocation-des-anomalies",
+        "familyName": "Invocation des anomalies",
+        "level": 200,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/1864.png"
+      },
+      {
+        "name": "Intercepteur",
+        "familyId": "f38-invocation-des-anomalies",
+        "familyName": "Invocation des anomalies",
+        "level": 200,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/1887.png"
+      },
+      {
+        "name": "Ondine",
+        "familyId": "f38-invocation-des-anomalies",
+        "familyName": "Invocation des anomalies",
+        "level": 200,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/657.png"
+      },
+      {
+        "name": "Proto-Noxine",
+        "familyId": "f38-invocation-des-anomalies",
+        "familyName": "Invocation des anomalies",
+        "level": 200,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/1895.png"
+      },
+      {
+        "name": "Murhaine",
+        "familyId": "f38-thalassydres",
+        "familyName": "Thalassydres",
+        "level": 212,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2657.png"
+      },
+      {
+        "name": "Scorpioche",
+        "familyId": "f38-thalassydres",
+        "familyName": "Thalassydres",
+        "level": 212,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2675.png"
+      },
+      {
+        "name": "Reptikal",
+        "familyId": "f38-thalassydres",
+        "familyName": "Thalassydres",
+        "level": 212,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2676.png"
+      },
+      {
+        "name": "Dralamet",
+        "familyId": "f38-thalassydres",
+        "familyName": "Thalassydres",
+        "level": 212,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2677.png"
+      },
+      {
+        "name": "Tiama",
+        "familyId": "f38-thalassydres",
+        "familyName": "Thalassydres",
+        "level": 220,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2678.png"
+      },
+      {
+        "name": "Ignécaille",
+        "familyId": "f38-charbosaures",
+        "familyName": "Charbosaures",
+        "level": 212,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2650.png"
+      },
+      {
+        "name": "Flammècheur",
+        "familyId": "f38-charbosaures",
+        "familyName": "Charbosaures",
+        "level": 212,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2651.png"
+      },
+      {
+        "name": "Lézardent",
+        "familyId": "f38-charbosaures",
+        "familyName": "Charbosaures",
+        "level": 212,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2649.png"
+      },
+      {
+        "name": "Volcroqueur",
+        "familyId": "f38-charbosaures",
+        "familyName": "Charbosaures",
+        "level": 212,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2656.png"
+      },
+      {
+        "name": "Colère de la Protectrice",
+        "familyId": "f38-charbosaures",
+        "familyName": "Charbosaures",
+        "level": 220,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2647.png"
+      },
+      {
+        "name": "Brasillon",
+        "familyId": "f38-charbosaures",
+        "familyName": "Charbosaures",
+        "level": 212,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2693.png"
+      },
+      {
+        "name": "Sépulkrâne",
+        "familyId": "f38-ombrames",
+        "familyName": "Ombrâmes",
+        "level": 212,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2654.png"
+      },
+      {
+        "name": "Kâméléombre",
+        "familyId": "f38-ombrames",
+        "familyName": "Ombrâmes",
+        "level": 212,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2653.png"
+      },
+      {
+        "name": "Ékocâtrix",
+        "familyId": "f38-ombrames",
+        "familyName": "Ombrâmes",
+        "level": 212,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2652.png"
+      },
+      {
+        "name": "Drâkéron",
+        "familyId": "f38-ombrames",
+        "familyName": "Ombrâmes",
+        "level": 212,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2655.png"
+      },
+      {
+        "name": "Amertume de la Psychopompe",
+        "familyId": "f38-ombrames",
+        "familyName": "Ombrâmes",
+        "level": 220,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2673.png"
+      },
+      {
+        "name": "Ninma",
+        "familyId": "f38-souvenir-de-tiama",
+        "familyName": "Souvenir de Tiama",
+        "level": 200,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2680.png"
+      },
+      {
+        "name": "Utu",
+        "familyId": "f38-souvenir-de-tiama",
+        "familyName": "Souvenir de Tiama",
+        "level": 200,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2681.png"
+      },
+      {
+        "name": "Eresh",
+        "familyId": "f38-souvenir-de-tiama",
+        "familyName": "Souvenir de Tiama",
+        "level": 200,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2682.png"
+      },
+      {
+        "name": "Elil",
+        "familyId": "f38-souvenir-de-tiama",
+        "familyName": "Souvenir de Tiama",
+        "level": 200,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2683.png"
+      },
+      {
+        "name": "Guira",
+        "familyId": "f38-souvenir-de-tiama",
+        "familyName": "Souvenir de Tiama",
+        "level": 200,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2684.png"
+      },
+      {
+        "name": "Nacréléon",
+        "familyId": "f38-prismantiques",
+        "familyName": "Prismantiques",
+        "level": 212,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2665.png"
+      },
+      {
+        "name": "Albâtrix",
+        "familyId": "f38-prismantiques",
+        "familyName": "Prismantiques",
+        "level": 212,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2666.png"
+      },
+      {
+        "name": "Tortivoire",
+        "familyId": "f38-prismantiques",
+        "familyName": "Prismantiques",
+        "level": 212,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2667.png"
+      },
+      {
+        "name": "Marbragon",
+        "familyId": "f38-prismantiques",
+        "familyName": "Prismantiques",
+        "level": 212,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2668.png"
+      },
+      {
+        "name": "Déni de la Juge",
+        "familyId": "f38-prismantiques",
+        "familyName": "Prismantiques",
+        "level": 220,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2669.png"
+      },
+      {
+        "name": "Troncaille",
+        "familyId": "f38-mandragons",
+        "familyName": "Mandragons",
+        "level": 212,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2658.png"
+      },
+      {
+        "name": "Dracinaire",
+        "familyId": "f38-mandragons",
+        "familyName": "Mandragons",
+        "level": 212,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2659.png"
+      },
+      {
+        "name": "Coniféroce",
+        "familyId": "f38-mandragons",
+        "familyName": "Mandragons",
+        "level": 212,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2660.png"
+      },
+      {
+        "name": "Scorbois",
+        "familyId": "f38-mandragons",
+        "familyName": "Mandragons",
+        "level": 212,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2663.png"
+      },
+      {
+        "name": "Fardeau de l'Historienne",
+        "familyId": "f38-mandragons",
+        "familyName": "Mandragons",
+        "level": 220,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2664.png"
+      },
+      {
+        "name": "Lézarélé",
+        "familyId": "f38-zephyvernes",
+        "familyName": "Zéphyvernes",
+        "level": 212,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2685.png"
+      },
+      {
+        "name": "Dodonte",
+        "familyId": "f38-zephyvernes",
+        "familyName": "Zéphyvernes",
+        "level": 212,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2686.png"
+      },
+      {
+        "name": "Tornagon",
+        "familyId": "f38-zephyvernes",
+        "familyName": "Zéphyvernes",
+        "level": 212,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2687.png"
+      },
+      {
+        "name": "Plumosaure",
+        "familyId": "f38-zephyvernes",
+        "familyName": "Zéphyvernes",
+        "level": 212,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2688.png"
+      },
+      {
+        "name": "Mélancolie de la Vagabonde",
+        "familyId": "f38-zephyvernes",
+        "familyName": "Zéphyvernes",
+        "level": 220,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2689.png"
+      },
+      {
+        "name": "Zuhul le Gardien",
+        "familyId": "f38-titans",
+        "familyName": "Titans",
+        "level": 1600,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2694.png"
+      },
+      {
+        "name": "Tiama",
+        "familyId": "f38-souvenir-de-tiama",
+        "familyName": "Souvenir de Tiama",
+        "level": 200,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2678.png"
+      },
+      {
+        "name": "Vestige Ébène",
+        "familyId": "f38-invocations-de-titans",
+        "familyName": "Invocations de Titans",
+        "level": 200,
+        "imageUrl": null
+      },
+      {
+        "name": "Dard d'Ivoire",
+        "familyId": "f38-invocations-de-titans",
+        "familyName": "Invocations de Titans",
+        "level": 200,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2691.png"
+      },
+      {
+        "name": "Pilier de la Terre",
+        "familyId": "f38-invocations-de-classe-bellaphone",
+        "familyName": "Invocations de classe Bellaphone",
+        "level": 1,
+        "imageUrl": "https://api.dofusdb.fr/img/monsters/2674.png"
+      },
+      {
+        "name": "Morceau de dard",
+        "familyId": "f38-invocations-de-titans",
+        "familyName": "Invocations de Titans",
+        "level": 200,
+        "imageUrl": null
+      }
+    ],
+    "titans": [
+      {
+        "id": "titan-zuhul",
+        "name": "Zuhul, gardien de la Source",
+        "slug": "zuhul-gardien-de-la-source",
+        "level": 200,
+        "description": null,
+        "zone": "La Source",
+        "imageUrl": null,
+        "dpnlUrl": null,
+        "dofensiveUrl": null,
+        "dofuspourlesnoobsUrl": null,
+        "mapName": "Pinacle du Temple",
+        "dofusdbId": 8427,
+        "questName": null,
+        "questUrl": null,
+        "scheduleConfig": {
+          "onlyWeekend": true,
+          "daysOfWeek": [
+            5,
+            6,
+            0
+          ],
+          "startTime": "19:00",
+          "endTime": "08:00",
+          "maxWinsPerWeekend": 5
+        },
+        "seasonBosses": [],
+        "seasons": [],
+        "currentSeason": null,
+        "maxMembers": 4,
+        "isPermanent": true
       }
     ]
   }

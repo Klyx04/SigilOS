@@ -40,6 +40,26 @@ describe("dofus-spells-parity — Nettoyage scories Unity", () => {
     it("laisse passer un texte propre sans balise", () => {
         expect(cleanDofusText("Texte propre sans balises")).toBe("Texte propre sans balises");
     });
+
+    it("retire les balises <b>, <i>, <color> et décode les entités sans perdre le texte", () => {
+        expect(
+            cleanDofusText("<b>Fardeau de l'Historienne</b> obtient la forme.<br/>Au début, elle lance <b>Canopée Vitale</b>.")
+        ).toBe("Fardeau de l'Historienne obtient la forme.\nAu début, elle lance Canopée Vitale.");
+        expect(cleanDofusText("<color=#ebc304>Téléfrag</color> & <i>état</i>")).toBe("Téléfrag & état");
+        expect(cleanDofusText("A&nbsp;&nbsp;B")).toBe("A B");
+        expect(cleanDofusText("PV < 50%")).toBe("PV < 50%");
+    });
+
+    it("remplace les icônes <sprite> par leur libellé sans doubler le mot déjà présent", () => {
+        expect(cleanDofusText('3 dommages Neutre pour 1 <sprite name="PA"> PA utilisé - 4 tours'))
+            .toBe("3 dommages Neutre pour 1 PA utilisé - 4 tours");
+        expect(cleanDofusText('Dommages Air : 20% <sprite name="erosion"> PV érodés de la cible'))
+            .toBe("Dommages Air : 20% PV érodés de la cible");
+        expect(cleanDofusText('(% <sprite name="PM">PM restants)')).toBe("(% PM restants)");
+        expect(cleanDofusText('relance fixée à 0 <sprite name="tour">')).toBe("relance fixée à 0 tour");
+        expect(cleanDofusText('Éruption <sprite name="terre"> Terre & <sprite name="feu"> Feu'))
+            .toBe("Éruption Terre & Feu");
+    });
 });
 
 // ─── 2. Extraction de dégâts et poussée ──────────────────────────────────────
@@ -160,6 +180,14 @@ describe("dofus-spells-parity — normalizeSpellEffectDetails", () => {
         expect(normalized[0].damage?.min).toBe(30);
         expect(normalized[0].damage?.critMin).toBe(45);
         expect(normalized[0].duration).toBe("pour 2 tours");
+    });
+
+    it("écarte les ids d'effet non résolus (ex. 32988) des chaînes comme des effectDetails", () => {
+        expect(normalizeSpellEffectDetails({ effects: ["32988", "20 dommages Feu"] }).map((e) => e.label))
+            .toEqual(["20 dommages Feu"]);
+        expect(normalizeSpellEffectDetails({
+            effectDetails: [{ label: "32988" }, { label: "Soigne 20% des PV" }],
+        }).map((e) => e.label)).toEqual(["Soigne 20% des PV"]);
     });
 });
 

@@ -2,6 +2,24 @@ import * as fs from "fs";
 import * as path from "path";
 
 const OUTPUT_PATH = path.join(process.cwd(), "public", "game-data", "dungeon-monsters.json");
+const UNITY_BESTIARY_PATH = path.join(process.cwd(), "public", "game-data", "unity-bestiary.json");
+
+// Niveau de référence = celui du client Unity (source de vérité) quand le monstre y est.
+// DofusDB 3.8 expose parfois des grades aberrants (Krtek 440, boss 3.8 avec le palier 10 en
+// dernier) : on ne recopie pas ces valeurs, on prend le niveau maximal mesuré dans le client.
+let unityBestiary = {};
+try {
+  unityBestiary = JSON.parse(fs.readFileSync(UNITY_BESTIARY_PATH, "utf-8"));
+} catch {
+  unityBestiary = {};
+}
+function clientTopLevel(monsterId) {
+  const entry = unityBestiary?.[String(monsterId)];
+  const levels = Array.isArray(entry?.grades)
+    ? entry.grades.map((g) => Number(g?.level)).filter((n) => Number.isFinite(n) && n > 0)
+    : [];
+  return levels.length > 0 ? Math.max(...levels) : 0;
+}
 
 function norm(str) {
   return (str || "")
@@ -96,7 +114,9 @@ async function main() {
         (data.data || []).forEach(m => {
           const r = raceMap.get(m.race);
           const grades = m.grades || [];
-          const topGrade = grades[grades.length - 1] || grades[0] || {};
+          // Le grade le plus haut = niveau maximal (les nouveaux boss 3.8 ont leurs grades
+          // 220 en tête et le grade Aventure 10 en dernier : le dernier index mentait).
+          const topGrade = grades.reduce((best, g) => ((Number(g?.level) || 0) > (Number(best?.level) || 0) ? g : best), grades[0] || {});
           mobMap.set(m.id, {
             id: m.id,
             name: m.name?.fr || "Monstre",
@@ -104,7 +124,7 @@ async function main() {
             isBoss: !!m.isBoss,
             raceId: m.race ?? null,
             raceName: r ? r.name : (m.subtype?.name?.fr || "Monstre"),
-            level: topGrade.level || 0,
+            level: clientTopLevel(m.id) || topGrade.level || 0,
             gradesCount: grades.length
           });
         });
@@ -139,7 +159,9 @@ async function main() {
       }
     }
 
-    const familyMonsters = primaryRace
+    // La race 324 « Titans » est partagée par plusieurs Titans (Gargandyas, Zuhul) :
+    // ce n'est PAS une composition de salle. On n'y recopie pas les autres Titans.
+    const familyMonsters = primaryRace && primaryRace.id !== 324 && primaryRace.name !== "Titans"
       ? primaryRace.monsterIds.map(id => mobMap.get(id)).filter(Boolean)
       : [];
 

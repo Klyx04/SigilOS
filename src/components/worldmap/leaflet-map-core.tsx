@@ -1859,13 +1859,16 @@ export default function LeafletMapCore(props: LeafletMapCoreProps) {
                 {!isMiniMap && groupedDungeons && groupedDungeons.map((group: any) => {
                     const px = activeWorld.origineX + group.mapNode.x * activeWorld.mapWidth + activeWorld.mapWidth / 2;
                     const py = activeWorld.origineY + group.mapNode.y * activeWorld.mapHeight + activeWorld.mapHeight / 2;
-                    const dCount = group.dungeons.length;
+                    const logicalCount = Array.isArray(group.groups) && group.groups.length > 0
+                        ? group.groups.length
+                        : group.dungeons.length;
+                    const dCount = Math.max(1, logicalCount);
 
                     const isOcre = !!(group as any).isOcreQuest;
 
                     return (
                         <Marker
-                            key={`d-${group.mapId}`}
+                            key={`d-${group.key ?? group.mapId}`}
                             position={[-py, px]}
                             icon={getDungeonIcon(isOcre, dCount)}
                             interactive={interactive}
@@ -1874,11 +1877,17 @@ export default function LeafletMapCore(props: LeafletMapCoreProps) {
                             {interactive && (
                                 <Tooltip direction="top" offset={[0, -10]} opacity={1}>
                                     <div className="text-amber-500 font-bold text-xs">
-                                        {dCount > 1
-                                            ? `${dCount} Donjons`
-                                            : (typeof group.dungeons[0].name === 'string'
-                                                ? group.dungeons[0].name
-                                                : group.dungeons[0].name?.fr || 'Donjon')}
+                                        {logicalCount > 1
+                                            ? `${logicalCount} Donjons`
+                                            : (() => {
+                                                const single = Array.isArray(group.groups) && group.groups.length === 1
+                                                    ? group.groups[0]?.baseName
+                                                    : null;
+                                                if (single) return single;
+                                                return typeof group.dungeons[0].name === 'string'
+                                                    ? group.dungeons[0].name
+                                                    : group.dungeons[0].name?.fr || 'Donjon';
+                                            })()}
                                     </div>
                                 </Tooltip>
                             )}

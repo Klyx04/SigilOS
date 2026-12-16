@@ -70,6 +70,7 @@ import {
   planRequiredDungeonChecks,
   type RushBlockDungeonSequence,
 } from "@/lib/rush-block-dungeons";
+import { planSuccessMilestoneBatch } from "@/lib/rush-success-batch";
 
 /** Refus anti-spam **retourné**, jamais jeté : un rate limit n'est pas un crash. */
 const RATE_LIMIT_ERROR = "Trop de requêtes, réessaie dans un instant.";
@@ -552,6 +553,7 @@ type CompletionSequence = {
 
 type CompletionMilestone = {
   id: string;
+  title: string;
   type: string;
   sequences: CompletionSequence[];
 };
@@ -581,6 +583,7 @@ async function loadCompletionGuide(guideId: string): Promise<CompletionGuide> {
       milestones: {
         select: {
           id: true,
+          title: true,
           type: true,
           sequences: {
             select: {
@@ -1094,6 +1097,170 @@ export async function toggleMilestoneProgress(
   await invalidateGuideProgressCache(guildId, guide.slug);
   revalidatePath(`/dashboard/${guildId}/quetes-dofus`);
   return { success: true, progress, dungeonChecks, removedPrerequisites };
+}
+
+/** Bornes de la validation batch d'un succès : au plus 64 blocs, 500 séquences par bloc. */
+const SUCCESS_VALIDATION_MAX_BLOCKS = 64;
+const successValidationWritesSchema = z
+  .array(
+    z.object({
+      milestoneId: z.string().min(1).max(64),
+      scopeSequenceIds: z.array(z.string().min(1).max(128)).max(500),
+    })
+  )
+  .min(1)
+  .max(SUCCESS_VALIDATION_MAX_BLOCKS);
+
+/**
+ * Valider plusieurs blocs d'un succès en **un seul aller-retour**.
+ *
+ * Remplace la boucle `toggleMilestoneProgress` de la fiche succès (20 appels qui
+ * rechargeaient chacun tout le guide) : un chargement du guide et de la progression,
+ * un plan pur (`planSuccessMilestoneBatch`) — même sémantique que le bloc simple
+ * (périmètre, variantes exclusives, cascade, donjons, ressources, événements) — puis
+ * une seule transaction pour la progression et les donjons. Auth, quota par bloc
+ * (30/min, même clé que `toggleMilestoneProgress`) et bornage Zod restent serveur.
+ */
+export async function validateSuccessMilestones(
+  guildId: string,
+  writes: Array<{ milestoneId: string; scopeSequenceIds: string[] }>,
+  altPseudo?: string
+) {
+  const ctx = await getUserContext(guildId);
+  if (!ctx.isAuthenticated) throw new Error("Non autorisé");
+  if (!ctx.profileId) throw new Error("Profile ID manquant");
+
+  const parsed = successValidationWritesSchema.safeParse(writes);
+  if (!parsed.success) {
+    return { success: false as const, error: "Demande de validation invalide." };
+  }
+
+  const { profileId, characterSlot } = resolvePlayerProgressKey(ctx.profileId, altPseudo);
+
+  // Même quota que toggleMilestoneProgress (30 blocs/min), débité par bloc validé.
+  const limits = await Promise.all(
+    parsed.data.map(() => rateLimit(`guide-toggle:${ctx.profileId}`, 30, 60_000))
+  );
+  if (limits.some((entry) => !entry.success)) return RATE_LIMIT_RESULT;
+
+  const requestedIds = [...new Set(parsed.data.map((write) => write.milestoneId))];
+  const targets = await db.guideMilestone.findMany({
+    where: { id: { in: requestedIds } },
+    select: { id: true, title: true, guideId: true },
+  });
+  if (targets.length !== requestedIds.length) {
+    return { success: false as const, error: "Jalon introuvable" };
+  }
+  const guideIds = new Set(targets.map((target) => target.guideId));
+  if (guideIds.size !== 1) {
+    return { success: false as const, error: "Jalons de guides différents" };
+  }
+
+  const guide = await loadCompletionGuide(targets[0].guideId);
+  const snapshot = await loadProgressSnapshot(profileId, characterSlot, guide.id);
+  const dungeonSequences = await loadDungeonSequences(guide);
+
+  const plan = planSuccessMilestoneBatch({
+    guide,
+    progress: {
+      byMilestone: snapshot.byMilestone,
+      doneDungeonKeys: snapshot.doneDungeonKeys,
+    },
+    writes: parsed.data,
+    dungeonSequences,
+  });
+
+  if (plan.progressUpserts.length > 0 || plan.dungeonChecks.length > 0) {
+    await db.$transaction(
+      async (tx) => {
+        for (const row of plan.progressUpserts) {
+          await tx.playerGuideProgress.upsert({
+            where: {
+              profileId_milestoneId_characterSlot: {
+                profileId,
+                milestoneId: row.milestoneId,
+                characterSlot,
+              },
+            },
+            update: {
+              completedSteps: row.completedSteps,
+              isCompleted: row.isCompleted,
+              completedAt: row.completedAt,
+            },
+            create: {
+              profileId,
+              milestoneId: row.milestoneId,
+              characterSlot,
+              completedSteps: row.completedSteps,
+              isCompleted: row.isCompleted,
+              completedAt: row.completedAt,
+            },
+          });
+        }
+        for (let index = 0; index < plan.dungeonChecks.length; index += 50) {
+          const chunk = plan.dungeonChecks.slice(index, index + 50);
+          await tx.playerGuideDungeonState.createMany({
+            data: chunk.map((check) => ({
+              profileId,
+              guideId: guide.id,
+              sequenceId: check.sequenceId,
+              dungeonKey: check.dungeonKey,
+              characterSlot,
+              state: "DONE",
+            })),
+            skipDuplicates: true,
+          });
+          await tx.playerGuideDungeonState.updateMany({
+            where: {
+              profileId,
+              guideId: guide.id,
+              characterSlot,
+              OR: chunk.map((check) => ({
+                sequenceId: check.sequenceId,
+                dungeonKey: check.dungeonKey,
+              })),
+            },
+            data: { state: "DONE" },
+          });
+        }
+      },
+      { timeout: 15_000 }
+    );
+  }
+
+  // Ressources : même doctrine que toggleMilestoneProgress — échec non bloquant.
+  try {
+    if (plan.resourceKeys.length > 0) {
+      await db.playerGuideResourceCheck.createMany({
+        data: plan.resourceKeys.map((resourceKey) => ({
+          profileId,
+          guideId: guide.id,
+          characterSlot,
+          resourceKey,
+        })),
+        skipDuplicates: true,
+      });
+    }
+  } catch (e) {
+    logger.error("[validateSuccessMilestones] coches de ressources échouées (non bloquant)", {
+      error: e,
+    });
+  }
+
+  for (const milestone of plan.completedMilestones) {
+    await publishGuideEvent(guildId, guide.slug, {
+      type: "milestone:completed",
+      profileId,
+      userName: ctx.name || "Membre",
+      milestoneId: milestone.milestoneId,
+      milestoneTitle: milestone.title,
+    });
+  }
+
+  revalidatePath(`/dashboard/${guildId}/quetes-dofus/guide/${guide.slug}`);
+  await invalidateGuideProgressCache(guildId, guide.slug);
+  revalidatePath(`/dashboard/${guildId}/quetes-dofus`);
+  return { success: true as const, updates: plan.updates };
 }
 
 /**

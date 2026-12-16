@@ -161,7 +161,8 @@ describe("harnais agentique", () => {
             );
         const effectOf = (action: string, resource: string) => {
             const matches = config.permissions.filter(
-                (rule) => rule.action === action && globToRegExp(rule.resource).test(resource),
+                (rule) =>
+                    globToRegExp(rule.action).test(action) && globToRegExp(rule.resource).test(resource),
             );
             return matches.length > 0 ? matches[matches.length - 1].effect : undefined;
         };
@@ -235,10 +236,40 @@ describe("harnais agentique", () => {
             expectEffect("shell", command, undefined);
         }
 
-        /* Une `allow` fourre-tout neutraliserait tous les deny : on n'en veut que deux. */
-        expect(config.permissions.filter((rule) => rule.effect === "allow")).toEqual([
+        /* MCP Sentry : fail-closed, lecture seule, Seer sur accord explicite. */
+        for (const tool of [
+            "sentry_search_issues",
+            "sentry_search_traces",
+            "sentry_get_sentry_resource",
+            "sentry_find_organizations",
+            "sentry_render_issue_chart",
+            "sentry_whoami",
+        ]) {
+            expectEffect(tool, "*", "allow");
+        }
+        for (const tool of [
+            "sentry_add_issue_note",
+            "sentry_update_issue",
+            "sentry_link_issue",
+            "sentry_unlink_issue",
+            "sentry_onboarding_status_update",
+            "sentry_submit_feedback_to_sentry_team",
+            "sentry_delete_project",
+        ]) {
+            expectEffect(tool, "*", "deny");
+        }
+        expectEffect("sentry_analyze_issue_with_seer", "*", "ask");
+
+        /* Une `allow` fourre-tout neutraliserait tous les deny : liste exacte, toute nouvelle `allow` échoue. */
+        const allowRules = config.permissions.filter((rule) => rule.effect === "allow");
+        expect(allowRules).toEqual([
             { action: "edit", resource: "*.env.example", effect: "allow" },
             { action: "read", resource: "*.env.example", effect: "allow" },
+            { action: "sentry_find_*", resource: "*", effect: "allow" },
+            { action: "sentry_get_*", resource: "*", effect: "allow" },
+            { action: "sentry_search_*", resource: "*", effect: "allow" },
+            { action: "sentry_render_*", resource: "*", effect: "allow" },
+            { action: "sentry_whoami", resource: "*", effect: "allow" },
         ]);
     });
 
@@ -411,6 +442,87 @@ describe("harnais agentique", () => {
         } finally {
             fs.rmSync(sandbox, { recursive: true, force: true });
         }
+    });
+
+    it("la boucle de vérification des tests est outillée dans la règle, la skill et le reviewer", () => {
+        const testsRule = read("docs/agents/rules/03-tests.md");
+        for (const fragment of [
+            "Test d'abord",
+            "rouge",
+            "git diff origin/dev...HEAD -- tests/",
+            "git status --short",
+            "supprime ou affaiblit",
+            "fichier, test, ligne",
+            "réellement tourné",
+        ]) {
+            expect(testsRule, `03-tests.md : ${fragment}`).toContain(fragment);
+        }
+
+        const lotPr = read(".agents/skills/lot-pr/SKILL.md");
+        for (const fragment of [
+            "commit de départ",
+            "nombre de tests collectés",
+            "git diff origin/dev...HEAD -- tests/",
+            "refuser",
+            "fichier, test et ligne",
+        ]) {
+            expect(lotPr, `lot-pr : ${fragment}`).toContain(fragment);
+        }
+
+        const reviewer = read(".opencode/agents/reviewer.md");
+        for (const fragment of [
+            "git diff origin/dev...HEAD -- tests/",
+            "supprimé",
+            "désactivé",
+            "affaibli",
+            "seuil élargi",
+            "réellement tourné",
+        ]) {
+            expect(reviewer, `reviewer : ${fragment}`).toContain(fragment);
+        }
+    });
+
+    it("la mémoire chaude, les règles et les skills restent dans un budget de contexte", () => {
+        const bytes = (relative: string) => fs.statSync(path.join(root, relative)).size;
+        const lines = (relative: string) =>
+            read(relative)
+                .replace(/\r?\n$/, "")
+                .split(/\r?\n/).length;
+
+        /* Plafond officiel : 200 lignes par fichier d'instructions. Mesuré le 16/12/2026 : 190 l. / 14 745 o. */
+        expect(lines("AGENTS.md")).toBeLessThanOrEqual(200);
+        expect(bytes("AGENTS.md")).toBeLessThanOrEqual(16 * 1024);
+
+        /* AGENTS.md + routeurs de zone (mesuré : 1 183 o) : marge de 2 Kio avant le prochain arbitrage. */
+        const routers = ["src/AGENTS.md", "tests/AGENTS.md", "docs/AGENTS.md", "services/AGENTS.md"];
+        const routerBytes = routers.reduce((sum, file) => sum + bytes(file), 0);
+        expect(bytes("AGENTS.md") + routerBytes).toBeLessThanOrEqual(18 * 1024);
+
+        /* Règles de zone : une règle = un sujet court. Mesuré : 178 l. / 11 958 o au total. */
+        const rulesDir = path.join(root, "docs/agents/rules");
+        const rules = fs.readdirSync(rulesDir).filter((file) => file.endsWith(".md"));
+        expect(rules.length).toBeGreaterThanOrEqual(4);
+        let ruleBytes = 0;
+        for (const rule of rules) {
+            const relative = `docs/agents/rules/${rule}`;
+            expect(lines(relative), rule).toBeLessThanOrEqual(50);
+            ruleBytes += bytes(relative);
+        }
+        expect(ruleBytes).toBeLessThanOrEqual(14 * 1024);
+
+        /* Métadonnées de skills : seules chargées au repos. Mesuré : 4 083 car. avant le lot du 16/12/2026. */
+        const skillsDir = path.join(root, ".agents/skills");
+        const skills = fs
+            .readdirSync(skillsDir, { withFileTypes: true })
+            .filter((entry) => entry.isDirectory());
+        let frontmatterChars = 0;
+        for (const skill of skills) {
+            const markdown = fs.readFileSync(path.join(skillsDir, skill.name, "SKILL.md"), "utf8");
+            const frontmatter = markdown.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+            expect(frontmatter, skill.name).toBeTruthy();
+            frontmatterChars += frontmatter?.[1].length ?? 0;
+        }
+        expect(frontmatterChars).toBeLessThanOrEqual(6000);
     });
 
     it("le journal archive est présent et ne contient aucun ID Discord", () => {

@@ -247,14 +247,8 @@ export function cleanDofusText(text: string | null | undefined): string {
         /<\/?(?:b|strong|i|em|u|s|span|color|font|p|div|li|ul|ol|small|sup|sub|center|h[1-6])(?:=[^>]*|\s+[^>]*)?\s*\/?>/gi,
         ""
     );
-    // Entités HTML littérales
-    s = s
-        .replace(/&nbsp;/gi, " ")
-        .replace(/&amp;/gi, "&")
-        .replace(/&lt;/gi, "<")
-        .replace(/&gt;/gi, ">")
-        .replace(/&quot;/gi, '"')
-        .replace(/&#39;|&apos;/gi, "'");
+    // Espace insécable littéral (aucun décodage d'entités produisant du HTML)
+    s = s.replace(/&nbsp;/gi, " ");
     // Gérer "1 case{{-ps}}" vs "N case{{-ps}}" (où N != 1)
     s = s.replace(/\b1\s+(\w+)\{\{[~-]?p?s\}\}/gi, "1 $1");
     // Pluriel général précédé d'un mot : "4 case{{-ps}}" -> "4 cases"

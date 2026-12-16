@@ -29,7 +29,7 @@ import {
     IGNORED_ZONES_PATH,
 } from "@/lib/game-data-ignores";
 import { zoneNameKey } from "@/lib/zone-label";
-import { syncZonesFromDofusDbCore } from "@/lib/zones-siphon";
+import { syncZonesFromDofusDbCore, type ZonesSyncSource } from "@/lib/zones-siphon";
 import { syncMonsterFamiliesCore } from "@/lib/monster-families-siphon";
 import { dofusdbFicheInit, getMonsterStats as getMonsterStatsCore, getLocalMonsterFiche, type MonsterFicheSource } from "@/lib/monster-stats-core";
 import {
@@ -858,82 +858,6 @@ export async function searchDungeonsAdvanced(filters: {
     }
 }
 
-
-// ─── Event Zone Management (super-admin only) ────────────────
-
-/** All event zones with families + dungeons */
-export async function getEventZones(): Promise<ActionResponse<any[]>> {
-    try {
-        const zones = await db.zone.findMany({
-            where: { isEventZone: true },
-            include: { families: { include: { monsters: { take: 3 } } }, dungeons: true },
-            orderBy: { name: 'asc' }
-        });
-        return { success: true, data: zones };
-    } catch (error) {
-        logger.error('[getEventZones] Error:', { error });
-        return { success: false, error: 'Erreur chargement zones événements' };
-    }
-}
-
-/** Create or update an event zone */
-export async function upsertEventZone(data: {
-    id?: string;
-    name: string;
-    level: number;
-    eventZoneKey: string;
-    dpnlUrl?: string;
-}): Promise<ActionResponse<any>> {
-    if (!(await canAccessGameData())) return { success: false, error: 'Non autorisé' };
-    try {
-        const payload = { name: data.name, level: data.level || 1, eventZoneKey: data.eventZoneKey, dpnlUrl: data.dpnlUrl, isEventZone: true as const };
-        const zone = await db.zone.upsert({
-            where: data.id ? { id: data.id } : { name: data.name },
-            update: payload,
-            create: payload
-        });
-        return { success: true, data: zone };
-    } catch (error) {
-        logger.error('[upsertEventZone] Error:', { error });
-        return { success: false, error: 'Erreur création/mise à jour de la zone' };
-    }
-}
-
-/** Delete an event zone */
-export async function deleteEventZone(zoneId: string): Promise<ActionResponse> {
-    if (!(await canAccessGameData())) return { success: false, error: 'Non autorisé' };
-    try {
-        await db.zone.delete({ where: { id: zoneId } });
-        return { success: true };
-    } catch (error) {
-        logger.error('[deleteEventZone] Error:', { error });
-        return { success: false, error: 'Erreur suppression zone' };
-    }
-}
-
-/** Link a monster family to an event zone */
-export async function linkFamilyToZone(zoneId: string, familyId: string): Promise<ActionResponse> {
-    if (!(await canAccessGameData())) return { success: false, error: 'Non autorisé' };
-    try {
-        await db.zone.update({ where: { id: zoneId }, data: { families: { connect: { id: familyId } } } });
-        return { success: true };
-    } catch (error) {
-        logger.error('[linkFamilyToZone] Error:', { error });
-        return { success: false, error: 'Erreur liaison famille' };
-    }
-}
-
-/** Unlink a monster family from an event zone */
-export async function unlinkFamilyFromZone(zoneId: string, familyId: string): Promise<ActionResponse> {
-    if (!(await canAccessGameData())) return { success: false, error: 'Non autorisé' };
-    try {
-        await db.zone.update({ where: { id: zoneId }, data: { families: { disconnect: { id: familyId } } } });
-        return { success: true };
-    } catch (error) {
-        logger.error('[unlinkFamilyFromZone] Error:', { error });
-        return { success: false, error: 'Erreur déliaison famille' };
-    }
-}
 
 /**
  * 🧬 #144 — Association intelligente zones ↔ familles SANS faux positif.
@@ -3901,12 +3825,16 @@ export async function syncMonsterFamiliesFromDofusDb(): Promise<ActionResponse<{
  * 🗺️ Synchronisation des zones & sous-zones du Monde des Douze (DofusDB `/subareas` & `/areas`).
  * Le CŒUR vit dans `src/lib/zones-siphon.ts` (exécutable en arrière-plan).
  */
-export async function syncZonesFromDofusDb(): Promise<ActionResponse<{ synced: number; total: number }>> {
+export async function syncZonesFromDofusDb(
+    source: ZonesSyncSource = "both",
+): Promise<ActionResponse<{ synced: number; total: number }>> {
     if (!(await canAccessGameData())) return { success: false, error: 'Accès refusé' };
 
     try {
-        const result = await syncZonesFromDofusDbCore();
-        await logGameDataWrite("sync-zones", `synced-${result.synced}`);
+        const result = source === "both"
+            ? await syncZonesFromDofusDbCore()
+            : await syncZonesFromDofusDbCore(undefined, { source });
+        await logGameDataWrite("sync-zones", `synced-${result.synced}`, { source });
         return { success: true, data: result };
     } catch (e: any) {
         logger.error('[syncZonesFromDofusDb] Error:', { error: e });

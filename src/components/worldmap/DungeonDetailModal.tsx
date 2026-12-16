@@ -67,14 +67,6 @@ function rawDungeonName(value: any): string {
     return "";
 }
 
-function cleanRichText(value: unknown): string {
-    return cleanDofusText(String(value ?? ""))
-        .replace(/<[^>]+>/g, "")
-        .replace(/&nbsp;/gi, " ")
-        .replace(/[ \t]+/g, " ")
-        .trim();
-}
-
 function asWorldmapEntry(d: Dungeon): WorldmapDungeonEntry {
     return {
         id: Math.floor(Number(d.id) || 0),
@@ -539,7 +531,7 @@ export function DungeonDetailModal({ isOpen, onClose, dungeons, guildId, isPubli
                                                     <ScrollText size={13} aria-hidden="true" /> Passif de combat
                                                 </h3>
                                                 <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-muted-foreground">
-                                                    {cleanRichText(stats.passive.description)}
+                                                    {cleanDofusText(stats.passive.description)}
                                                 </p>
                                             </section>
                                         )}
@@ -580,7 +572,7 @@ export function DungeonDetailModal({ isOpen, onClose, dungeons, guildId, isPubli
                                                                             ))}
                                                                         </ul>
                                                                     ) : spell.description ? (
-                                                                        <p className="mt-1 text-[11px] italic leading-relaxed text-muted-foreground">{cleanRichText(spell.description)}</p>
+                                                                        <p className="mt-1 text-[11px] italic leading-relaxed text-muted-foreground">{cleanDofusText(spell.description)}</p>
                                                                     ) : null}
                                                                 </div>
                                                             </article>

@@ -45,7 +45,7 @@ describe("dofus-spells-parity — Nettoyage scories Unity", () => {
         expect(
             cleanDofusText("<b>Fardeau de l'Historienne</b> obtient la forme.<br/>Au début, elle lance <b>Canopée Vitale</b>.")
         ).toBe("Fardeau de l'Historienne obtient la forme.\nAu début, elle lance Canopée Vitale.");
-        expect(cleanDofusText("<color=#ebc304>Téléfrag</color> &amp; <i>état</i>")).toBe("Téléfrag & état");
+        expect(cleanDofusText("<color=#ebc304>Téléfrag</color> & <i>état</i>")).toBe("Téléfrag & état");
         expect(cleanDofusText("A&nbsp;&nbsp;B")).toBe("A B");
         expect(cleanDofusText("PV < 50%")).toBe("PV < 50%");
     });

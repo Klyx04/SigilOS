@@ -622,7 +622,7 @@ git_fetch() {
     # `--autostash` reste la ceinture de sécurité pour tout autre fichier modifié à la
     # main sur le serveur : mise de côté, pull, ré-application. Un conflit de
     # ré-application laisse le stash intact (aucune perte) et l'affiche ci-dessous.
-    if git pull --autostash origin "$BRANCH" >/tmp/sigilos-pull.log 2>&1; then
+    if ( umask 022; git pull --autostash origin "$BRANCH" ) >/tmp/sigilos-pull.log 2>&1; then
         ok "Code source à jour (branche $BRANCH, $(git log -1 --oneline 2>/dev/null || echo '?'))."
     else
         warn "git pull en échec (ou ré-application du stash) — on continue avec les images GHCR (non bloquant)."
@@ -632,6 +632,21 @@ git_fetch() {
         fi
     fi
     rm -f /tmp/sigilos-pull.log
+
+    # Permissions lisibles par Caddy / l'app : la passerelle agent lance ce script avec
+    # `umask 077` (agent-gateway.sh) → git pull crée les fichiers suivis modifiés en 0600,
+    # donc 403 sur `/game-data/worldmap.json` & co (bind mount lu par Caddy, autre utilisateur).
+    # On rétablit uniquement le droit de lecture sur les fichiers suivis de `public` et
+    # l'accès aux dossiers parents (jamais le contenu).
+    local PUBLIC_TRACKED PUBLIC_PARENT
+    while IFS= read -r -d '' PUBLIC_TRACKED; do
+        [[ -f "$PUBLIC_TRACKED" ]] || continue
+        chmod a+r "$PUBLIC_TRACKED" 2>/dev/null || true
+        PUBLIC_PARENT="$(dirname "$PUBLIC_TRACKED")"
+        if [[ -d "$PUBLIC_PARENT" ]]; then
+            chmod a+rx "$PUBLIC_PARENT" 2>/dev/null || true
+        fi
+    done < <(git ls-files -z -- public)
 
     # Restauration des données curées (elles écrasent la version du dépôt).
     if [[ -n "$PRESERVE_DIR" ]]; then

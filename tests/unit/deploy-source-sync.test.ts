@@ -171,4 +171,15 @@ describe("scripts de déploiement — synchronisation de l'arbre de travail", ()
             expect(bashArray(source, "REPO_OWNED"), name).toContain(note);
         }
     });
+
+    it("🔓 deploy-cd.sh rétablit la lecture des fichiers suivis de `public` (umask 077 → 0600 → 403 Caddy)", () => {
+        // Mesure du 16/12/2026 : la passerelle agent lance deploy-cd.sh avec `umask 077` ;
+        // `git pull` a réécrit `public/game-data/{worldmap,worlds,zaaps}.json` en 0600 →
+        // Caddy (autre utilisateur) répondait 403 et la carte affichait « Could not load map data ».
+        const source = deployCd();
+        expect(source).toMatch(/umask 022;\s*git pull --autostash/);
+        expect(source).toContain("git ls-files -z -- public");
+        expect(source).toContain('chmod a+r "$PUBLIC_TRACKED"');
+        expect(source).toContain('chmod a+rx "$PUBLIC_PARENT"');
+    });
 });

@@ -67,14 +67,14 @@ type RawChain = {
 
 const OFFICIAL_SECTION_TYPES = new Set(["DOFUSDEX_PREREQUISITE", "DOFUSDEX_MAIN"]);
 
-/** Clé insensible aux accents/casse/ponctuation (même règle que le générateur de liens). */
+/** Clé insensible aux accents/casse/ponctuation/ligatures (même règle que le générateur de liens). */
 export function dofusNoobsKey(value: string | null | undefined): string {
     return String(value ?? "")
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
         .toLowerCase()
-        .replace(/rsquooelig/g, "oe")
-        .replace(/ccedila/g, "c")
+        .replace(/\u0153/g, "oe")
+        .replace(/\u00e6/g, "ae")
         .replace(/[^a-z0-9]/g, "");
 }
 
@@ -189,6 +189,9 @@ export function buildDofusFicheChains(chains: ReadonlyArray<RawChain>): DofusFic
                             : null;
                     const dofusdbUrl =
                         safeHttpsUrl(entry.dofusdbUrl, "dofusdb.fr") ?? dbFromLegacy ?? generatedDb ?? null;
+                    // Pas de repli vers la recherche Noobs : un bouton n'apparaît que si la
+                    // fiche directe existe (la table locale est générée par sitemap + recherche) ;
+                    // sinon la quête garde son lien DofusDB, sans lien « fourre-tout ».
                     const noobsUrl =
                         entryKind === "ACHIEVEMENT"
                             ? null
@@ -196,7 +199,7 @@ export function buildDofusFicheChains(chains: ReadonlyArray<RawChain>): DofusFic
                                 ?? safeHttpsUrl(entry.externalRef, "dofuspourlesnoobs.com")
                                 ?? (entry.dofusdbId ? legacyNoobsByDbId.get(entry.dofusdbId) : undefined)
                                 ?? (key ? legacyNoobsByName.get(key) : undefined)
-                                ?? resolveNoobsUrl(entry.name);
+                                ?? null;
                     return {
                         id: entry.id,
                         name: entry.name ?? "Quête",

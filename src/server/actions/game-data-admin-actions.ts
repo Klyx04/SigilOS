@@ -1214,6 +1214,9 @@ const ZoneSchema = z.object({
     dpnlUrl: z.string().url("URL invalide").optional().or(z.literal("")),
     familyIds: z.array(z.string()).optional(),
     dungeonIds: z.array(z.string()).optional(),
+    /** Zone saisonnière / événementielle (Vulkania, Pwâk, Halouine, Nowel, autre). */
+    isEventZone: z.boolean().optional(),
+    eventZoneKey: z.string().max(40).optional().or(z.literal("")),
 });
 
 export async function createZone(
@@ -1229,6 +1232,8 @@ export async function createZone(
                 name: validated.name,
                 level: validated.level,
                 dpnlUrl: validated.dpnlUrl || null,
+                isEventZone: !!validated.isEventZone,
+                eventZoneKey: validated.isEventZone ? (validated.eventZoneKey?.trim() || "AUTRE") : null,
                 families: validated.familyIds && validated.familyIds.length > 0 ? {
                     connect: validated.familyIds.map((id) => ({ id }))
                 } : undefined,
@@ -1269,6 +1274,8 @@ export async function updateZone(
                 name: validated.name,
                 level: validated.level,
                 dpnlUrl: validated.dpnlUrl || null,
+                isEventZone: !!validated.isEventZone,
+                eventZoneKey: validated.isEventZone ? (validated.eventZoneKey?.trim() || "AUTRE") : null,
                 families: validated.familyIds ? {
                     set: validated.familyIds.map((id) => ({ id }))
                 } : undefined,

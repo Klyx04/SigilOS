@@ -85,6 +85,32 @@ describe("Pictos Dofus réels — plus d'émojis ni d'aplats colorés", () => {
     });
 });
 
+describe("Filtres Donjons & Quêtes — posts fermés, titan et multi-donjons", () => {
+    const PAGE = "src/app/dashboard/[guildId]/donjons-et-quetes/page.tsx";
+    const ACTIONS = "src/server/actions/dungeon-finder-actions.ts";
+
+    it("charge aussi les posts fermés pour que leur filtre fonctionne", () => {
+        const page = readFileSync(PAGE, "utf8");
+        expect(page).toContain('["OPEN", "FULL", "CLOSED", "EXPIRED"]');
+        expect(page.match(/status: FINDER_POST_STATUSES/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
+    });
+
+    it("la recherche couvre titan, défi et multi-donjons ; les succès multi comptent", () => {
+        expect(CLIENT_CODE).toContain("p.titanName");
+        expect(CLIENT_CODE).toContain("p.defiName");
+        expect(CLIENT_CODE).toContain("p.titan?.level");
+        expect(CLIENT_CODE).toContain("multiDungeons.some");
+        expect(CLIENT_CODE).toContain("getMultiDungeons(p.dungeonsJson)");
+    });
+
+    it("getDjPosts charge la relation titan et la clôture utilise son niveau", () => {
+        const actions = readFileSync(ACTIONS, "utf8");
+        expect(actions).toContain("titan: {");
+        expect(actions).toContain("level: true, maxMembers: true");
+        expect(actions).toContain('post.mode === "TITAN" ? post.titan?.level');
+    });
+});
+
 describe("Cartes de post Donjons — fin des pastilles vert/ambre/bleu", () => {
     it("le mode et le statut passent par des pictos Dofus", () => {
         expect(CARD_CODE).toMatch(/DONJON: \{ label: "Donjon", asset: "dungeon" \}/);

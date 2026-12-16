@@ -70,7 +70,14 @@ import { ClassIcon } from "@/components/shared/class-icon";
 import { RegistrationModal } from "./registration-modal";
 import { CalendarDiscordDialog } from "./calendar-discord-dialog";
 import { getMissionsByIds } from "@/server/actions/mission-actions";
-import { kickParticipant, transferRaidCaptaincy, setEventStandBy } from "@/server/actions/calendar-actions";
+import {
+    getCalendarGuildMembersForRegistration,
+    kickParticipant,
+    registerMemberByOrganizer,
+    transferRaidCaptaincy,
+    setEventStandBy,
+} from "@/server/actions/calendar-actions";
+import { QuickAddMember } from "@/components/shared/quick-add-member";
 import {
     RAID_ABSENCE_DEFAULT,
     RAID_ABSENCE_REASONS,
@@ -1452,6 +1459,44 @@ export function EventDetailModal({
                                                 {displayCount}
                                             </span>
                                         </h3>
+
+                                        {event.status === "PUBLISHED" && !isMirror && !isKrala && !isExternal
+                                            && (isRaid ? isCreator : (isCreator || isAdmin || canManage)) && (
+                                            <div className="mb-3">
+                                                <QuickAddMember
+                                                    key={event.id}
+                                                    title="Inscrire un membre"
+                                                    hint={isRaid
+                                                        ? "Inscription d'office — même contrôle d'éligibilité et file d'attente qu'une inscription directe."
+                                                        : "Inscription d'office — file d'attente si le maximum est atteint."}
+                                                    loadMembers={async () => {
+                                                        const res = await getCalendarGuildMembersForRegistration(guildId);
+                                                        if (!res.success || !res.data) {
+                                                            return { success: false, error: res.error || "Impossible de charger les membres." };
+                                                        }
+                                                        const already = new Set((event.participants ?? []).map((p) => p.user.id));
+                                                        return {
+                                                            success: true,
+                                                            data: res.data
+                                                                .filter((m) => !already.has(m.userId))
+                                                                .map((m) => ({ id: m.id, name: m.name, image: m.image })),
+                                                        };
+                                                    }}
+                                                    onAdd={async (member) => {
+                                                        const res = await registerMemberByOrganizer(guildId, event.id, member.id);
+                                                        if (!res.success) {
+                                                            return { success: false, error: res.error || "Inscription impossible." };
+                                                        }
+                                                        const isReserve = Boolean((res as { isReserve?: boolean }).isReserve);
+                                                        return {
+                                                            success: true,
+                                                            message: isReserve ? "Membre placé en file d'attente." : "Membre inscrit.",
+                                                        };
+                                                    }}
+                                                    onDone={() => onRefresh?.()}
+                                                />
+                                            </div>
+                                        )}
 
                                         <div className="space-y-2">
                                             {/* Standard DB Participants */}

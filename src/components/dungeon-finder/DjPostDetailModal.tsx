@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import {
     acceptDjParticipant,
+    addDjParticipantByCreator,
+    getDjGuildMembersForClose,
     rejectDjParticipant,
     joinDjPost,
     leaveDjPost,
@@ -24,6 +26,7 @@ import {
     setDjPostStandBy,
     transferDjLead,
 } from "@/server/actions/dungeon-finder-actions";
+import { QuickAddMember } from "@/components/shared/quick-add-member";
 import { isStandByActive, standByAuthorName } from "@/lib/group-standby";
 import { DjEditModal } from "./DjEditModal";
 import { DjCloseModal } from "./DjCloseModal";
@@ -89,6 +92,12 @@ export function DjPostDetailModal({
     const toggleDungeonOpen = (index: number) =>
         setOpenDungeons((prev) => (prev.includes(index) ? prev.filter((i) => i !== index) : [...prev, index]));
     const [isPending, startTransition] = useTransition();
+    /** Donjons visés quand le créateur inscrit un membre d'office sur un post multi. */
+    const [addDungeonIndexes, setAddDungeonIndexes] = useState<number[]>([]);
+    const toggleAddDungeonIndex = (index: number) =>
+        setAddDungeonIndexes((prev) =>
+            prev.includes(index) ? prev.filter((i) => i !== index) : [...prev, index].sort((a, b) => a - b)
+        );
 
     const isOwner = post.profileId === currentProfileId;
 
@@ -704,6 +713,86 @@ export function DjPostDetailModal({
                                     })}
                                 </div>
                             </div>
+                        )}
+
+                        {/* Inscriptions par le créateur — même règle serveur que l'inscription
+                            directe (capacité par donjon, file d'attente, notification, miroirs). */}
+                        {isJoinablePost && (isOwner || isAdmin) && (
+                            <QuickAddMember
+                                key={post.id}
+                                title="Inscrire un membre"
+                                hint={isMulti
+                                    ? "Le membre sera inscrit aux donjons cochés (file d'attente si le donjon est complet)."
+                                    : "Inscription d'office — file d'attente si le groupe est complet."}
+                                loadMembers={async () => {
+                                    const res = await getDjGuildMembersForClose(guildId);
+                                    if (!res.success || !res.data) {
+                                        return { success: false, error: res.error || "Impossible de charger les membres." };
+                                    }
+                                    const already = new Set(post.participants.map((p) => p.profile.id));
+                                    return {
+                                        success: true,
+                                        data: res.data
+                                            .filter((m) => m.id !== post.profileId && (isMulti || !already.has(m.id)))
+                                            .map((m) => ({ id: m.id, name: m.name, image: m.image })),
+                                    };
+                                }}
+                                onAdd={async (member) => {
+                                    const res = await addDjParticipantByCreator(guildId, post.id, member.id, {
+                                        dungeonIndexes: isMulti ? addDungeonIndexes : null,
+                                    });
+                                    if (!res.success) {
+                                        return { success: false, error: res.error || "Inscription impossible." };
+                                    }
+                                    const data = (res as { data?: { waitlisted?: boolean; joined?: number } }).data;
+                                    const waitlisted = Boolean(data?.waitlisted);
+                                    const joined = data?.joined ?? 1;
+                                    return {
+                                        success: true,
+                                        message: waitlisted
+                                            ? "Membre placé en file d'attente."
+                                            : `Membre inscrit${joined > 1 ? ` (${joined} donjons)` : ""}.`,
+                                    };
+                                }}
+                                extra={isMulti ? () => (
+                                    <fieldset className="space-y-2">
+                                        <legend className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">
+                                            Donjons visés
+                                        </legend>
+                                        <div className="flex flex-wrap gap-2">
+                                            {stats.map((s) => {
+                                                const checked = addDungeonIndexes.includes(s.index);
+                                                return (
+                                                    <label
+                                                        key={s.index}
+                                                        className={cn(
+                                                            "flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors",
+                                                            checked
+                                                                ? "border-success/50 bg-success/15 text-success"
+                                                                : "border-border/70 bg-surface/70 text-muted-foreground hover:text-foreground"
+                                                        )}
+                                                    >
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={checked}
+                                                            onChange={() => toggleAddDungeonIndex(s.index)}
+                                                            className="accent-current"
+                                                        />
+                                                        <span className="min-w-0 truncate">
+                                                            #{s.index + 1} {s.dungeon?.name}
+                                                        </span>
+                                                    </label>
+                                                );
+                                            })}
+                                        </div>
+                                    </fieldset>
+                                ) : undefined}
+                                submitDisabled={isMulti && addDungeonIndexes.length === 0}
+                                onDone={() => {
+                                    setAddDungeonIndexes([]);
+                                    onRefresh();
+                                }}
+                            />
                         )}
 
                         {/* Participants list — posts **simples** uniquement : en multi, chaque

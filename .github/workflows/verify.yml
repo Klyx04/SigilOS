@@ -200,11 +200,15 @@ jobs:
         run: npm audit --audit-level=high
 
       - name: 🔬 SAST Scan (Semgrep)
-        uses: semgrep/semgrep-action@713efdd345f3035192eaa63f56867b88e63e4e5d # v1
-        with:
-          config: p/security-audit
+        # Le pull Docker Hub de l'action `semgrep/semgrep-action` est bloqué par le
+        # rate-limit anonyme (429 sur auth.docker.io) : même moteur et mêmes règles,
+        # installés depuis PyPI dans un venv éphémère (version épinglée).
         env:
           SEMGREP_RULES: p/security-audit
+        run: |
+          python3 -m venv /tmp/semgrep-venv
+          /tmp/semgrep-venv/bin/pip install --quiet semgrep==1.189.0
+          /tmp/semgrep-venv/bin/semgrep ci
 
       - name: 🐋 Dockerfile Config Scan (Trivy)
         # F-22: pinned to a real tagged release (v0.36.0 exists) — @master could execute compromised code
@@ -329,14 +333,13 @@ jobs:
           done
 
       - name: 🔎 Deep SAST Scan (Semgrep)
-        uses: semgrep/semgrep-action@713efdd345f3035192eaa63f56867b88e63e4e5d # v1
-        with:
-          config: >-
-            p/security-audit
-            p/secrets
-            p/owasp-top-ten
+        # Même installation PyPI que le scan PR (Docker Hub anonyme rate-limité).
         env:
           SEMGREP_RULES: "p/security-audit p/secrets p/owasp-top-ten"
+        run: |
+          python3 -m venv /tmp/semgrep-venv
+          /tmp/semgrep-venv/bin/pip install --quiet semgrep==1.189.0
+          /tmp/semgrep-venv/bin/semgrep ci
 
       - name: 🛡️ Full Filesystem CVE Scan (Trivy)
         # F-22: pinned to a real tagged release (v0.36.0 exists) — @master could execute compromised code

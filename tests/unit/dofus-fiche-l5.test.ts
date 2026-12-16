@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { buildDofusFicheChains, dofusNoobsKey, resolveNoobsUrl } from "@/lib/dofus-fiche";
+import { buildDofusFicheChains, dofusNoobsKey, resolveNoobsDirectUrl, resolveNoobsUrl } from "@/lib/dofus-fiche";
 
 const read = (path: string) => readFileSync(path, "utf8");
 const codeOf = (path: string) =>
@@ -57,11 +57,36 @@ describe("Objectif Dofus L5 — fiche Dofus refondue (trame DofusDex)", () => {
 
     it("la table Noobs locale couvre les quêtes du client et reste tolérante aux accents/ponctuation", () => {
         const table = JSON.parse(read("src/data/dofus-noobs-links.json")) as Record<string, string>;
-        expect(Object.keys(table).length).toBeGreaterThan(300);
+        expect(Object.keys(table).length).toBeGreaterThan(550);
         const [name, url] = Object.entries(table)[0];
         expect(resolveNoobsUrl(name)).toBe(url);
         expect(resolveNoobsUrl(`  ${name.toUpperCase()}  `)).toBe(url);
-        expect(dofusNoobsKey("L'Œuf ou la cawotte ?")).toContain("uf");
+        expect(dofusNoobsKey("L'Œuf ou la cawotte ?")).toBe("loeufoulacawotte");
+    });
+
+    it("résout les ligatures/singuliers et ne renvoie aucun lien de recherche pour une quête sans fiche", () => {
+        expect(resolveNoobsDirectUrl("L'essentiel est dans Lac Gelé")).toBe(
+            "https://www.dofuspourlesnoobs.com/lessentiel-est-dans-le-lac-geleacute.html"
+        );
+        expect(resolveNoobsDirectUrl("On marche sur des œufs")).toBe(
+            "https://www.dofuspourlesnoobs.com/on-marche-sur-des-oeufs.html"
+        );
+        expect(resolveNoobsDirectUrl("Réponses à tout")).toBe(
+            "https://www.dofuspourlesnoobs.com/reacuteponses-agrave-tout.html"
+        );
+        const chains = buildDofusFicheChains([
+            {
+                id: "main",
+                sectionType: "DOFUSDEX_MAIN",
+                sectionName: "Trame",
+                chainOrder: 0,
+                entries: [
+                    { id: "x", name: "Quête sans fiche Noobs XYZ", dofusdbId: 999, entryKind: "QUEST" },
+                ],
+            },
+        ]);
+        expect(chains[0].entries[0].dofusdbUrl).toBe("https://dofusdb.fr/fr/database/quest/999");
+        expect(chains[0].entries[0].noobsUrl).toBeNull();
     });
 
     it("refuse un lien Noobs hors allowlist https et retombe sur la recherche du site", () => {

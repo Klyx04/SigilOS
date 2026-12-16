@@ -101,6 +101,7 @@ n'est pas listé sont refusés.
   les migrations).
 - **Échec** : sortie collée, pas de masquage ; retour au SHA précédent via
   `deploy-beta <sha-précédent>` seulement après accord.
+- **Permissions des fichiers publics** : la passerelle tourne en `umask 077` ; `deploy-cd.sh` exécute `git pull` en `umask 022` puis remet `a+r` sur les fichiers suivis de `public/` (parents `a+rx`) — sans ça, un `worldmap.json` réécrit arrive en `0600` et Caddy répond **403** sur `/game-data/*` (mesuré le 16/12/2026).
 - **Comment le mainteneur contrôle** : `~/backups/agent-ops.log` (une ligne `START` / `END
   rc=` par verbe, avec le SHA), `status` (santé bêta), et le rapport final de l'agent.
   Limite connue : `status` affiche le HEAD du dépôt serveur et non le tag de l'image qui tourne ;

@@ -71,6 +71,17 @@ jobs:
           password: ${{ secrets.GHCR_PAT || secrets.GITHUB_TOKEN }}
 
       # ───────────────────────────────────────────────────
+      # Miroir Docker Hub — le rate-limit anonyme (429 sur auth.docker.io)
+      # touche les runners GitHub : le miroir public GCR sert `moby/buildkit`
+      # (setup-buildx) et les images de base (`node:24.22.1-alpine`).
+      # ───────────────────────────────────────────────────
+      - name: Configure Docker Hub mirror
+        run: |
+          sudo mkdir -p /etc/docker
+          echo '{"registry-mirrors":["https://mirror.gcr.io"]}' | sudo tee /etc/docker/daemon.json >/dev/null
+          sudo systemctl restart docker
+
+      # ───────────────────────────────────────────────────
       # Déterminer le suffixe (beta/prod) selon la branche
       # ───────────────────────────────────────────────────
       - name: Set environment suffix

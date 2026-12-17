@@ -6,6 +6,14 @@
 > consultables via `git log -p -- docs/agents/activeContext.md` (l'historique git n'est pas concerné).
 > En fin de session : ajouter le nouveau bloc EN HAUT, et **sortir le 7ᵉ** (récupérable via `git log`).
 
+## 📝 Session 17/12/2026 (suite 98) — **Audit 360° cyber/infra/perf/SEO (lecture seule) + réconciliation docs/audits**
+
+> **Demande user** : audit cyber/infra/perf/SEO le plus poussé possible (sans modification de code), puis mise à jour des fichiers contexte/audit obsolètes et consignation complète des propositions pour plus tard.
+> **Fait** : re-contrôle sur `0b7a2fd38` + bêta live (17/12) ; rapport complet local non versionné `docs/audits/AUDIT_360_SIGILOS_2026-12-17.md` (findings CYB/INF/PERF/SEO/DOC + plans A→E) ; `docs/ROADMAP.md` (rang 4i `audit360-p1`, statuts `caddy-post-503`, `csp-enforce`, `hygiene-logs`, `deploy-sha-normalize`), `docs/CONTEXT.md` (date, liens morts, historique allégé), `docs/SECURITY.md` (§ Écarts connus), `docs/plans/PERF-WEB.md` et `docs/plans/SEO_REPRISE.md` (contrôles 17/12), bannières d'historique sur les anciens rapports `docs/audits/`. Aucun fichier de code modifié.
+> **Preuves** : `git diff --check` ; mesures bêta (pages publiques `private, no-store` + cookies, `/api/dj/minimap` 401, sitemap 1 264 URL dont 1 071 bestiaire, titre bestiaire doublé, `/llms.txt` prod 200 HTML) ; API GitHub (0 alerte CodeQL/secret, 6 alertes Dependabot medium, rulesets sans revue obligatoire) ; rapport local.
+> **Reste** : traiter `audit360-p1` (P1 avant prod, Plan A) puis Plans B/C/D/E ; accès VPS/GSC/CrUX non fournis pour cette passe.
+> **Rotation** : bloc « suite 92 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
+
 ## 📝 Session 17/12/2026 (suite 97) — **Rush Live : position exacte/multi-repères cliquables + Avis de recherche ≤ 120 (4 surfaces)** — PR **#1619, #1620**
 
 > **Demandes user** : reprendre le fil des 2 sessions précédentes (exports JSON) ; améliorer la modale Rush Live (plus grande, position exacte, absence de jalon, qui a l'overlay ouvert, plusieurs repères, icônes de quête/Dofus, repères cliquables) ; ajouter un bouton listant les avis de recherche ≤ 120 (quête « Les bandits de Cania » / Primatons), coches fait/pas fait reliées au module Succès, voir qui les a faits, dispo interne/externe connecté/non connecté.
@@ -45,12 +53,3 @@
 > **Preuves** : `npx vitest run tests/unit/dofus-ganymede-removal.test.ts` 8/8 ; tests ciblés 29/29 ; `tsc` 0 ; lint 0 erreur ; suite 8864/8866 (2 timeouts disque A: connus, repassés verts en `--testTimeout=30000`).
 > **Reste** : bêta déployée `f425bf8` le 16/12 (migration appliquée ; 1 guide `rush-sylvestre`, 543 séquences ; dump `sigilos-beta-2026-12-16-1715.dump`) ; la copie VPS `~/.sigilos-agent/agent-ro.sh` garde l'ancienne requête `SubGuideData` (2ᵉ ligne de `guides` en erreur) → recopier la version du dépôt ; AUCUN autre reste L7.
 > **Rotation** : bloc « suite 87 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
-
-## 📝 Session 16/12/2026 (suite 92) — **Harnais : boucle de vérification, budgets de contexte, MCP Sentry lecture seule** — PR **#1601**
-
-> **Demande user** : « très technique tout ça » puis « go » — après le benchmark local du harnais (16/12/2026), resserrer trois boulons sans révolutionner le harnais.
-> **Fait** : boucle de vérification des tests outillée — `docs/agents/rules/03-tests.md` (test d'abord rouge→vert, commit de départ + nombre de tests, revue de `git diff origin/dev...HEAD -- tests/` et `git status --short`, refus consigné fichier/test/ligne, tests réellement tournés), skill `lot-pr` (mêmes étapes dans la procédure) et sous-agent `reviewer` (checklist tests supprimés/désactivés/affaiblis/seuils élargis/nouveaux fichiers de config) ; budgets de contexte verrouillés dans `tests/unit/harness-config.test.ts` (`AGENTS.md` ≤ 200 lignes et ≤ 16 Kio, `AGENTS.md` + routeurs ≤ 18 Kio, règle ≤ 50 lignes et total ≤ 14 Kio, frontmatters skills ≤ 6 000 car.) + bloc de mesure dans `docs/agents/harnais.md` ; `opencode.json` — MCP Sentry fail-closed (`sentry_*` deny, lectures `find_*`/`get_*`/`search_*`/`render_*`/`whoami` allow, `analyze_issue_with_seer` ask) avec matrice de test ; `harnais.md` §11/§12 rafraîchi OpenCode V2 (découverte native `.agents/skills`, MCP Sentry, journal). Aucune migration.
-> **Preuves** : `npx vitest run tests/unit/harness-config.test.ts` **20/20** ; **6 outils d'écriture Sentry retirés du catalogue en session** (`add_issue_note`, `update_issue`, `link_issue`, `unlink_issue`, `onboarding_status_update`, `submit_feedback_to_sentry_team`) ; `npm run test:run` **8 862 tests / 878 fichiers verts** ; `npx tsc --noEmit` 0 ; `npm run lint` 0 erreur ; CI PR à confirmer.
-> **Reste** : QW4 protocole de dérive ; décider M1 (confinement WSL2/conteneur ou risque accepté) ; kit portable multi-projets plus tard.
-> **Rotation** : bloc « suite 86 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
-

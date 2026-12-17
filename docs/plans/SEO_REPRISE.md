@@ -3,6 +3,8 @@
 > **Fichier de contexte dédié hors audits** — à copier-coller en début de prompt pour retrouver
 > instantanément l'état de la session SEO/Growth et reprendre là où on s'est arrêté.
 > Complète `docs/CONTEXT.md` (global) et ne remplace pas les audits détaillés (`docs/audits/`).
+>
+> **Contrôle 17/12/2026 (audit 360°)** : la mesure « 58 fiches bestiaire au sitemap » du 11/10 est périmée : bêta = **1 264 URL** dont **1 071 `/bestiaire/*`** ; titre dupliqué `... — SigilOS | SigilOS` sur les fiches bestiaire ; prod `/llms.txt` = **200 `text/html`** et `/sitemap.xml` = 404 (attendu avant ouverture) ; `www → apex` 301. Détail : rapport local non versionné dans `docs/audits/`.
 
 ---
 

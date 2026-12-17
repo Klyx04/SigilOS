@@ -120,6 +120,7 @@ import { RushHideDoneToggle } from "@/components/dofus-quests/rush/RushHideDoneT
 import { RushBlockChild } from "@/components/dofus-quests/rush/RushBlockChild";
 import { RUSH_CHILD_POSITION_END } from "@/lib/rush-block-children";
 import { pickBlockBookmarkSequence } from "@/lib/rush-block-bookmark";
+import { describeRushLiveLocation, type RushLiveLocation } from "@/lib/rush-live-location";
 import { RushStartHerePanel } from "@/components/dofus-quests/rush/RushStartHerePanel";
 import { getPrereqChoiceGroups } from "@/lib/rush-prereq-expr";
 import {
@@ -134,7 +135,7 @@ import { OCRE_TOTAL_STEPS, toOcrePanelData } from "@/lib/ocre-soul-stones";
 import type { RushUIConfig } from "@/lib/rush-ui-config";
 import { safeImageUrl } from "@/lib/security";
 import { hasRushHints } from "@/lib/rush-constraints";
-import { RUSH_DOFUS_META } from "@/lib/rush-dofus-meta";
+import { RUSH_DOFUS_META, getDofusMeta } from "@/lib/rush-dofus-meta";
 import { resolveRushCharacterSlot } from "@/lib/rush-character-slot";
 import { RushSeparatorBanner } from "@/components/dofus-quests/rush/RushSeparatorBanner";
 import { RushInfoBanner } from "@/components/dofus-quests/rush/RushInfoBanner";
@@ -1060,6 +1061,7 @@ const SequenceRow = memo(function SequenceRow({ seq, ms, isSeqCompleted, focused
 function RushLiveMemberRow({
   member,
   online,
+  onGoToSequence,
 }: {
   member: {
     userName?: string | null;
@@ -1069,10 +1071,11 @@ function RushLiveMemberRow({
     dofusClass?: string | null;
     alignment?: string | null;
     alignmentLevel?: number | null;
-    whereLabel?: string | null;
+    location: RushLiveLocation;
     isViewer?: boolean;
   };
   online: boolean;
+  onGoToSequence?: (sequenceId: string) => void;
 }) {
   const level = Number(member.alignmentLevel ?? 0);
   const cls = member.dofusClass ? getClass(member.dofusClass) : null;
@@ -1084,9 +1087,67 @@ function RushLiveMemberRow({
         : member.alignment;
   const showAlign = !!member.alignment && member.alignment !== "neutre" && level > 0;
 
+  const renderBookmark = (bookmark: RushLiveLocation["bookmarks"][number], index: number) => {
+    const questIcon = bookmark.sequenceIcon
+      ? safeImageUrl(resolveRushSeqIcon(bookmark.sequenceIcon) ?? "") || "/assets/icons/icone-quete.png"
+      : "/assets/icons/icone-quete.png";
+    const dofusIcon = bookmark.dofusId ? getDofusMeta(bookmark.dofusId)?.imageUrl ?? null : null;
+    const clickable = !!onGoToSequence && !!bookmark.sequenceId;
+    const content = (
+      <>
+        <span className="flex shrink-0 items-center gap-1" aria-hidden="true">
+          {dofusIcon ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={dofusIcon} alt="" className="h-5 w-5 object-contain" loading="lazy" />
+          ) : null}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={questIcon} alt="" className="h-4 w-4 object-contain" loading="lazy" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span
+            className={`block break-words text-[11px] leading-snug ${
+              clickable
+                ? "text-foreground underline decoration-foreground/25 underline-offset-2 group-hover:text-success group-hover:decoration-success/50"
+                : "text-foreground/90"
+            }`}
+          >
+            {bookmark.primary}
+          </span>
+          {bookmark.secondary && (
+            <span className="block break-words text-[10px] leading-snug text-muted-foreground">
+              {bookmark.secondary}
+            </span>
+          )}
+        </span>
+      </>
+    );
+    const key = `${bookmark.milestoneId ?? "ms"}-${bookmark.sequenceId ?? index}`;
+    if (clickable) {
+      return (
+        <button
+          key={key}
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            onGoToSequence!(bookmark.sequenceId!);
+          }}
+          title="Aller à cette quête dans le guide"
+          className="group mt-1 flex w-full items-start gap-1.5 rounded-[4px] p-1 text-left transition-colors hover:bg-elevated focus-visible:outline-2 focus-visible:outline-success/50"
+        >
+          {content}
+        </button>
+      );
+    }
+    return (
+      <span key={key} className="mt-1 flex items-start gap-1.5">
+        {content}
+      </span>
+    );
+  };
+
   return (
-    <div className="flex items-center gap-2.5 p-2 rounded-lg hover:bg-elevated transition-colors">
-      <span className="relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-success/20">
+    <div className="flex items-center gap-3 rounded-lg border border-border/60 bg-surface/40 p-2.5 transition-colors hover:bg-elevated">
+      <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-success/20">
         <MemberAvatar
           src={member.userAvatar}
           name={member.userName}
@@ -1097,7 +1158,7 @@ function RushLiveMemberRow({
         )}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="flex min-w-0 items-center gap-1.5">
+        <span className="flex min-w-0 flex-wrap items-center gap-1.5">
           {cls ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -1109,7 +1170,10 @@ function RushLiveMemberRow({
           ) : null}
           <span className="truncate text-xs font-bold text-foreground">{member.userName}</span>
           {member.surfaces?.includes("overlay") ? (
-            <span className="shrink-0 rounded-[3px] border border-info/30 bg-info/10 px-1 py-0.5 text-[9px] font-semibold uppercase text-info">
+            <span
+              title="Overlay ouvert sur le guide"
+              className="shrink-0 rounded-[3px] border border-info/30 bg-info/10 px-1 py-0.5 text-[9px] font-semibold uppercase text-info"
+            >
               Overlay
             </span>
           ) : null}
@@ -1119,10 +1183,23 @@ function RushLiveMemberRow({
             </span>
           )}
         </span>
-        {member.whereLabel && (
-          <span className="block truncate text-[10px] text-muted-foreground">
-            {online ? "Sur" : "Vu sur"} « {member.whereLabel} »
+        {member.location.bookmarks.slice(0, 4).map((bookmark, index) => renderBookmark(bookmark, index))}
+        {member.location.bookmarks.length > 4 && (
+          <span className="block text-[10px] leading-snug text-muted-foreground">
+            + {member.location.bookmarks.length - 4} autres repères
           </span>
+        )}
+        {member.location.bookmarks.length === 0 && (
+          <>
+            <span className="mt-0.5 block break-words text-[11px] leading-snug text-foreground/90">
+              {member.location.primary}
+            </span>
+            {member.location.secondary && (
+              <span className="block break-words text-[10px] leading-snug text-muted-foreground">
+                {member.location.secondary}
+              </span>
+            )}
+          </>
         )}
       </span>
       {showAlign && (
@@ -2970,6 +3047,10 @@ const timelineItems=useMemo(()=>{
   );
 
   // ─── Temps réel (Phase 1) : useGuidePresence (même hook que Ganymède) ───────
+  const allBookmarks = useMemo(
+    () => Array.from(bookmarksByMs, ([milestoneId, sequenceId]) => ({ milestoneId, sequenceId })),
+    [bookmarksByMs]
+  );
   const guideLive = useGuidePresence({
     guildId,
     guideSlug: guide.slug,
@@ -2981,6 +3062,9 @@ const timelineItems=useMemo(()=>{
       milestones.find((ms) => !isRushNonQuestBlock(ms.type))?.id ??
       milestones[0]?.id ??
       null,
+    bookmarkMilestoneId: bookmarkedMsId ?? null,
+    bookmarkSequenceId: effectiveBookmarkSeqId ?? null,
+    bookmarks: allBookmarks,
     userName: effectiveAltPseudo || currentUserProfile?.pseudoDofus || selectedCharacter,
     characterSlot: effectiveAltPseudo ?? "PRINCIPAL",
     surface: "dashboard",
@@ -3026,13 +3110,76 @@ const timelineItems=useMemo(()=>{
     return map;
   }, [guildProgress]);
 
+  /** Progression par profil et par bloc : `3/8 quêtes` affiché à côté de la position. */
+  const blockProgressByProfile = useMemo(() => {
+    const rows: any[] = guildProgress || [];
+    const nonInfoByMs = new Map<string, Sequence[]>();
+    for (const ms of milestones) {
+      if (isRushNonQuestBlock(ms.type)) continue;
+      const nonInfo = (ms.sequences || []).filter((s: any) => !isInfoSequence(s));
+      if (nonInfo.length > 0) nonInfoByMs.set(ms.id, nonInfo);
+    }
+    const map = new Map<string, Map<string, { done: number; total: number }>>();
+    for (const p of rows) {
+      const nonInfo = nonInfoByMs.get(p.milestoneId);
+      if (!nonInfo) continue;
+      const completed = new Set<string>(
+        (Array.isArray(p.completedSteps) ? p.completedSteps : []).map((raw: any) => {
+          const value = String(raw);
+          return value.startsWith("seq:") ? value.slice(4) : value;
+        })
+      );
+      const counts = stepCounts(nonInfo, completed);
+      if (counts.total <= 0) continue;
+      let byMs = map.get(p.profileId);
+      if (!byMs) {
+        byMs = new Map();
+        map.set(p.profileId, byMs);
+      }
+      byMs.set(p.milestoneId, counts);
+    }
+    return map;
+  }, [guildProgress, milestones]);
+
   /** Connectés À L'INSTANT (WebSocket) — vide tant que la connexion n'est pas établie. */
   const liveMembers = useMemo(() => {
     if (guideLive.connectionStatus !== "connected") return [];
     const viewerSlot = effectiveAltPseudo ?? "PRINCIPAL";
     return guideLive.presence.map((m) => {
       const a = alignmentByProfile.get(m.profileId);
-      const where = milestones.find((x) => x.id === m.milestoneId);
+      const bookmarkMilestoneId = m.bookmarkMilestoneId ?? null;
+      const bookmarkSequenceId = m.bookmarkSequenceId ?? null;
+      const presenceBookmarks =
+        Array.isArray(m.bookmarks) && m.bookmarks.length > 0
+          ? m.bookmarks.map((bookmark) => {
+              const progress = blockProgressByProfile
+                .get(m.profileId)
+                ?.get(bookmark.milestoneId);
+              return {
+                milestoneId: bookmark.milestoneId,
+                sequenceId: bookmark.sequenceId,
+                doneSteps: progress?.done,
+                totalSteps: progress?.total,
+              };
+            })
+          : null;
+      const sequenceMilestone = bookmarkSequenceId
+        ? milestones.find((ms) => (ms.sequences || []).some((s: any) => s.id === bookmarkSequenceId)) ?? null
+        : null;
+      const progressBlockId = sequenceMilestone?.id ?? bookmarkMilestoneId ?? null;
+      const progress = progressBlockId
+        ? blockProgressByProfile.get(m.profileId)?.get(progressBlockId) ?? null
+        : null;
+      const location = describeRushLiveLocation({
+        milestones,
+        bookmarkMilestoneId,
+        bookmarkSequenceId,
+        bookmarks: presenceBookmarks,
+        milestoneId: m.milestoneId,
+        context: "live",
+        doneSteps: progress?.done,
+        totalSteps: progress?.total,
+      });
       return {
         profileId: m.profileId,
         userName: m.userName,
@@ -3041,7 +3188,7 @@ const timelineItems=useMemo(()=>{
         characterSlot: m.characterSlot ?? "PRINCIPAL",
         surfaces: m.surfaces ?? [],
         dofusClass: m.dofusClass ?? null,
-        whereLabel: where?.title ?? null,
+        location,
         isViewer:
           !!currentProfileId &&
           m.profileId === currentProfileId &&
@@ -3051,7 +3198,7 @@ const timelineItems=useMemo(()=>{
         alignmentOrder: a?.alignmentOrder ?? null,
       };
     });
-  }, [guideLive.connectionStatus, guideLive.presence, alignmentByProfile, milestones, currentProfileId, effectiveAltPseudo]);
+  }, [guideLive.connectionStatus, guideLive.presence, alignmentByProfile, milestones, currentProfileId, effectiveAltPseudo, blockProgressByProfile]);
 
   /** Dernière position CONNUE (progression en base) — des membres hors ligne, dits comme tels. */
   const offlineMembers = useMemo(() => {
@@ -3060,30 +3207,77 @@ const timelineItems=useMemo(()=>{
     // ligne sont listés individuellement dans le groupe du dessus ; les mules hors
     // ligne ne doivent pas tripler la liste (retour user du 26/11/2026).
     const liveIds = new Set(liveMembers.map((m) => m.profileId));
-    const seen = new Set<string>();
-    return rows
-      .filter((p) => {
-        if (seen.has(p.profileId) || liveIds.has(p.profileId)) return false;
-        seen.add(p.profileId);
-        return true;
-      })
-      .map((p) => {
-        const a = alignmentByProfile.get(p.profileId);
-        const where = milestones.find((x) => x.id === p.milestoneId);
-        return {
-          profileId: p.profileId,
-          userName: p.userName,
-          userAvatar: p.userAvatar,
-          dofusClass: p.dofusClass ?? null,
-          milestoneId: p.milestoneId,
-          whereLabel: where?.title ?? null,
-          isViewer: !!currentProfileId && p.profileId === currentProfileId,
-          alignment: a?.alignment ?? null,
-          alignmentLevel: a?.alignmentLevel ?? null,
-          alignmentOrder: a?.alignmentOrder ?? null,
-        };
+    const scoreOf = (p: any) =>
+      (p.currentStep ? 10 : 0) +
+      (p.isCompleted ? 3 : 0) +
+      Math.min(Array.isArray(p.completedSteps) ? p.completedSteps.length : 0, 5);
+    const rowsByProfile = new Map<string, any[]>();
+    for (const p of rows) {
+      if (liveIds.has(p.profileId)) continue;
+      const list = rowsByProfile.get(p.profileId) ?? [];
+      list.push(p);
+      rowsByProfile.set(p.profileId, list);
+    }
+    return Array.from(rowsByProfile.entries()).map(([profileId, profileRows]) => {
+      const p = profileRows.reduce(
+        (best, row) => (scoreOf(row) > scoreOf(best) ? row : best),
+        profileRows[0]
+      );
+      // Un compte peut avoir posé plusieurs repères (un par bloc, voire via ses mules) :
+      // on les rassemble au lieu d'en garder un seul choisi au hasard.
+      const bookmarkInputs: Array<{
+        milestoneId: string;
+        sequenceId: string;
+        doneSteps?: number;
+        totalSteps?: number;
+      }> = [];
+      const seenBookmarks = new Set<string>();
+      for (const row of profileRows) {
+        const rawStep = row.currentStep ? String(row.currentStep) : null;
+        if (!rawStep) continue;
+        const sequenceId = rawStep.startsWith("seq:") ? rawStep.slice(4) : rawStep;
+        const sequenceMilestone = milestones.find((ms) =>
+          (ms.sequences || []).some((s: any) => s.id === sequenceId)
+        ) ?? null;
+        const milestoneId = sequenceMilestone?.id ?? row.milestoneId ?? null;
+        if (!milestoneId) continue;
+        const key = `${milestoneId}::${sequenceId}`;
+        if (seenBookmarks.has(key)) continue;
+        seenBookmarks.add(key);
+        const progress = blockProgressByProfile.get(profileId)?.get(milestoneId);
+        bookmarkInputs.push({
+          milestoneId,
+          sequenceId,
+          doneSteps: progress?.done,
+          totalSteps: progress?.total,
+        });
+      }
+      const firstBookmark = bookmarkInputs[0] ?? null;
+      const location = describeRushLiveLocation({
+        milestones,
+        bookmarkMilestoneId: firstBookmark?.milestoneId ?? null,
+        bookmarkSequenceId: firstBookmark?.sequenceId ?? null,
+        bookmarks: bookmarkInputs.length > 0 ? bookmarkInputs : null,
+        milestoneId: p.milestoneId ?? null,
+        context: "offline",
+        doneSteps: firstBookmark?.doneSteps,
+        totalSteps: firstBookmark?.totalSteps,
       });
-  }, [guildProgress, liveMembers, alignmentByProfile, milestones, currentProfileId]);
+      const a = alignmentByProfile.get(profileId);
+      return {
+        profileId,
+        userName: p.userName,
+        userAvatar: p.userAvatar,
+        dofusClass: p.dofusClass ?? null,
+        milestoneId: p.milestoneId,
+        location,
+        isViewer: !!currentProfileId && profileId === currentProfileId,
+        alignment: a?.alignment ?? null,
+        alignmentLevel: a?.alignmentLevel ?? null,
+        alignmentOrder: a?.alignmentOrder ?? null,
+      };
+    });
+  }, [guildProgress, liveMembers, alignmentByProfile, milestones, currentProfileId, blockProgressByProfile]);
 
   // « Reprendre ? » : 1 popup par session et par jalon repéré — uniquement si le
   // repère existait déjà à l'arrivée sur la page (retour), jamais après l'avoir posé.
@@ -3113,6 +3307,11 @@ const timelineItems=useMemo(()=>{
     };
     setTimeout(tryScroll, 300);
   }, [handleFocusSequence, ensureMsFor, seqToMs]);
+
+  const handleLiveGoToSequence = useCallback((sequenceId: string) => {
+    setRushLiveModalOpen(false);
+    scrollToSequence(sequenceId);
+  }, [scrollToSequence]);
 
   const scrollToActive = useCallback(() => {
     if (activeSeqId) scrollToSequence(activeSeqId);
@@ -3480,25 +3679,31 @@ const timelineItems=useMemo(()=>{
       <DialogContent
         {...daScope}
         overlayClassName="da-modal-scrim"
-        className="da-modal da-portal sm:max-w-sm gap-0 p-0"
+        className="da-modal da-portal flex flex-col overflow-hidden gap-0 p-0 h-[100dvh] max-h-[100dvh] w-full max-w-none rounded-none sm:h-auto sm:max-h-[min(88svh,calc(100dvh-2rem))] sm:w-[min(760px,calc(100vw-2rem))]"
       >
-        <DialogHeader className="da-modal-head">
-          <DialogTitle className="da-modal-title flex items-center gap-2">
+        <DialogHeader className="da-modal-head shrink-0 pr-10">
+          <DialogTitle className="da-modal-title flex flex-wrap items-center gap-2">
             <Users className="w-4 h-4 text-success" />
             Rush Live
             <span className="ml-auto text-[11px] font-semibold tabular-nums text-muted-foreground">
               {liveMembers.length} en ligne
+              {liveMembers.some((m) => m.surfaces?.includes("overlay"))
+                ? ` · ${liveMembers.filter((m) => m.surfaces?.includes("overlay")).length} sur l'overlay`
+                : ""}
             </span>
           </DialogTitle>
+          <p className="mt-1 text-[11px] text-muted-foreground">
+            Position exacte de chaque joueur (repère et bloc) et badge « Overlay » pour ceux qui ont l&apos;overlay ouvert.
+          </p>
         </DialogHeader>
-        <div className="p-4 max-h-[300px] overflow-y-auto space-y-1">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 space-y-1">
           {guideLive.connectionStatus !== "connected" && (
             <p className="px-1 pb-1 text-[11px] text-warning">
               Connexion temps réel indisponible — seules les dernières positions connues s&apos;affichent.
             </p>
           )}
           {liveMembers.length === 0 && offlineMembers.length === 0 ? (
-            <p className="text-xs text-muted-foreground px-1">Aucun membre sur le guide pour l'instant</p>
+            <p className="text-xs text-muted-foreground px-1">Aucun membre sur le guide pour l&apos;instant</p>
           ) : (
             <>
               {/* Groupe 1 : connectés à cette seconde (WebSocket). */}
@@ -3506,13 +3711,14 @@ const timelineItems=useMemo(()=>{
                 En ligne maintenant ({liveMembers.length})
               </p>
               {liveMembers.length === 0 ? (
-                <p className="px-1 text-[11px] text-muted-foreground">Personne n'est connecté à cette seconde.</p>
+                <p className="px-1 text-[11px] text-muted-foreground">Personne n&apos;est connecté à cette seconde.</p>
               ) : (
                 liveMembers.map((m) => (
                   <RushLiveMemberRow
                     key={`${m.profileId}:${m.characterSlot}`}
                     member={m}
                     online
+                    onGoToSequence={handleLiveGoToSequence}
                   />
                 ))
               )}
@@ -3523,12 +3729,12 @@ const timelineItems=useMemo(()=>{
                 </p>
               )}
               {offlineMembers.map((m) => (
-                <RushLiveMemberRow key={m.profileId} member={m} online={false} />
+                <RushLiveMemberRow key={m.profileId} member={m} online={false} onGoToSequence={handleLiveGoToSequence} />
               ))}
             </>
           )}
         </div>
-        <DialogFooter className="da-modal-foot">
+        <DialogFooter className="da-modal-foot shrink-0">
           <Button onClick={() => setRushLiveModalOpen(false)} variant="ghost" size="sm" className="text-muted-foreground text-xs">
             Fermer
           </Button>

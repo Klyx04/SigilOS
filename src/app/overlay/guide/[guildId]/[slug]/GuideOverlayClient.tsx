@@ -66,6 +66,7 @@ import { RushOverlayActions } from "./components/RushOverlayActions";
 import { RushOverlayToolbar } from "./components/RushOverlayToolbar";
 import { DaThemeProvider } from "@/components/da/da-theme";
 import { resolveRushDaTheme } from "@/lib/rush-da-theme";
+import { describeRushLiveLocation } from "@/lib/rush-live-location";
 import { useDaRail } from "@/components/da/use-da-rail";
 import { OverlayToaster } from "@/components/rush/overlay-toast";
 import { RushOverlayQuestFilter } from "./components/RushOverlayQuestFilter";
@@ -692,11 +693,27 @@ export default function GuideOverlayClient({
   // la PiP, elle, restait muette (`enabled: false`) alors qu'elle était la seule fenêtre
   // ouverte. Le serveur déduplique par `profileId::characterSlot`, donc deux fenêtres du
   // même personnage ne créent pas de doublon. L'overlay public (`isGuest`) reste récepteur.
+  const overlayBookmark = useMemo(() => {
+    if (currentMs && bookmarksByMs.get(currentMs.id)) {
+      return { milestoneId: currentMs.id, sequenceId: bookmarksByMs.get(currentMs.id)! };
+    }
+    for (const [milestoneId, sequenceId] of bookmarksByMs) {
+      return { milestoneId, sequenceId };
+    }
+    return null;
+  }, [bookmarksByMs, currentMs]);
+  const overlayBookmarks = useMemo(
+    () => Array.from(bookmarksByMs, ([milestoneId, sequenceId]) => ({ milestoneId, sequenceId })),
+    [bookmarksByMs]
+  );
   const guideLive = useGuidePresence({
     guildId,
     guideSlug: guide.slug,
     // La fiche suit le bloc courant : la présence dit où le personnage travaille.
     milestoneId: currentMs?.id ?? null,
+    bookmarkMilestoneId: overlayBookmark?.milestoneId ?? null,
+    bookmarkSequenceId: overlayBookmark?.sequenceId ?? null,
+    bookmarks: overlayBookmarks,
     userName: character?.pseudo,
     characterSlot: effectiveAltPseudo ?? "PRINCIPAL",
     surface: "overlay",
@@ -708,16 +725,43 @@ export default function GuideOverlayClient({
   const liveMembers = useMemo<OverlayMember[]>(
     () =>
       guideLive.presence.map((m) => {
-        const where = milestones.find((x) => x.id === m.milestoneId);
-        // Alignement (cité · Ordre · tranche) lu côté serveur, puis la position.
+        const location = describeRushLiveLocation({
+          milestones,
+          bookmarkMilestoneId: m.bookmarkMilestoneId ?? null,
+          bookmarkSequenceId: m.bookmarkSequenceId ?? null,
+          bookmarks:
+            Array.isArray(m.bookmarks) && m.bookmarks.length > 0
+              ? m.bookmarks.map((bookmark) => ({
+                  milestoneId: bookmark.milestoneId,
+                  sequenceId: bookmark.sequenceId,
+                }))
+              : null,
+          milestoneId: m.milestoneId ?? null,
+          context: "live",
+        });
+        // Alignement (cité · Ordre · tranche) lu côté serveur, puis la ou les positions exactes.
+        const locationParts =
+          location.bookmarks.length > 1
+            ? location.bookmarks
+                .slice(0, 4)
+                .map((bookmark) => `${bookmark.primary}${bookmark.blockTitle ? ` (${bookmark.blockTitle})` : ""}`)
+            : [location.primary, location.secondary ?? ""];
         const parts = [
           m.alignment ? alignmentSummary(m.alignment, m.alignmentOrder) : "",
-          where?.title ? `sur « ${where.title} »` : "",
+          ...locationParts,
         ].filter(Boolean);
         return {
           name: m.userName,
           avatar: m.userAvatar,
           subtitle: parts.length ? parts.join(" · ") : undefined,
+          meta: m.alignment ? alignmentSummary(m.alignment, m.alignmentOrder) : undefined,
+          bookmarks: location.bookmarks
+            .filter((bookmark) => !!bookmark.sequenceId)
+            .map((bookmark) => ({
+              sequenceId: bookmark.sequenceId,
+              primary: bookmark.primary,
+              secondary: bookmark.secondary,
+            })),
           surfaces: m.surfaces ?? [],
           dofusClass: m.dofusClass ?? null,
           characterSlot: m.characterSlot ?? "PRINCIPAL",
@@ -733,7 +777,7 @@ export default function GuideOverlayClient({
   );
 
   const handleOpenLiveMembers = useCallback(() => {
-    setMembersModal({ title: "Rush Live", members: [], liveMembers: overlayLiveMembers });
+    setMembersModal({ title: "Rush Live — sur l'overlay", members: [], liveMembers: overlayLiveMembers });
   }, [overlayLiveMembers]);
 
   const goToNextMs = useCallback(() => {
@@ -2658,6 +2702,10 @@ export default function GuideOverlayClient({
           title={membersModal.title}
           members={membersModal.members}
           liveMembers={membersModal.liveMembers ?? liveMembers}
+          onGoToSequence={(sequenceId) => {
+            setMembersModal(null);
+            handleGoToDungeonStep(sequenceId);
+          }}
           onClose={() => setMembersModal(null)}
         />
       )}

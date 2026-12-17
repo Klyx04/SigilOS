@@ -4,6 +4,11 @@ import type { Socket } from "socket.io-client";
 import { getSocket } from "@/lib/socket-utils";
 import type { GuideRealtimeEvent } from "@/lib/guide-realtime";
 
+export type GuidePresenceBookmark = {
+  milestoneId: string;
+  sequenceId: string;
+};
+
 export type GuidePresenceMember = {
   profileId: string;
   userName: string;
@@ -15,10 +20,16 @@ export type GuidePresenceMember = {
   surfaces?: string[];
   /** Classe Dofus du personnage (icône à côté du pseudo). */
   dofusClass?: string | null;
-  /** Alignement du personnage — lu côté SERVEUR au join, jamais envoyé par le client. */
+  /** Alignement du personnage - lu côté SERVEUR au join, jamais envoyé par le client. */
   alignment?: string | null;
   alignmentOrder?: string | null;
   alignmentLevel?: number | null;
+  /** Bloc du repère « Je suis ici » (null si aucun repère posé). */
+  bookmarkMilestoneId?: string | null;
+  /** Quête exacte du repère « Je suis ici » (null si aucun repère posé). */
+  bookmarkSequenceId?: string | null;
+  /** Tous les repères posés (un par bloc) — liste complète, bornée côté serveur. */
+  bookmarks?: GuidePresenceBookmark[];
 };
 
 export type GuidePresenceSurface = "dashboard" | "overlay" | "public";
@@ -39,6 +50,12 @@ export type UseGuidePresenceOptions = {
   surface?: GuidePresenceSurface;
   /** Classe Dofus du personnage, affichée à côté du pseudo. */
   dofusClass?: string | null;
+  /** Bloc du repère « Je suis ici » (null si le joueur n'a rien posté). */
+  bookmarkMilestoneId?: string | null;
+  /** Quête exacte du repère « Je suis ici » (null si le joueur n'a rien posté). */
+  bookmarkSequenceId?: string | null;
+  /** Tous les repères posés (un par bloc) quand le joueur en a plusieurs. */
+  bookmarks?: ReadonlyArray<GuidePresenceBookmark>;
   /** false = récepteur seul (invité / aperçu) : n'émet pas de heartbeat. */
   enabled?: boolean;
 };
@@ -73,6 +90,9 @@ export function useGuidePresence(options: UseGuidePresenceOptions) {
     characterSlot,
     surface = "dashboard",
     dofusClass,
+    bookmarkMilestoneId = null,
+    bookmarkSequenceId = null,
+    bookmarks,
     enabled = true,
   } = options;
   const [connectionStatus, setConnectionStatus] = useState<GuideConnectionStatus>("degraded");
@@ -81,9 +101,22 @@ export function useGuidePresence(options: UseGuidePresenceOptions) {
   const socketRef = useRef<Socket | null>(null);
   /** Jalon courant au moment du join, sans ré-abonner à chaque changement de bloc. */
   const milestoneIdRef = useRef(milestoneId);
+  const bookmarkRef = useRef({ milestoneId: bookmarkMilestoneId, sequenceId: bookmarkSequenceId });
+  const bookmarksRef = useRef<GuidePresenceBookmark[]>([]);
   useEffect(() => {
     milestoneIdRef.current = milestoneId;
   }, [milestoneId]);
+  useEffect(() => {
+    bookmarkRef.current = { milestoneId: bookmarkMilestoneId, sequenceId: bookmarkSequenceId };
+  }, [bookmarkMilestoneId, bookmarkSequenceId]);
+  useEffect(() => {
+    bookmarksRef.current = Array.isArray(bookmarks)
+      ? bookmarks.slice(0, 20).map((bookmark) => ({
+          milestoneId: bookmark.milestoneId,
+          sequenceId: bookmark.sequenceId,
+        }))
+      : [];
+  }, [bookmarks]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -99,6 +132,9 @@ export function useGuidePresence(options: UseGuidePresenceOptions) {
         characterSlot,
         surface,
         milestoneId: milestoneIdRef.current,
+        bookmarkMilestoneId: bookmarkRef.current.milestoneId,
+        bookmarkSequenceId: bookmarkRef.current.sequenceId,
+        bookmarks: bookmarksRef.current,
       });
     };
     socket.on("connect", onConnect);
@@ -141,12 +177,15 @@ export function useGuidePresence(options: UseGuidePresenceOptions) {
         characterSlot,
         surface,
         dofusClass,
+        bookmarkMilestoneId,
+        bookmarkSequenceId,
+        bookmarks: bookmarks,
       });
     };
     emit();
     const id = window.setInterval(emit, HEARTBEAT_INTERVAL_MS);
     return () => window.clearInterval(id);
-  }, [milestoneId, enabled, connectionStatus, guildId, guideSlug, userName, userAvatar, characterSlot, surface, dofusClass]);
+  }, [milestoneId, enabled, connectionStatus, guildId, guideSlug, userName, userAvatar, characterSlot, surface, dofusClass, bookmarkMilestoneId, bookmarkSequenceId, bookmarks]);
 
   const clearEvents = useCallback(() => setEvents([]), []);
 

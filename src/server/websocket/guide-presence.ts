@@ -45,6 +45,12 @@ type PresenceEntry = {
   alignment?: string | null;
   alignmentOrder?: string | null;
   alignmentLevel?: number | null;
+  /** Bloc du repère « Je suis ici » (null si aucun repère posé). */
+  bookmarkMilestoneId?: string | null;
+  /** Quête exacte du repère « Je suis ici » (null si aucun repère posé). */
+  bookmarkSequenceId?: string | null;
+  /** Tous les repères posés (un par bloc), bornés et dédupliqués. */
+  bookmarks?: Array<{ milestoneId: string; sequenceId: string }>;
   lastSeen: number;
 };
 
@@ -55,6 +61,33 @@ function normalizePresenceSurface(value: unknown): string {
   return value === "overlay" || value === "public" || value === "dashboard"
     ? value
     : "dashboard";
+}
+
+/** Identifiant de repère borné : jamais un texte libre, `null` si absent. */
+function normalizePresenceRef(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim().slice(0, 120);
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+/** Liste de repères bornée (20 max), dédupliquée, jamais un texte libre. */
+function normalizePresenceBookmarks(value: unknown): Array<{ milestoneId: string; sequenceId: string }> {
+  if (!Array.isArray(value)) return [];
+  const out: Array<{ milestoneId: string; sequenceId: string }> = [];
+  const seen = new Set<string>();
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue;
+    const raw = item as { milestoneId?: unknown; sequenceId?: unknown };
+    const milestoneId = normalizePresenceRef(raw.milestoneId);
+    const sequenceId = normalizePresenceRef(raw.sequenceId);
+    if (!milestoneId || !sequenceId) continue;
+    const key = `${milestoneId}::${sequenceId}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ milestoneId, sequenceId });
+    if (out.length >= 20) break;
+  }
+  return out;
 }
 
 /** Projection publique d'une entrée de présence (jamais `lastSeen`). */
@@ -70,6 +103,9 @@ function publicPresenceMember(entry: MergedPresenceEntry) {
     alignment: entry.alignment ?? null,
     alignmentOrder: entry.alignmentOrder ?? null,
     alignmentLevel: entry.alignmentLevel ?? 0,
+    bookmarkMilestoneId: entry.bookmarkMilestoneId ?? null,
+    bookmarkSequenceId: entry.bookmarkSequenceId ?? null,
+    bookmarks: entry.bookmarks ?? [],
   };
 }
 
@@ -89,6 +125,9 @@ export type GuideJoinData = {
   characterSlot?: string;
   surface?: string;
   dofusClass?: string | null;
+  bookmarkMilestoneId?: string | null;
+  bookmarkSequenceId?: string | null;
+  bookmarks?: Array<{ milestoneId: string; sequenceId: string }>;
 };
 export type GuideHeartbeatData = GuideJoinData & { profileId?: string };
 
@@ -283,6 +322,9 @@ export function createGuidePresence(config: GuidePresenceConfig) {
             alignment: identity.alignment ?? null,
             alignmentOrder: identity.alignmentOrder ?? null,
             alignmentLevel: identity.alignmentLevel ?? 0,
+            bookmarkMilestoneId: normalizePresenceRef(data.bookmarkMilestoneId),
+            bookmarkSequenceId: normalizePresenceRef(data.bookmarkSequenceId),
+            bookmarks: normalizePresenceBookmarks(data.bookmarks),
           });
         }
         queueEvent(guideRoom(data.guildId, data.guideSlug), {
@@ -427,6 +469,9 @@ export function createGuidePresence(config: GuidePresenceConfig) {
       alignment: identity?.alignment ?? null,
       alignmentOrder: identity?.alignmentOrder ?? null,
       alignmentLevel: identity?.alignmentLevel ?? 0,
+      bookmarkMilestoneId: normalizePresenceRef(data.bookmarkMilestoneId),
+      bookmarkSequenceId: normalizePresenceRef(data.bookmarkSequenceId),
+      bookmarks: normalizePresenceBookmarks(data.bookmarks),
     });
     queuePresenceBroadcast(guideRoom(data.guildId, data.guideSlug), data.guildId, data.guideSlug);
   }

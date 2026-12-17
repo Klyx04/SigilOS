@@ -104,7 +104,10 @@ import {
   type RushOverviewMember,
 } from "@/lib/rush-dungeons-overview";
 import { getRushDungeonsCommunity } from "@/server/actions/rush-dungeons-overview-actions";
-import { getRushDungeonAchievementPanel, toggleDungeonAchievement } from "@/server/actions/dungeon-achievement-actions";
+import { getRushDungeonAchievementPanel, toggleDungeonAchievement, toggleUserBounty } from "@/server/actions/dungeon-achievement-actions";
+import { getRushAvisOverview } from "@/server/actions/rush-avis-actions";
+import { useRushAvisState } from "@/hooks/use-rush-avis-state";
+import { RushAvisModal } from "@/components/dofus-quests/rush/RushAvisModal";
 import { applyQuestResourceChecks } from "@/lib/rush-resource-checks";
 import {
   buildAlignmentSeries,
@@ -2249,6 +2252,17 @@ const capturedMonsterSet=useMemo(()=>new Set(capturedOcreMonsterIds||[]),[captur
   // être bloquée AVANT l'aller-retour serveur. Le serveur reste l'autorité : ce n'est
   // qu'une anticipation du refus (`setRushSequenceProgress` / `toggleMilestoneProgress`).
   const dungeonsState=useRushDungeonStates({guildId,slug:guide.slug,altPseudo:effectiveAltPseudo});
+  // ── Avis de recherche ≤ 120 : mêmes coches que le module Succès ───────────
+  const rushAvisSlot = effectiveAltPseudo ?? "PRINCIPAL";
+  const loadRushAvis = useCallback(
+    () => getRushAvisOverview(guildId, rushAvisSlot),
+    [guildId, rushAvisSlot]
+  );
+  const toggleRushAvis = useCallback(
+    (bountyId: string) => toggleUserBounty({ guildId, bountyId, characterSlot: rushAvisSlot }),
+    [guildId, rushAvisSlot]
+  );
+  const rushAvis = useRushAvisState({ load: loadRushAvis, toggle: toggleRushAvis });
   /** Appel différé de la validation de quête (évite la dépendance circulaire avec `handleSetDungeon`). */
   const autoValidateQuestRef=useRef<(ms:Milestone,seqId:string,doneKeys?:string[])=>void>(()=>{});
   // ── Bloc J — vue « Progression Donjons » (tuile + panneau) ─────────────
@@ -3648,6 +3662,29 @@ const timelineItems=useMemo(()=>{
             total={dungeonsCounter.total}
             onClick={openDungeonsOverview}
           />
+          {canViewSucces && (
+            <>
+              <span aria-hidden="true" className="hidden md:block w-px self-stretch bg-border" />
+              {/* Avis de recherche ≤ 120 : mêmes coches que le module Succès. */}
+              <button
+                type="button"
+                onClick={rushAvis.openModal}
+                className="-mx-1 flex min-w-0 items-center gap-2.5 rounded-[4px] px-1 py-1 text-left transition-colors hover:bg-elevated focus-visible:outline-2 focus-visible:outline-success/50"
+                title="Avis de recherche de niveau 120 ou moins — à cocher et voir qui les a faits"
+                aria-label="Avis de recherche niveau 120 ou moins"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/assets/avis/avitons.png" alt="" aria-hidden="true" loading="lazy" className="h-8 w-8 shrink-0 object-contain" />
+                <div className="min-w-0">
+                  <p className="text-[11px] text-muted-foreground">Avis de recherche</p>
+                  <span className="flex items-center gap-1 text-xs font-semibold text-foreground">
+                    ≤ 120
+                    <ChevronRight className="w-3 h-3 text-success/60 shrink-0" />
+                  </span>
+                </div>
+              </button>
+            </>
+          )}
           <span aria-hidden="true" className="hidden md:block w-px self-stretch bg-border" />
           {/* Overlay : même rangée que « Rush Live » — c'est le geste de la session
               (« je regarde qui est là, puis j'ouvre l'overlay par-dessus le jeu »),
@@ -4193,6 +4230,26 @@ const timelineItems=useMemo(()=>{
       }}
       onOpenAchievements={canViewSucces ? openOverviewAchievements : undefined}
       onOpenPost={openDungeonPost}
+    />
+
+    <RushAvisModal
+      open={rushAvis.open}
+      onClose={rushAvis.closeModal}
+      mode="member"
+      bounties={rushAvis.bounties}
+      checkedIds={rushAvis.checkedIds}
+      doneBy={rushAvis.doneBy}
+      onToggle={rushAvis.toggleBounty}
+      pendingId={rushAvis.pendingId}
+      loading={rushAvis.loading}
+      error={rushAvis.error}
+      onRetry={rushAvis.refresh}
+      characterLabel={
+        selectedCharacter === "PRINCIPAL"
+          ? currentUserProfile?.pseudoDofus ?? "Principal"
+          : selectedCharacter
+      }
+      daScope={daScope}
     />
 
     {overviewAchievement && (

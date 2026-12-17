@@ -103,6 +103,19 @@ import {
 import { DungeonAchievementsModal } from "@/components/dofus-quests/rush/DungeonAchievementsModal";
 import { RushDungeonsProgressTile } from "@/components/dofus-quests/rush/RushDungeonsProgressTile";
 import { RushDungeonsOverviewModal } from "@/components/dofus-quests/rush/RushDungeonsOverviewModal";
+import { RushAvisModal } from "@/components/dofus-quests/rush/RushAvisModal";
+import { useRushAvisState, type RushAvisLoadResult } from "@/hooks/use-rush-avis-state";
+import {
+  loadMyRushAvis,
+  loadPublicRushAvisCatalog,
+  toggleMyRushAvis,
+} from "@/app/guides/rush-sylvestre/_actions/public-avis";
+import {
+  readRushAvisLocalChecks,
+  resolveRushAvisVisitorSlot,
+  toggleRushAvisLocalId,
+  writeRushAvisLocalChecks,
+} from "@/lib/rush-avis";
 import {
   buildRushDungeonsOverview,
   rushDungeonsCounter,
@@ -1003,6 +1016,34 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
   // Le navigateur reste la **source** (D1) ; la base est un **miroir**, pour que la suite
   // (V2a : « qui a coché quoi ») puisse la lire. Non connecté ⇒ aucun appel réseau.
   const characterSlot = guestCharacterSlot(character) ?? PUBLIC_SLOT_PRINCIPAL;
+  // ── Avis de recherche ≤ 120 : local sans compte, profil + même serveur connecté ──
+  const rushAvisSlot = visitor ? resolveRushAvisVisitorSlot(visitor.mules, character?.pseudo) : "PRINCIPAL";
+  const loadRushAvis = useCallback(async (): Promise<RushAvisLoadResult> => {
+    if (visitor) return loadMyRushAvis(rushAvisSlot);
+    const res = await loadPublicRushAvisCatalog();
+    if (!res.success) {
+      return { success: false, error: res.error };
+    }
+    if (!res.bounties) {
+      return { success: false, error: "Avis de recherche indisponible pour l'instant." };
+    }
+    return {
+      success: true,
+      bounties: res.bounties,
+      checkedIds: readRushAvisLocalChecks(storagePrefix),
+      doneBy: {},
+    };
+  }, [visitor, rushAvisSlot, storagePrefix]);
+  const toggleRushAvis = useCallback(
+    async (bountyId: string) => {
+      if (visitor) return toggleMyRushAvis({ bountyId, characterSlot: rushAvisSlot });
+      const next = toggleRushAvisLocalId(readRushAvisLocalChecks(storagePrefix), bountyId);
+      writeRushAvisLocalChecks(storagePrefix, next);
+      return { success: true as const };
+    },
+    [visitor, rushAvisSlot, storagePrefix]
+  );
+  const rushAvis = useRushAvisState({ load: loadRushAvis, toggle: toggleRushAvis });
   // ── Bloc J — vue « Progression Donjons » (tuile + panneau) ─────────────
   const [dungeonsOverviewOpen, setDungeonsOverviewOpen] = useState(false);
   const [dungeonsCommunity, setDungeonsCommunity] = useState<RushOverviewMember[] | null>(null);
@@ -2317,6 +2358,22 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
             }}
             onOpenAchievements={openOverviewAchievements}
           />
+          <RushAvisModal
+            open={rushAvis.open}
+            onClose={rushAvis.closeModal}
+            mode={visitor ? "visitor" : "guest"}
+            bounties={rushAvis.bounties}
+            checkedIds={rushAvis.checkedIds}
+            doneBy={rushAvis.doneBy}
+            onToggle={rushAvis.toggleBounty}
+            pendingId={rushAvis.pendingId}
+            loading={rushAvis.loading}
+            error={rushAvis.error}
+            onRetry={rushAvis.refresh}
+            characterLabel={character?.pseudo ?? visitor?.pseudo ?? null}
+            locale={locale}
+            daScope={daScope}
+          />
           {/* F6 — la liste des prérequis, dans la MÊME modale que l'overlay. */}
           {prereqModal ? (
             <RushOverlayPrereqModal
@@ -2532,8 +2589,32 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
           locale={locale}
         />
         <span aria-hidden="true" className="hidden w-px self-stretch bg-border md:block" />
+        <button
+          type="button"
+          onClick={rushAvis.openModal}
+          className="-mx-1 flex min-w-0 items-center gap-2.5 rounded-[4px] px-1 py-1 text-left transition-colors hover:bg-elevated focus-visible:outline-2 focus-visible:outline-success/50"
+          title={
+            locale === "en"
+              ? "Wanted bounties level 120 or less: check them and see who did them"
+              : "Avis de recherche de niveau 120 ou moins — à cocher et voir qui les a faits"
+          }
+          aria-label={locale === "en" ? "Wanted bounties level 120 or less" : "Avis de recherche niveau 120 ou moins"}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/assets/avis/avitons.png" alt="" aria-hidden="true" loading="lazy" className="h-8 w-8 shrink-0 object-contain" />
+          <div className="min-w-0">
+            <p className="text-[11px] text-muted-foreground">
+              {locale === "en" ? "Wanted bounties" : "Avis de recherche"}
+            </p>
+            <span className="flex items-center gap-1 text-xs font-semibold text-foreground">
+              ≤ 120
+              <ChevronRight className="w-3 h-3 text-success/60 shrink-0" />
+            </span>
+          </div>
+        </button>
+        <span aria-hidden="true" className="hidden w-px self-stretch bg-border md:block" />
 
-        {/* Lancer l'overlay en jeu — une seule action mise en avant par écran. Plus de
+        {/* Lancer l'overlay en jeu - une seule action mise en avant par écran. Plus de
             `ml-auto` : il créait un grand vide entre « Rush Live » et le bouton (retour
             user). Le bouton suit la rangée, et l'icône est le picto RÉEL du module Guide
             (`/assets/dofus/modules/guide.png`) — plus le glyphe générique `Sparkles`. */}
@@ -4293,6 +4374,7 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
             // L'overlay lit EXACTEMENT les mêmes clés que la page (donc la progression
             // du personnage déclaré), et affiche son icône de classe dans son en-tête.
             guestStoragePrefix={storagePrefix}
+            bountyCharacterSlot={rushAvisSlot}
             characterReady={startState.hasCharacter}
             character={{
               pseudo: character?.pseudo || characterClass?.name || "Invité",

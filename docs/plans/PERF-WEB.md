@@ -7,6 +7,8 @@ description: Performance web — mesure de charge, diagnostic de rendu public/in
 > **Rôle unique.** Ce fichier porte la **mesure** et le **diagnostic** de performance web.
 > L'**ordre** global vit dans `docs/ROADMAP.md` (chantier `perf-web`) ; ce document ne le duplique pas.
 > Les sujets Rush restent dans `ROUTE-RUSH-ISO-TOUGLI.md` et `MODULE-RUSH-SYLVESTRE.md`.
+>
+> **Contrôle 17/12/2026 (audit 360°, lecture seule)** : P2/P3 non exécutés — pages publiques bêta toujours `private, no-store` + `Set-Cookie`, 10 polices préchargées (~218 Ko), TTFB à froid mesuré 8,1–8,4 s sur `/almanax/[date]` et `/bestiaire/[slug]`. Détail : rapport local non versionné dans `docs/audits/`.
 
 ## 0. Mesure du 20/11/2026 (bêta `8d7528ff`)
 

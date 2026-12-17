@@ -57,7 +57,16 @@ import {
   type DungeonAchievementToggleInput,
   type DungeonAchievementToggler,
 } from "@/lib/rush-dungeon-achievements";
-import { getRushDungeonAchievementPanel, toggleDungeonAchievement as toggleDungeonAchievementAction } from "@/server/actions/dungeon-achievement-actions";
+import { getRushDungeonAchievementPanel, toggleDungeonAchievement as toggleDungeonAchievementAction, toggleUserBounty } from "@/server/actions/dungeon-achievement-actions";
+import { getPublicRushAvisOverview, getRushAvisCatalog, getRushAvisOverview } from "@/server/actions/rush-avis-actions";
+import { togglePublicBounty } from "@/server/actions/public-profile-actions";
+import { useRushAvisState, type RushAvisLoadResult } from "@/hooks/use-rush-avis-state";
+import { RushAvisModal } from "@/components/dofus-quests/rush/RushAvisModal";
+import {
+  readRushAvisLocalChecks,
+  toggleRushAvisLocalId,
+  writeRushAvisLocalChecks,
+} from "@/lib/rush-avis";
 import { RushOverlayDungeonAchievementsModal } from "./components/RushOverlayDungeonAchievementsModal";
 import { RushOverlayResumeModal, type RushResumeChoice } from "./components/RushOverlayResumeModal";
 import { RushOverlaySearch } from "./components/RushOverlaySearch";
@@ -161,6 +170,8 @@ type Props = {
    * Par défaut : `sigil_guest_<slug>_` (progression sans personnage).
    */
   guestStoragePrefix?: string;
+  /** Personnage actif du visiteur connecté pour les avis ≤ 120 (défaut : principal). */
+  bountyCharacterSlot?: string;
   /**
    * Faux quand la fenêtre est la popup `about:blank` de secours (navigateur sans
    * Document PiP) → bandeau "fenêtre non épinglée". Vrai par défaut
@@ -220,6 +231,7 @@ export default function GuideOverlayClient({
   metamobPseudo,
   metamobVerified = false,
   guestStoragePrefix,
+  bountyCharacterSlot = "PRINCIPAL",
   pinned = true,
   ocre = null,
   ocreState = "ready",
@@ -576,6 +588,41 @@ export default function GuideOverlayClient({
   const isPublicSurface = guildId === "public";
   const [dungeonsOverviewOpen, setDungeonsOverviewOpen] = useState(false);
   const [dungeonsCommunity, setDungeonsCommunity] = useState<RushOverviewMember[] | null>(null);
+  // ── Avis de recherche ≤ 120 : membre, visiteur connecté ou invité local ──
+  const rushAvisMode = !isGuest ? "member" : feedbackSignedIn ? "visitor" : "guest";
+  const rushAvisSlot = isGuest ? bountyCharacterSlot : effectiveAltPseudo ?? "PRINCIPAL";
+  const loadRushAvis = useCallback(async (): Promise<RushAvisLoadResult> => {
+    if (rushAvisMode === "member") return getRushAvisOverview(guildId, rushAvisSlot);
+    if (rushAvisMode === "visitor") return getPublicRushAvisOverview(rushAvisSlot);
+    const catalog = await getRushAvisCatalog();
+    if (!catalog.success) {
+      return { success: false, error: catalog.error };
+    }
+    if (!catalog.bounties) {
+      return { success: false, error: "Avis de recherche indisponible pour l'instant." };
+    }
+    return {
+      success: true,
+      bounties: catalog.bounties,
+      checkedIds: readRushAvisLocalChecks(storagePrefix),
+      doneBy: {},
+    };
+  }, [rushAvisMode, guildId, rushAvisSlot, storagePrefix]);
+  const toggleRushAvis = useCallback(
+    async (bountyId: string) => {
+      if (rushAvisMode === "member") {
+        return toggleUserBounty({ guildId, bountyId, characterSlot: rushAvisSlot });
+      }
+      if (rushAvisMode === "visitor") {
+        return togglePublicBounty({ bountyId, characterSlot: rushAvisSlot });
+      }
+      const next = toggleRushAvisLocalId(readRushAvisLocalChecks(storagePrefix), bountyId);
+      writeRushAvisLocalChecks(storagePrefix, next);
+      return { success: true as const };
+    },
+    [rushAvisMode, guildId, rushAvisSlot, storagePrefix]
+  );
+  const rushAvis = useRushAvisState({ load: loadRushAvis, toggle: toggleRushAvis });
   const openDungeonsOverview = useCallback(() => {
     setDungeonsOverviewOpen(true);
     if (isPublicSurface && !feedbackSignedIn) return;
@@ -2325,6 +2372,7 @@ export default function GuideOverlayClient({
             dungeonsPending={Math.max(0, dungeonsCounter.total - dungeonsCounter.done)}
             dungeonsDone={dungeonsCounter.done}
             dungeonsTotal={dungeonsCounter.total}
+            onOpenAvis={isGuest || canViewSucces ? rushAvis.openModal : undefined}
           />
 
           <RushDungeonsOverviewModal
@@ -2347,6 +2395,24 @@ export default function GuideOverlayClient({
               setDungeonsOverviewOpen(false);
               handleGoToDungeonStep(seqId);
             }}
+          />
+
+          <RushAvisModal
+            open={rushAvis.open}
+            onClose={rushAvis.closeModal}
+            mode={rushAvisMode}
+            bounties={rushAvis.bounties}
+            checkedIds={rushAvis.checkedIds}
+            doneBy={rushAvis.doneBy}
+            onToggle={rushAvis.toggleBounty}
+            pendingId={rushAvis.pendingId}
+            loading={rushAvis.loading}
+            error={rushAvis.error}
+            onRetry={rushAvis.refresh}
+            characterLabel={character?.pseudo ?? null}
+            variant="overlay"
+            quality={overlayDensity === "tight" ? "low" : "high"}
+            portalContainer={rootRef.current?.ownerDocument.body ?? null}
           />
 
           {/* ══ RECHERCHE ══

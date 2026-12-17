@@ -70,9 +70,11 @@ interface RushOverlayHeaderProps {
    */
   onOpenDungeons?: () => void;
   dungeonsPending?: number;
-  /** Exigences faites / total — libellé « Donjons X / X » du menu. */
+  /** Exigences faites / total - libellé « Donjons X / X » du menu. */
   dungeonsDone?: number;
   dungeonsTotal?: number;
+  /** Avis de recherche ≤ 120 (mêmes coches que le module Succès). */
+  onOpenAvis?: () => void;
   /**
    * Bloc actif de la DA « Gouache Wakfu » : donne l'image d'ambiance de l'en-tête
    * et la teinte de l'accent (`data-block`). Absent ⇒ Émeraude.
@@ -117,6 +119,7 @@ export function RushOverlayHeader({
   dungeonsPending,
   dungeonsDone = 0,
   dungeonsTotal = 0,
+  onOpenAvis,
   block = "emeraude",
 }: RushOverlayHeaderProps) {
   // Confirmation en 2 temps du reset (évite le reset accidentel).
@@ -269,6 +272,12 @@ export function RushOverlayHeader({
                     <button type="button" onClick={() => { setMoreOpen(false); onOpenDungeons(); }} className={menuItemCls}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src="/assets/dofus-ui/pictos/donjon.png" alt="" className="w-3.5 h-3.5 object-contain" /> Donjons{dungeonsTotal > 0 ? ` ${dungeonsDone} / ${dungeonsTotal}` : ""}
+                    </button>
+                  )}
+                  {onOpenAvis && (
+                    <button type="button" onClick={() => { setMoreOpen(false); onOpenAvis(); }} className={menuItemCls}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src="/assets/avis/avitons.png" alt="" className="w-3.5 h-3.5 object-contain" /> Avis ≤ 120
                     </button>
                   )}
                   <button
@@ -544,6 +553,20 @@ export function RushOverlayHeader({
             </button>
           )}
 
+          {/* Avis de recherche ≤ 120 : mêmes coches que le module Succès. */}
+          {!narrow && onOpenAvis && (
+            <button
+              type="button"
+              onClick={onOpenAvis}
+              aria-label="Avis de recherche niveau 120 ou moins"
+              title="Avis de recherche ≤ 120 — à cocher et voir qui les a faits"
+              className={actionBtn}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/assets/avis/avitons.png" alt="" className="w-3.5 h-3.5 object-contain" />
+            </button>
+          )}
+
           {/* Masquer les quêtes terminées */}
           {!narrow && (
             <button
@@ -614,6 +637,12 @@ export function RushOverlayHeader({
                       <button type="button" onClick={() => { setMoreOpen(false); onOpenDungeons(); }} className={menuItemCls}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src="/assets/dofus-ui/pictos/donjon.png" alt="" className="w-3.5 h-3.5 object-contain" /> Donjons{dungeonsTotal > 0 ? ` ${dungeonsDone} / ${dungeonsTotal}` : ""}
+                      </button>
+                    )}
+                    {onOpenAvis && (
+                      <button type="button" onClick={() => { setMoreOpen(false); onOpenAvis(); }} className={menuItemCls}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src="/assets/avis/avitons.png" alt="" className="w-3.5 h-3.5 object-contain" /> Avis ≤ 120
                       </button>
                     )}
                     <button

@@ -110,7 +110,7 @@ export function validateEnv(
         if (source.DOFUSDB_OFFLINE === "1") errors.push("DOFUSDB_OFFLINE=1 est interdit en production");
         if (source.WS_AUTH_ENABLED === "false") errors.push("WS_AUTH_ENABLED=false est interdit en production");
         if (source.CSP_ENFORCE !== "true") {
-            warnings.push("CSP_ENFORCE n'est pas 'true' : CSP en Report-Only (durcissement = rang 7 de la roadmap)");
+            errors.push("CSP_ENFORCE doit être 'true' en production (CSP Report-Only interdit)");
         }
     }
 

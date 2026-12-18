@@ -22,6 +22,10 @@ import { DEFAULT_LOCALE, type Locale } from '@/lib/i18n/types';
 import { getServerLocale } from '@/lib/i18n/server';
 import { sanitizeHtml } from '@/lib/security';
 import {
+    PUBLIC_PLATFORM_CONFIG_SELECT,
+    toPublicPlatformConfig,
+} from '@/lib/platform-config-public';
+import {
     CHANGELOG_CATEGORY_LABELS,
     CHANGELOG_CATEGORY_EMOJI,
     CHANGELOG_CATEGORY_COLORS,
@@ -345,7 +349,13 @@ export async function markChangelogAsSeen(changelogId: string) {
 // Discord & Platform Config
 // ---------------------------------------------------------------------------
 
+/**
+ * Lecture complète de `PlatformConfig` — réservée au panneau God.
+ * Les surfaces publiques utilisent `getPublicPlatformConfig()` (DTO allowlisté).
+ */
 export async function getPlatformConfig() {
+    const isAdmin = await isSuperAdmin();
+    if (!isAdmin) return { success: false, error: "Unauthorized" };
     try {
         let config = await db.platformConfig.findUnique({ where: { id: "singleton" } });
         if (!config) {
@@ -354,6 +364,22 @@ export async function getPlatformConfig() {
         return { success: true, config };
     } catch (e) {
         return { success: false, error: "Erreur lecture config" };
+    }
+}
+
+/**
+ * Drapeaux publics strictement nécessaires (filtre NSFW client, message de maintenance).
+ * Ne renvoie jamais la ligne `PlatformConfig` brute.
+ */
+export async function getPublicPlatformConfig() {
+    try {
+        const config = await db.platformConfig.findUnique({
+            where: { id: "singleton" },
+            select: PUBLIC_PLATFORM_CONFIG_SELECT,
+        });
+        return { success: true as const, config: toPublicPlatformConfig(config) };
+    } catch (e) {
+        return { success: false as const, config: null, error: "Erreur lecture config" };
     }
 }
 

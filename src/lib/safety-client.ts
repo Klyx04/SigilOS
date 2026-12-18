@@ -1,4 +1,4 @@
-import { getPlatformConfig } from "@/server/actions/changelog-actions";
+import { getPublicPlatformConfig } from "@/server/actions/changelog-actions";
 
 export interface SafetyResult {
     isSafe: boolean;
@@ -44,7 +44,7 @@ export async function analyzeImageSafety(file: File): Promise<SafetyResult> {
     try {
         // 1. Config globale (cachée par session) — off → on ne bloque rien.
         if (nsfwConfigCache === null) {
-            const configRes = await getPlatformConfig();
+            const configRes = await getPublicPlatformConfig();
             nsfwConfigCache = configRes.success ? (configRes.config?.nsfwFilterEnabled ?? true) : true;
         }
         if (nsfwConfigCache === false) {

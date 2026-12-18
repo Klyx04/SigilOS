@@ -26,6 +26,7 @@ const purchaseBonusSchema = z.object({
     channelId: z.string().regex(/^\d{17,20}$/, "ID Discord invalide").optional(),
     mentionType: z.nativeEnum(MentionType).default(MentionType.NONE),
     roleId: z.string().regex(/^\d{17,20}$/, "ID rôle invalide").optional(),
+    publishToDiscord: z.boolean().optional(),
 });
 
 const cancelBonusSchema = z.object({
@@ -285,7 +286,8 @@ export async function purchaseBonus(
     bonusType: BonusType,
     channelId?: string,
     mentionType: MentionType = MentionType.NONE,
-    roleId?: string
+    roleId?: string,
+    publishToDiscord: boolean = true
 ): Promise<ActionResponse<any>> {
     try {
         // Validate input
@@ -295,6 +297,7 @@ export async function purchaseBonus(
             channelId: channelId || undefined,
             mentionType,
             roleId: roleId || undefined,
+            publishToDiscord,
         });
 
         // Security: require bonus manage permission
@@ -346,8 +349,12 @@ export async function purchaseBonus(
             return { success: false, error: "Profil utilisateur introuvable" };
         }
 
-        // Fall back to stored channel from settings if none provided
-        const notificationChannelId = validated.channelId ?? guildConfig.bonusNotifyChannelId ?? undefined;
+        // Fall back to stored channel from settings if none provided.
+        // Le toggle « Publier sur Discord » désactivé n'envoie rien et ne stocke pas de salon.
+        const shouldPublish = validated.publishToDiscord !== false;
+        const notificationChannelId = shouldPublish
+            ? (validated.channelId ?? guildConfig.bonusNotifyChannelId ?? undefined)
+            : undefined;
 
         // Calculate activation time (24h from now)
         const now = new Date();
@@ -404,14 +411,14 @@ export async function purchaseBonus(
                 ? `${baseUrl}${bonusImagePath}`
                 : undefined;
 
-            await sendChannelMessage(notificationChannelId, mentionText, {
+            await sendChannelMessage(notificationChannelId, "", {
                 embedTitle: "💎 Bonus de Guilde disponible : " + config.name,
                 embedColor: 0x9333ea,
                 embedDescription: `Un nouveau bonus a été acheté par **${session?.user?.name || "un membre"}**.\n\n**Comment l'activer ?**\nN'importe quel membre peut l'activer en jeu ! Vous avez **24h** pour le faire dans l'onglet **"Obtenu"** du menu des bonus de guilde.`,
                 fields: [
                     { name: "✨ Effet du bonus", value: config.description, inline: true },
                     { name: "⏳ Disponibilité restante", value: `<t:${discordTimestamp}:R>`, inline: false },
-                    { name: "\u200b", value: "*Pas encore sur le Dashboard ? Rejoins-le sur **beta.sigilos.fr** !*", inline: false }
+                    { name: "🖥️ Dashboard", value: "*Pas encore sur le Dashboard ? Rejoins-le sur **beta.sigilos.fr** !*", inline: false }
                 ],
                 embedFooter: "SigilOS • Pas encore sur le Dashboard ? → beta.sigilos.fr",
                 embedThumbnail: bonusThumbnailUrl,

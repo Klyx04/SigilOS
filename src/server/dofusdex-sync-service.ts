@@ -39,6 +39,9 @@ function jsonColumn(value: unknown): unknown {
 
 function entryWriteData(data: DofusDexEntryData, chainId: string) {
     const write: Record<string, unknown> = { ...data, chainId };
+    if (Object.prototype.hasOwnProperty.call(data, "requirements")) {
+        write.requirements = jsonColumn(data.requirements);
+    }
     if (Object.prototype.hasOwnProperty.call(data, "objectives")) {
         write.objectives = jsonColumn(data.objectives);
     }

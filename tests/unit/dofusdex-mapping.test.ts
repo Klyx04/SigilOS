@@ -13,13 +13,16 @@ const readJson = (relative: string) =>
     JSON.parse(readFileSync(path.join(process.cwd(), relative), "utf8"));
 
 describe("dofusdex — clé canonique Dofus", () => {
-    it("map les 27 DofusItem (slugs + noms) vers leur slug canonique", () => {
+    it("map les 31 DofusItem (slugs + noms) vers leur slug canonique", () => {
         const items = readJson("prisma/seed-data/dofus-quests/dofus-items.json") as {
             slug: string;
             name: string;
         }[];
-        expect(items).toHaveLength(27);
+        expect(items).toHaveLength(31);
         expect(items.some((item) => item.slug === "source")).toBe(true);
+        for (const slug of ["dofawa", "kaliptus", "dotruche", "reunification"]) {
+            expect(items.some((item) => item.slug === slug), slug).toBe(true);
+        }
         for (const item of items) {
             expect(canonicalDofusKey(item.slug), item.slug).toBe(item.slug);
             expect(canonicalDofusKey(item.name), item.name).toBe(item.slug);
@@ -42,7 +45,7 @@ describe("dofusdex — clé canonique Dofus", () => {
         expect(canonicalDofusKey("Dofus Ébène")).toBe("ebene");
     });
 
-    it("classe les 31 progressions du client : 4 hors module (Dofawa, Kaliptus, Dotruche, Réunification)", () => {
+    it("les 31 progressions du client sont toutes rattachées à un DofusItem", () => {
         const dex = parseDofusDexFile(readJson("public/game-data/dofusdex.json"));
         const items = readJson("prisma/seed-data/dofus-quests/dofus-items.json") as {
             slug: string;
@@ -53,20 +56,40 @@ describe("dofusdex — clé canonique Dofus", () => {
             .filter((progression) => !known.has(canonicalDofusKey(progression.name)))
             .map((progression) => progression.name)
             .sort();
-        expect(unmatched).toEqual(["Dofawa", "Dofus Kaliptus", "Dotruche", "Réunification"]);
+        expect(unmatched).toEqual([]);
     });
 });
 
 describe("dofusdex — validation du fichier client", () => {
-    it("lit le fichier réel 3.8 : 31 progressions / 116 étapes / 109 prérequis / 793 objectifs", () => {
+    it("lit le fichier réel 3.8 : 31 progressions / 116 étapes / 109 prérequis / 759 objectifs", () => {
         const dex = parseDofusDexFile(readJson("public/game-data/dofusdex.json"));
         expect(dex.counts).toEqual({
             dofus: 31,
             steps: 116,
             prerequisites: 109,
-            objectives: 793,
+            objectives: 759,
             unresolved: 0,
         });
+    });
+
+    it("résout les 27 étapes de type 4 comme des Dofus (et non des succès homonymes)", () => {
+        const dex = parseDofusDexFile(readJson("public/game-data/dofusdex.json"));
+        const dofusSteps = dex.dofus.flatMap((progression) =>
+            [...progression.prerequisites, ...progression.steps].filter((step) => step.type === "dofus"),
+        );
+        expect(dofusSteps).toHaveLength(27);
+        const progressionNames = new Set(dex.dofus.map((entry) => entry.name));
+        expect(dofusSteps.every((step) => step.name !== null && progressionNames.has(step.name))).toBe(true);
+        const reunification = dex.dofus.find((entry) => entry.name === "Réunification")!;
+        expect(reunification.prerequisites.filter((step) => step.type === "dofus").map((step) => step.name)).toEqual([
+            "Dofus Argenté",
+            "Dofus Émeraude",
+            "Dofus Pourpre",
+            "Dofus Turquoise",
+            "Dofus Ocre",
+            "Dofus Ivoire",
+            "Dofus Ébène",
+        ]);
     });
 
     it("refuse des counts incohérents ou des éléments non résolus", () => {

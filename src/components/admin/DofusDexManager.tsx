@@ -52,6 +52,7 @@ function kindLabel(kind: DofusDexPreviewEntry["dexType"]): string {
     if (kind === "achievement") return "Succès";
     if (kind === "npc") return "PNJ";
     if (kind === "dungeon") return "Donjon";
+    if (kind === "dofus") return "Dofus";
     return "Quête";
 }
 

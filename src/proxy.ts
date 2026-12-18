@@ -178,6 +178,8 @@ export default auth(async (req) => {
         // Carte HD des positions Rush : lecture seule, entiers bornés, aucun
         // secret, asset déjà public (`/game-data/hd_maps/*.webp`).
         nextUrl.pathname.startsWith("/api/rush/map-at") ||
+        // Capture de zone des quêtes DJ : image d'embed Discord (anonyme par nature).
+        nextUrl.pathname.startsWith("/api/dj/minimap") ||
         nextUrl.pathname.startsWith("/api/og"); 
 
     // ─── IP Rate Limiting on public unauthenticated API routes ────────────────

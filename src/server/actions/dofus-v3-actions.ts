@@ -1,6 +1,6 @@
 "use server";
 
-import { exec } from "child_process";
+import { execFile } from "child_process";
 import { promisify } from "util";
 import { revalidatePath } from "next/cache";
 import { isSuperAdmin } from "@/server/actions/super-admin-actions";
@@ -8,7 +8,7 @@ import { db as prisma } from "@/lib/prisma";
 import path from "path";
 import { logger } from "@/lib/logger";
 
-const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 
 export type ActionResponse<T = void> = {
     success: boolean;
@@ -32,7 +32,7 @@ export async function runV3Siphoner(slug: string): Promise<ActionResponse> {
         
         // On utilise la version JS buildée pour éviter les lenteurs tsx en runtime action
         const scriptPath = path.join(process.cwd(), "scripts", "v3", "multi-source-siphoner.js");
-        const { stdout, stderr } = await execAsync(`node ${scriptPath} ${slug}`);
+        const { stdout, stderr } = await execFileAsync(process.execPath, [scriptPath, slug]);
         
         if (stderr && !stdout) {
             logger.error(`[V3_SIPHONER] Error for slug: ${slug}`, { stderr });

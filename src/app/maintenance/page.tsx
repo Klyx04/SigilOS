@@ -1,4 +1,4 @@
-import { getPlatformConfig } from "@/server/actions/changelog-actions";
+import { getPublicPlatformConfig } from "@/server/actions/changelog-actions";
 
 export const metadata = {
     // Le proxy réécrit TOUTES les URL vers /maintenance quand la maintenance est active,
@@ -11,7 +11,7 @@ export const metadata = {
 export default async function MaintenancePage() {
     const { getServerI18n } = await import("@/lib/i18n/server");
     const { t } = await getServerI18n();
-    const { config } = await getPlatformConfig();
+    const { config } = await getPublicPlatformConfig();
     const message = config?.maintenanceMessage || t.maintenance.defaultMessage;
 
     return (

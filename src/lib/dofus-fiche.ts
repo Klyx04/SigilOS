@@ -14,6 +14,7 @@ import { QUEST_TYPE_KEYS, questTypeIconPath, type QuestTypeKey } from "@/lib/que
 import { DOFUS_KIND } from "@/lib/dofus-quest-tree";
 import { canonicalDofusKey } from "@/lib/dofusdex";
 import { resolveDofusImageUrl } from "@/lib/dofus-image-url";
+import type { DofusPrereqRef, DofusPrereqRule } from "@/lib/dofus-prereq";
 
 export type DofusFicheStatus = "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED";
 
@@ -32,6 +33,9 @@ export type DofusFicheDungeon = {
     key: string;
     id: number | null;
     name: string;
+    bossName: string;
+    imageUrl: string | null;
+    level: number | null;
     slug: string | null;
     pageId: string | null;
 };
@@ -58,10 +62,17 @@ export type DofusFicheEntry = {
     objectives: DofusFicheObjective[];
     /** Donjons associés à la quête (référence client + résolution locale éventuelle). */
     dungeons: DofusFicheDungeon[];
+    /** Prérequis entre quêtes (`startCriterion` client), résolus vers les entrées locales. */
+    questPrereqs: DofusPrereqRule;
+    /** Dofus d'origine quand l'entrée est un prérequis externe (autre trame). */
+    originDofusSlug: string | null;
+    originDofusName: string | null;
     status: DofusFicheStatus;
     iconUrl: string | null;
     dofusdbUrl: string | null;
     noobsUrl: string | null;
+    /** Lien DPLN toujours exploitable (fiche directe ou recherche du site). */
+    dplnUrl: string | null;
 };
 
 export type DofusFicheChain = {
@@ -92,6 +103,8 @@ type RawEntry = {
     requirements?: unknown;
     objectives?: unknown;
     dungeonsRequired?: unknown;
+    dofusSlug?: string | null;
+    dofusName?: string | null;
 };
 
 type RawChain = {
@@ -176,6 +189,73 @@ function asNumberOrNull(value: unknown): number | null {
     return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
+export type DofusFichePrereqTarget = {
+    entryId: string;
+    dofusSlug: string | null;
+    dofusName: string | null;
+};
+
+export type DofusFicheBuildOptions = {
+    /** Index `dofusdbId` → entrée locale (trame courante + prérequis d'autres Dofus). */
+    prereqTargets?:
+        | ReadonlyMap<number, DofusFichePrereqTarget>
+        | Record<string, DofusFichePrereqTarget>
+        | null;
+};
+
+function lookupPrereqTarget(
+    targets: DofusFicheBuildOptions["prereqTargets"],
+    questId: number,
+): DofusFichePrereqTarget | null {
+    if (!targets) return null;
+    if (targets instanceof Map) return targets.get(questId) ?? null;
+    return (targets as Record<string, DofusFichePrereqTarget>)[String(questId)] ?? null;
+}
+
+function parsePrereqRefsWithResolution(
+    raw: unknown,
+    targets: DofusFicheBuildOptions["prereqTargets"],
+): DofusPrereqRef[] {
+    if (!Array.isArray(raw)) return [];
+    const refs: DofusPrereqRef[] = [];
+    const seen = new Set<number>();
+    for (const candidate of raw) {
+        const record = asRecord(candidate);
+        if (!record) continue;
+        const questId = asNumberOrNull(record.id);
+        const name = typeof record.name === "string" ? record.name.trim() : "";
+        if (questId === null || questId <= 0 || !name || seen.has(questId)) continue;
+        seen.add(questId);
+        const target = lookupPrereqTarget(targets, questId);
+        refs.push({
+            questId,
+            name,
+            entryId: target?.entryId ?? null,
+            noobsUrl: resolveNoobsUrl(name),
+            dofusSlug: target?.dofusSlug ?? null,
+            dofusName: target?.dofusName ?? null,
+        });
+    }
+    return refs;
+}
+
+function parseQuestPrereqs(
+    requirements: Record<string, unknown> | null,
+    targets: DofusFicheBuildOptions["prereqTargets"],
+): DofusPrereqRule {
+    const raw = asRecord(requirements?.questPrereqs);
+    if (!raw) return { and: [], or: [] };
+    const and = parsePrereqRefsWithResolution(raw.and, targets);
+    const or: DofusPrereqRef[][] = [];
+    if (Array.isArray(raw.or)) {
+        for (const group of raw.or) {
+            const refs = parsePrereqRefsWithResolution(group, targets);
+            if (refs.length > 0) or.push(refs);
+        }
+    }
+    return { and, or };
+}
+
 function parseObjectives(raw: unknown, entry: RawEntry, entryKind: string): DofusFicheObjective[] {
     if (!Array.isArray(raw)) return [];
     const objectives: DofusFicheObjective[] = [];
@@ -216,7 +296,15 @@ function parseDungeons(
     requirements: Record<string, unknown> | null,
     rawDungeonsRequired: unknown,
 ): DofusFicheDungeon[] {
-    type Resolved = { dungeonId: string; slug: string | null; dofusdbId: number | null; name: string; bossName: string };
+    type Resolved = {
+        dungeonId: string;
+        slug: string | null;
+        dofusdbId: number | null;
+        name: string;
+        bossName: string;
+        imageUrl: string | null;
+        level: number | null;
+    };
     const resolved: Resolved[] = Array.isArray(rawDungeonsRequired)
         ? rawDungeonsRequired.flatMap((candidate) => {
             const record = asRecord(candidate);
@@ -230,6 +318,8 @@ function parseDungeons(
                 dofusdbId: asNumberOrNull(record.dofusdbId),
                 name,
                 bossName: typeof record.bossName === "string" ? record.bossName : "",
+                imageUrl: typeof record.imageUrl === "string" && record.imageUrl.trim() ? record.imageUrl : null,
+                level: asNumberOrNull(record.level),
             }];
         })
         : [];
@@ -255,6 +345,9 @@ function parseDungeons(
             key: `${id ?? index}-${name}`,
             id,
             name,
+            bossName: match?.bossName ?? "",
+            imageUrl: match?.imageUrl ?? null,
+            level: match?.level ?? null,
             slug: match?.slug ?? null,
             pageId: match?.dungeonId ?? null,
         });
@@ -265,6 +358,9 @@ function parseDungeons(
             key: `resolved-${row.dungeonId}`,
             id: row.dofusdbId,
             name: row.name,
+            bossName: row.bossName,
+            imageUrl: row.imageUrl,
+            level: row.level,
             slug: row.slug,
             pageId: row.dungeonId,
         });
@@ -301,7 +397,78 @@ function questIconUrl(
     return local ?? "/assets/dofus/quests/type-secondaire.webp";
 }
 
-export function buildDofusFicheChains(chains: ReadonlyArray<RawChain>): DofusFicheChain[] {
+export type DofusFicheRawDetail = {
+    dofus: { slug: string; name: string };
+    chains: ReadonlyArray<RawChain>;
+    externalPrereqEntries?: ReadonlyArray<
+        RawEntry & { dofusSlug?: string | null; dofusName?: string | null }
+    >;
+};
+
+/**
+ * Prépare la fiche complète (trame officielle + prérequis d'autres Dofus) à partir
+ * du détail brut renvoyé par `getDofusDetailWithChains`. Source unique partagée
+ * entre la page fiche et l'overlay DofusDex.
+ */
+export function buildDofusFichePayload(detail: DofusFicheRawDetail): {
+    chains: DofusFicheChain[];
+    externalEntries: DofusFicheEntry[];
+} {
+    const rawChains = detail.chains;
+    const externalRaw = detail.externalPrereqEntries ?? [];
+    const prereqTargets = new Map<number, DofusFichePrereqTarget>();
+
+    const officialChains = rawChains.filter((chain) => String(chain.sectionType ?? "").startsWith("DOFUSDEX_"));
+    const otherChains = rawChains.filter((chain) => !String(chain.sectionType ?? "").startsWith("DOFUSDEX_"));
+    for (const chain of [...officialChains, ...otherChains]) {
+        for (const entry of chain.entries ?? []) {
+            // Un identifiant d'étape n'est une quête que si entryKind/questType le disent :
+            // les succès et PNJ ont leurs propres ids, qui peuvent numériquement coïncider.
+            if (entry.entryKind === "ACHIEVEMENT" || entry.entryKind === DOFUS_KIND || entry.questType === "NPC") {
+                continue;
+            }
+            if (typeof entry.dofusdbId === "number" && !prereqTargets.has(entry.dofusdbId)) {
+                prereqTargets.set(entry.dofusdbId, {
+                    entryId: entry.id,
+                    dofusSlug: detail.dofus.slug,
+                    dofusName: detail.dofus.name,
+                });
+            }
+        }
+    }
+    for (const entry of externalRaw) {
+        if (typeof entry.dofusdbId === "number" && !prereqTargets.has(entry.dofusdbId)) {
+            prereqTargets.set(entry.dofusdbId, {
+                entryId: entry.id,
+                dofusSlug: entry.dofusSlug ?? null,
+                dofusName: entry.dofusName ?? null,
+            });
+        }
+    }
+
+    const chains = buildDofusFicheChains(rawChains, { prereqTargets });
+    const externalEntries =
+        externalRaw.length > 0
+            ? buildDofusFicheChains(
+                  [
+                      {
+                          id: "external-prereqs",
+                          sectionType: "DOFUSDEX_MAIN",
+                          sectionName: "Prérequis hors trame",
+                          chainOrder: 2,
+                          entries: [...externalRaw],
+                      },
+                  ],
+                  { prereqTargets },
+              ).flatMap((chain) => chain.entries)
+            : [];
+    return { chains, externalEntries };
+}
+
+export function buildDofusFicheChains(
+    chains: ReadonlyArray<RawChain>,
+    options: DofusFicheBuildOptions = {},
+): DofusFicheChain[] {
     const allEntries = chains.flatMap((chain) => chain.entries ?? []);
 
     // Liens portés par les anciennes chaînes / entrées réutilisées (même dofusdbId ou même nom).
@@ -363,9 +530,6 @@ export function buildDofusFicheChains(chains: ReadonlyArray<RawChain>): DofusFic
                         !isDofusLink && !isNpc
                             ? safeHttpsUrl(entry.dofusdbUrl, "dofusdb.fr") ?? dbFromLegacy ?? generatedDb ?? null
                             : null;
-                    // Pas de repli vers la recherche Noobs : un bouton n'apparaît que si la
-                    // fiche directe existe (la table locale est générée par sitemap + recherche) ;
-                    // sinon la quête garde son lien DofusDB, sans lien « fourre-tout ».
                     const noobsUrl =
                         entryKind === "ACHIEVEMENT" || isDofusLink || isNpc
                             ? null
@@ -374,6 +538,11 @@ export function buildDofusFicheChains(chains: ReadonlyArray<RawChain>): DofusFic
                                 ?? (entry.dofusdbId ? legacyNoobsByDbId.get(entry.dofusdbId) : undefined)
                                 ?? (key ? legacyNoobsByName.get(key) : undefined)
                                 ?? null;
+                    // Le nom de chaque quête ouvre DPLN : fiche directe si connue, sinon recherche.
+                    const dplnUrl =
+                        entryKind === "ACHIEVEMENT" || isDofusLink || isNpc
+                            ? null
+                            : noobsUrl ?? resolveNoobsUrl(entry.name);
                     return {
                         id: entry.id,
                         name: entry.name ?? "Quête",
@@ -394,10 +563,14 @@ export function buildDofusFicheChains(chains: ReadonlyArray<RawChain>): DofusFic
                         hideObjectives,
                         objectives: parseObjectives(entry.objectives, entry, entryKind),
                         dungeons: parseDungeons(requirements, entry.dungeonsRequired),
+                        questPrereqs: parseQuestPrereqs(requirements, options.prereqTargets),
+                        originDofusSlug: entry.dofusSlug ?? null,
+                        originDofusName: entry.dofusName ?? null,
                         status: toStatus(entry.status),
                         iconUrl: questIconUrl({ ...entry, entryKind, isDofusLink, isNpc, dofusTargetSlug }),
                         dofusdbUrl,
                         noobsUrl,
+                        dplnUrl,
                     };
                 }),
         }))

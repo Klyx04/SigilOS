@@ -32,7 +32,7 @@ function lowerFirst(value: string): string {
 }
 
 function elixirLabel(value: unknown, fallback = "majeur"): string {
-    const key = typeof value === "string" && value in ELIXIR_LABELS ? value : fallback;
+    const key = typeof value === "string" && Object.hasOwn(ELIXIR_LABELS, value) ? value : fallback;
     return ELIXIR_LABELS[key] ?? ELIXIR_LABELS.majeur;
 }
 

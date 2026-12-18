@@ -4,6 +4,7 @@ import { logger } from "@/lib/logger";
 import { notifyGod } from "@/server/god-notifications";
 import { safeEqualStrings } from "@/lib/god-route";
 import { rateLimit } from "@/lib/ratelimit";
+import { getClientIp } from "@/lib/client-ip";
 import { sendChannelMessage } from "@/server/discord";
 
 /**
@@ -13,7 +14,7 @@ import { sendChannelMessage } from "@/server/discord";
 export async function POST(req: Request) {
     try {
         // 🔒 Anti-abus : rate-limit IP fail-closed (dons = faible volume légitime).
-        const ip = req.headers.get("x-real-ip") || "unknown";
+        const ip = getClientIp(req);
         const rl = await rateLimit(`kofi:${ip}`, 20, 60_000);
         if (!rl.success) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
 

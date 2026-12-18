@@ -3,6 +3,7 @@ import { z } from "zod";
 import { logger } from "@/lib/logger";
 import { safeEqualStrings } from "@/lib/god-route";
 import { rateLimit } from "@/lib/ratelimit";
+import { getClientIp } from "@/lib/client-ip";
 
 /**
  * 🔔 Relais Sentry → Discord (plan Sentry gratuit).
@@ -35,7 +36,7 @@ function levelColor(level: string): number {
 
 export async function POST(req: Request) {
     try {
-        const ip = req.headers.get("x-real-ip") || "unknown";
+        const ip = getClientIp(req);
         const rl = await rateLimit(`sentry-relay:${ip}`, 30, 60_000);
         if (!rl.success) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
 

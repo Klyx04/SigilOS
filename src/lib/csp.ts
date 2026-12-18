@@ -15,9 +15,8 @@ import { randomBytes } from "crypto";
  * descriptif : il ne fait AUCUN I/O et peut être testé unitairement.
  *
  * Mode : `CSP_ENFORCE=true` → header `Content-Security-Policy` (enforce).
- * Sinon (défaut, recommandé pendant la transition) →
- * `Content-Security-Policy-Report-Only` : le navigateur ne bloque rien,
- * il signale les violations à /api/csp-report.
+ * Sinon → `Content-Security-Policy-Report-Only` (dev/tests) ; en production,
+ * `validateEnv` refuse désormais de démarrer sans `CSP_ENFORCE=true`.
  */
 
 export type CspMode = "report-only" | "enforce";
@@ -107,7 +106,9 @@ export function buildCsp({ nonce, enforce }: BuildCspOptions): {
     const connectSrc = [
         "'self'",
         "https://*.sentry.io https://sentry.io",
-        "wss://*.sigilos.fr wss://localhost:*",
+        "wss://*.sigilos.fr",
+        // WebSocket local de développement uniquement : jamais en production.
+        ...(isProd ? [] : ["wss://localhost:*"]),
         // CDN d'images chargés par fetch() (probes d'avatars/items, SW revalidate)
         "https://cdn.discordapp.com https://media.discordapp.net",
         "https://api.dofusdu.de https://api.dofusdb.fr https://static.dofusdb.fr https://dofusdb.s3.eu-west-3.amazonaws.com https://dofusdb.fr",
@@ -159,9 +160,10 @@ export function buildCsp({ nonce, enforce }: BuildCspOptions): {
         "frame-src 'none'",
         "base-uri 'self'",
         "form-action 'self'",
-        // Report CSP violations to our own structured endpoint (F-29)
+        // Report CSP violations to our own structured endpoint (F-29).
+        // `report-to` exige un en-tête Report-To que l'on n'émet pas : seule
+        // la directive historique `report-uri` est active.
         "report-uri /api/csp-report",
-        "report-to csp-endpoint",
     ].join("; ");
 
     const mode: CspMode = enforce ? "enforce" : "report-only";

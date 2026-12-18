@@ -1133,18 +1133,21 @@ export async function sendChannelMessage(
 
     const body: Record<string, unknown> = {};
 
-    // Extract all mentions from BOTH content and mentionContent to force notifications
+    // Extract all mentions from BOTH content and mentionContent to force notifications.
+    // Dédoublonnage obligatoire : le même mention peut être présent dans les deux textes.
     const fullTextForMentions = `${sanitizedContent || ""} ${options?.mentionContent || ""}`;
-    const roleMentions = [...fullTextForMentions.matchAll(/<@&(\d+)>/g)].map(m => m[1]);
-    const userMentions = [...fullTextForMentions.matchAll(/<@!?(\d+)>/g)].map(m => m[1]);
+    const roleMentions = [...new Set([...fullTextForMentions.matchAll(/<@&(\d+)>/g)].map(m => m[1]))];
+    const userMentions = [...new Set([...fullTextForMentions.matchAll(/<@!?(\d+)>/g)].map(m => m[1]))];
     const hasEveryone = /(@everyone|@here)/.test(fullTextForMentions); // This will now only match if in mentionContent
 
     // Build the allowed_mentions object.
-    // Discord rule: `parse: ["roles"]` and `roles: [ids]` are MUTUALLY EXCLUSIVE.
-    // When explicit IDs are present, omit the wildcard from `parse` and use the IDs list instead.
+    // Discord rule (HTTP 400 code 50035) : `parse` et une liste explicite du même type
+    // (`roles`/`users`) sont mutuellement exclusifs. Dès qu'on a des IDs explicites,
+    // on retire les wildcards `roles`/`users` et on ne garde que les listes d'IDs.
     const parseModes: string[] = [];
-    if (roleMentions.length === 0) parseModes.push("roles");   // no explicit IDs → allow wildcard
-    if (userMentions.length === 0) parseModes.push("users");   // no explicit IDs → allow wildcard
+    if (roleMentions.length === 0 && userMentions.length === 0) {
+        parseModes.push("roles", "users");
+    }
     if (hasEveryone) parseModes.push("everyone");
 
     const allowedMentions: Record<string, unknown> = {

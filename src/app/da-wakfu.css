@@ -1576,14 +1576,95 @@ details.da-conseil[open] .da-conseil-body {
   text-transform: uppercase;
 }
 
+.da-fiche-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem .75rem;
+}
+
+.da-fiche-toolbar-hint {
+  margin: 0;
+  color: var(--da-muted);
+  font: 500 12px/1.4 var(--da-font-text);
+}
+
+.da-fiche-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem;
+}
+
+.da-fiche-toolbar-btn,
+.da-fiche-toggle {
+  padding: .2rem .5rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font: 700 10px/1.4 var(--da-font-text);
+  letter-spacing: .03em;
+  cursor: pointer;
+}
+
+.da-fiche-toolbar-btn:hover,
+.da-fiche-toggle:hover {
+  border-color: var(--da-acc2);
+  color: var(--da-acc-ink);
+}
+
 .da-fiche-rail {
   margin-top: .65rem;
 }
 
+/* Respiration entre les blocs de la fiche (retour UI : succès et quêtes trop collés).
+   Un succès est un bloc `.da-fiche-ach` (en-tête + enfants) : c'est le bloc
+   lui-même qui porte la marge, sinon ses derniers enfants (marge 0) venaient
+   toucher la quête suivante. */
+.da-fiche-rail > .da-row,
+.da-fiche-rail > .da-fiche-ach {
+  margin-bottom: 1.2rem;
+}
+
+.da-fiche-rail > .da-row:last-child,
+.da-fiche-rail > .da-fiche-ach:last-child {
+  margin-bottom: 0;
+}
+
+.da-fiche-ach > .da-row:not(:last-child) {
+  margin-bottom: .9rem;
+}
+
 .da-fiche-children {
+  margin-top: .1rem;
   margin-left: .5rem;
   padding-left: .4rem;
   border-left: 1.5px dashed var(--da-ln);
+}
+
+.da-fiche-children > .da-row,
+.da-fiche-children > .da-fiche-ach {
+  margin-bottom: .95rem;
+}
+
+.da-fiche-children > .da-row:last-child,
+.da-fiche-children > .da-fiche-ach:last-child {
+  margin-bottom: 0;
+}
+
+.da-fiche-card {
+  padding: .85rem 1rem;
+}
+
+.da-fiche-flag-link {
+  text-decoration: none;
+}
+
+.da-fiche-flag-link:hover {
+  border-color: var(--da-acc2);
+  color: var(--da-acc-ink);
 }
 
 @media (min-width: 560px) {
@@ -1642,7 +1723,9 @@ details.da-conseil[open] .da-conseil-body {
 }
 
 .da-fiche-links {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .da-fiche-link {
@@ -1676,6 +1759,191 @@ details.da-conseil[open] .da-conseil-body {
   background: none;
   color: inherit;
   cursor: pointer;
+}
+
+/* DofusDex ISO — hiérarchie prérequis / succès / quêtes / Dofus / objectifs / PNJ. */
+.da-fiche-section-hint {
+  margin: .25rem 0 0;
+  color: var(--da-muted);
+  font: 500 12px/1.45 var(--da-font-text);
+}
+
+.da-fiche-ach {
+  min-width: 0;
+}
+
+.da-fiche-ach-card {
+  border-color: color-mix(in srgb, var(--da-acc2) 46%, var(--da-ln));
+  background: color-mix(in srgb, var(--da-acc) 8%, var(--da-card));
+}
+
+.da-fiche-ach-card .da-fiche-kicker {
+  color: var(--da-acc-ink);
+}
+
+.da-fiche-ach-icon {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  margin-top: .1rem;
+  object-fit: contain;
+}
+
+.da-fiche-quest-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.da-fiche-count {
+  border-color: color-mix(in srgb, var(--da-acc2) 45%, var(--da-ln));
+  color: var(--da-acc-ink);
+  font-family: var(--da-font-mono);
+  font-weight: 700;
+}
+
+.da-fiche-mini-track {
+  width: 100%;
+  height: 4px;
+  margin-top: .35rem;
+  overflow: hidden;
+  border: 1px solid var(--da-ln);
+  border-radius: 2px;
+  background: var(--da-field);
+}
+
+.da-fiche-mini-track span {
+  display: block;
+  height: 100%;
+  background: var(--da-ok);
+}
+
+.da-fiche-info-node {
+  color: var(--da-muted);
+  font: 700 12px/1 var(--da-font-mono);
+  text-align: center;
+}
+
+.da-fiche-more {
+  margin: 0 0 0 1.35rem;
+  padding-left: .65rem;
+  border-left: 1.5px dashed var(--da-ln);
+}
+
+.da-fiche-more summary {
+  width: fit-content;
+  margin: .15rem 0;
+  padding: .15rem .4rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  font: 700 10px/1.4 var(--da-font-text);
+  letter-spacing: .03em;
+  cursor: pointer;
+  list-style-position: inside;
+}
+
+.da-fiche-more summary:hover {
+  border-color: var(--da-acc2);
+  color: var(--da-ink);
+}
+
+.da-fiche-more > .da-fiche-children {
+  margin-left: 0;
+  padding-left: 0;
+  border-left: 0;
+}
+
+.da-fiche-dofus-card {
+  border-color: color-mix(in srgb, var(--da-amber) 48%, var(--da-ln));
+  background: color-mix(in srgb, var(--da-amber) 7%, var(--da-card));
+}
+
+.da-fiche-dofus-icon {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  margin-top: .1rem;
+  object-fit: contain;
+}
+
+.da-fiche-obtained {
+  border-color: color-mix(in srgb, var(--da-ok) 45%, var(--da-ln));
+  color: var(--da-ok);
+}
+
+/* Un succès/bloc ou un pont Dofus validé garde son titre lisible (pas de rature). */
+.da-row[data-kind="achievement"][data-state="done"] .da-qtitle,
+.da-row[data-kind="dofus"][data-state="done"] .da-qtitle {
+  color: var(--da-ink);
+  text-decoration: none;
+}
+
+.da-fiche-voir {
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.da-fiche-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  padding: .1rem .35rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font: 700 10px/1.4 var(--da-font-text);
+}
+
+.da-fiche-flag img {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+}
+
+.da-fiche-objective-card {
+  border-style: dashed;
+  background: color-mix(in srgb, var(--da-field) 55%, var(--da-card));
+}
+
+.da-fiche-npc-card {
+  border-color: color-mix(in srgb, var(--da-line0) 60%, var(--da-ln));
+}
+
+.da-fiche-npc-card .da-fiche-kicker {
+  color: var(--da-muted);
+}
+
+.da-fiche-section-head .da-fiche-title {
+  margin-bottom: .1rem;
+}
+
+.da-ocre-community {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1rem;
+}
+
+.da-ocre-community-copy {
+  min-width: 0;
+  flex: 1 1 18rem;
+}
+
+.da-ocre-community-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+
+.da-ocre-community-actions .da-btn img {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
 }
 
 /* Fiche Dofus (grille tab=dofus) — matière de carte de la DA, une seule teinte. */

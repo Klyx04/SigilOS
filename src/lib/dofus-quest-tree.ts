@@ -17,6 +17,8 @@
 
 export const ACHIEVEMENT_KIND = "ACHIEVEMENT";
 export const QUEST_KIND = "QUEST";
+/** Prérequis « autre Dofus » du DofusDex client (type 4) : lien, jamais une quête jouable. */
+export const DOFUS_KIND = "DOFUS";
 
 /** Forme minimale attendue d'une entrée (le reste des champs est libre). */
 export interface QuestTreeEntry {
@@ -25,6 +27,7 @@ export interface QuestTreeEntry {
     entryKind?: string | null;
     parentEntryId?: string | null;
     stepOrder?: number | null;
+    questType?: string | null;
 }
 
 export interface QuestTree<T extends QuestTreeEntry> {
@@ -43,9 +46,23 @@ export function isAchievement(entry: { entryKind?: string | null } | null | unde
     return (entry?.entryKind ?? QUEST_KIND) === ACHIEVEMENT_KIND;
 }
 
-/** Poids d'une entrée dans la progression d'un Dofus : 0 pour un succès conteneur. */
+/** Un prérequis « autre Dofus » (type 4 du DofusDex) ? */
+export function isDofusLink(entry: { entryKind?: string | null } | null | undefined): boolean {
+    return entry?.entryKind === DOFUS_KIND;
+}
+
+/** Une entrée qui compte dans la progression : quête jouable (ni succès, ni Dofus, ni PNJ). */
+export function isPlayableQuest(
+    entry: ({ entryKind?: string | null; questType?: string | null } | null | undefined),
+): boolean {
+    if (!entry) return false;
+    const kind = entry.entryKind ?? QUEST_KIND;
+    return kind === QUEST_KIND && entry.questType !== "NPC";
+}
+
+/** Poids d'une entrée dans la progression d'un Dofus : 0 pour succès / lien Dofus. */
 export function defaultEntryWeight(entryKind?: string | null): number {
-    return entryKind === ACHIEVEMENT_KIND ? 0 : 1;
+    return entryKind === ACHIEVEMENT_KIND || entryKind === DOFUS_KIND ? 0 : 1;
 }
 
 function sortEntries<T extends QuestTreeEntry>(entries: T[]): T[] {
@@ -97,7 +114,7 @@ export function buildQuestTree<T extends QuestTreeEntry>(entries: T[]): QuestTre
     const quests: T[] = [];
     const walk = (entry: T, depth: number) => {
         depthById.set(entry.id, depth);
-        if (!isAchievement(entry)) quests.push(entry);
+        if (isPlayableQuest(entry)) quests.push(entry);
         for (const child of childrenByParent.get(entry.id) ?? []) walk(child, depth + 1);
     };
     for (const root of roots) walk(root, 0);
@@ -131,7 +148,7 @@ export function collectSubtreeIds<T extends QuestTreeEntry>(tree: QuestTree<T>, 
 export function collectSubtreeQuestIds<T extends QuestTreeEntry>(tree: QuestTree<T>, rootId: string): string[] {
     return collectSubtreeIds(tree, rootId).filter((id) => {
         const entry = findTreeEntry(tree, id);
-        return !!entry && !isAchievement(entry);
+        return !!entry && isPlayableQuest(entry);
     });
 }
 
@@ -141,7 +158,11 @@ export function nodeProgress<T extends QuestTreeEntry>(
     entry: T,
     completedIds: Set<string>
 ): { completed: number; total: number; percent: number } {
-    const questIds = isAchievement(entry) ? collectSubtreeQuestIds(tree, entry.id) : [entry.id];
+    const questIds = isAchievement(entry)
+        ? collectSubtreeQuestIds(tree, entry.id)
+        : isPlayableQuest(entry)
+            ? [entry.id]
+            : [];
     const total = questIds.length;
     const completed = questIds.filter((id) => completedIds.has(id)).length;
     return { completed, total, percent: total > 0 ? Math.round((completed / total) * 100) : 0 };

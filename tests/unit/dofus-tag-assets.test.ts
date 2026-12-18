@@ -59,7 +59,7 @@ describe("🔔 Fenêtre de notifications — assets du jeu", () => {
         "/assets/icons/icone-succes.png",
         "/assets/dofus-ui/pictos/songes.png",
         "/assets/dofus-ui/pictos/donjon.png",
-        "/assets/missions/event.png",
+        "/assets/dofus/game-icons/star-filled.png",
         "/assets/dofus/game-icons/question-mark.png",
         "/assets/icons/ocre.png",
         "/assets/dofus/game-icons/shop.png",

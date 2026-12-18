@@ -1,10 +1,10 @@
 {
-  "version": "Version=3.7.12.12\nBuildDate=2026-10-19T15:11:45+00:00\nConfigUrl=https://dofus2.cdn.ankama.com/config/dofus3.json",
-  "extractedAt": "2026-10-23T09:41:14.145131+00:00",
-  "totalMissions": 468,
+  "version": "Version=3.8.8.17\nBuildDate=2026-12-07T10:21:32+00:00\nConfigUrl=https://dofus2.cdn.ankama.com/config/beta.json\nEnvironment=beta",
+  "extractedAt": "2026-12-18T09:02:29.375000+00:00",
+  "totalMissions": 473,
   "breakdown": {
     "byCategory": {
-      "DONJON": 113,
+      "DONJON": 118,
       "REGULATION": 135,
       "ANOMALIE": 17,
       "SONGES": 23,
@@ -16,7 +16,7 @@
       "2": 102,
       "3": 95,
       "4": 106,
-      "5": 77
+      "5": 82
     }
   },
   "missions": [
@@ -4122,7 +4122,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition du bworker vaincre le bworker dans son expedition de l'audace bworker  hall de guilde astrubien expedition"
+      "searchTokens": "expedition du bworker vaincre le bworker dans son expedition de l'audace bworker  hall de guilde astrubien expedition",
+      "expeditionMode": "audace"
     },
     {
       "id": 195,
@@ -4146,7 +4147,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition du tofu royal vaincre le tofu royal dans son expedition tofu royal  expedition - tofulailler royal expedition"
+      "searchTokens": "expedition du tofu royal vaincre le tofu royal dans son expedition tofu royal  expedition - tofulailler royal expedition",
+      "expeditionMode": "aucun"
     },
     {
       "id": 196,
@@ -5562,7 +5564,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition des forgerons vaincre le coffre des forgerons dans son expedition coffre des forgerons  hall de guilde astrubien expedition"
+      "searchTokens": "expedition des forgerons vaincre le coffre des forgerons dans son expedition coffre des forgerons  hall de guilde astrubien expedition",
+      "expeditionMode": "aucun"
     },
     {
       "id": 268,
@@ -5586,7 +5589,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition du maitre corbac vaincre le maitre corbac dans son expedition maitre corbac  hall de guilde astrubien expedition"
+      "searchTokens": "expedition du maitre corbac vaincre le maitre corbac dans son expedition maitre corbac  hall de guilde astrubien expedition",
+      "expeditionMode": "aucun"
     },
     {
       "id": 269,
@@ -5610,7 +5614,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition du rat noir vaincre le rat noir dans son expedition rat noir  hall de guilde astrubien expedition"
+      "searchTokens": "expedition du rat noir vaincre le rat noir dans son expedition rat noir  hall de guilde astrubien expedition",
+      "expeditionMode": "aucun"
     },
     {
       "id": 270,
@@ -5634,7 +5639,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition du rat blanc vaincre le rat blanc dans son expedition rat blanc  hall de guilde astrubien expedition"
+      "searchTokens": "expedition du rat blanc vaincre le rat blanc dans son expedition rat blanc  hall de guilde astrubien expedition",
+      "expeditionMode": "aucun"
     },
     {
       "id": 271,
@@ -5658,7 +5664,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition du bouftou royal vaincre le bouftou royal dans son expedition bouftou royal  hall de guilde astrubien expedition"
+      "searchTokens": "expedition du bouftou royal vaincre le bouftou royal dans son expedition bouftou royal  hall de guilde astrubien expedition",
+      "expeditionMode": "aucun"
     },
     {
       "id": 272,
@@ -5682,7 +5689,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition du minotoror vaincre le minotoror dans son expedition minotoror  hall de guilde astrubien expedition"
+      "searchTokens": "expedition du minotoror vaincre le minotoror dans son expedition minotoror  hall de guilde astrubien expedition",
+      "expeditionMode": "aucun"
     },
     {
       "id": 273,
@@ -5706,7 +5714,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition du blop multicolore royal vaincre le blop multicolore royal dans son expedition blop multicolore royal  hall de guilde astrubien expedition"
+      "searchTokens": "expedition du blop multicolore royal vaincre le blop multicolore royal dans son expedition blop multicolore royal  hall de guilde astrubien expedition",
+      "expeditionMode": "aucun"
     },
     {
       "id": 274,
@@ -5730,7 +5739,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition du craqueleur legendaire vaincre le craqueleur legendaire dans son expedition craqueleur legendaire  hall de guilde astrubien expedition"
+      "searchTokens": "expedition du craqueleur legendaire vaincre le craqueleur legendaire dans son expedition craqueleur legendaire  hall de guilde astrubien expedition",
+      "expeditionMode": "aucun"
     },
     {
       "id": 275,
@@ -5754,7 +5764,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition du chafer ronin vaincre le chafer ronin dans son expedition chafer ronin  hall de guilde astrubien expedition"
+      "searchTokens": "expedition du chafer ronin vaincre le chafer ronin dans son expedition chafer ronin  hall de guilde astrubien expedition",
+      "expeditionMode": "aucun"
     },
     {
       "id": 276,
@@ -5778,7 +5789,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition du koulosse vaincre le koulosse dans son expedition koulosse  hall de guilde astrubien expedition"
+      "searchTokens": "expedition du koulosse vaincre le koulosse dans son expedition koulosse  hall de guilde astrubien expedition",
+      "expeditionMode": "aucun"
     },
     {
       "id": 277,
@@ -5802,7 +5814,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition de mob l'eponge vaincre mob l'eponge dans son expedition mob l'eponge  hall de guilde astrubien expedition"
+      "searchTokens": "expedition de mob l'eponge vaincre mob l'eponge dans son expedition mob l'eponge  hall de guilde astrubien expedition",
+      "expeditionMode": "aucun"
     },
     {
       "id": 278,
@@ -5826,7 +5839,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition du scarabosse dore vaincre le scarabosse dore dans son expedition scarabosse dore  hall de guilde astrubien expedition"
+      "searchTokens": "expedition du scarabosse dore vaincre le scarabosse dore dans son expedition scarabosse dore  hall de guilde astrubien expedition",
+      "expeditionMode": "aucun"
     },
     {
       "id": 279,
@@ -5850,7 +5864,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition du chene mou vaincre le chene mou dans son expedition chene mou  hall de guilde astrubien expedition"
+      "searchTokens": "expedition du chene mou vaincre le chene mou dans son expedition chene mou  hall de guilde astrubien expedition",
+      "expeditionMode": "aucun"
     },
     {
       "id": 280,
@@ -5874,7 +5889,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition de crocabulia vaincre crocabulia dans son expedition crocabulia  hall de guilde astrubien expedition"
+      "searchTokens": "expedition de crocabulia vaincre crocabulia dans son expedition crocabulia  hall de guilde astrubien expedition",
+      "expeditionMode": "aucun"
     },
     {
       "id": 281,
@@ -5898,7 +5914,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition du tournesol affame vaincre le tournesol affame dans son expedition tournesol affame  hall de guilde astrubien expedition"
+      "searchTokens": "expedition du tournesol affame vaincre le tournesol affame dans son expedition tournesol affame  hall de guilde astrubien expedition",
+      "expeditionMode": "aucun"
     },
     {
       "id": 282,
@@ -5922,7 +5939,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition de la bworkette vaincre la bworkette dans son expedition bworkette  hall de guilde astrubien expedition"
+      "searchTokens": "expedition de la bworkette vaincre la bworkette dans son expedition bworkette  hall de guilde astrubien expedition",
+      "expeditionMode": "aucun"
     },
     {
       "id": 283,
@@ -5946,7 +5964,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition du meulou vaincre le meulou dans son expedition meulou  hall de guilde astrubien expedition"
+      "searchTokens": "expedition du meulou vaincre le meulou dans son expedition meulou  hall de guilde astrubien expedition",
+      "expeditionMode": "aucun"
     },
     {
       "id": 284,
@@ -5970,7 +5989,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition de moon vaincre moon dans son expedition moon  hall de guilde astrubien expedition"
+      "searchTokens": "expedition de moon vaincre moon dans son expedition moon  hall de guilde astrubien expedition",
+      "expeditionMode": "aucun"
     },
     {
       "id": 285,
@@ -5994,7 +6014,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition du dragon cochon vaincre le dragon cochon dans son expedition dragon cochon  hall de guilde astrubien expedition"
+      "searchTokens": "expedition du dragon cochon vaincre le dragon cochon dans son expedition dragon cochon  hall de guilde astrubien expedition",
+      "expeditionMode": "aucun"
     },
     {
       "id": 286,
@@ -6018,7 +6039,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition du phossile vaincre le phossile dans son expedition de l'audace phossile  hall de guilde astrubien expedition"
+      "searchTokens": "expedition du phossile vaincre le phossile dans son expedition de l'audace phossile  hall de guilde astrubien expedition",
+      "expeditionMode": "audace"
     },
     {
       "id": 287,
@@ -6042,7 +6064,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition du minotot vaincre le minotot dans son expedition de l'audace minotot  hall de guilde astrubien expedition"
+      "searchTokens": "expedition du minotot vaincre le minotot dans son expedition de l'audace minotot  hall de guilde astrubien expedition",
+      "expeditionMode": "audace"
     },
     {
       "id": 288,
@@ -6066,7 +6089,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition de kanigroula vaincre kanigroula dans son expedition de l'audace kanigroula  hall de guilde astrubien expedition"
+      "searchTokens": "expedition de kanigroula vaincre kanigroula dans son expedition de l'audace kanigroula  hall de guilde astrubien expedition",
+      "expeditionMode": "audace"
     },
     {
       "id": 289,
@@ -6090,7 +6114,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition de grolloum vaincre grolloum dans son expedition de l'audace grolloum  hall de guilde astrubien expedition"
+      "searchTokens": "expedition de grolloum vaincre grolloum dans son expedition de l'audace grolloum  hall de guilde astrubien expedition",
+      "expeditionMode": "audace"
     },
     {
       "id": 290,
@@ -6114,7 +6139,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition de missiz frizz vaincre missiz frizz dans son expedition de l'audace missiz frizz  hall de guilde astrubien expedition"
+      "searchTokens": "expedition de missiz frizz vaincre missiz frizz dans son expedition de l'audace missiz frizz  hall de guilde astrubien expedition",
+      "expeditionMode": "audace"
     },
     {
       "id": 291,
@@ -6138,7 +6164,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition d'ombre vaincre ombre dans son expedition de l'audace ombre  hall de guilde astrubien expedition"
+      "searchTokens": "expedition d'ombre vaincre ombre dans son expedition de l'audace ombre  hall de guilde astrubien expedition",
+      "expeditionMode": "audace"
     },
     {
       "id": 292,
@@ -6162,7 +6189,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition du capitaine meno vaincre le capitaine meno dans son expedition de l'audace capitaine meno  hall de guilde astrubien expedition"
+      "searchTokens": "expedition du capitaine meno vaincre le capitaine meno dans son expedition de l'audace capitaine meno  hall de guilde astrubien expedition",
+      "expeditionMode": "audace"
     },
     {
       "id": 293,
@@ -6186,7 +6214,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition de xlii vaincre xlii dans son expedition de l'audace xlii  hall de guilde astrubien expedition"
+      "searchTokens": "expedition de xlii vaincre xlii dans son expedition de l'audace xlii  hall de guilde astrubien expedition",
+      "expeditionMode": "audace"
     },
     {
       "id": 294,
@@ -6210,7 +6239,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition du comte harebourg vaincre le comte harebourg dans son expedition de l'audace comte harebourg  hall de guilde astrubien expedition"
+      "searchTokens": "expedition du comte harebourg vaincre le comte harebourg dans son expedition de l'audace comte harebourg  hall de guilde astrubien expedition",
+      "expeditionMode": "audace"
     },
     {
       "id": 295,
@@ -6234,7 +6264,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition du toxoliath vaincre le toxoliath dans son expedition de l'audace toxoliath  hall de guilde astrubien expedition"
+      "searchTokens": "expedition du toxoliath vaincre le toxoliath dans son expedition de l'audace toxoliath  hall de guilde astrubien expedition",
+      "expeditionMode": "audace"
     },
     {
       "id": 296,
@@ -6258,7 +6289,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition de guerre vaincre guerre dans son expedition de l'audace guerre  hall de guilde astrubien expedition"
+      "searchTokens": "expedition de guerre vaincre guerre dans son expedition de l'audace guerre  hall de guilde astrubien expedition",
+      "expeditionMode": "audace"
     },
     {
       "id": 297,
@@ -6282,7 +6314,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition de merkator vaincre merkator dans son expedition de l'audace merkator  hall de guilde astrubien expedition"
+      "searchTokens": "expedition de merkator vaincre merkator dans son expedition de l'audace merkator  hall de guilde astrubien expedition",
+      "expeditionMode": "audace"
     },
     {
       "id": 298,
@@ -6306,7 +6339,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition de solar vaincre solar dans son expedition de l'audace solar  hall de guilde astrubien expedition"
+      "searchTokens": "expedition de solar vaincre solar dans son expedition de l'audace solar  hall de guilde astrubien expedition",
+      "expeditionMode": "audace"
     },
     {
       "id": 299,
@@ -6330,7 +6364,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition de klime vaincre klime dans son expedition de l'audace klime  hall de guilde astrubien expedition"
+      "searchTokens": "expedition de klime vaincre klime dans son expedition de l'audace klime  hall de guilde astrubien expedition",
+      "expeditionMode": "audace"
     },
     {
       "id": 300,
@@ -6354,7 +6389,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition du protozorreur vaincre le protozorreur dans son expedition de l'audace protozorreur  hall de guilde astrubien expedition"
+      "searchTokens": "expedition du protozorreur vaincre le protozorreur dans son expedition de l'audace protozorreur  hall de guilde astrubien expedition",
+      "expeditionMode": "audace"
     },
     {
       "id": 301,
@@ -6378,7 +6414,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition de dantinea vaincre dantinea dans son expedition de l'audace dantinea  hall de guilde astrubien expedition"
+      "searchTokens": "expedition de dantinea vaincre dantinea dans son expedition de l'audace dantinea  hall de guilde astrubien expedition",
+      "expeditionMode": "audace"
     },
     {
       "id": 302,
@@ -6402,7 +6439,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition de la larve de koutoulou vaincre la larve de koutoulou dans son expedition de l'audace larve de koutoulou  hall de guilde astrubien expedition"
+      "searchTokens": "expedition de la larve de koutoulou vaincre la larve de koutoulou dans son expedition de l'audace larve de koutoulou  hall de guilde astrubien expedition",
+      "expeditionMode": "audace"
     },
     {
       "id": 303,
@@ -6426,7 +6464,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition de dazak martegel vaincre dazak martegel dans son expedition de l'audace dazak martegel  hall de guilde astrubien expedition"
+      "searchTokens": "expedition de dazak martegel vaincre dazak martegel dans son expedition de l'audace dazak martegel  hall de guilde astrubien expedition",
+      "expeditionMode": "audace"
     },
     {
       "id": 304,
@@ -6450,7 +6489,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition d'ilyzaelle vaincre ilyzaelle dans son expedition de l'audace ilyzaelle  hall de guilde astrubien expedition"
+      "searchTokens": "expedition d'ilyzaelle vaincre ilyzaelle dans son expedition de l'audace ilyzaelle  hall de guilde astrubien expedition",
+      "expeditionMode": "audace"
     },
     {
       "id": 305,
@@ -6474,7 +6514,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition du bworker vaincre le bworker dans son expedition de bravoure bworker  hall de guilde astrubien expedition"
+      "searchTokens": "expedition du bworker vaincre le bworker dans son expedition de bravoure bworker  hall de guilde astrubien expedition",
+      "expeditionMode": "bravoure"
     },
     {
       "id": 306,
@@ -6498,7 +6539,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition du phossile vaincre le phossile dans son expedition de bravoure phossile  hall de guilde astrubien expedition"
+      "searchTokens": "expedition du phossile vaincre le phossile dans son expedition de bravoure phossile  hall de guilde astrubien expedition",
+      "expeditionMode": "bravoure"
     },
     {
       "id": 307,
@@ -6522,7 +6564,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition du minotot vaincre le minotot dans son expedition de bravoure minotot  hall de guilde astrubien expedition"
+      "searchTokens": "expedition du minotot vaincre le minotot dans son expedition de bravoure minotot  hall de guilde astrubien expedition",
+      "expeditionMode": "bravoure"
     },
     {
       "id": 308,
@@ -6546,7 +6589,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition de kanigroula vaincre kanigroula dans son expedition de bravoure kanigroula  hall de guilde astrubien expedition"
+      "searchTokens": "expedition de kanigroula vaincre kanigroula dans son expedition de bravoure kanigroula  hall de guilde astrubien expedition",
+      "expeditionMode": "bravoure"
     },
     {
       "id": 309,
@@ -6570,7 +6614,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition de grolloum vaincre grolloum dans son expedition de bravoure grolloum  hall de guilde astrubien expedition"
+      "searchTokens": "expedition de grolloum vaincre grolloum dans son expedition de bravoure grolloum  hall de guilde astrubien expedition",
+      "expeditionMode": "bravoure"
     },
     {
       "id": 310,
@@ -6594,7 +6639,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition de missiz frizz vaincre missiz frizz dans son expedition de bravoure missiz frizz  hall de guilde astrubien expedition"
+      "searchTokens": "expedition de missiz frizz vaincre missiz frizz dans son expedition de bravoure missiz frizz  hall de guilde astrubien expedition",
+      "expeditionMode": "bravoure"
     },
     {
       "id": 311,
@@ -6618,7 +6664,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition d'ombre vaincre ombre dans son expedition de bravoure ombre  hall de guilde astrubien expedition"
+      "searchTokens": "expedition d'ombre vaincre ombre dans son expedition de bravoure ombre  hall de guilde astrubien expedition",
+      "expeditionMode": "bravoure"
     },
     {
       "id": 312,
@@ -6642,7 +6689,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition du capitaine meno vaincre le capitaine meno dans son expedition de bravoure capitaine meno  hall de guilde astrubien expedition"
+      "searchTokens": "expedition du capitaine meno vaincre le capitaine meno dans son expedition de bravoure capitaine meno  hall de guilde astrubien expedition",
+      "expeditionMode": "bravoure"
     },
     {
       "id": 313,
@@ -6666,7 +6714,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition de xlii vaincre xlii dans son expedition de bravoure xlii  hall de guilde astrubien expedition"
+      "searchTokens": "expedition de xlii vaincre xlii dans son expedition de bravoure xlii  hall de guilde astrubien expedition",
+      "expeditionMode": "bravoure"
     },
     {
       "id": 314,
@@ -6690,7 +6739,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition du comte harebourg vaincre le comte harebourg dans son expedition de bravoure comte harebourg  hall de guilde astrubien expedition"
+      "searchTokens": "expedition du comte harebourg vaincre le comte harebourg dans son expedition de bravoure comte harebourg  hall de guilde astrubien expedition",
+      "expeditionMode": "bravoure"
     },
     {
       "id": 315,
@@ -6714,7 +6764,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition du toxoliath vaincre le toxoliath dans son expedition de bravoure toxoliath  hall de guilde astrubien expedition"
+      "searchTokens": "expedition du toxoliath vaincre le toxoliath dans son expedition de bravoure toxoliath  hall de guilde astrubien expedition",
+      "expeditionMode": "bravoure"
     },
     {
       "id": 316,
@@ -6738,7 +6789,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition de guerre vaincre guerre dans son expedition de bravoure guerre  hall de guilde astrubien expedition"
+      "searchTokens": "expedition de guerre vaincre guerre dans son expedition de bravoure guerre  hall de guilde astrubien expedition",
+      "expeditionMode": "bravoure"
     },
     {
       "id": 317,
@@ -6762,7 +6814,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition de merkator vaincre merkator dans son expedition de bravoure merkator  hall de guilde astrubien expedition"
+      "searchTokens": "expedition de merkator vaincre merkator dans son expedition de bravoure merkator  hall de guilde astrubien expedition",
+      "expeditionMode": "bravoure"
     },
     {
       "id": 318,
@@ -6786,7 +6839,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition de solar vaincre solar dans son expedition de bravoure solar  hall de guilde astrubien expedition"
+      "searchTokens": "expedition de solar vaincre solar dans son expedition de bravoure solar  hall de guilde astrubien expedition",
+      "expeditionMode": "bravoure"
     },
     {
       "id": 319,
@@ -6810,7 +6864,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition de klime vaincre klime dans son expedition de bravoure klime  hall de guilde astrubien expedition"
+      "searchTokens": "expedition de klime vaincre klime dans son expedition de bravoure klime  hall de guilde astrubien expedition",
+      "expeditionMode": "bravoure"
     },
     {
       "id": 320,
@@ -6834,7 +6889,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition du protozorreur vaincre le protozorreur dans son expedition de bravoure protozorreur  hall de guilde astrubien expedition"
+      "searchTokens": "expedition du protozorreur vaincre le protozorreur dans son expedition de bravoure protozorreur  hall de guilde astrubien expedition",
+      "expeditionMode": "bravoure"
     },
     {
       "id": 321,
@@ -6858,7 +6914,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition de dantinea vaincre dantinea dans son expedition de bravoure dantinea  hall de guilde astrubien expedition"
+      "searchTokens": "expedition de dantinea vaincre dantinea dans son expedition de bravoure dantinea  hall de guilde astrubien expedition",
+      "expeditionMode": "bravoure"
     },
     {
       "id": 322,
@@ -6882,7 +6939,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition de la larve de koutoulou vaincre la larve de koutoulou dans son expedition de bravoure larve de koutoulou  hall de guilde astrubien expedition"
+      "searchTokens": "expedition de la larve de koutoulou vaincre la larve de koutoulou dans son expedition de bravoure larve de koutoulou  hall de guilde astrubien expedition",
+      "expeditionMode": "bravoure"
     },
     {
       "id": 323,
@@ -6906,7 +6964,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition de dazak martegel vaincre dazak martegel dans son expedition de bravoure dazak martegel  hall de guilde astrubien expedition"
+      "searchTokens": "expedition de dazak martegel vaincre dazak martegel dans son expedition de bravoure dazak martegel  hall de guilde astrubien expedition",
+      "expeditionMode": "bravoure"
     },
     {
       "id": 324,
@@ -6930,7 +6989,8 @@
       "targetCount": null,
       "isSpecial": false,
       "contextPreset": null,
-      "searchTokens": "expedition d'ilyzaelle vaincre ilyzaelle dans son expedition de bravoure ilyzaelle  hall de guilde astrubien expedition"
+      "searchTokens": "expedition d'ilyzaelle vaincre ilyzaelle dans son expedition de bravoure ilyzaelle  hall de guilde astrubien expedition",
+      "expeditionMode": "bravoure"
     },
     {
       "id": 325,
@@ -11251,6 +11311,126 @@
       "isSpecial": true,
       "contextPreset": "AUTRE",
       "searchTokens": "racketter les leprechauns vaincre 10 de niveau 190 ou plus durant la fin patraque    event"
+    },
+    {
+      "id": 527,
+      "title": "Arène Vitrifiée",
+      "category": "DONJON",
+      "superCategoryId": 1,
+      "rank": 5,
+      "level": 200,
+      "activityPoints": 800,
+      "guildTokens": 60,
+      "objectiveText": "Vaincre Colère de la Protectrice dans son donjon",
+      "monsterId": 8383,
+      "monsterName": "Colère de la Protectrice",
+      "monsterLevel": 220,
+      "monsterImageUrl": "/uploads/assets-dofus/monsters/8383.webp",
+      "dungeonId": 211,
+      "dungeonName": "Arène Vitrifiée (Aventure)",
+      "subareaId": 1140,
+      "subareaName": "Écailles Pourpres",
+      "mapId": 244974849,
+      "targetCount": null,
+      "isSpecial": false,
+      "contextPreset": null,
+      "searchTokens": "arene vitrifiee vaincre colere de la protectrice dans son donjon colere de la protectrice arene vitrifiee (aventure) ecailles pourpres donjon"
+    },
+    {
+      "id": 528,
+      "title": "Cachette du Vent Voyageur",
+      "category": "DONJON",
+      "superCategoryId": 1,
+      "rank": 5,
+      "level": 200,
+      "activityPoints": 800,
+      "guildTokens": 60,
+      "objectiveText": "Vaincre Mélancolie de la Vagabonde dans son donjon",
+      "monsterId": 8426,
+      "monsterName": "Mélancolie de la Vagabonde",
+      "monsterLevel": 220,
+      "monsterImageUrl": "/uploads/assets-dofus/monsters/8426.webp",
+      "dungeonId": 213,
+      "dungeonName": "Cachette du Vent Voyageur (Aventure)",
+      "subareaId": 761,
+      "subareaName": null,
+      "mapId": 244191495,
+      "targetCount": null,
+      "isSpecial": false,
+      "contextPreset": null,
+      "searchTokens": "cachette du vent voyageur vaincre melancolie de la vagabonde dans son donjon melancolie de la vagabonde cachette du vent voyageur (aventure)  donjon"
+    },
+    {
+      "id": 529,
+      "title": "Archives d'Écorce",
+      "category": "DONJON",
+      "superCategoryId": 1,
+      "rank": 5,
+      "level": 200,
+      "activityPoints": 800,
+      "guildTokens": 60,
+      "objectiveText": "Vaincre Fardeau de l'Historienne dans son donjon",
+      "monsterId": 8421,
+      "monsterName": "Fardeau de l'Historienne",
+      "monsterLevel": 220,
+      "monsterImageUrl": "/uploads/assets-dofus/monsters/8421.webp",
+      "dungeonId": 215,
+      "dungeonName": "Archives d'Écorce (Aventure)",
+      "subareaId": 1142,
+      "subareaName": "Jardin Ocre",
+      "mapId": 243270407,
+      "targetCount": null,
+      "isSpecial": false,
+      "contextPreset": null,
+      "searchTokens": "archives d'ecorce vaincre fardeau de l'historienne dans son donjon fardeau de l'historienne archives d'ecorce (aventure) jardin ocre donjon"
+    },
+    {
+      "id": 530,
+      "title": "Puits des Ombrâmes",
+      "category": "DONJON",
+      "superCategoryId": 1,
+      "rank": 5,
+      "level": 200,
+      "activityPoints": 800,
+      "guildTokens": 60,
+      "objectiveText": "Vaincre Amertume de la Psychopompe dans son donjon",
+      "monsterId": 8394,
+      "monsterName": "Amertume de la Psychopompe",
+      "monsterLevel": 220,
+      "monsterImageUrl": "/uploads/assets-dofus/monsters/8394.webp",
+      "dungeonId": 209,
+      "dungeonName": "Puits des Ombrâmes (Aventure)",
+      "subareaId": 1146,
+      "subareaName": "Nécropole Ébène",
+      "mapId": 241972244,
+      "targetCount": null,
+      "isSpecial": false,
+      "contextPreset": null,
+      "searchTokens": "puits des ombrames vaincre amertume de la psychopompe dans son donjon amertume de la psychopompe puits des ombrames (aventure) necropole ebene donjon"
+    },
+    {
+      "id": 531,
+      "title": "Ordalie des Justes",
+      "category": "DONJON",
+      "superCategoryId": 1,
+      "rank": 5,
+      "level": 200,
+      "activityPoints": 800,
+      "guildTokens": 60,
+      "objectiveText": "Vaincre Déni de la Juge dans son donjon",
+      "monsterId": 8416,
+      "monsterName": "Déni de la Juge",
+      "monsterLevel": 220,
+      "monsterImageUrl": "/uploads/assets-dofus/monsters/8416.webp",
+      "dungeonId": 217,
+      "dungeonName": "Ordalie des Justes (Aventure)",
+      "subareaId": 1148,
+      "subareaName": "Tour d'Ivoire",
+      "mapId": 241973515,
+      "targetCount": null,
+      "isSpecial": false,
+      "contextPreset": null,
+      "searchTokens": "ordalie des justes vaincre deni de la juge dans son donjon deni de la juge ordalie des justes (aventure) tour d'ivoire donjon"
     }
   ]
 }

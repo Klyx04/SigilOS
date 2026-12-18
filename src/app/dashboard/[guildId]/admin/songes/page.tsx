@@ -20,7 +20,7 @@ export default async function SongesAdminPage({ params }: { params: Promise<{ gu
             <UnifiedModuleHeader
                 title="Notifications Songes"
                 description="Configurez les notifications Discord pour les nouveaux étages de Songes."
-                imageSrc="/assets/ui/icons/songes.png"
+                imageSrc="/assets/dofus-ui/pictos/songes.png"
                 backHref={`/dashboard/${guildId}/admin/settings`}
                 actions={<ModuleHelpActions docSlug="songes" docTitle="Notifications Songes" />}
             />

@@ -145,7 +145,7 @@ docs/
 | `game-data/` (481) | Données Dofus générées (monstres, donjons, items, tuiles de carte) + JSON | ✅ mais **partiellement ignoré** par git (§7) |
 | `images/` (358) | Images de contenu (cartes, bannières, boss) | ✅ |
 | `module-dofus/` (27) | Les 28 icônes Dofus officielles | ✅ |
-| `ordres/`, `banners/`, `sounds/`, `songes/`, `bonus_guilde/` | Visuels et audio des modules | ✅ |
+| `ordres/`, `sounds/`, `songes/`, `bonus_guilde/` | Visuels et audio des modules | ✅ |
 | `uploads/` | 2 natures différentes → ci-dessous | ⚠️ |
 
 ### ⚠️ Le cas `public/uploads/` (32 694 fichiers / 135 Mo sur disque — **0 suivi**)

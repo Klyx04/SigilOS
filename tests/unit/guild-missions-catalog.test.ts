@@ -7,9 +7,9 @@ import {
 } from '@/lib/game-data/guild-missions-catalog';
 
 describe('Guild Missions Official Catalog', () => {
-    it('charge le catalogue complet (468 missions)', () => {
+    it('charge le catalogue complet (473 missions, client 3.8)', () => {
         const missions = getAllOfficialMissions();
-        expect(missions.length).toBe(468);
+        expect(missions.length).toBe(473);
     });
 
     it('trouve des missions par recherche textuelle (Baleine, Solar, Miséreux)', () => {

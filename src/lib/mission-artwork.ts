@@ -143,7 +143,6 @@ function storedLocalImage(value: unknown): string | null {
     if (
         raw.startsWith("/api/assets-dofus/") ||
         raw.startsWith("/assets/") ||
-        raw.startsWith("/banners/") ||
         raw.startsWith("/game-data/")
     ) {
         return raw;
@@ -187,7 +186,7 @@ function resolveAnomalieArtwork(input: MissionArtworkInput): MissionArtwork {
         return { imageUrl: "/assets/missions/3-gardiens.png", fallbackUrl, epreuve: null };
     }
     if (title.includes("coeur de l'anomalie")) {
-        return { imageUrl: "/assets/missions/anomalie.png", fallbackUrl, epreuve: null };
+        return { imageUrl: "/assets/missions/ano1.png", fallbackUrl, epreuve: null };
     }
 
     // Missions personnalisées : le formulaire ne stocke que le type d'objectif.

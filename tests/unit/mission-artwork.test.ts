@@ -89,7 +89,7 @@ describe("mission-artwork — Anomalies", () => {
         expect(resolveMissionArtwork({ category: "ANOMALIE", title: "Stabilisation de gardiens d'anomalie" }).imageUrl)
             .toBe("/assets/missions/3-gardiens.png");
         expect(resolveMissionArtwork({ category: "ANOMALIE", title: "Stabilisation de donjon" }).imageUrl)
-            .toBe("/assets/missions/3-gardiens.png");
+            .toBe("/assets/missions/ano1.png");
         expect(resolveMissionArtwork({ category: "ANOMALIE", title: "Au cœur de l'anomalie" }).imageUrl)
             .toBe("/assets/missions/ano1.png");
         expect(resolveMissionArtwork({ category: "ANOMALIE", title: "Régulation de zone anormale" }).imageUrl)

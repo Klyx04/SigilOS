@@ -12,7 +12,7 @@
  *
  * Sources des visuels (toutes locales, aucun hotlink) :
  *   • Songes       → `public/assets/missions/{reve|paradoxe|cauchemar}<n>.png` + `epreuves-songes/<Nom>.png`
- *   • Anomalies    → `public/assets/missions/{fragment|3-gardiens|ano1|anomalie}.png`
+ *   • Anomalies    → `public/assets/missions/{fragment|3-gardiens|ano1}.png`
  *   • Régulations  → `public/game-data/monsters/<famille>.webp` calculé par règle (voir plus bas)
  *   • Donjons / expéditions / événements → proxy `/api/assets-dofus/monsters/<id>` (auto-siphon,
  *     jamais de 404 — cf. `src/app/api/assets-dofus/[type]/[id]/route.ts`)
@@ -182,7 +182,13 @@ function resolveAnomalieArtwork(input: MissionArtworkInput): MissionArtwork {
     if (title.includes("fragment")) {
         return { imageUrl: "/assets/missions/fragment.png", fallbackUrl, epreuve: null };
     }
-    if (title.includes("gardien") || title.includes("stabilisation de donjon")) {
+    // « Stabilisation de donjon » = portail d'anomalie (même visuel que « Au cœur de
+    // l'anomalie » dans le jeu) ; les trois gardiens restent réservés à la stabilisation
+    // des gardiens d'anomalie.
+    if (title.includes("stabilisation de donjon")) {
+        return { imageUrl: "/assets/missions/ano1.png", fallbackUrl, epreuve: null };
+    }
+    if (title.includes("gardien")) {
         return { imageUrl: "/assets/missions/3-gardiens.png", fallbackUrl, epreuve: null };
     }
     if (title.includes("coeur de l'anomalie")) {
@@ -196,8 +202,10 @@ function resolveAnomalieArtwork(input: MissionArtworkInput): MissionArtwork {
             return { imageUrl: "/assets/missions/fragment.png", fallbackUrl, epreuve: null };
         case "STABILISATION":
         case "GARDIENS":
-        case "BOSS":
             return { imageUrl: "/assets/missions/3-gardiens.png", fallbackUrl, epreuve: null };
+        case "DONJON":
+        case "BOSS":
+        case "ZONE":
         default:
             return { imageUrl: "/assets/missions/ano1.png", fallbackUrl, epreuve: null };
     }

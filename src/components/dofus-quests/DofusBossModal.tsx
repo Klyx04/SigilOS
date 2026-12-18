@@ -246,6 +246,9 @@ export function DofusBossModal({
             ? slugifyBossName(activeTab.boss.name)
             : null;
     const detailName = rosterTarget?.name ?? activeTab?.boss.name ?? "";
+    const headerLevel = rosterTarget
+        ? monsters.find((monster) => monster.id === rosterTarget.id)?.level ?? null
+        : activeTab?.boss.level ?? activeTab?.data?.dungeon.level ?? activeTab?.dungeon.level ?? null;
 
     useEffect(() => {
         if (!open) return;
@@ -363,9 +366,7 @@ export function DofusBossModal({
                             </DialogTitle>
                             <DialogDescription className="da-modal-sub mt-0.5">
                                 {dungeonName}
-                                {activeTab?.boss.level || activeTab?.data?.dungeon.level || activeTab?.dungeon.level
-                                    ? ` · Niv. ${activeTab?.boss.level ?? activeTab?.data?.dungeon.level ?? activeTab?.dungeon.level}`
-                                    : ""}
+                                {headerLevel ? ` · Niv. ${headerLevel}` : ""}
                             </DialogDescription>
                         </div>
                     </div>

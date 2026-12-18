@@ -152,9 +152,10 @@ const MAX_QUEST_PREREQ_REFS = 100;
 function parseQuestPrereqs(raw: unknown, selfId: number | null): DofusDexQuestPrereqs | undefined {
     const record = asRecord(raw);
     if (!record) return undefined;
-    const seen = new Set<number>();
+    const seenAnd = new Set<number>();
+    const seenOr = new Set<number>();
     let total = 0;
-    const parseRefs = (input: unknown): DofusDexQuestPrereqRef[] => {
+    const parseRefs = (input: unknown, seen: Set<number>): DofusDexQuestPrereqRef[] => {
         if (!Array.isArray(input)) return [];
         const refs: DofusDexQuestPrereqRef[] = [];
         for (const candidate of input) {
@@ -172,12 +173,12 @@ function parseQuestPrereqs(raw: unknown, selfId: number | null): DofusDexQuestPr
         }
         return refs;
     };
-    const and = parseRefs(record.and);
+    const and = parseRefs(record.and, seenAnd);
     const or: DofusDexQuestPrereqRef[][] = [];
     if (Array.isArray(record.or)) {
         for (const group of record.or) {
             if (or.length >= MAX_QUEST_PREREQ_GROUPS || total >= MAX_QUEST_PREREQ_REFS) break;
-            const refs = parseRefs(group);
+            const refs = parseRefs(group, seenOr);
             if (refs.length > 0) or.push(refs);
         }
     }

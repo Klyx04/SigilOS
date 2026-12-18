@@ -312,7 +312,9 @@ def resolve_quest_prerequisites(quest_id: int, quest: dict, sources: dict, get_s
             continue
         if "|" in term and len(ids) > 1:
             refs = [ref for ref in (ref_for(target_id) for target_id in ids) if ref]
-            if refs:
+            # Une alternative inconnue (hors bundle) rend le choix non vérifiable :
+            # on n'en garde pas un sous-ensemble qui bloquerait à tort.
+            if len(refs) == len(ids) and len(refs) >= 2:
                 key = tuple(ref["id"] for ref in refs)
                 if key not in seen_or:
                     seen_or.add(key)

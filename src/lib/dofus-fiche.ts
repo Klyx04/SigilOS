@@ -42,6 +42,8 @@ export type DofusFicheDungeon = {
 
 export type DofusFicheEntry = {
     id: string;
+    /** Identifiant client de la quête (`dofusdbId`), pour croiser les copies d'un même Dofus. */
+    questDbId: number | null;
     name: string;
     level: number | null;
     minLevel: number | null;
@@ -545,6 +547,10 @@ export function buildDofusFicheChains(
                             : noobsUrl ?? resolveNoobsUrl(entry.name);
                     return {
                         id: entry.id,
+                        questDbId:
+                            entryKind === "QUEST" && !isDofusLink && !isNpc && typeof entry.dofusdbId === "number"
+                                ? entry.dofusdbId
+                                : null,
                         name: entry.name ?? "Quête",
                         level: typeof entry.level === "number" ? entry.level : null,
                         minLevel: minLevel ?? (typeof entry.level === "number" ? entry.level : null),

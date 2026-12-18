@@ -86,6 +86,10 @@ export function DofusDexOverlayClient({
     const focusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     useEffect(() => {
+        setPayload(initialPayload);
+    }, [initialPayload]);
+
+    useEffect(() => {
         const map = new Map<string, DofusFicheStatus>();
         for (const chain of payload.chains) for (const entry of chain.entries) map.set(entry.id, entry.status);
         for (const entry of payload.externalEntries) map.set(entry.id, entry.status);
@@ -182,11 +186,33 @@ export function DofusDexOverlayClient({
         return map;
     }, [payload.chains, payload.externalEntries]);
 
+    const questIdByEntryId = useMemo(() => {
+        const map = new Map<string, number>();
+        for (const entry of allEntries) {
+            if (typeof entry.questDbId === "number") map.set(entry.id, entry.questDbId);
+        }
+        return map;
+    }, [allEntries]);
+
     const completedIds = useMemo(() => {
         const set = new Set<string>();
         for (const [id, status] of statuses.entries()) if (status === "COMPLETED") set.add(id);
         return set;
     }, [statuses]);
+
+    const inProgressIds = useMemo(() => {
+        const set = new Set<string>();
+        for (const [id, status] of statuses.entries()) if (status === "IN_PROGRESS") set.add(id);
+        return set;
+    }, [statuses]);
+
+    const completedQuestIds = useMemo(() => {
+        const set = new Set<number>();
+        for (const entry of allEntries) {
+            if (completedIds.has(entry.id) && typeof entry.questDbId === "number") set.add(entry.questDbId);
+        }
+        return set;
+    }, [allEntries, completedIds]);
 
     const ruleByEntryId = useMemo(() => {
         const map = new Map(allEntries.map((entry) => [entry.id, entry.questPrereqs] as const));
@@ -197,23 +223,28 @@ export function DofusDexOverlayClient({
         const map = new Map<string, DofusPrereqEvaluation>();
         for (const entry of allEntries) {
             if (isAchievement(entry) || entry.isNpc || entry.isDofusLink) continue;
-            map.set(entry.id, evaluateQuestPrereqs(entry.questPrereqs, completedIds, entry.id));
+            map.set(entry.id, evaluateQuestPrereqs(entry.questPrereqs, completedIds, entry.id, completedQuestIds));
         }
         return map;
-    }, [allEntries, completedIds]);
+    }, [allEntries, completedIds, completedQuestIds]);
 
     const baseTrees = useMemo(
         () => chainsWithStatus.map((chain) => ({ chain, tree: buildQuestTree(chain.entries) })),
         [chainsWithStatus],
     );
     const orderedQuests = useMemo(() => baseTrees.flatMap(({ tree }) => tree.quests), [baseTrees]);
+    const externalTree = useMemo(() => buildQuestTree(externalWithStatus), [externalWithStatus]);
+    const actionableQuests = useMemo(
+        () => [...orderedQuests, ...externalTree.quests],
+        [orderedQuests, externalTree],
+    );
     const nextActionable = useMemo(
-        () => findNextActionableQuest(orderedQuests, completedIds, ruleByEntryId),
-        [orderedQuests, completedIds, ruleByEntryId],
+        () => findNextActionableQuest(actionableQuests, completedIds, ruleByEntryId, completedQuestIds),
+        [actionableQuests, completedIds, ruleByEntryId, completedQuestIds],
     );
     const bookmarkedQuest = useMemo(
-        () => orderedQuests.find((quest) => statuses.get(quest.id) === "IN_PROGRESS") ?? null,
-        [orderedQuests, statuses],
+        () => actionableQuests.find((quest) => statuses.get(quest.id) === "IN_PROGRESS") ?? null,
+        [actionableQuests, statuses],
     );
     const completedPlayableCount = useMemo(
         () => orderedQuests.filter((quest) => completedIds.has(quest.id)).length,
@@ -224,20 +255,24 @@ export function DofusDexOverlayClient({
     const normalizedQuery = searchQuery.trim().toLowerCase();
     const searchActive = normalizedQuery.length > 0;
 
-    const focusEntry = useCallback((entryId: string) => {
-        const el = document.getElementById(overlayEntryDomId(entryId));
-        if (!el) return false;
-        let ancestor: HTMLElement | null = el.parentElement;
-        while (ancestor) {
-            if (ancestor instanceof HTMLDetailsElement) ancestor.open = true;
-            ancestor = ancestor.parentElement;
-        }
-        el.scrollIntoView({ behavior: "smooth", block: "center" });
-        setFocusedEntryId(entryId);
-        if (focusTimer.current) clearTimeout(focusTimer.current);
-        focusTimer.current = setTimeout(() => setFocusedEntryId(null), 2400);
-        return true;
-    }, []);
+    const focusEntry = useCallback(
+        (entryId: string) => {
+            const ownerDoc = portalContainer?.ownerDocument ?? document;
+            const el = ownerDoc.getElementById(overlayEntryDomId(entryId));
+            if (!el) return false;
+            let ancestor: HTMLElement | null = el.parentElement;
+            while (ancestor) {
+                if (ancestor instanceof HTMLDetailsElement) ancestor.open = true;
+                ancestor = ancestor.parentElement;
+            }
+            el.scrollIntoView({ behavior: "smooth", block: "center" });
+            setFocusedEntryId(entryId);
+            if (focusTimer.current) clearTimeout(focusTimer.current);
+            focusTimer.current = setTimeout(() => setFocusedEntryId(null), 2400);
+            return true;
+        },
+        [portalContainer],
+    );
 
     const openAncestors = useCallback(
         (entryId: string) => {
@@ -295,6 +330,8 @@ export function DofusDexOverlayClient({
                     .map((candidate) => ({ entryId: candidate.id, prereqs: candidate.questPrereqs })),
                 completedIds,
                 entry.id,
+                inProgressIds,
+                questIdByEntryId,
             ).filter((id) => id !== entry.id);
             for (const id of removed) nextStatuses.set(id, "NOT_STARTED");
             setStatuses(nextStatuses);
@@ -362,7 +399,7 @@ export function DofusDexOverlayClient({
             toast.info("Cette quête est déjà validée.");
             return;
         }
-        if (evaluationByEntryId.get(entry.id)?.blocked) {
+        if (evaluationByEntryId.get(entry.id)?.blocked && current !== "IN_PROGRESS") {
             toast.warning("Prérequis non terminés — impossible de poser un repère.");
             return;
         }
@@ -848,16 +885,42 @@ export function DofusDexOverlayClient({
                         </section>
                     );
                 })}
-                {externalWithStatus.length > 0 && (
-                    <section className="da-dofus-overlay-section" data-section="EXTERNAL_PREREQUISITES">
-                        <div className="da-dofus-overlay-section-head">
-                            <span className="da-hub-eyebrow mb-0">Prérequis hors trame</span>
-                        </div>
-                        {buildQuestTree(externalWithStatus).roots.map((root) =>
-                            renderRow(root, buildQuestTree(externalWithStatus), buildQuestTree(externalWithStatus), 0),
-                        )}
-                    </section>
-                )}
+                {externalWithStatus.length > 0 && (() => {
+                    const matchingExternalAchievements = searchActive
+                        ? new Set(
+                              externalWithStatus
+                                  .filter((entry) => isAchievement(entry) && matchesSearch(entry))
+                                  .map((entry) => entry.id),
+                          )
+                        : new Set<string>();
+                    const visibleExternal = filterTreeEntries(externalWithStatus, (entry) => {
+                        if (searchActive) {
+                            const matched =
+                                matchesSearch(entry) ||
+                                (entry.parentEntryId ? matchingExternalAchievements.has(entry.parentEntryId) : false);
+                            if (!matched) return false;
+                        }
+                        if (!hideDone) return true;
+                        if (isPlayableQuest(entry)) return !completedIds.has(entry.id);
+                        if (isAchievement(entry)) {
+                            const p = nodeProgress(externalTree, entry, completedIds);
+                            return !(p.total > 0 && p.completed === p.total);
+                        }
+                        return true;
+                    });
+                    const displayExternalTree = buildQuestTree(visibleExternal);
+                    if ((searchActive || hideDone) && displayExternalTree.roots.length === 0) return null;
+                    return (
+                        <section className="da-dofus-overlay-section" data-section="EXTERNAL_PREREQUISITES">
+                            <div className="da-dofus-overlay-section-head">
+                                <span className="da-hub-eyebrow mb-0">Prérequis hors trame</span>
+                            </div>
+                            {displayExternalTree.roots.map((root) =>
+                                renderRow(root, displayExternalTree, externalTree, 0),
+                            )}
+                        </section>
+                    );
+                })()}
             </div>
 
             {bossModal && (

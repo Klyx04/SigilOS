@@ -162,6 +162,7 @@ export function BonusMenuButton({ guildId }: BonusMenuButtonProps) {
                 undefined,
                 publishToDiscord ? mentionType : MentionType.NONE,
                 publishToDiscord && mentionType === MentionType.ROLE ? (roleId || undefined) : undefined,
+                publishToDiscord,
             );
 
             if (result.success) {

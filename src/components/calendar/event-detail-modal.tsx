@@ -64,6 +64,7 @@ import { getDjPostById, type DjPostWithDetails } from "@/server/actions/dungeon-
 import { getDreamRunById } from "@/server/actions/songes/dream-run-actions";
 import { resolveEventImagePath } from "@/lib/calendar-event-images";
 import { calendarEventTheme } from "@/lib/calendar-event-theme";
+import { expeditionModeLabel } from "@/lib/mission-payloads";
 import { PseudoChip } from "@/components/shared/pseudo-chip";
 import { DOFUS_CLASSES, getClass, resolveEffectiveClass } from "@/lib/dofus-assets";
 import { ClassIcon } from "@/components/shared/class-icon";
@@ -1397,6 +1398,7 @@ export function EventDetailModal({
                                                 }
 
                                                 const mTitle = mission.title || payload.dungeonName || payload.monsterName || config.label;
+                                                const modeLabel = mission.category === 'EXPEDITION' ? expeditionModeLabel(payload.mode) : null;
 
                                                 return (
                                                     <TooltipProvider key={mission.id}>
@@ -1421,9 +1423,16 @@ export function EventDetailModal({
                                                                     </div>
 
                                                                     <div className="absolute inset-x-0 bottom-0 p-2">
-                                                                        <p className="text-caption font-bold text-foreground uppercase tracking-tighter line-clamp-1 leading-none mb-1">
-                                                                            {mTitle}
-                                                                        </p>
+                                                                        <div className="flex items-center gap-1">
+                                                                            <p className="min-w-0 flex-1 truncate text-caption font-bold uppercase tracking-tighter text-foreground leading-none mb-1">
+                                                                                {mTitle}
+                                                                            </p>
+                                                                            {modeLabel && (
+                                                                                <span className="shrink-0 rounded border border-warning/40 bg-black/60 px-1 text-[9px] font-bold uppercase text-warning">
+                                                                                    {modeLabel}
+                                                                                </span>
+                                                                            )}
+                                                                        </div>
                                                                         {payload.objectives && (
                                                                             <p className="text-caption font-bold text-muted-foreground uppercase tracking-widest line-clamp-1">
                                                                                 {payload.objectives}

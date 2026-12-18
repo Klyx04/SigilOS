@@ -57,8 +57,8 @@ describe("mission-artwork — Songes", () => {
 
     it("ne fabrique pas un fichier qui n'existe pas (Cauchemar IV) : repli de catégorie", () => {
         const artwork = resolveMissionArtwork({ category: "SONGES", title: "Plongée en Cauchemar IV" });
-        expect(artwork.imageUrl).toBe("/assets/missions/songes.png");
-        expect(artwork.fallbackUrl).toBe("/assets/missions/songes.png");
+        expect(artwork.imageUrl).toBe("/assets/dofus-ui/pictos/songes.png");
+        expect(artwork.fallbackUrl).toBe("/assets/dofus-ui/pictos/songes.png");
     });
 
     it("reconnaît les 4 épreuves quelle que soit la casse et propage le code", () => {
@@ -91,7 +91,7 @@ describe("mission-artwork — Anomalies", () => {
         expect(resolveMissionArtwork({ category: "ANOMALIE", title: "Stabilisation de donjon" }).imageUrl)
             .toBe("/assets/missions/3-gardiens.png");
         expect(resolveMissionArtwork({ category: "ANOMALIE", title: "Au cœur de l'anomalie" }).imageUrl)
-            .toBe("/assets/missions/anomalie.png");
+            .toBe("/assets/missions/ano1.png");
         expect(resolveMissionArtwork({ category: "ANOMALIE", title: "Régulation de zone anormale" }).imageUrl)
             .toBe("/assets/missions/ano1.png");
     });
@@ -135,7 +135,7 @@ describe("mission-artwork — Régulations (familles)", () => {
         // reste disponible si le fichier n'existe pas sur ce serveur.
         const artwork = resolveMissionArtwork({ category: "REGULATION", title: "Régulation des Tofus" });
         expect(artwork.imageUrl).toBe("/game-data/monsters/tofus.webp");
-        expect(artwork.fallbackUrl).toBe("/banners/regulation.png");
+        expect(artwork.fallbackUrl).toBe("/assets/dofus-ui/pictos/combat-plusieurs.png");
     });
 
     it("les 135 régulations ont TOUTES un chemin calculé (aucun retour au pictogramme par défaut)", () => {
@@ -164,7 +164,7 @@ describe("mission-artwork — Donjons / expéditions / événements", () => {
             monsterImageUrl: "/uploads/assets-dofus/monsters/147.webp",
         });
         expect(artwork.imageUrl).toBe("/api/assets-dofus/monsters/147");
-        expect(artwork.fallbackUrl).toBe("/banners/donjon.png");
+        expect(artwork.fallbackUrl).toBe("/assets/dofus-ui/pictos/donjon.png");
     });
 
     it("conserve une illustration locale explicite et refuse une URL arbitraire", () => {

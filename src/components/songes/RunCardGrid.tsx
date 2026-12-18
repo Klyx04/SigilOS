@@ -33,7 +33,7 @@ type TierFilter = "ALL" | "REVE" | "PARADOXE" | "CAUCHEMAR";
 const TIER_CONFIG: Record<TierFilter, { label: string; asset: string; color: string; activeColor: string }> = {
     ALL: {
         label: "Tous",
-        asset: "/assets/missions/songes.png",
+        asset: "/assets/dofus-ui/pictos/songes.png",
         color: "text-muted-foreground border-border bg-surface/40 hover:text-foreground hover:bg-elevated",
         activeColor: "bg-elevated border-border-strong text-foreground ",
     },

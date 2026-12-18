@@ -849,12 +849,12 @@ export function ExpeditionForm({ payload, onPayloadChange, onTitleChange, onRank
 
 type EventSubType = 'REGULATION' | 'DONJON' | 'MONSTRE_SPECIAL' | 'OBJECTIF' | 'FRAGMENTS_ANOMALIE';
 
-const EVENT_SUBTYPES: { value: EventSubType; label: string; emoji: string; desc: string; color: string; border: string }[] = [
-    { value: 'REGULATION', label: 'Régulation', emoji: '⚔️', desc: '50 monstres de l\'événement', color: 'text-warning', border: 'border-warning/50 bg-warning/10' },
-    { value: 'DONJON', label: 'Donjon', emoji: '🏰', desc: 'Vaincre le boss du donjon', color: 'text-danger', border: 'border-danger/50 bg-danger/10' },
-    { value: 'MONSTRE_SPECIAL', label: 'Monstre Spécial', emoji: '💀', desc: 'Monstre unique / boss', color: 'text-info', border: 'border-info/50 bg-info/10' },
-    { value: 'OBJECTIF', label: 'Objectif Manuel', emoji: '📜', desc: 'Objectif à rédiger à la main', color: 'text-info', border: 'border-info/50 bg-info/10' },
-    { value: 'FRAGMENTS_ANOMALIE', label: 'Fragments', emoji: '⚡', desc: '20 fragments d\'anomalie', color: 'text-warning', border: 'border-warning/50 bg-warning/10' },
+const EVENT_SUBTYPES: { value: EventSubType; label: string; iconSrc: string; desc: string; color: string; border: string }[] = [
+    { value: 'REGULATION', label: 'Régulation', iconSrc: '/assets/dofus-ui/pictos/combat-plusieurs.png', desc: '50 monstres de l\'événement', color: 'text-warning', border: 'border-warning/50 bg-warning/10' },
+    { value: 'DONJON', label: 'Donjon', iconSrc: '/assets/dofus-ui/pictos/donjon.png', desc: 'Vaincre le boss du donjon', color: 'text-danger', border: 'border-danger/50 bg-danger/10' },
+    { value: 'MONSTRE_SPECIAL', label: 'Monstre Spécial', iconSrc: '/assets/dofus-ui/pictos/combat-solo.png', desc: 'Monstre unique / boss', color: 'text-info', border: 'border-info/50 bg-info/10' },
+    { value: 'OBJECTIF', label: 'Objectif Manuel', iconSrc: '/assets/icons/icone-quete.png', desc: 'Objectif à rédiger à la main', color: 'text-info', border: 'border-info/50 bg-info/10' },
+    { value: 'FRAGMENTS_ANOMALIE', label: 'Fragments', iconSrc: '/assets/missions/fragment.png', desc: '20 fragments d\'anomalie', color: 'text-warning', border: 'border-warning/50 bg-warning/10' },
 ];
 
 type EventContextPreset = 'VULKANIA' | 'NOWEL' | 'PWAK' | 'HALOUINE' | 'AUTRE';
@@ -1156,7 +1156,7 @@ export function EventForm({ payload, onPayloadChange, onTitleChange }: FormProps
                                     : "bg-background border-border hover:border-border text-muted-foreground"
                             )}
                         >
-                            <span className="text-xl">{st.emoji}</span>
+                            <Image src={st.iconSrc} alt="" aria-hidden width={32} height={32} className="h-8 w-8 object-contain" />
                             <div className="space-y-0.5">
                                 <div className={cn("text-caption font-semibold uppercase tracking-tighter", eventType === st.value ? st.color : "text-muted-foreground")}>{st.label}</div>
                                 <div className="text-caption opacity-60 font-bold leading-tight">{st.desc}</div>

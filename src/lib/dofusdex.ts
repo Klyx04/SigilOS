@@ -12,7 +12,7 @@
  *   - les donjons sont résolus vers `Dungeon.id` local (id DofusDB puis nom/boss) ;
  *   - la progression (`PlayerDofusQuestProgress`) n'est jamais touchée.
  */
-import { ACHIEVEMENT_KIND, QUEST_KIND } from "@/lib/dofus-quest-tree";
+import { ACHIEVEMENT_KIND, DOFUS_KIND, QUEST_KIND } from "@/lib/dofus-quest-tree";
 import { sameManagedValue } from "@/lib/dofus-sync";
 
 export const DOFUSDEX_DATA_PATH = "public/game-data/dofusdex.json";
@@ -35,6 +35,11 @@ export class DofusDexValidationError extends Error {
     }
 }
 
+export interface DofusDexDungeonRef {
+    id: number;
+    name: string;
+}
+
 export interface DofusDexObjective {
     order: number;
     objectiveId: number | null;
@@ -43,16 +48,29 @@ export interface DofusDexObjective {
     name: string;
     level: number | null;
     isAchievement: boolean;
+    minLevel?: number | null;
+    maxLevel?: number | null;
+    isDungeonQuest?: boolean;
+    isPartyQuest?: boolean;
+    questTypeKey?: string | null;
+    dungeons?: DofusDexDungeonRef[];
 }
 
 export interface DofusDexStep {
     order: number;
-    type: "quest" | "achievement" | "npc" | "dungeon";
+    type: "quest" | "achievement" | "npc" | "dungeon" | "dofus";
     id: number;
     name: string;
     level: number | null;
     hideObjectives: boolean;
     objectives: DofusDexObjective[];
+    minLevel?: number | null;
+    maxLevel?: number | null;
+    isDungeonQuest?: boolean;
+    isPartyQuest?: boolean;
+    questTypeKey?: string | null;
+    dungeons?: DofusDexDungeonRef[];
+    iconId?: number | null;
 }
 
 export interface DofusDexProgression {
@@ -101,7 +119,20 @@ function asBoolean(value: unknown, fallback = false): boolean {
     return typeof value === "boolean" ? value : fallback;
 }
 
-const STEP_TYPES = new Set(["quest", "achievement", "npc", "dungeon"]);
+const STEP_TYPES = new Set(["quest", "achievement", "npc", "dungeon", "dofus"]);
+
+function parseDungeonRefs(raw: unknown): DofusDexDungeonRef[] | undefined {
+    if (!Array.isArray(raw)) return undefined;
+    const refs: DofusDexDungeonRef[] = [];
+    for (const item of raw) {
+        const record = asRecord(item);
+        if (!record) continue;
+        const id = asInteger(record.id);
+        const name = asString(record.name);
+        if (id !== null && id > 0 && name) refs.push({ id, name });
+    }
+    return refs.length > 0 ? refs : undefined;
+}
 
 function parseObjective(raw: unknown, index: number, context: string): DofusDexObjective {
     const record = asRecord(raw);
@@ -119,6 +150,12 @@ function parseObjective(raw: unknown, index: number, context: string): DofusDexO
         name,
         level: asNumber(record.level),
         isAchievement: asBoolean(record.isAchievement),
+        minLevel: asNumber(record.minLevel),
+        maxLevel: asNumber(record.maxLevel),
+        ...(record.isDungeonQuest !== undefined ? { isDungeonQuest: asBoolean(record.isDungeonQuest) } : {}),
+        ...(record.isPartyQuest !== undefined ? { isPartyQuest: asBoolean(record.isPartyQuest) } : {}),
+        questTypeKey: asString(record.questTypeKey),
+        ...(parseDungeonRefs(record.dungeons) ? { dungeons: parseDungeonRefs(record.dungeons) } : {}),
     };
 }
 
@@ -148,6 +185,13 @@ function parseStep(raw: unknown, index: number, context: string): DofusDexStep {
         objectives: (rawObjectives ?? []).map((objective, objectiveIndex) =>
             parseObjective(objective, objectiveIndex, `${context} › ${name}`),
         ),
+        minLevel: asNumber(record.minLevel),
+        maxLevel: asNumber(record.maxLevel),
+        ...(record.isDungeonQuest !== undefined ? { isDungeonQuest: asBoolean(record.isDungeonQuest) } : {}),
+        ...(record.isPartyQuest !== undefined ? { isPartyQuest: asBoolean(record.isPartyQuest) } : {}),
+        questTypeKey: asString(record.questTypeKey),
+        ...(parseDungeonRefs(record.dungeons) ? { dungeons: parseDungeonRefs(record.dungeons) } : {}),
+        iconId: asInteger(record.iconId),
     };
 }
 
@@ -280,6 +324,7 @@ export interface DofusDexDungeonRow {
 /** Forme stockée dans `DofusQuestEntry.dungeonsRequired[]` (id local, jamais id DofusDB seul). */
 export interface DofusDexResolvedDungeon {
     dungeonId: string;
+    slug: string | null;
     dofusdbId: number | null;
     name: string;
     level: number;
@@ -320,6 +365,7 @@ export function resolveDungeonReference(
 function toResolvedDungeon(dungeon: DofusDexDungeonRow): DofusDexResolvedDungeon {
     return {
         dungeonId: dungeon.id,
+        slug: dungeon.slug,
         dofusdbId: dungeon.dofusdbId,
         name: dungeon.name,
         level: dungeon.level,
@@ -373,6 +419,7 @@ export interface DofusDexEntryData {
     entryKind: string;
     weight: number;
     parentEntryId: string | null;
+    requirements?: Record<string, unknown> | null;
     objectives?: unknown[] | null;
     dungeonsRequired?: unknown[] | null;
 }
@@ -397,7 +444,7 @@ export interface DofusDexEntryOperation {
     chainKey: string;
     existingId?: string;
     moved: boolean;
-    dexType: "quest" | "achievement" | "npc" | "dungeon";
+    dexType: "quest" | "achievement" | "npc" | "dungeon" | "dofus";
     data: DofusDexEntryData;
 }
 
@@ -415,7 +462,7 @@ export interface DofusDexPreviewObjective {
 export interface DofusDexPreviewEntry {
     id: string;
     name: string;
-    dexType: "quest" | "achievement" | "npc" | "dungeon";
+    dexType: "quest" | "achievement" | "npc" | "dungeon" | "dofus";
     dofusdbId: number;
     level: number | null;
     weight: number;
@@ -458,7 +505,7 @@ export interface DofusDexSyncReport {
         updated: number;
         unchanged: number;
         moved: number;
-        byType: { quest: number; achievement: number; npc: number; dungeon: number };
+        byType: { quest: number; achievement: number; npc: number; dungeon: number; dofus: number };
     };
     objectives: { quests: number; achievements: number; other: number; sharedQuests: number };
     dungeons: { resolved: number; unresolved: number };
@@ -497,15 +544,16 @@ export interface DofusDexPlan {
 
 interface DesiredEntry {
     description?: string;
-    dexType: "quest" | "achievement" | "npc" | "dungeon";
+    dexType: "quest" | "achievement" | "npc" | "dungeon" | "dofus";
     chainType: typeof DOFUSDEX_CHAIN_PREREQUISITE | typeof DOFUSDEX_CHAIN_MAIN;
     chainKey: string;
     chainExistingId: string | null;
     dofusdbId: number;
     finalId: string;
     match: DofusDexExistingEntry | null;
-    baseData: Omit<DofusDexEntryData, "objectives" | "dungeonsRequired">;
-    objectives?: DofusDexPreviewObjective[];
+    baseData: Omit<DofusDexEntryData, "requirements" | "objectives" | "dungeonsRequired">;
+    requirements?: Record<string, unknown> | null;
+    objectives?: DofusDexPreviewObjective[] | null;
     dungeonsRequired?: DofusDexResolvedDungeon[] | null;
     action?: "create" | "update" | "unchanged";
     moved?: boolean;
@@ -545,7 +593,7 @@ export function planDofusDexImport(input: {
             updated: 0,
             unchanged: 0,
             moved: 0,
-            byType: { quest: 0, achievement: 0, npc: 0, dungeon: 0 },
+            byType: { quest: 0, achievement: 0, npc: 0, dungeon: 0, dofus: 0 },
         },
         objectives: { quests: 0, achievements: 0, other: 0, sharedQuests: 0 },
         dungeons: { resolved: 0, unresolved: 0 },
@@ -605,7 +653,11 @@ export function planDofusDexImport(input: {
                 .map((chain) => chain.id),
         );
         for (const entry of existingEntries) {
-            const kind = entry.entryKind === ACHIEVEMENT_KIND ? ACHIEVEMENT_KIND : QUEST_KIND;
+            const kind = entry.entryKind === ACHIEVEMENT_KIND
+                ? ACHIEVEMENT_KIND
+                : entry.entryKind === DOFUS_KIND
+                    ? DOFUS_KIND
+                    : QUEST_KIND;
             if (entry.dofusdbId === null || entry.dofusdbId === undefined) continue;
             const key = `${kind}|${entry.dofusdbId}`;
             byKindAndDofusDbId.set(key, [...(byKindAndDofusDbId.get(key) ?? []), entry]);
@@ -697,10 +749,22 @@ export function planDofusDexImport(input: {
             isDungeon: boolean;
             stepOrder: number;
             parentEntryId: string | null;
+            requirements?: Record<string, unknown> | null;
         }): DesiredEntry => {
             const chain = chainsByType.get(params.chainType)!;
             const stableBase = `${slug}-dex-${params.dexType}-${params.dofusdbId}`;
-            const match = findMatch(stableBase, params.entryKind, params.dofusdbId);
+            // Migration douce : les étapes « autre Dofus » (type 4) étaient auparavant
+            // importées par erreur comme succès/donjon ; on réutilise leur entrée existante
+            // pour la corriger en place (aucune suppression, pas de doublon visible).
+            const legacyDofusMatch = params.dexType === "dofus"
+                ? [
+                    entriesById.get(`${slug}-dex-achievement-${params.dofusdbId}`),
+                    entriesById.get(`${slug}-dex-dungeon-${params.dofusdbId}`),
+                ].find((candidate): candidate is DofusDexExistingEntry =>
+                    !!candidate && !usedExistingIds.has(candidate.id),
+                )
+                : undefined;
+            const match = legacyDofusMatch ?? findMatch(stableBase, params.entryKind, params.dofusdbId);
             const finalId = match ? match.id : allocateId(stableBase);
             if (match) usedExistingIds.add(match.id);
             const baseData = {
@@ -725,9 +789,27 @@ export function planDofusDexImport(input: {
                 finalId,
                 match,
                 baseData,
+                ...(params.requirements !== undefined ? { requirements: params.requirements } : {}),
             };
             desiredEntries.push(desired);
             return desired;
+        };
+
+        const questRequirements = (source: Pick<DofusDexStep | DofusDexObjective, "isDungeonQuest" | "isPartyQuest" | "minLevel" | "maxLevel" | "dungeons">) => ({
+            isDungeonQuest: source.isDungeonQuest === true,
+            isPartyQuest: source.isPartyQuest === true,
+            ...(source.minLevel !== null && source.minLevel !== undefined ? { minLevel: source.minLevel } : {}),
+            ...(source.maxLevel !== null && source.maxLevel !== undefined ? { maxLevel: source.maxLevel } : {}),
+            ...(source.dungeons?.length ? { dungeons: source.dungeons } : {}),
+        });
+        const resolveQuestDungeons = (refs: DofusDexDungeonRef[] | undefined): DofusDexResolvedDungeon[] | null => {
+            if (!refs?.length) return null;
+            const resolvedByLocalId = new Map<string, DofusDexResolvedDungeon>();
+            for (const ref of refs) {
+                const resolved = resolveDungeonReference({ dofusdbId: ref.id, name: ref.name }, dungeons);
+                if (resolved) resolvedByLocalId.set(resolved.dungeonId, resolved);
+            }
+            return resolvedByLocalId.size > 0 ? [...resolvedByLocalId.values()] : null;
         };
 
         const questTopByDexId = new Map<number, DesiredEntry>();
@@ -758,13 +840,14 @@ export function planDofusDexImport(input: {
                         dofusdbId: step.id,
                         name: step.name,
                         level: step.level,
-                        questType: "QUEST",
+                        questType: step.questTypeKey || "QUEST",
                         entryKind: QUEST_KIND,
                         weight: 1,
                         isOptional: false,
                         isDungeon: false,
                         stepOrder,
                         parentEntryId: null,
+                        requirements: questRequirements(step),
                     });
                     const key = `${QUEST_KIND}|${step.id}`;
                     if (desiredKeys.has(key)) {
@@ -773,6 +856,8 @@ export function planDofusDexImport(input: {
                         );
                     }
                     desiredKeys.add(key);
+                    const resolvedDungeons = resolveQuestDungeons(step.dungeons);
+                    if (resolvedDungeons) desired.dungeonsRequired = resolvedDungeons;
                     questTopByDexId.set(step.id, desired);
                     questFinalIdByDexId.set(step.id, desired.finalId);
                 } else if (step.type === "achievement") {
@@ -789,6 +874,7 @@ export function planDofusDexImport(input: {
                         isDungeon: false,
                         stepOrder,
                         parentEntryId: null,
+                        requirements: { hideObjectives: step.hideObjectives === true },
                     });
                     const key = `${ACHIEVEMENT_KIND}|${step.id}`;
                     if (desiredKeys.has(key)) {
@@ -820,6 +906,35 @@ export function planDofusDexImport(input: {
                         );
                     }
                     desiredKeys.add(key);
+                } else if (step.type === "dofus") {
+                    const desired = addDesired({
+                        dexType: "dofus",
+                        chainType,
+                        dofusdbId: step.id,
+                        name: step.name,
+                        level: step.level,
+                        questType: "DOFUS",
+                        entryKind: DOFUS_KIND,
+                        weight: 0,
+                        isOptional: true,
+                        isDungeon: false,
+                        stepOrder,
+                        parentEntryId: null,
+                        requirements: {
+                            minLevel: step.minLevel ?? null,
+                            maxLevel: step.maxLevel ?? null,
+                        },
+                    });
+                    const key = `${DOFUS_KIND}|${step.id}`;
+                    if (desiredKeys.has(key)) {
+                        throw new DofusDexValidationError(
+                            `DofusDex › ${progression.name} : doublon (Dofus ${step.id})`,
+                        );
+                    }
+                    desiredKeys.add(key);
+                    // Un ancien succès/donjon homonyme réutilisé ne doit garder aucun objectif.
+                    desired.objectives = null;
+                    desired.dungeonsRequired = null;
                 } else if (step.type === "dungeon") {
                     const resolved = resolveDungeonReference(
                         { dofusdbId: step.id, name: step.name },
@@ -937,13 +1052,14 @@ export function planDofusDexImport(input: {
                     dofusdbId: questId,
                     name,
                     level,
-                    questType: "QUEST",
+                    questType: refs[0].record.raw.questTypeKey || "QUEST",
                     entryKind: QUEST_KIND,
                     weight: 1,
                     isOptional: false,
                     isDungeon: false,
                     stepOrder,
                     parentEntryId: shared ? null : refs[0].achievementId,
+                    requirements: questRequirements(refs[0].record.raw),
                 });
                 const key = `${QUEST_KIND}|${questId}`;
                 if (desiredKeys.has(key)) {
@@ -952,6 +1068,8 @@ export function planDofusDexImport(input: {
                     );
                 }
                 desiredKeys.add(key);
+                const resolvedDungeons = resolveQuestDungeons(refs[0].record.raw.dungeons);
+                if (resolvedDungeons) desired.dungeonsRequired = resolvedDungeons;
                 finalId = desired.finalId;
             }
             questFinalIdByDexId.set(questId, finalId);
@@ -988,6 +1106,7 @@ export function planDofusDexImport(input: {
         for (const desired of desiredEntries) {
             const chainChanged = desired.match ? desired.match.chainId !== desired.chainExistingId : false;
             const data: DofusDexEntryData = { ...desired.baseData };
+            if (desired.requirements !== undefined) data.requirements = desired.requirements;
             if (desired.objectives !== undefined) data.objectives = desired.objectives;
             if (desired.dungeonsRequired !== undefined) data.dungeonsRequired = desired.dungeonsRequired;
 

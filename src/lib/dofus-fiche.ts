@@ -11,18 +11,53 @@
 import NOOBS_LINKS from "@/data/dofus-noobs-links.json";
 import ACHIEVEMENTS_JSON from "../../public/game-data/achievements.json";
 import { QUEST_TYPE_KEYS, questTypeIconPath, type QuestTypeKey } from "@/lib/quest-type-icon";
+import { DOFUS_KIND } from "@/lib/dofus-quest-tree";
+import { canonicalDofusKey } from "@/lib/dofusdex";
+import { resolveDofusImageUrl } from "@/lib/dofus-image-url";
 
 export type DofusFicheStatus = "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED";
+
+export type DofusFicheObjective = {
+    key: string;
+    order: number;
+    type: string;
+    id: number | null;
+    name: string;
+    level: number | null;
+    isDungeonQuest: boolean;
+    isPartyQuest: boolean;
+};
+
+export type DofusFicheDungeon = {
+    key: string;
+    id: number | null;
+    name: string;
+    slug: string | null;
+    pageId: string | null;
+};
 
 export type DofusFicheEntry = {
     id: string;
     name: string;
     level: number | null;
+    minLevel: number | null;
+    maxLevel: number | null;
     entryKind: string;
     parentEntryId: string | null;
     stepOrder: number;
     isOptional: boolean;
     isDungeon: boolean;
+    isNpc: boolean;
+    /** Prérequis « autre Dofus » (type 4 du DofusDex client). */
+    isDofusLink: boolean;
+    dofusTargetId: number | null;
+    dofusTargetSlug: string | null;
+    isDungeonQuest: boolean;
+    isPartyQuest: boolean;
+    hideObjectives: boolean;
+    objectives: DofusFicheObjective[];
+    /** Donjons associés à la quête (référence client + résolution locale éventuelle). */
+    dungeons: DofusFicheDungeon[];
     status: DofusFicheStatus;
     iconUrl: string | null;
     dofusdbUrl: string | null;
@@ -54,6 +89,9 @@ type RawEntry = {
     dofusdbUrl?: string | null;
     dofuspourlesnoobsUrl?: string | null;
     externalRef?: string | null;
+    requirements?: unknown;
+    objectives?: unknown;
+    dungeonsRequired?: unknown;
 };
 
 type RawChain = {
@@ -128,8 +166,129 @@ export function resolveNoobsUrl(name: string | null | undefined, explicit?: unkn
     return `https://www.dofuspourlesnoobs.com/apps/search?q=${encodeURIComponent(rawName)}`;
 }
 
-function questIconUrl(entry: RawEntry & { entryKind: string; dofusdbId?: number | null }): string | null {
+function asRecord(value: unknown): Record<string, unknown> | null {
+    return value !== null && typeof value === "object" && !Array.isArray(value)
+        ? (value as Record<string, unknown>)
+        : null;
+}
+
+function asNumberOrNull(value: unknown): number | null {
+    return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function parseObjectives(raw: unknown, entry: RawEntry, entryKind: string): DofusFicheObjective[] {
+    if (!Array.isArray(raw)) return [];
+    const objectives: DofusFicheObjective[] = [];
+    raw.forEach((candidate, index) => {
+        const record = asRecord(candidate);
+        if (!record) return;
+        const type = typeof record.type === "string" ? record.type : "";
+        const name = typeof record.name === "string" ? record.name.trim() : "";
+        if (!type || !name || type === "quest") return;
+        const id = asNumberOrNull(record.id);
+        // L'objectif « soi-même » du succès ne doit pas être répété sous le bloc.
+        if (record.isAchievement === true && type === "achievement") return;
+        if (type === "achievement" && entryKind === "ACHIEVEMENT" && id !== null && id === entry.dofusdbId) return;
+        objectives.push({
+            key: `${typeof record.objectiveId === "number" ? record.objectiveId : index}-${type}-${id ?? name}`,
+            order: asNumberOrNull(record.order) ?? index,
+            type,
+            id,
+            name,
+            level: asNumberOrNull(record.level),
+            isDungeonQuest: record.isDungeonQuest === true,
+            isPartyQuest: record.isPartyQuest === true,
+        });
+    });
+    return objectives.sort((a, b) => a.order - b.order || a.key.localeCompare(b.key));
+}
+
+function normalizeDungeonName(value: string): string {
+    return value
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+}
+
+function parseDungeons(
+    requirements: Record<string, unknown> | null,
+    rawDungeonsRequired: unknown,
+): DofusFicheDungeon[] {
+    type Resolved = { dungeonId: string; slug: string | null; dofusdbId: number | null; name: string; bossName: string };
+    const resolved: Resolved[] = Array.isArray(rawDungeonsRequired)
+        ? rawDungeonsRequired.flatMap((candidate) => {
+            const record = asRecord(candidate);
+            if (!record) return [];
+            const dungeonId = typeof record.dungeonId === "string" ? record.dungeonId : null;
+            const name = typeof record.name === "string" ? record.name.trim() : "";
+            if (!dungeonId || !name) return [];
+            return [{
+                dungeonId,
+                slug: typeof record.slug === "string" ? record.slug : null,
+                dofusdbId: asNumberOrNull(record.dofusdbId),
+                name,
+                bossName: typeof record.bossName === "string" ? record.bossName : "",
+            }];
+        })
+        : [];
+    const clientRefs = Array.isArray(requirements?.dungeons) ? requirements.dungeons : [];
+    const out: DofusFicheDungeon[] = [];
+    const usedResolved = new Set<number>();
+    clientRefs.forEach((candidate, index) => {
+        const record = asRecord(candidate);
+        if (!record) return;
+        const id = asNumberOrNull(record.id);
+        const name = typeof record.name === "string" ? record.name.trim() : "";
+        if (!name) return;
+        const keyName = normalizeDungeonName(name);
+        const matchIndex = resolved.findIndex((row, rowIndex) =>
+            !usedResolved.has(rowIndex) &&
+            (normalizeDungeonName(row.name) === keyName ||
+                normalizeDungeonName(row.bossName) === keyName ||
+                (id !== null && row.dofusdbId === id)),
+        );
+        const match = matchIndex >= 0 ? resolved[matchIndex] : null;
+        if (matchIndex >= 0) usedResolved.add(matchIndex);
+        out.push({
+            key: `${id ?? index}-${name}`,
+            id,
+            name,
+            slug: match?.slug ?? null,
+            pageId: match?.dungeonId ?? null,
+        });
+    });
+    resolved.forEach((row, index) => {
+        if (usedResolved.has(index)) return;
+        out.push({
+            key: `resolved-${row.dungeonId}`,
+            id: row.dofusdbId,
+            name: row.name,
+            slug: row.slug,
+            pageId: row.dungeonId,
+        });
+    });
+    return out;
+}
+
+function questIconUrl(
+    entry: RawEntry & {
+        entryKind: string;
+        dofusdbId?: number | null;
+        isDofusLink: boolean;
+        isNpc: boolean;
+        dofusTargetSlug: string | null;
+    },
+): string | null {
     const local = typeof entry.localImageUrl === "string" && entry.localImageUrl.startsWith("/") ? entry.localImageUrl : null;
+    if (entry.isDofusLink) {
+        return resolveDofusImageUrl(entry.dofusTargetSlug, null, entry.name)
+            ?? "/assets/dofus/icons/guild.png";
+    }
+    if (entry.isNpc) {
+        return local ?? "/assets/dofus-ui/pictos/plusieurs-personnes.png";
+    }
     if (entry.entryKind === "ACHIEVEMENT") {
         const iconId = entry.dofusdbId ? ACHIEVEMENT_ICON_BY_ID.get(entry.dofusdbId) : null;
         if (iconId) return `/api/assets-dofus/achievements/${iconId}`;
@@ -178,22 +337,37 @@ export function buildDofusFicheChains(chains: ReadonlyArray<RawChain>): DofusFic
             entries: [...(chain.entries ?? [])]
                 .sort((a, b) => (a.stepOrder ?? 0) - (b.stepOrder ?? 0) || String(a.id).localeCompare(String(b.id)))
                 .map((entry): DofusFicheEntry => {
-                    const entryKind = entry.entryKind === "ACHIEVEMENT" ? "ACHIEVEMENT" : "QUEST";
+                    const rawKind = entry.entryKind === "ACHIEVEMENT" ? "ACHIEVEMENT" : entry.entryKind === DOFUS_KIND ? DOFUS_KIND : "QUEST";
+                    const entryKind = rawKind;
+                    const isDofusLink = rawKind === DOFUS_KIND;
+                    const questType = typeof entry.questType === "string" ? entry.questType : null;
+                    const isNpc = questType === "NPC";
+                    const dofusTargetSlug = isDofusLink ? canonicalDofusKey(entry.name ?? "") : null;
+                    const requirements = asRecord(entry.requirements);
+                    const hideObjectives = requirements?.hideObjectives === true;
+                    const isDungeonQuest = requirements?.isDungeonQuest === true || entry.isDungeon === true;
+                    const isPartyQuest = requirements?.isPartyQuest === true;
+                    const minLevel = asNumberOrNull(requirements?.minLevel);
+                    const maxLevel = asNumberOrNull(requirements?.maxLevel);
                     const key = dofusNoobsKey(entry.name);
                     const dbFromLegacy =
-                        (entry.dofusdbId ? legacyDbUrlByDbId.get(entry.dofusdbId) : undefined) ??
-                        (key ? legacyDbUrlByName.get(key) : undefined);
+                        !isDofusLink && !isNpc
+                            ? (entry.dofusdbId ? legacyDbUrlByDbId.get(entry.dofusdbId) : undefined) ??
+                              (key ? legacyDbUrlByName.get(key) : undefined)
+                            : undefined;
                     const generatedDb =
-                        entry.dofusdbId
+                        !isDofusLink && !isNpc && entry.dofusdbId
                             ? `https://dofusdb.fr/fr/database/${entryKind === "ACHIEVEMENT" ? "achievement" : "quest"}/${entry.dofusdbId}`
                             : null;
                     const dofusdbUrl =
-                        safeHttpsUrl(entry.dofusdbUrl, "dofusdb.fr") ?? dbFromLegacy ?? generatedDb ?? null;
+                        !isDofusLink && !isNpc
+                            ? safeHttpsUrl(entry.dofusdbUrl, "dofusdb.fr") ?? dbFromLegacy ?? generatedDb ?? null
+                            : null;
                     // Pas de repli vers la recherche Noobs : un bouton n'apparaît que si la
                     // fiche directe existe (la table locale est générée par sitemap + recherche) ;
                     // sinon la quête garde son lien DofusDB, sans lien « fourre-tout ».
                     const noobsUrl =
-                        entryKind === "ACHIEVEMENT"
+                        entryKind === "ACHIEVEMENT" || isDofusLink || isNpc
                             ? null
                             : resolveNoobsDirectUrl(entry.name, entry.dofuspourlesnoobsUrl)
                                 ?? safeHttpsUrl(entry.externalRef, "dofuspourlesnoobs.com")
@@ -204,13 +378,24 @@ export function buildDofusFicheChains(chains: ReadonlyArray<RawChain>): DofusFic
                         id: entry.id,
                         name: entry.name ?? "Quête",
                         level: typeof entry.level === "number" ? entry.level : null,
+                        minLevel: minLevel ?? (typeof entry.level === "number" ? entry.level : null),
+                        maxLevel: maxLevel ?? (typeof entry.level === "number" ? entry.level : null),
                         entryKind,
                         parentEntryId: entry.parentEntryId ?? null,
                         stepOrder: entry.stepOrder ?? 0,
                         isOptional: !!entry.isOptional,
                         isDungeon: !!entry.isDungeon,
+                        isNpc,
+                        isDofusLink,
+                        dofusTargetId: isDofusLink && typeof entry.dofusdbId === "number" ? entry.dofusdbId : null,
+                        dofusTargetSlug,
+                        isDungeonQuest,
+                        isPartyQuest,
+                        hideObjectives,
+                        objectives: parseObjectives(entry.objectives, entry, entryKind),
+                        dungeons: parseDungeons(requirements, entry.dungeonsRequired),
                         status: toStatus(entry.status),
-                        iconUrl: questIconUrl({ ...entry, entryKind }),
+                        iconUrl: questIconUrl({ ...entry, entryKind, isDofusLink, isNpc, dofusTargetSlug }),
                         dofusdbUrl,
                         noobsUrl,
                     };

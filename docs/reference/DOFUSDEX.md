@@ -4,11 +4,11 @@
 > `Maj+A`) : où il vit dans le client, comment il est lu, ce qu'il contient et comment
 > le seed Rush l'utilise. Il ne remplace ni `docs/reference/TOUGLI-API.md` (source
 > Tougli) ni `docs/plans/MAPPING-RUSH-SYLvestre.md` (corrélation Tougli × Dofusyelle).
-> **Dernière mesure : 14/12/2026**, client `3.8` installé localement : **31 progressions,
-> 116 étapes, 109 prérequis, 793 objectifs, 0 non résolu** — ajout du **Dofus de la Source**
-> (id 37, niveau 10–40, succès 9104 « Le héraut des siècles » + 9 quêtes). Le tableau §5
-> reste la mesure historique du 17/11/2026 (30 progressions) ; les compteurs de référence
-> vivent dans `public/game-data/dofusdex.json`.
+> **Dernière mesure : 18/12/2026**, client Dofus-Beta `3.8.8.17` installé localement :
+> **31 progressions, 116 étapes, 109 prérequis, 759 objectifs, 0 non résolu**.
+> Les 31 progressions sont rattachées à un `DofusItem` (dont Dofawa, Dofus Kaliptus,
+> Dotruche et Réunification) ; le tableau §5 reste la mesure historique du 17/11/2026
+> (30 progressions) ; les compteurs de référence vivent dans `public/game-data/dofusdex.json`.
 
 ## 1. Ce que c'est
 
@@ -68,15 +68,18 @@ chaque type a été confronté aux six tables. Le mapping retenu résout **0 non
 
 | `type` | Table | Résolution mesurée | Exemple |
 |---:|---|---:|---|
-| 1 | `achievement` | 107/107 | Domakuro → « Les grands esprits se rencontrent » |
+| 1 | `achievement` | 108/108 | Domakuro → « Les grands esprits se rencontrent » |
 | 2 | `npc` | 10/10 | Dofus Ocre → Otomaï |
 | 3 | `quest` | 80/80 | Dofawa → « Les principes d'Archie m'aident » |
-| 4 | `achievement` (repli `dungeon`) | 26/27 + 1 donjon | Argenté Scintillant → « Benjamin » |
+| 4 | `dofus` (progression) | 27/27 | Réunification → « Dofus Argenté » (15–40) |
 
-⚠️ Le type 4 est un **succès de donjon** : 26 se résolvent comme succès, le dernier
-comme donjon. Le type 5 n'apparaît pas. Les identifiants de tables différentes se
-recoupent (`7` est à la fois « Benjamin » et « Antre de Crocabulia ») : c'est le
-**type** qui tranche, jamais l'id seul.
+⚠️ Le type 4 est un **autre Dofus** (progression `DofusProgression`), **pas** un succès :
+les ids 7..13 collisionnent avec les succès « Benjamin », « Minime »… et doivent être lus
+dans les progressions. Le type 5 n'apparaît pas. Les identifiants de tables différentes se
+recoupent : c'est le **type** qui tranche, jamais l'id seul.
+Les étapes/quêtes portent aussi les faits client : `isDungeonQuest` (Quête de donjon),
+`isPartyQuest` (Quête de groupe), `questTypeKey` (icône de type de quête), `minLevel` /
+`maxLevel`, et `hideObjectives` pour les succès dont les objectifs sont masqués.
 
 ## 5. Les 30 progressions (mesure du 17/11/2026)
 
@@ -148,10 +151,10 @@ python scripts/siphon-dofusdex.py --out src/temp/dofusdex/dofusdex.json --with-d
 
 - **Prérequis local** : `pip install UnityPy` (même dépendance que
   `scripts/siphon-unity-bestiary.py`, qui lit déjà les bundles du client).
-- **Sortie par défaut** : `public/game-data/dofusdex.json` (245 Ko, à côté de
+- **Sortie par défaut** : `public/game-data/dofusdex.json` (à côté de
   `unity-bestiary.json`). Aucune description, aucun chemin machine, aucun secret.
-- **Compteurs imprimés (3.8)** : 31 progressions · 116 étapes · 109 prérequis ·
-  **793 objectifs** · **0 non résolu**.
+- **Compteurs imprimés (3.8.8.17)** : 31 progressions · 116 étapes · 109 prérequis ·
+  **759 objectifs** · **0 non résolu**.
 - **Aucun appel DofusDB** : la source est le client installé. La licence LPNC-IA de
   DofusDB ne concerne pas ce siphon ; les liens DofusDB existants du guide sont
   inchangés.
@@ -223,7 +226,17 @@ vivent dans `docs/plans/PLAN-REFONTE-OBJECTIF-DOFUS.md` §4.4.
 - **Modèle** : chaînes `DOFUSDEX_PREREQUISITE` / `DOFUSDEX_MAIN` (les anciennes restent en place,
   jamais de suppression) ; succès `ACHIEVEMENT` poids 0, objectifs quêtes enfants ou partagés
   (une seule entrée), `dungeonsRequired[]` porte le `Dungeon.id` local.
-- **Périmètre** : 27 Dofus suivis (dont **Dofus de la Source**, ajouté à `dofus-items.json`) ;
-  **4 progressions hors module** non importées : Dofawa, Dofus Kaliptus, Dotruche, Réunification.
+- **Périmètre** : **31 Dofus suivis** (dont Dofawa, Dofus Kaliptus, Dotruche, Réunification
+  et Dofus de la Source) — 62 chaînes, 835 entrées, 0 progression hors module.
+- **Drapeaux & migration douce** : les faits client (prérequis Dofus `DOFUS`, drapeaux de quête,
+  `hideObjectives`, bornes `minLevel`/`maxLevel`) sont stockés dans `DofusQuestEntry.requirements`
+  sans migration de schéma. Un ancien type 4 importé par erreur comme succès/donjon est
+  **réutilisé et corrigé en place** (`entryKind = DOFUS`, objectifs remis à null) — aucune
+  suppression, aucun doublon.
 - **Progression** : `PlayerDofusQuestProgress` n'est jamais modifiée ; un id existant réutilisé par
   `(entryKind, dofusdbId)` garde sa progression.
+- **Fiche membre (18/12/2026)** : Prérequis / Étapes distincts, ponts « Dofus requis » (VOIR),
+  succès/blocs avec objectifs (masqués dans un `<details>` si `hideObjectives`), quêtes jouables
+  avec drapeaux « Quête de donjon » / « Quête de groupe », PNJ et objectifs non-quêtes. L'Ocre
+  n'est plus redirigé : sa fiche garde ses quêtes et pointe vers le profil Metamob de la personne
+  (et vers `/quete-ocre` pour le suivi des archimonstres).

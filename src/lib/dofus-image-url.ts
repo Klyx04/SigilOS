@@ -59,6 +59,10 @@ const LOCAL_DOFUS_IMAGE: Record<string, string> = {
     dofoozbz: "/module-dofus/Dofus_Dofoozbz.png",
     dokille: "/module-dofus/Dokille.png",
     source: "/module-dofus/Dofus_Source.png",
+    dofawa: "/module-dofus/Dofus_Dofawa.png",
+    kaliptus: "/module-dofus/Dofus_Kaliptus.png",
+    dotruche: "/module-dofus/Dofus_Dotruche.png",
+    reunification: "/module-dofus/Dofus_Reunification.png",
 };
 
 /**
@@ -79,6 +83,10 @@ export function normalizeDofusName(str: string): string {
     if (lower === "dom de pin" || lower === "dom_de_pin") return "Dom_De_Pin";
     // « Dofus de la Source » (3.8) — nom complet ou nom court « Source ».
     if (lower === "source" || lower === "de la source") return "Source";
+    if (lower === "dofawa") return "Dofawa";
+    if (lower === "kaliptus") return "Kaliptus";
+    if (lower === "dotruche") return "Dotruche";
+    if (lower === "reunification" || lower === "réunification") return "Reunification";
 
     // Retire tous les accents (ex. Ébène -> Ebene, Argenté -> Argente, Émeraude -> Emeraude)
     const deaccented = n.normalize("NFD").replace(/[\u0300-\u036f]/g, "");

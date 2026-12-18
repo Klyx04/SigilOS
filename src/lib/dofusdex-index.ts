@@ -113,6 +113,33 @@ function tokenKey(value: string): string {
     return [...new Set(significantTokens(value))].sort().join("|");
 }
 
+const LEVEL_RANGES_BY_KEY = new Map<string, { minLevel: number | null; maxLevel: number | null; order: number | null }>();
+for (const entry of DEX.dofus ?? []) {
+    if (!entry?.name) continue;
+    const key = tokenKey(entry.name);
+    if (!key || LEVEL_RANGES_BY_KEY.has(key)) continue;
+    LEVEL_RANGES_BY_KEY.set(key, {
+        minLevel: typeof entry.minLevel === "number" ? entry.minLevel : null,
+        maxLevel: typeof entry.maxLevel === "number" ? entry.maxLevel : null,
+        order: typeof entry.order === "number" ? entry.order : null,
+    });
+}
+
+/** Bornes de niveau du DofusDex client pour un nom de Dofus (null si hors DofusDex). */
+export function dofusdexLevelRange(
+    name: string | null | undefined,
+): { minLevel: number | null; maxLevel: number | null } | null {
+    if (!name) return null;
+    const range = LEVEL_RANGES_BY_KEY.get(tokenKey(name));
+    return range ? { minLevel: range.minLevel, maxLevel: range.maxLevel } : null;
+}
+
+/** Ordre d'affichage officiel du DofusDex client (null si hors DofusDex). */
+export function dofusdexOrder(name: string | null | undefined): number | null {
+    if (!name) return null;
+    return LEVEL_RANGES_BY_KEY.get(tokenKey(name))?.order ?? null;
+}
+
 /**
  * Table `nom DofusDex → RUSH_DOFUS_META`.
  *

@@ -17,6 +17,7 @@ import { CharacterQuestSelector } from "@/components/dofus-quests/CharacterQuest
 import { DofusIcon } from "@/components/dofus-quests/DofusIcon";
 import { buildDofusFicheChains } from "@/lib/dofus-fiche";
 import { resolveDofusImageUrl } from "@/lib/dofus-image-url";
+import { metamobProfileUrl } from "@/lib/ocre-soul-stones";
 
 type Props = {
     params: Promise<{ guildId: string; dofusSlug: string }>;
@@ -29,11 +30,6 @@ export default async function DofusDetailPage({ params, searchParams }: Props) {
 
     const { guildId, dofusSlug } = await params;
     const character = ((await searchParams)?.character as string) || "PRINCIPAL";
-
-    // Le Dofus Ocre est géré par le module dédié /quete-ocre.
-    if (dofusSlug === "ocre") {
-        redirect(`/dashboard/${guildId}/quete-ocre`);
-    }
 
     const user = await getUserContext(guildId);
     if (!user.canViewQuests) return <AccessDenied />;
@@ -106,9 +102,13 @@ export default async function DofusDetailPage({ params, searchParams }: Props) {
                                     </p>
                                     <h1 className="da-fiche-name">{dofus.name}</h1>
                                     <div className="da-chips da-fiche-tags">
-                                        {dofus.levelRecommended > 0 && (
+                                        {(dofus.levelMin || dofus.levelMax) ? (
+                                            <span className="da-coord">
+                                                Niv. {dofus.levelMin ?? "?"}–{dofus.levelMax ?? "?"}
+                                            </span>
+                                        ) : dofus.levelRecommended > 0 ? (
                                             <span className="da-coord">Niv. {dofus.levelRecommended}+</span>
-                                        )}
+                                        ) : null}
                                         {dofus.isSylvestreReq && <span className="da-coord">Requis Sylvestre</span>}
                                         {dofus.isMeta && <span className="da-coord">Méta</span>}
                                         {dofus.isObtained && <span className="da-coord">Obtenu</span>}
@@ -134,6 +134,48 @@ export default async function DofusDetailPage({ params, searchParams }: Props) {
                             </div>
                         </div>
                     </div>
+
+                    {dofusSlug === "ocre" && (() => {
+                        const metamobUrl = metamobProfileUrl(user.metamobPseudo);
+                        return (
+                            <div className="da-fiche-extra da-ocre-community">
+                                <div className="da-ocre-community-copy">
+                                    <p className="da-hub-eyebrow">Quête Ocre · communauté</p>
+                                    <p className="da-fiche-desc">
+                                        Retrouvez les quêtes officielles de l&apos;Ocre ci-dessous, votre suivi
+                                        d&apos;archimonstres et vos échanges de guilde, ou ouvrez votre profil Metamob.
+                                    </p>
+                                    <div className="da-chips da-fiche-tags">
+                                        <span className="da-coord">Avancement Ocre : {dofus.progressPercent}%</span>
+                                        {user.metamobPseudo ? (
+                                            <span className="da-coord">Metamob : {user.metamobPseudo}</span>
+                                        ) : null}
+                                    </div>
+                                </div>
+                                <div className="da-ocre-community-actions">
+                                    <Link href={`/dashboard/${guildId}/quete-ocre`} className="da-btn">
+                                        Suivi Ocre &amp; échanges
+                                    </Link>
+                                    {metamobUrl ? (
+                                        <a
+                                            href={metamobUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="da-btn"
+                                        >
+                                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                                            <img src="/assets/brands/metamob.png" alt="" width={14} height={14} />
+                                            Profil Metamob · {user.metamobPseudo}
+                                        </a>
+                                    ) : (
+                                        <Link href={`/dashboard/${guildId}/quete-ocre`} className="da-btn">
+                                            Lier mon compte Metamob
+                                        </Link>
+                                    )}
+                                </div>
+                            </div>
+                        );
+                    })()}
 
                     {dofusSlug === "dolmanax" && (
                         <div className="da-fiche-extra">
@@ -165,7 +207,13 @@ export default async function DofusDetailPage({ params, searchParams }: Props) {
                         </div>
                     )}
 
-                    <DofusFicheTrame key={character} guildId={guildId} character={character} chains={ficheChains} />
+                    <DofusFicheTrame
+                        key={character}
+                        guildId={guildId}
+                        character={character}
+                        chains={ficheChains}
+                        obtainedDofusSlugs={result.data.obtainedDofusSlugs ?? {}}
+                    />
                 </div>
             </div>
         </div>

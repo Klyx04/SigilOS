@@ -117,10 +117,13 @@ export async function openPipWindow(options?: { width?: number; height?: number 
  * - donc aucun rebond possible vers `/dashboard/{guildId}`,
  * - l'URL de la popup reste vierge (`about:blank`), pas celle du dashboard.
  */
-export function openFallbackPopup(options?: { width?: number; height?: number }): Window | null {
+export function openFallbackPopup(
+  options?: { width?: number; height?: number },
+  windowName = "sigil-overlay"
+): Window | null {
   const win = window.open(
     "",
-    "sigil-overlay",
+    windowName,
     `width=${options?.width ?? 420},height=${options?.height ?? 700},resizable=yes,scrollbars=no,toolbar=no,menubar=no,location=no,status=no`
   );
   if (!win) return null;

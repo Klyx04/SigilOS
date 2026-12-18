@@ -1584,6 +1584,28 @@ details.da-conseil[open] .da-conseil-body {
   gap: .5rem .75rem;
 }
 
+.da-fiche-toolbar-card {
+  padding: .75rem .9rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 6px 12px 6px 12px;
+  background: var(--da-card);
+}
+
+.da-fiche-toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem .75rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.da-fiche-toolbar-next {
+  padding-top: .55rem;
+  border-top: 1px dashed var(--da-ln);
+}
+
 .da-fiche-toolbar-hint {
   margin: 0;
   color: var(--da-muted);
@@ -1595,10 +1617,17 @@ details.da-conseil[open] .da-conseil-body {
   flex-wrap: wrap;
   align-items: center;
   gap: .4rem;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .da-fiche-toolbar-btn,
-.da-fiche-toggle {
+.da-fiche-toggle,
+.da-fiche-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .3rem;
   padding: .2rem .5rem;
   border: 1.5px solid var(--da-ln);
   border-radius: 4px;
@@ -1607,12 +1636,117 @@ details.da-conseil[open] .da-conseil-body {
   font: 700 10px/1.4 var(--da-font-text);
   letter-spacing: .03em;
   cursor: pointer;
+  max-width: 100%;
+}
+
+.da-fiche-toolbar-btn > span,
+.da-fiche-toolbar-btn {
+  min-width: 0;
+}
+
+.da-fiche-toolbar-btn {
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.da-fiche-toolbar-btn.is-active {
+  border-color: var(--da-acc2);
+  color: var(--da-acc-ink);
+}
+
+.da-fiche-toolbar-btn.is-next {
+  border-color: color-mix(in srgb, var(--da-amber) 55%, var(--da-ln));
+  color: var(--da-amber-ink);
 }
 
 .da-fiche-toolbar-btn:hover,
-.da-fiche-toggle:hover {
+.da-fiche-toggle:hover,
+.da-fiche-icon-btn:hover:not(:disabled) {
   border-color: var(--da-acc2);
   color: var(--da-acc-ink);
+}
+
+.da-fiche-icon-btn {
+  padding: .2rem .3rem;
+  min-width: 28px;
+  min-height: 28px;
+}
+
+.da-fiche-icon-btn.is-active {
+  border-color: color-mix(in srgb, var(--da-amber) 55%, var(--da-ln));
+  background: color-mix(in srgb, var(--da-amber) 16%, var(--da-field));
+  color: var(--da-amber-ink);
+}
+
+.da-fiche-icon-btn:disabled {
+  opacity: .45;
+  cursor: default;
+}
+
+.da-fiche-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.da-fiche-search-icon {
+  position: absolute;
+  left: .55rem;
+  width: 14px;
+  height: 14px;
+  color: var(--da-muted);
+  pointer-events: none;
+}
+
+.da-fiche-search-input {
+  width: 100%;
+  min-width: 0;
+  padding: .35rem 2rem .35rem 1.9rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font: 500 12px/1.4 var(--da-font-text);
+}
+
+.da-fiche-search-input::placeholder {
+  color: var(--da-muted);
+}
+
+.da-fiche-search-input:focus-visible {
+  outline: 2px solid var(--da-acc2);
+  outline-offset: 1px;
+}
+
+.da-fiche-search-clear {
+  position: absolute;
+  right: .25rem;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--da-muted);
+  cursor: pointer;
+}
+
+.da-fiche-search-clear:hover {
+  color: var(--da-ink);
+}
+
+.da-fiche-search-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem .75rem;
+  margin: 0;
+  color: var(--da-muted);
+  font: 500 12px/1.4 var(--da-font-text);
 }
 
 .da-fiche-rail {
@@ -1660,11 +1794,204 @@ details.da-conseil[open] .da-conseil-body {
 
 .da-fiche-flag-link {
   text-decoration: none;
+  cursor: pointer;
 }
 
 .da-fiche-flag-link:hover {
   border-color: var(--da-acc2);
   color: var(--da-acc-ink);
+}
+
+.da-fiche-boss-icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  object-fit: contain;
+  border-radius: 2px;
+}
+
+.da-fiche-dungeon-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .2rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.da-fiche-dungeon-count {
+  color: var(--da-muted);
+  font: 700 9px/1.3 var(--da-font-text);
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+
+.da-fiche-dungeon-icon-btn {
+  padding: .12rem .25rem;
+  min-width: 22px;
+  min-height: 22px;
+  justify-content: center;
+}
+
+.da-fiche-jalon-trigger {
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.da-fiche-jalon-trigger:hover .da-qtitle,
+.da-fiche-jalon-trigger:focus-visible .da-qtitle {
+  color: var(--da-acc-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.da-fiche-jalon-trigger:focus-visible {
+  outline: 2px solid var(--da-acc2);
+  outline-offset: 2px;
+}
+
+.da-boss-select-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem .6rem;
+  margin-top: .55rem;
+  min-width: 0;
+}
+
+.da-boss-select-label {
+  flex: none;
+  color: var(--da-muted);
+  font: 700 10px/1.3 var(--da-font-text);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.da-boss-select {
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 100%;
+  padding: .3rem .45rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font: 700 11px/1.35 var(--da-font-text);
+  cursor: pointer;
+}
+
+.da-boss-select:focus-visible {
+  outline: 2px solid var(--da-acc2);
+  outline-offset: 1px;
+}
+
+.da-boss-fiche {
+  border: 1.5px solid var(--da-ln);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--da-field) 55%, var(--da-card));
+  padding: .75rem;
+}
+
+.da-boss-roster-details {
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px;
+  background: var(--da-field);
+  padding: .45rem .55rem;
+}
+
+.da-boss-roster-details summary {
+  width: fit-content;
+  color: var(--da-muted);
+  font: 700 10px/1.4 var(--da-font-text);
+  letter-spacing: .03em;
+  cursor: pointer;
+}
+
+.da-boss-roster-details summary:hover {
+  color: var(--da-ink);
+}
+
+.da-boss-roster {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr));
+  gap: .4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.da-boss-roster-item {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  min-width: 0;
+  padding: .35rem .45rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px;
+  background: var(--da-field);
+}
+
+.da-boss-roster-item[data-boss="true"] {
+  border-color: color-mix(in srgb, var(--da-amber) 48%, var(--da-ln));
+  background: color-mix(in srgb, var(--da-amber) 8%, var(--da-field));
+}
+
+.da-boss-roster-item[data-active="true"] {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc) 12%, var(--da-field));
+}
+
+.da-boss-roster-btn {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.da-boss-roster-icon {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+}
+
+.da-entry-member {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  min-width: 0;
+  padding: .45rem .5rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px;
+  background: var(--da-field);
+}
+
+.da-entry-member-icon {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 50%;
+  background: var(--da-card);
+}
+
+@media (max-width: 480px) {
+  .da-boss-roster {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (min-width: 560px) {
@@ -1696,6 +2023,87 @@ details.da-conseil[open] .da-conseil-body {
 .da-fiche-row-head .da-qtitle {
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+.da-qtitle-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.da-qtitle-link:hover {
+  color: var(--da-acc-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.da-qtitle-link:focus-visible {
+  outline: 2px solid var(--da-acc2);
+  outline-offset: 2px;
+}
+
+.da-fiche-lock-node {
+  color: var(--da-muted);
+}
+
+.da-row[data-state="locked"] .da-card {
+  opacity: .78;
+}
+
+.da-row[data-focused="true"] .da-card,
+.da-fiche-ach[data-focused="true"] > .da-row .da-card {
+  outline: 2px solid var(--da-acc2);
+  outline-offset: 2px;
+}
+
+.da-fiche-prereq-hints {
+  display: flex;
+  flex-direction: column;
+  gap: .2rem;
+  width: 100%;
+  min-width: 0;
+  padding-top: .35rem;
+  border-top: 1px dashed var(--da-ln);
+}
+
+.da-fiche-prereq-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem .35rem;
+  margin: 0;
+  color: var(--da-muted);
+  font: 500 11px/1.45 var(--da-font-text);
+  min-width: 0;
+}
+
+.da-fiche-prereq-label {
+  font-weight: 700;
+}
+
+.da-fiche-prereq-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--da-amber-ink);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.da-fiche-prereq-link:hover {
+  color: var(--da-acc-ink);
+  text-decoration-style: solid;
+}
+
+.da-fiche-prereq-link:focus-visible {
+  outline: 2px solid var(--da-acc2);
+  outline-offset: 2px;
+  border-radius: 2px;
 }
 
 .da-fiche-row-title {
@@ -3722,5 +4130,291 @@ details.da-conseil[open] .da-conseil-body {
 .da-window[data-compact="true"] [role="contentinfo"] .da-btn {
   padding: .35rem .6rem;
   font-size: 11px;
+}
+
+/* ── Overlay DofusDex (par Dofus, mode communautaire) ─────────────────────── */
+.da-dofus-overlay {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  background: var(--da-bg);
+  color: var(--da-ink);
+  font-family: var(--da-font-text);
+}
+
+.da-dofus-overlay-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: .6rem;
+  padding: .55rem .75rem;
+  border-bottom: 1.5px solid var(--da-ln);
+  background: var(--da-field);
+}
+
+.da-dofus-overlay-icon {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  object-fit: contain;
+}
+
+.da-dofus-overlay-select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: .15rem 0;
+  padding: .2rem .35rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font: 700 13px/1.2 var(--da-font-title);
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.da-dofus-overlay-select:focus-visible {
+  outline: 2px solid var(--da-acc2);
+  outline-offset: 1px;
+}
+
+.da-dofus-overlay-sub {
+  margin: 0;
+  color: var(--da-muted);
+  font: 500 10px/1.3 var(--da-font-text);
+}
+
+.da-dofus-overlay-progress {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: .5rem;
+  padding: .35rem .75rem;
+  border-bottom: 1.5px solid var(--da-ln);
+}
+
+.da-dofus-overlay-progress .da-fiche-mini-track {
+  flex: 1;
+  margin-top: 0;
+}
+
+.da-dofus-overlay-pct {
+  flex: none;
+  color: var(--da-muted);
+  font: 700 10px/1 var(--da-font-mono);
+}
+
+.da-dofus-overlay-tools {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem;
+  padding: .45rem .75rem;
+  border-bottom: 1.5px dashed var(--da-ln);
+}
+
+.da-dofus-overlay-tools .da-fiche-search {
+  flex: 1 1 110px;
+}
+
+.da-dofus-overlay-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: .55rem .75rem .8rem;
+}
+
+.da-dofus-overlay-section {
+  margin-bottom: .75rem;
+}
+
+.da-dofus-overlay-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-bottom: .35rem;
+}
+
+.da-dofus-overlay .da-row {
+  gap: .45rem;
+  margin-bottom: .5rem;
+}
+
+.da-dofus-overlay .da-node {
+  width: 24px;
+  height: 24px;
+  margin-top: .35rem;
+}
+
+.da-dofus-overlay .da-card {
+  padding: .45rem .55rem;
+  gap: .2rem;
+}
+
+.da-dofus-overlay .da-fiche-quest-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.da-dofus-overlay .da-qtitle {
+  font-size: 12px;
+}
+
+.da-dofus-overlay .da-fiche-row-head {
+  gap: .25rem .4rem;
+}
+
+.da-dofus-overlay .da-chips {
+  gap: .2rem;
+}
+
+.da-dofus-overlay .da-fiche-flag {
+  padding: .05rem .25rem;
+  font-size: 9px;
+}
+
+.da-dofus-overlay .da-fiche-icon-btn {
+  min-width: 24px;
+  min-height: 24px;
+  padding: .1rem .2rem;
+}
+
+.da-overlay-block {
+  margin-bottom: .6rem;
+}
+
+.da-overlay-block-head {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .3rem .4rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 10px 4px 10px;
+  background: color-mix(in srgb, var(--da-acc) 7%, var(--da-card));
+}
+
+.da-overlay-block-head[data-done="true"] {
+  opacity: .85;
+}
+
+.da-overlay-block-toggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: .35rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--da-ink);
+  font: 700 11px/1.3 var(--da-font-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.da-overlay-star {
+  flex: none;
+  color: var(--da-acc-ink);
+  font: 700 12px/1 var(--da-font-mono);
+}
+
+.da-overlay-block-body {
+  margin-top: .35rem;
+  margin-left: .4rem;
+  padding-left: .4rem;
+  border-left: 1.5px dashed var(--da-ln);
+}
+
+.da-overlay-link-row {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  margin-bottom: .3rem;
+  padding: .25rem .4rem;
+  border: 1px dashed var(--da-ln);
+  border-radius: 4px;
+  color: var(--da-muted);
+  font-size: 10px;
+}
+
+.da-overlay-objectives {
+  display: flex;
+  flex-direction: column;
+  gap: .2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.da-overlay-objective {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem;
+  padding: .15rem .2rem;
+  color: var(--da-muted);
+  font-size: 10px;
+}
+
+.da-overlay-members {
+  display: inline-flex;
+  align-items: center;
+  gap: .15rem;
+  padding: .05rem .25rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 8px;
+  background: var(--da-field);
+  cursor: pointer;
+}
+
+.da-overlay-members:hover {
+  border-color: var(--da-acc2);
+}
+
+.da-overlay-member-dot {
+  display: inline-grid;
+  width: 16px;
+  height: 16px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--da-card);
+  color: var(--da-ink);
+  font: 700 8px/1 var(--da-font-mono);
+}
+
+.da-overlay-member-dot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.da-overlay-member-dot:has(img[src*="/classes/"]) {
+  background: transparent;
+}
+
+.da-overlay-member-dot:has(img[src*="/classes/"]) img {
+  object-fit: contain;
+}
+
+.da-overlay-member-more {
+  color: var(--da-muted);
+  font: 700 8px/1 var(--da-font-mono);
+}
+
+.da-dofus-overlay-foot {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  padding: .4rem .75rem;
+  border-top: 1.5px solid var(--da-ln);
+  background: var(--da-field);
 }
 

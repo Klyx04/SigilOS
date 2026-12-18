@@ -40,6 +40,16 @@ export interface DofusDexDungeonRef {
     name: string;
 }
 
+export interface DofusDexQuestPrereqRef {
+    id: number;
+    name: string;
+}
+
+export interface DofusDexQuestPrereqs {
+    and: DofusDexQuestPrereqRef[];
+    or: DofusDexQuestPrereqRef[][];
+}
+
 export interface DofusDexObjective {
     order: number;
     objectiveId: number | null;
@@ -54,6 +64,7 @@ export interface DofusDexObjective {
     isPartyQuest?: boolean;
     questTypeKey?: string | null;
     dungeons?: DofusDexDungeonRef[];
+    questPrereqs?: DofusDexQuestPrereqs;
 }
 
 export interface DofusDexStep {
@@ -70,6 +81,7 @@ export interface DofusDexStep {
     isPartyQuest?: boolean;
     questTypeKey?: string | null;
     dungeons?: DofusDexDungeonRef[];
+    questPrereqs?: DofusDexQuestPrereqs;
     iconId?: number | null;
 }
 
@@ -134,6 +146,46 @@ function parseDungeonRefs(raw: unknown): DofusDexDungeonRef[] | undefined {
     return refs.length > 0 ? refs : undefined;
 }
 
+const MAX_QUEST_PREREQ_GROUPS = 50;
+const MAX_QUEST_PREREQ_REFS = 100;
+
+function parseQuestPrereqs(raw: unknown, selfId: number | null): DofusDexQuestPrereqs | undefined {
+    const record = asRecord(raw);
+    if (!record) return undefined;
+    const seenAnd = new Set<number>();
+    const seenOr = new Set<number>();
+    let total = 0;
+    const parseRefs = (input: unknown, seen: Set<number>): DofusDexQuestPrereqRef[] => {
+        if (!Array.isArray(input)) return [];
+        const refs: DofusDexQuestPrereqRef[] = [];
+        for (const candidate of input) {
+            if (refs.length >= MAX_QUEST_PREREQ_REFS || total >= MAX_QUEST_PREREQ_REFS) break;
+            const item = asRecord(candidate);
+            if (!item) continue;
+            const id = asInteger(item.id);
+            const name = asString(item.name);
+            if (id === null || id <= 0 || !name) continue;
+            if (selfId !== null && id === selfId) continue;
+            if (seen.has(id)) continue;
+            seen.add(id);
+            refs.push({ id, name });
+            total++;
+        }
+        return refs;
+    };
+    const and = parseRefs(record.and, seenAnd);
+    const or: DofusDexQuestPrereqRef[][] = [];
+    if (Array.isArray(record.or)) {
+        for (const group of record.or) {
+            if (or.length >= MAX_QUEST_PREREQ_GROUPS || total >= MAX_QUEST_PREREQ_REFS) break;
+            const refs = parseRefs(group, seenOr);
+            if (refs.length > 0) or.push(refs);
+        }
+    }
+    if (and.length === 0 && or.length === 0) return undefined;
+    return { and, or };
+}
+
 function parseObjective(raw: unknown, index: number, context: string): DofusDexObjective {
     const record = asRecord(raw);
     if (!record) throw new DofusDexValidationError(`${context} : objectif ${index} invalide`);
@@ -142,11 +194,14 @@ function parseObjective(raw: unknown, index: number, context: string): DofusDexO
     if (!name || !type) {
         throw new DofusDexValidationError(`${context} : objectif ${index} sans nom ou type`);
     }
+    const objectiveId = asInteger(record.id);
+    const dungeons = parseDungeonRefs(record.dungeons);
+    const questPrereqs = parseQuestPrereqs(record.questPrereqs, objectiveId);
     return {
         order: asNumber(record.order) ?? index,
         objectiveId: asInteger(record.objectiveId),
         type,
-        id: asInteger(record.id),
+        id: objectiveId,
         name,
         level: asNumber(record.level),
         isAchievement: asBoolean(record.isAchievement),
@@ -155,7 +210,8 @@ function parseObjective(raw: unknown, index: number, context: string): DofusDexO
         ...(record.isDungeonQuest !== undefined ? { isDungeonQuest: asBoolean(record.isDungeonQuest) } : {}),
         ...(record.isPartyQuest !== undefined ? { isPartyQuest: asBoolean(record.isPartyQuest) } : {}),
         questTypeKey: asString(record.questTypeKey),
-        ...(parseDungeonRefs(record.dungeons) ? { dungeons: parseDungeonRefs(record.dungeons) } : {}),
+        ...(dungeons ? { dungeons } : {}),
+        ...(questPrereqs ? { questPrereqs } : {}),
     };
 }
 
@@ -175,6 +231,8 @@ function parseStep(raw: unknown, index: number, context: string): DofusDexStep {
     if (rawObjectives !== undefined && !Array.isArray(rawObjectives)) {
         throw new DofusDexValidationError(`${context} : objectives doit être un tableau`);
     }
+    const dungeons = parseDungeonRefs(record.dungeons);
+    const questPrereqs = parseQuestPrereqs(record.questPrereqs, id);
     return {
         order: asNumber(record.order) ?? index,
         type: type as DofusDexStep["type"],
@@ -190,7 +248,8 @@ function parseStep(raw: unknown, index: number, context: string): DofusDexStep {
         ...(record.isDungeonQuest !== undefined ? { isDungeonQuest: asBoolean(record.isDungeonQuest) } : {}),
         ...(record.isPartyQuest !== undefined ? { isPartyQuest: asBoolean(record.isPartyQuest) } : {}),
         questTypeKey: asString(record.questTypeKey),
-        ...(parseDungeonRefs(record.dungeons) ? { dungeons: parseDungeonRefs(record.dungeons) } : {}),
+        ...(dungeons ? { dungeons } : {}),
+        ...(questPrereqs ? { questPrereqs } : {}),
         iconId: asInteger(record.iconId),
     };
 }
@@ -795,12 +854,18 @@ export function planDofusDexImport(input: {
             return desired;
         };
 
-        const questRequirements = (source: Pick<DofusDexStep | DofusDexObjective, "isDungeonQuest" | "isPartyQuest" | "minLevel" | "maxLevel" | "dungeons">) => ({
+        const questRequirements = (
+            source: Pick<
+                DofusDexStep | DofusDexObjective,
+                "isDungeonQuest" | "isPartyQuest" | "minLevel" | "maxLevel" | "dungeons" | "questPrereqs"
+            >,
+        ) => ({
             isDungeonQuest: source.isDungeonQuest === true,
             isPartyQuest: source.isPartyQuest === true,
             ...(source.minLevel !== null && source.minLevel !== undefined ? { minLevel: source.minLevel } : {}),
             ...(source.maxLevel !== null && source.maxLevel !== undefined ? { maxLevel: source.maxLevel } : {}),
             ...(source.dungeons?.length ? { dungeons: source.dungeons } : {}),
+            ...(source.questPrereqs ? { questPrereqs: source.questPrereqs } : {}),
         });
         const resolveQuestDungeons = (refs: DofusDexDungeonRef[] | undefined): DofusDexResolvedDungeon[] | null => {
             if (!refs?.length) return null;

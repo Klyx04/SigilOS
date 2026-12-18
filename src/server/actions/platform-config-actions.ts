@@ -3,6 +3,10 @@
 import { cache } from "react";
 import { db } from "@/lib/prisma";
 import { withSpan } from "@/lib/perf-span";
+import {
+    PUBLIC_LAYOUT_CONFIG_SELECT,
+    toPublicLayoutConfig,
+} from "@/lib/platform-config-public";
 
 /**
  * 📖 Lecture **publique** du singleton `PlatformConfig`.
@@ -29,10 +33,11 @@ export const getPlatformConfig = cache(async () => {
     try {
         const config = await withSpan("platformConfig.read", "db", () =>
             db.platformConfig.findUnique({
-                where: { id: "singleton" }
+                where: { id: "singleton" },
+                select: PUBLIC_LAYOUT_CONFIG_SELECT,
             })
         );
-        return { success: true, data: config };
+        return { success: true, data: config ? toPublicLayoutConfig(config) : null };
     } catch (e: any) {
         return { success: false, error: e.message };
     }

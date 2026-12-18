@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useEffect } from "react";
-import { getPlatformConfig } from "@/server/actions/changelog-actions";
+import { getPublicPlatformConfig } from "@/server/actions/changelog-actions";
 import { toast } from "sonner";
 
 /**
@@ -21,7 +21,7 @@ export function useNSFWDetector() {
         const checkConfig = async () => {
             try {
                 // Not using fetch to avoid CORS/Auth complexities if we can just use the action
-                const res = await getPlatformConfig();
+                const res = await getPublicPlatformConfig();
                 if (res.success) {
                     setNsfwEnabled(res.config?.nsfwFilterEnabled ?? true);
                 } else {

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { createBoundedIpRateLimit } from "@/lib/bounded-ip-rate-limit";
+import { getClientIp } from "@/lib/client-ip";
 
 /**
  * Endpoint léger appelé par le proxy pour connaître le mode maintenance.
@@ -18,13 +19,8 @@ const CACHE_TTL_MS = 5_000;
 let cached: { value: boolean; expiresAt: number } | null = null;
 const ipLimiter = createBoundedIpRateLimit(10_000);
 
-function clientIp(req: NextRequest): string {
-    const ip = req.headers.get("x-real-ip") || "unknown";
-    return /^\d{1,3}(\.\d{1,3}){3}$/.test(ip) ? ip : "untrusted";
-}
-
 export async function GET(req: NextRequest) {
-    if (!ipLimiter.allow(`maintenance:${clientIp(req)}`, 120, 60_000)) {
+    if (!ipLimiter.allow(`maintenance:${getClientIp(req)}`, 120, 60_000)) {
         return NextResponse.json(
             { error: "Too many requests" },
             { status: 429, headers: { "Retry-After": "60" } },

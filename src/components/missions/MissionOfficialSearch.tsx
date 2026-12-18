@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { Search, Sparkles, X, Check, Swords, Skull, Zap, Clock, Infinity as InfinityIcon } from 'lucide-react';
+import { Search, X, Check } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import {
@@ -13,6 +13,9 @@ import {
 import type { MissionCategoryType } from '@/lib/mission-config';
 import { CATEGORY_CONFIG } from '@/lib/mission-config';
 import { resolveMissionArtwork } from '@/lib/mission-artwork';
+import { detectExpeditionMode, expeditionModeLabel } from '@/lib/mission-payloads';
+import { MissionCategoryIcon } from '@/components/shared/mission-category-icon';
+import { GameIcon } from '@/components/shared/game-icon';
 import { MissionArtworkImage } from './mission-artwork-image';
 
 interface MissionOfficialSearchProps {
@@ -29,14 +32,14 @@ const RESULT_LIMIT = 30;
  * à la main (mesure du 17/11/2026 : « 468 / 113 / 135 / 23 » figés dans le composant, et
  * l'onglet **Anomalies manquait** alors que la catégorie existe et est éditable).
  */
-const CATEGORY_TABS: { label: string; value: MissionCategoryType | 'ALL'; count: number; icon: any }[] = [
-    { label: 'Toutes', value: 'ALL', count: OFFICIAL_MISSIONS_TOTAL, icon: Sparkles },
-    { label: 'Donjons', value: 'DONJON', count: OFFICIAL_MISSION_COUNTS.DONJON ?? 0, icon: Swords },
-    { label: 'Régulations', value: 'REGULATION', count: OFFICIAL_MISSION_COUNTS.REGULATION ?? 0, icon: Skull },
-    { label: 'Anomalies', value: 'ANOMALIE', count: OFFICIAL_MISSION_COUNTS.ANOMALIE ?? 0, icon: Zap },
-    { label: 'Songes', value: 'SONGES', count: OFFICIAL_MISSION_COUNTS.SONGES ?? 0, icon: InfinityIcon },
-    { label: 'Expéditions', value: 'EXPEDITION', count: OFFICIAL_MISSION_COUNTS.EXPEDITION ?? 0, icon: Clock },
-    { label: 'Événements', value: 'EVENT', count: OFFICIAL_MISSION_COUNTS.EVENT ?? 0, icon: Sparkles },
+const CATEGORY_TABS: { label: string; value: MissionCategoryType | 'ALL'; count: number }[] = [
+    { label: 'Toutes', value: 'ALL', count: OFFICIAL_MISSIONS_TOTAL },
+    { label: 'Donjons', value: 'DONJON', count: OFFICIAL_MISSION_COUNTS.DONJON ?? 0 },
+    { label: 'Régulations', value: 'REGULATION', count: OFFICIAL_MISSION_COUNTS.REGULATION ?? 0 },
+    { label: 'Anomalies', value: 'ANOMALIE', count: OFFICIAL_MISSION_COUNTS.ANOMALIE ?? 0 },
+    { label: 'Songes', value: 'SONGES', count: OFFICIAL_MISSION_COUNTS.SONGES ?? 0 },
+    { label: 'Expéditions', value: 'EXPEDITION', count: OFFICIAL_MISSION_COUNTS.EXPEDITION ?? 0 },
+    { label: 'Événements', value: 'EVENT', count: OFFICIAL_MISSION_COUNTS.EVENT ?? 0 },
 ];
 
 const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60';
@@ -155,7 +158,6 @@ export function MissionOfficialSearch({
                     className="flex flex-wrap items-center gap-1.5"
                 >
                     {CATEGORY_TABS.map((tab) => {
-                        const Icon = tab.icon;
                         const isActive = activeTab === tab.value;
                         return (
                             <button
@@ -171,7 +173,7 @@ export function MissionOfficialSearch({
                                     focusRing,
                                 )}
                             >
-                                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                                <MissionCategoryIcon category={tab.value} className="h-3.5 w-3.5" />
                                 <span>{tab.label}</span>
                                 <span className="hidden font-mono text-[10px] tabular-nums opacity-70 sm:inline">{tab.count}</span>
                             </button>
@@ -225,8 +227,11 @@ export function MissionOfficialSearch({
                 ) : (
                     results.map((m) => {
                         const cfg = CATEGORY_CONFIG[m.category] || CATEGORY_CONFIG.DONJON;
-                        const CategoryIcon = cfg?.icon || Sparkles;
                         const isSelected = selectedMissionId === m.id;
+                        const expeditionMode = m.category === 'EXPEDITION'
+                            ? (m.expeditionMode ?? detectExpeditionMode(m.title, m.objectiveText))
+                            : null;
+                        const expeditionModeText = expeditionMode ? expeditionModeLabel(expeditionMode) : null;
                         // Le catalogue ne porte pas de visuel pour Songes / Anomalies / Régulations :
                         // le résolveur unique corrèle le titre avec nos assets locaux.
                         const artwork = resolveMissionArtwork({
@@ -255,9 +260,9 @@ export function MissionOfficialSearch({
                                         src={artwork.imageUrl}
                                         fallbackSrc={artwork.fallbackUrl}
                                         alt={m.title}
-                                        className="h-full w-full object-cover"
+                                        className="h-full w-full object-contain p-1"
                                     >
-                                        <CategoryIcon className={cn('h-5 w-5', cfg.color)} aria-hidden="true" />
+                                        <MissionCategoryIcon category={m.category} className="h-5 w-5" />
                                     </MissionArtworkImage>
                                 </div>
 
@@ -280,13 +285,25 @@ export function MissionOfficialSearch({
                                         <span className={cn('rounded border px-1 font-semibold', cfg.borderColor, cfg.color)}>
                                             {cfg.label}
                                         </span>
+                                        {expeditionModeText && (
+                                            <span
+                                                className={cn(
+                                                    'rounded border px-1 font-semibold uppercase',
+                                                    expeditionMode === 'bravoure'
+                                                        ? 'border-warning/40 bg-warning/10 text-warning'
+                                                        : 'border-info/40 bg-info/10 text-info',
+                                                )}
+                                            >
+                                                {expeditionModeText}
+                                            </span>
+                                        )}
                                         <span className="font-mono">R{m.rank}</span>
                                         <span aria-hidden="true">·</span>
                                         <span className="font-mono">Niv. {m.level}</span>
                                     </div>
 
 
-                                    <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                                    <p className="mt-0.5 line-clamp-2 text-[11px] text-muted-foreground" title={m.objectiveText}>
                                         {m.objectiveText}
                                         {m.subareaName && (
                                             <span className="opacity-70 font-mono"> — {m.subareaName}</span>
@@ -298,8 +315,9 @@ export function MissionOfficialSearch({
                                     <span className="font-mono text-[11px] font-semibold text-info">
                                         {m.activityPoints} XP
                                     </span>
-                                    <span className="font-mono text-[11px] font-semibold text-warning">
-                                        {m.guildTokens} 🪙
+                                    <span className="flex items-center gap-1 font-mono text-[11px] font-semibold text-warning">
+                                        {m.guildTokens}
+                                        <GameIcon src="/assets/icons/guildatons.png" className="h-3 w-3" />
                                     </span>
                                 </div>
                             </button>

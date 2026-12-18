@@ -48,12 +48,15 @@ export type SongesEpreuvePayload = {
 }
 
 // === EXPEDITION ===
+export type ExpeditionMode = 'bravoure' | 'audace' | 'aucun';
+
 export type ExpeditionPayload = {
-    dungeonId: string;
+    dungeonId?: string;
     dungeonName: string;
     bossName: string;
-    mode: 'bravoure' | 'audace' | 'aucun';
+    mode: ExpeditionMode;
     level: number;
+    monsterId?: string;
     dpnlUrl?: string;
     imageUrl?: string;
 }
@@ -113,3 +116,27 @@ export const EXPEDITION_MODES = [
     { value: 'audace', label: 'Audace' },
     { value: 'aucun', label: 'Aucun modificateur' },
 ] as const;
+
+/** Normalise une valeur de mode d'expédition (données anciennes ou saisie libre). */
+export function normalizeExpeditionMode(value: unknown): ExpeditionMode {
+    return value === 'bravoure' || value === 'audace' ? value : 'aucun';
+}
+
+/**
+ * Détecte la variante d'expédition dans les textes officiels du client.
+ * Les titres sont identiques (« Expédition de Solar ») : seul l'objectif porte
+ * « de l'audace » ou « de bravoure ».
+ */
+export function detectExpeditionMode(...texts: Array<string | null | undefined>): ExpeditionMode {
+    const blob = texts.filter(Boolean).join(' ').toLowerCase();
+    if (/\bbravoure\b/.test(blob)) return 'bravoure';
+    if (/\baudace\b/.test(blob)) return 'audace';
+    return 'aucun';
+}
+
+/** Libellé humain d'un mode actif, ou `null` quand il n'y a pas de modificateur. */
+export function expeditionModeLabel(value: unknown): string | null {
+    const mode = normalizeExpeditionMode(value);
+    if (mode === 'aucun') return null;
+    return EXPEDITION_MODES.find((entry) => entry.value === mode)?.label ?? null;
+}

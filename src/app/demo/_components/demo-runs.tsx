@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 type Tier = "ALL" | "REVE" | "PARADOXE" | "CAUCHEMAR";
 
 const TIERS: { key: Tier; asset: string }[] = [
-    { key: "ALL", asset: "/assets/missions/songes.png" },
+    { key: "ALL", asset: "/assets/dofus-ui/pictos/songes.png" },
     { key: "REVE", asset: "/assets/missions/reve1.png" },
     { key: "PARADOXE", asset: "/assets/missions/paradoxe1.png" },
     { key: "CAUCHEMAR", asset: "/assets/missions/cauchemar1.png" },

@@ -50,6 +50,7 @@ if sys.stdout.encoding != "utf-8":
         pass
 
 DEFAULT_SEARCH_PATHS = [
+    Path("A:/Dofus/Dofus Unity/Dofus-Beta"),
     Path("A:/Dofus/Dofus Unity/Dofus-dofus3"),
     Path(os.environ.get("LOCALAPPDATA", "")) / "Ankama" / "Dofus-dofus3",
     Path(os.environ.get("PROGRAMFILES", "")) / "Ankama" / "Dofus",
@@ -72,6 +73,19 @@ EVENT_PRESETS_KEYWORDS = {
 }
 
 
+def client_version_key(dofus_dir: Path):
+    """Clé de tri simple sur `Version=x.y.z.w` (lue dans StreamingAssets/version)."""
+    version_file = dofus_dir / "Dofus_Data" / "StreamingAssets" / "version"
+    try:
+        text = version_file.read_text(encoding="utf-8")
+    except Exception:
+        return ()
+    match = re.search(r"Version=([0-9]+(?:\.[0-9]+)*)", text)
+    if not match:
+        return ()
+    return tuple(int(part) for part in match.group(1).split("."))
+
+
 def find_dofus_dir(custom_path=None) -> Path:
     if custom_path:
         p = Path(custom_path)
@@ -85,9 +99,11 @@ def find_dofus_dir(custom_path=None) -> Path:
         if p.exists() and (p / "Dofus_Data").exists():
             return p
 
-    for candidate in DEFAULT_SEARCH_PATHS:
-        if candidate.exists() and (candidate / "Dofus_Data").exists():
-            return candidate
+    candidates = [p for p in DEFAULT_SEARCH_PATHS if p.exists() and (p / "Dofus_Data").exists()]
+    if candidates:
+        # Quand plusieurs clients sont installés (live + bêta), le plus récent gagne :
+        # les missions de guilde 3.8 ne sont présentes que dans le client 3.8.
+        return max(candidates, key=client_version_key)
 
     print("ERREUR : Impossible de localiser le dossier Dofus Unity.", file=sys.stderr)
     print("Spécifiez-le avec --dofus-dir ou la variable d'environnement DOFUS_UNITY_DIR.", file=sys.stderr)
@@ -166,6 +182,16 @@ def detect_event_preset(title: str, objective_text: str) -> str:
         if any(kw in combined for kw in kws):
             return preset
     return "AUTRE"
+
+
+def detect_expedition_mode(title: str, objective_text: str) -> str:
+    """Variante d'expédition lue dans le texte officiel (les titres sont identiques)."""
+    blob = f"{title} {objective_text}".lower()
+    if "bravoure" in blob:
+        return "bravoure"
+    if "audace" in blob:
+        return "audace"
+    return "aucun"
 
 
 def format_objective_text(template: str, monster_name: str, quantity: int, title: str) -> str:
@@ -294,6 +320,7 @@ def main():
 
         is_special = (super_cat_id == 6)
         context_preset = detect_event_preset(title, objective_text) if is_special else None
+        expedition_mode = detect_expedition_mode(title, objective_text) if category_enum == "EXPEDITION" else None
 
         # Image du monstre (convention canonique SigilOS)
         monster_image_url = f"/uploads/assets-dofus/monsters/{monster_id}.webp" if monster_id else None
@@ -326,6 +353,8 @@ def main():
             "contextPreset": context_preset,
             "searchTokens": search_tokens,
         }
+        if expedition_mode is not None:
+            mission_entry["expeditionMode"] = expedition_mode
         extracted_missions.append(mission_entry)
 
     # Statistiques

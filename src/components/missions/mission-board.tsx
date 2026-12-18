@@ -7,8 +7,9 @@ import { InterestModal } from "./interest-modal";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Mission, MissionCategory, MissionInterest, UserProfile, User, Submission } from "@prisma/client";
-import { Filter, Swords, Skull, Zap, Clock, Infinity as InfinityIcon, CheckCircle2, Hourglass, RefreshCcw, SearchX } from "lucide-react";
+import { Filter, CheckCircle2, Hourglass, RefreshCcw, SearchX } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
+import { MissionCategoryIcon } from "@/components/shared/mission-category-icon";
 import { ResidencyCountdown } from "./residency-countdown";
 
 interface MissionBoardProps {
@@ -36,12 +37,12 @@ const STATUS_FILTERS: { label: string; value: 'ALL' | 'PENDING' | 'VALIDATED'; i
     { label: "Validé", value: "VALIDATED", icon: CheckCircle2 },
 ];
 
-const CATEGORY_FILTERS: { label: string; value: MissionCategory; icon?: React.ComponentType<{ className?: string }> }[] = [
-    { label: "Donjon", value: "DONJON", icon: Swords },
-    { label: "Régulation", value: "REGULATION", icon: Skull },
-    { label: "Anomalie", value: "ANOMALIE", icon: Zap },
-    { label: "Songes", value: "SONGES", icon: InfinityIcon },
-    { label: "Expédition", value: "EXPEDITION", icon: Clock },
+const CATEGORY_FILTERS: { label: string; value: MissionCategory }[] = [
+    { label: "Donjon", value: "DONJON" },
+    { label: "Régulation", value: "REGULATION" },
+    { label: "Anomalie", value: "ANOMALIE" },
+    { label: "Songes", value: "SONGES" },
+    { label: "Expédition", value: "EXPEDITION" },
 ];
 
 type MissionPool = 'CLASSIQUES' | 'SPECIALES';
@@ -126,7 +127,7 @@ export function MissionBoard({
                                                 : "text-muted-foreground hover:text-foreground"
                                         )}
                                     >
-                                        <span>{pool === 'CLASSIQUES' ? '⚔️' : '✨'}</span>
+                                        <MissionCategoryIcon category={pool === 'CLASSIQUES' ? 'DONJON' : 'EVENT'} className="h-3.5 w-3.5" />
                                         <span>{pool}</span>
                                     </button>
                                 );
@@ -197,7 +198,6 @@ export function MissionBoard({
                 {showFilters && missionPool === 'CLASSIQUES' && (
                     <div className="pt-2.5 border-t border-border flex flex-wrap gap-2">
                         {CATEGORY_FILTERS.map(f => {
-                            const IconComponent = f.icon;
                             const isActive = selectedCategory === f.value;
 
                             return (
@@ -211,7 +211,7 @@ export function MissionBoard({
                                             : "bg-surface border-border text-muted-foreground hover:bg-elevated hover:text-foreground"
                                     )}
                                 >
-                                    {IconComponent && <IconComponent className="w-3.5 h-3.5" />}
+                                    <MissionCategoryIcon category={f.value} className="w-3.5 h-3.5" />
                                     <span>{f.label}</span>
                                 </button>
                             );

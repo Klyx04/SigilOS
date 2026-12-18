@@ -3,13 +3,7 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
-    Swords,
-    Skull,
-    Zap,
-    Clock,
     MapPin,
-    Sparkles,
-    Infinity as InfinityIcon,
     Upload,
     Users,
     Search,
@@ -33,6 +27,9 @@ import Link from "next/link";
 import { ProofUploadDialog } from "./proof-upload-dialog";
 import { MissionArtworkImage } from "./mission-artwork-image";
 import { resolveMissionArtwork } from "@/lib/mission-artwork";
+import { CATEGORY_CONFIG } from "@/lib/mission-config";
+import { expeditionModeLabel } from "@/lib/mission-payloads";
+import { MissionCategoryIcon } from "@/components/shared/mission-category-icon";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -59,59 +56,6 @@ interface MissionCardProps {
     hideUpload?: boolean;
 }
 
-// --- Category Config ---
-
-const CATEGORY_CONFIG: Record<MissionCategory, {
-    icon: any;
-    color: string;
-    bgColor: string;
-    borderColor: string;
-    label: string;
-}> = {
-    DONJON: {
-        icon: Swords,
-        color: "text-danger",
-        bgColor: "bg-danger/10",
-        borderColor: "border-danger/20",
-        label: "Donjon"
-    },
-    REGULATION: {
-        icon: Skull,
-        color: "text-success",
-        bgColor: "bg-success/10",
-        borderColor: "border-success/20",
-        label: "Régulation"
-    },
-    ANOMALIE: {
-        icon: Zap,
-        color: "text-warning",
-        bgColor: "bg-warning/10",
-        borderColor: "border-warning/25",
-        label: "Anomalie"
-    },
-    SONGES: {
-        icon: InfinityIcon,
-        color: "text-info",
-        bgColor: "bg-info/10",
-        borderColor: "border-info/20",
-        label: "Songes"
-    },
-    EXPEDITION: {
-        icon: Clock,
-        color: "text-warning",
-        bgColor: "bg-warning/10",
-        borderColor: "border-warning/20",
-        label: "Expédition"
-    },
-    EVENT: {
-        icon: Sparkles,
-        color: "text-warning",
-        bgColor: "bg-warning/10",
-        borderColor: "border-warning/20",
-        label: "Événement"
-    },
-};
-
 // --- Component ---
 
 export function MissionCard({
@@ -135,7 +79,6 @@ export function MissionCard({
     const interestCount = mission.interests.length;
 
     const config = CATEGORY_CONFIG[mission.category];
-    const Icon = config.icon;
     const payload = mission.payload as any;
 
     // Illustration — résolveur unique (Songes, Anomalies, familles, proxy donjon).
@@ -176,7 +119,7 @@ export function MissionCard({
         return (
             <Card className="flex flex-col h-[180px] bg-surface/50 border border-border border-dashed items-center justify-center p-6 text-center space-y-3 rounded-xl">
                 <div className="w-10 h-10 rounded-xl bg-elevated border border-border flex items-center justify-center">
-                    <Icon className="w-5 h-5 text-muted-foreground" />
+                    <MissionCategoryIcon category={mission.category} className="w-5 h-5" />
                 </div>
                 <div className="space-y-0.5">
                     <h3 className="font-bold text-muted-foreground text-sm tracking-wide">Mission Mystère</h3>
@@ -675,11 +618,13 @@ function generateDescription(category: MissionCategory, payload: any): React.Rea
             return (
                 <>Démarrer un songe en <span className="text-info font-medium">{payload.difficulty || "Paradoxe"} {payload.level || "I"}</span> et terminer le Palier {payload.tier || 2} : les <span className="text-info">{palierName}</span></>
             );
-        case "EXPEDITION":
-            const modeText = payload.mode && payload.mode !== 'aucun' ? ` de ${payload.mode}` : '';
+        case "EXPEDITION": {
+            const modeLabel = expeditionModeLabel(payload.mode);
+            const modeText = modeLabel ? ` — ${modeLabel}` : '';
             return (
                 <>Vaincre <span className="text-warning font-medium">{payload.bossName || "le Boss"}</span> dans son expédition{modeText}</>
             );
+        }
         case "EVENT":
             if (payload.eventType === 'FRAGMENTS_ANOMALIE') {
                 return (

@@ -10,9 +10,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { createWeekMissions, resetMission, resetWeek, getWeekMissions, updateWeekTier, isWeekPublished } from "@/server/actions/mission-actions";
 import { getDofusConfig, updateGuildHallConfig } from "@/server/actions/admin-actions";
 import { toast } from "sonner";
-import { Save, Trash2, Edit2, Loader2, AlertTriangle, AlertCircle, Send, Swords, Sparkles, Home, X, RefreshCw } from "lucide-react";
+import { Save, Trash2, Edit2, Loader2, AlertTriangle, AlertCircle, Send, Home, X, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CATEGORY_CONFIG, MISSION_CATEGORIES, type MissionCategoryType } from "@/lib/mission-config";
+import { validateMissionDraft } from "@/lib/mission-validation";
+import { expeditionModeLabel } from "@/lib/mission-payloads";
+import { MissionCategoryIcon } from "@/components/shared/mission-category-icon";
+import { GameIcon } from "@/components/shared/game-icon";
 import { getDofusWeek } from "@/lib/date-utils";
 import { useRouter } from "next/navigation";
 import { BonusMenuButton } from "@/components/admin/BonusMenuButton";
@@ -273,30 +277,8 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
         setMissions(prev => prev.map(m => m.slotIndex === slot ? { ...m, ...updates } : m));
     };
 
-    /** Returns an error string if the mission is incomplete, null if valid */
-    const validateMission = (m: DraftMission): string | null => {
-        if (!m.title?.trim()) {
-            switch (m.category) {
-                case 'DONJON': return "Sélectionnez un donjon.";
-                case 'EXPEDITION': return "Sélectionnez un donjon pour l’expédition.";
-                case 'REGULATION': return "Sélectionnez une zone ou une famille de monstres.";
-                case 'ANOMALIE': return "Configurez l’anomalie (zone requise).";
-                case 'SONGES': return "Configurez les songes.";
-                case 'EVENT': return "Renseignez le titre et le type de mission événement.";
-                default: return "Champs requis manquants.";
-            }
-        }
-        // Extra field checks per category
-        if (m.category === 'DONJON' && !m.payload?.dungeonId)
-            return "Sélectionnez un donjon dans la liste.";
-        if (m.category === 'EXPEDITION' && !m.payload?.dungeonId)
-            return "Sélectionnez un donjon pour l’expédition.";
-        if (m.category === 'REGULATION' && !m.payload?.familyId && !m.payload?.zoneId)
-            return "Sélectionnez au moins une zone ou une famille.";
-        if (m.category === 'EVENT' && m.payload?.eventType === 'OBJECTIF' && !m.payload?.description?.trim())
-            return "Rédigez l'objectif de la mission.";
-        return null;
-    };
+    /** Règle pure partagée avec les tests (`src/lib/mission-validation.ts`). */
+    const validateMission = (m: DraftMission): string | null => validateMissionDraft(m);
 
     const handleSaveFromDialog = (slot: number) => {
         const mission = missions[slot];
@@ -570,7 +552,7 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                                         : "text-muted-foreground hover:text-foreground hover:bg-elevated/60"
                                 )}
                             >
-                                {pool === 'CLASSIQUES' ? <Swords className="w-3.5 h-3.5" aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
+                                <MissionCategoryIcon category={pool === 'CLASSIQUES' ? 'DONJON' : 'EVENT'} className="w-3.5 h-3.5" />
                                 {pool}
                                 <span className={cn(
                                     "text-caption font-semibold px-1.5 py-0.5 rounded-md min-w-[18px] text-center",
@@ -586,7 +568,7 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                 </div>
                 {missionPool === 'SPECIALES' && (
                     <span className="text-caption text-warning/70 font-medium hidden sm:flex items-center gap-1">
-                        <Sparkles className="w-3 h-3" /> Missions spéciales — jusqu'à 8 missions (Dofus 3.5)
+                        <MissionCategoryIcon category="EVENT" className="w-3 h-3" /> Missions spéciales — jusqu'à 8 missions (Dofus 3.5)
                     </span>
                 )}
                 {isLoading && <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />}
@@ -597,51 +579,53 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                 {poolMissions.map((mission) => {
                     const isEmpty = !mission.title;
                     const config = CATEGORY_CONFIG[mission.category] || CATEGORY_CONFIG.DONJON;
-                    const CategoryIcon = config.icon || Swords;
                     const borderColor = isEmpty ? "border-border" : config.borderColor;
                     const badgeStyle = isEmpty ? "" : `${config.color} ${config.borderColor} ${config.bgColor}`;
 
                     const getPayloadPreview = (category: MissionCategoryType, payload: Record<string, any>): React.ReactNode => {
                         if (!payload || Object.keys(payload).length === 0) return null;
+                        const icon = (tone: string) => (
+                            <MissionCategoryIcon category={category} className={cn("h-3 w-3 shrink-0", tone)} />
+                        );
                         switch (category) {
                             case 'DONJON': {
                                 const name = payload.dungeonName;
                                 const boss = payload.bossName;
                                 return name ? (
-                                    <span className="text-foreground font-medium truncate">
-                                        🏰 {name}{boss && boss !== name ? <span className="text-muted-foreground font-normal"> · {boss}</span> : null}
+                                    <span className="flex min-w-0 items-center gap-1 text-foreground font-medium">
+                                        {icon("")}
+                                        <span className="truncate">{name}{boss && boss !== name ? <span className="text-muted-foreground font-normal"> · {boss}</span> : null}</span>
                                     </span>
                                 ) : null;
                             }
                             case 'ANOMALIE': {
-                                const typeLabel = payload.type === 'BOSS' ? '🐉 Gardien' : payload.type === 'ZONE' ? '⚔️ Zone' : (payload.type || 'Anomalie');
+                                const typeLabel = payload.type === 'BOSS' ? 'Gardien' : payload.type === 'ZONE' ? 'Zone' : (payload.type || 'Anomalie');
                                 const level = payload.levelRange ? `Niv. ${payload.levelRange}` : null;
-                                return <span className="text-warning font-medium truncate">⚡ {[typeLabel, level].filter(Boolean).join(' · ')}</span>;
+                                return <span className="flex min-w-0 items-center gap-1 text-warning font-medium">{icon("")}<span className="truncate">{[typeLabel, level].filter(Boolean).join(' · ')}</span></span>;
                             }
                             case 'REGULATION': {
                                 const zone = payload.zoneName;
                                 const monster = payload.monsterName || payload.familyName;
                                 const count = payload.targetCount ? `x${payload.targetCount}` : null;
-                                return <span className="text-warning font-medium truncate">⚔️ {[count, monster, zone].filter(Boolean).join(' · ')}</span>;
+                                return <span className="flex min-w-0 items-center gap-1 text-warning font-medium">{icon("")}<span className="truncate">{[count, monster, zone].filter(Boolean).join(' · ')}</span></span>;
                             }
                             case 'SONGES': {
                                 const diff = payload.difficulty;
                                 const lvl = payload.level ? `Niv. ${payload.level}` : null;
-                                return <span className="text-info font-medium truncate">🌙 {[diff, lvl].filter(Boolean).join(' ')}</span>;
+                                return <span className="flex min-w-0 items-center gap-1 text-info font-medium">{icon("")}<span className="truncate">{[diff, lvl].filter(Boolean).join(' ')}</span></span>;
                             }
                             case 'EXPEDITION': {
                                 const name = payload.dungeonName;
-                                const modeLabels: Record<string, string> = { bravoure: 'Bravoure', audace: 'Audace', aucun: 'Sans modif.' };
-                                const mode = payload.mode ? modeLabels[payload.mode] || payload.mode : null;
-                                return <span className="text-success font-medium truncate">⏱️ {[name, mode].filter(Boolean).join(' · ')}</span>;
+                                const mode = expeditionModeLabel(payload.mode);
+                                return <span className="flex min-w-0 items-center gap-1 text-success font-medium">{icon("")}<span className="truncate">{[name, mode].filter(Boolean).join(' · ')}</span></span>;
                             }
                             case 'EVENT': {
                                 if (payload.eventType === 'FRAGMENTS_ANOMALIE') {
-                                    return <span className="text-warning font-medium">⚡ 20 Fragments d'anomalie</span>;
+                                    return <span className="flex min-w-0 items-center gap-1 text-warning font-medium">{icon("")}<span className="truncate">20 Fragments d&apos;anomalie</span></span>;
                                 }
                                 const desc = payload.description || payload.officialObjectiveText;
                                 if (desc) {
-                                    return <span className="text-warning truncate font-medium">📜 {desc}</span>;
+                                    return <span className="flex min-w-0 items-center gap-1 text-warning font-medium">{icon("")}<span className="truncate">{desc}</span></span>;
                                 }
                                 return null;
                             }
@@ -732,7 +716,7 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                                                         className="w-full h-full object-cover"
                                                     >
                                                         <div className={cn("w-full h-full flex items-center justify-center", config.bgColor)}>
-                                                            <CategoryIcon className={cn("w-6 h-6", config.color)} />
+                                                            <MissionCategoryIcon category={mission.category} className="w-6 h-6" />
                                                         </div>
                                                     </MissionArtworkImage>
                                                 </div>
@@ -750,8 +734,9 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                                                             {mission.xpReward} XP
                                                         </span>
                                                         {mission.guildatonsReward > 0 && (
-                                                            <span className="text-[11px] font-bold text-warning">
-                                                                · {mission.guildatonsReward} 🪙
+                                                            <span className="flex items-center gap-1 text-[11px] font-bold text-warning">
+                                                                · {mission.guildatonsReward}
+                                                                <GameIcon src="/assets/icons/guildatons.png" className="h-3 w-3" />
                                                             </span>
                                                         )}
                                                     </div>
@@ -779,11 +764,11 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                             <DialogTitle className="flex flex-wrap items-center gap-2 text-lg font-semibold sm:text-xl">
                                 {editingSlot !== null && editingSlot >= 12
-                                    ? <><Sparkles className="w-5 h-5 text-warning" aria-hidden="true" /> Éditer Slot Spécial #{editingSlot - 11}</>
+                                    ? <><MissionCategoryIcon category="EVENT" className="w-5 h-5" /> Éditer Slot Spécial #{editingSlot - 11}</>
                                     : <>Éditer Slot #{editingSlot !== null ? editingSlot + 1 : ''}</>}
                                 {currentMission?.payload?.officialMissionId && (
-                                    <Badge variant="outline" className="ml-1 border-warning/40 bg-warning/10 px-2 py-0.5 text-caption font-semibold text-warning">
-                                        ⚡ Officiel Dofus (#{currentMission.payload.officialMissionId})
+                                    <Badge variant="outline" className="ml-1 flex items-center gap-1 border-warning/40 bg-warning/10 px-2 py-0.5 text-caption font-semibold text-warning">
+                                        <MissionCategoryIcon category="ALL" className="h-3 w-3" /> Officiel Dofus (#{currentMission.payload.officialMissionId})
                                     </Badge>
                                 )}
                             </DialogTitle>
@@ -801,7 +786,7 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                                             : "text-muted-foreground hover:text-foreground"
                                     )}
                                 >
-                                    <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                                    <MissionCategoryIcon category="ALL" className="w-3.5 h-3.5" />
                                     Catalogue officiel
                                     <span className={cn(
                                         "hidden font-mono text-[10px] font-normal sm:inline",
@@ -944,7 +929,7 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                                         <div className="flex min-h-0 flex-col gap-3 lg:h-full">
                                             <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
                                                 <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                                                    <Sparkles className="w-3.5 h-3.5 text-warning" aria-hidden="true" />
+                                                    <MissionCategoryIcon category="ALL" className="w-3.5 h-3.5" />
                                                     Sélectionner parmi les {OFFICIAL_MISSIONS_TOTAL} missions officielles
                                                 </h3>
                                                 <span className="font-mono text-[10px] text-muted-foreground">

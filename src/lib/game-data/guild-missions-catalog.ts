@@ -123,6 +123,37 @@ export function getOfficialMissionById(id: number): OfficialGuildMission | undef
     return catalog.missions.find(m => m.id === id);
 }
 
+/**
+ * Rafraîchit un payload de mission officielle depuis le catalogue courant.
+ *
+ * Les missions déjà enregistrées en base peuvent porter un ancien `officialObjectiveText`
+ * (ou, pour les anomalies, un ancien type issu du mappage d'avant le 18/12/2026) :
+ * on réapplique les champs dérivés du catalogue côté serveur / éditeur, sans migration.
+ */
+export function refreshOfficialMissionPayload<
+    T extends { category?: string | null; payload?: Record<string, any> | null },
+>(mission: T): T {
+    const payload = mission.payload ?? {};
+    const officialId = payload.officialMissionId;
+    if (typeof officialId !== "number") return mission;
+    const official = getOfficialMissionById(officialId);
+    if (!official) return mission;
+
+    const nextPayload: Record<string, any> = {
+        ...payload,
+        officialObjectiveText: official.objectiveText,
+    };
+    if (mission.category === "ANOMALIE") {
+        Object.assign(nextPayload, mapOfficialToDraftMission(official).payload, {
+            officialObjectiveText: official.objectiveText,
+        });
+    }
+    if (mission.category === "EVENT") {
+        nextPayload.description = official.objectiveText;
+    }
+    return { ...mission, payload: nextPayload };
+}
+
 export interface DraftMissionMapped {
     title: string;
     category: MissionCategoryType;
@@ -161,13 +192,57 @@ export function mapOfficialToDraftMission(mission: OfficialGuildMission): DraftM
             };
             break;
 
-        case "ANOMALIE":
-            payload = {
-                type: "ZONE",
-                levelRange: mission.level >= 190 ? "190-200" : "150-189",
-                elixir: "aucun",
-            };
+        case "ANOMALIE": {
+            // Le client 3.8 distingue 5 familles d'anomalies (mêmes niveaux que la mission).
+            const anomalyTitle = mission.title.toLowerCase();
+            const canonicalRange = (level: number) =>
+                level === 50 ? "50+" : level === 100 ? "100+" : String(level);
+            const levelRange = canonicalRange(mission.level);
+            const hasElixir = /élixir|elixir/i.test(mission.objectiveText);
+            const elixir = hasElixir
+                ? (/majeur/i.test(mission.objectiveText) ? "majeur"
+                    : /mineur/i.test(mission.objectiveText) ? "mineur"
+                        : /amélioré|ameliore/i.test(mission.objectiveText) ? "ameliore"
+                            : "uchronique")
+                : "aucun";
+            if (anomalyTitle.includes("fragment")) {
+                payload = {
+                    type: "FRAGMENTS",
+                    levelRange,
+                    level: mission.level,
+                    targetCount: mission.targetCount || 20,
+                };
+            } else if (anomalyTitle.includes("stabilisation de donjon")) {
+                payload = {
+                    type: "DONJON",
+                    levelRange,
+                    level: mission.level,
+                    elixir: "uchronique",
+                };
+            } else if (anomalyTitle.includes("gardiens")) {
+                payload = {
+                    type: "STABILISATION",
+                    levelRange,
+                    level: mission.level,
+                    elixir,
+                };
+            } else if (anomalyTitle.includes("cœur") || anomalyTitle.includes("coeur")) {
+                payload = {
+                    type: "BOSS",
+                    levelRange,
+                    level: mission.level,
+                    elixir,
+                };
+            } else {
+                payload = {
+                    type: "ZONE",
+                    levelRange,
+                    level: mission.level,
+                    elixir: "uchronique",
+                };
+            }
             break;
+        }
 
         case "SONGES":
             // Détection du mode depuis le titre (Cauchemar II, Rêve, etc.)

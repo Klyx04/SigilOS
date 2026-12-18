@@ -72,6 +72,15 @@ EVENT_PRESETS_KEYWORDS = {
     "PWAK": ["pwâk", "pwak", "waddict", "croquant", "chocomancien", "dieu kao"],
 }
 
+# Paliers des Songes infinis (mêmes libellés que l'éditeur SigilOS).
+SONGES_PALIERS = {
+    1: "Pensées oniriques",
+    2: "Balades fantastiques",
+    3: "Espaces imaginaires",
+    4: "Concepts brumeux",
+    5: "Abstractions chimériques",
+}
+
 
 def client_version_key(dofus_dir: Path):
     """Clé de tri simple sur `Version=x.y.z.w` (lue dans StreamingAssets/version)."""
@@ -194,31 +203,107 @@ def detect_expedition_mode(title: str, objective_text: str) -> str:
     return "aucun"
 
 
-def format_objective_text(template: str, monster_name: str, quantity: int, title: str) -> str:
-    """Remplace intelligemment les marqueurs {0}, {1} du template officiel."""
+def pluralize_french_name(name: str, quantity: int) -> str:
+    """Pluralise simplement un nom d'objet pour « Obtenir {0} {1} »."""
+    if quantity <= 1 or not name:
+        return name
+    prepositions = (" de ", " d'", " d’", " du ", " des ", " à ", " en ", " pour ", " sur ", " au ", " aux ")
+    cut = len(name)
+    suffix = ""
+    lowered = name.lower()
+    for prep in prepositions:
+        idx = lowered.find(prep)
+        if 0 < idx < cut:
+            cut = idx
+            suffix = name[idx:]
+    head = name[:cut]
+    words = head.split(" ")
+
+    def plural_word(word: str) -> str:
+        if not word or word.endswith(("s", "x", "z")):
+            return word
+        return word + "s"
+
+    if suffix:
+        return " ".join([plural_word(words[0]), *words[1:]]) + suffix
+    return " ".join(plural_word(word) for word in words)
+
+
+def resolve_inline_markup(template: str, item_name_lookup) -> str:
+    """Résout les balises riches du client : monstres et survol d'objet."""
+    # {{monster,1086::Tynrils}} / {{chatmonster,1086::Cavaliers}} -> libellé lisible
+    text = re.sub(
+        r"\{\{(?:chat)?monster,\d+::([^{}]+)\}\}",
+        lambda match: match.group(1).strip(),
+        template,
+    )
+
+    # {{itemHover,26872}} -> nom réel de l'objet (i18n client)
+    def replace_item(match: re.Match) -> str:
+        item_id = int(match.group(1))
+        return item_name_lookup(item_id) or match.group(0)
+
+    return re.sub(r"\{\{itemHover,(\d+)\}\}", replace_item, text)
+
+
+def format_objective_text(
+    template: str,
+    monster_name: str,
+    quantity: int,
+    title: str,
+    recommended_level=None,
+    family_name: str = "",
+    object_name: str = "",
+    stage: int = 0,
+    item_name_lookup=None,
+) -> str:
+    """Remplace les marqueurs {0}, {1} et balises du template officiel."""
     if not template:
         return ""
-    text = template
-    # Cas 1 : "{0} {1} sur leur territoire" -> "50 [Nom] sur leur territoire"
-    if "{0}" in text and "{1}" in text:
+    text = resolve_inline_markup(template, item_name_lookup or (lambda _id: ""))
+
+    # Songes : {0} = difficulté + palier romain, {1} = nom du palier
+    if "Démarrer un songe en {0}" in text:
+        songe_name = re.sub(r"^Plongée en\s+", "", title, flags=re.IGNORECASE).strip() or title
+        palier_name = SONGES_PALIERS.get(stage, "")
+        text = text.replace("{0}", songe_name).replace("{1}", palier_name)
+    elif "{0}" in text and "{1}" in text:
         q_str = str(quantity) if quantity > 0 else "50"
-        m_str = monster_name
-        if not m_str:
-            # Essayer d'extraire le nom depuis le titre (ex: "Régulation des Miséreux" -> "Miséreux")
-            m = re.search(r"Régulation des? ([^—–\(\)]+)", title, re.IGNORECASE)
-            if m:
-                m_str = m.group(1).strip()
-        text = text.replace("{0}", q_str).replace("{1}", m_str or "")
+        if "territoire {1}" in text:
+            # « dans un territoire {1} ou + » : le niveau recommandé de la mission
+            level_str = f"de niveau {recommended_level}" if recommended_level else ""
+            text = text.replace("{0}", q_str).replace("{1}", level_str)
+        elif object_name:
+            text = text.replace("{0}", q_str).replace(
+                "{1}", pluralize_french_name(object_name, quantity)
+            )
+        elif family_name:
+            text = text.replace("{0}", q_str).replace("{1}", family_name)
+        else:
+            m_str = monster_name
+            if not m_str:
+                # Repli : extraire le nom depuis le titre sans conserver l'article
+                m = re.search(r"Régulation des? (.+)", title, re.IGNORECASE)
+                if m:
+                    m_str = re.sub(
+                        r"^(?:la|le|les|l['’])\s*",
+                        "",
+                        m.group(1).strip(),
+                        flags=re.IGNORECASE,
+                    )
+            text = text.replace("{0}", q_str).replace("{1}", m_str or "")
     elif "{0}" in text:
-        val = monster_name
-        if not val and quantity > 0:
-            val = str(quantity)
-        if not val:
-            # Songes ou expédition sans monsterId direct, extraire du titre
-            val = title
+        if "niveau {0}" in text and recommended_level:
+            val = str(recommended_level)
+        else:
+            val = monster_name
+            if not val and quantity > 0:
+                val = str(quantity)
+            if not val:
+                val = title
         text = text.replace("{0}", val)
     elif "{1}" in text:
-        text = text.replace("{1}", monster_name or "")
+        text = text.replace("{1}", family_name or object_name or monster_name or "")
 
     return re.sub(r"\s+", " ", text).strip()
 
@@ -261,10 +346,19 @@ def main():
     dungeons_db = load_bundle_dict(data_dir / "data_assets_dungeonsdataroot.asset.bundle")
     subareas_db = load_bundle_dict(data_dir / "data_assets_subareasdataroot.asset.bundle")
     super_cats_db = load_bundle_dict(data_dir / "data_assets_guildmissionsupercategoriesdataroot.asset.bundle")
+    monster_races_db = load_bundle_dict(data_dir / "data_assets_monsterracesdataroot.asset.bundle")
+    items_db = load_bundle_dict(data_dir / "data_assets_itemsdataroot.asset.bundle")
+
+    def lookup_item_name(item_id: int) -> str:
+        info = items_db.get(item_id)
+        return get_str(info.get("nameId", 0)) if info else ""
 
     print(f"  Missions trouvées dans le client : {len(missions_db)}")
     print(f"  Objectifs trouvés : {len(objectives_db)}")
-    print(f"  Monstres : {len(monsters_db)} | Donjons : {len(dungeons_db)} | Sous-zones : {len(subareas_db)}")
+    print(
+        f"  Monstres : {len(monsters_db)} | Races : {len(monster_races_db)} | "
+        f"Objets : {len(items_db)} | Donjons : {len(dungeons_db)} | Sous-zones : {len(subareas_db)}"
+    )
 
     extracted_missions = []
 
@@ -291,6 +385,9 @@ def main():
         map_id = primary_obj.get("mapId") or None
         subarea_id = primary_obj.get("subareaId") or None
         quantity = primary_obj.get("quantity", 0)
+        family_id = primary_obj.get("familyId") or None
+        object_id = primary_obj.get("objectId") or None
+        stage = primary_obj.get("stage", 0) or 0
 
         monster_name = ""
         monster_level = None
@@ -307,6 +404,12 @@ def main():
         if subarea_id and subarea_id in subareas_db:
             subarea_name = get_str(subareas_db[subarea_id].get("nameId", 0))
 
+        family_name = ""
+        if family_id and family_id in monster_races_db:
+            family_name = get_str(monster_races_db[family_id].get("nameId", 0))
+
+        object_name = lookup_item_name(object_id) if object_id else ""
+
         # Trouver le donjon si présent
         dungeon_name = ""
         dungeon_id = None
@@ -316,7 +419,17 @@ def main():
                 dungeon_name = get_str(d_data.get("nameId", 0))
                 break
 
-        objective_text = format_objective_text(desc_template, monster_name, quantity, title)
+        objective_text = format_objective_text(
+            desc_template,
+            monster_name,
+            quantity,
+            title,
+            recommended_level=level,
+            family_name=family_name,
+            object_name=object_name,
+            stage=stage,
+            item_name_lookup=lookup_item_name,
+        )
 
         is_special = (super_cat_id == 6)
         context_preset = detect_event_preset(title, objective_text) if is_special else None
@@ -326,7 +439,10 @@ def main():
         monster_image_url = f"/uploads/assets-dofus/monsters/{monster_id}.webp" if monster_id else None
 
         # Jeton de recherche instantanée
-        search_blob = f"{title} {objective_text} {monster_name} {dungeon_name} {subarea_name} {category_enum}"
+        search_blob = (
+            f"{title} {objective_text} {monster_name} {family_name} {object_name} "
+            f"{dungeon_name} {subarea_name} {category_enum}"
+        )
         search_tokens = normalize_text(search_blob)
 
         mission_entry = {

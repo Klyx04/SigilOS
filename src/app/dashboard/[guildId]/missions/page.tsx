@@ -15,6 +15,7 @@ import { getDofusWeek } from "@/lib/date-utils";
 import { db } from "@/lib/prisma";
 import { GuildHallWidget } from "@/components/missions/guild-hall-widget";
 import { ModuleTourReplayButton } from "@/components/tour/module-tour-replay-button";
+import { refreshOfficialMissionPayload } from "@/lib/game-data/guild-missions-catalog";
 
 export const dynamic = 'force-dynamic';
 
@@ -75,7 +76,10 @@ export default async function MissionsPage({ params }: { params: Promise<{ guild
         return <MissionsErrorState error={response.error || "Une erreur inconnue est survenue."} />;
     }
 
-    const missions = JSON.parse(JSON.stringify(response.data || []));
+    const missions = JSON.parse(JSON.stringify(response.data || [])).map(
+        (mission: { category?: string | null; payload?: Record<string, unknown> | null }) =>
+            refreshOfficialMissionPayload(mission)
+    );
 
     // [MIS-1] XP Override
     const xpOverride = (overrideRes.success && overrideRes.data) ? overrideRes.data.xpOverride : null;
@@ -120,7 +124,7 @@ export default async function MissionsPage({ params }: { params: Promise<{ guild
             </div>
 
             {vitrineMode && (
-                <div className="mx-1 p-4 rounded-xl bg-info/10 border border-info/20 text-info flex items-start gap-3 shadow-lg shadow-blue-500/5 animate-in fade-in duration-300">
+                <div className="mx-1 p-4 rounded-xl bg-info/10 border border-info/20 text-info flex items-start gap-3">
                     <Eye className="w-5 h-5 shrink-0 mt-0.5" />
                     <div className="space-y-1">
                         <h4 className="font-bold text-sm tracking-wide text-info uppercase">Mode Vitrine Actif</h4>

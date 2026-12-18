@@ -27,9 +27,11 @@ export type RegulationPayload = {
 
 // === ANOMALIE ===
 export type AnomaliePayload = {
-    type: 'ZONE' | 'BOSS' | 'GARDIENS' | 'COLLECTE' | 'FRAGMENTS' | 'STABILISATION';
+    type: 'ZONE' | 'BOSS' | 'DONJON' | 'GARDIENS' | 'COLLECTE' | 'FRAGMENTS' | 'STABILISATION';
     levelRange: AnomalieLevelRange;
     fragmentLevel?: 1 | 2 | 3; // Only for COLLECTE type (maj 3.5)
+    /** Quantité cible des fragments d'anomalie (5/10/15/20 dans le client 3.8). */
+    targetCount?: number;
     // 'uchronique' = Élixir uchronique sans niveau (ajout chantier #145)
     elixir?: 'aucun' | 'uchronique' | 'mineur' | 'ameliore' | 'majeur';
 }
@@ -106,9 +108,12 @@ export const SONGES_CONFIG = {
     epreuves: ['Fonsocac', 'Nilezaff', 'Reversed', 'Sinjsonj'] as const,
 };
 
-// Anomalie level ranges
-export type AnomalieLevelRange = '50+' | '100+' | '150' | '160' | '170' | '180' | '190' | '200';
-export const ANOMALIE_LEVEL_RANGES: AnomalieLevelRange[] = ['50+', '100+', '150', '160', '170', '180', '190', '200'];
+// Anomalie level ranges (30/80/130 = paliers officiels R1/R2/R3 du client 3.8)
+export type AnomalieLevelRange =
+    | '30' | '50+' | '80' | '100+' | '130' | '150' | '160' | '170' | '180' | '190' | '200';
+export const ANOMALIE_LEVEL_RANGES: AnomalieLevelRange[] = [
+    '30', '50+', '80', '100+', '130', '150', '160', '170', '180', '190', '200',
+];
 
 // Expedition modes
 export const EXPEDITION_MODES = [

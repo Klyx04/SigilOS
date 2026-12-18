@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { GUILD_TIERS } from "@/lib/game-data/guild-tiers";
 import { cn } from "@/lib/utils";
-import { Crown, Sparkles, BarChart3 } from "lucide-react";
+import { Sparkles, BarChart3 } from "lucide-react";
+import { GameIcon } from "@/components/shared/game-icon";
 import {
     Tooltip,
     TooltipContent,
@@ -46,51 +47,51 @@ export function GuildProgressBar({
     const steps = targetInfo.steps || [];
 
     return (
-        <div className="w-full relative overflow-hidden rounded-2xl bg-surface border border-border">
-            <div className="p-4 sm:p-6 lg:p-7 flex flex-col gap-6 sm:gap-8">
+        <div className="w-full relative overflow-hidden rounded-xl bg-surface border border-border">
+            <div className="p-4 sm:p-5 flex flex-col gap-4">
 
                 {/* 1. HEADER ROW */}
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     {/* LEFT: Guild Identity */}
-                    <div className="flex items-center gap-3.5 shrink-0">
-                        <div className="p-2.5 rounded-xl bg-elevated border border-border">
-                            <Crown className="w-5 h-5 sm:w-6 sm:h-6 text-warning" />
+                    <div className="flex items-center gap-3 min-w-0">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-tl-lg rounded-br-lg border border-l-2 border-t-2 border-warning/30 bg-warning/10">
+                            <GameIcon src="/assets/dofus/modules/guildActivity_2x.png" className="h-6 w-6" />
                         </div>
-                        <div className="space-y-0.5">
-                            <h3 className="font-black text-foreground text-xl sm:text-2xl tracking-tight leading-none">
+                        <div className="space-y-1 min-w-0">
+                            <h3 className="font-bold text-foreground text-lg sm:text-xl tracking-tight leading-none">
                                 Activité Guilde
                             </h3>
-                            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                                <span>Objectif : Palier {targetTier}</span>
+                            <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                                <span className="rounded border border-border bg-elevated/70 px-1.5 py-0.5">
+                                    Objectif : Palier <span className="font-mono text-warning">{targetTier}</span>
+                                </span>
                             </div>
                         </div>
                     </div>
 
-                    {/* CENTER: Reset Countdown */}
-                    <div className="self-start sm:self-center">
+                    {/* CENTER: Reset Countdown + RIGHT: XP Stats */}
+                    <div className="flex flex-wrap items-center gap-3 sm:justify-end">
                         <ResetCountdown />
-                    </div>
-
-                    {/* RIGHT: XP Stats */}
-                    <div className="text-left sm:text-right shrink-0">
-                        <div className="flex items-baseline justify-start sm:justify-end gap-1.5 font-mono">
-                            <span className="text-2xl sm:text-3xl lg:text-4xl font-black text-foreground tracking-tight">
-                                {currentXP.toLocaleString()}
-                            </span>
-                            <span className="text-xs sm:text-sm font-bold text-muted-foreground">
-                                / {maxXP.toLocaleString()} XP
-                            </span>
-                        </div>
-                        <div className="text-[11px] text-muted-foreground font-bold uppercase tracking-wider">
-                            XP de la semaine
+                        <div className="text-left sm:text-right shrink-0">
+                            <div className="flex items-baseline justify-start sm:justify-end gap-1.5 font-mono">
+                                <span className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
+                                    {currentXP.toLocaleString()}
+                                </span>
+                                <span className="text-xs font-semibold text-muted-foreground">
+                                    / {maxXP.toLocaleString()} XP
+                                </span>
+                            </div>
+                            <div className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">
+                                XP de la semaine
+                            </div>
                         </div>
                     </div>
                 </div>
 
                 {/* 2. PROGRESS TRACK & JALONS (XP PAR JALON) */}
-                <div className="w-full mt-1 mb-2">
+                <div className="w-full">
                     {/* The Track */}
-                    <div className="relative h-4 sm:h-5 w-full bg-elevated rounded-full border border-border overflow-hidden">
+                    <div className="relative h-3.5 sm:h-4 w-full bg-elevated rounded-full border border-border overflow-hidden">
                         <TooltipProvider delayDuration={0}>
                             <Tooltip>
                                 <TooltipTrigger asChild>
@@ -146,7 +147,7 @@ export function GuildProgressBar({
                                 >
                                     <span className={cn(
                                         "font-mono text-[11px] sm:text-xs font-bold tracking-tight transition-colors whitespace-nowrap",
-                                        isReached ? "text-foreground font-black" : "text-muted-foreground/60 font-semibold"
+                                        isReached ? "text-foreground font-bold" : "text-muted-foreground/60 font-semibold"
                                     )}>
                                         {xpDisplay}
                                     </span>
@@ -157,7 +158,7 @@ export function GuildProgressBar({
                 </div>
 
                 {/* 3. FOOTER ROW */}
-                <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-6 pt-5 border-t border-border/50">
+                <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 pt-4 border-t border-border/50">
                     {/* LEFT: Kama contribution widget (if raidRequireKamaDonation) */}
                     <div className="flex flex-col gap-3 w-full lg:w-1/2">
                         {raidRequireKamaDonation ? (

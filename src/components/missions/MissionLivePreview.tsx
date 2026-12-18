@@ -1,15 +1,14 @@
 'use client';
 
 import React from 'react';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Eye } from 'lucide-react';
+import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import { CATEGORY_CONFIG, type MissionCategoryType } from '@/lib/mission-config';
 import { resolveMissionArtwork } from '@/lib/mission-artwork';
+import { describeMissionObjective } from '@/lib/mission-description';
 import { expeditionModeLabel } from '@/lib/mission-payloads';
 import { MissionCategoryIcon } from '@/components/shared/mission-category-icon';
-import { GameIcon } from '@/components/shared/game-icon';
 import { MissionArtworkImage } from './mission-artwork-image';
 
 interface MissionLivePreviewProps {
@@ -35,24 +34,8 @@ export function MissionLivePreview({
     // Détermination de l'illustration — résolveur unique (Songes, Anomalies, familles, proxy donjon)
     const artwork = resolveMissionArtwork({ category, title, payload });
 
-    // Détermination de l'objectif
-    let objectiveText = payload?.officialObjectiveText || payload?.description || '';
-    if (!objectiveText) {
-        if (category === 'DONJON') {
-            objectiveText = payload?.bossName ? `Vaincre ${payload.bossName} dans son donjon` : 'Vaincre le boss du donjon';
-        } else if (category === 'REGULATION') {
-            const fam = payload?.familyName || payload?.monsterName || 'monstres';
-            objectiveText = `Vaincre ${payload?.targetCount || 50} ${fam} sur leur territoire`;
-        } else if (category === 'SONGES') {
-            objectiveText = payload?.epreuve 
-                ? `Vaincre l'épreuve de songes ${payload.epreuve}` 
-                : `Terminer le songe en ${payload?.difficulty || 'Cauchemar'} ${payload?.level || 'I'}`;
-        } else if (category === 'EXPEDITION') {
-            objectiveText = `Vaincre ${payload?.bossName || 'le boss'} en expédition${expeditionMode ? ` — ${expeditionMode}` : ''}`;
-        } else if (category === 'EVENT') {
-            objectiveText = payload?.notes || (payload?.bossName ? `Vaincre ${payload.bossName}` : 'Objectif événementiel');
-        }
-    }
+    // Objectif : catalogue frais pour une mission officielle, sinon payload personnalisé.
+    const objectiveText = describeMissionObjective(category, payload);
 
     return (
         <div className="space-y-2">
@@ -76,67 +59,80 @@ export function MissionLivePreview({
                     </p>
                 </div>
             ) : (
-                <Card className={cn(
-                    'relative overflow-hidden border bg-surface p-4',
-                    config.borderColor,
-                )}>
-                    {/* En-tête de la carte */}
-                    <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-center gap-2">
-                            <div className={cn('flex items-center justify-center rounded-lg border p-1.5', config.bgColor, config.borderColor)}>
-                                <MissionCategoryIcon category={category} className="h-4 w-4" />
-                            </div>
-                            <div>
-                                <span className={cn('text-[10px] font-semibold uppercase tracking-wider', config.color)}>
-                                    {config.label}
-                                    {expeditionMode && <span className="ml-1.5 text-foreground/80">· {expeditionMode}</span>}
+                <div className={cn('relative overflow-hidden rounded-xl border bg-surface', config.borderColor)}>
+                    <div className="flex items-start gap-3 p-3.5">
+                        <div
+                            className={cn(
+                                'flex h-11 w-11 shrink-0 items-center justify-center rounded-tl-lg rounded-br-lg border border-l-2 border-t-2 bg-elevated/70',
+                                config.borderColor
+                            )}
+                        >
+                            <MissionCategoryIcon category={category} className="h-6 w-6" />
+                        </div>
+
+                        <div className="min-w-0 flex-1 space-y-1.5">
+                            <h4 className="truncate text-sm font-semibold text-foreground">{title}</h4>
+                            <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                                <span className="rounded border border-border bg-elevated/70 px-1.5 py-0.5 font-mono font-semibold text-muted-foreground">
+                                    Rang {rank}
                                 </span>
-                                <div className="mt-0.5 flex items-center gap-1.5">
-                                    <Badge variant="outline" className="border-border bg-background/50 px-1 py-0 font-mono text-[9px] font-semibold">
-                                        Rang {rank}
-                                    </Badge>
-                                    {payload?.level && (
-                                        <Badge variant="outline" className="border-border px-1 py-0 font-mono text-[9px] text-muted-foreground">
-                                            Niv. {payload.level}
-                                        </Badge>
-                                    )}
+                                {payload?.level ? (
+                                    <span className="font-mono text-muted-foreground">Niv. {payload.level}</span>
+                                ) : null}
+                                <span className={cn('font-semibold uppercase tracking-wider', config.color)}>
+                                    {config.label}
+                                </span>
+                                {expeditionMode ? (
+                                    <span className="font-semibold uppercase tracking-wider text-foreground/70">
+                                        {expeditionMode}
+                                    </span>
+                                ) : null}
+                            </div>
+
+                            <div className="flex items-center gap-3">
+                                <div className="flex h-16 w-16 shrink-0 items-center justify-center">
+                                    <MissionArtworkImage
+                                        src={artwork.imageUrl}
+                                        fallbackSrc={artwork.fallbackUrl}
+                                        alt={title || 'Mission'}
+                                        className="h-full w-full object-contain"
+                                    >
+                                        <MissionCategoryIcon category={category} className="h-6 w-6" />
+                                    </MissionArtworkImage>
+                                </div>
+                                <p className="min-w-0 flex-1 line-clamp-3 text-xs leading-snug text-muted-foreground">
+                                    {objectiveText}
+                                </p>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                                <div className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background/70 px-2 py-1">
+                                    <span className="font-mono text-[11px] font-semibold text-foreground">{xpReward}</span>
+                                    <Image
+                                        src="/assets/icons/pa.png"
+                                        alt="XP"
+                                        width={13}
+                                        height={13}
+                                        className="object-contain"
+                                        loading="lazy"
+                                    />
+                                </div>
+                                <div className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background/70 px-2 py-1">
+                                    <span className="font-mono text-[11px] font-semibold text-foreground">{guildatonsReward}</span>
+                                    <Image
+                                        src="/assets/icons/guildatons.png"
+                                        alt="Guildatons"
+                                        width={13}
+                                        height={13}
+                                        className="object-contain"
+                                        loading="lazy"
+                                    />
                                 </div>
                             </div>
                         </div>
-
-                        {/* Récompenses en haut à droite */}
-                        <div className="flex items-center gap-2">
-                            <div className="rounded-md border border-info/20 bg-info/10 px-2 py-0.5 text-xs font-semibold text-info">
-                                {xpReward} XP
-                            </div>
-                            <div className="flex items-center gap-1 rounded-md border border-warning/20 bg-warning/10 px-2 py-0.5 text-xs font-semibold text-warning">
-                                {guildatonsReward}
-                                <GameIcon src="/assets/icons/guildatons.png" className="h-3 w-3" />
-                            </div>
-                        </div>
                     </div>
-
-                    {/* Corps avec illustration et objectif */}
-                    <div className="mt-3 flex items-center gap-3.5 border-t border-border/60 pt-3">
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-background">
-                            <MissionArtworkImage
-                                src={artwork.imageUrl}
-                                fallbackSrc={artwork.fallbackUrl}
-                                alt={title || "Mission"}
-                                className="h-full w-full object-contain p-0.5"
-                            >
-                                <MissionCategoryIcon category={category} className="h-6 w-6" />
-                            </MissionArtworkImage>
-                        </div>
-
-                        <div className="min-w-0 flex-1">
-                            <h4 className="truncate text-sm font-semibold text-foreground">{title}</h4>
-                            <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{objectiveText}</p>
-                        </div>
-                    </div>
-                </Card>
+                </div>
             )}
         </div>
     );
 }
-

@@ -3,7 +3,6 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
-    MapPin,
     Upload,
     Users,
     Search,
@@ -28,7 +27,7 @@ import { ProofUploadDialog } from "./proof-upload-dialog";
 import { MissionArtworkImage } from "./mission-artwork-image";
 import { resolveMissionArtwork } from "@/lib/mission-artwork";
 import { CATEGORY_CONFIG } from "@/lib/mission-config";
-import { expeditionModeLabel } from "@/lib/mission-payloads";
+import { describeMissionObjective } from "@/lib/mission-description";
 import { MissionCategoryIcon } from "@/components/shared/mission-category-icon";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
@@ -179,54 +178,83 @@ export function MissionCard({
 
     return (
         <Card className={cn(
-            "flex flex-col relative overflow-hidden transition-all duration-200 rounded-xl border border-border bg-surface",
+            "group flex flex-col relative overflow-hidden transition-colors duration-200 rounded-xl border border-border bg-surface",
             "hover:border-border-strong",
             !vitrineMode && isValidated && "border-success/40 bg-success/[0.02]",
             !vitrineMode && isPendingValidation && "border-warning/40 bg-warning/[0.02]",
             !vitrineMode && isRejected && "border-danger/40 bg-danger/[0.02]"
         )}>
-            {/* ----------------- HEADER BAR ----------------- */}
-            <div className="relative z-20 flex items-center gap-2.5 sm:gap-3 px-3.5 sm:px-4 py-2.5 border-b border-border bg-elevated/40">
-                <div className="flex-1 min-w-0">
-                    <h3 className="font-bold text-xs sm:text-sm text-foreground truncate uppercase tracking-tight">
-                        {mission.title || getAutoTitle(mission.category, payload)}
-                    </h3>
+            {/* ----------------- HEADER : ruban de catégorie + titre (grammaire Dofus) ----------------- */}
+            <div className="relative z-20 flex items-start gap-3 px-3.5 pt-3.5 sm:px-4 sm:pt-4">
+                <div
+                    className={cn(
+                        "flex h-11 w-11 shrink-0 items-center justify-center rounded-tl-lg rounded-br-lg border border-l-2 border-t-2 bg-elevated/70 sm:h-12 sm:w-12",
+                        config.borderColor
+                    )}
+                >
+                    <MissionCategoryIcon category={mission.category} className="h-7 w-7 sm:h-8 sm:w-8" />
                 </div>
 
-                {/* Status Badges */}
-                <div className="ml-auto flex items-center gap-1.5 shrink-0">
-                    {!vitrineMode && isValidated && (
-                        <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-success/15 text-success font-bold text-caption border border-success/30">
-                            <CheckCircle2 className="w-3 h-3" /> <span className="hidden sm:inline">VALIDÉ</span>
+                <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                        <h3
+                            className="min-w-0 break-words text-[15px] font-bold leading-snug text-foreground sm:text-base"
+                            title={mission.title || getAutoTitle(mission.category, payload)}
+                        >
+                            {mission.title || getAutoTitle(mission.category, payload)}
+                        </h3>
+
+                        {/* Status Badges */}
+                        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+                            {!vitrineMode && isValidated && (
+                                <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-success/15 text-success font-bold text-caption border border-success/30">
+                                    <CheckCircle2 className="w-3 h-3" /> <span className="hidden sm:inline">VALIDÉ</span>
+                                </div>
+                            )}
+                            {!vitrineMode && isPendingValidation && (
+                                <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-warning/15 text-warning font-bold text-caption border border-warning/30">
+                                    <Hourglass className="w-3 h-3" /> <span className="hidden sm:inline">ATTENTE</span>
+                                </div>
+                            )}
+                            {!vitrineMode && isRejected && (
+                                <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-danger/15 text-danger font-bold text-caption border border-danger/30">
+                                    <XCircle className="w-3 h-3" /> <span className="hidden sm:inline">REFUSÉ</span>
+                                </div>
+                            )}
                         </div>
-                    )}
-                    {!vitrineMode && isPendingValidation && (
-                        <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-warning/15 text-warning font-bold text-caption border border-warning/30">
-                            <Hourglass className="w-3 h-3" /> <span className="hidden sm:inline">ATTENTE</span>
-                        </div>
-                    )}
-                    {!vitrineMode && isRejected && (
-                        <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-danger/15 text-danger font-bold text-caption border border-danger/30">
-                            <XCircle className="w-3 h-3" /> <span className="hidden sm:inline">REFUSÉ</span>
-                        </div>
-                    )}
+                    </div>
+
+                    {/* Meta: Rang & Niveau */}
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="inline-flex items-center gap-1 rounded border border-border bg-elevated/70 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                            Rang <span className="font-mono text-xs text-foreground">{(mission as any).rank || 1}</span>
+                        </span>
+                        <span className="text-[11px] font-medium text-muted-foreground">
+                            Niv. <span className="font-mono text-foreground/90">{displayLevel}</span>
+                        </span>
+                        {config.label && (
+                            <span className={cn("text-[10px] font-bold uppercase tracking-wider", config.color)}>
+                                {config.label}
+                            </span>
+                        )}
+                    </div>
                 </div>
             </div>
 
             {/* ----------------- CONTENT BODY ----------------- */}
-            <div className="relative z-10 flex min-h-[120px] sm:min-h-[130px] overflow-hidden bg-surface">
+            <div className="relative z-10 flex min-h-[120px] flex-1 gap-3 px-3.5 pb-3 pt-3 sm:min-h-[132px] sm:px-4 sm:pb-4">
 
                 {/* Left Column: Real Colorful Illustration */}
-                <div className="w-24 sm:w-28 md:w-32 shrink-0 relative flex items-center justify-center p-2.5 sm:p-3">
+                <div className="relative flex w-24 shrink-0 items-center justify-center sm:w-32">
                     {artwork.imageUrl || artwork.fallbackUrl ? (
-                        <div className="relative w-full aspect-square max-h-[100px] flex items-center justify-center">
+                        <div className="relative flex aspect-square w-full max-h-[108px] items-center justify-center">
                             <MissionArtworkImage
                                 src={artwork.imageUrl}
                                 fallbackSrc={artwork.fallbackUrl}
                                 alt={mission.title || "Illustration mission"}
                                 className="w-full h-full object-contain"
                             >
-                                <div className="w-10 h-10 rounded-xl bg-surface border border-border flex items-center justify-center text-muted-foreground">
+                                <div className="w-10 h-10 rounded-lg bg-surface border border-border flex items-center justify-center text-muted-foreground">
                                     <Search className="w-4 h-4" />
                                 </div>
                             </MissionArtworkImage>
@@ -259,66 +287,65 @@ export function MissionCard({
                             />
                         </div>
                     ) : (
-                        <div className="w-10 h-10 rounded-xl bg-surface border border-border flex items-center justify-center text-muted-foreground">
+                        <div className="w-10 h-10 rounded-lg bg-surface border border-border flex items-center justify-center text-muted-foreground">
                             <Search className="w-4 h-4" />
                         </div>
                     )}
 
-                    {/* Location Pin */}
+                    {/* Location Pin — masque du picto Dofus réel, teinté par le thème */}
                     {payload.zoneName && (
-                        <div className="absolute bottom-1 right-1 p-1 bg-black/70 rounded border border-border" title={payload.zoneName}>
-                            <MapPin className="w-2.5 h-2.5 text-success" />
+                        <div
+                            className="absolute bottom-0 right-0 flex h-6 w-6 items-center justify-center rounded border border-border bg-elevated"
+                            title={payload.zoneName}
+                        >
+                            <span
+                                aria-hidden="true"
+                                className="h-3.5 w-3.5 bg-foreground"
+                                style={{
+                                    WebkitMaskImage: "url('/assets/dofus/game-icons/pin.png')",
+                                    maskImage: "url('/assets/dofus/game-icons/pin.png')",
+                                    WebkitMaskSize: "contain",
+                                    maskSize: "contain",
+                                    WebkitMaskRepeat: "no-repeat",
+                                    maskRepeat: "no-repeat",
+                                    WebkitMaskPosition: "center",
+                                    maskPosition: "center",
+                                }}
+                            />
                         </div>
                     )}
                 </div>
 
-                {/* Right Column: Key Info */}
-                <div className="flex-1 flex flex-col p-3 sm:p-4 justify-between relative overflow-hidden min-w-0">
-                    <div className="space-y-2">
-                        {/* Meta: Rank & Level */}
-                        <div className="flex items-center gap-2">
-                            <div className="flex items-center bg-elevated/80 rounded px-2 h-5.5 border border-border">
-                                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mr-1.5">RANG</span>
-                                <span className="text-xs font-black text-foreground">{(mission as any).rank || 1}</span>
-                            </div>
-                            <span className="text-muted-foreground font-mono text-xs font-medium">
-                                Niv. {displayLevel}
-                            </span>
-                        </div>
-
-                        {/* Description */}
-                        <div className="text-xs sm:text-sm font-medium text-foreground leading-snug line-clamp-3">
-                            {generateDescription(mission.category, payload)}
-                        </div>
+                {/* Right Column: Objectif + récompenses */}
+                <div className="flex min-w-0 flex-1 flex-col justify-between gap-3">
+                    <div className="space-y-1.5">
+                        <p className="text-xs sm:text-[13px] font-medium leading-snug text-muted-foreground line-clamp-3">
+                            {renderObjectiveText(describeMissionObjective(mission.category, payload))}
+                        </p>
 
                         {/* Notes */}
                         {payload?.notes && (
                             <div className="text-[11px] italic text-info/80 leading-snug border-l-2 border-info/40 pl-2 line-clamp-2">
-                                📝 {payload.notes}
+                                {payload.notes}
                             </div>
                         )}
                     </div>
 
                     {/* Rewards Row */}
-                    <div className="flex items-center justify-between gap-2 mt-3 pt-2 shrink-0 flex-wrap">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
                         <div className="flex items-center gap-2 flex-wrap">
-                            {mission.xpReward && (
-                                <div className="flex items-center gap-1.5 px-2 py-0.5 bg-elevated/80 rounded-md border border-border min-w-[60px] justify-center">
+                            {mission.xpReward ? (
+                                <div className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background/70 px-2 py-1 min-w-[60px] justify-center">
                                     <span className="text-foreground font-mono text-xs font-bold">{mission.xpReward}</span>
-                                    <Image src="/assets/icons/pa.png" alt="PA" width={14} height={14} className="object-contain" loading="lazy" />
+                                    <Image src="/assets/icons/pa.png" alt="XP" width={14} height={14} className="object-contain" loading="lazy" />
                                 </div>
-                            )}
-                            {mission.guildatonsReward && (
-                                <div className="flex items-center gap-1.5 px-2 py-0.5 bg-elevated/80 rounded-md border border-border min-w-[60px] justify-center">
+                            ) : null}
+                            {mission.guildatonsReward ? (
+                                <div className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background/70 px-2 py-1 min-w-[60px] justify-center">
                                     <span className="text-foreground font-mono text-xs font-bold">{mission.guildatonsReward}</span>
                                     <Image src="/assets/icons/guildatons.png" alt="Guildatons" width={14} height={14} className="object-contain" loading="lazy" />
                                 </div>
-                            )}
-                            {config.label && (
-                                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider self-center">
-                                    {config.label}
-                                </span>
-                            )}
+                            ) : null}
                         </div>
 
                         {/* Linked Event Badge */}
@@ -328,7 +355,7 @@ export function MissionCard({
                                     <TooltipTrigger asChild>
                                         <Link
                                             href={`/dashboard/${guildId}/calendar?event=${linkedEvent.id}`}
-                                            className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-warning/10 border border-warning/30 hover:bg-warning/20 transition-all"
+                                            className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-warning/10 border border-warning/30 hover:bg-warning/20 transition-colors"
                                         >
                                             <CalendarIcon className="w-3 h-3 text-warning" />
                                             <span className="text-[11px] font-bold text-warning uppercase tracking-wider">
@@ -348,7 +375,7 @@ export function MissionCard({
             </div>
 
             {/* ----------------- ACTION BAR ----------------- */}
-            <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 px-3.5 sm:px-4 py-2.5 bg-elevated/40 border-t border-border">
+            <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 px-3.5 sm:px-4 py-2.5 bg-background/40 border-t border-border">
                 <div className="flex items-center gap-2 flex-wrap">
                     <Button
                         size="sm"
@@ -522,7 +549,12 @@ function getAutoTitle(category: MissionCategory, payload: any): string {
     switch (category) {
         case "DONJON": return payload.dungeonName || "Donjon Mystérieux";
         case "REGULATION": return (payload.monsterName || payload.familyName) ? `Régulation des ${payload.monsterName || payload.familyName}` : "Régulation";
-        case "ANOMALIE": return payload.type === 'BOSS' ? `Gardien d'anomalie ${payload.levelRange || '200'}` : payload.type === 'FRAGMENTS' ? `Collecte Fragments` : payload.type === 'STABILISATION' ? `Stabilisation Gardiens` : "Au cœur de l'anomalie";
+        case "ANOMALIE":
+            if (payload.type === 'DONJON') return "Stabilisation de donjon";
+            if (payload.type === 'BOSS') return `Gardien d'anomalie ${payload.levelRange || '200'}`;
+            if (payload.type === 'FRAGMENTS' || payload.type === 'COLLECTE') return "Collecte Fragments";
+            if (payload.type === 'STABILISATION' || payload.type === 'GARDIENS') return "Stabilisation Gardiens";
+            return "Au cœur de l'anomalie";
         case "SONGES": return payload.epreuve ? `Réaliser l'épreuve de Songe ${payload.epreuve}` : (payload.difficulty && payload.level ? `Plongée en ${payload.difficulty} ${payload.level}` : "Songes Infinis");
         case "EXPEDITION": return payload.dungeonName ? `Expédition de ${payload.dungeonName}` : "Expédition";
         case "EVENT":
@@ -532,116 +564,15 @@ function getAutoTitle(category: MissionCategory, payload: any): string {
     }
 }
 
-function generateDescription(category: MissionCategory, payload: any): React.ReactNode {
-    switch (category) {
-        case "DONJON":
-            return (
-                <>Vaincre <span className="text-danger font-medium">{payload.bossName || "le Boss"}</span> dans son donjon</>
-            );
-        case "REGULATION":
-            const targetName = payload.monsterName || payload.familyName || "monstres";
-            const zoneContext = payload.zoneName ? ` en ${payload.zoneName}` : " sur leur territoire";
-            return (
-                <>Vaincre <span className="text-success font-medium">50 {targetName}</span>{zoneContext}</>
-            );
-        case "ANOMALIE":
-            const range = payload.levelRange || "200";
-            if (payload.type === 'BOSS') {
-                const bossElixir = payload.elixir || 'uchronique';
-                const bossLabelMap: Record<string, string> = {
-                    uchronique: "Élixir uchronique",
-                    mineur: "Élixir uchronique mineur",
-                    ameliore: "Élixir uchronique amélioré",
-                    majeur: "Élixir uchronique majeur"
-                };
-                if (bossElixir === 'aucun') {
-                    return (
-                        <>Vaincre un <span className="text-warning font-bold">gardien d'anomalie</span> de niveau <span className="text-warning font-bold">{range}</span></>
-                    );
-                }
-                const bossElixirLabel = bossLabelMap[bossElixir as keyof typeof bossLabelMap] || bossLabelMap.uchronique;
-                return (
-                    <>Vaincre un <span className="text-warning font-bold">gardien d'anomalie</span> de niveau <span className="text-warning font-bold">{range}</span> sous l'effet d'un <span className="text-warning font-bold">{bossElixirLabel}</span></>
-                );
-            }
-            if (payload.type === 'GARDIENS') {
-                return (
-                    <>Vaincre <span className="text-warning font-bold">3 gardiens d'anomalie</span> de niveau <span className="text-warning font-bold">{range}</span> sous l'effet d'un <span className="text-warning font-bold">Elixir uchronique</span></>
-                );
-            }
-            if (payload.type === 'COLLECTE') {
-                const frag = payload.fragmentLevel || 1;
-                return (
-                    <>Collecter des <span className="text-warning font-bold">Fragments d'anomalie {frag}</span></>
-                );
-            }
-            if (payload.type === 'FRAGMENTS') {
-                return (
-                    <>Obtenir <span className="text-warning font-bold">20 Fragments d'anomalie</span> dans une anomalie</>
-                );
-            }
-            if (payload.type === 'STABILISATION') {
-                const elixir = payload.elixir || 'majeur';
-                const labelMap: Record<string, string> = {
-                    uchronique: "Élixir uchronique",
-                    mineur: "Élixir uchronique mineur",
-                    ameliore: "Élixir uchronique amélioré",
-                    majeur: "Élixir uchronique majeur"
-                };
-                const elixirLabel = labelMap[elixir as keyof typeof labelMap] || labelMap.majeur;
-                if (elixir === 'aucun') {
-                    return (
-                        <>Vaincre <span className="text-warning font-bold">3 Gardiens des anomalies</span></>
-                    );
-                }
-                return (
-                    <>Vaincre <span className="text-warning font-bold">3 Gardiens des anomalies</span> sous l'effet d'un <span className="text-warning font-bold">[{elixirLabel}]</span></>
-                );
-            }
-            return (
-                <>Vaincre <span className="text-warning font-bold">50 monstres</span> dans une zone de niveau <span className="text-warning font-bold">{range}</span> sous l'effet d'un <span className="text-warning font-bold">Elixir uchronique</span></>
-            );
-        case "SONGES":
-            if (payload.epreuve) {
-                return (
-                    <>Terminer l'épreuve de Songe <span className="text-info font-bold">{payload.epreuve}</span></>
-                );
-            }
-            const palierNames: Record<number, string> = {
-                1: "Pensées oniriques",
-                2: "Balades fantastiques",
-                3: "Espaces imaginaires",
-                4: "Concepts brumeux",
-                5: "Abstractions chimériques"
-            };
-            const palierName = palierNames[payload.tier] || palierNames[2];
-            return (
-                <>Démarrer un songe en <span className="text-info font-medium">{payload.difficulty || "Paradoxe"} {payload.level || "I"}</span> et terminer le Palier {payload.tier || 2} : les <span className="text-info">{palierName}</span></>
-            );
-        case "EXPEDITION": {
-            const modeLabel = expeditionModeLabel(payload.mode);
-            const modeText = modeLabel ? ` — ${modeLabel}` : '';
-            return (
-                <>Vaincre <span className="text-warning font-medium">{payload.bossName || "le Boss"}</span> dans son expédition{modeText}</>
-            );
-        }
-        case "EVENT":
-            if (payload.eventType === 'FRAGMENTS_ANOMALIE') {
-                return (
-                    <>Obtenir <span className="text-warning font-bold">20 Fragments d'anomalie</span> dans une anomalie</>
-                );
-            }
-            if (payload.eventType === 'OBJECTIF' || payload.description) {
-                return <>{payload.description || "Participer à l'événement."}</>;
-            }
-            if (payload.eventType === 'MONSTRE_SPECIAL' && payload.monsterName) {
-                const zonePart = payload.zoneName ? ` en ${payload.zoneName}` : "";
-                return (
-                    <>Vaincre <span className="text-warning font-medium">{payload.monsterName}</span>{zonePart}</>
-                );
-            }
-            return <>Participer à l'événement spécial.</>;
-        default:
-            return <>Objectif de mission hebdomadaire.</>;
-    }
+/** Met en avant les chiffres et les modificateurs clés de l'objectif (grammaire Dofus). */
+function renderObjectiveText(text: string): React.ReactNode {
+    const parts = text.split(/(\d+(?:[.,]\d+)?|Élixir uchronique(?: majeur| mineur| amélioré)?|Audace|Bravoure)/g);
+    return parts.map((part, index) => {
+        const isHighlight = /^(?:\d+(?:[.,]\d+)?|Élixir uchronique|Audace|Bravoure)/.test(part);
+        return isHighlight ? (
+            <span key={index} className="font-semibold text-foreground">{part}</span>
+        ) : (
+            <span key={index}>{part}</span>
+        );
+    });
 }

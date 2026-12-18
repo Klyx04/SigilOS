@@ -23,7 +23,7 @@ import { BonusMenuButton } from "@/components/admin/BonusMenuButton";
 import { MissionPublishFlowDialog } from "./mission-publish-flow-dialog";
 import { MissionOfficialSearch } from "./MissionOfficialSearch";
 import { MissionLivePreview } from "./MissionLivePreview";
-import { mapOfficialToDraftMission, OFFICIAL_MISSIONS_TOTAL } from "@/lib/game-data/guild-missions-catalog";
+import { mapOfficialToDraftMission, OFFICIAL_MISSIONS_TOTAL, refreshOfficialMissionPayload } from "@/lib/game-data/guild-missions-catalog";
 import { resolveMissionArtwork } from "@/lib/mission-artwork";
 import { MissionArtworkImage } from "./mission-artwork-image";
 import { GuidePulse } from "@/components/dashboard/guide-pulse";
@@ -133,6 +133,10 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                 const newMissions = Array.from({ length: 20 }).map((_, i) => {
                     const existing = fetched.find((m: any) => m.slotIndex === i);
                     if (existing) {
+                        const refreshed = refreshOfficialMissionPayload({
+                            category: existing.category,
+                            payload: existing.payload || {},
+                        });
                         return {
                             slotIndex: i,
                             category: existing.category,
@@ -140,7 +144,7 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                             title: existing.title || "",
                             xpReward: existing.xpReward || 0,
                             guildatonsReward: existing.guildatonsReward || 0,
-                            payload: existing.payload || {}
+                            payload: refreshed.payload || {}
                         };
                     }
                     return DEFAULT_mission_TEMPLATE(i);
@@ -599,9 +603,22 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                                 ) : null;
                             }
                             case 'ANOMALIE': {
-                                const typeLabel = payload.type === 'BOSS' ? 'Gardien' : payload.type === 'ZONE' ? 'Zone' : (payload.type || 'Anomalie');
-                                const level = payload.levelRange ? `Niv. ${payload.levelRange}` : null;
-                                return <span className="flex min-w-0 items-center gap-1 text-warning font-medium">{icon("")}<span className="truncate">{[typeLabel, level].filter(Boolean).join(' · ')}</span></span>;
+                                const typeLabels: Record<string, string> = {
+                                    ZONE: 'Zone',
+                                    BOSS: 'Gardien',
+                                    DONJON: 'Donjon',
+                                    FRAGMENTS: 'Fragments',
+                                    COLLECTE: 'Fragments',
+                                    STABILISATION: 'Gardiens',
+                                    GARDIENS: 'Gardiens',
+                                };
+                                const typeLabel = typeLabels[payload.type as string] || 'Anomalie';
+                                const detail = payload.type === 'FRAGMENTS' || payload.type === 'COLLECTE'
+                                    ? `${payload.targetCount || 20} fragments`
+                                    : payload.levelRange
+                                        ? `Niv. ${payload.levelRange}`
+                                        : null;
+                                return <span className="flex min-w-0 items-center gap-1 text-warning font-medium">{icon("")}<span className="truncate">{[typeLabel, detail].filter(Boolean).join(' · ')}</span></span>;
                             }
                             case 'REGULATION': {
                                 const zone = payload.zoneName;
@@ -650,31 +667,38 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                         <Card
                             key={mission.slotIndex}
                             className={cn(
-                                "relative group transition-colors duration-200 flex flex-col h-full",
-                                "bg-surface shadow-sm",
+                                "relative group transition-colors duration-200 flex flex-col h-full rounded-xl",
+                                "bg-surface",
                                 isEmpty
                                     ? "bg-background/50 border-border/60 border-dashed hover:bg-surface/80"
                                     : cn("border ", borderColor)
                             )}
                         >
-                            <CardHeader className="p-3.5 flex flex-row items-center justify-between pb-2 space-y-0 relative z-10">
-                                <div className="flex items-center gap-2">
+                            <CardHeader className="p-3 flex flex-row items-center justify-between pb-2 space-y-0 relative z-10">
+                                <div className="flex items-center gap-2 min-w-0">
+                                    <div className={cn(
+                                        "flex h-8 w-8 shrink-0 items-center justify-center rounded-tl-md rounded-br-md border border-l-2 border-t-2 bg-elevated/70",
+                                        isEmpty ? "border-border" : config.borderColor
+                                    )}>
+                                        <MissionCategoryIcon category={mission.category} className="h-5 w-5" />
+                                    </div>
                                     <span className={cn(
                                         "text-caption font-semibold px-1.5 py-0.5 rounded transition-colors",
-                                        isEmpty ? "bg-elevated text-muted-foreground" : "bg-surface text-foreground border border-border"
+                                        isEmpty ? "bg-elevated text-muted-foreground" : "bg-background/60 text-foreground border border-border"
                                     )}>
                                         #{mission.slotIndex + 1}
                                     </span>
-                                    <Badge variant="outline" className={cn("text-caption h-5 px-1.5 transition-colors uppercase tracking-tight", badgeStyle)}>
+                                    <Badge variant="outline" className={cn("text-caption h-5 px-1.5 transition-colors uppercase tracking-tight", isEmpty ? "border-border text-muted-foreground" : badgeStyle)}>
                                         {mission.category}
                                     </Badge>
                                 </div>
-                                <div className="flex items-center gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
+                                <div className="flex items-center gap-1 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 transition-opacity">
                                     <Button
                                         size="icon"
                                         variant="ghost"
-                                        className="h-6 w-6 hover:bg-surface"
+                                        className="h-7 w-7 hover:bg-background"
                                         title={validateMission(mission) ?? "Sauvegarder"}
+                                        aria-label="Sauvegarder la mission"
                                         onClick={() => {
                                             const err = validateMission(mission);
                                             if (err) {
@@ -686,17 +710,17 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                                     >
                                         <Save className="w-3.5 h-3.5 text-info" />
                                     </Button>
-                                    <Button size="icon" variant="ghost" className="h-6 w-6 hover:bg-surface" onClick={() => handleResetSingle(mission.slotIndex)} title="Effacer">
+                                    <Button size="icon" variant="ghost" className="h-7 w-7 hover:bg-background" onClick={() => handleResetSingle(mission.slotIndex)} title="Effacer" aria-label="Effacer la mission">
                                         <Trash2 className="w-3.5 h-3.5 text-danger" />
                                     </Button>
                                 </div>
                             </CardHeader>
 
-                            <CardContent className="p-3.5 pt-1 cursor-pointer flex-grow relative z-10" onClick={() => setEditingSlot(mission.slotIndex)}>
+                            <CardContent className="p-3 pt-1 cursor-pointer flex-grow relative z-10" onClick={() => setEditingSlot(mission.slotIndex)}>
                                 <div className="h-full flex flex-col justify-between gap-2.5">
                                     {isEmpty ? (
                                         <div className="flex flex-col items-center justify-center py-6 gap-2">
-                                            <div className="w-10 h-10 rounded-xl bg-surface/50 border border-border flex items-center justify-center transition-colors duration-200 group-hover:border-foreground/20">
+                                            <div className="w-10 h-10 rounded-lg bg-surface/50 border border-border flex items-center justify-center transition-colors duration-200 group-hover:border-foreground/20">
                                                 <Edit2 className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors" />
                                             </div>
                                             <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground group-hover:text-foreground transition-colors">Configurer</span>
@@ -705,17 +729,14 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                                         <>
                                             <div className="flex items-start gap-3">
                                                 {/* Asset Thumbnail */}
-                                                <div className={cn(
-                                                    "w-12 h-12 rounded-xl border shrink-0 overflow-hidden flex items-center justify-center relative bg-background/60 shadow-sm transition-colors duration-200",
-                                                    config.borderColor
-                                                )}>
+                                                <div className="w-16 h-16 shrink-0 overflow-hidden flex items-center justify-center relative bg-background/40 rounded-lg">
                                                     <MissionArtworkImage
                                                         src={artwork.imageUrl}
                                                         fallbackSrc={artwork.fallbackUrl}
                                                         alt={mission.title}
-                                                        className="w-full h-full object-cover"
+                                                        className="w-full h-full object-contain"
                                                     >
-                                                        <div className={cn("w-full h-full flex items-center justify-center", config.bgColor)}>
+                                                        <div className={cn("w-full h-full flex items-center justify-center rounded-lg border", config.bgColor, config.borderColor)}>
                                                             <MissionCategoryIcon category={mission.category} className="w-6 h-6" />
                                                         </div>
                                                     </MissionArtworkImage>
@@ -730,12 +751,18 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                                                         <Badge variant="outline" className="text-[10px] h-4 px-1.5 font-bold font-mono border-border bg-background/50">
                                                             R{mission.rank}
                                                         </Badge>
-                                                        <span className="text-[11px] font-bold text-info">
-                                                            {mission.xpReward} XP
+                                                        <span className={cn("text-[10px] font-bold uppercase tracking-wider", config.color)}>
+                                                            {config.label}
+                                                        </span>
+                                                    </div>
+                                                    <div className="flex items-center flex-wrap gap-1.5 mt-1.5">
+                                                        <span className="inline-flex items-center gap-1 rounded border border-border bg-background/60 px-1.5 py-0.5 font-mono text-[10px] font-bold text-foreground">
+                                                            {mission.xpReward}
+                                                            <GameIcon src="/assets/icons/pa.png" className="h-3 w-3" />
                                                         </span>
                                                         {mission.guildatonsReward > 0 && (
-                                                            <span className="flex items-center gap-1 text-[11px] font-bold text-warning">
-                                                                · {mission.guildatonsReward}
+                                                            <span className="inline-flex items-center gap-1 rounded border border-border bg-background/60 px-1.5 py-0.5 font-mono text-[10px] font-bold text-warning">
+                                                                {mission.guildatonsReward}
                                                                 <GameIcon src="/assets/icons/guildatons.png" className="h-3 w-3" />
                                                             </span>
                                                         )}

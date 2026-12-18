@@ -22,6 +22,7 @@ import {
 import { Loader2, ExternalLink, Skull, MapPin, CheckCircle2, Sparkles, Check } from "lucide-react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
+import { describeAnomalyObjective } from "@/lib/mission-description";
 
 // --- Types ---
 
@@ -353,15 +354,24 @@ export function RegulationForm({ payload, onPayloadChange, onTitleChange, onRank
 // --- ANOMALIE FORM ---
 
 export function AnomalieForm({ payload, onPayloadChange, onTitleChange, onRankChange }: FormProps) {
-    const anomalieType = payload.type || 'ZONE';
+    const rawType = payload.type || 'ZONE';
+    // Compatibilité avec les anciens payloads (`GARDIENS` / `COLLECTE`).
+    const anomalieType: AnomaliePayload['type'] =
+        rawType === 'GARDIENS' ? 'STABILISATION'
+            : rawType === 'COLLECTE' ? 'FRAGMENTS'
+                : rawType;
     const levelRange = payload.levelRange || '200';
     const elixir = payload.elixir || 'majeur';
+    const fragmentsCount = Number(payload.targetCount) > 0 ? Number(payload.targetCount) : 20;
+    const needsLevel = anomalieType !== 'FRAGMENTS' && anomalieType !== 'STABILISATION';
+    const needsElixir = anomalieType === 'STABILISATION' || anomalieType === 'BOSS' || anomalieType === 'DONJON';
 
     const handleTypeChange = (type: AnomaliePayload['type']) => {
         const newPayload: AnomaliePayload = {
             type,
             levelRange,
-            elixir: (type === 'STABILISATION' || type === 'BOSS') ? elixir : undefined
+            elixir: (type === 'STABILISATION' || type === 'BOSS' || type === 'DONJON') ? elixir : undefined,
+            ...(type === 'FRAGMENTS' ? { targetCount: fragmentsCount } : {}),
         };
         onPayloadChange(newPayload);
         updateTitle(type, levelRange);
@@ -371,7 +381,8 @@ export function AnomalieForm({ payload, onPayloadChange, onTitleChange, onRankCh
         const newPayload: AnomaliePayload = {
             type: anomalieType,
             levelRange: range as AnomaliePayload['levelRange'],
-            elixir: (anomalieType === 'STABILISATION' || anomalieType === 'BOSS') ? elixir : undefined
+            elixir: needsElixir ? elixir : undefined,
+            ...(anomalieType === 'FRAGMENTS' ? { targetCount: fragmentsCount } : {}),
         };
         onPayloadChange(newPayload);
         updateTitle(anomalieType, range);
@@ -382,6 +393,17 @@ export function AnomalieForm({ payload, onPayloadChange, onTitleChange, onRankCh
             type: anomalieType,
             levelRange,
             elixir: val as AnomaliePayload['elixir'],
+            ...(anomalieType === 'FRAGMENTS' ? { targetCount: fragmentsCount } : {}),
+        };
+        onPayloadChange(newPayload);
+    };
+
+    const handleFragmentsCountChange = (val: string) => {
+        const count = Math.min(20, Math.max(1, parseInt(val, 10) || 20));
+        const newPayload: AnomaliePayload = {
+            type: anomalieType,
+            levelRange,
+            targetCount: count,
         };
         onPayloadChange(newPayload);
     };
@@ -391,6 +413,8 @@ export function AnomalieForm({ payload, onPayloadChange, onTitleChange, onRankCh
             onTitleChange(`Zone Anomalie ${range}`);
         } else if (type === 'BOSS') {
             onTitleChange(`Gardien Anomalie ${range}`);
+        } else if (type === 'DONJON') {
+            onTitleChange("Stabilisation de donjon");
         } else if (type === 'FRAGMENTS') {
             onTitleChange(`Collecte Fragments Anomalie`);
         } else if (type === 'STABILISATION') {
@@ -401,33 +425,43 @@ export function AnomalieForm({ payload, onPayloadChange, onTitleChange, onRankCh
     const TYPES: { value: AnomaliePayload['type']; label: string; desc: string }[] = [
         { value: 'ZONE', label: 'Zone', desc: '50 monstres' },
         { value: 'BOSS', label: 'Gardien', desc: 'Gardien d\'anomalie' },
-        { value: 'FRAGMENTS', label: 'Fragments', desc: '20 fragments d\'anomalie' },
-        { value: 'STABILISATION', label: 'Stabilisation', desc: '3 gardiens d\'anomalies' },
+        { value: 'DONJON', label: 'Donjon', desc: 'Gardien de donjon' },
+        { value: 'FRAGMENTS', label: 'Fragments', desc: 'Fragments d\'anomalie' },
+        { value: 'STABILISATION', label: 'Gardiens', desc: '3 gardiens d\'anomalies' },
     ];
 
     // Anomalie Artwork
     const getAnomalieArtwork = () => {
-        switch(anomalieType) {
-            case 'BOSS': return "/assets/missions/ano1.png";
+        switch (anomalieType) {
             case 'FRAGMENTS': return "/assets/missions/fragment.png";
             case 'STABILISATION': return "/assets/missions/3-gardiens.png";
+            case 'DONJON':
+            case 'BOSS':
             default: return "/assets/missions/ano1.png";
         }
+    };
+
+    const previewPayload: AnomaliePayload = {
+        type: anomalieType,
+        levelRange: levelRange as AnomaliePayload['levelRange'],
+        elixir: needsElixir ? (elixir as AnomaliePayload['elixir']) : undefined,
+        ...(anomalieType === 'FRAGMENTS' ? { targetCount: fragmentsCount } : {}),
     };
 
     return (
         <div className="space-y-4">
             <div className="space-y-2">
-                <Label className="text-xs text-muted-foreground">Type d'anomalie</Label>
-                <RadioGroup value={anomalieType} onValueChange={handleTypeChange} className="grid grid-cols-2 gap-2">
+                <Label className="text-xs text-muted-foreground">Type d&apos;anomalie</Label>
+                <RadioGroup value={anomalieType} onValueChange={handleTypeChange} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {TYPES.map(t => (
                         <div key={t.value} className={cn(
-                            "flex items-center space-x-2 p-3 rounded-xl border cursor-pointer transition-all",
+                            "flex items-center space-x-2 p-3 rounded-lg border cursor-pointer transition-colors",
+                            t.value === 'STABILISATION' && "sm:col-span-2",
                             anomalieType === t.value ? "border-warning/50 bg-warning/10" : "bg-background border-border"
                         )}>
-                            <RadioGroupItem value={t.value} id={t.value} />
-                            <Label htmlFor={t.value} className="cursor-pointer text-sm">
-                                <div className={cn("font-semibold uppercase tracking-tighter", anomalieType === t.value ? "text-warning" : "text-muted-foreground")}>{t.label}</div>
+                            <RadioGroupItem value={t.value} id={`anomalie-${t.value}`} />
+                            <Label htmlFor={`anomalie-${t.value}`} className="cursor-pointer text-sm">
+                                <div className={cn("font-semibold uppercase tracking-tight", anomalieType === t.value ? "text-warning" : "text-muted-foreground")}>{t.label}</div>
                                 <div className="text-caption text-muted-foreground font-medium">{t.desc}</div>
                             </Label>
                         </div>
@@ -435,11 +469,11 @@ export function AnomalieForm({ payload, onPayloadChange, onTitleChange, onRankCh
                 </RadioGroup>
             </div>
 
-            {anomalieType !== 'FRAGMENTS' && anomalieType !== 'STABILISATION' && (
+            {needsLevel && (
                 <div className="space-y-2">
                     <Label className="text-xs text-muted-foreground">Tranche de niveau</Label>
                     <Select value={levelRange} onValueChange={handleLevelChange}>
-                        <SelectTrigger className="bg-background border-border rounded-xl">
+                        <SelectTrigger className="bg-background border-border rounded-lg">
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent className="bg-background border-border">
@@ -451,11 +485,26 @@ export function AnomalieForm({ payload, onPayloadChange, onTitleChange, onRankCh
                 </div>
             )}
 
-            {(anomalieType === 'STABILISATION' || anomalieType === 'BOSS') && (
-                <div className="space-y-2 animate-in fade-in duration-300">
-                    <Label className="text-xs text-muted-foreground">Choix de l'élixir</Label>
+            {anomalieType === 'FRAGMENTS' && (
+                <div className="space-y-2">
+                    <Label htmlFor="anomalie-fragments-count" className="text-xs text-muted-foreground">Fragments à obtenir</Label>
+                    <Input
+                        id="anomalie-fragments-count"
+                        type="number"
+                        min={1}
+                        max={20}
+                        value={fragmentsCount}
+                        onChange={(e) => handleFragmentsCountChange(e.target.value)}
+                        className="h-9 rounded-lg bg-background font-mono text-xs"
+                    />
+                </div>
+            )}
+
+            {needsElixir && (
+                <div className="space-y-2">
+                    <Label className="text-xs text-muted-foreground">Choix de l&apos;élixir</Label>
                     <Select value={elixir} onValueChange={handleElixirChange}>
-                        <SelectTrigger className="bg-background border-border rounded-xl">
+                        <SelectTrigger className="bg-background border-border rounded-lg">
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent className="bg-background border-border">
@@ -470,32 +519,13 @@ export function AnomalieForm({ payload, onPayloadChange, onTitleChange, onRankCh
             )}
 
             {/* Visual Preview Card for Anomalie */}
-            <div className="relative overflow-hidden rounded-xl border border-warning/25 bg-warning/5 p-4 flex gap-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
-                <div className="w-14 h-14 rounded-xl bg-surface/80 border border-warning/25 flex-shrink-0 flex items-center justify-center relative overflow-hidden">
-                    <img src={getAnomalieArtwork()} className="w-10 h-10 object-contain z-10" alt="Artwork" />
-                    
+            <div className="relative overflow-hidden rounded-lg border border-warning/25 bg-warning/5 p-4 flex gap-4">
+                <div className="w-14 h-14 rounded-lg bg-surface/80 border border-warning/25 flex-shrink-0 flex items-center justify-center relative overflow-hidden">
+                    <img src={getAnomalieArtwork()} className="w-10 h-10 object-contain z-10" alt="Artwork" loading="lazy" />
                 </div>
                 <div className="flex-1 text-caption text-muted-foreground leading-relaxed py-0.5">
                     <div className="font-semibold text-warning uppercase tracking-wider text-caption mb-1">Visualisation Mission</div>
-                    {anomalieType === 'ZONE' && (
-                        <>Vaincre 50 monstres dans un territoire de niveau <span className="text-foreground font-semibold">{levelRange}</span> sous anomalie avec un <span className="text-warning font-bold">[Elixir uchronique]</span></>
-                    )}
-                    {anomalieType === 'BOSS' && (
-                        <>Vaincre un <span className="text-foreground font-semibold text-xs">Gardien d'anomalie</span> de niveau <span className="text-foreground font-semibold">{levelRange}</span>{elixir !== 'aucun' && (<> avec un <span className="text-warning font-bold">{elixir === 'uchronique' ? "[Elixir uchronique]" : elixir === 'mineur' ? "[Élixir uchronique mineur]" : elixir === 'ameliore' ? "[Élixir uchronique amélioré]" : "[Élixir uchronique majeur]"}</span></>)}</>
-                    )}
-                    {anomalieType === 'FRAGMENTS' && (
-                        <>Obtenir <span className="text-foreground font-semibold">20 Fragments d'anomalie</span> dans une anomalie</>
-                    )}
-                    {anomalieType === 'STABILISATION' && (
-                        <>
-                            Vaincre <span className="text-foreground font-semibold">3 Gardiens des anomalies</span>
-                            {elixir !== 'aucun' && (
-                                <> sous l'effet d'un <span className="text-warning font-bold">
-                                    {elixir === 'uchronique' ? "[Élixir uchronique]" : elixir === 'mineur' ? "[Élixir uchronique mineur]" : elixir === 'ameliore' ? "[Élixir uchronique amélioré]" : "[Élixir uchronique majeur]"}
-                                </span></>
-                            )}
-                        </>
-                    )}
+                    <p className="text-foreground/90">{describeAnomalyObjective(previewPayload)}</p>
                 </div>
             </div>
         </div>

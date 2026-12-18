@@ -7,7 +7,7 @@ import { InterestModal } from "./interest-modal";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Mission, MissionCategory, MissionInterest, UserProfile, User, Submission } from "@prisma/client";
-import { Filter, CheckCircle2, Hourglass, RefreshCcw, SearchX } from "lucide-react";
+import { CheckCircle2, Hourglass, RefreshCcw, SearchX } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { MissionCategoryIcon } from "@/components/shared/mission-category-icon";
 import { ResidencyCountdown } from "./residency-countdown";
@@ -59,7 +59,6 @@ export function MissionBoard({
     const router = useRouter();
     const [selectedCategory, setSelectedCategory] = useState<MissionCategory | 'ALL' | 'PENDING' | 'VALIDATED'>('ALL');
     const [missionPool, setMissionPool] = useState<MissionPool>('CLASSIQUES');
-    const [showFilters, setShowFilters] = useState(false);
     const [isPending, startTransition] = useTransition();
 
     // Interest Modal State
@@ -77,9 +76,6 @@ export function MissionBoard({
         if (selectedCategory === 'VALIDATED') return m.submissions?.[0]?.status === 'VALIDATED';
         return m.category === selectedCategory;
     });
-
-    // Count active category filters (ignoring ALL/PENDING/VALIDATED)
-    const activeCategoryCount = CATEGORY_FILTERS.some(f => f.value === selectedCategory) ? 1 : 0;
 
     // Find selected mission for modal
     const selectedMission = selectedMissionId
@@ -105,25 +101,27 @@ export function MissionBoard({
                 <ResidencyCountdown availableAt={availableAt} className="mb-6" />
             )}
 
-            {/* Toolbar */}
-            <div className="flex flex-col gap-3 bg-surface p-3 rounded-xl border border-border" data-tour="missions-toolbar">
+            {/* Toolbar — grammaire Dofus : onglets de catégories à pictos réels + bascules compactes */}
+            <div className="rounded-xl border border-border bg-surface p-3 space-y-3" data-tour="missions-toolbar">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     {/* Left: Pool & Status Selectors */}
                     <div className="flex flex-wrap items-center gap-2">
                         {/* Pool Toggle */}
-                        <div className="flex items-center gap-1 p-1 bg-elevated/80 border border-border rounded-lg" data-tour="missions-pool">
+                        <div className="flex items-center gap-1 rounded-lg border border-border bg-background/60 p-1" data-tour="missions-pool">
                             {(['CLASSIQUES', 'SPECIALES'] as MissionPool[]).map(pool => {
                                 const isActive = missionPool === pool;
                                 return (
                                     <button
                                         key={pool}
+                                        type="button"
                                         onClick={() => handlePoolChange(pool)}
+                                        aria-pressed={isActive}
                                         className={cn(
-                                            "flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-md transition-all uppercase tracking-wider",
+                                            "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors",
                                             isActive
                                                 ? pool === 'CLASSIQUES'
-                                                    ? "bg-primary text-primary-foreground shadow-sm"
-                                                    : "bg-warning text-warning-foreground shadow-sm"
+                                                    ? "bg-info text-info-foreground"
+                                                    : "bg-warning text-warning-foreground"
                                                 : "text-muted-foreground hover:text-foreground"
                                         )}
                                     >
@@ -135,20 +133,23 @@ export function MissionBoard({
                         </div>
 
                         {!vitrineMode && (
-                            <div className="flex items-center gap-1 p-1 bg-elevated/80 border border-border rounded-lg">
+                            <div className="flex items-center gap-1 rounded-lg border border-border bg-background/60 p-1">
                                 {STATUS_FILTERS.map(f => {
                                     const isActive = selectedCategory === f.value;
                                     return (
                                         <button
                                             key={f.value}
+                                            type="button"
                                             onClick={() => setSelectedCategory(f.value)}
+                                            aria-pressed={isActive}
                                             className={cn(
-                                                "px-2.5 py-1.5 text-xs font-semibold rounded-md transition-all uppercase tracking-wider",
+                                                "flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold uppercase tracking-wider transition-colors",
                                                 isActive
-                                                    ? "bg-surface text-foreground shadow-sm border border-border"
+                                                    ? "border border-border bg-elevated text-foreground"
                                                     : "text-muted-foreground hover:text-foreground"
                                             )}
                                         >
+                                            {f.icon ? <f.icon className="h-3.5 w-3.5" /> : null}
                                             {f.label}
                                         </button>
                                     );
@@ -157,61 +158,59 @@ export function MissionBoard({
                         )}
                     </div>
 
-                    {/* Right: Filters & Tools */}
-                    <div className="flex items-center gap-2 ml-auto">
-                        {missionPool === 'CLASSIQUES' && (
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setShowFilters(!showFilters)}
-                                className={cn(
-                                    "h-8.5 rounded-lg px-3 text-xs font-bold uppercase tracking-wider transition-all",
-                                    (showFilters || activeCategoryCount > 0)
-                                        ? "bg-elevated text-foreground border-border-strong"
-                                        : "bg-surface text-muted-foreground border-border"
-                                )}
-                            >
-                                <Filter className={cn("w-3.5 h-3.5 mr-1.5", activeCategoryCount > 0 && "text-primary")} />
-                                Catégories
-                                {activeCategoryCount > 0 && (
-                                    <span className="ml-1.5 w-4 h-4 rounded-full bg-primary text-primary-foreground text-[10px] flex items-center justify-center font-mono">
-                                        {activeCategoryCount}
-                                    </span>
-                                )}
-                            </Button>
-                        )}
-
+                    {/* Right: Tools */}
+                    <div className="ml-auto flex items-center gap-2">
                         <Button
                             variant="ghost"
                             size="icon"
-                            className="h-8.5 w-8.5 text-muted-foreground hover:text-foreground hover:bg-elevated rounded-lg"
+                            className="h-9 w-9 rounded-lg text-muted-foreground hover:bg-elevated hover:text-foreground"
                             onClick={() => startTransition(() => router.refresh())}
                             disabled={isPending}
                             title="Actualiser les missions"
                         >
-                            <RefreshCcw className={cn("w-3.5 h-3.5", isPending && "animate-spin")} />
+                            <RefreshCcw className={cn("h-3.5 w-3.5", isPending && "animate-spin")} />
                         </Button>
                     </div>
                 </div>
 
-                {/* Collapsible Category Filters */}
-                {showFilters && missionPool === 'CLASSIQUES' && (
-                    <div className="pt-2.5 border-t border-border flex flex-wrap gap-2">
+                {/* Catégories toujours visibles (pictos Dofus réels) */}
+                {missionPool === 'CLASSIQUES' && (
+                    <div
+                        role="group"
+                        aria-label="Filtrer par catégorie"
+                        className="flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-3"
+                    >
+                        <button
+                            type="button"
+                            onClick={() => setSelectedCategory('ALL')}
+                            aria-pressed={selectedCategory === 'ALL'}
+                            className={cn(
+                                "flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors",
+                                selectedCategory === 'ALL'
+                                    ? "border-border-strong bg-elevated text-foreground"
+                                    : "border-border bg-background/40 text-muted-foreground hover:bg-elevated/60 hover:text-foreground"
+                            )}
+                        >
+                            <MissionCategoryIcon category="ALL" className="h-4 w-4" />
+                            <span>Toutes</span>
+                        </button>
                         {CATEGORY_FILTERS.map(f => {
                             const isActive = selectedCategory === f.value;
 
                             return (
                                 <button
                                     key={f.value}
+                                    type="button"
                                     onClick={() => setSelectedCategory(isActive ? 'ALL' : f.value)}
+                                    aria-pressed={isActive}
                                     className={cn(
-                                        "flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-all",
+                                        "flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors",
                                         isActive
-                                            ? "bg-primary/10 border-primary/30 text-primary"
-                                            : "bg-surface border-border text-muted-foreground hover:bg-elevated hover:text-foreground"
+                                            ? "border-border-strong bg-elevated text-foreground"
+                                            : "border-border bg-background/40 text-muted-foreground hover:bg-elevated/60 hover:text-foreground"
                                     )}
                                 >
-                                    <MissionCategoryIcon category={f.value} className="w-3.5 h-3.5" />
+                                    <MissionCategoryIcon category={f.value} className="h-4 w-4" />
                                     <span>{f.label}</span>
                                 </button>
                             );

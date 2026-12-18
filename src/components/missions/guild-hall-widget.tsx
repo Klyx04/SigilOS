@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Home, Copy, Check, ShieldAlert } from "lucide-react";
+import { Copy, Check, ShieldAlert } from "lucide-react";
 import { MapViewer } from "@/components/worldmap/map-viewer";
+import { GameIcon } from "@/components/shared/game-icon";
 import { toast } from "sonner";
 
 interface GuildHallWidgetProps {
@@ -25,15 +26,15 @@ export function GuildHallWidget({ posX, posY, worldId }: GuildHallWidgetProps) {
     };
 
     return (
-        <div className="border border-border bg-surface rounded-2xl overflow-hidden transition-all duration-200 hover:border-border-strong space-y-4">
+        <div className="border border-border bg-surface rounded-xl overflow-hidden transition-colors duration-200 hover:border-border-strong space-y-4">
             
             {/* Header / Title */}
             <div className="p-4 sm:p-5 pb-0 flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-info/10 border border-info/20 text-info">
-                    <Home className="w-5 h-5" />
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-tl-lg rounded-br-lg border border-l-2 border-t-2 border-info/30 bg-info/10">
+                    <GameIcon src="/assets/dofus/modules/guild.png" className="h-6 w-6" />
                 </div>
                 <div>
-                    <h4 className="text-base font-black text-foreground tracking-tight uppercase">Hall de Guilde</h4>
+                    <h4 className="text-base font-bold text-foreground tracking-tight uppercase">Hall de Guilde</h4>
                     <p className="text-xs text-muted-foreground">Point de ralliement officiel</p>
                 </div>
             </div>
@@ -43,7 +44,7 @@ export function GuildHallWidget({ posX, posY, worldId }: GuildHallWidgetProps) {
                     <div className="space-y-3.5">
                         {/* Map Viewer Preview */}
                         <div className="space-y-1.5">
-                            <div className="w-full h-36 sm:h-40 rounded-xl overflow-hidden border border-border relative">
+                            <div className="w-full h-36 sm:h-40 rounded-lg overflow-hidden border border-border relative">
                                 <MapViewer
                                     initialX={posX}
                                     initialY={posY}
@@ -55,7 +56,7 @@ export function GuildHallWidget({ posX, posY, worldId }: GuildHallWidgetProps) {
                                     initialWorldId={worldId ?? 1} 
                                     hideUI={true} 
                                 />
-                                <div className="absolute top-2 right-2 bg-black/80 border border-border rounded-lg px-2.5 py-1 backdrop-blur-md pointer-events-none z-10 text-xs font-mono font-bold text-foreground">
+                                <div className="absolute top-2 right-2 bg-background/90 border border-border rounded-md px-2.5 py-1 pointer-events-none z-10 text-xs font-mono font-bold text-foreground">
                                     [{posX}, {posY}]
                                 </div>
                             </div>
@@ -64,7 +65,7 @@ export function GuildHallWidget({ posX, posY, worldId }: GuildHallWidgetProps) {
                         {/* Copy Command Button */}
                         <button
                             onClick={handleCopy}
-                            className={`w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer border
+                            className={`w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer border
                                 ${copied
                                     ? "bg-success/15 border-success/30 text-success"
                                     : "bg-surface hover:bg-elevated border-border text-foreground hover:border-border-strong"
@@ -78,7 +79,7 @@ export function GuildHallWidget({ posX, posY, worldId }: GuildHallWidgetProps) {
                         </button>
                     </div>
                 ) : (
-                    <div className="flex flex-col items-center justify-center p-6 bg-elevated/40 border border-dashed border-border rounded-xl text-center">
+                    <div className="flex flex-col items-center justify-center p-6 bg-elevated/40 border border-dashed border-border rounded-lg text-center">
                         <ShieldAlert className="w-7 h-7 text-warning/70 mb-2" />
                         <p className="text-xs text-muted-foreground leading-relaxed max-w-[240px]">
                             Le Hall de Guilde n'a pas encore été configuré par un officier de la guilde.

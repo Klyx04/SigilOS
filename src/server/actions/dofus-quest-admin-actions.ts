@@ -10,10 +10,10 @@ import { ACHIEVEMENT_KIND, QUEST_KIND, buildQuestTree, collectSubtreeIds, wouldC
 import { questPositionSchema } from "@/lib/travel-command";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { exec } from "child_process";
+import { execFile } from "child_process";
 import { promisify } from "util";
 
-const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 
 type ActionResponse<T = void> = {
     success: boolean;
@@ -772,13 +772,15 @@ export async function compileDofusChain(slug: string): Promise<ActionResponse<{ 
     if (!userId) return { success: false, error: "Accès refusé" };
 
     try {
-        const { stdout: compileOut } = await execAsync(
-            `npx tsx scripts/dofus-compiler-v3.ts --dofus=${slug}`,
+        const { stdout: compileOut } = await execFileAsync(
+            "npx",
+            ["tsx", "scripts/dofus-compiler-v3.ts", `--dofus=${slug}`],
             { cwd: process.cwd() }
         );
         
-        const { stdout: seedOut } = await execAsync(
-            `npx tsx scripts/seed-argent-tree.ts --dofus=${slug} --apply`,
+        const { stdout: seedOut } = await execFileAsync(
+            "npx",
+            ["tsx", "scripts/seed-argent-tree.ts", `--dofus=${slug}`, "--apply"],
             { cwd: process.cwd() }
         );
 
@@ -796,8 +798,9 @@ export async function compileAllDofus(): Promise<ActionResponse<{ log: string }>
     if (!userId) return { success: false, error: "Accès refusé" };
 
     try {
-        const { stdout: compileOut } = await execAsync(
-            `npx tsx scripts/dofus-compiler-v3.ts --all`,
+        const { stdout: compileOut } = await execFileAsync(
+            "npx",
+            ["tsx", "scripts/dofus-compiler-v3.ts", "--all"],
             { cwd: process.cwd() }
         );
         

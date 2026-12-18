@@ -1,4 +1,4 @@
-"use server";
+// Module serveur interne (sans "use server") : lecture de badges non exposée aux clients.
 
 import { db } from "@/lib/prisma";
 import { logger } from "@/lib/logger";

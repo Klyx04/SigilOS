@@ -394,6 +394,7 @@ describe("dofus-sync — garde-fous de livraison", () => {
         expect(actions).not.toContain("dofusQuestChain.deleteMany");
         expect(actions).toContain("const apply = parsed.data.apply === true");
         const adminActions = read("src/server/actions/dofus-quest-admin-actions.ts");
-        expect(adminActions).toContain("seed-argent-tree.ts --dofus=${slug} --apply");
+        expect(adminActions).toContain('["tsx", "scripts/seed-argent-tree.ts", `--dofus=${slug}`, "--apply"]');
+        expect(adminActions).not.toMatch(/\bexec\s*\(/);
     });
 });

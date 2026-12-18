@@ -81,6 +81,14 @@ Les étapes/quêtes portent aussi les faits client : `isDungeonQuest` (Quête de
 `isPartyQuest` (Quête de groupe), `questTypeKey` (icône de type de quête), `minLevel` /
 `maxLevel`, et `hideObjectives` pour les succès dont les objectifs sont masqués.
 
+**Prérequis entre quêtes (18/12/2026)** : le même siphon lit `startCriterion` des quêtes
+(`Qf=<id>` = quête terminée ; `&` = ET, `|` = choix OU ; `Qf!` = exclusion ignorée) et
+l'écrit dans `questPrereqs: { and: [{ id, name }], or: [[{ id, name }]] }` sur l'étape ou
+l'objectif, puis dans `DofusQuestEntry.requirements.questPrereqs`. Mesure client 3.8.8.17 :
+**352 / 481 quêtes du DofusDex** ont des prérequis, **422 références ET**, **3 groupes OU**
+(quêtes `1317`, `1329`, `1960`). Le graphe complet des 1 984 quêtes reste dans
+`public/game-data/quest-prerequisites.json`.
+
 ## 5. Les 30 progressions (mesure du 17/11/2026)
 
 > `Étapes` et `Prérequis` comptent les **lignes de tête**. Les objectifs dépliés des
@@ -214,8 +222,11 @@ vivent dans `docs/plans/PLAN-REFONTE-OBJECTIF-DOFUS.md` §4.4.
    `counts`/`unresolved` avant de remplacer le JSON.
 4. Le DofusDex ne remplace pas la **trame** : il dit l'ordre **officiel** des objectifs
    d'un Dofus, pas l'ordre de **rush** entre Dofus (celui de Dofusyelle/Tougli).
-5. Le **graphe de prérequis entre quêtes** n'est **pas** dans le DofusDex : voir
+5. Le **graphe complet** des prérequis entre quêtes n'est pas dans le DofusDex : voir
    `docs/reference/QUEST-PREREQUISITES.md` (Tougli 430/530, client 990/1 984, ET/OU).
+   Depuis le 18/12/2026, le siphon DofusDex embarque seulement les prérequis `Qf=` des
+   **481 quêtes du DofusDex** (352 avec prérequis) dans `questPrereqs`, pour le parcours
+   guidé de la fiche (§10).
 
 ## 10. Import en base et God (L4)
 
@@ -240,3 +251,32 @@ vivent dans `docs/plans/PLAN-REFONTE-OBJECTIF-DOFUS.md` §4.4.
   avec drapeaux « Quête de donjon » / « Quête de groupe », PNJ et objectifs non-quêtes. L'Ocre
   n'est plus redirigé : sa fiche garde ses quêtes et pointe vers le profil Metamob de la personne
   (et vers `/quete-ocre` pour le suivi des archimonstres).
+- **Parcours guidé façon Rush (18/12/2026)** :
+  - `src/lib/dofus-prereq.ts` — évaluation pure ET/OU de `questPrereqs` (un prérequis inconnu
+    hors DofusDex ne verrouille jamais), cascade `cascadeBlockedDependents` et prochaine quête
+    actionnable `findNextActionableQuest`.
+  - **Verrou serveur** : `toggleQuestStatus` refuse `COMPLETED` et `IN_PROGRESS` (repère) si un
+    prérequis manque, et dévalide en cascade les quêtes qui deviennent bloquées ; plus de
+    complétion automatique en amont.
+  - **Quêtes d'autres Dofus** : `getDofusDetailWithChains` charge la **fermeture transitive**
+    des prérequis officiels (`dofusdbId` des chaînes `DOFUSDEX_*`, profondeur 20, plafond 400) :
+    « Balade en forêt » embarque ainsi « Ça sent le gaz » dans `externalPrereqEntries`
+    (« Prérequis hors trame »), et l'UI verrouille comme le serveur. Une cible absente du
+    DofusDex reste non vérifiable et ne bloque jamais (même invariant UI/serveur).
+  - **Fiche** : nom de chaque quête cliquable vers DPLN (`dplnUrl`, fiche directe ou recherche),
+    cadenas + « À terminer avant : … » / « L'une de : … » cliquables (scroll + toast « Retour à
+    la quête d'origine » avec « Revenir »), repère « Je suis ici » / « Reprendre », recherche,
+    « Masquer les validées », « Prochaine quête », célébration de jalon et compteurs par section.
+  - **Donjons & boss** : chaque drapeau donjon porte l'icône du boss ; plusieurs donjons dans une
+    quête sont regroupés en « Donjons ×N » (icônes cliquables). Le clic ouvre `DofusBossModal`
+    dans la page (sans nouvel onglet) : liste **déroulante** si plusieurs boss, fiche détaillée
+    `MonsterFicheView` (paliers, sorts, stratégie, simulation, butin — même source que Rush) et
+    composition de salle cliquable pour ouvrir la fiche d'un monstre.
+  - **Jalons** : clic sur un succès/jalon ou son bouton `Users` → `DofusEntryMembersModal`
+    (mini-modale) listant les membres de la guilde avec icône de classe, nom de classe, pseudo et
+    avancement (action `getDofusEntryMembers`, cloisonnée guilde).
+  - **Overlay DofusDex** : bouton « Overlay DofusDex » sur la fiche (Document PiP ou popup de
+    secours, hôte persistant dans le layout dashboard). Vue compacte par Dofus, **sélecteur de
+    Dofus** pour changer à la volée (`getDofusListWithProgress` + `buildDofusdexOverlayPayload`),
+    progression communautaire (pastilles de classe/membres par quête), mêmes modales boss/jalon
+    dans la fenêtre PiP (`portalContainer`), recherche, masquage des validées, repère/prochaine.

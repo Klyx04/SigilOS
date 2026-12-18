@@ -105,7 +105,7 @@ describe("Objectif Dofus L5 — fiche Dofus refondue (trame DofusDex)", () => {
         expect(page).not.toContain("getUserCompletedQuestIds");
         expect(page).not.toContain("heatmapData");
         expect(page).toContain("DofusFicheTrame");
-        expect(page).toContain("buildDofusFicheChains");
+        expect(page).toContain("buildDofusFichePayload");
         // DofusDex ISO + communautaire : l'Ocre garde ses quêtes et pointe vers le profil Metamob.
         expect(page).toContain("metamobProfileUrl");
         expect(page).toContain("quete-ocre");

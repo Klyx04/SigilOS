@@ -3,7 +3,7 @@ import { redirect, notFound } from "next/navigation";
 import AccessDenied from "@/components/access-denied";
 import { getUserContext } from "@/server/actions/user-actions";
 import { isModuleEnabled } from "@/server/actions/module-actions";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, PictureInPicture2 } from "lucide-react";
 import Link from "next/link";
 import {
     getDofusDetailWithChains,
@@ -13,9 +13,10 @@ import {
 import { DofusDolmanaxTracker } from "@/components/dofus-quests/DofusDolmanaxTracker";
 import { DofusDokilleTracker, ALL_KROKILLE_MONSTERS } from "@/components/dofus-quests/DofusDokilleTracker";
 import { DofusFicheTrame } from "@/components/dofus-quests/DofusFicheTrame";
+import { OpenDofusDexOverlayButton } from "@/components/dofus-quests/OpenDofusDexOverlayButton";
 import { CharacterQuestSelector } from "@/components/dofus-quests/CharacterQuestSelector";
 import { DofusIcon } from "@/components/dofus-quests/DofusIcon";
-import { buildDofusFicheChains } from "@/lib/dofus-fiche";
+import { buildDofusFichePayload } from "@/lib/dofus-fiche";
 import { resolveDofusImageUrl } from "@/lib/dofus-image-url";
 import { metamobProfileUrl } from "@/lib/ocre-soul-stones";
 
@@ -45,8 +46,12 @@ export default async function DofusDetailPage({ params, searchParams }: Props) {
 
     if (!result.success || !result.data) return notFound();
 
-    const { dofus, chains } = result.data;
-    const ficheChains = buildDofusFicheChains(chains as any);
+    const { dofus, chains, externalPrereqEntries = [] } = result.data;
+    const { chains: ficheChains, externalEntries: externalFicheEntries } = buildDofusFichePayload({
+        dofus: { slug: dofus.slug, name: dofus.name },
+        chains: chains as any,
+        externalPrereqEntries: externalPrereqEntries as any,
+    });
     const imageSrc = (() => {
         const resolved = resolveDofusImageUrl(dofus.slug, dofus.imageUrl, dofus.nameShort);
         return resolved ? resolved.replace(/^\/public/, "") : null;
@@ -123,7 +128,7 @@ export default async function DofusDetailPage({ params, searchParams }: Props) {
                                 </div>
                             </div>
 
-                            <div className="da-fiche-selector">
+                            <div className="da-fiche-selector flex flex-col items-stretch gap-2">
                                 <CharacterQuestSelector
                                     mainCharacter={{
                                         pseudo: user.pseudoDofus || user.name || "Principal",
@@ -131,6 +136,15 @@ export default async function DofusDetailPage({ params, searchParams }: Props) {
                                     }}
                                     mules={(user.altPseudos as any) || []}
                                 />
+                                <OpenDofusDexOverlayButton
+                                    guildId={guildId}
+                                    dofusSlug={dofusSlug}
+                                    character={character}
+                                    className="da-btn inline-flex items-center justify-center gap-2"
+                                >
+                                    <PictureInPicture2 className="h-4 w-4" aria-hidden="true" />
+                                    Overlay DofusDex
+                                </OpenDofusDexOverlayButton>
                             </div>
                         </div>
                     </div>
@@ -212,6 +226,7 @@ export default async function DofusDetailPage({ params, searchParams }: Props) {
                         guildId={guildId}
                         character={character}
                         chains={ficheChains}
+                        externalEntries={externalFicheEntries}
                         obtainedDofusSlugs={result.data.obtainedDofusSlugs ?? {}}
                     />
                 </div>

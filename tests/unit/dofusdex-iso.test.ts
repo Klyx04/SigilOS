@@ -16,7 +16,8 @@ import path from "node:path";
 import dex from "../../public/game-data/dofusdex.json";
 import { buildDofusFicheChains } from "@/lib/dofus-fiche";
 import { DOFUS_KIND, buildQuestTree, isDofusLink, isPlayableQuest, questProgress } from "@/lib/dofus-quest-tree";
-import { canonicalDofusKey } from "@/lib/dofusdex";
+import { evaluateQuestPrereqs } from "@/lib/dofus-prereq";
+import { canonicalDofusKey, parseDofusDexFile } from "@/lib/dofusdex";
 import { resolveDofusImageUrl } from "@/lib/dofus-image-url";
 
 const ROOT = process.cwd();
@@ -36,6 +37,10 @@ type DexStep = {
     isPartyQuest?: boolean;
     questTypeKey?: string;
     dungeons?: Array<{ id: number; name: string }>;
+    questPrereqs?: {
+        and?: Array<{ id: number; name: string }>;
+        or?: Array<Array<{ id: number; name: string }>>;
+    };
     objectives?: Array<{
         type: string;
         id: number;
@@ -44,6 +49,10 @@ type DexStep = {
         isPartyQuest?: boolean;
         questTypeKey?: string;
         dungeons?: Array<{ id: number; name: string }>;
+        questPrereqs?: {
+            and?: Array<{ id: number; name: string }>;
+            or?: Array<Array<{ id: number; name: string }>>;
+        };
     }>;
 };
 type DexEntry = {
@@ -124,6 +133,162 @@ describe("DofusDex ISO — types, drapeaux et contenu client", () => {
         expect(dungeonQuests.some((quest) => quest.id === 2446)).toBe(false); // Pas de fumée sans feu n'est pas un donjon
         const partyQuests = quests.filter((quest) => quest.isPartyQuest === true);
         expect(partyQuests.some((quest) => quest.id === 1665 && quest.name === "L'ombre et la proie")).toBe(true);
+    });
+
+    it("extrait les prérequis entre quêtes du startCriterion client (ET et choix OU)", () => {
+        const quests = new Map<number, DexStep>();
+        for (const entry of dofusdex.dofus) {
+            for (const step of [...entry.prerequisites, ...entry.steps]) {
+                for (const candidate of [step, ...(step.objectives ?? [])]) {
+                    if (candidate.type === "quest" && !quests.has(candidate.id)) {
+                        quests.set(candidate.id, candidate as DexStep);
+                    }
+                }
+            }
+        }
+        const withPrereqs = [...quests.values()].filter((quest) => quest.questPrereqs);
+        expect(withPrereqs.length).toBe(352);
+
+        expect(quests.get(2442)?.questPrereqs?.and?.map((ref) => ref.id)).toEqual([232, 1462, 1781, 439]);
+        expect(quests.get(557)?.questPrereqs?.and?.map((ref) => ref.id)).toEqual([556]);
+        expect(quests.get(1317)?.questPrereqs?.or?.[0]?.map((ref) => ref.id)).toEqual([710, 711, 1316]);
+        const withOr = [...quests.values()].filter((quest) => (quest.questPrereqs?.or?.length ?? 0) > 0);
+        expect(withOr.map((quest) => quest.id).sort((a, b) => a - b)).toEqual([1317, 1329, 1960]);
+
+        const parsed = parseDofusDexFile({
+            unresolved: [],
+            dofus: [
+                {
+                    id: 1,
+                    name: "Dofus Test",
+                    order: 0,
+                    prerequisites: [],
+                    steps: [
+                        {
+                            order: 0,
+                            type: "quest",
+                            id: 100,
+                            name: "Quête B",
+                            level: 10,
+                            hideObjectives: false,
+                            objectives: [],
+                            questPrereqs: {
+                                and: [
+                                    { id: 99, name: "Quête A" },
+                                    { id: 100, name: "Soi-même" },
+                                ],
+                                or: [[
+                                    { id: 99, name: "Quête A (choix)" },
+                                    { id: 98, name: "Alternative 1" },
+                                    { id: 97, name: "Alternative 2" },
+                                ]],
+                            },
+                        },
+                    ],
+                },
+            ],
+        });
+        const step = parsed.dofus[0].steps[0];
+        expect(step.questPrereqs?.and.map((ref) => ref.id)).toEqual([99]);
+        // Le même id peut être requis en ET et proposé en choix : les deux listes restent complètes.
+        expect(step.questPrereqs?.or[0].map((ref) => ref.id)).toEqual([99, 98, 97]);
+    });
+
+    it("résout les prérequis vers les entrées locales et les prérequis externes", () => {
+        const chains = buildDofusFicheChains(
+            [
+                {
+                    id: "main",
+                    sectionType: "DOFUSDEX_MAIN",
+                    sectionName: "Trame",
+                    chainOrder: 0,
+                    entries: [
+                        { id: "q1", name: "L'île des naufragés", entryKind: "QUEST", dofusdbId: 232, stepOrder: 0 },
+                        {
+                            id: "q2",
+                            name: "La raison du plus fort",
+                            entryKind: "QUEST",
+                            dofusdbId: 2442,
+                            stepOrder: 1,
+                            status: "NOT_STARTED",
+                            requirements: {
+                                questPrereqs: {
+                                    and: [
+                                        { id: 232, name: "L'île des naufragés" },
+                                        { id: 1484, name: "Voyage, voyage" },
+                                        { id: 439, name: "L'éternelle moisson" },
+                                    ],
+                                    or: [[{ id: 1001, name: "Une alternative" }]],
+                                },
+                            },
+                        },
+                    ],
+                },
+            ],
+            {
+                prereqTargets: new Map([
+                    [232, { entryId: "q1", dofusSlug: "ocre", dofusName: "Dofus Ocre" }],
+                    [1484, { entryId: "ext-1", dofusSlug: "veilleur", dofusName: "Dofus des Veilleurs" }],
+                    [1001, { entryId: "ext-2", dofusSlug: "emeraude", dofusName: "Dofus Émeraude" }],
+                ]),
+            },
+        );
+        const q2 = chains[0].entries.find((entry) => entry.id === "q2")!;
+        expect(q2.questPrereqs.and).toEqual([
+            {
+                questId: 232,
+                name: "L'île des naufragés",
+                entryId: "q1",
+                noobsUrl: expect.stringContaining("dofuspourlesnoobs.com"),
+                dofusSlug: "ocre",
+                dofusName: "Dofus Ocre",
+            },
+            {
+                questId: 1484,
+                name: "Voyage, voyage",
+                entryId: "ext-1",
+                noobsUrl: expect.stringContaining("dofuspourlesnoobs.com"),
+                dofusSlug: "veilleur",
+                dofusName: "Dofus des Veilleurs",
+            },
+            {
+                questId: 439,
+                name: "L'éternelle moisson",
+                entryId: null,
+                noobsUrl: expect.stringContaining("dofuspourlesnoobs.com"),
+                dofusSlug: null,
+                dofusName: null,
+            },
+        ]);
+        // La quête inconnue (439, hors DofusDex) ne bloque pas ; les connues bloquent.
+        expect(evaluateQuestPrereqs(q2.questPrereqs, new Set(), "q2").blocked).toBe(true);
+        expect(evaluateQuestPrereqs(q2.questPrereqs, new Set(["q1", "ext-1"]), "q2").blocked).toBe(true);
+        expect(evaluateQuestPrereqs(q2.questPrereqs, new Set(["q1", "ext-1", "ext-2"]), "q2").blocked).toBe(false);
+
+        const external = buildDofusFicheChains(
+            [
+                {
+                    id: "external-prereqs",
+                    sectionType: "DOFUSDEX_MAIN",
+                    sectionName: "Prérequis hors trame",
+                    chainOrder: 0,
+                    entries: [
+                        {
+                            id: "ext-1",
+                            name: "Voyage, voyage",
+                            entryKind: "QUEST",
+                            dofusdbId: 1484,
+                            dofusSlug: "veilleur",
+                            dofusName: "Dofus des Veilleurs",
+                        },
+                    ],
+                },
+            ],
+            { prereqTargets: new Map() },
+        );
+        expect(external[0].entries[0].originDofusSlug).toBe("veilleur");
+        expect(external[0].entries[0].originDofusName).toBe("Dofus des Veilleurs");
+        expect(external[0].entries[0].dplnUrl).toContain("dofuspourlesnoobs.com");
     });
 
     it("récupère les donjons associés aux quêtes de donjon depuis les objectifs client", () => {
@@ -225,7 +390,7 @@ describe("DofusDex ISO — fiche, drapeaux et arbre", () => {
                                 name: "Akadémie des Gobs",
                                 bossName: "Directeur Grunob",
                                 level: 40,
-                                imageUrl: null,
+                                imageUrl: "/game-data/dungeons/akademie.webp",
                             },
                         ],
                     },
@@ -255,6 +420,9 @@ describe("DofusDex ISO — fiche, drapeaux et arbre", () => {
                 key: "138-Akadémie des Gobs",
                 id: 138,
                 name: "Akadémie des Gobs",
+                bossName: "Directeur Grunob",
+                imageUrl: "/game-data/dungeons/akademie.webp",
+                level: 40,
                 slug: "akademie-des-gobs",
                 pageId: "dun-138",
             },
@@ -296,12 +464,161 @@ describe("DofusDex ISO — fiche, drapeaux et arbre", () => {
             "Déplier (",
             "Donjon ·",
             "dungeonFicheHref",
+            "Je suis ici",
+            "Reprendre :",
+            "Prochaine quête :",
+            "Masquer les validées",
+            "Rechercher dans la fiche Dofus",
+            "Retour à la quête d'origine",
+            "Revenir",
+            "da-qtitle-link",
+            "dplnUrl",
+            "À terminer avant :",
+            "L'une de :",
+            "Prérequis hors trame",
+            "da-fiche-prereq-hints",
+            "data-focused",
+            "onBookmark",
+            "DofusBossModal",
+            "DofusEntryMembersModal",
+            "da-fiche-jalon-trigger",
+            "Voir les membres du jalon",
+            "da-fiche-boss-icon",
+            "onOpenBoss",
+            "onOpenMembers",
+            "BossFlagImage",
+            "da-fiche-dungeon-group",
+            "Donjons ×",
         ]) {
             expect(trame, label).toContain(label);
         }
         expect(trame).not.toContain("Metamob");
         expect(trame).not.toContain("Ordre");
         expect(trame).not.toContain("Progression");
+    });
+
+    it("la fiche ouvre une modale boss à onglets et une mini-modale des membres du jalon", () => {
+        const bossModal = codeOnly(read("src/components/dofus-quests/DofusBossModal.tsx"));
+        for (const label of [
+            "da-boss-select",
+            "getMonsterFicheBySegment",
+            "MonsterFicheView",
+            "getDofusBossFiche",
+            "Composition de la salle",
+            "portalContainer",
+            "Fiche complète",
+            "MonsterPortrait",
+            "da-boss-roster-btn",
+            "Revenir à la fiche du boss",
+        ]) {
+            expect(bossModal, label).toContain(label);
+        }
+        const membersModal = codeOnly(read("src/components/dofus-quests/DofusEntryMembersModal.tsx"));
+        for (const label of [
+            "getDofusEntryMembers",
+            "getClass",
+            "Membres du jalon",
+            "da-entry-member",
+            "Classe non renseignée",
+            "portalContainer",
+        ]) {
+            expect(membersModal, label).toContain(label);
+        }
+        const actions = codeOnly(read("src/server/actions/dofus-quest-extras-actions.ts"));
+        for (const label of [
+            "getDofusBossFiche",
+            "getDofusEntryMembers",
+            "getDofusCommunityProgress",
+            "buildDofusdexOverlayPayload",
+            "requireQuestViewer",
+            "safeParse",
+            "bossFicheSchema",
+            "overlayPayloadSchema",
+        ]) {
+            expect(actions, label).toContain(label);
+        }
+        const page = codeOnly(read("src/app/dashboard/[guildId]/quetes-dofus/[dofusSlug]/page.tsx"));
+        expect(page).toContain("OpenDofusDexOverlayButton");
+        expect(page).toContain("Overlay DofusDex");
+        const layout = codeOnly(read("src/app/dashboard/[guildId]/layout.tsx"));
+        expect(layout).toContain("DofusdexOverlayHost");
+    });
+
+    it("l'overlay DofusDex par Dofus est branché (PiP, communauté, modales dans la fenêtre)", () => {
+        for (const file of [
+            "src/components/dofus-quests/OpenDofusDexOverlayButton.tsx",
+            "src/store/dofusdex-overlay-store.ts",
+            "src/app/dashboard/[guildId]/_components/dofusdex-overlay-host.tsx",
+            "src/components/dofus-quests/DofusDexOverlayClient.tsx",
+        ]) {
+            expect(fs.existsSync(path.join(ROOT, file)), file).toBe(true);
+        }
+        const overlay = codeOnly(read("src/components/dofus-quests/DofusDexOverlayClient.tsx"));
+        for (const label of [
+            "da-dofus-overlay",
+            "renderCommunityBubbles",
+            "DofusBossModal",
+            "DofusEntryMembersModal",
+            "portalContainer",
+            "useOverlayToast",
+            "Prérequis hors trame",
+            "getDofusListWithProgress",
+            "buildDofusdexOverlayPayload",
+            "handleDofusChange",
+            "da-dofus-overlay-select",
+            "portalContainer?.ownerDocument",
+            "inProgressIds",
+        ]) {
+            expect(overlay, label).toContain(label);
+        }
+        const button = codeOnly(read("src/components/dofus-quests/OpenDofusDexOverlayButton.tsx"));
+        expect(button).toContain("buildDofusdexOverlayPayload");
+        expect(button).toContain("openPipWindow");
+        const host = codeOnly(read("src/app/dashboard/[guildId]/_components/dofusdex-overlay-host.tsx"));
+        expect(host).toContain("createPortal");
+        expect(host).toContain("OverlayToastProvider");
+    });
+
+    it("le serveur verrouille les quêtes bloquées et dévalide en cascade", () => {
+        const actions = codeOnly(read("src/server/actions/dofus-quest-actions.ts"));
+        expect(actions).toContain("loadDofusDexPrereqGraph");
+        expect(actions).toContain("evaluateQuestPrereqs(");
+        expect(actions).toContain("prereqRule");
+        expect(actions).toContain("cascadeBlockedDependents(");
+        expect(actions).toContain("Prérequis non validés");
+        expect(actions).toContain("Prérequis non terminés");
+        expect(actions).toContain("externalPrereqEntries");
+        // Fermeture transitive des prérequis externes (ex. Balade en forêt → Ça sent le gaz).
+        expect(actions).toContain("MAX_EXTERNAL_ENTRIES");
+        expect(actions).toContain("pendingIds");
+        expect(actions).toContain("readStoredQuestPrereqs(candidate.requirements)");
+        expect(actions).not.toContain("cascade prerequisite completion failed");
+    });
+
+    it("la fiche DofusDex garde ses styles de verrou, de prérequis et de cible focalisée", () => {
+        const css = codeOnly(read("src/app/da-wakfu.css"));
+        for (const selector of [
+            ".da-qtitle-link",
+            ".da-fiche-lock-node",
+            ".da-fiche-prereq-hints",
+            ".da-fiche-prereq-link",
+            ".da-fiche-search-input",
+            ".da-fiche-jalon-trigger",
+            ".da-fiche-boss-icon",
+            ".da-boss-select-row",
+            ".da-boss-select",
+            ".da-boss-fiche",
+            ".da-boss-roster",
+            ".da-boss-roster-btn",
+            ".da-fiche-dungeon-group",
+            ".da-entry-member",
+            ".da-dofus-overlay",
+            ".da-dofus-overlay-select",
+            ".da-overlay-members",
+        ]) {
+            expect(css).toContain(selector);
+        }
+        expect(css).toMatch(/\.da-row\[data-focused="true"\]\s+\.da-card/);
     });
 
     it("la fiche aère les blocs succès comme les autres lignes", () => {

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/prisma";
 import { withCache } from "@/lib/cache";
 import { rateLimit } from "@/lib/ratelimit";
+import { getClientIp } from "@/lib/client-ip";
 import { logger } from "@/lib/logger";
 import sharp, { type OverlayOptions } from "sharp";
 import path from "node:path";
@@ -44,7 +45,7 @@ export async function GET(
     try {
         // AUD-03 (audit 13/11/2026) : route publique et coûteuse (scan des profils
         // + rendu Sharp). Rate-limit IP fail-closed.
-        const ip = req.headers.get("x-real-ip") || "unknown";
+        const ip = getClientIp(req);
         const rl = await rateLimit(`og-build:${ip}`, 60, 60_000);
         if (!rl.success) {
             return new NextResponse("Too many requests", {

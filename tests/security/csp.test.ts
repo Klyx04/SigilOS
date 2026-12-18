@@ -37,8 +37,8 @@ describe("CSP nonce-based", () => {
         it("réduit l'URL configurée à son origine (protocole + hôte + port)", () => {
             expect(dofusbookRelayOrigin("https://dofusbook.sigilos.fr/s/123?e=1&t=abc")).toBe("https://dofusbook.sigilos.fr");
             expect(dofusbookRelayOrigin("http://127.0.0.1:8787")).toBe("http://127.0.0.1:8787");
-            expect(dofusbookRelayOrigin("https://test-dofusbook.benjamin-tremoureux.workers.dev/")).toBe(
-                "https://test-dofusbook.benjamin-tremoureux.workers.dev"
+            expect(dofusbookRelayOrigin("https://relay.example.workers.dev/")).toBe(
+                "https://relay.example.workers.dev"
             );
         });
 
@@ -127,7 +127,16 @@ describe("CSP nonce-based", () => {
             const directive = headerValue.split(";").find(d => d.trim().startsWith("connect-src"))!;
             expect(directive).toContain("https://*.sentry.io");
             expect(directive).toContain("wss://*.sigilos.fr");
-            expect(directive).toContain("wss://localhost:*");
+
+            vi.stubEnv("NODE_ENV", "development");
+            const devDirective = buildCsp({ nonce: "abc", enforce: false }).headerValue
+                .split(";").find(d => d.trim().startsWith("connect-src"))!;
+            expect(devDirective).toContain("wss://localhost:*");
+
+            vi.stubEnv("NODE_ENV", "production");
+            const prodDirective = buildCsp({ nonce: "abc", enforce: true }).headerValue
+                .split(";").find(d => d.trim().startsWith("connect-src"))!;
+            expect(prodDirective).not.toContain("wss://localhost:*");
         });
 
         it("keeps connect-src image CDNs (fetch() probes + SW revalidate)", () => {
@@ -198,7 +207,7 @@ describe("CSP nonce-based", () => {
 
         it("reports violations to /api/csp-report (F-29)", () => {
             expect(headerValue).toContain("report-uri /api/csp-report");
-            expect(headerValue).toContain("report-to csp-endpoint");
+            expect(headerValue).not.toContain("report-to csp-endpoint");
         });
 
         it("keeps frame-ancestors 'none' (no iframes)", () => {

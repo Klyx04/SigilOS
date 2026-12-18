@@ -18,6 +18,7 @@ import { ACHIEVEMENT_KIND, QUEST_KIND } from "@/lib/dofus-quest-tree";
 import { emitGuildActivity } from "@/server/guild-activity-emit";
 import { ALL_KROKILLE_MONSTERS } from "@/components/dofus-quests/DofusDokilleTracker";
 import { parseDokilleProgress, parseDolmanaxProgress, parseOcreProgress } from "@/lib/dofus-special-progress";
+import { dofusdexLevelRange, dofusdexOrder } from "@/lib/dofusdex-index";
 
 export type ActionResponse<T = void> = {
     success: boolean;
@@ -41,6 +42,9 @@ export type DofusItemWithProgress = {
     filterCategory: string;
     filterSubCategory: string | null;
     levelRecommended: number;
+    /** Bornes de niveau officielles du DofusDex client (ex. 15–40). */
+    levelMin: number | null;
+    levelMax: number | null;
     imageUrl: string | null;
     color: string | null;
     displayOrder: number;
@@ -259,6 +263,7 @@ export async function getDofusListWithProgress(guildId: string, characterName: s
 
         const result: DofusItemWithProgress[] = items.map((item: any) => {
             const progress = item.playerProgress?.[0];
+            const levelRange = dofusdexLevelRange(item.name);
             const allEntries: { id: string; weight: number }[] = item.questChains.flatMap((c: any) =>
                 c.entries.map((e: any) => ({ id: e.id, weight: e.weight ?? 1 }))
             );
@@ -315,6 +320,8 @@ export async function getDofusListWithProgress(guildId: string, characterName: s
                 filterCategory: item.filterCategory,
                 filterSubCategory: item.filterSubCategory,
                 levelRecommended: item.levelRecommended,
+                levelMin: levelRange?.minLevel ?? null,
+                levelMax: levelRange?.maxLevel ?? null,
                 imageUrl: resolveDofusImageUrl(item.slug, item.imageUrl, item.nameShort),
                 color: item.color,
                 displayOrder: item.displayOrder,
@@ -329,6 +336,13 @@ export async function getDofusListWithProgress(guildId: string, characterName: s
                 progressPercent,
                 notes: progress?.notes ?? null,
             };
+        });
+
+        result.sort((a, b) => {
+            const orderA = dofusdexOrder(a.name) ?? Number.POSITIVE_INFINITY;
+            const orderB = dofusdexOrder(b.name) ?? Number.POSITIVE_INFINITY;
+            if (orderA !== orderB) return orderA - orderB;
+            return a.displayOrder - b.displayOrder || a.name.localeCompare(b.name);
         });
 
         return { success: true, data: result };
@@ -352,6 +366,7 @@ export async function getDofusDetailWithChains(
         dofus: DofusItemWithProgress;
         chains: DofusChainWithProgress[];
         prereqsByQuestId?: Record<string, QuestPrereqLite[]>;
+        obtainedDofusSlugs?: Record<string, boolean>;
     };
 }> {
     const ctx = await getUserContext(guildId);
@@ -482,6 +497,24 @@ export async function getDofusDetailWithChains(
             });
         }
 
+        // État « obtenu » des autres Dofus du joueur (liens de prérequis type 4 du DofusDex).
+        const obtainedDofusSlugs: Record<string, boolean> = {};
+        if (ctx.profileId) {
+            const otherDofus = await db.dofusItem.findMany({
+                select: {
+                    slug: true,
+                    playerProgress: {
+                        where: { profileId: ctx.profileId, characterName },
+                        select: { isObtained: true },
+                        take: 1,
+                    },
+                },
+            });
+            for (const other of otherDofus) {
+                obtainedDofusSlugs[other.slug] = other.playerProgress?.[0]?.isObtained === true;
+            }
+        }
+
         // Succès imbriqués : les compteurs ne portent que sur les quêtes jouables.
         const playableEntries = chains.flatMap((c) => c.entries).filter((e) => e.entryKind !== ACHIEVEMENT_KIND);
         const totalQuests = playableEntries.filter((e) => !e.isOptional).length;
@@ -519,6 +552,7 @@ export async function getDofusDetailWithChains(
             progressPercent = Math.round((dofusReqPercent * 0.5) + (questPercent * 0.5));
         }
 
+        const dofusLevelRange = dofusdexLevelRange(item.name);
         const dofusData: DofusItemWithProgress = {
             id: item.id,
             slug: item.slug,
@@ -533,6 +567,8 @@ export async function getDofusDetailWithChains(
             filterCategory: item.filterCategory,
             filterSubCategory: item.filterSubCategory,
             levelRecommended: item.levelRecommended,
+            levelMin: dofusLevelRange?.minLevel ?? null,
+            levelMax: dofusLevelRange?.maxLevel ?? null,
             imageUrl: resolveDofusImageUrl(item.slug, item.imageUrl, item.nameShort),
             color: item.color,
             displayOrder: item.displayOrder,
@@ -548,7 +584,7 @@ export async function getDofusDetailWithChains(
             notes: progress?.notes ?? null,
         };
 
-        return { success: true, data: { dofus: dofusData, chains, prereqsByQuestId } };
+        return { success: true, data: { dofus: dofusData, chains, prereqsByQuestId, obtainedDofusSlugs } };
     } catch (error) {
         logger.error("[dofus-quest-actions] getDofusDetailWithChains error:", { error });
         return { success: false, error: "Erreur serveur" };

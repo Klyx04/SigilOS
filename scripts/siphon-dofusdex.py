@@ -39,8 +39,9 @@ if sys.stdout.encoding != "utf-8":
         pass
 
 DEFAULT_SEARCH_PATHS = [
-    Path(r"C:\Users\user\AppData\Local\Ankama\Dofus-dofus3"),
+    Path(r"A:\Dofus\Dofus Unity\Dofus-Beta"),
     Path(r"A:\Dofus\Dofus Unity\Dofus-dofus3"),
+    Path(r"C:\Users\user\AppData\Local\Ankama\Dofus-dofus3"),
     Path(r"C:\Program Files\Ankama\Dofus"),
 ]
 
@@ -48,6 +49,7 @@ DATA_FILES = {
     "progression": "data_assets_dofusprogressionsdataroot.asset.bundle",
     "quests": "data_assets_questsdataroot.asset.bundle",
     "quest_steps": "data_assets_queststepsdataroot.asset.bundle",
+    "quest_objectives": "data_assets_questobjectivesdataroot.asset.bundle",
     "monsters": "data_assets_monstersdataroot.asset.bundle",
     "achievements": "data_assets_achievementsdataroot.asset.bundle",
     "achievement_objectives": "data_assets_achievementobjectivesdataroot.asset.bundle",
@@ -55,23 +57,42 @@ DATA_FILES = {
     "npcs": "data_assets_npcsdataroot.asset.bundle",
 }
 
-# `DofusProgressionStepType` **mesuré le 17/11/2026** sur les 224 entrées des 30
-# progressions : type 1 → succès (107/107), type 2 → PNJ (10/10), type 3 → quête
-# (80/80), type 4 → succès (26/27, repli donjon). Le type 5 n'apparaît pas.
-STEP_TYPES = {1: "achievement", 2: "npc", 3: "quest", 4: "achievement"}
+# `DofusProgressionStepType` **mesuré sur le client 3.8** (31 progressions, 226 entrées) :
+# type 1 → succès (108/108), type 2 → PNJ (10/10), type 3 → quête (80/80),
+# type 4 → **autre Dofus** (27/27, ex. Réunification → Dofus Argenté/Émeraude/…).
+# ⚠️ Le type 4 n'est PAS un succès : les ids 7..13 collisionnent avec des succès
+# homonymes (« Benjamin », « Minime »…) et doivent se résoudre dans les progressions.
+STEP_TYPES = {1: "achievement", 2: "npc", 3: "quest", 4: "dofus"}
+
+
+def client_version_key(dofus_dir: Path):
+    """Clé de tri sur `StreamingAssets/version` quand live et bêta sont installés."""
+    version_file = dofus_dir / "Dofus_Data" / "StreamingAssets" / "version"
+    try:
+        text = version_file.read_text(encoding="utf-8")
+    except Exception:
+        return ()
+    match = re.search(r"Version=([0-9]+(?:\.[0-9]+)*)", text)
+    if not match:
+        return ()
+    return tuple(int(part) for part in match.group(1).split("."))
 
 
 def find_dofus_dir(custom_path: str | None = None) -> Path:
-    """Détecte le dossier d'installation (même logique que `siphon-unity-bestiary.py`)."""
+    """Détecte le dossier d'installation le plus récent (bêta 3.8 prioritaire)."""
     if custom_path:
         path = Path(custom_path)
         if path.exists() and (path / "Dofus_Data").exists():
             return path
         print(f"ATTENTION : dossier invalide : {custom_path}", file=sys.stderr)
 
-    for candidate in DEFAULT_SEARCH_PATHS:
-        if candidate.exists() and (candidate / "Dofus_Data").exists():
-            return candidate
+    candidates = [
+        candidate
+        for candidate in DEFAULT_SEARCH_PATHS
+        if candidate.exists() and (candidate / "Dofus_Data").exists()
+    ]
+    if candidates:
+        return max(candidates, key=client_version_key)
 
     print("ERREUR : impossible de localiser Dofus Unity. Utilise --dofus-dir.", file=sys.stderr)
     sys.exit(1)
@@ -153,6 +174,114 @@ def localized_name(value) -> str | None:
     return None
 
 
+def resolve_quest_type_key(quest: dict) -> str | None:
+    """Même règle que `src/lib/quest-type-icon.ts` (icône du type de quête)."""
+    if not isinstance(quest, dict):
+        return None
+    qtype = quest.get("type")
+    repeat_type = quest.get("repeatType")
+    is_event = bool(quest.get("isEvent"))
+    is_repeatable = repeat_type == 1 or (repeat_type == 3 and is_event)
+    if is_repeatable:
+        return "repetable-event" if is_event else "repetable"
+    if qtype == 3:
+        return "primordiale"
+    if qtype == 2:
+        return "principale-event" if is_event else "principale"
+    if qtype == 1:
+        return "decouverte"
+    if qtype == 0:
+        return "secondaire-event" if is_event else "secondaire"
+    return None
+
+
+def build_dungeon_indexes(dungeons_db: dict):
+    """Index donjon : boss/monstre → donjons, carte → donjons (client 3.8)."""
+    boss_map = {}
+    map_map = {}
+    for dungeon_id, dungeon in dungeons_db.items():
+        if not isinstance(dungeon, dict):
+            continue
+        for boss_id in dungeon.get("bosses") or []:
+            boss_map.setdefault(boss_id, []).append(dungeon_id)
+        for map_id in dungeon.get("mapIds") or []:
+            map_map.setdefault(map_id, []).append(dungeon_id)
+        entrance = dungeon.get("entranceMapId")
+        if isinstance(entrance, int) and entrance > 0:
+            map_map.setdefault(entrance, []).append(dungeon_id)
+    return boss_map, map_map
+
+
+def resolve_quest_dungeons(quest_id, sources: dict, get_str) -> list[dict]:
+    """Donjons associés à une quête (objectif `dungeonOnly` prioritaire, sinon carte)."""
+    quest = sources.get("quest", {}).get(quest_id)
+    if not isinstance(quest, dict):
+        return []
+    boss_ids = set()
+    map_ids = set()
+    for start in quest.get("startPosition") or []:
+        if isinstance(start, dict) and isinstance(start.get("mapId"), int) and start["mapId"] > 0:
+            map_ids.add(start["mapId"])
+    for step_id in quest.get("stepIds") or []:
+        step = sources.get("quest_step", {}).get(step_id, {})
+        if not isinstance(step, dict):
+            continue
+        for objective_id in step.get("objectiveIds") or []:
+            objective = sources.get("quest_objective", {}).get(objective_id, {})
+            if not isinstance(objective, dict):
+                continue
+            params = objective.get("parameters") or {}
+            if params.get("dungeonOnly") == 1 and isinstance(params.get("parameter0"), int) and params["parameter0"] > 0:
+                boss_ids.add(params["parameter0"])
+            map_id = objective.get("mapId")
+            if isinstance(map_id, int) and map_id > 0:
+                map_ids.add(map_id)
+
+    boss_map, map_map = sources.get("_dungeon_indexes") or ({}, {})
+    dungeon_ids = set()
+    for boss_id in boss_ids:
+        dungeon_ids.update(boss_map.get(boss_id, []))
+    if not dungeon_ids:
+        for map_id in map_ids:
+            dungeon_ids.update(map_map.get(map_id, []))
+
+    result = []
+    for dungeon_id in sorted(dungeon_ids):
+        dungeon = sources.get("dungeon", {}).get(dungeon_id)
+        if not isinstance(dungeon, dict):
+            continue
+        name_id = dungeon.get("nameId")
+        name = get_str(name_id) if isinstance(name_id, int) else None
+        if name:
+            result.append({"id": dungeon_id, "name": name})
+    return result
+
+
+def quest_metadata(quest_id, sources: dict, get_str) -> dict:
+    """Métadonnées client d'une quête (donjon, groupe, type d'icône, bornes de niveau)."""
+    if not isinstance(quest_id, int):
+        return {}
+    quest = sources.get("quest", {}).get(quest_id)
+    if not isinstance(quest, dict):
+        return {}
+    meta = {}
+    if isinstance(quest.get("isDungeonQuest"), int):
+        meta["isDungeonQuest"] = bool(quest["isDungeonQuest"])
+    if isinstance(quest.get("isPartyQuest"), int):
+        meta["isPartyQuest"] = bool(quest["isPartyQuest"])
+    if isinstance(quest.get("levelMin"), int):
+        meta["minLevel"] = quest["levelMin"]
+    if isinstance(quest.get("levelMax"), int):
+        meta["maxLevel"] = quest["levelMax"]
+    quest_type_key = resolve_quest_type_key(quest)
+    if quest_type_key:
+        meta["questTypeKey"] = quest_type_key
+    dungeons = resolve_quest_dungeons(quest_id, sources, get_str)
+    if dungeons:
+        meta["dungeons"] = dungeons
+    return meta
+
+
 def resolve_objective_target(objective: dict, sources: dict, get_str) -> dict:
     """Cible d'un objectif de succès (`Qf=2149` → quête 2149)."""
     criterion = objective.get("criterion") or ""
@@ -161,7 +290,10 @@ def resolve_objective_target(objective: dict, sources: dict, get_str) -> dict:
         kind = {"f": "quest", "q": "quest", "a": "achievement"}[match.group(1)]
         value = int(match.group(2))
         resolved = resolve_entry(kind, value, sources, get_str)
-        return {"type": kind, "id": value, "name": resolved["name"], "level": resolved["level"]}
+        result = {"type": kind, "id": value, "name": resolved["name"], "level": resolved["level"]}
+        if kind == "quest":
+            result.update(quest_metadata(value, sources, get_str))
+        return result
 
     name_id = objective.get("nameId")
     name = get_str(name_id) if isinstance(name_id, int) else None
@@ -224,7 +356,10 @@ def resolve_entry(kind: str, value: int, sources: dict, get_str) -> dict:
     if level is None and isinstance(data.get("grades"), list) and data["grades"]:
         level = data["grades"][0].get("level")
 
-    return {"name": name, "level": level if isinstance(level, int) else None}
+    result = {"name": name, "level": level if isinstance(level, int) else None}
+    if kind == "quest":
+        result.update(quest_metadata(value, sources, get_str))
+    return result
 
 
 def main() -> None:
@@ -255,12 +390,14 @@ def main() -> None:
     sources = {
         "quest": load_refs(data_dir / DATA_FILES["quests"]),
         "quest_step": load_refs(data_dir / DATA_FILES["quest_steps"]),
+        "quest_objective": load_refs(data_dir / DATA_FILES["quest_objectives"]),
         "monster": load_refs(data_dir / DATA_FILES["monsters"]),
         "achievement": load_refs(data_dir / DATA_FILES["achievements"]),
         "achievement_objective": load_refs(data_dir / DATA_FILES["achievement_objectives"]),
         "dungeon": load_refs(data_dir / DATA_FILES["dungeons"]),
         "npc": load_refs(data_dir / DATA_FILES["npcs"]),
     }
+    sources["_dungeon_indexes"] = build_dungeon_indexes(sources.get("dungeon", {}))
     for kind, entries in sources.items():
         print(f"  {kind:12s} : {len(entries)} entrées")
 
@@ -268,6 +405,7 @@ def main() -> None:
     if not progressions:
         print("ERREUR : aucune progression Dofus lue.", file=sys.stderr)
         sys.exit(1)
+    sources["dofus"] = progressions
 
     unresolved = []
     total_steps = 0
@@ -279,14 +417,24 @@ def main() -> None:
         nonlocal total_objectives
         raw_type = entry.get("type")
         step_type = STEP_TYPES.get(raw_type, "unknown")
-        resolved = resolve_entry(step_type, entry.get("value"), sources, get_str)
-        # Type 4 : succès de donjon. 26/27 se résolvent comme succès ; le dernier est
-        # un donjon sans succès homonyme — on le nomme par le donjon (repli explicite).
-        if resolved["name"] is None and raw_type == 4:
-            dungeon = resolve_entry("dungeon", entry.get("value"), sources, get_str)
-            if dungeon["name"]:
-                resolved = dungeon
-                step_type = "dungeon"
+        if step_type == "dofus":
+            progression = progressions.get(entry.get("value"))
+            if isinstance(progression, dict):
+                name_id = progression.get("nameId")
+                min_level = progression.get("minLevel")
+                max_level = progression.get("maxLevel")
+                resolved = {
+                    "name": get_str(name_id) if isinstance(name_id, int) else None,
+                    "level": max_level if isinstance(max_level, int) else (
+                        min_level if isinstance(min_level, int) else None
+                    ),
+                    "minLevel": min_level if isinstance(min_level, int) else None,
+                    "maxLevel": max_level if isinstance(max_level, int) else None,
+                }
+            else:
+                resolved = {"name": None, "level": None}
+        else:
+            resolved = resolve_entry(step_type, entry.get("value"), sources, get_str)
         if resolved["name"] is None:
             unresolved.append(
                 {
@@ -304,7 +452,13 @@ def main() -> None:
             "level": resolved["level"],
             "hideObjectives": bool(entry.get("hideObjectives")),
         }
+        for extra_key in ("minLevel", "maxLevel", "isDungeonQuest", "isPartyQuest", "questTypeKey", "dungeons"):
+            if extra_key in resolved and resolved[extra_key]:
+                result[extra_key] = resolved[extra_key]
         if step_type == "achievement":
+            achievement = sources.get("achievement", {}).get(entry.get("value"))
+            if isinstance(achievement, dict) and isinstance(achievement.get("iconId"), int):
+                result["iconId"] = achievement["iconId"]
             objectives = expand_achievement(entry.get("value"), sources, get_str)
             if objectives:
                 result["objectives"] = objectives

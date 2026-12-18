@@ -185,7 +185,7 @@ describe("dofusdex — import non destructif (plan)", () => {
         expect(report.matchedDofus).toBe(1);
         expect(report.unmatchedProgressions).toEqual([]);
         expect(report.chains).toEqual({ created: 2, updated: 0, unchanged: 0 });
-        expect(report.entries.byType).toEqual({ quest: 6, achievement: 3, npc: 1, dungeon: 1 });
+        expect(report.entries.byType).toEqual({ quest: 6, achievement: 3, npc: 1, dungeon: 1, dofus: 0 });
         expect(report.entries.created).toBe(10);
         expect(report.entries.updated).toBe(1);
         expect(report.entries.moved).toBe(1);
@@ -263,7 +263,55 @@ describe("dofusdex — import non destructif (plan)", () => {
         );
     });
 
-    it("données réelles : 27 Dofus suivis, 4 hors module, 794 entrées officielles, 2e passage = 0 changement", () => {
+    it("convertit en place un ancien type 4 importé comme succès (sans doublon ni objectif périmé)", () => {
+        const realDex = readJson("public/game-data/dofusdex.json");
+        const snapshot: DofusDexSnapshot = {
+            items: [{ id: "item-reunification", slug: "reunification", name: "Réunification" }],
+            chains: [
+                {
+                    id: "chain-pre",
+                    dofusId: "item-reunification",
+                    sectionType: DOFUSDEX_CHAIN_PREREQUISITE,
+                    sectionName: "Prérequis officiels (DofusDex)",
+                    description: "Prérequis officiels du DofusDex (client du jeu)",
+                    chainOrder: 0,
+                },
+                {
+                    id: "chain-main",
+                    dofusId: "item-reunification",
+                    sectionType: DOFUSDEX_CHAIN_MAIN,
+                    sectionName: "Trame officielle (DofusDex)",
+                    description: "Étapes officielles du DofusDex (client du jeu)",
+                    chainOrder: 1,
+                },
+            ],
+            entries: [
+                {
+                    id: "reunification-dex-achievement-7",
+                    chainId: "chain-pre",
+                    name: "Benjamin",
+                    dofusdbId: 7,
+                    entryKind: "ACHIEVEMENT",
+                    parentEntryId: null,
+                    objectives: [{ order: 0, name: "ancien objectif" }],
+                },
+            ],
+            dungeons: [],
+        };
+        const plan = planDofusDexImport({ dexRaw: realDex, snapshot });
+        const converted = plan.entryOps.find((op) => op.id === "reunification-dex-achievement-7");
+        expect(converted).toMatchObject({
+            action: "update",
+            dexType: "dofus",
+        });
+        expect(converted?.data.entryKind).toBe("DOFUS");
+        expect(converted?.data.name).toBe("Dofus Argenté");
+        expect(converted?.data.weight).toBe(0);
+        expect(converted?.data.objectives).toBeNull();
+        expect(plan.entryOps.some((op) => op.id === "reunification-dex-dofus-7")).toBe(false);
+    });
+
+    it("données réelles : 31 Dofus suivis, 835 entrées officielles, 2e passage = 0 changement", () => {
         const itemsJson = readJson("prisma/seed-data/dofus-quests/dofus-items.json") as {
             slug: string;
             name: string;
@@ -274,26 +322,38 @@ describe("dofusdex — import non destructif (plan)", () => {
         const plan = planDofusDexImport({ dexRaw, snapshot });
         const { report } = plan;
 
-        expect(report.matchedDofus).toBe(27);
-        expect(report.unmatchedProgressions.map((entry) => entry.name)).toEqual([
-            "Dofawa",
-            "Dofus Kaliptus",
-            "Dotruche",
-            "Réunification",
-        ]);
+        expect(report.matchedDofus).toBe(31);
+        expect(report.unmatchedProgressions).toEqual([]);
         expect(report.source.counts).toEqual({
             dofus: 31,
             steps: 116,
             prerequisites: 109,
-            objectives: 793,
+            objectives: 759,
             unresolved: 0,
         });
-        expect(report.chains.created).toBe(54);
-        expect(report.entries.byType).toEqual({ quest: 661, achievement: 122, npc: 10, dungeon: 1 });
-        expect(report.entries.created).toBe(794);
-        expect(report.objectives).toEqual({ quests: 610, achievements: 134, other: 49, sharedQuests: 0 });
-        expect(report.dungeons).toEqual({ resolved: 0, unresolved: 37 });
-        expect(report.operations).toBe(54 + 794);
+        expect(report.chains.created).toBe(62);
+        expect(report.entries.byType).toEqual({ quest: 690, achievement: 108, npc: 10, dungeon: 0, dofus: 27 });
+        expect(report.entries.created).toBe(835);
+        expect(report.objectives).toEqual({ quests: 610, achievements: 108, other: 41, sharedQuests: 0 });
+        expect(report.dungeons).toEqual({ resolved: 0, unresolved: 41 });
+        expect(report.operations).toBe(62 + 835);
+
+        const dofusOps = plan.entryOps.filter((op) => op.dexType === "dofus");
+        expect(dofusOps).toHaveLength(27);
+        for (const op of dofusOps) {
+            expect(op.data.entryKind).toBe("DOFUS");
+            expect(op.data.weight).toBe(0);
+            expect(op.data.requirements).toEqual(
+                expect.objectContaining({ minLevel: expect.any(Number), maxLevel: expect.any(Number) }),
+            );
+        }
+        const dungeonQuests = plan.entryOps.filter((op) => op.dexType === "quest" && (op.data.requirements as any)?.isDungeonQuest === true);
+        expect(dungeonQuests.length).toBeGreaterThan(100);
+        expect(dungeonQuests.every((op) => op.data.questType !== "QUEST")).toBe(true);
+        const partyQuests = plan.entryOps.filter((op) => op.dexType === "quest" && (op.data.requirements as any)?.isPartyQuest === true);
+        expect(partyQuests.length).toBeGreaterThan(10);
+        const hiddenAchievements = plan.entryOps.filter((op) => op.dexType === "achievement" && (op.data.requirements as any)?.hideObjectives === true);
+        expect(hiddenAchievements.length).toBeGreaterThan(0);
 
         for (const dofus of plan.preview) {
             const dbIds = dofus.chains.flatMap((chain) => chain.entries.map((entry) => entry.dofusdbId));
@@ -310,11 +370,11 @@ describe("dofusdex — import non destructif (plan)", () => {
         const snapshot2 = applyPlan(snapshot, plan);
         snapshot2.progressByEntryId = { [plan.entryOps[0].id]: 2 };
         const plan2 = planDofusDexImport({ dexRaw, snapshot: snapshot2 });
-        expect(plan2.report.chains).toEqual({ created: 0, updated: 0, unchanged: 54 });
+        expect(plan2.report.chains).toEqual({ created: 0, updated: 0, unchanged: 62 });
         expect(plan2.report.entries.created).toBe(0);
         expect(plan2.report.entries.updated).toBe(0);
         expect(plan2.report.entries.moved).toBe(0);
-        expect(plan2.report.entries.unchanged).toBe(794);
+        expect(plan2.report.entries.unchanged).toBe(835);
         expect(plan2.report.operations).toBe(0);
         expect(plan2.report.progressRowsAffected).toBe(2);
     });

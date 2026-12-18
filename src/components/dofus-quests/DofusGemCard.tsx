@@ -69,9 +69,7 @@ export function DofusGemCard({ dofus, guildId, selectedCharacter = "PRINCIPAL" }
         window.dispatchEvent(new Event("dofus-sync-all-mules-changed"));
     }
 
-    const href = dofus.slug === "ocre"
-        ? `/dashboard/${guildId}/quete-ocre`
-        : `/dashboard/${guildId}/quetes-dofus/${dofus.slug}${selectedCharacter !== "PRINCIPAL" ? `?character=${encodeURIComponent(selectedCharacter)}` : ""}`;
+    const href = `/dashboard/${guildId}/quetes-dofus/${dofus.slug}${selectedCharacter !== "PRINCIPAL" ? `?character=${encodeURIComponent(selectedCharacter)}` : ""}`;
 
     return (
         <div className="da-dofus-card" data-obtained={isObtained ? "true" : "false"}>
@@ -153,9 +151,13 @@ export function DofusGemCard({ dofus, guildId, selectedCharacter = "PRINCIPAL" }
                     <Lock className="w-3 h-3" /> Guide à venir
                 </div>
             )}
-            {dofus.levelRecommended > 0 && (
+            {(dofus.levelMin || dofus.levelMax) ? (
+                <p className="da-dofus-card-level">
+                    Niv. {dofus.levelMin ?? "?"}–{dofus.levelMax ?? "?"}
+                </p>
+            ) : dofus.levelRecommended > 0 ? (
                 <p className="da-dofus-card-level">Niveau {dofus.levelRecommended}+</p>
-            )}
+            ) : null}
         </div>
     );
 }

@@ -910,7 +910,7 @@ dry-run + `--apply` local, puis bêta après accord.
 ## 6 bis. Restes parcours DofusDex v2 — retours user du 18/12/2026
 
 > **Statut** : backlog de la prochaine session, aucun code commencé. Ordre indicatif :
-> navigation croisée + overlay → données donjons → position/zaap → ressources.
+> navigation croisée + overlay → données donjons → position/zaap → ressources → espace visiteur public.
 
 1. **Prérequis hors trame — icône Dofus + retour ancré.**
    - Afficher l'icône du Dofus d'origine (`resolveDofusImageUrl` / `Dofus_*.png`) à côté de chaque prérequis externe (ligne « À terminer avant / L'une de », section « Prérequis hors trame », chip « Dofus X »).
@@ -928,7 +928,12 @@ dry-run + `--apply` local, puis bêta après accord.
    - Zaap : scraping DofusPourLesNoobs à cadrer (volume/robots/cache locale, script dédié, zéro appel runtime) ; ne jamais inventer un zaap absent.
    - Ressources : agréger toutes les ressources nécessaires par Dofus (objectifs/quêtes/items), checklist et décompte en direct comme Rush, dans la fiche et l'overlay.
    - Liste des donjons du Dofus (tous, avec état fait/à faire et lien fiche) dans la fiche et l'overlay.
-6. **Tests/garde-fous attendus** : navigation croisée (paramètres + focus), multi-jalons, audit donjons (0 quête de donjon sans statut/association), positions/zaap (jamais inventés), ressources (décompte), overlay menu.
+6. **DofusDex dans l'espace visiteur public connecté (demande user 18/12/2026).**
+   - Proposer le DofusDex sur le **profil perso du visiteur connecté Discord** avec sa progression par Dofus.
+   - Vue communautaire « qui en est où » (quêtes/jalons validés) sur le modèle des vues internes de guilde, mais **uniquement entre membres publics qui ont choisi le même serveur de jeu** : filtrer côté serveur par le `serverId` du lecteur, respecter `showOnDirectory` (consentement global) et la visibilité de profil existante ; jamais de données d'un autre serveur ni de guilde.
+   - Réutiliser les règles et verrous de `docs/plans/PLAN-ESPACE-VISITEUR.md` (V4/V5, profils multiples, aucune fuite `userId`/clé, lectures seules) ; aucune migration si possible, sinon additive.
+   - Tests attendus : isolation par serveur, consentement/visibilité, cohérence des compteurs avec l'espace visiteur, aucune écriture hors profil.
+7. **Tests/garde-fous attendus** : navigation croisée (paramètres + focus), multi-jalons, audit donjons (0 quête de donjon sans statut/association), positions/zaap (jamais inventés), ressources (décompte), overlay menu, espace visiteur public (isolation serveur + consentement).
 
 ---
 

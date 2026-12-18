@@ -1,4 +1,4 @@
-"use server";
+// Module serveur interne (sans "use server") : appelé par les routes cron.
 
 import { db } from "@/lib/prisma";
 import { logger } from "@/lib/logger";

@@ -476,7 +476,7 @@ export async function getStorageOverview(force = false): Promise<{ success: bool
                     metadata: { guildId: e.guildId, usage: `${e.usagePercent}%`, totalMo: Math.round(e.totalBytes / 1024 / 1024), limitMo: Math.round(e.limitBytes / 1024 / 1024) },
                 });
 
-                const { getGuildAdminsWithPermission } = await import("./admin-actions");
+                const { getGuildAdminsWithPermission } = await import("@/server/guild-admins");
                 const { PERMISSIONS } = await import("@/lib/permissions");
                 const admins = await getGuildAdminsWithPermission(e.discordGuildId, PERMISSIONS.SYSTEM_CONFIG);
                 const { createNotification } = await import("./notification-actions");

@@ -102,8 +102,10 @@ describe("mappage des anomalies officielles vers l'éditeur", () => {
         const fragments = mapOfficialToDraftMission(getOfficialMissionById(412)!);
         expect(fragments.payload.type).toBe("FRAGMENTS");
         expect(fragments.payload.targetCount).toBe(5);
+        expect(fragments.payload.levelRange).toBe("50+");
         const fragments20 = mapOfficialToDraftMission(getOfficialMissionById(440)!);
         expect(fragments20.payload.targetCount).toBe(20);
+        expect(mapOfficialToDraftMission(getOfficialMissionById(415)!).payload.levelRange).toBe("100+");
     });
 
     it("les 17 anomalies officielles restent toutes valides et portent leur objectif corrigé", () => {
@@ -134,6 +136,24 @@ describe("rendu de l'objectif d'anomalie", () => {
         const text = describeMissionObjective("ANOMALIE", refreshed.payload);
         expect(text).toBe("Vaincre un gardien de donjon sous anomalie de niveau 200 ou + avec un élixir uchronique activé");
         expect(resolveOfficialObjectiveText("  texte frais  ")).toBe("texte frais");
+    });
+
+    it("rafraîchit aussi la description des événements officiels (sans marqueur périmé)", () => {
+        const refreshed = refreshOfficialMissionPayload({
+            category: "EVENT",
+            payload: {
+                officialMissionId: 504,
+                description: "Obtenir 5 dans une anomalie durant la saison ocre",
+                officialObjectiveText: "Obtenir 5 dans une anomalie durant la saison ocre",
+            },
+        });
+        expect(refreshed.payload?.description)
+            .toBe("Obtenir 5 Fragments d'anomalie dans une anomalie durant la saison ocre");
+    });
+
+    it("ignore une clé d'élixir héritée du prototype", () => {
+        expect(describeAnomalyObjective({ type: "BOSS", levelRange: "200", elixir: "toString" }))
+            .toBe("Vaincre un gardien d'anomalie de niveau 200 sous l'effet d'un Élixir uchronique majeur");
     });
 
     it("décrit correctement chaque type personnalisé", () => {

@@ -148,6 +148,9 @@ export function refreshOfficialMissionPayload<
             officialObjectiveText: official.objectiveText,
         });
     }
+    if (mission.category === "EVENT") {
+        nextPayload.description = official.objectiveText;
+    }
     return { ...mission, payload: nextPayload };
 }
 
@@ -192,7 +195,9 @@ export function mapOfficialToDraftMission(mission: OfficialGuildMission): DraftM
         case "ANOMALIE": {
             // Le client 3.8 distingue 5 familles d'anomalies (mêmes niveaux que la mission).
             const anomalyTitle = mission.title.toLowerCase();
-            const levelRange = String(mission.level);
+            const canonicalRange = (level: number) =>
+                level === 50 ? "50+" : level === 100 ? "100+" : String(level);
+            const levelRange = canonicalRange(mission.level);
             const hasElixir = /élixir|elixir/i.test(mission.objectiveText);
             const elixir = hasElixir
                 ? (/majeur/i.test(mission.objectiveText) ? "majeur"

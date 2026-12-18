@@ -905,6 +905,33 @@ dry-run + `--apply` local, puis bêta après accord.
 
 ---
 
+---
+
+## 6 bis. Restes parcours DofusDex v2 — retours user du 18/12/2026
+
+> **Statut** : backlog de la prochaine session, aucun code commencé. Ordre indicatif :
+> navigation croisée + overlay → données donjons → position/zaap → ressources.
+
+1. **Prérequis hors trame — icône Dofus + retour ancré.**
+   - Afficher l'icône du Dofus d'origine (`resolveDofusImageUrl` / `Dofus_*.png`) à côté de chaque prérequis externe (ligne « À terminer avant / L'une de », section « Prérequis hors trame », chip « Dofus X »).
+   - Depuis un prérequis externe, le lien vers la fiche du Dofus cible transporte l'origine (`?fromDofus=<slug>&fromEntry=<entryId>&character=…`) ; la fiche cible affiche un bouton « Retour à <Dofus> » qui ramène sur la fiche initiale **et scrolle/focus la quête d'origine** (query/état). Même comportement depuis l'overlay.
+2. **Reprise quand plusieurs jalons sont cochés.**
+   - Si plusieurs jalons/repères sont validés ou en cours, ouvrir un sélecteur « Sur quel jalon reprendre ? » au clic sur Reprendre / à l'ouverture de l'overlay (liste icône + nom + progression) ; ne pas écraser implicitement le repère.
+3. **Overlay DofusDex — menu amont + navigation communautaire.**
+   - Remplacer le `<select>` par un écran/menu amont listant **les 31 Dofus** (icône, nom, %, barre, statut obtenu) ; sélection → vue du Dofus ; bouton « Retour » vers le menu ; bouton « Changer de Dofus » dans l'en-tête.
+   - Les clics de prérequis entre Dofus dans l'overlay ouvrent le Dofus cible dans la même PiP, avec « Revenir à la quête d'origine » et scroll/focus sur la quête ; retour menu conservé.
+4. **Donjons manquants + cas spéciaux Rush (Totem de Mainmane, etc.).**
+   - Auditer toutes les quêtes `isDungeonQuest`/objectifs donjon du DofusDex sans `dungeonsRequired` résolu (ex. « Les totems de Mainmane », « Épreuve de… », variantes Aventure) ; mesurer la couverture et réutiliser la logique Rush (`detectRealDungeons`, `getDungeons`, alias/override) pour compléter, sans inventer de donjon.
+   - Ajouter une table d'exceptions éditable (God/JSON) si le client ne porte pas le donjon (quêtes de donjon spéciales/cérémonielles).
+5. **Position exacte + carte + zaap + ressources + liste des donjons (mode Rush).**
+   - Siphonner les positions de quête (`startPosition.mapId/npcId` client → coordonnées `worldmap.json`), afficher coordonnées copiables + modale carte (`MapPositionModal`/minimap Rush), `.zaap` si disponible.
+   - Zaap : scraping DofusPourLesNoobs à cadrer (volume/robots/cache locale, script dédié, zéro appel runtime) ; ne jamais inventer un zaap absent.
+   - Ressources : agréger toutes les ressources nécessaires par Dofus (objectifs/quêtes/items), checklist et décompte en direct comme Rush, dans la fiche et l'overlay.
+   - Liste des donjons du Dofus (tous, avec état fait/à faire et lien fiche) dans la fiche et l'overlay.
+6. **Tests/garde-fous attendus** : navigation croisée (paramètres + focus), multi-jalons, audit donjons (0 quête de donjon sans statut/association), positions/zaap (jamais inventés), ressources (décompte), overlay menu.
+
+---
+
 ## 7. Ops, migrations et déploiement
 
 - **L0** : mesure bêta en lecture seule + dump. Aucune écriture.

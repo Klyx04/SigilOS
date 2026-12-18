@@ -6,14 +6,14 @@
 > Historique complet (171 blocs) : `docs/agents/journal-sessions-2026.md` — **à la demande**, jamais au démarrage.
 > **Tenue.** Un chantier livré quitte le tableau et rejoint le §5. Aucun récit de session ici.
 > **Plus aucun fichier d'amorce** (15/11/2026) : l'ordre et l'état vivent ici ; `docs/plans/` ne porte que les références de module (décisions, mesures).
-> **Dernière MàJ** : 17/12/2026 · SHA courant injecté par `/reprise`.
+> **Dernière MàJ** : 18/12/2026 · SHA courant injecté par `/reprise`.
 
 ## 0. Reprise immédiate
 
 - 🎯 **Rush (mesuré 22/11)** : 536 séquences · 527 `pos_tags` (0 sans monde) · 527 prérequis (0 orphelin) · 518/536 cartographiables · 3 succès 3/3 · bêta 8d7528ff, dev 2275227c.
 - 📌 **Gestes Rush** : `RUSH-DEVELOPPEMENT-SUITE.md` « ⚡ Restes — fiche unique » ; prod `main` = `c190f2c7`.
 - ⚡ **Perf web / sécurité (21/11)** : P0→B-3 et #1485-#1487 livrés ; P2/P3 : `docs/plans/PERF-WEB.md` ; détails : `docs/MAINTENANCE.md`.
-- 🧭 **Audit 360° (17/12/2026)** : rapport complet local non versionné dans `docs/audits/` (findings + plans A→E) ; écarts mesurés P1/P2/P3 ; rang **4i** `audit360-p1` à traiter avant l'ouverture prod.
+- 🧭 **Audit 360° (17/12/2026)** : rapport local non versionné `docs/audits/` (findings + plans A→E) ; rang **4i** `audit360-p1` vague 1 livrée 18/12 (#1630/#1631), vagues 2+ avant l'ouverture prod.
 - 🧭 **Bloc vs quête (20/11/2026)** : valider un **bloc** ne consulte plus le verrou donjon/prérequis (confort) ; la validation **quête par quête** le garde, fail-closed. Le toast affiche le message serveur exact.
 - 📌 **Prod** : `main` = release du 13/11/2026 (`c190f2c7`) ; **standby — ouverture prochains mois** (26/11). **Migrations** au deploy ; **ops** (ws, bot, intent, cAdvisor, crontabs, Node `24.22.1`) et **réglages** : `docs/MAINTENANCE.md`.
 
@@ -35,10 +35,10 @@
 | 4f | `ws-revocation-membres` (audit 13/11) | Un membre exclu/banni gardait son WebSocket de guilde | ✅ **livré 13/11** — PR **#1367** | **ops** : rebuild `ws-beta`/`ws-prod` | — | — |
 | 4g | `bot-prisma-chiffrement` (audit 13/11) | Le bot utilise un `PrismaClient` brut | ✅ verrouillé 13/11 (`bot-prisma-safety`, 3 cas) | partager l'extension si le bot écrit Account/API keys | — | — |
 | 4h | `durcissements-21-11` | CSP prod sans wildcard, base dev loopback, guards hors `use server`, secrets Caddy | **#1485/#1486/#1487 mergés** : guards déplacés, Caddy sans `.env.prod`, `game-data` **RW assumé** (l'app écrit), icônes `achievements` **non restaurées** au deploy (21/11) | **redéployer la bêta** + smoke test | `PERF-WEB.md` §2 · `docs/agents/deploy-vps.md` | — |
-| 4i | `audit360-p1` | Durcissements audit 360° (17/12) : surface Server Actions/config, route God/CSP, IPv6, logs, isolation prod/bêta, chaîne CI/CD | **mesuré 17/12/2026** — rapport local non versionné dans `docs/audits/` | traiter par lots P1 (Plan A) avant ouverture prod | `docs/SECURITY.md` · `docs/audits/` (local) | — |
+| 4i | `audit360-p1` | Durcissements audit 360° : surface actions/config, route God/CSP, IPv6, logs, prod/bêta, CI/CD | **vague 1 livrée 18/12** (#1630 DTO/actions/minimap/execFile ; #1631 route God/CSP/IPv6/CSP prod) — rapport `docs/audits/` | vagues 2+ : logs/PII, CI/gouvernance, INF-01, plans B/C/D | `docs/SECURITY.md` | — |
 | 5 | `migrations-ops` | 2 migrations additives + bot + crontabs non déployés | `20270112000000` (GodNotification.details), `20270113000000` (DiscordMemberActivity) | jouer bêta puis prod ; redéployer le bot ; poser les 4 crontabs | `docs/MAINTENANCE.md` | — |
 | 6 | `caddy-post-503` | Pendant une maintenance, un POST reçoit du HTML au lieu d'un `503 text/plain` | ✅ **code en place** dans `Caddyfile` (gardes 503 vitrine + bêta, POST/PUT/PATCH/DELETE) | vérifier le déploiement VPS / smoke test | `docs/MAINTENANCE.md` | — |
-| 7 | `csp-enforce` (F10) | CSP en Report-Only : la protection XSS ne bloque rien | **Bêta : enforce observé le 17/12** ; code par défaut Report-Only et `env.ts` n'émet qu'un warning en prod | rendre `CSP_ENFORCE=true` bloquant en production + tests | `docs/SECURITY.md` | — |
+| 7 | `csp-enforce` (F10) | CSP en Report-Only : la protection XSS ne bloque rien | ✅ **livré 18/12 (#1631)** : `CSP_ENFORCE=true` bloquant en prod, `wss://localhost:*` et `report-to` retirés | — (vérifier en-têtes bêta) | `docs/SECURITY.md` | — |
 | 8 | `presentation-access` | `presentation:view` existe mais n'est pas ouverte au rôle Membre ; l'ancienne page `/presentation` rend encore le règlement | 1 occurrence dans `src/` | ouvrir la permission + trancher la page | — | **D-P1** |
 ### 1bis. Reste de l'audit sécurité (13/11/2026)
 

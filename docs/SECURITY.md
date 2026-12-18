@@ -50,16 +50,15 @@ leurs éditeurs.
   connus) est **volontairement non publié** : publié, il indiquerait à un attaquant où chercher.
   Une demande motivée peut être adressée par le canal privé ci-dessus.
 
-## Écarts connus (état public au 17/12/2026)
+## Écarts connus (état public au 18/12/2026)
 
 Le détail mesuré et les plans de remédiation restent dans le rapport interne non versionné
 (`docs/audits/`). Écarts ouverts à date, suivis dans `docs/ROADMAP.md` :
 
 - la revue CODEOWNERS n'est pas encore imposée par les rulesets GitHub (`dev`/`main`) ;
-- la CSP est en mode **enforce** sur la bêta ; la production doit exiger `CSP_ENFORCE=true`
-  (aujourd'hui un simple avertissement au démarrage) ;
-- le limiteur IP du proxy est en mémoire par process et ne gère que l'IPv4 (aucun AAAA publié à date) ;
-- l'audit 360° du 17/12/2026 est en cours de traitement (rang `audit360-p1`).
+- l'hygiène des logs (`console.*` / PII), l'isolation prod/bêta et la chaîne CI/CD restent à
+  traiter dans `audit360-p1` (vague 1 livrée le 18/12 : config publique, actions internes,
+  route God, IPv6, CSP production bloquante).
 
 > Ce dépôt est une **vitrine technique** : il n'expose ni donnée d'exploitation, ni secret, ni
 > architecture de production.

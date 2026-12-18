@@ -2,12 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { logger } from "@/lib/logger";
 import { createBoundedIpRateLimit } from "@/lib/bounded-ip-rate-limit";
+import { getClientIp } from "@/lib/client-ip";
 
 /**
  * CSP Report endpoint (F-29)
  * -------------------------
  * Reçoit les rapports de violation CSP envoyés par le navigateur via
- * `report-uri /api/csp-report` (et `report-to csp-endpoint`).
+ * `report-uri /api/csp-report`.
  *
  * Sécurité :
  * - Validation Zod complète du payload (champs standard CSP report).
@@ -50,15 +51,6 @@ const cspReportRequestSchema = z.object({
 
 // ─── Rate limiter IP borné, fail-closed (règle partagée avec le proxy) ───────
 const ipLimiter = createBoundedIpRateLimit(10_000);
-
-function getClientIp(req: NextRequest): string {
-    // Se fier UNIQUEMENT à x-real-ip (Caddy le pose/surécrit) — voir proxy.ts.
-    const realIp = req.headers.get("x-real-ip") || "unknown";
-    if (realIp !== "unknown" && !/^\d{1,3}(\.\d{1,3}){3}$/.test(realIp)) {
-        return "untrusted";
-    }
-    return realIp;
-}
 
 // ─── Max body size (64 Ko) — rejet anticipé avant tout parse ─────────────────
 const MAX_BODY_BYTES = 64 * 1024;

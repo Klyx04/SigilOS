@@ -23,7 +23,9 @@ import type { MissionCategory } from "@prisma/client";
 export const MISSION_CATEGORY_IMAGES: Record<MissionCategory, string> = {
     DONJON: "/assets/dofus-ui/pictos/donjon.png",
     REGULATION: "/assets/dofus-ui/pictos/combat-plusieurs.png",
-    ANOMALIE: "/assets/missions/ano1.png",
+    // Spirale réelle du client Dofus 3.8 (`uidarkstone_assets_all` → `icon_anomaly`),
+    // remplace le portail `ano1.png` qui est l'illustration de mission, pas la catégorie.
+    ANOMALIE: "/assets/dofus-ui/pictos/anomalie.png",
     SONGES: "/assets/dofus-ui/pictos/songes.png",
     EXPEDITION: "/assets/dofus/game-icons/zaap.png",
     EVENT: "/assets/dofus/game-icons/star-filled.png",

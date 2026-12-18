@@ -255,7 +255,7 @@ export function MissionOfficialSearch({
                                     focusRing,
                                 )}
                             >
-                                <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-background">
+                                <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-background/70">
                                     <MissionArtworkImage
                                         src={artwork.imageUrl}
                                         fallbackSrc={artwork.fallbackUrl}
@@ -282,7 +282,8 @@ export function MissionOfficialSearch({
                                     </div>
 
                                     <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground">
-                                        <span className={cn('rounded border px-1 font-semibold', cfg.borderColor, cfg.color)}>
+                                        <span className={cn('inline-flex items-center gap-1 rounded border px-1 font-semibold', cfg.borderColor, cfg.color)}>
+                                            <MissionCategoryIcon category={m.category} className="h-2.5 w-2.5" />
                                             {cfg.label}
                                         </span>
                                         {expeditionModeText && (
@@ -297,13 +298,12 @@ export function MissionOfficialSearch({
                                                 {expeditionModeText}
                                             </span>
                                         )}
-                                        <span className="font-mono">R{m.rank}</span>
-                                        <span aria-hidden="true">·</span>
+                                        <span className="rounded border border-border bg-elevated/70 px-1 font-mono">R{m.rank}</span>
                                         <span className="font-mono">Niv. {m.level}</span>
                                     </div>
 
 
-                                    <p className="mt-0.5 line-clamp-2 text-[11px] text-muted-foreground" title={m.objectiveText}>
+                                    <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-muted-foreground" title={m.objectiveText}>
                                         {m.objectiveText}
                                         {m.subareaName && (
                                             <span className="opacity-70 font-mono"> — {m.subareaName}</span>
@@ -311,11 +311,12 @@ export function MissionOfficialSearch({
                                     </p>
                                 </div>
 
-                                <div className="hidden shrink-0 flex-col items-end gap-0.5 sm:flex">
-                                    <span className="font-mono text-[11px] font-semibold text-info">
-                                        {m.activityPoints} XP
+                                <div className="hidden shrink-0 flex-col items-end gap-1 sm:flex">
+                                    <span className="inline-flex items-center gap-1 rounded-md border border-border bg-background/70 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground">
+                                        {m.activityPoints}
+                                        <GameIcon src="/assets/icons/pa.png" className="h-3 w-3" />
                                     </span>
-                                    <span className="flex items-center gap-1 font-mono text-[11px] font-semibold text-warning">
+                                    <span className="inline-flex items-center gap-1 rounded-md border border-border bg-background/70 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-warning">
                                         {m.guildTokens}
                                         <GameIcon src="/assets/icons/guildatons.png" className="h-3 w-3" />
                                     </span>

@@ -177,7 +177,11 @@ describe("DofusDex ISO — types, drapeaux et contenu client", () => {
                                     { id: 99, name: "Quête A" },
                                     { id: 100, name: "Soi-même" },
                                 ],
-                                or: [[{ id: 98, name: "Alternative 1" }, { id: 97, name: "Alternative 2" }]],
+                                or: [[
+                                    { id: 99, name: "Quête A (choix)" },
+                                    { id: 98, name: "Alternative 1" },
+                                    { id: 97, name: "Alternative 2" },
+                                ]],
                             },
                         },
                     ],
@@ -186,7 +190,8 @@ describe("DofusDex ISO — types, drapeaux et contenu client", () => {
         });
         const step = parsed.dofus[0].steps[0];
         expect(step.questPrereqs?.and.map((ref) => ref.id)).toEqual([99]);
-        expect(step.questPrereqs?.or[0].map((ref) => ref.id)).toEqual([98, 97]);
+        // Le même id peut être requis en ET et proposé en choix : les deux listes restent complètes.
+        expect(step.questPrereqs?.or[0].map((ref) => ref.id)).toEqual([99, 98, 97]);
     });
 
     it("résout les prérequis vers les entrées locales et les prérequis externes", () => {
@@ -561,6 +566,8 @@ describe("DofusDex ISO — fiche, drapeaux et arbre", () => {
             "buildDofusdexOverlayPayload",
             "handleDofusChange",
             "da-dofus-overlay-select",
+            "portalContainer?.ownerDocument",
+            "inProgressIds",
         ]) {
             expect(overlay, label).toContain(label);
         }
@@ -575,7 +582,8 @@ describe("DofusDex ISO — fiche, drapeaux et arbre", () => {
     it("le serveur verrouille les quêtes bloquées et dévalide en cascade", () => {
         const actions = codeOnly(read("src/server/actions/dofus-quest-actions.ts"));
         expect(actions).toContain("loadDofusDexPrereqGraph");
-        expect(actions).toContain("evaluateQuestPrereqs(prereqRule");
+        expect(actions).toContain("evaluateQuestPrereqs(");
+        expect(actions).toContain("prereqRule");
         expect(actions).toContain("cascadeBlockedDependents(");
         expect(actions).toContain("Prérequis non validés");
         expect(actions).toContain("Prérequis non terminés");

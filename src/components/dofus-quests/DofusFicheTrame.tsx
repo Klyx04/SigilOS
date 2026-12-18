@@ -167,11 +167,33 @@ export function DofusFicheTrame({
         return map;
     }, [chains, externalEntries]);
 
+    const questIdByEntryId = useMemo(() => {
+        const map = new Map<string, number>();
+        for (const entry of allEntries) {
+            if (typeof entry.questDbId === "number") map.set(entry.id, entry.questDbId);
+        }
+        return map;
+    }, [allEntries]);
+
     const completedIds = useMemo(() => {
         const set = new Set<string>();
         for (const [id, status] of statuses.entries()) if (status === "COMPLETED") set.add(id);
         return set;
     }, [statuses]);
+
+    const inProgressIds = useMemo(() => {
+        const set = new Set<string>();
+        for (const [id, status] of statuses.entries()) if (status === "IN_PROGRESS") set.add(id);
+        return set;
+    }, [statuses]);
+
+    const completedQuestIds = useMemo(() => {
+        const set = new Set<number>();
+        for (const entry of allEntries) {
+            if (completedIds.has(entry.id) && typeof entry.questDbId === "number") set.add(entry.questDbId);
+        }
+        return set;
+    }, [allEntries, completedIds]);
 
     const ruleByEntryId = useMemo(() => {
         const map = new Map<string, DofusPrereqRule>();
@@ -183,10 +205,10 @@ export function DofusFicheTrame({
         const map = new Map<string, DofusPrereqEvaluation>();
         for (const entry of allEntries) {
             if (isAchievement(entry) || entry.isNpc || entry.isDofusLink) continue;
-            map.set(entry.id, evaluateQuestPrereqs(entry.questPrereqs, completedIds, entry.id));
+            map.set(entry.id, evaluateQuestPrereqs(entry.questPrereqs, completedIds, entry.id, completedQuestIds));
         }
         return map;
-    }, [allEntries, completedIds]);
+    }, [allEntries, completedIds, completedQuestIds]);
 
     const baseTrees = useMemo(
         () => chainsWithStatus.map((chain) => ({ chain, tree: buildQuestTree(chain.entries) })),
@@ -198,22 +220,27 @@ export function DofusFicheTrame({
         [baseTrees],
     );
 
+    const externalTree = useMemo(() => buildQuestTree(externalWithStatus), [externalWithStatus]);
+
+    const actionableQuests = useMemo(
+        () => [...orderedQuests, ...externalTree.quests],
+        [orderedQuests, externalTree],
+    );
+
     const nextActionable = useMemo(
-        () => findNextActionableQuest(orderedQuests, completedIds, ruleByEntryId),
-        [orderedQuests, completedIds, ruleByEntryId],
+        () => findNextActionableQuest(actionableQuests, completedIds, ruleByEntryId, completedQuestIds),
+        [actionableQuests, completedIds, ruleByEntryId, completedQuestIds],
     );
 
     const bookmarkedQuest = useMemo(
-        () => orderedQuests.find((quest) => statuses.get(quest.id) === "IN_PROGRESS") ?? null,
-        [orderedQuests, statuses],
+        () => actionableQuests.find((quest) => statuses.get(quest.id) === "IN_PROGRESS") ?? null,
+        [actionableQuests, statuses],
     );
 
     const completedPlayableCount = useMemo(
         () => orderedQuests.filter((quest) => completedIds.has(quest.id)).length,
         [orderedQuests, completedIds],
     );
-
-    const externalTree = useMemo(() => buildQuestTree(externalWithStatus), [externalWithStatus]);
     const hasAchievements = allEntries.some((entry) => entry.entryKind === "ACHIEVEMENT");
     const normalizedQuery = searchQuery.trim().toLowerCase();
     const searchActive = normalizedQuery.length > 0;
@@ -344,6 +371,8 @@ export function DofusFicheTrame({
                     .map((candidate) => ({ entryId: candidate.id, prereqs: candidate.questPrereqs })),
                 completedIds,
                 entry.id,
+                inProgressIds,
+                questIdByEntryId,
             ).filter((id) => id !== entry.id);
             for (const id of removed) nextStatuses.set(id, "NOT_STARTED");
             setStatuses(nextStatuses);
@@ -419,7 +448,7 @@ export function DofusFicheTrame({
             return;
         }
         const blocked = evaluationByEntryId.get(entry.id)?.blocked === true;
-        if (blocked) {
+        if (blocked && current !== "IN_PROGRESS") {
             toast.warning("Prérequis non terminés — impossible de poser votre repère sur cette quête.");
             return;
         }
@@ -671,58 +700,84 @@ export function DofusFicheTrame({
                 );
             })}
 
-            {externalEntries.length > 0 && (
-                <section className="da-fiche-section" data-section="EXTERNAL_PREREQUISITES">
-                    <header className="da-fiche-section-head">
-                        <div className="min-w-0">
-                            <p className="da-hub-eyebrow">DofusDex · officiel</p>
-                            <h2 className="da-fiche-title">Prérequis hors trame</h2>
-                            <p className="da-fiche-section-hint">
-                                Quêtes d&apos;autres Dofus nécessaires à cette trame (validées une seule fois pour tous les Dofus).
-                            </p>
-                        </div>
-                        <span
-                            className="da-plank shrink-0"
-                            data-size="mini"
-                            role="img"
-                            aria-label={`${externalWithStatus.filter((entry) => completedIds.has(entry.id)).length} prérequis validés sur ${externalWithStatus.filter((entry) => isPlayableQuest(entry)).length}`}
-                        >
-                            <i />
-                            <b />
-                            <span>
-                                {externalWithStatus.filter((entry) => isPlayableQuest(entry) && completedIds.has(entry.id)).length}/
-                                {externalWithStatus.filter((entry) => isPlayableQuest(entry)).length}
+            {externalEntries.length > 0 && (() => {
+                const matchingExternalAchievements = searchActive
+                    ? new Set(
+                          externalWithStatus
+                              .filter((entry) => isAchievement(entry) && matchesSearch(entry))
+                              .map((entry) => entry.id),
+                      )
+                    : new Set<string>();
+                const visibleExternal = filterTreeEntries(externalWithStatus, (entry) => {
+                    if (searchActive) {
+                        const matched =
+                            matchesSearch(entry) ||
+                            (entry.parentEntryId ? matchingExternalAchievements.has(entry.parentEntryId) : false);
+                        if (!matched) return false;
+                    }
+                    if (!hideDone) return true;
+                    if (isPlayableQuest(entry)) return !completedIds.has(entry.id);
+                    if (isAchievement(entry)) {
+                        const p = nodeProgress(externalTree, entry, completedIds);
+                        return !(p.total > 0 && p.completed === p.total);
+                    }
+                    return true;
+                });
+                const displayExternalTree = buildQuestTree(visibleExternal);
+                if ((searchActive || hideDone) && displayExternalTree.roots.length === 0) return null;
+                return (
+                    <section className="da-fiche-section" data-section="EXTERNAL_PREREQUISITES">
+                        <header className="da-fiche-section-head">
+                            <div className="min-w-0">
+                                <p className="da-hub-eyebrow">DofusDex · officiel</p>
+                                <h2 className="da-fiche-title">Prérequis hors trame</h2>
+                                <p className="da-fiche-section-hint">
+                                    Quêtes d&apos;autres Dofus nécessaires à cette trame (validées une seule fois pour tous les Dofus).
+                                </p>
+                            </div>
+                            <span
+                                className="da-plank shrink-0"
+                                data-size="mini"
+                                role="img"
+                                aria-label={`${externalWithStatus.filter((entry) => completedIds.has(entry.id)).length} prérequis validés sur ${externalWithStatus.filter((entry) => isPlayableQuest(entry)).length}`}
+                            >
+                                <i />
+                                <b />
+                                <span>
+                                    {externalWithStatus.filter((entry) => isPlayableQuest(entry) && completedIds.has(entry.id)).length}/
+                                    {externalWithStatus.filter((entry) => isPlayableQuest(entry)).length}
+                                </span>
                             </span>
-                        </span>
-                    </header>
-                    <div className="da-rail da-fiche-rail">
-                        {externalTree.roots.map((root) => (
-                            <FicheTreeRow
-                                key={`external-${root.id}`}
-                                entry={root}
-                                tree={externalTree}
-                                progressTree={externalTree}
-                                completedIds={completedIds}
-                                depth={0}
-                                guildId={guildId}
-                                character={character}
-                                obtainedDofusSlugs={obtainedDofusSlugs}
-                                openBlocks={blockOverrides}
-                                forcedOpen
-                                searchActive={false}
-                                evaluationByEntryId={evaluationByEntryId}
-                                focusedEntryId={focusedEntryId}
-                                onGoToPrereq={goToPrereq}
-                                onBookmark={handleBookmark}
-                                onOpenBoss={openBossModal}
-                                onOpenMembers={openMembersModal}
-                                onToggleBlock={toggleBlock}
-                                onToggle={handleToggle}
-                            />
-                        ))}
-                    </div>
-                </section>
-            )}
+                        </header>
+                        <div className="da-rail da-fiche-rail">
+                            {displayExternalTree.roots.map((root) => (
+                                <FicheTreeRow
+                                    key={`external-${root.id}`}
+                                    entry={root}
+                                    tree={displayExternalTree}
+                                    progressTree={externalTree}
+                                    completedIds={completedIds}
+                                    depth={0}
+                                    guildId={guildId}
+                                    character={character}
+                                    obtainedDofusSlugs={obtainedDofusSlugs}
+                                    openBlocks={blockOverrides}
+                                    forcedOpen={searchActive}
+                                    searchActive={searchActive}
+                                    evaluationByEntryId={evaluationByEntryId}
+                                    focusedEntryId={focusedEntryId}
+                                    onGoToPrereq={goToPrereq}
+                                    onBookmark={handleBookmark}
+                                    onOpenBoss={openBossModal}
+                                    onOpenMembers={openMembersModal}
+                                    onToggleBlock={toggleBlock}
+                                    onToggle={handleToggle}
+                                />
+                            ))}
+                        </div>
+                    </section>
+                );
+            })()}
             {bossModal && (
                 <DofusBossModal
                     open

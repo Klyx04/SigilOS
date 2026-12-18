@@ -28,30 +28,47 @@ export function OpenDofusDexOverlayButton({
     async function handleClick() {
         if (loading) return;
         const state = useDofusdexOverlayStore.getState();
-        if (state.win) {
-            state.close();
-            return;
-        }
-        setLoading(true);
-        let win: Window | null = null;
-        let pinned = false;
-        if (isDocumentPipSupported()) {
-            try {
-                win = await openPipWindow({ width: 470, height: 640 });
-                pinned = win !== null;
-            } catch {
-                win = null;
-            }
-        }
-        if (!win) win = openFallbackPopup({ width: 470, height: 640 }, "sigil-dofusdex-overlay");
-        if (!win) {
-            setLoading(false);
-            toast.error("Impossible d'ouvrir l'overlay. Autorise les popups pour ce site.");
-            return;
-        }
-        win.addEventListener("pagehide", () => useDofusdexOverlayStore.getState().onWindowGone());
+        const existingWin = state.win && !state.win.closed ? state.win : null;
+        if (!existingWin && state.win) state.onWindowGone();
 
+        setLoading(true);
         try {
+            // Déjà ouvert : on bascule sur le Dofus courant (ou on reprend) sans fermer la PiP.
+            if (existingWin) {
+                const res = await buildDofusdexOverlayPayload({ guildId, dofusSlug, character });
+                if (!res.success || !res.data) {
+                    toast.error(res.error || "Overlay indisponible");
+                    return;
+                }
+                useDofusdexOverlayStore.getState().sync({
+                    ...(res.data as any),
+                    pinned: state.payload?.pinned ?? true,
+                });
+                try {
+                    existingWin.focus();
+                } catch {
+                    // focus refusé par le navigateur
+                }
+                return;
+            }
+
+            let win: Window | null = null;
+            let pinned = false;
+            if (isDocumentPipSupported()) {
+                try {
+                    win = await openPipWindow({ width: 470, height: 640 });
+                    pinned = win !== null;
+                } catch {
+                    win = null;
+                }
+            }
+            if (!win) win = openFallbackPopup({ width: 470, height: 640 }, "sigil-dofusdex-overlay");
+            if (!win) {
+                toast.error("Impossible d'ouvrir l'overlay. Autorise les popups pour ce site.");
+                return;
+            }
+            win.addEventListener("pagehide", () => useDofusdexOverlayStore.getState().onWindowGone());
+
             const res = await buildDofusdexOverlayPayload({ guildId, dofusSlug, character });
             if (!res.success || !res.data) {
                 try {
@@ -64,11 +81,6 @@ export function OpenDofusDexOverlayButton({
             }
             useDofusdexOverlayStore.getState().open(win, { ...(res.data as any), pinned });
         } catch {
-            try {
-                win.close();
-            } catch {
-                // déjà fermée
-            }
             toast.error("Impossible de charger l'overlay DofusDex.");
         } finally {
             setLoading(false);

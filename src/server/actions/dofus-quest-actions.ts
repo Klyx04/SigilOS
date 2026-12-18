@@ -1293,11 +1293,14 @@ async function refreshDofusCompletionPercent(
 type DofusDexPrereqGraph = {
     rules: Array<{ entryId: string; prereqs: DofusPrereqRule | null; dofusId: string | null }>;
     ruleByEntryId: Map<string, DofusPrereqRule>;
+    questIdByEntryId: Map<string, number>;
 };
 
 /**
  * Graphe des prérequis entre quêtes des chaînes DofusDex officielles.
- * Les cibles sont résolues par `dofusdbId` (ids client `Qf`).
+ * Les cibles sont résolues par `dofusdbId` (ids client `Qf`) ; l'ordre est
+ * déterministe et la complétion est aussi vérifiée par id client (toutes copies
+ * d'une même quête dans les différentes trames Dofus comptent).
  */
 async function loadDofusDexPrereqGraph(): Promise<DofusDexPrereqGraph> {
     const rows: any[] = await (db as any).dofusQuestEntry.findMany({
@@ -1311,10 +1314,14 @@ async function loadDofusDexPrereqGraph(): Promise<DofusDexPrereqGraph> {
             chain: { select: { dofusId: true } },
         },
     });
+    rows.sort((a, b) => String(a.id).localeCompare(String(b.id)));
     const entryIdByQuestId = new Map<number, string>();
+    const questIdByEntryId = new Map<string, number>();
     for (const row of rows) {
         if (row.entryKind !== QUEST_KIND || row.questType === "NPC") continue;
-        if (typeof row.dofusdbId === "number" && !entryIdByQuestId.has(row.dofusdbId)) {
+        if (typeof row.dofusdbId !== "number") continue;
+        questIdByEntryId.set(row.id, row.dofusdbId);
+        if (!entryIdByQuestId.has(row.dofusdbId)) {
             entryIdByQuestId.set(row.dofusdbId, row.id);
         }
     }
@@ -1327,7 +1334,7 @@ async function loadDofusDexPrereqGraph(): Promise<DofusDexPrereqGraph> {
         if (prereqs) ruleByEntryId.set(row.id, prereqs);
         return { entryId: row.id, prereqs, dofusId: row.chain?.dofusId ?? null };
     });
-    return { rules, ruleByEntryId };
+    return { rules, ruleByEntryId, questIdByEntryId };
 }
 
 /**
@@ -1367,12 +1374,25 @@ export async function toggleQuestStatus(
         const completedIds = new Set<string>(
             progressRows.filter((row) => row.status === "COMPLETED").map((row) => row.questId),
         );
+        const inProgressIds = new Set<string>(
+            progressRows.filter((row) => row.status === "IN_PROGRESS").map((row) => row.questId),
+        );
+        const completedQuestIds = new Set<number>();
+        for (const id of completedIds) {
+            const questId = prereqGraph.questIdByEntryId.get(id);
+            if (typeof questId === "number") completedQuestIds.add(questId);
+        }
 
         // Verrou de prérequis : une quête bloquée ne peut être ni validée ni marquée « ici ».
         // (Remplace l'ancienne complétion automatique en amont, qui contournait le verrou.)
         const prereqRule = prereqGraph.ruleByEntryId.get(questEntryId);
         if (prereqRule && (newStatus === "COMPLETED" || newStatus === "IN_PROGRESS")) {
-            const evaluation = evaluateQuestPrereqs(prereqRule, completedIds, questEntryId);
+            const evaluation = evaluateQuestPrereqs(
+                prereqRule,
+                completedIds,
+                questEntryId,
+                completedQuestIds,
+            );
             if (evaluation.blocked) {
                 const labels = [
                     ...evaluation.missingAnd.map((ref) => ref.name),
@@ -1462,6 +1482,8 @@ export async function toggleQuestStatus(
                     prereqGraph.rules,
                     completedIds,
                     questEntryId,
+                    inProgressIds,
+                    prereqGraph.questIdByEntryId,
                 );
                 const downstreamIds = [
                     ...new Set([...legacyDownstreamIds, ...metadataDownstreamIds]),

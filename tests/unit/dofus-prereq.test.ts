@@ -74,6 +74,12 @@ describe("prérequis entre quêtes DofusDex — règle pure", () => {
         expect(readStoredQuestPrereqs({ hideObjectives: true })).toBeNull();
     });
 
+    it("une quête complétée dans une autre copie du Dofus satisfait le prérequis", () => {
+        const rule: DofusPrereqRule = { and: [ref(42, "copy-a")], or: [] };
+        expect(evaluateQuestPrereqs(rule, new Set(), "self").blocked).toBe(true);
+        expect(evaluateQuestPrereqs(rule, new Set(), "self", new Set([42])).blocked).toBe(false);
+    });
+
     it("dévalide en cascade les quêtes qui deviennent bloquées (même désordonnées)", () => {
         const entries = [
             // D placée avant B/C : la boucle jusqu'à point fixe doit la rattraper.
@@ -88,6 +94,40 @@ describe("prérequis entre quêtes DofusDex — règle pure", () => {
         // E reste valide : son groupe OU contient une alternative inconnue (non
         // vérifiable) → jamais bloquant, même si b est retirée.
         expect(removed).not.toContain("e");
+    });
+
+    it("dévalide aussi les repères IN_PROGRESS devenus bloqués", () => {
+        const entries = [
+            { entryId: "a", prereqs: null },
+            { entryId: "b", prereqs: { and: [ref(1, "a")], or: [] } },
+            { entryId: "c", prereqs: { and: [ref(1, "a")], or: [] } },
+        ];
+        const completed = new Set(["a", "b"]);
+        const inProgress = new Set(["c"]);
+        const removed = cascadeBlockedDependents(entries, completed, "a", inProgress);
+        expect([...removed].sort()).toEqual(["b", "c"]);
+    });
+
+    it("respecte une autre copie complétée du même id client dans la cascade", () => {
+        const entries = [
+            { entryId: "b", prereqs: { and: [ref(1, "a1")], or: [] } },
+            { entryId: "c", prereqs: { and: [ref(1, "a1")], or: [] } },
+        ];
+        const questIds = new Map([
+            ["a1", 1],
+            ["a2", 1],
+            ["b", 2],
+            ["c", 3],
+        ]);
+        const completedWithCopy = new Set(["a1", "a2", "b"]);
+        const inProgress = new Set(["c"]);
+        expect(
+            cascadeBlockedDependents(entries, completedWithCopy, "a1", inProgress, questIds),
+        ).toEqual([]);
+        const completedSingleCopy = new Set(["a1", "b"]);
+        expect(
+            [...cascadeBlockedDependents(entries, completedSingleCopy, "a1", inProgress, questIds)].sort(),
+        ).toEqual(["b", "c"]);
     });
 
     it("trouve la première quête actionnable non validée et non bloquée", () => {

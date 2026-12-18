@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { logger } from "@/lib/logger";
 import { redis } from "@/lib/redis";
 import { rateLimit } from "@/lib/ratelimit";
+import { normalizeClientIp } from "@/lib/client-ip";
 import {
     MIN_PUBLIC_VIEWS_TO_PUBLISH,
     PUBLIC_COUNTER_TTL_DAYS,
@@ -51,7 +52,7 @@ export async function logPublicPageView(path: string) {
         // Le user-agent est LU ici (filtre robots) et **jamais conservé**.
         if (isLikelyBot(headerList.get("user-agent"))) return { success: true, counted: false };
 
-        const ip = headerList.get("x-real-ip") ?? "unknown";
+        const ip = normalizeClientIp(headerList.get("x-real-ip"));
         const limit = await rateLimit(`public-view:${ip}`, PUBLIC_VIEW_LIMIT, PUBLIC_VIEW_WINDOW_MS);
         // Un compteur n'est pas une protection d'accès : au-delà du budget, on cesse simplement
         // de compter plutôt que de refuser la page.

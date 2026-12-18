@@ -54,10 +54,11 @@ describe("validation d'environnement", () => {
         expect(result.errors).toEqual([]);
     });
 
-    it("avertit sans bloquer si CSP_ENFORCE n'est pas true en production", () => {
-        const result = validateEnv({ ...production(), CSP_ENFORCE: "false" }, { log: false });
-        expect(result.errors).toEqual([]);
-        expect(result.warnings.join(" ")).toMatch(/CSP_ENFORCE/);
+    it("refuse en production si CSP_ENFORCE n'est pas true", () => {
+        expect(() => validateEnv({ ...production(), CSP_ENFORCE: "false" }, { log: false }))
+            .toThrow(/environnement invalide/i);
+        expect(() => validateEnv({ ...production(), CSP_ENFORCE: undefined }, { log: false }))
+            .toThrow(/environnement invalide/i);
     });
 
     it("avertit en développement sans bloquer", () => {

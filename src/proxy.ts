@@ -9,6 +9,7 @@ import { logger } from "@/lib/logger"
 import { LOCALE_COOKIE_NAME, isSupportedLocale } from "./lib/i18n/types"
 import { isLegacyBossIdPath } from "@/lib/legacy-routes"
 import { createBoundedIpRateLimit } from "./lib/bounded-ip-rate-limit"
+import { getClientIp } from "@/lib/client-ip"
 
 const { auth } = NextAuth(authConfig)
 
@@ -44,18 +45,6 @@ function isGodRoute(pathname: string): boolean {
     return isGodPanelPath(pathname) || isGodApiPath(pathname) || isGodSecretPath(pathname)
 }
 
-
-function getClientIp(req: NextRequest): string {
-    // SECURITY (F-04): Only trust x-real-ip, which Caddy now sets/overwrites for
-    // every proxied request. We do NOT trust x-forwarded-for because a client can
-    // inject its own first value (spoofing the limiter per-IP).
-    // Fallback to "untrusted" (rate-limited much lower) when the header is absent.
-    const realIp = req.headers.get("x-real-ip") || "unknown"
-    if (realIp !== "unknown" && !/^\d{1,3}(\.\d{1,3}){3}$/.test(realIp)) {
-        return "untrusted"
-    }
-    return realIp
-}
 
 export default auth(async (req) => {
     const { nextUrl } = req;
@@ -127,6 +116,7 @@ export default auth(async (req) => {
     // GOD_ROUTE AVANT le rewrite. Fail-closed : mauvais secret → 404 immédiat,
     // rien n'atteint les RSC God. Aucun header n'est transmis (le layout ne
     // vérifie plus le secret — c'est le proxy qui est la porte).
+    let godSecretPath: string | null = null;
     if (isGodSecretPath(nextUrl.pathname)) {
         // Chemin interne = /god + ce qui suit le secret.
         const secondSlash = nextUrl.pathname.indexOf("/", GOD_PREFIX.length);
@@ -143,9 +133,10 @@ export default auth(async (req) => {
             logger.warn(`[GodProxy] secret refusé → 404`, { pathname: nextUrl.pathname, hasAuth: hasSession });
             return new NextResponse(null, { status: 404 });
         }
-        const url = nextUrl.clone();
-        url.pathname = "/god" + rest;
-        return NextResponse.rewrite(url);
+        // Le rewrite est différé APRÈS le rate-limit God, la maintenance et la
+        // construction des en-têtes CSP/nonce : la route secrète reçoit les mêmes
+        // protections que /god (CYB-02).
+        godSecretPath = "/god" + rest;
     }
 
     // ─── R3 ANTI-SCOUT: /god direct en production → 404 si pas authentifié ──
@@ -312,7 +303,7 @@ export default auth(async (req) => {
     }
 
     const requestHeaders = new Headers(req.headers);
-    requestHeaders.set("x-pathname", nextUrl.pathname);
+    requestHeaders.set("x-pathname", godSecretPath ?? nextUrl.pathname);
 
     // ─── CSP NONCE: fournir le nonce à Next (requête) + au layout (x-nonce) ──
     // Next consomme la CSP de la requête pour générer son propre nonce sur les
@@ -339,12 +330,24 @@ export default auth(async (req) => {
     // ─── CSP NONCE: exposer la CSP au NAVIGATEUR (réponse) ───────────────────
     // Le header de requête ne suffit pas — le navigateur reçoit sa propre
     // réponse et n'exécute que les scripts qui portent le nonce présent ici.
-    const response = NextResponse.next({
-        request: {
-            headers: requestHeaders,
-        },
-    });
+    let response: NextResponse;
+    if (godSecretPath) {
+        const url = nextUrl.clone();
+        url.pathname = godSecretPath;
+        response = NextResponse.rewrite(url, {
+            request: { headers: requestHeaders },
+        });
+    } else {
+        response = NextResponse.next({
+            request: {
+                headers: requestHeaders,
+            },
+        });
+    }
     response.headers.set(csp.headerName, csp.headerValue);
+    if (isGodRoute(nextUrl.pathname)) {
+        response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    }
 
     if (targetLocale) {
         // Enregistrer la préférence pour 1 an dans le cookie

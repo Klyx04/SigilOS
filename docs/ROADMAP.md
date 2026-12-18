@@ -261,7 +261,7 @@
 | `god-system` | God → Système & Infra : CPU, RAM, disque, Redis, PostgreSQL, conteneurs, crons — **déployé bêta `5b31ad0`** | 19/10/2026 |
 | `harnais H0-H7` | Roadmap unique, journal archivé, zone temp unique, 4 règles, 6 skills, 3 hooks, `.clineignore`, garde | 19/10/2026 |
 | `seo-extraits-serp` | Extraits SERP bornés (`src/lib/seo.ts`, 60/155) : fiches boss, hub `/almanax`, 7 guides FR + garde `seo-serp-extraits` — **mesuré** : 6 156 impr. / 109 clics, guides = 44 % des clics | 20/10/2026 |
-| `T-2c` · `V-G` · alignement (lots 1-5) | Rush — prérequis par id stable, liaison Metamob dans l'overlay, modale d'alignement (camps → Ordres → tranches), route `resolveRushRoute`, présence temps réel, jumelle de branche (God), **tranches supprimées (saisie + affichage)**, **reset des quêtes d'alignement au changement de cité (cascade comprise)**, **arbre cité → Ordre** (migration additive), **verrou de palier calculé** et **jumelle d'Ordre** | 20/10/2026 |
+| `T-2c` · `V-G` · alignement (lots 1-5) | Rush — prérequis par id stable, liaison Metamob, modale d'alignement, `resolveRushRoute`, présence temps réel, jumelle God, reset d'alignement au changement de cité, arbre cité → Ordre | 20/10/2026 |
 | `backup-fiabilite` | Sauvegarde R2 : preuve avant « réussi » (`pipefail`, marqueur `pg_dumpall`, `head-object`), rotation bornée (7 j + 3 mois + plafond 4 Go), restore honnête (`ON_ERROR_STOP`, `--from beta`) — branchée sur le plan **gratuit** | 29/10/2026 |
 
 
@@ -285,7 +285,7 @@
 | `OCRE-VIGNETTES-ISO` | Quête Ocre — **une seule conversion** (`toOcrePanelData`) sur **toutes** les surfaces : la page du guide et le bandeau « par Dofus » passaient les monstres bruts, donc `imageUrl` n'existait jamais et la vignette retombait sur `.webp`/`.png` (404). Le proxy `/api/assets-dofus` **logge désormais la cause** d'un échec de téléchargement (mesure : tous les sprites renvoient le placeholder 1×1 alors que l'amont répond 200/~20 Ko) — verrous `rush-overlay-ocre` **48** · `assets-dofus-diagnostic` **2** | 09/11/2026 |
 | `RUSH-TOUGLI-ENRICHI` | Rush — **Touglie enrichi Dofusyelle** (`enrichFromYelle`), archivage `archive-rush-guide.mjs` ; importé en local, archive **108/492**, VPS à faire | 17/11/2026 |
 | `OCRE-CIBLES-DIAG` | Quête Ocre — le proxy images est **réparé** (le conteneur redéployé rend **5 482 o** en `image/webp`, plus aucun `[assets-dofus]` d'échec) ; `getMyOcreProgress` **nomme** les cibles sans image (log : **4** sur 337 — les Blops royaux) et le chargement d'`Archimonstre` **ne filtre plus par `type`** (la clé est le nom) — verrou `rush-overlay-ocre` **49** | 09/11/2026 |
-| `SENTRY-TRI-16-11` | Tri Sentry — un log n'est plus une exception (`InvalidCheck` Auth.js en `warn`, `type` jamais minifié + cause réelle), bruit **mesuré** filtré (2J `Load failed`, 2K `removeChild`, D/2P `pg`, 2Q image externe 404, 2A refus de garde, 2D tunnel `/monitoring`), impact client par id **opaque** (`Sentry.setUser`) ; mesure : **1M est replay-only** car le filtre d'entrée « React hydration errors » jette **16 événements/14 j** — verrou `sentry-bruit-mesure` **10** | 16/11/2026 |
+| `SENTRY-TRI-16-11` | Tri Sentry — bruit mesuré filtré (Auth.js, réseau, images, gardes, tunnel) et impact client opaque (`setUser`) — verrou `sentry-bruit-mesure` **10** | 16/11/2026 |
 | `HYDRATION-PIP` | Hydratation **1M/2T** — cause mesurée (Playwright + Chrome headless) : `isDocumentPipSupported()` lu **pendant le rendu** ⇒ serveur « Mini-fenêtre flottante » vs Chrome « Fenêtre PiP détachable » + badge (React **#418**) ; capacité posée dans un `useEffect` (bannière raid + tiroir de stratégie), **vérifié après déploiement bêta** (sonde : zéro #418) — verrou `hydration-pip-capability` **3** | 16/11/2026 |
 | `SUCCES-CANONIQUE` | Coches unifiées sur `UserDungeonProgress` + backfill idempotent — verrou `boss-achievement-check` **17** | 19/11/2026 |
 | `RUSH-BLOC-I` | Succès de donjon : `+` requis/résolu, modale pleine + mini PiP, guest lecture seule — verrous `rush-dungeon-achievements` **39** | 19/11/2026 |
@@ -306,8 +306,6 @@
 - `docs/agents/archive/session-amorce-2026-09.md` — remplacé par `AGENTS.md` + `docs/agents/harnais.md`.
 - `src/temp/archive/` — corpus volatil (audits 20/09, maquettes, siphons) déplacé, **jamais versionné**.
 - Volume Docker `grafana_data` conservé (non monté) — suppression seulement sur accord explicite.
-- Règles d'alerte Grafana : aucune n'a été auditée ; elles ne tournent plus. Le volume les conserve peut-être.
-- Prod **non déployée** : `main` = `07c0500e` (12/10), `dev` a **100+ commits d'avance** (dont les 4 lots du 25/10). Procédure de bascule et rattrapages : §0 « ⏳ En attente de prod ».
 - `src/temp/archive/audit-2026-09/` — corpus d'audit déplacé le 19/10/2026 (non versionné).
 
 ## 7. Tenue de cette feuille

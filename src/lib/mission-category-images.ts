@@ -15,14 +15,18 @@
 
 import type { MissionCategory } from "@prisma/client";
 
-/** Image d'une catégorie de mission (le picto « repli » quand aucun visuel précis n'existe). */
+/**
+ * Image d'une catégorie de mission (picto de repli quand aucun visuel précis n'existe).
+ * **Assets Dofus réels uniquement** (aucune bannière générée) — un seul référentiel
+ * pour les cartes, l'éditeur, le calendrier et les notifications.
+ */
 export const MISSION_CATEGORY_IMAGES: Record<MissionCategory, string> = {
-    DONJON: "/banners/donjon.png",
-    REGULATION: "/banners/regulation.png",
+    DONJON: "/assets/dofus-ui/pictos/donjon.png",
+    REGULATION: "/assets/dofus-ui/pictos/combat-plusieurs.png",
     ANOMALIE: "/assets/missions/ano1.png",
-    SONGES: "/assets/missions/songes.png",
-    EXPEDITION: "/banners/expedition.png",
-    EVENT: "/assets/missions/event.png",
+    SONGES: "/assets/dofus-ui/pictos/songes.png",
+    EXPEDITION: "/assets/dofus/game-icons/zaap.png",
+    EVENT: "/assets/dofus/game-icons/star-filled.png",
 };
 
 /**

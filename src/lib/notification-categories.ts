@@ -62,7 +62,7 @@ export const NOTIFICATION_CATEGORY_ICONS: Record<string, string> = {
     SUCCESS: "/assets/icons/icone-succes.png",
     SONGES: "/assets/dofus-ui/pictos/songes.png",
     DONJONS: "/assets/dofus-ui/pictos/donjon.png",
-    EVENT: "/assets/missions/event.png",
+    EVENT: "/assets/dofus/game-icons/star-filled.png",
     POLL: "/assets/dofus/game-icons/question-mark.png",
     OCRE: "/assets/icons/ocre.png",
     MARKET: "/assets/dofus/game-icons/shop.png",

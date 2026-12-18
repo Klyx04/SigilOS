@@ -3,10 +3,13 @@
 import React from 'react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Sparkles, Swords, Eye } from 'lucide-react';
+import { Eye } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CATEGORY_CONFIG, type MissionCategoryType } from '@/lib/mission-config';
 import { resolveMissionArtwork } from '@/lib/mission-artwork';
+import { expeditionModeLabel } from '@/lib/mission-payloads';
+import { MissionCategoryIcon } from '@/components/shared/mission-category-icon';
+import { GameIcon } from '@/components/shared/game-icon';
 import { MissionArtworkImage } from './mission-artwork-image';
 
 interface MissionLivePreviewProps {
@@ -27,7 +30,7 @@ export function MissionLivePreview({
     payload,
 }: MissionLivePreviewProps) {
     const config = CATEGORY_CONFIG[category] || CATEGORY_CONFIG.DONJON;
-    const CategoryIcon = config.icon || Swords;
+    const expeditionMode = category === 'EXPEDITION' ? expeditionModeLabel(payload?.mode) : null;
 
     // Détermination de l'illustration — résolveur unique (Songes, Anomalies, familles, proxy donjon)
     const artwork = resolveMissionArtwork({ category, title, payload });
@@ -45,7 +48,7 @@ export function MissionLivePreview({
                 ? `Vaincre l'épreuve de songes ${payload.epreuve}` 
                 : `Terminer le songe en ${payload?.difficulty || 'Cauchemar'} ${payload?.level || 'I'}`;
         } else if (category === 'EXPEDITION') {
-            objectiveText = `Vaincre ${payload?.bossName || 'le boss'} en expédition (${payload?.mode || 'bravoure'})`;
+            objectiveText = `Vaincre ${payload?.bossName || 'le boss'} en expédition${expeditionMode ? ` — ${expeditionMode}` : ''}`;
         } else if (category === 'EVENT') {
             objectiveText = payload?.notes || (payload?.bossName ? `Vaincre ${payload.bossName}` : 'Objectif événementiel');
         }
@@ -66,7 +69,7 @@ export function MissionLivePreview({
                 // État vide explicite : l'ancien aperçu affichait une fausse carte « Titre de la
                 // mission… » alors que le slot n'était pas configuré (mesure du 17/11/2026).
                 <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface/30 px-4 py-8 text-center">
-                    <CategoryIcon className={cn('h-6 w-6', config.color)} aria-hidden="true" />
+                    <MissionCategoryIcon category={category} className="h-6 w-6" />
                     <p className="text-xs font-medium text-foreground">Aucune mission sélectionnée</p>
                     <p className="max-w-[38ch] text-[11px] text-muted-foreground">
                         Choisissez une mission dans le catalogue ou composez-la en mode personnalisé.
@@ -81,11 +84,12 @@ export function MissionLivePreview({
                     <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-2">
                             <div className={cn('flex items-center justify-center rounded-lg border p-1.5', config.bgColor, config.borderColor)}>
-                                <CategoryIcon className={cn('h-4 w-4', config.color)} aria-hidden="true" />
+                                <MissionCategoryIcon category={category} className="h-4 w-4" />
                             </div>
                             <div>
                                 <span className={cn('text-[10px] font-semibold uppercase tracking-wider', config.color)}>
                                     {config.label}
+                                    {expeditionMode && <span className="ml-1.5 text-foreground/80">· {expeditionMode}</span>}
                                 </span>
                                 <div className="mt-0.5 flex items-center gap-1.5">
                                     <Badge variant="outline" className="border-border bg-background/50 px-1 py-0 font-mono text-[9px] font-semibold">
@@ -105,8 +109,9 @@ export function MissionLivePreview({
                             <div className="rounded-md border border-info/20 bg-info/10 px-2 py-0.5 text-xs font-semibold text-info">
                                 {xpReward} XP
                             </div>
-                            <div className="rounded-md border border-warning/20 bg-warning/10 px-2 py-0.5 text-xs font-semibold text-warning">
-                                {guildatonsReward} 🪙
+                            <div className="flex items-center gap-1 rounded-md border border-warning/20 bg-warning/10 px-2 py-0.5 text-xs font-semibold text-warning">
+                                {guildatonsReward}
+                                <GameIcon src="/assets/icons/guildatons.png" className="h-3 w-3" />
                             </div>
                         </div>
                     </div>
@@ -120,7 +125,7 @@ export function MissionLivePreview({
                                 alt={title || "Mission"}
                                 className="h-full w-full object-contain p-0.5"
                             >
-                                <CategoryIcon className={cn('h-6 w-6', config.color)} aria-hidden="true" />
+                                <MissionCategoryIcon category={category} className="h-6 w-6" />
                             </MissionArtworkImage>
                         </div>
 

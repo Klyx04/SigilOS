@@ -1,12 +1,11 @@
 /**
  * Plan de synchro des emojis d'application Discord.
  *
- * Régression verrouillée : `public/assets/missions/songes.png` (1,3 Mo) et
- * `anomalie.png` (693 Ko) dépassent la limite Discord de 256 Ko par emoji. Sans ce
- * contrôle, la synchro envoyait le lot entier et **échouait sur ces deux fichiers**
- * (400 Bad Request) — ou pire, on croyait la synchro réussie alors qu'une partie
- * du catalogue manquait. Ici : refus AVANT tout appel réseau, et le reste du lot
- * part quand même.
+ * Régression verrouillée : un fichier d'icône dépassant la limite Discord de
+ * 256 Ko par emoji ne doit jamais envenimer tout le lot. Sans ce contrôle, la
+ * synchro envoyait le lot entier et **échouait** (400 Bad Request) — ou pire, on
+ * croyait la synchro réussie alors qu'une partie du catalogue manquait. Ici :
+ * refus AVANT tout appel réseau, et le reste du lot part quand même.
  */
 import { describe, it, expect } from "vitest";
 import { statSync, existsSync } from "node:fs";

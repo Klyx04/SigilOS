@@ -4,9 +4,11 @@ import { useState, useEffect } from "react";
 import { MissionCategory } from "@prisma/client";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
-import { Swords, Skull, Zap, Clock, Infinity as InfinityIcon, Sparkles, Check, Loader2 } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import { getMissionsForCalendar } from "@/server/actions/mission-actions";
 import { MISSION_CATEGORY_IMAGES } from "@/lib/mission-category-images";
+import { expeditionModeLabel } from "@/lib/mission-payloads";
+import { MissionCategoryIcon } from "@/components/shared/mission-category-icon";
 
 interface MissionPickerProps {
     guildId: string;
@@ -14,9 +16,8 @@ interface MissionPickerProps {
     onSelect: (ids: string[], titles: string[]) => void;
 }
 
-const CATEGORY_CONFIG: Record<string, { icon: any; color: string; bgColor: string; borderColor: string; fallbackImage: string; label: string }> = {
+const CATEGORY_CONFIG: Record<string, { color: string; bgColor: string; borderColor: string; fallbackImage: string; label: string }> = {
     DONJON: {
-        icon: Swords,
         color: "text-danger",
         bgColor: "bg-danger/10",
         borderColor: "border-danger/20",
@@ -24,7 +25,6 @@ const CATEGORY_CONFIG: Record<string, { icon: any; color: string; bgColor: strin
         label: "Donjon"
     },
     REGULATION: {
-        icon: Skull,
         color: "text-success",
         bgColor: "bg-success/10",
         borderColor: "border-success/20",
@@ -32,15 +32,13 @@ const CATEGORY_CONFIG: Record<string, { icon: any; color: string; bgColor: strin
         label: "Régulation"
     },
     ANOMALIE: {
-        icon: Zap,
-        color: "text-fuchsia-400",
-        bgColor: "bg-fuchsia-500/10",
-        borderColor: "border-fuchsia-500/20",
+        color: "text-warning",
+        bgColor: "bg-warning/10",
+        borderColor: "border-warning/20",
         fallbackImage: MISSION_CATEGORY_IMAGES.ANOMALIE,
         label: "Anomalie"
     },
     SONGES: {
-        icon: InfinityIcon,
         color: "text-info",
         bgColor: "bg-info/10",
         borderColor: "border-info/20",
@@ -48,15 +46,13 @@ const CATEGORY_CONFIG: Record<string, { icon: any; color: string; bgColor: strin
         label: "Songes"
     },
     EXPEDITION: {
-        icon: Clock,
-        color: "text-warning",
-        bgColor: "bg-warning/10",
-        borderColor: "border-warning/20",
+        color: "text-info",
+        bgColor: "bg-info/10",
+        borderColor: "border-info/20",
         fallbackImage: MISSION_CATEGORY_IMAGES.EXPEDITION,
         label: "Expédition"
     },
     EVENT: {
-        icon: Sparkles,
         color: "text-warning",
         bgColor: "bg-warning/10",
         borderColor: "border-warning/20",
@@ -144,6 +140,7 @@ export function MissionPicker({ guildId, selectedIds, onSelect }: MissionPickerP
                     }
 
                     const title = mission.title || payload.dungeonName || payload.monsterName || payload.familyName || config.label;
+                    const modeLabel = mission.category === 'EXPEDITION' ? expeditionModeLabel(payload.mode) : null;
 
                     return (
                         <button
@@ -177,9 +174,16 @@ export function MissionPicker({ guildId, selectedIds, onSelect }: MissionPickerP
 
                             {/* Content overlay */}
                             <div className="absolute inset-x-0 bottom-0 p-2 z-10">
-                                <p className="text-caption font-black text-foreground uppercase tracking-tighter line-clamp-1 text-shadow">
-                                    {title}
-                                </p>
+                                <div className="flex items-center gap-1">
+                                    <p className="min-w-0 flex-1 truncate text-caption font-black uppercase tracking-tighter text-foreground text-shadow">
+                                        {title}
+                                    </p>
+                                    {modeLabel && (
+                                        <span className="shrink-0 rounded border border-warning/40 bg-black/60 px-1 text-[9px] font-bold uppercase text-warning">
+                                            {modeLabel}
+                                        </span>
+                                    )}
+                                </div>
                             </div>
 
                             {/* Selection checkmark */}
@@ -194,7 +198,7 @@ export function MissionPicker({ guildId, selectedIds, onSelect }: MissionPickerP
                                 "absolute top-2 left-2 p-1 rounded bg-black/60 border border-border backdrop-blur-md z-10",
                                 config.color
                             )}>
-                                <config.icon className="h-2.5 w-2.5" />
+                                <MissionCategoryIcon category={mission.category as MissionCategory} className="h-3 w-3" />
                             </div>
                         </button>
                     );

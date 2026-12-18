@@ -1,6 +1,11 @@
 import type { MissionCategoryType } from "@/lib/mission-config";
 import rawData from "@/data/dofus-guild-missions.json";
 import { resolveMissionArtwork } from "@/lib/mission-artwork";
+import {
+    detectExpeditionMode,
+    normalizeExpeditionMode,
+    type ExpeditionMode,
+} from "@/lib/mission-payloads";
 
 export interface OfficialGuildMission {
     id: number;
@@ -24,6 +29,8 @@ export interface OfficialGuildMission {
     targetCount: number | null;
     isSpecial: boolean;
     contextPreset: "VULKANIA" | "NOWEL" | "HALOUINE" | "PWAK" | "AUTRE" | null;
+    /** Variante d'expédition lue dans le client 3.8 (titres identiques, objectifs distincts). */
+    expeditionMode?: ExpeditionMode | null;
     searchTokens: string;
 }
 
@@ -181,16 +188,27 @@ export function mapOfficialToDraftMission(mission: OfficialGuildMission): DraftM
             };
             break;
 
-        case "EXPEDITION":
+        case "EXPEDITION": {
+            const mode = mission.expeditionMode
+                ? normalizeExpeditionMode(mission.expeditionMode)
+                : detectExpeditionMode(mission.title, mission.objectiveText);
+            // Le client ne fournit pas de `dungeonId` pour une expédition : la cible
+            // (monstre/boss) porte l'identité. On garde le libellé court pour éviter
+            // « Expédition de Expédition de Solar » dans les aperçus.
+            const targetName = mission.monsterName
+                || mission.title.replace(/^Expédition\s+(?:de\s+l['’]\s*|de\s+|du\s+|des\s+|d['’]\s*)/i, "").trim()
+                || mission.title;
             payload = {
-                dungeonId: mission.dungeonId ? String(mission.dungeonId) : "",
-                dungeonName: mission.dungeonName || mission.title,
-                bossName: mission.monsterName || mission.title,
-                mode: mission.title.toLowerCase().includes("bravoure") ? "bravoure" : "audace",
+                dungeonId: mission.dungeonId ? String(mission.dungeonId) : undefined,
+                dungeonName: targetName,
+                bossName: mission.monsterName || targetName,
+                mode,
                 level: mission.level,
+                monsterId: mission.monsterId ? String(mission.monsterId) : undefined,
                 imageUrl: mission.monsterImageUrl || undefined,
             };
             break;
+        }
 
         case "EVENT":
             payload = {

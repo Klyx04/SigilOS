@@ -6,6 +6,14 @@
 > consultables via `git log -p -- docs/agents/activeContext.md` (l'historique git n'est pas concerné).
 > En fin de session : ajouter le nouveau bloc EN HAUT, et **sortir le 7ᵉ** (récupérable via `git log`).
 
+## 📝 Session 18/12/2026 (suite 99) — **Missions de guilde : catalogue 3.8, expéditions Audace/Bravoure, Enregistrer débloqué + vraies icônes Dofus** — PR **#1623, #1624**
+
+> **Demandes user** : corriger le bouton Enregistrer grisé dans l'admin missions, mieux différencier Audace/Bravoure (donjons 3.8 ajoutés aux missions de guilde), refaire une passe complète de resiphon/reseed du catalogue, remplacer les icônes IA par de vrais assets Dofus ; la CI Dependabot était rouge.
+> **Fait** : **#1623** ROADMAP repassé sous 60 Ko (61 336 o ; `harness-config` 20/20) après l'échec CI du merge #1612. **#1624** `dofus-guild-missions.json` resiphonné depuis Dofus-Beta **3.8.8.17** : **473 missions** (+5 donjons : Arène Vitrifiée, Cachette du Vent Voyageur, Archives d'Écorce, Puits des Ombrâmes, Ordalie des Justes) ; `expeditionMode` (audace/bravoure/aucun) ajouté au JSON et au script `siphon-guild-missions.py` (choisit le client installé le plus récent) ; `src/lib/mission-validation.ts` extrait en règle pure (expédition officielle acceptée via `officialMissionId`/`monsterId`, les 473 missions officielles passent) ; badges de mode dans recherche/aperçu/cartes/calendrier ; `MissionCategoryIcon` + assets Dofus réels partagés, suppression de 11 images IA (`public/banners/*`, `event.png`, `songes.png`, `anomalie.png`, en-têtes missions/songes). Aucune migration.
+> **Preuves** : `missions-guild-3-8` 8/8 ; `mission-category-icons` 4/4 ; `npm run test:run` **8 978 tests / 889 fichiers verts** ; `npx tsc --noEmit` 0 ; `npm run lint` 0 erreur ; CI PR #1624 verte (`Verify & Build` 10m18s) ; CI `dev` verte ; bêta déployée `2ab408e` (4 conteneurs healthy).
+> **Reste** : contrôle visuel bêta de l'éditeur (expédition Solar Audace/Bravoure, Enregistrer actif, icônes) ; autres lots `audit360-p1`.
+> **Rotation** : bloc « suite 93 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
+
 ## 📝 Session 17/12/2026 (suite 98) — **Audit 360° cyber/infra/perf/SEO (lecture seule) + réconciliation docs/audits**
 
 > **Demande user** : audit cyber/infra/perf/SEO le plus poussé possible (sans modification de code), puis mise à jour des fichiers contexte/audit obsolètes et consignation complète des propositions pour plus tard.
@@ -45,11 +53,3 @@
 > **Preuves** : tests ciblés `dofus-fiche-l5` 7/7, `dungeon-finder-filters-ui` + `dj-dungeon-close-wiring` 25/25, `rush-quest-detail-ux`/`rush-success-validation`/`rush-dofus-personal-view` 44/44, `god-zones-unified`/`game-data-sync-state`/`worldmap-local-zones` 43/43 ; `tsc` 0 ; lint 0 erreur ; **bêta déployée `f425bf8`** (santé 200, 1 guide / 543 séquences, 719 combats, 1 352 monstres, 0 sans image).
 > **Reste** : `sync-assets beta` (tuiles 3.8 + `hd_maps`, 404 mesuré — clés agent sans rsync → humain/admin) ; contrôle visuel bêta ; batch validation succès ; DA Donjons & Quêtes ; inscriptions par créateur (rang 67) ; harnais QW4/M1 (rang 68) ; options Titans (spec à préciser) ; Sentry (nouveaux 3D/3E/2T/3C/3A/3B/32/34/35/39) ; V-C, `fix-rush-pos-worlds`, 6 positions, crons/bot, prod standby.
 > **Rotation** : bloc « suite 88 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
-
-## 📝 Session 16/12/2026 (suite 93) — **Objectif Dofus L7 : suppression complète Ganymède (code, tables, données, migration)** — PR **#1602**
-
-> **Demande user (verbatim)** : « L7 Ganymède … on degage tout le contenu ganymede , et si il est encore dans la rgpd etc aussi partout ».
-> **Fait** : migration destructive `20270209000000_drop_ganymede_tables` (suppression des guides `progression-complete` + `rush-sylvestre-archive-*`, `DROP TABLE "OptimizedGuideStep"`, `"SubGuideData"` ; SQL inverse documenté ; accord explicite 16/12) ; schéma Prisma nettoyé (`OptimizedGuideStep`, `SubGuideData`, `OptimizedGuide.steps`) ; `upsertOptimizedGuide` (dead code) supprimé, `updateStepProgress` ne lit plus `SubGuideData`, `scripts/siphon-guide-images.ts` + `build:siphon` supprimés, `scripts/agent-ro.sh` nettoyé ; classe CSS `ganymade-step-text` → `guide-step-text` (composant + 72 sélecteurs CSS), commentaires/attrs `guideid`/`guidename` nettoyés ; export local des données fait avant migration (hors dépôt) ; test `dofus-ganymede-removal` étendu (**8/8**). `tsc` 0, lint 0 erreur.
-> **Preuves** : `npx vitest run tests/unit/dofus-ganymede-removal.test.ts` 8/8 ; tests ciblés 29/29 ; `tsc` 0 ; lint 0 erreur ; suite 8864/8866 (2 timeouts disque A: connus, repassés verts en `--testTimeout=30000`).
-> **Reste** : bêta déployée `f425bf8` le 16/12 (migration appliquée ; 1 guide `rush-sylvestre`, 543 séquences ; dump `sigilos-beta-2026-12-16-1715.dump`) ; la copie VPS `~/.sigilos-agent/agent-ro.sh` garde l'ancienne requête `SubGuideData` (2ᵉ ligne de `guides` en erreur) → recopier la version du dépôt ; AUCUN autre reste L7.
-> **Rotation** : bloc « suite 87 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.

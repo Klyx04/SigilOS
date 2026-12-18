@@ -120,7 +120,7 @@ async function notifyValidators(guildId: string, title: string, message: string,
         // 1. Find all users in this guild with "MISSIONS_VALIDATE" permission
         // We first get the guild's roles mapping to see which roles have this perm
         try {
-            const { getGuildAdminsWithPermission } = await import("@/server/actions/admin-actions");
+            const { getGuildAdminsWithPermission } = await import("@/server/guild-admins");
             const validators = await getGuildAdminsWithPermission(guildId, PERMISSIONS.MISSIONS_OFFICER);
 
             if (validators.length > 0) {

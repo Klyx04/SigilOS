@@ -14,7 +14,14 @@ import { logger } from "@/lib/logger";
 import { publishDofusEvent } from "@/lib/dofus-realtime";
 import { rateLimit } from "@/lib/ratelimit";
 import { resolveDofusImageUrl } from "@/lib/dofus-image-url";
-import { ACHIEVEMENT_KIND, QUEST_KIND } from "@/lib/dofus-quest-tree";
+import { ACHIEVEMENT_KIND, DOFUS_KIND, QUEST_KIND } from "@/lib/dofus-quest-tree";
+import {
+    cascadeBlockedDependents,
+    evaluateQuestPrereqs,
+    readStoredQuestPrereqs,
+    resolveStoredPrereqs,
+    type DofusPrereqRule,
+} from "@/lib/dofus-prereq";
 import { emitGuildActivity } from "@/server/guild-activity-emit";
 import { ALL_KROKILLE_MONSTERS } from "@/components/dofus-quests/DofusDokilleTracker";
 import { parseDokilleProgress, parseDolmanaxProgress, parseOcreProgress } from "@/lib/dofus-special-progress";
@@ -65,6 +72,49 @@ export type QuestPrereqLite = {
     fromQuestId: string;
     name: string;
 };
+
+export type DofusPrereqExternalEntry = DofusEntryWithProgress & {
+    dofusSlug: string | null;
+    dofusName: string | null;
+};
+
+function toDofusEntryWithProgress(entry: any, prog?: { status?: string; completedAt?: Date | null }): DofusEntryWithProgress {
+    return {
+        id: entry.id,
+        name: entry.name,
+        zone: entry.zone,
+        npcName: entry.npcName,
+        npcSubArea: entry.npcSubArea,
+        questType: entry.questType,
+        stepOrder: entry.stepOrder,
+        isOptional: entry.isOptional,
+        isLast: entry.isLast,
+        entryKind: entry.entryKind ?? QUEST_KIND,
+        parentEntryId: entry.parentEntryId ?? null,
+        notes: entry.notes,
+        requirements: entry.requirements,
+        coords: entry.coords,
+        itemsRequired: entry.itemsRequired,
+        dungeonsRequired: entry.dungeonsRequired, // V3
+        objectives: entry.objectives,
+        isDungeon: entry.isDungeon,
+        bossName: entry.bossName,
+        bossImg: entry.bossImg,
+        posX: entry.posX,
+        posY: entry.posY,
+        dofusdbId: entry.dofusdbId,
+        level: entry.level, // V3
+        isSynergyCandidate: entry.isSynergyCandidate,
+        weight: entry.weight ?? 1, // V3
+        externalRef: entry.externalRef ?? null, // V3
+        positions: entry.positions ?? [],
+        dofusdbUrl: entry.dofusdbUrl ?? null,
+        dofuspourlesnoobsUrl: entry.dofuspourlesnoobsUrl ?? null,
+        localImageUrl: entry.localImageUrl ?? null,
+        status: (prog?.status as DofusQuestStatus) ?? "NOT_STARTED",
+        completedAt: prog?.completedAt ?? null,
+    } as DofusEntryWithProgress;
+}
 
 export type DofusChainWithProgress = {
     id: string;
@@ -366,6 +416,8 @@ export async function getDofusDetailWithChains(
         dofus: DofusItemWithProgress;
         chains: DofusChainWithProgress[];
         prereqsByQuestId?: Record<string, QuestPrereqLite[]>;
+        /** Quêtes d'autres Dofus (ou hors trame) référencées comme prérequis entre quêtes. */
+        externalPrereqEntries?: DofusPrereqExternalEntry[];
         obtainedDofusSlugs?: Record<string, boolean>;
     };
 }> {
@@ -427,44 +479,9 @@ export async function getDofusDetailWithChains(
             description: chain.description,
             chainOrder: chain.chainOrder,
             sectionIcon: chain.sectionIcon ?? "serie-de-quete",
-            entries: chain.entries.map((entry: any) => {
-                const prog = questProgressMap.get(entry.id);
-                return {
-                    id: entry.id,
-                    name: entry.name,
-                    zone: entry.zone,
-                    npcName: entry.npcName,
-                    npcSubArea: entry.npcSubArea,
-                    questType: entry.questType,
-                    stepOrder: entry.stepOrder,
-                    isOptional: entry.isOptional,
-                    isLast: entry.isLast,
-                    entryKind: entry.entryKind ?? QUEST_KIND,
-                    parentEntryId: entry.parentEntryId ?? null,
-                    notes: entry.notes,
-                    requirements: entry.requirements,
-                    coords: entry.coords,
-                    itemsRequired: entry.itemsRequired,
-                    dungeonsRequired: entry.dungeonsRequired, // V3
-                    objectives: entry.objectives,
-                    isDungeon: entry.isDungeon,
-                    bossName: entry.bossName,
-                    bossImg: entry.bossImg,
-                    posX: entry.posX,
-                    posY: entry.posY,
-                    dofusdbId: entry.dofusdbId,
-                    level: entry.level, // V3
-                    isSynergyCandidate: entry.isSynergyCandidate,
-                    weight: entry.weight ?? 1, // V3
-                    externalRef: entry.externalRef ?? null, // V3
-                    positions: entry.positions ?? [],
-                    dofusdbUrl: entry.dofusdbUrl ?? null,
-                    dofuspourlesnoobsUrl: entry.dofuspourlesnoobsUrl ?? null,
-                    localImageUrl: entry.localImageUrl ?? null,
-                    status: prog?.status ?? "NOT_STARTED",
-                    completedAt: prog?.completedAt ?? null,
-                };
-            }),
+            entries: chain.entries.map((entry: any) =>
+                toDofusEntryWithProgress(entry, questProgressMap.get(entry.id)),
+            ),
         }));
 
         // Prérequis — qui doit être terminé AVANT telle quête (rendu côté user)
@@ -483,6 +500,118 @@ export async function getDofusDetailWithChains(
                 const list = prereqsByQuestId[p.toQuestId] ?? [];
                 list.push({ fromQuestId: p.fromQuestId, name: p.fromQuest?.name ?? "Quête prérequis" });
                 prereqsByQuestId[p.toQuestId] = list;
+            }
+        }
+
+        // Prérequis entre quêtes du DofusDex : résout aussi les quêtes d'autres Dofus
+        // (entrées locales existantes) pour pouvoir les afficher et les valider ici.
+        const prereqQuestIds = new Set<number>();
+        for (const chain of chains) {
+            for (const entry of chain.entries) {
+                const stored = readStoredQuestPrereqs(entry.requirements);
+                if (!stored) continue;
+                for (const ref of stored.and) prereqQuestIds.add(ref.id);
+                for (const group of stored.or) for (const ref of group) prereqQuestIds.add(ref.id);
+            }
+        }
+        let externalPrereqEntries: DofusPrereqExternalEntry[] = [];
+        if (prereqQuestIds.size > 0) {
+            const currentIds = new Set(allEntryIds);
+            const currentQuestDbIds = new Set<number>();
+            for (const chain of chains) {
+                for (const entry of chain.entries) {
+                    if (
+                        entry.entryKind === ACHIEVEMENT_KIND ||
+                        entry.entryKind === DOFUS_KIND ||
+                        entry.questType === "NPC"
+                    ) {
+                        continue;
+                    }
+                    if (typeof entry.dofusdbId === "number") currentQuestDbIds.add(entry.dofusdbId);
+                }
+            }
+            // Fermeture transitive : un prérequis externe (« Balade en forêt ») peut
+            // lui-même dépendre d'une autre quête (« Ça sent le gaz »). On charge
+            // tout le graphe amont connu pour que l'UI verrouille exactement comme
+            // le serveur (aucune quête cliquable qui échoue ensuite sur un prérequis).
+            const MAX_EXTERNAL_ENTRIES = 400;
+            const pendingIds = new Set<number>(
+                [...prereqQuestIds].filter(
+                    (id) => Number.isInteger(id) && id > 0 && !currentQuestDbIds.has(id),
+                ),
+            );
+            const queriedIds = new Set<number>();
+            const chosen = new Map<number, any>();
+            let depth = 0;
+            while (pendingIds.size > 0 && chosen.size < MAX_EXTERNAL_ENTRIES && depth < 20) {
+                depth++;
+                const batch = [...pendingIds].slice(0, 400);
+                for (const id of batch) {
+                    pendingIds.delete(id);
+                    queriedIds.add(id);
+                }
+                const candidates = await (db as any).dofusQuestEntry.findMany({
+                    where: {
+                        dofusdbId: { in: batch },
+                        entryKind: QUEST_KIND,
+                        questType: { not: "NPC" },
+                        chain: { sectionType: { startsWith: "DOFUSDEX_" } },
+                    },
+                    include: {
+                        chain: {
+                            select: {
+                                sectionType: true,
+                                dofus: { select: { slug: true, name: true } },
+                            },
+                        },
+                    },
+                });
+                const ranked = [...candidates].sort((a: any, b: any) => {
+                    const offA = String(a.chain?.sectionType ?? "").startsWith("DOFUSDEX_") ? 0 : 1;
+                    const offB = String(b.chain?.sectionType ?? "").startsWith("DOFUSDEX_") ? 0 : 1;
+                    return offA - offB || String(a.id).localeCompare(String(b.id));
+                });
+                const batchChosen = new Map<number, any>();
+                for (const candidate of ranked) {
+                    if (typeof candidate.dofusdbId !== "number") continue;
+                    if (currentIds.has(candidate.id) || currentQuestDbIds.has(candidate.dofusdbId)) continue;
+                    if (chosen.has(candidate.dofusdbId) || batchChosen.has(candidate.dofusdbId)) continue;
+                    batchChosen.set(candidate.dofusdbId, candidate);
+                }
+                for (const candidate of batchChosen.values()) {
+                    if (chosen.size >= MAX_EXTERNAL_ENTRIES) break;
+                    chosen.set(candidate.dofusdbId, candidate);
+                    const stored = readStoredQuestPrereqs(candidate.requirements);
+                    if (!stored) continue;
+                    const nestedRefs = [
+                        ...stored.and,
+                        ...stored.or.flat(),
+                    ];
+                    for (const ref of nestedRefs) {
+                        if (!Number.isInteger(ref.id) || ref.id <= 0) continue;
+                        if (currentQuestDbIds.has(ref.id) || chosen.has(ref.id) || queriedIds.has(ref.id)) continue;
+                        if (pendingIds.size < 2000) pendingIds.add(ref.id);
+                    }
+                }
+            }
+            const externalRows = [...chosen.values()];
+            if (externalRows.length > 0) {
+                const externalIds = externalRows.map((row: any) => row.id);
+                const externalProgress = ctx.profileId
+                    ? await (db as any).playerDofusQuestProgress.findMany({
+                          where: { profileId: ctx.profileId, questId: { in: externalIds }, characterName },
+                          select: { questId: true, status: true, completedAt: true },
+                      })
+                    : [];
+                const externalProgressMap = new Map<string, { status: string; completedAt: Date | null }>();
+                for (const row of externalProgress) {
+                    externalProgressMap.set(row.questId, { status: row.status, completedAt: row.completedAt });
+                }
+                externalPrereqEntries = externalRows.map((row: any) => ({
+                    ...toDofusEntryWithProgress(row, externalProgressMap.get(row.id)),
+                    dofusSlug: row.chain?.dofus?.slug ?? null,
+                    dofusName: row.chain?.dofus?.name ?? null,
+                }));
             }
         }
 
@@ -584,7 +713,10 @@ export async function getDofusDetailWithChains(
             notes: progress?.notes ?? null,
         };
 
-        return { success: true, data: { dofus: dofusData, chains, prereqsByQuestId, obtainedDofusSlugs } };
+        return {
+            success: true,
+            data: { dofus: dofusData, chains, prereqsByQuestId, externalPrereqEntries, obtainedDofusSlugs },
+        };
     } catch (error) {
         logger.error("[dofus-quest-actions] getDofusDetailWithChains error:", { error });
         return { success: false, error: "Erreur serveur" };
@@ -1068,35 +1200,6 @@ export async function getGuildSynergyForDofus(
 }
 
 /**
- * #112 — Récupère récursivement tous les IDs des quêtes prérequises en amont.
- * Protégé contre les cycles éventuels avec un Set visité et une profondeur max.
- */
-async function getAllUpstreamPrerequisites(questId: string): Promise<string[]> {
-    const upstreamIds = new Set<string>();
-    let currentLevel = [questId];
-    let depth = 0;
-
-    while (currentLevel.length > 0 && depth < 20) {
-        depth++;
-        const prereqs = await (db as any).dofusQuestPrerequisite.findMany({
-            where: { toQuestId: { in: currentLevel } },
-            select: { fromQuestId: true },
-        });
-
-        const nextLevel: string[] = [];
-        for (const p of prereqs) {
-            if (p.fromQuestId && !upstreamIds.has(p.fromQuestId)) {
-                upstreamIds.add(p.fromQuestId);
-                nextLevel.push(p.fromQuestId);
-            }
-        }
-        currentLevel = nextLevel;
-    }
-
-    return Array.from(upstreamIds);
-}
-
-/**
  * #148 — Récupère récursivement tous les IDs des quêtes qui dépendent de `questId`
  * (prérequis en aval : toQuest où fromQuestId = questId). Protégé contre les cycles
  * avec un Set visité et une profondeur max. Utilisé pour la cascade de dévalidation :
@@ -1187,6 +1290,46 @@ async function refreshDofusCompletionPercent(
 
 // ─── MUTATIONS ───────────────────────────────────────────────────────────────
 
+type DofusDexPrereqGraph = {
+    rules: Array<{ entryId: string; prereqs: DofusPrereqRule | null; dofusId: string | null }>;
+    ruleByEntryId: Map<string, DofusPrereqRule>;
+};
+
+/**
+ * Graphe des prérequis entre quêtes des chaînes DofusDex officielles.
+ * Les cibles sont résolues par `dofusdbId` (ids client `Qf`).
+ */
+async function loadDofusDexPrereqGraph(): Promise<DofusDexPrereqGraph> {
+    const rows: any[] = await (db as any).dofusQuestEntry.findMany({
+        where: { chain: { sectionType: { startsWith: "DOFUSDEX_" } } },
+        select: {
+            id: true,
+            dofusdbId: true,
+            entryKind: true,
+            questType: true,
+            requirements: true,
+            chain: { select: { dofusId: true } },
+        },
+    });
+    const entryIdByQuestId = new Map<number, string>();
+    for (const row of rows) {
+        if (row.entryKind !== QUEST_KIND || row.questType === "NPC") continue;
+        if (typeof row.dofusdbId === "number" && !entryIdByQuestId.has(row.dofusdbId)) {
+            entryIdByQuestId.set(row.dofusdbId, row.id);
+        }
+    }
+    const ruleByEntryId = new Map<string, DofusPrereqRule>();
+    const rules = rows.map((row) => {
+        const stored = readStoredQuestPrereqs(row.requirements);
+        const prereqs = stored
+            ? resolveStoredPrereqs(stored, (questId) => entryIdByQuestId.get(questId) ?? null)
+            : null;
+        if (prereqs) ruleByEntryId.set(row.id, prereqs);
+        return { entryId: row.id, prereqs, dofusId: row.chain?.dofusId ?? null };
+    });
+    return { rules, ruleByEntryId };
+}
+
 /**
  * Bascule l'état d'une quête (NOT_STARTED → COMPLETED, etc.)
  */
@@ -1216,6 +1359,37 @@ export async function toggleQuestStatus(
     if (!guildConfig) return { success: false, error: "Guilde introuvable" };
 
     try {
+        const prereqGraph = await loadDofusDexPrereqGraph();
+        const progressRows: any[] = await (db as any).playerDofusQuestProgress.findMany({
+            where: { profileId: ctx.profileId, characterName },
+            select: { questId: true, status: true },
+        });
+        const completedIds = new Set<string>(
+            progressRows.filter((row) => row.status === "COMPLETED").map((row) => row.questId),
+        );
+
+        // Verrou de prérequis : une quête bloquée ne peut être ni validée ni marquée « ici ».
+        // (Remplace l'ancienne complétion automatique en amont, qui contournait le verrou.)
+        const prereqRule = prereqGraph.ruleByEntryId.get(questEntryId);
+        if (prereqRule && (newStatus === "COMPLETED" || newStatus === "IN_PROGRESS")) {
+            const evaluation = evaluateQuestPrereqs(prereqRule, completedIds, questEntryId);
+            if (evaluation.blocked) {
+                const labels = [
+                    ...evaluation.missingAnd.map((ref) => ref.name),
+                    ...evaluation.missingOr.map((group) => group.map((ref) => ref.name).join(" ou ")),
+                ];
+                const detail = labels.slice(0, 6).join(", ");
+                const suffix = labels.length > 6 ? ` (+${labels.length - 6})` : "";
+                return {
+                    success: false,
+                    error:
+                        newStatus === "IN_PROGRESS"
+                            ? `Prérequis non terminés — impossible de poser un repère. À terminer avant : ${detail}${suffix}`
+                            : `Prérequis non validés : ${detail}${suffix}`,
+                };
+            }
+        }
+
         await (db as any).playerDofusQuestProgress.upsert({
             where: {
                 profileId_questId_characterName: {
@@ -1280,10 +1454,18 @@ export async function toggleQuestStatus(
         }
 
         // #148 — Cascade de DÉVALIDATION : retirer la coche d'une quête prérequis
-        // dévalide toutes les quêtes qui en dépendent (bug « quête prérequis décochée »).
+        // dévalide toutes les quêtes complétées qui deviennent bloquées.
         if (newStatus === "NOT_STARTED" && ctx.profileId) {
             try {
-                const downstreamIds = await getAllDownstreamQuests(questEntryId);
+                const legacyDownstreamIds = await getAllDownstreamQuests(questEntryId);
+                const metadataDownstreamIds = cascadeBlockedDependents(
+                    prereqGraph.rules,
+                    completedIds,
+                    questEntryId,
+                );
+                const downstreamIds = [
+                    ...new Set([...legacyDownstreamIds, ...metadataDownstreamIds]),
+                ].filter((id) => id !== questEntryId);
                 if (downstreamIds.length > 0) {
                     await (db as any).playerDofusQuestProgress.updateMany({
                         where: {
@@ -1303,53 +1485,6 @@ export async function toggleQuestStatus(
                 }
             } catch (err) {
                 logger.error("[toggleQuestStatus] downstream cascade failed:", { error: err });
-            }
-        }
-
-        // #112 — Complétion en cascade des prérequis en amont
-        if (newStatus === "COMPLETED" && ctx.profileId) {
-            try {
-                const upstreamPrereqIds = await getAllUpstreamPrerequisites(questEntryId);
-                if (upstreamPrereqIds.length > 0) {
-                    const now = new Date();
-                    await (db as any).$transaction(
-                        upstreamPrereqIds.map((pId: string) =>
-                            (db as any).playerDofusQuestProgress.upsert({
-                                where: {
-                                    profileId_questId_characterName: {
-                                        profileId: ctx.profileId!,
-                                        questId: pId,
-                                        characterName,
-                                    },
-                                },
-                                update: {
-                                    status: "COMPLETED",
-                                    completedAt: now,
-                                },
-                                create: {
-                                    profileId: ctx.profileId!,
-                                    guildId: guildConfig.id,
-                                    questId: pId,
-                                    characterName,
-                                    status: "COMPLETED",
-                                    completedAt: now,
-                                },
-                            })
-                        )
-                    );
-
-                    const prereqQuests = await (db as any).dofusQuestEntry.findMany({
-                        where: { id: { in: upstreamPrereqIds } },
-                        select: { chain: { select: { dofusId: true } } },
-                    });
-                    for (const pq of prereqQuests) {
-                        if (pq?.chain?.dofusId) {
-                            affectedDofusIds.add(pq.chain.dofusId);
-                        }
-                    }
-                }
-            } catch (err) {
-                logger.error("[toggleQuestStatus] cascade prerequisite completion failed:", { error: err });
             }
         }
 

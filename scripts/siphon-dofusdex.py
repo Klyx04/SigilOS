@@ -257,8 +257,82 @@ def resolve_quest_dungeons(quest_id, sources: dict, get_str) -> list[dict]:
     return result
 
 
+CRITERION_QF = re.compile(r"Qf=(\d+)")
+
+
+def split_criterion_top_level(criterion: str, separator: str) -> list[str]:
+    """Découpe `startCriterion` hors parenthèses (même règle que rush/trame)."""
+    parts: list[str] = []
+    depth = 0
+    current: list[str] = []
+    for char in criterion:
+        if char == "(":
+            depth += 1
+        elif char == ")":
+            depth = max(0, depth - 1)
+        if char == separator and depth == 0:
+            parts.append("".join(current))
+            current = []
+        else:
+            current.append(char)
+    parts.append("".join(current))
+    return [part.strip() for part in parts if part.strip()]
+
+
+def resolve_quest_prerequisites(quest_id: int, quest: dict, sources: dict, get_str) -> dict | None:
+    """Prérequis entre quêtes depuis `startCriterion` (`Qf=<id>` = quête terminée).
+
+    `&` = ET, `|` = choix (une seule alternative suffit). `Qf!` (exclusion) est ignoré.
+    Seules les cibles connues du bundle de quêtes sont retenues (avec leur nom).
+    """
+    criterion = quest.get("startCriterion")
+    if not isinstance(criterion, str) or not criterion:
+        return None
+    quests_db = sources.get("quest", {})
+
+    def ref_for(target_id: int) -> dict | None:
+        if target_id == quest_id:
+            return None
+        target = quests_db.get(target_id)
+        if not isinstance(target, dict):
+            return None
+        name_id = target.get("nameId")
+        name = get_str(name_id) if isinstance(name_id, int) else None
+        if not name:
+            return None
+        return {"id": target_id, "name": name}
+
+    and_refs: list[dict] = []
+    or_groups: list[list[dict]] = []
+    seen_and: set[int] = set()
+    seen_or: set[tuple[int, ...]] = set()
+    for term in split_criterion_top_level(criterion, "&"):
+        ids = sorted({int(value) for value in CRITERION_QF.findall(term)})
+        if not ids:
+            continue
+        if "|" in term and len(ids) > 1:
+            refs = [ref for ref in (ref_for(target_id) for target_id in ids) if ref]
+            if refs:
+                key = tuple(ref["id"] for ref in refs)
+                if key not in seen_or:
+                    seen_or.add(key)
+                    or_groups.append(refs)
+        else:
+            for target_id in ids:
+                ref = ref_for(target_id)
+                if ref and target_id not in seen_and:
+                    seen_and.add(target_id)
+                    and_refs.append(ref)
+    result: dict = {}
+    if and_refs:
+        result["and"] = and_refs
+    if or_groups:
+        result["or"] = or_groups
+    return result or None
+
+
 def quest_metadata(quest_id, sources: dict, get_str) -> dict:
-    """Métadonnées client d'une quête (donjon, groupe, type d'icône, bornes de niveau)."""
+    """Métadonnées client d'une quête (donjon, groupe, type d'icône, bornes, prérequis)."""
     if not isinstance(quest_id, int):
         return {}
     quest = sources.get("quest", {}).get(quest_id)
@@ -279,6 +353,9 @@ def quest_metadata(quest_id, sources: dict, get_str) -> dict:
     dungeons = resolve_quest_dungeons(quest_id, sources, get_str)
     if dungeons:
         meta["dungeons"] = dungeons
+    prerequisites = resolve_quest_prerequisites(quest_id, quest, sources, get_str)
+    if prerequisites:
+        meta["questPrereqs"] = prerequisites
     return meta
 
 
@@ -452,7 +529,7 @@ def main() -> None:
             "level": resolved["level"],
             "hideObjectives": bool(entry.get("hideObjectives")),
         }
-        for extra_key in ("minLevel", "maxLevel", "isDungeonQuest", "isPartyQuest", "questTypeKey", "dungeons"):
+        for extra_key in ("minLevel", "maxLevel", "isDungeonQuest", "isPartyQuest", "questTypeKey", "dungeons", "questPrereqs"):
             if extra_key in resolved and resolved[extra_key]:
                 result[extra_key] = resolved[extra_key]
         if step_type == "achievement":

@@ -37,6 +37,7 @@ import { DocDrawer } from "@/components/doc/doc-drawer";
 import { OnboardingBlockerModal } from "@/components/admin/onboarding-blocker-modal";
 import { OnboardingNextStepsModal } from "@/components/admin/onboarding-next-steps-modal";
 import { RushOverlayHost } from "./_components/rush-overlay-host";
+import { DofusdexOverlayHost } from "./_components/dofusdex-overlay-host";
 
 export default async function DashboardLayout({
     children,
@@ -446,6 +447,9 @@ export default async function DashboardLayout({
 
                 {/* Overlay Rush persistant — survit à la navigation entre modules */}
                 <RushOverlayHost />
+
+                {/* Overlay DofusDex persistant (par Dofus, mode communautaire) */}
+                <DofusdexOverlayHost />
 
                 {/* Command Palette (Cmd+K) */}
                 <CommandMenu guildId={guildId} user={user} />

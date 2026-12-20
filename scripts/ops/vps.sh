@@ -15,6 +15,7 @@
 #   rush-verify <beta|prod>                   compteurs du guide (lecture)
 #   rush-combats <beta|prod>                  combats, images manquantes et tags (lecture)
 #   class-watch <beta|prod> [--apply]         veille classes prod/bêta + icônes + manifeste
+#   rush-fix-added <beta|prod> [--apply]      corrige les données des quêtes ajoutées du Rush
 #
 # Sans `--apply`, tout est en dry-run. `--apply` est le seul mot qui écrit.
 # Procédure et rollback : docs/agents/vps-ops.md.
@@ -38,6 +39,7 @@ Usage : ./scripts/ops/vps.sh <verbe> <beta|prod> [options]
   rush-verify <env>                             compteurs du guide Rush
   rush-combats <env>                            combats : images manquantes et tags (lecture)
   class-watch <env> [--apply]                   classes DofusDB prod/bêta (additif, sans suppression)
+  rush-fix-added <env> [--apply]                quêtes ajoutées du Rush (625/626, 710/711, 1317, positions)
 
 Sans --apply, tout est en dry-run. `class-watch --apply` écrit le manifeste de CET
 environnement, les icônes des classes hors code dans le volume et le journal God.
@@ -114,6 +116,20 @@ case "${1:-}" in
     trace "class-watch $env $mode"
     compose "$env" build "ops-$env"
     compose "$env" run --rm -T --no-deps "ops-$env" node "$CLASS_OPS_SCRIPT" "$mode"
+    ;;
+
+  rush-fix-added)
+    env="$(env_or_die "${2:-}")"
+    mode="$(mode_or_die "${3:-}")"
+    trace "rush-fix-added $env $mode"
+    compose "$env" build "ops-$env"
+    if [[ "$mode" == "--apply" ]]; then
+      compose "$env" run --rm -T --no-deps "ops-$env" \
+        npx -y tsx scripts/fix-rush-added-quests.ts --apply
+    else
+      compose "$env" run --rm -T --no-deps "ops-$env" \
+        npx -y tsx scripts/fix-rush-added-quests.ts
+    fi
     ;;
 
   rush-verify)

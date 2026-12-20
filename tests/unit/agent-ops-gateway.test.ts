@@ -19,12 +19,24 @@ describe("passerelle ops bêta — surface fermée", () => {
     });
 
     it("n'accepte que les verbes bêta listés et refuse le reste (prod incluse)", () => {
-        for (const verb of ["status", "list-beta", "deploy-beta", "dump", "verify", "class-watch"]) {
+        for (const verb of ["status", "list-beta", "deploy-beta", "dump", "verify", "class-watch", "rush-fix-added"]) {
             expect(GATEWAY).toMatch(new RegExp(`^\\s*${verb}\\)`, "m"));
         }
         expect(GATEWAY).not.toMatch(/^\s*prod\)/m);
         expect(GATEWAY).toContain("die \"verbe inconnu");
         expect(GATEWAY).toContain("BETA_URL=\"https://beta.sigilos.fr\"");
+    });
+
+    it("expose rush-fix-added en dry-run par défaut et --apply seulement, sur la bêta", () => {
+        expect(GATEWAY).toContain('run_logged "rush-fix-added beta" ./scripts/ops/vps.sh rush-fix-added beta');
+        expect(GATEWAY).toContain('run_logged "rush-fix-added beta --apply" ./scripts/ops/vps.sh rush-fix-added beta --apply');
+        expect(GATEWAY).toContain('die "option inconnue pour rush-fix-added');
+        const body = GATEWAY.slice(
+            GATEWAY.indexOf("rush-fix-added)"),
+            GATEWAY.indexOf("help|--help|-h)")
+        );
+        expect(body).toContain('[[ -z "$ARG2" ]]');
+        expect(body).not.toContain("prod");
     });
 
     it("rejette les métacaractères et borne les arguments", () => {

@@ -32,6 +32,8 @@ dans `docker-compose.prod.yml` (profil `ops`, jamais démarré par `up`).
 | `rush-combats <env>` | non | combats `constraints`, images manquantes, tags `activityTags`, séquences tags/combats | lecture seule |
 | `class-watch <env>` | non (dry-run) | compare DofusDB **prod** + **bêta**, affiche les classes nouvelles/modifiées/retirées | — |
 | `class-watch <env> --apply` | oui | écrit le manifeste de CET env, télécharge les icônes hors code dans `assets-dofus`, journalise | additif uniquement, **aucune suppression** |
+| `rush-fix-added <env>` | non (dry-run) | plan de correction des quêtes ajoutées du Rush (625/626, 710/711, 1317, positions) | — |
+| `rush-fix-added <env> --apply` | oui | applique le plan `scripts/fix-rush-added-quests.ts` en une transaction | idempotent, refuse si une quête/ancre/donjon manque |
 
 ## 2. Procédure (bêta puis prod)
 

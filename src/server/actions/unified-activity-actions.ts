@@ -70,7 +70,9 @@ import { redis } from "@/lib/redis";
 
 export async function getUnifiedGuildActivity(guildId: string, limit = 15): Promise<UnifiedLog[]> {
     const user = await getUserContext(guildId);
-    if (!user.isAuthenticated) return [];
+    // Fail-closed avant le cache Redis (clé de guilde non liée à l'appelant) :
+    // un compte authentifié non membre ne doit pas lire le flux d'une autre guilde.
+    if (!user.isAuthenticated || !user.isMember) return [];
 
     const cacheKey = `guild:activity:${guildId}:${limit}`;
 
@@ -259,7 +261,7 @@ export async function getUnifiedGuildActivity(guildId: string, limit = 15): Prom
  */
 export async function getGuildActivityToasts(guildId: string, limit = 6): Promise<UnifiedLog[]> {
     const user = await getUserContext(guildId);
-    if (!user.isAuthenticated) return [];
+    if (!user.isAuthenticated || !user.isMember) return [];
 
     const prefs = user.profileId
         ? (

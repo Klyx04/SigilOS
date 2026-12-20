@@ -95,8 +95,10 @@ describe("page Stats Guilde — supprimée sans casser l'accueil", () => {
 
     it("l'accueil du dashboard garde getGuildStats et QuickStatsRow", () => {
         const dashboard = read("src/app/dashboard/[guildId]/page.tsx");
-        expect(dashboard).toContain("getGuildStats");
-        expect(dashboard).toContain("QuickStatsRow");
+        const statsSection = read("src/app/dashboard/[guildId]/_components/sections/stats-section.tsx");
+        expect(dashboard).toContain("StatsSection");
+        expect(statsSection).toContain("getGuildStats");
+        expect(statsSection).toContain("QuickStatsRow");
         expect(read("src/server/actions/guild-stats-actions.ts")).toContain("export async function getGuildStats");
     });
 

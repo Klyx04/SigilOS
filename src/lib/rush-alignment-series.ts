@@ -70,6 +70,7 @@ export function buildAlignmentSeries(
         alignOrderCode: seq.alignOrderCode ?? null,
         alignLevelReq: seq.alignLevelReq ?? null,
         classReq: seq.classReq ?? null,
+        activityTags: seq.activityTags,
       });
     }
   }

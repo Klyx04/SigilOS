@@ -45,7 +45,7 @@ send_alert() {
     if [ -z "$DISCORD_WEBHOOK_URL" ]; then
         # ⚠️ Mesure du 04/11/2026 : `DISCORD_ADMIN_WEBHOOK` était présent dans `.env` et
         # `.env.prod` mais **absent de `.env.beta`** — or le cron charge `.env.beta` par défaut
-        # (`TARGET_BASE` vide en cron). Résultat : les 5 alertes infra (disque >85 %, Redis >60 %,
+        # (`TARGET_BASE` vide en cron). Résultat : les 5 alertes infra (disque, Redis >60 %,
         # Redis sans plafond, maintenance échouée, reboot-required) étaient **silencieuses**.
         # On ne peut pas deviner que le canal manque : on le dit dans le log.
         echo "⚠️  DISCORD_ADMIN_WEBHOOK absent de $ENV_FILE : alerte NON envoyée → $message"
@@ -93,12 +93,38 @@ echo "🧹 Purification du VPS en cours..."
 # 1. Nettoyage Docker (Stockage SSD Long Terme)
 echo "📦 Nettoyage Docker..."
 
-# ⚠️ `docker image prune -a` supprimerait aussi les images taggées par SHA
-# (sigilos-*-<env>:<sha>) utilisées pour le ROLLBACK (5 dernières versions).
-# On préserve donc ces images : on ne nettoie que les images "dangling"
-# (sans tag) et on laisse deploy.sh/deploy-cd.sh gérer la rotation des SHA.
-# Le prune des images dangling + build cache libère déjà l'essentiel du disque.
+# ⚠️ `docker image prune -a` supprimerait TOUTES les images non utilisées par un
+# conteneur (dont `sigilos-caddy:rollback`, `sigilos-ops:latest`, les tags locaux).
+# On ne nettoie donc à l'aveugle que les images "dangling" (sans aucun tag).
 docker image prune --force
+
+# Rotation des images GHCR taguées par SHA : la CI publie 4 images par déploiement
+# (app/worker/ws/discord-bot) avec le tag court du commit ; deploy-cd.sh les
+# télécharge et ne les supprime jamais. On garde les IMAGE_KEEP dernières versions
+# par dépôt (rollback rapide local) ; les plus anciennes restent sur GHCR et se
+# re-téléchargent avec `./scripts/deploy-cd.sh <env> <sha7>`.
+# Garde-fous : on ne cible QUE `ghcr.io/<owner>/sigilos-{app,worker,ws,discord-bot}-{beta,prod}:<sha7>`
+# (jamais `latest`, jamais les tags locaux `sigilos-*`), et `docker rmi` SANS `-f`
+# refuse de supprimer une image utilisée par un conteneur.
+IMAGE_KEEP="${IMAGE_KEEP:-3}"
+for repo in $(docker image ls --format '{{.Repository}}' \
+    | grep -E '^ghcr\.io/[a-z0-9_-]+/sigilos-(app|worker|ws|discord-bot)-(beta|prod)$' \
+    | sort -u); do
+    docker image ls "$repo" --format '{{.Tag}}|{{.CreatedAt}}' \
+        | grep -E '^[0-9a-f]{7}\|' \
+        | sort -t'|' -k2 -r \
+        | tail -n +$((IMAGE_KEEP + 1)) \
+        | cut -d'|' -f1 \
+        | while IFS= read -r tag; do
+            if docker rmi "${repo}:${tag}" >/dev/null 2>&1; then
+                echo "🧹 Image retirée : ${repo}:${tag}"
+            else
+                echo "⚠️  Image conservée (utilisée par un conteneur ?) : ${repo}:${tag}"
+            fi
+        done
+done
+
+# Cache de build : 100 % récupérable, ne touche ni aux images ni aux conteneurs.
 docker builder prune -a --force
 
 # Supprimer volumes orphelins (inchangé, déjà OK)
@@ -139,10 +165,13 @@ if [ -f "$LOG_DIR/backup.log" ]; then
 fi
 
 # 4. Vérification de l'espace disque
+# Seuil à 80 % (au lieu de 85 %) : à 82 % on avait déjà 59 Go d'images accumulées ;
+# mieux vaut être prévenu avant que la marge ne devienne critique.
+DISK_ALERT_PCT="${DISK_ALERT_PCT:-80}"
 DISK_USAGE=$(df / | tail -1 | awk '{print $5}' | sed 's/%//')
-if [ "$DISK_USAGE" -gt 85 ]; then
-    echo "⚠️ Alerte : Disque saturé à $DISK_USAGE%"
-    send_alert "Attention ! L'espace disque du VPS est saturé à **$DISK_USAGE%**. Un nettoyage manuel ou un agrandissement du disque est recommandé."
+if [ "$DISK_USAGE" -gt "$DISK_ALERT_PCT" ]; then
+    echo "⚠️ Alerte : Disque saturé à $DISK_USAGE% (seuil $DISK_ALERT_PCT%)"
+    send_alert "Attention ! L'espace disque du VPS est saturé à **$DISK_USAGE%** (seuil d'alerte : ${DISK_ALERT_PCT}%). Un nettoyage manuel ou un agrandissement du disque est recommandé."
 fi
 
 # 4b. Contrôle de la mémoire Redis — le seul conteneur plafonné depuis le 15/10/2026.

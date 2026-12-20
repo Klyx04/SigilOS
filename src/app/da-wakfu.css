@@ -4911,7 +4911,7 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
     z-index: 2;
     pointer-events: none;
     background:
-      linear-gradient(90deg, var(--da-field) 0%, color-mix(in srgb, var(--da-field) 88%, transparent) 30%, color-mix(in srgb, var(--da-field) 68%, transparent) 48%, color-mix(in srgb, var(--da-field) 20%, transparent) 66%, transparent 80%),
+      linear-gradient(90deg, var(--da-field) 0%, color-mix(in srgb, var(--da-field) 90%, transparent) 32%, color-mix(in srgb, var(--da-field) 74%, transparent) 48%, color-mix(in srgb, var(--da-field) 22%, transparent) 66%, transparent 80%),
       linear-gradient(0deg, color-mix(in srgb, var(--da-field) 30%, transparent) 0%, transparent 34%);
   }
   [data-da="wakfu"].da-public .da-landing-hero .da-landing-lead {
@@ -4923,7 +4923,7 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
   [data-da="wakfu"].da-public .da-landing-brush {
     position: absolute;
     right: clamp(1.6rem, 3.4vw, 2.7rem);
-    bottom: 10.4rem;
+    bottom: calc(clamp(1.25rem, 3vw, 2.25rem) + 9.7rem + .75rem);
     z-index: 4;
     display: inline-flex;
     align-items: center;
@@ -5024,7 +5024,7 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
 @media (min-width: 960px) {
   [data-da="wakfu"].da-public .da-landing-showcase::before {
     background:
-      linear-gradient(90deg, var(--da-field) 0%, color-mix(in srgb, var(--da-field) 82%, transparent) 26%, color-mix(in srgb, var(--da-field) 40%, transparent) 46%, color-mix(in srgb, var(--da-field) 8%, transparent) 70%, transparent 84%),
+      linear-gradient(90deg, var(--da-field) 0%, color-mix(in srgb, var(--da-field) 88%, transparent) 28%, color-mix(in srgb, var(--da-field) 60%, transparent) 46%, color-mix(in srgb, var(--da-field) 12%, transparent) 68%, transparent 84%),
       linear-gradient(0deg, color-mix(in srgb, var(--da-field) 45%, transparent) 0%, transparent 38%);
   }
 }

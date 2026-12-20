@@ -156,12 +156,15 @@ describe("Landing V2 — visuels Gouache par section", () => {
         expect(overlays).not.toContain("sigilos-landing-v5");
     });
 
-    it("la section Dofusdex : progression de guilde et vrais œufs du dépôt", () => {
+    it("la section Dofusdex : progression de guilde, vrais œufs du dépôt et kill-switch respecté", () => {
         const dofusdex = read(`${LANDING_DIR}/dofusdex.tsx`);
         expect(dofusdex).toContain("t.landing.dofusdexSection");
         expect(dofusdex).toContain("/assets/landing/dofusdex-sanctuaire.webp");
         expect(dofusdex).toContain("/module-dofus/Dofus_Ocre.png");
         expect(dofusdex).toContain("t.landing.guildDofusMockup");
+        // Même invariant que le hero et la mise en route : OFF = pas de promesse d'ouverture autonome.
+        expect(dofusdex).toContain("autoOnboardingOn");
+        expect(read(PAGE)).toContain("LandingDofusdex autoOnboardingOn={autoOnboardingOn}");
     });
 });
 

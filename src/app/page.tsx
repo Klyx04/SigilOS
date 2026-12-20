@@ -130,7 +130,7 @@ export default async function Home({
 
           <LandingRush />
 
-          <LandingDofusdex />
+          <LandingDofusdex autoOnboardingOn={autoOnboardingOn} />
 
           <LandingWorkflow />
 

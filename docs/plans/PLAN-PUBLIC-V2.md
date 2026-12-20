@@ -67,7 +67,7 @@ Conditions réseau locales rapides : sur mobile, ces volumes se paient directeme
 | Beaucoup de texte explicatif, peu de visuels produit | Le texte porte la page au lieu du produit | Le produit (captures/mockups) porte la page ; le texte accompagne |
 | Traits de séparation et cadres partout | Donne un aspect « dashboard de composants » | Respiration, peu de bordures, hiérarchie par la taille et l'espace |
 
-**✅ Livré (Lot C, 20/12/2026)** : hero en une carte illustrée (`hero-orage.webp` original, copie sur voile à gauche, 2 CTA + raccourcis ouverts, encart Rush + pinceau « 2/12 » à droite, empilé sur mobile) ; 7 illustrations WebP originales sans métadonnées dans `public/assets/landing/` (29–100 Ko) ; fenêtre produit dense déplacée dans la section Modules (scène salle de guerre + grille modules compacte) ; sections `LandingOverlays` (donjon Cauchemar + PiP Gouache + 3 cartes), `LandingDofusdex` (sanctuaire Ocre + 5 œufs réels), Rush / Outils / Compte en showcases peints ; popover « Communauté ». Aucun art Ankama.
+**✅ Livré (Lot C, 20/12/2026)** : hero en une carte illustrée (`hero-orage.webp` original, copie sur voile à gauche, 2 CTA + raccourcis ouverts, encart Rush + pinceau « 2/12 » à droite, empilé sur mobile) ; 7 illustrations originales WebP sans métadonnées dans `public/assets/landing/` (28–99 Ko) ; fenêtre produit dense déplacée dans la section Modules (scène salle de guerre + grille modules compacte) ; sections `LandingOverlays` (donjon Cauchemar + PiP Gouache + 3 cartes), `LandingDofusdex` (sanctuaire Ocre + 5 œufs réels), Rush / Outils / Compte en showcases peints ; popover « Communauté ». Aucun art Ankama.
 
 **Cible Landing V2 (en gardant la DA Gouache)** :
 1. **Hero = une carte forte** (façon Duffus) : titre court (6–8 mots max, ex. « Le QG de ta guilde Dofus Unity »), une phrase de 12–15 mots, 2 CTA ; **grande fenêtre produit** dominante (dashboard à onglets) ; retirer « Bêta ouverte » en surtitre massif (badge discret) et sortir le bloc « Mise en route » du hero (direction la section compte/FAQ).
@@ -93,7 +93,7 @@ Conditions réseau locales rapides : sur mobile, ces volumes se paient directeme
 
 - **Constat** (capture 1) : le déclencheur s'appelle juste « Discord », le popover dit « LE SERVEUR DISCORD » / « Les mises à jour du site y sont annoncées » / « Toutes les demandes passent par là : question, bug, accès, idée » / « Rejoindre le serveur » ; à côté, le bouton « Connexion Discord » connecte au site. Rien ne dit qu'il s'agit du **Discord communautaire & support de SigilOS** — on croit au Discord de la guilde ou à la connexion.
 - **Test à réécrire** : `landing-discord-encart.test.ts` verrouille 2 bénéfices et les phrases FR exactes.
-- **Proposition** : déclencheur **« Communauté »** (icône Discord, `aria-label` « Rejoindre le Discord communautaire SigilOS ») ; popover : surtitre « COMMUNAUTÉ & SUPPORT SIGILOS », titre « Le Discord de SigilOS », 2 lignes « Annonces des mises à jour et nouveautés » et « Entraide & support : questions, bugs, idées, accès », CTA **« Rejoindre le Discord SigilOS »** (lien externe), mention discrète « Ce n'est pas le Discord de ta guilde — la connexion en haut à droite sert à ça. » ; FR/EN.
+- **Proposition** : déclencheur **« Communauté »** (icône Discord, `aria-label` « Communauté — rejoindre le Discord SigilOS », libellé visible inclus pour WCAG 2.5.3) ; popover : surtitre « COMMUNAUTÉ & SUPPORT SIGILOS », titre « Le Discord de SigilOS », 2 lignes « Annonces des mises à jour et nouveautés » et « Entraide & support : questions, bugs, idées, accès », CTA **« Rejoindre le Discord SigilOS »** (lien externe), mention discrète « Ce n'est pas le Discord de ta guilde — la connexion en haut à droite sert à ça. » ; FR/EN.
 - **✅ Livré** : déclencheur bureau + lien mobile « Communauté », popover complet (surtitre, titre, 2 bénéfices, note de distinction, CTA) ; `landing-discord-encart.test.ts` réécrit sur la nouvelle copie sans affaiblir les gardes (icônes, 2 bénéfices, CTA invitation).
 
 ## 7. Annuaire `/guilds` — toutes les guildes par défaut, sans amateurisme
@@ -121,7 +121,7 @@ Conditions réseau locales rapides : sur mobile, ces volumes se paient directeme
 ## 9. Questions à trancher avant de coder
 
 - Overlays : **tranché (Lot C)** — scène peinte originale + PiP Gouache.
-- Landing V2 : **tranché (Lot C)** — hero carte unique illustrée, titre court « Le QG de ta guilde Dofus Unity. », 7 visuels vectoriels originaux WebP, aucun art Ankama.
+- Landing V2 : **tranché (Lot C)** — hero carte unique illustrée, titre court « Le QG de ta guilde Dofus Unity. », 7 illustrations originales WebP, aucun art Ankama.
 - Image Ankama de `sigilos-landing-v5.html` : reste une référence privée hors dépôt/prod (pas de licence trouvée) ; aucune utilisation.
 - Discord : **tranché (Lot C)** — « Communauté » + copie « Le Discord de SigilOS » livrés.
 - Annuaire : montre-t-on le **nombre de membres actifs** sur la fiche minimale ? Le tag `Guilde` visiteur suit-il la visibilité par défaut ? Opt-out admin (migration additive) validé ?

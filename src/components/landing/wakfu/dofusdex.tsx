@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { loginWithDiscord } from "@/server/actions/auth-actions";
 import { DiscordIcon } from "@/components/shared/icons";
 import { useI18n } from "@/lib/i18n/client";
@@ -17,11 +18,19 @@ const DOFUS_EGGS = [
  * Landing V2 — progression & entraide Dofus : le sanctuaire Ocre peint porte la
  * fenêtre « Dofusdex de guilde » et ses vrais œufs du dépôt (progression partagée).
  */
-export function LandingDofusdex() {
+interface LandingDofusdexProps {
+    /** Kill-switch God : OFF = on ne promet pas « configurer » (ouverture autonome). */
+    autoOnboardingOn?: boolean;
+}
+
+export function LandingDofusdex({ autoOnboardingOn = true }: LandingDofusdexProps) {
     const { t } = useI18n();
     const d = t.landing.dofusdexSection;
     const m = t.landing.productMockup;
     const g = t.landing.guildDofusMockup;
+    const obtained = DOFUS_EGGS.filter((egg) => egg.done).length;
+    const rate = Math.round(DOFUS_EGGS.reduce((sum, egg) => sum + egg.pct, 0) / DOFUS_EGGS.length);
+    const advanced = [...DOFUS_EGGS].filter((egg) => !egg.done).sort((a, b) => b.pct - a.pct)[0] ?? DOFUS_EGGS[0];
 
     return (
         <section id="dofusdex" className="da-landing-section" aria-labelledby="landing-dofusdex-title">
@@ -42,12 +51,18 @@ export function LandingDofusdex() {
                             </h2>
                             <p className="da-landing-lead">{d.lead}</p>
                             <div className="mt-6">
-                                <form action={loginWithDiscord}>
-                                    <button type="submit" className="da-btn" data-variant="main">
-                                        <DiscordIcon className="h-4 w-4" aria-hidden="true" />
-                                        {d.cta}
-                                    </button>
-                                </form>
+                                {autoOnboardingOn ? (
+                                    <form action={loginWithDiscord}>
+                                        <button type="submit" className="da-btn" data-variant="main">
+                                            <DiscordIcon className="h-4 w-4" aria-hidden="true" />
+                                            {d.cta}
+                                        </button>
+                                    </form>
+                                ) : (
+                                    <Link href="#compte" className="da-btn">
+                                        {t.landing.setupAssisted}
+                                    </Link>
+                                )}
                             </div>
                         </div>
 
@@ -59,7 +74,7 @@ export function LandingDofusdex() {
                                 </div>
 
                                 <div className="space-y-3 p-3.5 sm:p-4">
-                                    <p className="text-xs text-muted-foreground">{m.dofusSubtitle}</p>
+                                    <p className="text-xs text-muted-foreground">{d.windowHint}</p>
                                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
                                         {DOFUS_EGGS.map((egg) => (
                                             <div key={egg.key} className="da-landing-tile flex flex-col items-center gap-1.5 text-center">
@@ -88,21 +103,21 @@ export function LandingDofusdex() {
                                                 {g.kpiObtained}
                                             </dt>
                                             <dd className="mt-0.5 text-base font-bold tabular-nums text-foreground">
-                                                1 / {DOFUS_EGGS.length}
+                                                {obtained} / {DOFUS_EGGS.length}
                                             </dd>
                                         </div>
                                         <div>
                                             <dt className="font-mono text-[9px] uppercase tracking-[0.08em] text-muted-foreground">
                                                 {g.kpiRate}
                                             </dt>
-                                            <dd className="mt-0.5 text-base font-bold tabular-nums da-landing-acc">43 %</dd>
+                                            <dd className="mt-0.5 text-base font-bold tabular-nums da-landing-acc">{rate} %</dd>
                                         </div>
                                         <div>
                                             <dt className="font-mono text-[9px] uppercase tracking-[0.08em] text-muted-foreground">
                                                 {g.kpiAdvanced}
                                             </dt>
                                             <dd className="mt-0.5 truncate text-sm font-semibold text-foreground">
-                                                {m.dofusEmeraude} · 62 %
+                                                {m[advanced.key]} · {advanced.pct} %
                                             </dd>
                                         </div>
                                     </dl>

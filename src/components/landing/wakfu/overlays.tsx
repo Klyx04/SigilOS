@@ -77,7 +77,12 @@ export function LandingOverlays() {
                                     </div>
                                     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
                                         <span className="da-landing-chip">{p.travel}</span>
-                                        <span className="text-xs font-semibold da-landing-acc">{p.open}</span>
+                                        <Link
+                                            href="/boss"
+                                            className="text-xs font-semibold da-landing-acc underline-offset-4 hover:underline"
+                                        >
+                                            {p.open}
+                                        </Link>
                                     </div>
                                 </div>
                             </div>

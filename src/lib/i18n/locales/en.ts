@@ -28,7 +28,7 @@ export const en: Translations = {
         /** SigilOS community Discord card (public header): two lines, not four. */
         discordCard: {
             trigger: "Community",
-            ariaLabel: "Join the SigilOS community Discord",
+            ariaLabel: "Community — join the SigilOS Discord",
             eyebrow: "SigilOS community & support",
             title: "The SigilOS Discord",
             benefits: [
@@ -504,6 +504,7 @@ export const en: Translations = {
             title: "Your guild's Dofus, tracked together.",
             lead: "Owned eggs, active quests and archmonsters: everyone sees where the guild is moving and where to lend a hand.",
             windowMeta: "5 Dofus · guild progress",
+            windowHint: "Shared progress across all 26 Dofus — preview with 5 eggs.",
             cta: "Set up my guild",
         },
     },

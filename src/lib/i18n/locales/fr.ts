@@ -25,7 +25,7 @@ export const fr = {
         /** Encart du Discord communautaire SigilOS (header public) : deux choses, pas quatre. */
         discordCard: {
             trigger: "Communauté",
-            ariaLabel: "Rejoindre le Discord communautaire SigilOS",
+            ariaLabel: "Communauté — rejoindre le Discord SigilOS",
             eyebrow: "Communauté & support SigilOS",
             title: "Le Discord de SigilOS",
             benefits: [
@@ -514,6 +514,7 @@ export const fr = {
             title: "Les Dofus de ta guilde, suivis ensemble.",
             lead: "Œufs possédés, quêtes en cours et archimonstres : chacun voit où la guilde avance et où donner un coup de main.",
             windowMeta: "5 Dofus · progression de guilde",
+            windowHint: "Progression partagée sur les 26 Dofus — aperçu sur 5 œufs.",
             cta: "Configurer ma guilde",
         },
     },

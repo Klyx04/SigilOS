@@ -3,8 +3,9 @@
  *
  * Demande user du 10/12/2026 : « l'onglet discord landing > icone Discord stp et ajoute un
  * encart visible comme le fait le site duffus sans copier sans ai slop simple ». L'encart
- * porte donc l'icône Discord, un texte court, **quatre** bénéfices réels (patch notes,
- * Almanax, cosmétiques, entraide) et un seul appel à l'action vers l'invitation.
+ * porte donc l'icône Discord, un texte court, **deux** bénéfices réels (annonces des mises
+ * à jour, entraide & support) et un seul appel à l'action vers l'invitation — et dit
+ * clairement qu'il s'agit du Discord communautaire SigilOS, pas de celui de la guilde.
  *
  * Ce test tient la seule chose qui casse en silence : le nombre de bénéfices d'un côté
  * (les icônes, dans le composant) et de l'autre (les phrases, dans les deux locales).

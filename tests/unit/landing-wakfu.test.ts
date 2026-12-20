@@ -53,18 +53,34 @@ describe("Landing Gouache Wakfu — portée et composants", () => {
         expect(css).toMatch(/html\.light \[data-da="wakfu"\]\.da-public/);
     });
 
-    it("le hero porte la nouvelle promesse guilde et le Rush sans compte", () => {
+    it("le hero V2 : une carte unique avec l'illustration originale et l'encart Rush (sans le bloc mise en route)", () => {
         const hero = read(`${LANDING_DIR}/hero.tsx`);
         expect(hero).toContain("t.landing.heroTitle");
         expect(hero).toContain("t.landing.ctaTools");
         expect(hero).toContain("#outils");
-        expect(hero).toContain("ProductWindow");
+        expect(hero).toContain("/assets/landing/hero-orage.webp");
+        expect(hero).toContain("t.landing.heroRush");
+        expect(hero).toContain("t.landing.heroArtAlt");
+        expect(hero).toContain("t.landing.heroOpenNote");
+        expect(hero).toContain("loginWithDiscord");
+        // Le bloc « Mise en route » sort du hero (direction la section compte/FAQ).
+        expect(hero).not.toContain("setupStepsTitle");
         expect(hero).not.toContain("joueur solo");
     });
 
-    it("la page expose les sections clés : modules, Rush, outils, compte Discord", () => {
+    it("la page expose les sections clés : modules, overlays, Rush, Dofusdex, workflow, outils, preuve, compte", () => {
         const page = read(PAGE);
-        for (const component of ["LandingHero", "LandingModules", "LandingWorkflow", "LandingRush", "LandingTools", "LandingProof", "LandingSetup"]) {
+        for (const component of [
+            "LandingHero",
+            "LandingModules",
+            "LandingOverlays",
+            "LandingRush",
+            "LandingDofusdex",
+            "LandingWorkflow",
+            "LandingTools",
+            "LandingProof",
+            "LandingSetup",
+        ]) {
             expect(page, `section absente : ${component}`).toContain(component);
         }
         const rush = read(`${LANDING_DIR}/rush.tsx`);
@@ -72,9 +88,80 @@ describe("Landing Gouache Wakfu — portée et composants", () => {
         expect(rush).toContain("t.landing.rushSection");
         expect(rush).toContain("r.standaloneCta");
         expect(rush).toContain("r.communityCta");
+        expect(rush).toContain("/assets/landing/rush-sylvestre.webp");
         const account = read(`${LANDING_DIR}/setup.tsx`);
         expect(account).toContain("t.landing.accountSection");
         expect(account).toContain("account.benefits.map");
+        expect(account).toContain("/assets/landing/communaute-camp.webp");
+    });
+});
+
+describe("Landing V2 — visuels Gouache par section", () => {
+    const VISUALS = [
+        "hero-orage.webp",
+        "modules-qg.webp",
+        "overlays-donjon.webp",
+        "rush-sylvestre.webp",
+        "dofusdex-sanctuaire.webp",
+        "guides-carte.webp",
+        "communaute-camp.webp",
+    ];
+
+    it("les 7 illustrations originales sont des WebP présents dans public/assets/landing", () => {
+        for (const file of VISUALS) {
+            const path = `public/assets/landing/${file}`;
+            expect(existsSync(path), `${path} manquant`).toBe(true);
+            const buf = readFileSync(path);
+            expect(buf.subarray(0, 4).toString("latin1"), `${file} doit être un RIFF`).toBe("RIFF");
+            expect(buf.subarray(8, 12).toString("latin1"), `${file} doit être un WebP`).toBe("WEBP");
+            expect(buf.length, `${file} trop léger`).toBeGreaterThan(20_000);
+        }
+    });
+
+    it("chaque section porte son grand visuel", () => {
+        const expected: Record<string, string> = {
+            "hero.tsx": "hero-orage.webp",
+            "modules.tsx": "modules-qg.webp",
+            "overlays.tsx": "overlays-donjon.webp",
+            "rush.tsx": "rush-sylvestre.webp",
+            "dofusdex.tsx": "dofusdex-sanctuaire.webp",
+            "tools.tsx": "guides-carte.webp",
+            "setup.tsx": "communaute-camp.webp",
+        };
+        for (const [file, visual] of Object.entries(expected)) {
+            const code = read(`${LANDING_DIR}/${file}`);
+            expect(code, `${file} doit porter ${visual}`).toContain(`/assets/landing/${visual}`);
+        }
+    });
+
+    it("le QG expose la fenêtre produit dense (onglets accessibles) sur la scène peinte", () => {
+        const modules = read(`${LANDING_DIR}/modules.tsx`);
+        expect(modules).toContain("ProductWindow");
+        expect(modules).toContain("/assets/landing/modules-qg.webp");
+        const product = read(`${LANDING_DIR}/product-window.tsx`);
+        expect(product).toContain("da-landing-mock");
+        expect(product).toContain("onTabKeyDown");
+    });
+
+    it("la section Overlays : PiP Gouache, 3 portes d'entrée et aucun art Ankama", () => {
+        const overlays = read(`${LANDING_DIR}/overlays.tsx`);
+        expect(overlays).toContain("t.landing.guideEyebrow");
+        expect(overlays).toContain("t.landing.overlays.map");
+        expect(overlays).toContain("t.landing.overlayPip");
+        expect(overlays).toContain('data-host="pip"');
+        expect(overlays).toContain("/assets/landing/overlays-donjon.webp");
+        expect(overlays).toContain('"/guides/rush-sylvestre"');
+        expect(overlays).toContain('"/boss"');
+        expect(overlays).toContain('"/overlay/worldmap"');
+        expect(overlays).not.toContain("sigilos-landing-v5");
+    });
+
+    it("la section Dofusdex : progression de guilde et vrais œufs du dépôt", () => {
+        const dofusdex = read(`${LANDING_DIR}/dofusdex.tsx`);
+        expect(dofusdex).toContain("t.landing.dofusdexSection");
+        expect(dofusdex).toContain("/assets/landing/dofusdex-sanctuaire.webp");
+        expect(dofusdex).toContain("/module-dofus/Dofus_Ocre.png");
+        expect(dofusdex).toContain("t.landing.guildDofusMockup");
     });
 });
 
@@ -117,6 +204,11 @@ describe("Landing Gouache Wakfu — copy et traductions", () => {
                 "proofLive",
                 "proofRegisteredGuilds",
                 "accessModal",
+                "heroRush",
+                "heroArtAlt",
+                "heroOpenNote",
+                "dofusdexSection",
+                "overlayPip",
             ]) {
                 expect(code, `${locale} : clé landing.${key} manquante`).toContain(`${key}:`);
             }

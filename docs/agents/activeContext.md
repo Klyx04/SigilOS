@@ -6,6 +6,14 @@
 > consultables via `git log -p -- docs/agents/activeContext.md` (l'historique git n'est pas concerné).
 > En fin de session : ajouter le nouveau bloc EN HAUT, et **sortir le 7ᵉ** (récupérable via `git log`).
 
+## 📝 Session 20/12/2026 (suite 106) — **Landing V2 Gouache : hero illustré, 7 visuels originaux, Overlays et popover « Communauté »** — PR **#XXXX**
+
+> **Demandes user** : « reste dans le thème wakfu/dofus, propose plusieurs images par partie » puis « applique le même traitement aux 6 autres visuels et prépare le lot Landing V2 » ; « le début du hero est un peu vide » → hero en une seule carte illustrée avec raccourcis utiles.
+> **Fait** : 7 illustrations originales WebP sans métadonnées dans `public/assets/landing/` (`hero-orage`, `modules-qg`, `overlays-donjon`, `rush-sylvestre`, `dofusdex-sanctuaire`, `guides-carte`, `communaute-camp`, 29–100 Ko) ; hero V2 une carte (titre court « Le QG de ta guilde Dofus Unity. », 2 CTA, raccourcis ouverts Rush/Boss/Bestiaire/Carte, copie sur voile à gauche, illustration + encart Rush + pinceau « 2/12 » à droite en desktop, empilé mobile), bloc mise en route sorti du hero ; `LandingModules` = scène salle de guerre + fenêtre produit dense (onglets clavier, tuile Dofusdex, icône guilde) + grille modules compacte ; `LandingOverlays` (donjon Cauchemar + PiP Gouache `data-host="pip"` + 3 cartes `/guides/rush-sylvestre`, `/boss`, `/overlay/worldmap`) ; `LandingDofusdex` (sanctuaire Ocre + 5 œufs réels) ; Rush/Outils/Compte en showcases peints ; header : déclencheur « Communauté » + popover « Le Discord de SigilOS » (surtitre, 2 bénéfices, note de distinction guilde, CTA invitation) FR/EN ; CSS tokens only, rayons ≤ 12 px.
+> **Preuves** : `npm run test:run` **9 069 tests / 899 fichiers verts** ; `tsc` 0 ; `lint` 0 erreur ; Playwright Chrome 320/390/768/1024/1440 clair + sombre : 0 débordement horizontal, 0 erreur console, onglets produit clavier OK, `?lang=en` OK, popover Communauté OK ; bêta déployée après CI verte.
+> **Reste** : `docs/plans/PLAN-PUBLIC-V2.md` — Lots A/B (`/boss`, `/bestiaire`), Lot D annuaire `/guilds` (visibilité par défaut + opt-out, migration additive à valider), Lot E finitions (guides/légal/auth/404, `/modules`, guides par zone/Dofus).
+> **Rotation** : bloc « suite 100 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
+
 ## 📝 Session 20/12/2026 (suite 105) — **Landing publique Gouache Wakfu + barre simplifiée, retrait de la démo** — PR **#1644** + branche `chore/retrait-demo-publique`
 
 > **Demandes user** : passer la landing en DA Gouache Wakfu ; pitch guilde Dofus Unity d'abord ; Rush Sylvestre sans compte puis communautaire ; guides par zone/Dofus plus tard ; retirer « Modules » et « Explorer » de la barre ; garder Tableau de bord / Outils (tous les outils) / Guides / Guildes ; supprimer la démo ; corriger le mode clair ; FR + EN.
@@ -48,10 +56,3 @@
 > **Reste** : ouvrir/merger la PR puis déployer la bêta ; God ▸ Quêtes Dofus ▸ DofusDex ISO ▸ Appliquer pour synchroniser la bêta ; contrôle visuel bêta ; puis « parcours guidé DofusDex façon Rush » (prérequis entre quêtes, verrous, repère, retour DPLN) sur une nouvelle branche.
 > **Rotation** : bloc « suite 95 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
 
-## 📝 Session 18/12/2026 (suite 100) — **Missions : anomalies 3.8 corrigées, icône réelle + refonte visuelle Dofus** — PR **#1626**
-
-> **Demandes user** : corriger le type de mission Anomalie et son rendu faux, puis rapprocher le visuel du module Missions de celui de Dofus tout en gardant la DA SigilOS.
-> **Fait** : `siphon-guild-missions.py` résout `{{itemHover,…}}` (objets 26870/26872), `{{monster,…}}`, `{0}`/`{1}` (niveau recommandé, famille, objet pluralisé, paliers Songes) → JSON 3.8 resiphonné (473 missions, 0 marqueur brut) ; mappage anomalies complet (`ZONE`/`BOSS`/`DONJON`/`FRAGMENTS`/`STABILISATION` + `targetCount`, paliers 30/80/130) ; `mission-description.ts` + `refreshOfficialMissionPayload` rafraîchissent les payloads officiels existants sans migration ; « Stabilisation de donjon » utilise le portail `ano1.png` ; icône catégorie = spirale Dofus réelle `public/assets/dofus-ui/pictos/anomalie.png` ; refonte visuelle tokens-only (ruban catégorie, illustration, rang/niveau, chiffres mis en avant, chips XP/guildatons, onglets catégories à pictos, barre Activité Guilde + Hall compacts) sur cartes, board, éditeur, aperçu, recherche et page.
-> **Preuves** : `missions-anomalie-rendu` 11/11 ; ciblés 72/72 ; `npx vitest run --testTimeout=30000` **8 987/8 987 verts** (timeouts disque A: transitoires sous charge) ; `tsc` 0 ; lint 0 erreur ; `harness-config` 20/20 (ROADMAP 61 360 o) ; contrôle Chrome headless 390/768/1024/1440 clair+sombre sans débordement horizontal.
-> **Reste** : contrôle visuel bêta après merge/déploiement ; autres lots `audit360-p1`.
-> **Rotation** : bloc « suite 94 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.

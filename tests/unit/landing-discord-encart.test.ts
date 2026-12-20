@@ -72,10 +72,25 @@ describe("encart Discord du header public", () => {
         }
     });
 
-    it("dit exactement les deux choses demandées, sans plaquette marketing", () => {
+    it("dit clairement que c'est le Discord communautaire SigilOS, pas celui de la guilde", () => {
         const fr = read("src/lib/i18n/locales/fr.ts");
-        expect(fr).toContain("Les mises à jour du site y sont annoncées");
-        expect(fr).toContain("Toutes les demandes passent par là");
+        const en = read("src/lib/i18n/locales/en.ts");
+        const header = read(HEADER);
+        expect(fr).toContain('trigger: "Communauté"');
+        expect(fr).toContain("Communauté & support SigilOS");
+        expect(fr).toContain("Le Discord de SigilOS");
+        expect(fr).toContain("Annonces des mises à jour et des nouveautés");
+        expect(fr).toContain("Entraide & support : questions, bugs, idées, accès");
+        expect(fr).toContain("Ce n'est pas le Discord de ta guilde");
+        expect(fr).toContain("Rejoindre le Discord SigilOS");
+        expect(en).toContain('trigger: "Community"');
+        expect(en).toContain("The SigilOS Discord");
+        expect(en).toContain("This is not your guild's Discord");
+        // Le déclencheur (bureau ET mobile) passe par l'i18n, jamais un « Discord » nu.
+        expect(header).toContain("t.nav.discordCard.trigger");
+        expect(header).toContain("t.nav.discordCard.ariaLabel");
+        expect(header).toContain("t.nav.discordCard.note");
+        expect(header).not.toMatch(/>\s*Discord\s*</);
         // Plus d'intro séparée : elle redisait la première ligne.
         expect(fr).not.toMatch(/discordCard: \{[^}]*intro:/);
     });

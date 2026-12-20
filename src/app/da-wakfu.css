@@ -4773,3 +4773,339 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
   [data-da="wakfu"].da-public .da-landing-card { transition: none; }
 }
 
+/* ═══ Landing V2 — carte hero illustrée, showcases peints, encart Rush ═══════ */
+[data-da="wakfu"].da-public .da-landing-section {
+  padding-block: clamp(2rem, 4.2vw, 3.75rem);
+}
+
+[data-da="wakfu"].da-public .da-landing-hero {
+  padding-block: clamp(1.25rem, 2.4vw, 2.25rem) clamp(1rem, 2.4vw, 2rem);
+}
+
+[data-da="wakfu"].da-public .da-landing-hero-card {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 6px 12px 6px 12px;
+  background: var(--da-card);
+}
+
+[data-da="wakfu"].da-public .da-landing-hero-head {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(1.15rem, 3vw, 2.1rem) clamp(1.1rem, 3.2vw, 2.6rem);
+  border-bottom: 1.5px solid var(--da-ln);
+}
+
+[data-da="wakfu"].da-public .da-landing-hero .da-landing-title {
+  max-width: 19ch;
+  font-size: clamp(2rem, 4.6vw, 3.65rem);
+}
+
+[data-da="wakfu"].da-public .da-landing-hero .da-landing-lead {
+  max-width: 52ch;
+}
+
+[data-da="wakfu"].da-public .da-landing-hero-actions {
+  display: flex;
+  flex-direction: column;
+  gap: .85rem;
+  min-width: 0;
+  margin-top: 1.4rem;
+}
+
+[data-da="wakfu"].da-public .da-landing-hero-note {
+  max-width: 42ch;
+  color: var(--da-muted);
+  font-size: .78rem;
+  line-height: 1.5;
+}
+
+[data-da="wakfu"].da-public .da-landing-hero-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+  margin-top: .7rem;
+}
+
+[data-da="wakfu"].da-public .da-landing-quick-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 2.75rem;
+  padding: .35rem .65rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 8px 4px 8px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-size: .76rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+[data-da="wakfu"].da-public .da-landing-quick-link:hover {
+  border-color: var(--da-acc2);
+  color: var(--da-acc-ink);
+}
+
+[data-da="wakfu"].da-public .da-landing-hero-art {
+  position: relative;
+  margin: 0;
+  background: var(--da-field);
+}
+
+[data-da="wakfu"].da-public .da-landing-hero-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: center 58%;
+}
+
+[data-da="wakfu"].da-public .da-landing-brush { display: none; }
+
+[data-da="wakfu"].da-public .da-landing-hero-rush {
+  display: flex;
+  flex-direction: column;
+  gap: .3rem;
+  margin: .85rem;
+  padding: .95rem 1rem 1rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 12px 4px 12px;
+  background: var(--da-field);
+}
+
+/* Desktop : une seule carte illustrée — la copie se pose sur l'image à gauche
+   (voile de lisibilité aux jetons du thème), l'encart Rush et le pinceau à droite. */
+@media (min-width: 960px) {
+  [data-da="wakfu"].da-public .da-landing-hero-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-da="wakfu"].da-public .da-landing-hero-head,
+  [data-da="wakfu"].da-public .da-landing-hero-art {
+    grid-area: 1 / 1;
+  }
+  [data-da="wakfu"].da-public .da-landing-hero-art { z-index: 1; }
+  [data-da="wakfu"].da-public .da-landing-hero-head {
+    z-index: 3;
+    align-self: stretch;
+    justify-self: start;
+    justify-content: center;
+    width: min(100%, 39rem);
+    padding: clamp(1.6rem, 3.2vw, 2.75rem);
+    border-bottom: 0;
+    background: none;
+  }
+  [data-da="wakfu"].da-public .da-landing-hero-img {
+    height: clamp(31rem, 44vw, 39rem);
+    aspect-ratio: auto;
+  }
+  [data-da="wakfu"].da-public .da-landing-hero-art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background:
+      linear-gradient(90deg, var(--da-field) 0%, color-mix(in srgb, var(--da-field) 88%, transparent) 30%, color-mix(in srgb, var(--da-field) 68%, transparent) 48%, color-mix(in srgb, var(--da-field) 20%, transparent) 66%, transparent 80%),
+      linear-gradient(0deg, color-mix(in srgb, var(--da-field) 30%, transparent) 0%, transparent 34%);
+  }
+  [data-da="wakfu"].da-public .da-landing-hero .da-landing-lead {
+    max-width: 36ch;
+  }
+  [data-da="wakfu"].da-public .da-landing-hero-note {
+    max-width: 38ch;
+  }
+  [data-da="wakfu"].da-public .da-landing-brush {
+    position: absolute;
+    right: clamp(1.6rem, 3.4vw, 2.7rem);
+    bottom: 10.4rem;
+    z-index: 4;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 8.6rem;
+    height: 4.7rem;
+    background: var(--da-plank);
+    color: var(--da-plank-ink);
+    font-family: var(--da-font-title);
+    font-size: 2.5rem;
+    font-weight: 700;
+    letter-spacing: .02em;
+    line-height: 1;
+    transform: rotate(-3deg);
+    clip-path: polygon(4% 36%, 12% 22%, 26% 20%, 38% 10%, 54% 14%, 68% 8%, 84% 14%, 96% 26%, 99% 46%, 94% 62%, 84% 70%, 78% 84%, 62% 90%, 46% 86%, 32% 94%, 16% 88%, 6% 72%, 1% 54%);
+  }
+  [data-da="wakfu"].da-public .da-landing-hero-rush {
+    position: absolute;
+    right: clamp(1.25rem, 3vw, 2.25rem);
+    bottom: clamp(1.25rem, 3vw, 2.25rem);
+    z-index: 4;
+    width: min(22rem, 40%);
+    margin: 0;
+    background: var(--da-field);
+  }
+}
+
+[data-da="wakfu"].da-public .da-landing-rush-title {
+  color: var(--da-ink);
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+[data-da="wakfu"].da-public .da-landing-rush-step {
+  color: var(--da-muted);
+  font-size: .8rem;
+}
+
+[data-da="wakfu"].da-public .da-landing-hero-rush .da-landing-bar {
+  margin-top: .4rem;
+  height: 8px;
+}
+
+[data-da="wakfu"].da-public .da-landing-rush-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-top: .55rem;
+  padding-top: .55rem;
+  border-top: 1.5px solid var(--da-ln);
+  color: var(--da-ink);
+  font-size: .82rem;
+}
+
+[data-da="wakfu"].da-public .da-landing-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: .2rem .5rem;
+  border: 1.5px solid var(--da-acc2);
+  border-radius: 4px;
+  background: var(--da-field);
+  color: var(--da-acc-ink);
+  font-family: var(--da-font-mono);
+  font-size: .72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Carte showcase : grande illustration peinte + contenu réel par-dessus. */
+[data-da="wakfu"].da-public .da-landing-showcase {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 6px 12px 6px 12px;
+  background: var(--da-field);
+}
+
+[data-da="wakfu"].da-public .da-landing-showcase-bg {
+  z-index: 0;
+  object-fit: cover;
+  object-position: center;
+}
+
+[data-da="wakfu"].da-public .da-landing-showcase::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, var(--da-field) 0%, color-mix(in srgb, var(--da-field) 92%, transparent) 52%, color-mix(in srgb, var(--da-field) 68%, transparent) 100%);
+}
+
+@media (min-width: 960px) {
+  [data-da="wakfu"].da-public .da-landing-showcase::before {
+    background:
+      linear-gradient(90deg, var(--da-field) 0%, color-mix(in srgb, var(--da-field) 82%, transparent) 26%, color-mix(in srgb, var(--da-field) 40%, transparent) 46%, color-mix(in srgb, var(--da-field) 8%, transparent) 70%, transparent 84%),
+      linear-gradient(0deg, color-mix(in srgb, var(--da-field) 45%, transparent) 0%, transparent 38%);
+  }
+}
+
+[data-da="wakfu"].da-public .da-landing-showcase-inner {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 1.4rem;
+  padding: clamp(1.15rem, 3vw, 2.5rem);
+}
+
+@media (min-width: 960px) {
+  [data-da="wakfu"].da-public .da-landing-showcase-inner {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    align-items: center;
+    gap: clamp(1.5rem, 3vw, 2.5rem);
+    min-height: 29rem;
+  }
+}
+
+[data-da="wakfu"].da-public .da-landing-showcase-copy {
+  min-width: 0;
+  max-width: 36rem;
+}
+
+[data-da="wakfu"].da-public .da-landing-showcase .da-landing-lead {
+  max-width: 46ch;
+}
+
+[data-da="wakfu"].da-public .da-landing-showcase-visual {
+  min-width: 0;
+}
+
+[data-da="wakfu"].da-public .da-landing-showcase .da-landing-mock-body {
+  padding: 1rem;
+}
+
+[data-da="wakfu"].da-public .da-landing-showcase .da-landing-tile {
+  padding: .65rem .7rem;
+}
+
+/* La PiP de la landing est une maquette encadrée : hauteur libre, pas 100dvh. */
+[data-da="wakfu"].da-public .da-window[data-host="pip"].da-landing-pip {
+  height: auto;
+  width: min(100%, 23rem);
+  border: 1.5px solid var(--da-outline);
+  border-radius: 6px 12px 6px 12px;
+  box-shadow:
+    0 0 0 2px var(--da-outline),
+    0 0 0 3px color-mix(in srgb, var(--da-acc2) 34%, transparent);
+}
+
+/* Grille compacte des modules : icône + titre + une ligne, sans cartes lourdes. */
+[data-da="wakfu"].da-public .da-landing-modules-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: .2rem 1.75rem;
+}
+
+[data-da="wakfu"].da-public .da-landing-module {
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  min-width: 0;
+  padding: .55rem 0;
+}
+
+[data-da="wakfu"].da-public .da-landing-mod-title {
+  margin: 0;
+  color: var(--da-ink);
+  font-family: var(--da-font-text);
+  font-size: .95rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+[data-da="wakfu"].da-public .da-landing-mod-desc {
+  margin-top: .2rem;
+  color: var(--da-muted);
+  font-size: .82rem;
+  line-height: 1.45;
+}
+

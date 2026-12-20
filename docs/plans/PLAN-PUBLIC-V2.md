@@ -4,7 +4,7 @@ description: Refonte publique V2 — landing (hiérarchie visuelle, overlays, Di
 
 # 🛠️ Refonte publique V2 — landing, `/boss`, `/bestiaire`, annuaire & Discord
 
-> **Statut : proposition pour la prochaine itération (20/12/2026)** — aucun code modifié.
+> **Statut : Lot C livré le 20/12/2026** (landing V2, 7 visuels originaux, overlays, Communauté) — lots A/B/D/E à venir.
 > Mesures prises sur la bêta `00c0ca0`, Chrome 1440×900, 20/12/2026.
 > Décisions user : `/boss` et `/bestiaire` trop lourds et mal câblés (Duffus plus propre) ; pas de mise en
 > avant des overlays sur la landing ; landing actuelle « effet IA » à revoir ; popover Discord mal compris
@@ -67,6 +67,8 @@ Conditions réseau locales rapides : sur mobile, ces volumes se paient directeme
 | Beaucoup de texte explicatif, peu de visuels produit | Le texte porte la page au lieu du produit | Le produit (captures/mockups) porte la page ; le texte accompagne |
 | Traits de séparation et cadres partout | Donne un aspect « dashboard de composants » | Respiration, peu de bordures, hiérarchie par la taille et l'espace |
 
+**✅ Livré (Lot C, 20/12/2026)** : hero en une carte illustrée (`hero-orage.webp` original, copie sur voile à gauche, 2 CTA + raccourcis ouverts, encart Rush + pinceau « 2/12 » à droite, empilé sur mobile) ; 7 illustrations WebP originales sans métadonnées dans `public/assets/landing/` (29–100 Ko) ; fenêtre produit dense déplacée dans la section Modules (scène salle de guerre + grille modules compacte) ; sections `LandingOverlays` (donjon Cauchemar + PiP Gouache + 3 cartes), `LandingDofusdex` (sanctuaire Ocre + 5 œufs réels), Rush / Outils / Compte en showcases peints ; popover « Communauté ». Aucun art Ankama.
+
 **Cible Landing V2 (en gardant la DA Gouache)** :
 1. **Hero = une carte forte** (façon Duffus) : titre court (6–8 mots max, ex. « Le QG de ta guilde Dofus Unity »), une phrase de 12–15 mots, 2 CTA ; **grande fenêtre produit** dominante (dashboard à onglets) ; retirer « Bêta ouverte » en surtitre massif (badge discret) et sortir le bloc « Mise en route » du hero (direction la section compte/FAQ).
 2. **Moins de sections, plus de grands visuels** : Modules en grille compacte façon Duffus (icône + titre + 1 ligne, sans cartes bordées épaisses) ; Workflow, Rush et **Overlays** en 3 grandes cartes « showcase » alternées (visuel large + 2–4 puces courtes + CTA) ; Preuve en bande compacte ; Compte/FAQ raccourcis.
@@ -85,12 +87,14 @@ Conditions réseau locales rapides : sur mobile, ces volumes se paient directeme
 - **Ce que contient `sigilos-landing-v5.html`** : une seule image embarquée en base64 (illustration Ankama pluie/personnages, reprise dans l'iframe de démo) — **pas une capture d'overlay** et **non réutilisable en production/dépôt public** (droits Ankama ; skill `sigilos-da-wakfu` : images d'ambiance Ankama = maquettes privées, aucun nouvel asset propriétaire). L'idée à garder = la **fenêtre PiP posée au-dessus du jeu**, pas l'image.
 - **Proposition** (section entre Rush et Outils) : titre « Tes outils flottent au-dessus de Dofus » + 3 onglets/cartes — **Rush Sylvestre** (sans compte), **Boss & Monstres**, **Carte du monde** ; `da-window[data-host="pip"]` en Gouache sur fond peint abstrait ; micro-interaction légère (onglet, coche, copie `/travel`), pas de fausse app ; CTA vers `/guides/rush-sylvestre`, `/boss`, `/overlay/worldmap`.
 - **Visuels — 3 options** : **A (recommandée)** captures réelles de nos overlays sur données de test, sans donnée personnelle, WebP sans métadonnées (`check-media-metadata`), fond neutre/Gouache ; **B** mockups vectoriels Gouache ; **C** illustration originale. Jamais l'art Ankama du fichier v5.
+- **✅ Livré** : section `LandingOverlays` — scène peinte du donjon Cauchemar + PiP Gouache (`data-host="pip"`, portrait Vortex réel, `/travel`) + 3 cartes (Rush, Boss, Carte) vers `/guides/rush-sylvestre`, `/boss`, `/overlay/worldmap` ; FR/EN.
 
 ## 6. Header — popover Discord mal compris
 
 - **Constat** (capture 1) : le déclencheur s'appelle juste « Discord », le popover dit « LE SERVEUR DISCORD » / « Les mises à jour du site y sont annoncées » / « Toutes les demandes passent par là : question, bug, accès, idée » / « Rejoindre le serveur » ; à côté, le bouton « Connexion Discord » connecte au site. Rien ne dit qu'il s'agit du **Discord communautaire & support de SigilOS** — on croit au Discord de la guilde ou à la connexion.
 - **Test à réécrire** : `landing-discord-encart.test.ts` verrouille 2 bénéfices et les phrases FR exactes.
 - **Proposition** : déclencheur **« Communauté »** (icône Discord, `aria-label` « Rejoindre le Discord communautaire SigilOS ») ; popover : surtitre « COMMUNAUTÉ & SUPPORT SIGILOS », titre « Le Discord de SigilOS », 2 lignes « Annonces des mises à jour et nouveautés » et « Entraide & support : questions, bugs, idées, accès », CTA **« Rejoindre le Discord SigilOS »** (lien externe), mention discrète « Ce n'est pas le Discord de ta guilde — la connexion en haut à droite sert à ça. » ; FR/EN.
+- **✅ Livré** : déclencheur bureau + lien mobile « Communauté », popover complet (surtitre, titre, 2 bénéfices, note de distinction, CTA) ; `landing-discord-encart.test.ts` réécrit sur la nouvelle copie sans affaiblir les gardes (icônes, 2 bénéfices, CTA invitation).
 
 ## 7. Annuaire `/guilds` — toutes les guildes par défaut, sans amateurisme
 
@@ -110,16 +114,16 @@ Conditions réseau locales rapides : sur mobile, ces volumes se paient directeme
 
 1. **Lot A — `/boss` V2** : périmètre boss/donjons seul, onglets + filtres URL, pagination, cartes Gouache, i18n ; tests `seo-horizon-indexation`, `sitemap-runtime-db`, `boss-fiche-tabs-parite` + nouveau verrou catalogue.
 2. **Lot B — `/bestiaire` V2** : vues Créatures/Familles, pagination serveur, filtres Gouache, suppression `sr-only`, i18n ; adapter `bestiary-hub-cache`, `seo-horizon-indexation`, `sitemap-runtime-db`.
-3. **Lot C — Landing V2 + Discord + Overlays** : hero carte + hiérarchie/visuels, section Overlays (visuel A/B/C), popover « Communauté » ; adapter `landing-wakfu`, `typo-publique`, `landing-discord-encart`.
+3. **Lot C — Landing V2 + Discord + Overlays** : ✅ **livré 20/12/2026** — hero carte illustrée + 7 visuels WebP originaux + section Overlays + popover « Communauté » ; verrous `landing-wakfu` et `landing-discord-encart` adaptés.
 4. **Lot D — Annuaire `/guilds`** : visibilité par défaut, fiches minimales propres, opt-out admin, filtres/recherche, sitemap/noindex, tag visiteur ; migration additive à valider.
 5. **Lot E — finitions** : guides/légal/auth/404 en Gouache + EN, `/modules` alignée, audit Core Web Vitals.
 
 ## 9. Questions à trancher avant de coder
 
-- Overlays : visuels **A** captures réelles / **B** mockups Gouache / **C** illustration originale ?
-- Landing V2 : hero en **carte unique façon Duffus** validé ? Titre court proposé (« Le QG de ta guilde Dofus Unity » ou autre) ? Illustration originale générée/commandée (ambiance, pas d'art Ankama) validée ? Captures réelles ou mockups vectoriels denses ?
-- Image Ankama de `sigilos-landing-v5.html` : vérifier d'abord son appartenance à un kit média/fan kit officiel et ses conditions ; sinon aucune utilisation en prod/dépôt.
-- Discord : libellé **« Communauté »** (ou « Aide & communauté ») et nouvelle copie validés ?
+- Overlays : **tranché (Lot C)** — scène peinte originale + PiP Gouache.
+- Landing V2 : **tranché (Lot C)** — hero carte unique illustrée, titre court « Le QG de ta guilde Dofus Unity. », 7 visuels vectoriels originaux WebP, aucun art Ankama.
+- Image Ankama de `sigilos-landing-v5.html` : reste une référence privée hors dépôt/prod (pas de licence trouvée) ; aucune utilisation.
+- Discord : **tranché (Lot C)** — « Communauté » + copie « Le Discord de SigilOS » livrés.
 - Annuaire : montre-t-on le **nombre de membres actifs** sur la fiche minimale ? Le tag `Guilde` visiteur suit-il la visibilité par défaut ? Opt-out admin (migration additive) validé ?
 
 ## 10. Garde-fous

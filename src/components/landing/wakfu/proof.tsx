@@ -24,7 +24,7 @@ export function LandingProof({ guilds = [] }: { guilds?: PublicGuildShowcase[] }
     );
 
     return (
-        <section id="preuve" className="da-landing-section da-landing-rule" aria-labelledby="landing-proof-title">
+        <section id="preuve" className="da-landing-section" aria-labelledby="landing-proof-title">
             <div className="da-landing-shell grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-12">
                 <div className="min-w-0">
                     <p className="da-landing-kicker">{t.landing.proofEyebrow}</p>

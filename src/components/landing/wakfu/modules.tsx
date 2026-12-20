@@ -1,0 +1,71 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { useI18n } from "@/lib/i18n/client";
+
+const MODULE_ICONS = [
+    "/assets/dofus/modules/quest.png",
+    "/assets/dofus/modules/calendar.png",
+    "/assets/dofus/modules/songes_run.png",
+    "/assets/dofus/modules/dofus.png",
+    "/assets/dofus/modules/character.png",
+    "/assets/dofus/modules/social.png",
+    "/assets/dofus/modules/kamas.png",
+    "/assets/dofus/modules/timeline.png",
+    "/assets/dofus/modules/guide.png",
+] as const;
+
+/**
+ * Section « Tous tes modules de guilde » — grille scannable des modules réels.
+ * Le catalogue complet reste sur `/modules` (hors barre de navigation).
+ */
+export function LandingModules() {
+    const { t } = useI18n();
+    const section = t.landing.modulesSection;
+
+    return (
+        <section id="modules" className="da-landing-section da-landing-rule" aria-labelledby="landing-modules-title">
+            <div className="da-landing-shell">
+                <div className="max-w-3xl">
+                    <p className="da-landing-kicker">{section.eyebrow}</p>
+                    <h2 id="landing-modules-title" className="da-landing-h2">
+                        {section.title}
+                    </h2>
+                    <p className="da-landing-lead">{section.subtitle}</p>
+                </div>
+
+                <ul className="mt-9 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {section.items.map((item, index) => (
+                        <li key={item.title} className="flex">
+                            <article className="da-card da-landing-card da-landing-reveal">
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="da-landing-badge-icon">
+                                        <Image
+                                            src={MODULE_ICONS[index] ?? MODULE_ICONS[0]}
+                                            alt=""
+                                            width={28}
+                                            height={28}
+                                            aria-hidden="true"
+                                        />
+                                    </span>
+                                    <span className="da-landing-tag">{String(index + 1).padStart(2, "0")}</span>
+                                </div>
+                                <h3 className="da-landing-h3">{item.title}</h3>
+                                <p className="text-sm leading-relaxed text-muted-foreground">{item.desc}</p>
+                            </article>
+                        </li>
+                    ))}
+                </ul>
+
+                <div className="mt-8">
+                    <Link href="/modules" className="da-btn">
+                        {section.cta}
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                </div>
+            </div>
+        </section>
+    );
+}

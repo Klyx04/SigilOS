@@ -6,12 +6,14 @@ import { getPublicGuildShowcase } from "@/server/actions/presentation-actions";
 import { PublicHeader } from "@/components/layout/public-header";
 import { GalacticFooter } from "@/components/layout/galactic-footer";
 import { JsonLd } from "@/components/shared/json-ld";
-import { LandingHero } from "@/components/landing/registre/hero";
-import { LandingTools } from "@/components/landing/registre/tools";
-import { LandingWorkflow } from "@/components/landing/registre/workflow";
-import { LandingGuide } from "@/components/landing/registre/guide";
-import { LandingProof } from "@/components/landing/registre/proof";
-import { LandingSetup } from "@/components/landing/registre/setup";
+import { DaWakfuFilters } from "@/components/da/DaWakfuFilters";
+import { LandingHero } from "@/components/landing/wakfu/hero";
+import { LandingModules } from "@/components/landing/wakfu/modules";
+import { LandingWorkflow } from "@/components/landing/wakfu/workflow";
+import { LandingRush } from "@/components/landing/wakfu/rush";
+import { LandingTools } from "@/components/landing/wakfu/tools";
+import { LandingProof } from "@/components/landing/wakfu/proof";
+import { LandingSetup } from "@/components/landing/wakfu/setup";
 import { getServerI18n } from "@/lib/i18n/server";
 import { redirectGuildlessUserToVisitorSpace } from "@/server/visitor-entry";
 
@@ -55,9 +57,6 @@ export default async function Home({
 
   const showcaseGuilds = await getPublicGuildShowcase(6);
 
-  const topGuild =
-    [...showcaseGuilds].sort((a, b) => (b.memberCount || 0) - (a.memberCount || 0))[0] ?? null;
-
   const clientId = process.env.DISCORD_CLIENT_ID || process.env.AUTH_DISCORD_ID || "";
   const { getPlatformConfig } = await import("@/server/actions/platform-config-actions");
   const platformRes = await getPlatformConfig().catch(() => null);
@@ -80,8 +79,8 @@ export default async function Home({
         "url": baseUrl,
         "description":
           locale === "en"
-            ? "SigilOS is a Dofus guild dashboard connected to Discord: outings, quests, roster, and progress in one place."
-            : "SigilOS est le tableau de bord d'une guilde Dofus relié à Discord : sorties, quêtes, membres et progression au même endroit.",
+            ? "SigilOS is the complete guild toolkit for Dofus Unity: dungeon runs, quests, raids, Dream Runs, members and progression, connected to Discord. Game tools stay open, even without an account."
+            : "SigilOS est l'outil complet de gestion de guilde Dofus Unity : sorties, quêtes, raids, Songes, membres et progression, relié à Discord. Les outils de jeu restent ouverts, même sans compte.",
         "offers": {
           "@type": "Offer",
           "price": "0",
@@ -108,21 +107,28 @@ export default async function Home({
     <>
       <JsonLd id="json-ld" nonce={nonce} data={jsonLd} />
 
-      <div className="registre min-h-screen bg-background text-foreground flex flex-col overflow-x-hidden">
+      <div
+        data-da="wakfu"
+        data-block="emeraude"
+        className="da-public da-grain relative flex min-h-screen flex-col bg-background text-foreground"
+      >
+        <DaWakfuFilters />
         <a className="reg-skip" href="#contenu">
           {t.nav.skipToContent}
         </a>
 
-        <PublicHeader user={session?.user} variant="hero" isMember={userContext.isMember} />
+        <PublicHeader user={session?.user} variant="hero" isMember={userContext.isMember} surface="wakfu" />
 
         <main id="contenu" className="flex-1 w-full">
-          <LandingHero guild={topGuild} clientId={clientId} autoOnboardingOn={autoOnboardingOn} />
+          <LandingHero autoOnboardingOn={autoOnboardingOn} />
 
-          <LandingTools />
+          <LandingModules />
 
           <LandingWorkflow />
 
-          <LandingGuide />
+          <LandingRush />
+
+          <LandingTools />
 
           <LandingProof guilds={showcaseGuilds} />
 

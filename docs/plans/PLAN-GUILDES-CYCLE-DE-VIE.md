@@ -51,7 +51,7 @@ deux endroits différents.
 | **Quota de 2 guildes** | compte **toutes** les formes de propriété (snowflake ∪ UUID interne), God exempté, seuil borné 1..10 | `src/lib/guild-limit.ts`, `src/server/guild-limit.ts` |
 | **Suppression self-service** | double confirmation par le nom, rate limit, garde d'état dans le `WHERE`, audit | `guild-lifecycle-actions.ts` |
 | **Cohérence des surfaces** | une guilde désactivée ne répond **plus** sur Discord (boutons, commandes, modales) | `interactions/route.ts` (garde avant dispatch) |
-| **Purge réelle** | bornée (20/passe), seulement les guildes **déséchées et échues**, une seule implémentation partagée avec God | `guild-purge-core.ts`, `cron/guild-purge` |
+| **Purge réelle** | bornée (20/passe), seulement les guildes **déséchées et échues**, une seule implémentation partagée avec God — stockage disque (`guild-purge-storage.ts`) et tables sans cascade compris depuis le 21/12/2026 | `guild-purge-core.ts`, `cron/guild-purge` |
 | **Écrans honnêtes** | « Serveur Supprimé » dit la vérité, affiche l'échéance, prévient le membre solo | `dashboard/[guildId]/layout.tsx` |
 | **Verrous** | chaque règle ci-dessus est tenue par un test (≈ 80 cas sur ce sujet) | `tests/unit/guild-deletion.test.ts`, `tests/unit/guild-owner-reconciliation.test.ts`, `tests/unit/discord-interaction-guild-state.test.ts` |
 
@@ -133,7 +133,10 @@ purge **pas** les caches. Un membre peut donc naviguer **jusqu'à 60 s** sur une
 - **Facturation / plans payants** : aucun modèle économique aujourd'hui, rien à brancher.
 - **Fusion de guildes** ou transfert de données entre deux serveurs : jamais demandé, très risqué.
 - **Suppression en cascade manuelle** : Prisma le fait déjà (`onDelete: Cascade` sur **toutes** les
-  relations de `GuildConfig`) — écrire des `deleteMany` à la main créerait deux vérités.
+  relations de `GuildConfig`) — inutile d'écrire des `deleteMany` pour ces relations. Seules les
+  tables cloisonnées **sans clé étrangère** vers `GuildConfig` (DreamRun, mini-jeux, ImageHash,
+  MarketAuditLog, etc.) sont listées explicitement dans `guild-purge-core.ts` ; ne pas en ajouter
+  pour les relations déjà en cascade.
 - **Purge immédiate (sans grâce)** : elle existe déjà pour God (`hardDeleteGuild`) et doit le rester.
 
 ---
@@ -158,7 +161,7 @@ purge **pas** les caches. Un membre peut donc naviguer **jusqu'à 60 s** sur une
 | Grâce de **30 jours** | `src/lib/guild-deletion.ts` (`GUILD_DELETION_GRACE_DAYS = 30`) | lecture + test |
 | Purge **bornée** et **listée par état** | `src/server/guild-purge-core.ts` (`where: { deletedAt: { not: null }, scheduledDeletion: { lte: now } }`, `take: limit`) | lecture + test |
 | Cron **protégé** et **télémétré** | `src/app/api/cron/guild-purge/route.ts` (`verifyCronSecret`, `recordCronExecution("guild_purge"`) | lecture + test |
-| Toutes les relations de `GuildConfig` sont en **cascade** | `prisma/schema.prisma` (`onDelete: Cascade`, ~20 relations) | `git grep` |
+| Toutes les relations de `GuildConfig` sont en **cascade** | `prisma/schema.prisma` (`onDelete: Cascade`, ~20 relations) — nuance : les champs `guildId` **sans relation** (DreamRun, mini-jeux, ImageHash…) sont purgés explicitement par `guild-purge-core.ts` ; le stockage disque par `guild-purge-storage.ts` | `git grep` |
 | **Le journal d'audit part avec la guilde** | `prisma/schema.prisma:687` (`AuditLog.guild … onDelete: Cascade`) | lecture |
 | Un **log plateforme** est possible | `prisma/schema.prisma:675 et 685` (`guildId String?`, `isGodLog`) | lecture |
 | Discord **inerte** sur guilde désactivée | `src/app/api/discord/interactions/route.ts` (`readGuildActivityState`, garde avant le dispatch) | lecture + test |

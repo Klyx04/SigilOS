@@ -11,21 +11,54 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/prisma", () => ({
-    db: {
-        guildConfig: { findUnique: vi.fn(), delete: vi.fn() },
-        allowedGuild: { deleteMany: vi.fn() },
-        auditLog: { create: vi.fn(), update: vi.fn() },
-    },
-}));
+vi.mock("@/lib/prisma", () => {
+    const deleteManyMock = () => ({ deleteMany: vi.fn().mockResolvedValue({ count: 1 }) });
+    return {
+        db: {
+            guildConfig: { findUnique: vi.fn(), delete: vi.fn() },
+            allowedGuild: { deleteMany: vi.fn() },
+            auditLog: { create: vi.fn(), update: vi.fn() },
+            // Tables sans clé étrangère vers `GuildConfig` : supprimées explicitement par la purge.
+            dreamRun: deleteManyMock(),
+            raidLiveSession: deleteManyMock(),
+            imageHash: deleteManyMock(),
+            timedRoleGrant: deleteManyMock(),
+            guildRecoveryClaim: deleteManyMock(),
+            rushPresence: deleteManyMock(),
+            bombRank: deleteManyMock(),
+            bombScore: deleteManyMock(),
+            geoguesserRank: deleteManyMock(),
+            geoguesserScore: deleteManyMock(),
+            geoguesserSession: deleteManyMock(),
+            buildVote: deleteManyMock(),
+            memberRegistryComment: deleteManyMock(),
+            marketAuditLog: deleteManyMock(),
+            telemetryEvent: deleteManyMock(),
+            godDelegate: deleteManyMock(),
+            godAccessGrant: deleteManyMock(),
+            docPage: deleteManyMock(),
+        },
+    };
+});
 vi.mock("@/lib/logger", () => ({
     logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 vi.mock("@/server/actions/god-lifecycle-actions", () => ({ purgeGuildCaches: vi.fn() }));
 vi.mock("@/server/discord", () => ({ leaveGuild: vi.fn() }));
+vi.mock("@/server/guild-purge-storage", () => ({
+    purgeGuildStorage: vi.fn().mockResolvedValue({
+        ok: true,
+        directoriesDeleted: 2,
+        filesDeleted: 3,
+        bytesFreed: 1024,
+        failed: 0,
+        skipped: 0,
+    }),
+}));
 
 import { db } from "@/lib/prisma";
 import { purgeGuildById } from "@/server/guild-purge-core";
+import { purgeGuildStorage } from "@/server/guild-purge-storage";
 
 const mockDb = db as any;
 const NOW = new Date("2026-11-02T05:00:00.000Z");
@@ -132,5 +165,70 @@ describe("purge d'une guilde — preuve plateforme", () => {
 
         expect(result.purged).toBe(true);
         expect(mockDb.guildConfig.delete).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("purge d'une guilde — stockage VPS et tables sans cascade", () => {
+    it("supprime les fichiers de la guilde APRÈS la suppression en base", async () => {
+        await purgeGuildById("cfg-1", { now: NOW });
+
+        expect(purgeGuildStorage).toHaveBeenCalledWith("cfg-1", "123456789012345678");
+        const supprBase = mockDb.guildConfig.delete.mock.invocationCallOrder[0];
+        const supprFichiers = (purgeGuildStorage as any).mock.invocationCallOrder[0];
+        expect(supprFichiers).toBeGreaterThan(supprBase);
+    });
+
+    it("la preuve confirmée porte le résultat du nettoyage du stockage", async () => {
+        await purgeGuildById("cfg-1", { now: NOW });
+
+        const data = mockDb.auditLog.update.mock.calls[0][0].data;
+        expect(data.newValue.storage).toMatchObject({
+            ok: true,
+            directoriesDeleted: 2,
+            filesDeleted: 3,
+            bytesFreed: 1024,
+            failed: 0,
+        });
+    });
+
+    it("efface les tables cloisonnées guilde qui n'ont pas de cascade Prisma", async () => {
+        await purgeGuildById("cfg-1", { now: NOW });
+
+        for (const table of [
+            "dreamRun",
+            "raidLiveSession",
+            "imageHash",
+            "timedRoleGrant",
+            "guildRecoveryClaim",
+            "rushPresence",
+            "bombRank",
+            "bombScore",
+            "geoguesserRank",
+            "geoguesserScore",
+            "geoguesserSession",
+            "buildVote",
+            "memberRegistryComment",
+            "marketAuditLog",
+            "telemetryEvent",
+            "godDelegate",
+            "godAccessGrant",
+            "docPage",
+        ]) {
+            expect(mockDb[table].deleteMany, `${table} doit être purgée`).toHaveBeenCalledWith({
+                where: { guildId: "cfg-1" },
+            });
+        }
+    });
+
+    it("un nettoyage de table en échec n'annule ni la purge ni les autres tables", async () => {
+        mockDb.dreamRun.deleteMany.mockRejectedValue(new Error("table absente"));
+
+        const result = await purgeGuildById("cfg-1", { now: NOW });
+
+        expect(result.purged).toBe(true);
+        expect(purgeGuildStorage).toHaveBeenCalledTimes(1);
+        expect(mockDb.raidLiveSession.deleteMany).toHaveBeenCalledTimes(1);
+        const data = mockDb.auditLog.update.mock.calls[0][0].data;
+        expect(data.newValue.orphanCleanup.failed).toBeGreaterThanOrEqual(1);
     });
 });

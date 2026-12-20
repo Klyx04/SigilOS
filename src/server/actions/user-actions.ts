@@ -1673,9 +1673,20 @@ export async function getGuildsSeparated(): Promise<{
 
     // 1. Get all guilds where the Bot is active (from DB)
     const activeConfigs = await db.guildConfig.findMany({
-        where: { isActive: true },
+        where: { isActive: true, deletedAt: null },
         select: { discordGuildId: true, name: true, iconUrl: true }
     });
+    // Configs désactivées ou supprimées (deletedAt) : jamais proposées dans « Déploiement ».
+    const unavailableConfigs = await db.guildConfig.findMany({
+        where: { OR: [{ isActive: false }, { deletedAt: { not: null } }] },
+        select: { discordGuildId: true, isActive: true, deletedAt: true },
+    });
+    const { isGuildUnavailableForDeployment } = await import("@/lib/onboarding-gating");
+    const unavailableConfigGuildIds = new Set(
+        unavailableConfigs
+            .filter((config) => isGuildUnavailableForDeployment(config))
+            .map((config) => config.discordGuildId),
+    );
 
     const { verifyGuildAccessibility } = await import("@/server/discord");
     const allowedGuildsDB = await db.allowedGuild.findMany({
@@ -1826,6 +1837,9 @@ export async function getGuildsSeparated(): Promise<{
     for (const guild of userGuilds) {
         if (!guild || typeof guild.id !== "string") continue;
         if (activeIds.has(guild.id)) continue;
+        // Guilde supprimée ou gelée (config inactive/deletedAt) : ni « Déploiement » ni
+        // réactivation par le portail — la restauration passe par le support/God.
+        if (unavailableConfigGuildIds.has(guild.id)) continue;
         // Permissions illisibles (champ absent / non numérique) : on ne peut
         // pas prouver le rôle admin → candidat ignoré (fail-closed), sans
         // faire planter tout le portail (BigInt throw sinon).

@@ -64,7 +64,7 @@ describe("harnais agentique", () => {
         }
     });
 
-    it("l'inventaire des 12 skills est exact", () => {
+    it("l'inventaire des 13 skills est exact", () => {
         const dir = path.join(root, ".agents/skills");
         const skills = fs
             .readdirSync(dir, { withFileTypes: true })
@@ -75,6 +75,7 @@ describe("harnais agentique", () => {
             "cron-task",
             "discord-api",
             "doc-session",
+            "illustrations-gouache",
             "lot-pr",
             "metamob-api",
             "node-runtime",

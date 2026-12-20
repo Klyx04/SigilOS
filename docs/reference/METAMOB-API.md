@@ -9,7 +9,8 @@ description: API Metamob — routes, auth, erreurs, pagination, matches et veill
 > `https://www.metamob.fr/posts/<date>-changelog`. **Ne jamais coder de mémoire** : une route,
 > un champ ou une borne se mesure avant d'être affirmé.
 >
-> Dernière mesure : **11/11/2026** (doc officielle + changelogs 04/11 et 09/11).
+> Dernière mesure : **20/12/2026** (doc officielle `help/api` — route Kralove et format de
+> `from` ; mesures précédentes 11/11/2026 + changelogs 04/11 et 09/11).
 
 ## 1. Base, auth, erreurs
 
@@ -34,7 +35,13 @@ description: API Metamob — routes, auth, erreurs, pagination, matches et veill
 | Partenaires d'échange | `GET /v1/quests/{slug}/matches` | **privé**, doc §3 |
 | Progression par zones | `GET /v1/quests/{slug}/zones` | privé |
 | Quête publique | `GET /v1/users/{username}/quests/{slug}` | lecture publique |
+| Événements Kralove | `GET /v1/kralove` | `server` (id) et `from` au format **`YYYY-MM-DD`** (`400` sinon ; défaut aujourd'hui) |
+| Détail Kralove | `GET /v1/kralove/{id}` | participants + messages (usernames peuvent être `null`) |
 | Référentiels | `/v1/quest-types`, `/v1/quest-templates`, `/v1/zones` | lecture publique |
+
+⚠️ **Kralove — format de `from`** : la doc officielle impose `YYYY-MM-DD` (pas d'heure ni de
+`Z`). Envoyer un ISO complet (`toISOString()`) produit un **400** systématique — mesuré en bêta
+le 20/12/2026 et corrigé par `toKralamoureDateOnly` (`src/lib/metamob-client.ts`).
 
 Les routes `/v1/quests…` ne fonctionnent que pour **ses propres** quêtes ; le slug d'un autre
 utilisateur renvoie 404. Le slug se trouve dans `GET /v1/quests` (la route publique ne liste

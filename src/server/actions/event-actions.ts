@@ -144,7 +144,7 @@ export async function getUpcomingGuildEvents(guildId: string, limit = 5): Promis
             } else {
                 const results = await getKralamoureEvents({
                     serverId: userProfile.metamobServerId,
-                    from: now.toISOString(),
+                    from: now.toISOString().slice(0, 10),
                     guildApiKey: apiKey
                 });
                 
@@ -154,8 +154,12 @@ export async function getUpcomingGuildEvents(guildId: string, limit = 5): Promis
                 }
             }
         } catch (err) {
-            logger.error("[getUpcomingGuildEvents] Failed to fetch Kralamoure events:", err);
+            // Configuration utilisateur (clé absente/invalide) ou amont indisponible :
+            // ce n'est PAS une panne du produit → `warn` (docker logs), hors Sentry.
+            logger.warn("[getUpcomingGuildEvents] Failed to fetch Kralamoure events:", err);
             kralaEvents = [];
+            // Cache négatif court : évite de retenter (et de logguer) à chaque rendu.
+            await redis.set(cacheKey, JSON.stringify([]), "EX", 60).catch(() => {});
         }
     }
 

@@ -238,7 +238,7 @@ export async function getCalendarEvents(guildId: string, start: Date, end: Date)
                 if (userProfile?.metamobServerId) {
                     const results = await getKralamoureEvents({
                         serverId: userProfile.metamobServerId,
-                        from: start.toISOString(),
+                        from: start.toISOString().slice(0, 10),
                         // 🔑 La clé API est **chiffrée en base** : envoyée brute, elle fait
                         // répondre « Erreur 400 de l'API » (mesure Sentry du 09/11/2026,
                         // `JAVASCRIPT-NEXTJS-2N`, 400 sur `/v1/kralove`). Même règle que

@@ -203,7 +203,7 @@
 
 | ID | Chantier | Livré |
 |---|---|---|
-| `NOM-DOFUSBOOK` | Nom retiré (#1635 + historique git) ; relais = ops | 20/12/2026 |
+| `NOM-DOFUSBOOK` | Nom retiré (#1635 + historique) ; relais = sigilos.workers.dev | 20/12/2026 |
 | `HARNAIS-RENFORTS` | Boucle de vérification des tests, budgets de contexte testés, MCP Sentry lecture seule, note OpenCode V2 — verrou `harness-config` | 16/12/2026 |
 | `OPS-RUNBOOK` · `RUSH-REVALIDATIONS` · `RUSH-UI-LIVE` | Ops VPS · 20 actions revalidées · UI (icônes, blocs ouverts, projection, temps réel, bloc sans verrou) — verrous **10 + 5 + 7** | 20/11/2026 |
 | `MISSIONS-SONDAGES` | Visuels (Songes/Anomalies/familles), « Sans ping » publie l'annonce, embeds supprimés à la clôture, modale 3xl, éditeur UI (tokens/responsive/a11y) — verrous 18/6/4/9 · DofusDex 31/31, Ocre + parcours guidé & overlay 18/12 | 17/11/2026 · 3.8 + DA Dofus 18/12 |

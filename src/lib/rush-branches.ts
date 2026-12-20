@@ -17,6 +17,7 @@
 import { DOFUS_CLASSES, ORDERS } from "@/lib/dofus-assets";
 import { normalizeAlignmentCamp, type RushAlignmentCamp } from "@/lib/rush-route";
 import { RUSH_ORDER_CODES, normalizeOrderCode } from "@/lib/rush-order-codes";
+import { hasRushAlignmentVariantTag } from "@/lib/rush-alignment-variant";
 
 /** Cible mesurée par cité (Tougli, 21/10/2026). */
 export const RUSH_CAMP_TARGETS: Record<RushAlignmentCamp, number> = {
@@ -48,6 +49,8 @@ export type RushBranchSequence = {
     alignLevelReq?: number | null;
     /** Id de classe (`feca`, `osamodas`…) — quêtes de classe du 3ᵉ étage. */
     classReq?: string | null;
+    /** Tags d'activité (dont `alignment_variant`, variante hors série de cité). */
+    activityTags?: unknown;
 };
 
 export type RushBranchPair = {
@@ -135,6 +138,9 @@ export function buildRushBranches(sequences: readonly RushBranchSequence[]): Rus
     const orderQuests: Record<RushAlignmentCamp, RushBranchSequence[]> = { bontarien: [], brakmarien: [] };
 
     for (const seq of sequences) {
+        // Variante conditionnée par la cité mais HORS série de cité (La destinée /
+        // La fatalité / La rivalité) : filtrée par la route seulement, jamais comptée.
+        if (hasRushAlignmentVariantTag(seq)) continue;
         const raw = (seq.alignReq ?? "").trim();
         if (!raw) continue; // quête commune : hors branches
 

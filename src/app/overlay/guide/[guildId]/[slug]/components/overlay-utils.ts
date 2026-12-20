@@ -131,6 +131,9 @@ export const TAG_HIDDEN_TYPES = [
   "quest_group",
   "item",
   "npc",
+  // Variante d'alignement hors série de cité (20/12/2026) : pilote la route et
+  // l'exclusion des séries Ali, jamais une puce de nature.
+  "alignment_variant",
 ] as const;
 
 export type TagClassification = {

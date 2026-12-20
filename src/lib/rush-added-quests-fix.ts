@@ -20,6 +20,10 @@
  */
 
 import { normalizeRushDungeonName } from "@/lib/rush-dungeon-names";
+import {
+  alignmentVariantTag,
+  hasRushAlignmentVariantTag,
+} from "@/lib/rush-alignment-variant";
 
 export type RushFixTag = Record<string, unknown> & { type?: string };
 
@@ -155,6 +159,8 @@ export type RushAddedQuestDefinition = {
   name: string;
   pos?: QuestPos;
   alignReq?: string;
+  /** Variante exclusive selon la cité, HORS série Ali (La destinée / La fatalité). */
+  alignmentVariant?: boolean;
   tips?: string;
   dplnUrl?: string;
   dofusdbUrl?: string;
@@ -191,6 +197,7 @@ const ADDED_QUESTS: readonly RushAddedQuestDefinition[] = [
     name: "La destinée",
     pos: { x: -32, y: -57, label: "Bonta" },
     alignReq: "bontarien",
+    alignmentVariant: true,
     dofusdbUrl: DOFUSDB(710),
     dplnUrl: "https://www.dofuspourlesnoobs.com/la-destinee.html",
     success: { name: "L'âme de glace", id: "554", iconId: 459 },
@@ -202,6 +209,7 @@ const ADDED_QUESTS: readonly RushAddedQuestDefinition[] = [
     name: "La fatalité",
     pos: { x: -25, y: 33, label: "Brâkmar" },
     alignReq: "brakmarien",
+    alignmentVariant: true,
     dofusdbUrl: DOFUSDB(711),
     dplnUrl: "https://www.dofuspourlesnoobs.com/la-fataliteacute-prologue.html",
     success: { name: "L'âme de glace", id: "554", iconId: 459 },
@@ -406,6 +414,15 @@ function applyTagSpecs(
       tags.push(desired);
     }
     if (changedSince(before)) changes.push(`donjon ${spec.dungeon.name}`);
+  }
+
+  // 5. Variante d'alignement hors série de cité (filtrée par la route, pas comptée Ali).
+  if (spec.alignmentVariant) {
+    const before = canonicalJson(tags);
+    if (!hasRushAlignmentVariantTag({ activityTags: tags })) {
+      tags.push(alignmentVariantTag());
+    }
+    if (changedSince(before)) changes.push("variante d'alignement (hors série)");
   }
 
   return { tags, changes };
@@ -767,13 +784,24 @@ export function planRushAddedQuestsFix(input: {
 
   // ── 3. Variantes d'alignement : 1316 neutre + 1317 en « au choix » ──────────
   const seq1316 = seqOf(NEUTRAL_VARIANT_QUEST_ID);
+  const data1316: RushFixUpdateData = {};
+  const changes1316: string[] = [];
   if ((seq1316.alignReq ?? null) !== "neutre") {
+    data1316.alignReq = "neutre";
+    changes1316.push("alignement neutre");
+  }
+  const tags1316 = tagsOf(seq1316.activityTags);
+  if (!hasRushAlignmentVariantTag({ activityTags: tags1316 })) {
+    data1316.activityTags = [...tags1316, alignmentVariantTag()];
+    changes1316.push("variante d'alignement (hors série)");
+  }
+  if (changes1316.length > 0) {
     addPendingUpdate(
       pendingUpdates,
       seq1316,
       blockOf(NEUTRAL_VARIANT_QUEST_ID).title,
-      { alignReq: "neutre" },
-      ["alignement neutre"]
+      data1316,
+      changes1316
     );
   }
   const seq1317 = seqOf(MALEDICTION_QUEST_ID);

@@ -10,6 +10,7 @@ import {
   resolvePrereqAlternative,
 } from "@/lib/rush-prereq-expr";
 import { getChoiceGroup } from "@/lib/rush-choice-groups";
+import { hasRushAlignmentVariantTag } from "@/lib/rush-alignment-variant";
 const LOCAL_ASSET_PREFIXES = ["/uploads/assets-dofus/", "/assets-dofus/"];
 
 /**
@@ -763,6 +764,9 @@ export function alignmentCountForCamp(
       // (défaut mesuré le 02/11/2026 : 15 quêtes de rang 5 cochées « débloquaient » le
       // palier 100 sans les 100 quêtes de cité).
       if ((seq.alignOrderCode ?? "").trim()) continue;
+      // Variante d'alignement hors série (La destinée / La fatalité) : filtrée par la
+      // route, jamais comptée dans les 100/102 quêtes de cité.
+      if (hasRushAlignmentVariantTag(seq)) continue;
       if (normalizeAlignmentCamp(alignmentCampOf(seq)) === wanted) count += 1;
     }
   }
@@ -866,6 +870,8 @@ export function findNextAlignmentCityQuest(
       if (normalizeAlignmentCamp(candidate.alignReq) !== camp) continue;
       // Une quête d'Ordre n'est jamais la « prochaine quête de cité ».
       if ((candidate.alignOrderCode ?? "").trim()) continue;
+      // Une variante d'alignement hors série (La destinée / La fatalité) non plus.
+      if (hasRushAlignmentVariantTag(candidate)) continue;
       // ⚠️ Une variante d'étape à choix (Brak 55/66) n'est PAS une quête de cité à
       // faire : elle est exclusive, une seule est jouée. Sans ce filtre, le bouton
       // envoyait le joueur sur « Les kamas résolvent tout » alors qu'il avait déjà

@@ -468,6 +468,7 @@ describe("planRushAddedQuestsFix - metadonnees des quetes", () => {
       id: "554",
       iconId: 459,
     });
+    expect(bontaTags).toContainEqual({ type: "alignment_variant" });
     expect(bonta.data.tips).toContain("Amayiro");
 
     const brak = updateFor(plan, 711);
@@ -487,11 +488,21 @@ describe("planRushAddedQuestsFix - metadonnees des quetes", () => {
       { type: "prereq_text", id: "s-375", name: "Cliquetis fou" },
       { type: "prereq_text", id: "s-612", name: "La terre banquise" },
     ]);
+    expect(brakTags).toContainEqual({ type: "alignment_variant" });
     expect(brak.data.tips).toContain("Oto Mustam");
   });
 
   it("1316 devient neutre et 1317 passe en prerequis « au choix » (plus de ET impossible)", () => {
-    expect(updateFor(plan, 1316).data.alignReq).toBe("neutre");
+    const update1316 = updateFor(plan, 1316);
+    expect(update1316.data.alignReq).toBe("neutre");
+    const tags1316 = tagsOf(update1316.data.activityTags);
+    expect(tags1316).toContainEqual({ type: "alignment_variant" });
+    expect(tags1316).toContainEqual({
+      type: "succes",
+      name: "L'âme de glace",
+      id: "554",
+      iconId: 459,
+    });
 
     const update1317 = updateFor(plan, 1317);
     const tags = tagsOf(update1317.data.activityTags);

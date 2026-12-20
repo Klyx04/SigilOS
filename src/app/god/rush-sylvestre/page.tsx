@@ -27,6 +27,7 @@ export default async function RushSylvestreGodPage() {
       alignOrderCode: seq.alignOrderCode ?? null,
       alignLevelReq: seq.alignLevelReq ?? null,
       classReq: seq.classReq ?? null,
+      activityTags: seq.activityTags,
     })),
   );
   const branches = buildRushBranches(sequences);

@@ -28,6 +28,7 @@ export type RushActivityTagType =
   | "dofus_link"
   | "ocre_dungeon"
   | "alignment_set"
+  | "alignment_variant"
   | "succes"
   | "npc";
 

@@ -166,10 +166,13 @@ export default async function RootLayout({
   const { getServerLocale } = await import("@/lib/i18n/server");
   const locale = await getServerLocale();
   const { I18nProvider } = await import("@/lib/i18n/client");
+  const { ZOD_JITLESS_BOOTSTRAP } = await import("@/lib/zod-jitless");
 
   return (
     <html lang={locale} suppressHydrationWarning>
       <body suppressHydrationWarning className={`${spaceGrotesk.variable} ${geistMono.variable} ${inter.variable} ${cinzel.variable} ${sourceSans.variable} ${plexMono.variable} ${barlowCondensed.variable} ${sourceSerif.variable} antialiased`}>
+        {/* 🛡️ Avant tout chunk Next : Zod v4 ne sonde plus `Function("")` (CSP sans unsafe-eval). */}
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: ZOD_JITLESS_BOOTSTRAP }} />
         <ThemeProvider forcedTheme={forcedTheme} nonce={nonce}>
           <I18nProvider initialLocale={locale}>
             <AuthProvider session={session}>

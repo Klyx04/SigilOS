@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
+import { isGameDataProviderEnabled } from "@/lib/game-data-providers";
 
 /**
  * GET /api/dofusdb/recipes/[id]
@@ -29,13 +30,21 @@ export async function GET(
     try {
         const { getLocalGameItemDetails } = await import("@/server/actions/game-item-actions");
         const localRes = await getLocalGameItemDetails(id);
-        if (localRes.success && localRes.data?.recipe) {
-            const recipeData = localRes.data.recipe;
-            recipeCache.set(id, { data: recipeData, expiresAt: Date.now() + RECIPE_TTL_MS });
-            return NextResponse.json(recipeData);
+        if (localRes.success && localRes.data) {
+            if (localRes.data.recipe) {
+                const recipeData = localRes.data.recipe;
+                recipeCache.set(id, { data: recipeData, expiresAt: Date.now() + RECIPE_TTL_MS });
+                return NextResponse.json(recipeData);
+            }
+            // Objet local connu sans recette : inutile d'interroger DofusDB (pas de repli réseau).
+            return NextResponse.json({ error: "Recipe not found" }, { status: 404 });
         }
     } catch {
-        // Poursuite vers le fallback externe
+        // Poursuite vers le fallback externe si la base locale est injoignable
+    }
+
+    if (!isGameDataProviderEnabled("dofusdb")) {
+        return NextResponse.json({ error: "Recipe not found" }, { status: 404 });
     }
 
     try {

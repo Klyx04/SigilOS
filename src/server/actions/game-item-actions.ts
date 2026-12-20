@@ -26,6 +26,7 @@ import {
     MARKET_EQUIPMENT_TYPE_NAMES,
 } from '@/lib/market/item-families';
 import { buildMarketFamilyWhere } from '@/lib/market/family-where';
+import { assertGameDataProviderEnabled } from '@/lib/game-data-providers';
 import { Prisma } from '@prisma/client';
 import crypto from 'crypto';
 
@@ -63,6 +64,10 @@ export interface GameItemSearchResult {
     itemSetId?: number | null;
     itemSetName?: string | null;
     isLegendary?: boolean;
+    /** Conditions d'équipement (DSL + arbre structuré) et vendabilité (encyclopédie locale). */
+    criterions?: string | null;
+    conditions?: unknown;
+    isSaleable?: boolean;
     /** Plages natives (source serveur) — `[{ effectId, characteristic, from, to, … }]`. */
     nativeEffects?: unknown;
     /**
@@ -141,6 +146,9 @@ export async function searchLocalGameItems(
                     itemSetId: true,
                     itemSetName: true,
                     isLegendary: true,
+                    isSaleable: true,
+                    criterions: true,
+                    conditions: true,
                     nativeEffects: true,
                     typeId: true,
                     updatedAt: true,
@@ -203,6 +211,9 @@ export async function getLocalGameItemDetails(ankamaId: number): Promise<ActionR
                     itemSetId: true,
                     itemSetName: true,
                     isLegendary: true,
+                    isSaleable: true,
+                    criterions: true,
+                    conditions: true,
                     nativeEffects: true,
                     typeId: true,
                     updatedAt: true,
@@ -599,6 +610,7 @@ export async function siphonGameItemByAnkamaId(
         return { success: false, error: 'ID invalide' };
     }
     try {
+        assertGameDataProviderEnabled('dofusdb');
         const res = await dofusDbFetch(`https://api.dofusdb.fr/items/${ankamaId}`, {
             headers: { Accept: 'application/json', 'User-Agent': 'SigilOS/1.0 (+https://sigilos.fr)' },
             signal: AbortSignal.timeout(15_000),
@@ -649,8 +661,20 @@ export async function siphonGameItemByAnkamaId(
             itemSetName: typeof raw.itemSet?.name?.fr === 'string' ? raw.itemSet.name.fr : null,
             isLegendary: Boolean(raw.isLegendary),
             isSaleable: raw.isSaleable === undefined ? true : Boolean(raw.isSaleable),
-            superTypeId: raw.superTypeId != null ? Number(raw.superTypeId) : null,
-            superTypeName: typeof raw.superType?.name?.fr === 'string' ? raw.superType.name.fr : null,
+            criterions: typeof raw.criterions === 'string' && raw.criterions.trim() ? raw.criterions.trim().slice(0, 500) : null,
+            twoHanded: raw.twoHanded === true,
+            superTypeId:
+                raw.superTypeId != null
+                    ? Number(raw.superTypeId)
+                    : raw.type?.superTypeId != null
+                    ? Number(raw.type.superTypeId)
+                    : null,
+            superTypeName:
+                typeof raw.superType?.name?.fr === 'string'
+                    ? raw.superType.name.fr
+                    : typeof raw.type?.superTypeName?.fr === 'string'
+                    ? raw.type.superTypeName.fr
+                    : null,
             nativeEffects: (toNativeEffects(raw) ?? undefined) as any,
             recipe: (recipe ?? undefined) as any,
             isDeprecated: false,

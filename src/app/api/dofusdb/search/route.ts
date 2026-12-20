@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { iconVersionOf, normalizeItemIconUrl, withItemImageVersion } from "@/lib/market/item-image";
 import { isNonStatEffectId } from "@/lib/dofus-stat-lines";
+import { isGameDataProviderEnabled } from "@/lib/game-data-providers";
 
 /**
  * GET /api/dofusdb/search?q=...&limit=8
@@ -143,30 +144,41 @@ export async function GET(req: NextRequest) {
                               effects: item.effects,
                               nativeEffects: nativeLines.filter((fx) => !isNonStatEffectId(fx.effectId ?? null)),
                               hasRecipe: item.hasRecipe,
+                              // Recette + panoplie + conditions + vendabilité : tout ce que la fiche
+                              // encyclopédie affiche, sans second appel réseau.
+                              recipe: item.recipe ?? undefined,
+                              itemSet:
+                                  item.itemSetId != null || item.itemSetName
+                                      ? {
+                                            id: item.itemSetId ?? null,
+                                            name: { fr: item.itemSetName ?? "" },
+                                        }
+                                      : undefined,
+                              itemSetName: item.itemSetName,
+                              updatedAt: item.updatedAt,
+                              criterions: item.criterions ?? undefined,
+                              conditions: item.conditions ?? undefined,
+                              isSaleable: item.isSaleable,
                               // Métas déjà siphonnées : la fiche les affiche sans appel réseau.
                               realWeight: item.realWeight,
-                              itemSetName: item.itemSetName,
                               img: item.iconUrl || `/uploads/assets-dofus/items/${item.ankamaId}.webp`,
                           });
                       })
                     : [];
-            if (category !== "all") {
-                // Filtre souverain actif : jamais de repli réseau non filtré
-                // (sinon « Équipements » renverrait des Ressources). Local vide ⇒ vide.
-                setCachedSearch(cacheKey, formattedLocal);
-                return NextResponse.json({ data: formattedLocal });
-            }
-            if (formattedLocal.length > 0) {
+            if (localRes.success) {
+                // Local-first SOUVERAIN : dès que la base locale répond (même vide), on ne
+                // retombe plus sur DofusDB/DofusDude. Le repli réseau n'existe que si la base
+                // est injoignable ET que le provider DofusDB est actif.
                 setCachedSearch(cacheKey, formattedLocal);
                 return NextResponse.json({ data: formattedLocal });
             }
         } catch {
-            // Poursuite vers le réseau si DB locale non alimentée
-            if (category !== "all") {
-                // … sauf filtre actif : on ne renvoie jamais du non filtré.
-                setCachedSearch(cacheKey, []);
-                return NextResponse.json({ data: [] });
-            }
+            // DB locale injoignable : repli réseau autorisé seulement si le provider est actif.
+        }
+
+        if (!isGameDataProviderEnabled("dofusdb")) {
+            setCachedSearch(cacheKey, []);
+            return NextResponse.json({ data: [] });
         }
 
         // 1. RECHERCHE DIRECTE DofusDB (Ultra-rapide, 1 seul appel ~150-250ms)

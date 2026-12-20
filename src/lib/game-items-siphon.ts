@@ -34,6 +34,7 @@ import { DOFUSDB_PAGE_MAX, hasMorePages } from '@/lib/dofusdb-pagination';
 import { toNativeEffects } from '@/lib/market/effects';
 import { resolveMarketItemFamily } from '@/lib/market/item-families';
 import { diffFields, recordGameDataChanges, type GameDataChangeEntry } from '@/lib/game-data-changelog';
+import { assertGameDataProviderEnabled } from '@/lib/game-data-providers';
 
 /**
  * 🔍 Champs d'item comparés par le **journal des changements** (`diffFields`) : répond à
@@ -42,7 +43,7 @@ import { diffFields, recordGameDataChanges, type GameDataChangeEntry } from '@/l
 const ITEM_CHANGE_KEYS = [
     'name', 'level', 'description', 'typeId', 'typeName', 'category', 'hasRecipe', 'recipe',
     'realWeight', 'priceNpc', 'itemSetId', 'itemSetName', 'isLegendary', 'isSaleable',
-    'superTypeId', 'superTypeName', 'effects', 'criterions', 'twoHanded',
+    'superTypeId', 'superTypeName', 'effects', 'criterions', 'twoHanded', 'isDeprecated',
 ] as const;
 
 /** Recette normalisée telle que persistée en `GameItem.recipe` (forme consommée par le panneau encyclopédie). */
@@ -63,6 +64,7 @@ export interface SiphonedRecipe {
  */
 export async function siphonGameItemRecipeCore(ankamaId: number): Promise<SiphonedRecipe | null> {
     if (!Number.isInteger(ankamaId) || ankamaId <= 0) return null;
+    assertGameDataProviderEnabled("dofusdb");
     const res = await dofusDbFetch(`https://api.dofusdb.fr/recipes/${ankamaId}`, {
         headers: {
             Accept: 'application/json',
@@ -159,6 +161,7 @@ export async function siphonGameItemsBatchCore(
     limit = GAME_ITEMS_BATCH_SIZE,
     since: string | null = null,
 ): Promise<GameItemsBatchResult> {
+    assertGameDataProviderEnabled("dofusdb");
     const safeLimit = Math.min(Math.max(limit, 10), DOFUSDB_PAGE_MAX);
     const baseUrl = `https://api.dofusdb.fr/items?$limit=${safeLimit}&$skip=${skip}`;
     // Veille ciblée (mesurée le 23/09/2026) : `updatedAt[$gt]=<date>` est un filtre RÉEL
@@ -323,7 +326,7 @@ export async function siphonGameItemsBatchCore(
                 name: true, level: true, description: true, typeId: true, typeName: true,
                 category: true, hasRecipe: true, recipe: true, realWeight: true, priceNpc: true,
                 itemSetId: true, itemSetName: true, isLegendary: true, isSaleable: true,
-                superTypeId: true, superTypeName: true, effects: true,
+                superTypeId: true, superTypeName: true, effects: true, isDeprecated: true,
             },
         });
 
@@ -399,7 +402,7 @@ export async function siphonGameItemsBatchCore(
 
             // Siphon WebP de l'image en asynchrone non-bloquant
             siphonAndCompressImage(imageSrc, 'items', ankamaId).catch(() => {});
-        } else if (existing.dataHash !== dataHash) {
+        } else if (existing.dataHash !== dataHash || existing.isDeprecated) {
             await db.gameItem.update({
                 where: { ankamaId },
                 data: {
@@ -430,7 +433,7 @@ export async function siphonGameItemsBatchCore(
             const changedFields = diffFields(existing, {
                 name, level, description, typeId, typeName, category, hasRecipe, recipe,
                 realWeight, priceNpc, itemSetId, itemSetName, isLegendary, isSaleable,
-                superTypeId, superTypeName, effects,
+                superTypeId, superTypeName, effects, isDeprecated: false,
             }, ITEM_CHANGE_KEYS);
             changes.push({
                 entityType: 'item',

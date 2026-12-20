@@ -165,9 +165,17 @@ export async function GET(req: Request) {
         const autoRunning: string[] = [];
         const { GAME_DATA_AUTO_SYNC_DATASETS, isBackgroundDataset } = await import("@/lib/game-data-sync-state");
         const { enqueueGameDataSync } = await import("@/lib/queue/game-data-queue");
+        // 🩹 Lot 0 — vraie hausse côté DofusDB (nouveaux items) : la veille ciblée par
+        // `updatedAt[$gt]` ne rattrape pas un item dont l'updatedAt précède le filigrane
+        // (ex. Sceau des Charbosaures #34720) ⇒ on met en file une passe COMPLÈTE.
+        const itemsFullBackfill =
+            remoteItems !== null && previousTotals?.items != null && remoteItems > previousTotals.items;
         for (const dataset of GAME_DATA_AUTO_SYNC_DATASETS) {
             if (!isBackgroundDataset(dataset)) continue;
-            const { jobId, outcome } = await enqueueGameDataSync(dataset, { incremental: true });
+            const { jobId, outcome } =
+                dataset === "ITEMS" && itemsFullBackfill
+                    ? await enqueueGameDataSync(dataset, { incremental: false })
+                    : await enqueueGameDataSync(dataset, { incremental: true });
             if (outcome === "queued" && jobId) autoQueued.push(dataset);
             else if (outcome === "already-running") autoRunning.push(dataset);
             else autoUnavailable.push(dataset);

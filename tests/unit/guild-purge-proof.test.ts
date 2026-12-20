@@ -45,6 +45,7 @@ vi.mock("@/lib/logger", () => ({
 }));
 vi.mock("@/server/actions/god-lifecycle-actions", () => ({ purgeGuildCaches: vi.fn() }));
 vi.mock("@/server/discord", () => ({ leaveGuild: vi.fn() }));
+vi.mock("@/server/god-notifications", () => ({ notifyGod: vi.fn().mockResolvedValue(undefined) }));
 vi.mock("@/server/guild-purge-storage", () => ({
     purgeGuildStorage: vi.fn().mockResolvedValue({
         ok: true,
@@ -59,6 +60,7 @@ vi.mock("@/server/guild-purge-storage", () => ({
 import { db } from "@/lib/prisma";
 import { purgeGuildById } from "@/server/guild-purge-core";
 import { purgeGuildStorage } from "@/server/guild-purge-storage";
+import { notifyGod } from "@/server/god-notifications";
 
 const mockDb = db as any;
 const NOW = new Date("2026-11-02T05:00:00.000Z");
@@ -81,6 +83,16 @@ beforeEach(() => {
     mockDb.allowedGuild.deleteMany.mockResolvedValue({ count: 1 });
     mockDb.auditLog.create.mockResolvedValue({ id: "proof-1" });
     mockDb.auditLog.update.mockResolvedValue({});
+    mockDb.dreamRun.deleteMany.mockResolvedValue({ count: 1 });
+    (purgeGuildStorage as any).mockResolvedValue({
+        ok: true,
+        directoriesDeleted: 2,
+        filesDeleted: 3,
+        bytesFreed: 1024,
+        failed: 0,
+        skipped: 0,
+    });
+    (notifyGod as any).mockResolvedValue(undefined);
 });
 
 describe("purge d'une guilde — preuve plateforme", () => {
@@ -176,6 +188,34 @@ describe("purge d'une guilde — stockage VPS et tables sans cascade", () => {
         const supprBase = mockDb.guildConfig.delete.mock.invocationCallOrder[0];
         const supprFichiers = (purgeGuildStorage as any).mock.invocationCallOrder[0];
         expect(supprFichiers).toBeGreaterThan(supprBase);
+        expect(notifyGod).not.toHaveBeenCalled();
+    });
+
+    it("un échec du stockage est tracé dans la preuve et alerte God", async () => {
+        (purgeGuildStorage as any).mockResolvedValueOnce({
+            ok: false,
+            directoriesDeleted: 0,
+            filesDeleted: 0,
+            bytesFreed: 0,
+            failed: 1,
+            skipped: 0,
+        });
+
+        const result = await purgeGuildById("cfg-1", { now: NOW });
+
+        expect(result.purged).toBe(true);
+        const data = mockDb.auditLog.update.mock.calls[0][0].data;
+        expect(data.newValue.storage).toMatchObject({ ok: false, failed: 1 });
+        expect(notifyGod).toHaveBeenCalledWith(
+            expect.objectContaining({
+                title: expect.stringContaining("incomplète"),
+                metadata: expect.objectContaining({
+                    operation: "GUILD_PURGE_CLEANUP_FAILED",
+                    storageFailed: 1,
+                    orphanFailed: 0,
+                }),
+            }),
+        );
     });
 
     it("la preuve confirmée porte le résultat du nettoyage du stockage", async () => {
@@ -191,9 +231,10 @@ describe("purge d'une guilde — stockage VPS et tables sans cascade", () => {
         });
     });
 
-    it("efface les tables cloisonnées guilde qui n'ont pas de cascade Prisma", async () => {
+    it("efface les tables cloisonnées guilde sans cascade, sur l'id interne ET le snowflake", async () => {
         await purgeGuildById("cfg-1", { now: NOW });
 
+        const scope = { guildId: { in: ["cfg-1", "123456789012345678"] } };
         for (const table of [
             "dreamRun",
             "raidLiveSession",
@@ -215,12 +256,12 @@ describe("purge d'une guilde — stockage VPS et tables sans cascade", () => {
             "docPage",
         ]) {
             expect(mockDb[table].deleteMany, `${table} doit être purgée`).toHaveBeenCalledWith({
-                where: { guildId: "cfg-1" },
+                where: scope,
             });
         }
     });
 
-    it("un nettoyage de table en échec n'annule ni la purge ni les autres tables", async () => {
+    it("un nettoyage de table en échec n'annule ni la purge ni les autres tables, et alerte God", async () => {
         mockDb.dreamRun.deleteMany.mockRejectedValue(new Error("table absente"));
 
         const result = await purgeGuildById("cfg-1", { now: NOW });
@@ -230,5 +271,13 @@ describe("purge d'une guilde — stockage VPS et tables sans cascade", () => {
         expect(mockDb.raidLiveSession.deleteMany).toHaveBeenCalledTimes(1);
         const data = mockDb.auditLog.update.mock.calls[0][0].data;
         expect(data.newValue.orphanCleanup.failed).toBeGreaterThanOrEqual(1);
+        expect(notifyGod).toHaveBeenCalledWith(
+            expect.objectContaining({
+                metadata: expect.objectContaining({
+                    operation: "GUILD_PURGE_CLEANUP_FAILED",
+                    orphanFailed: expect.any(Number),
+                }),
+            }),
+        );
     });
 });

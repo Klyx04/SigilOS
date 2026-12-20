@@ -135,8 +135,9 @@ purge **pas** les caches. Un membre peut donc naviguer **jusqu'à 60 s** sur une
 - **Suppression en cascade manuelle** : Prisma le fait déjà (`onDelete: Cascade` sur **toutes** les
   relations de `GuildConfig`) — inutile d'écrire des `deleteMany` pour ces relations. Seules les
   tables cloisonnées **sans clé étrangère** vers `GuildConfig` (DreamRun, mini-jeux, ImageHash,
-  MarketAuditLog, etc.) sont listées explicitement dans `guild-purge-core.ts` ; ne pas en ajouter
-  pour les relations déjà en cascade.
+  MarketAuditLog, etc.) sont listées explicitement dans `guild-purge-core.ts` et filtrées sur
+  `guildId IN (id interne, snowflake Discord)` (chaque module écrit l'un ou l'autre) ; ne pas en
+  ajouter pour les relations déjà en cascade.
 - **Purge immédiate (sans grâce)** : elle existe déjà pour God (`hardDeleteGuild`) et doit le rester.
 
 ---

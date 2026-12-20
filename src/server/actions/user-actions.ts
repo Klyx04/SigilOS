@@ -1672,18 +1672,14 @@ export async function getGuildsSeparated(): Promise<{
     }
 
     // 1. Get all guilds where the Bot is active (from DB)
-    const activeConfigs = await db.guildConfig.findMany({
-        where: { isActive: true, deletedAt: null },
-        select: { discordGuildId: true, name: true, iconUrl: true }
-    });
-    // Configs désactivées ou supprimées (deletedAt) : jamais proposées dans « Déploiement ».
-    const unavailableConfigs = await db.guildConfig.findMany({
-        where: { OR: [{ isActive: false }, { deletedAt: { not: null } }] },
-        select: { discordGuildId: true, isActive: true, deletedAt: true },
+    const portalConfigs = await db.guildConfig.findMany({
+        select: { discordGuildId: true, name: true, iconUrl: true, isActive: true, deletedAt: true },
     });
     const { isGuildUnavailableForDeployment } = await import("@/lib/onboarding-gating");
+    const activeConfigs = portalConfigs.filter((config) => config.isActive && config.deletedAt == null);
+    // Configs désactivées ou supprimées (deletedAt) : jamais proposées dans « Déploiement ».
     const unavailableConfigGuildIds = new Set(
-        unavailableConfigs
+        portalConfigs
             .filter((config) => isGuildUnavailableForDeployment(config))
             .map((config) => config.discordGuildId),
     );
@@ -1777,7 +1773,7 @@ export async function getGuildsSeparated(): Promise<{
 
     if (error) {
         const dbProfiles = await db.userProfile.findMany({
-            where: { userId, status: "ACTIVE" },
+            where: { userId, status: "ACTIVE", guild: { isActive: true, deletedAt: null } },
             include: { guild: true }
         });
         const baseFromDb = dbProfiles

@@ -49,16 +49,16 @@ cd cloudflare-workers/dofusbook-proxy
 npx wrangler deploy
 ```
 
-Puis vérifier (remplacer `<SECRET>` par `WORKER_SECRET`) :
+Puis vérifier (remplacer `<SECRET>` par `WORKER_SECRET` et `<relais>` par l'hôte du Worker) :
 
 ```bash
 # route serveur (succès attendu : 200 + JSON)
 curl -sS -o /dev/null -w "%{http_code}\n" \
   -H "X-SigilOS-Key: <SECRET>" \
-  https://relais-dofusbook.example.workers.dev/23117628
+  https://<relais>/23117628
 
 # route navigateur sans jeton (403 attendu : "Invalid signature")
-curl -sS https://relais-dofusbook.example.workers.dev/s/23117628
+curl -sS https://<relais>/s/23117628
 ```
 
 Pour tester la route navigateur **avec** un jeton valide, utiliser un vrai navigateur

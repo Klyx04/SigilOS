@@ -209,5 +209,10 @@ describe("scripts de déploiement — synchronisation de l'arbre de travail", ()
                 expect(source, `${name} doit exclure ${excluded}`).toContain(excluded);
             }
         }
+        // Le repli SCP (sans --exclude) sauvegarde puis restaure la curation du serveur.
+        expect(sh).toContain("CURATION_BACKUP");
+        expect(sh).toMatch(/scp -r "\$LOCAL_ASSETS"[\s\S]*scp -q "\$saved"/);
+        expect(ps1).toContain("$backupDir");
+        expect(ps1).toMatch(/scp -r "\$LocalPath\*"[\s\S]*scp -q \$saved\.FullName/);
     });
 });

@@ -47,6 +47,22 @@ describe("bounty-ignore — fail-closed", () => {
         expect(() => getIgnoredBounties()).toThrow(/illisible/i);
     });
 
+    it("JSON valide mais forme inattendue (`{}`, `{\"entries\":null}`) : lève (jamais liste vide silencieuse)", () => {
+        mockReadFileSync.mockReturnValue("{}");
+        expect(() => getIgnoredBounties()).toThrow(/illisible/i);
+        mockReadFileSync.mockReturnValue(JSON.stringify({ entries: null }));
+        expect(() => getIgnoredBounties()).toThrow(/illisible/i);
+        mockReadFileSync.mockReturnValue(JSON.stringify({ foo: 1 }));
+        expect(() => getIgnoredBounties()).toThrow(/illisible/i);
+    });
+
+    it("anciens formats (`[1,2]`, `{ dofusdbIds: [3] }`) restent acceptés", () => {
+        mockReadFileSync.mockReturnValue(JSON.stringify([1, 2]));
+        expect(getIgnoredBounties().map((entry) => entry.dofusdbId)).toEqual([1, 2]);
+        mockReadFileSync.mockReturnValue(JSON.stringify({ dofusdbIds: [3] }));
+        expect(getIgnoredBounties().map((entry) => entry.dofusdbId)).toEqual([3]);
+    });
+
     it("écriture impossible : addIgnoredBounty lève (l'action God doit refuser la suppression)", () => {
         mockWriteFileSync.mockImplementation(() => {
             throw new Error("EACCES");

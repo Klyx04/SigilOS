@@ -241,7 +241,11 @@ export function isBountyRace(raceId: number | string | null | undefined): boolea
  * `undefined` reste accepté (fixtures / anciens payloads) : seul un `false` explicite exclut.
  */
 export function isBountyCandidate(monster: unknown): boolean {
-    return (monster as { isBounty?: unknown } | null | undefined)?.isBounty !== false;
+    const flag = (monster as { isBounty?: unknown } | null | undefined)?.isBounty;
+    if (flag === undefined || flag === null) return true;
+    if (flag === false || flag === 0) return false;
+    if (typeof flag === "string" && ["false", "0"].includes(flag.trim().toLowerCase())) return false;
+    return true;
 }
 
 /** Le libellé de race est-il un « avis de recherche » ? (repli quand aucun id n'est fourni.) */

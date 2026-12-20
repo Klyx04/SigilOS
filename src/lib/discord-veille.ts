@@ -212,18 +212,19 @@ export async function runDiscordVeille(): Promise<DiscordVeilleReport> {
             await redis.set(DAY_J_REMINDED_KEY, "1", "EX", 60 * 60 * 24 * 60).catch(() => {});
         }
     }
+    let markDayJNotified = false;
     if (dayJ === "day" || dayJ === "passed") {
         // ⚠️ Mesure du 20/12/2026 : la veille reproposait « Jour J 16/11/2026 atteint » en
         // **critique + ping** à chaque passage mensuel, des semaines après l'échéance (capture
         // du 01/12). La checklist promet pourtant « une fois en critique, puis ok » : on pose
-        // donc un marqueur Redis au premier passage post-jour J, et les suivants redeviennent
-        // silencieux (seules les vraies anomalies — gateway KO, breaking, doc changée — parlent).
+        // un marqueur Redis **après notification réussie** au premier passage post-jour J, et
+        // les suivants redeviennent silencieux (seules les vraies anomalies parlent).
         const alreadyNotified = await redis.get(DAY_J_NOTIFIED_KEY).catch(() => null);
         if (!alreadyNotified) {
             critical.push(
                 "Jour J 16/11/2026 atteint — vérifier bot connecté + notifications + salons privés (checklist : docs/agents/discord-jour-j-2026-11-16.md).",
             );
-            await redis.set(DAY_J_NOTIFIED_KEY, "1").catch(() => {});
+            markDayJNotified = true;
         }
     }
 
@@ -261,7 +262,7 @@ export async function runDiscordVeille(): Promise<DiscordVeilleReport> {
         }
         try {
             const { notifyGod } = await import("@/server/god-notifications");
-            await notifyGod({
+            const notified = await notifyGod({
                 title: isCritical ? "🔭 Veille Discord : anomalies" : "🔭 Veille Discord : mises à jour",
                 message: anomalies.join("\n"),
                 type: "SYSTEM",
@@ -285,6 +286,11 @@ export async function runDiscordVeille(): Promise<DiscordVeilleReport> {
                     { name: "Mots-clés (nouveaux)", value: newKeywords.length > 0 ? newKeywords.join(", ") : "—", inline: false },
                 ],
             });
+            // Marqueur posé seulement si l'alerte a bien été enregistrée : un échec de
+            // notification ne doit pas consommer l'unique rappel « Jour J atteint ».
+            if (markDayJNotified && notified?.success) {
+                await redis.set(DAY_J_NOTIFIED_KEY, "1").catch(() => {});
+            }
         } catch (error) {
             logger.warn("[DiscordVeille] notifyGod échoué:", { error: String(error) });
         }

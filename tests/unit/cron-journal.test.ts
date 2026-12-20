@@ -216,9 +216,11 @@ describe("câblage — sécurité, branchement, pas de règle dupliquée", () =>
   it("le journal est un onglet de `?tab=cron-status`, pas une page neuve", () => {
     // Le composant reste un onglet (avec lien profond `?vue=journal&task=ladder_sync`).
     expect(page).toMatch(/<CronStatusTabs\b/);
+    expect(page).toContain("initialTask={resolvedSearchParams.task ?? null}");
     expect(page).not.toMatch(/<CronStatusPanel \/>/);
     expect(tabs).toMatch(/<CronStatusPanel \/>/);
     expect(tabs).toMatch(/<TaskJournalPanel\b/);
+    expect(tabs).toContain("initialTask={initialTask}");
   });
 
   it("le panneau affiche TOUTES les entrées reçues et dit quand Redis est muet", () => {

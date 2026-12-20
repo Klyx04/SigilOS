@@ -657,7 +657,7 @@ git_fetch() {
             # `public/game-data` : un fichier restauré en 0644 par `git checkout`/`cp`
             # appartient à sigiladmin et refuse l'écriture ⇒ le God croyait avoir supprimé
             # un avis alors que le fichier n'avait pas changé (il revenait au deploy suivant).
-            chmod a+rw "$f" 2>/dev/null || true
+            chmod a+rw "$f" 2>/dev/null || warn "  → $f : chmod inscriptible impossible (le God ne pourra pas modifier la curation)"
             if [[ "${DEPLOY_VERBOSE:-0}" == "1" ]]; then
                 dim "  → donnée locale restaurée : $f"
             fi
@@ -674,7 +674,8 @@ git_fetch() {
     # était IDENTIQUE au dépôt (aucun `PRESERVE_DIR` créé) : sinon la première suppression God
     # échoue silencieusement et l'avis revient au cron suivant.
     for f in "${PRESERVED[@]}"; do
-        [[ -f "$f" ]] && chmod a+rw "$f" 2>/dev/null || true
+        [[ -f "$f" ]] || continue
+        chmod a+rw "$f" 2>/dev/null || warn "  → $f : chmod inscriptible impossible (le God ne pourra pas modifier la curation)"
     done
 }
 

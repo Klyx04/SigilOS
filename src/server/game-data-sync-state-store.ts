@@ -429,9 +429,13 @@ export async function getDataWatchRemoteTotals(): Promise<DataWatchRemoteTotals 
     if (!raw) return null;
     try {
         const parsed = JSON.parse(raw) as Partial<DataWatchRemoteTotals>;
-        const num = (value: unknown) => (Number.isFinite(Number(value)) && Number(value) >= 0
-            ? Math.floor(Number(value))
-            : null);
+        // ⚠️ `Number(null) === 0` : un total explicitement `null` (source injoignable ce
+        // jour-là) doit rester `null`, sinon le passage suivant calculerait « 21881 nouveaux ».
+        const num = (value: unknown) => {
+            if (value === null || value === undefined || value === "") return null;
+            const n = Number(value);
+            return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
+        };
         return {
             items: num(parsed.items),
             dungeons: num(parsed.dungeons),
@@ -446,9 +450,14 @@ export async function setDataWatchRemoteTotals(totals: {
     items: number | null;
     dungeons: number | null;
 }): Promise<void> {
+    const count = (value: unknown) => {
+        if (value === null || value === undefined) return null;
+        const n = Number(value);
+        return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
+    };
     const payload: DataWatchRemoteTotals = {
-        items: Number.isFinite(Number(totals.items)) && totals.items !== null ? Math.max(0, Math.floor(Number(totals.items))) : null,
-        dungeons: Number.isFinite(Number(totals.dungeons)) && totals.dungeons !== null ? Math.max(0, Math.floor(Number(totals.dungeons))) : null,
+        items: count(totals.items),
+        dungeons: count(totals.dungeons),
         updatedAt: new Date().toISOString(),
     };
     await withRedis((c) => c.set(DATA_WATCH_TOTALS_KEY, JSON.stringify(payload)));

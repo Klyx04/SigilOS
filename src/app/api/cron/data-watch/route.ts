@@ -134,7 +134,7 @@ export async function GET(req: Request) {
         }
 
         const hasNews = parts.length > 0;
-        const hasNewOnly = parts.some((part) => /nouvel|nouvelle|nouveau|modifiée/i.test(part));
+        const hasNewOnly = parts.some((part) => /nouvel|nouvelle|nouveau|modifiée|jamais vu/i.test(part));
         const summary = hasNews
             ? `Nouveautés détectées : ${parts.join(" · ")}`
             : "Rien à signaler (stocks alignés)";

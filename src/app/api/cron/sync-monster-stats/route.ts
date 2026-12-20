@@ -391,6 +391,7 @@ export async function GET(req: Request) {
         //        affiché inchangé partout). Borné et idempotent : une ligne déjà complète ne coûte
         //        aucune requête. Un budget DofusDB partagé épuisé ⇒ `deferred` (jamais « introuvable »).
         let specialAchievementsSiphoned = 0;
+        let specialAchievementErrors = 0;
         if (process.env.VITEST !== "true") {
             try {
                 const { siphonSpecialAchievements } = await import("@/lib/achievement-details-siphon");
@@ -400,6 +401,7 @@ export async function GET(req: Request) {
                 // finir d'un coup (aucune borne) : `node scripts/succes-speciaux.js siphon --apply`.
                 const special = await siphonSpecialAchievements({ db: db as any, apply: true, limit: 25 });
                 specialAchievementsSiphoned = special.written;
+                specialAchievementErrors = special.errors;
                 if (special.updated > 0 || special.errors > 0 || special.deferred) {
                     logger.info(
                         `[Cron:SyncMonsterStats] Succès spéciaux : ${special.written} complété(s), `
@@ -408,6 +410,7 @@ export async function GET(req: Request) {
                     );
                 }
             } catch (err) {
+                specialAchievementErrors++;
                 logger.warn("[Cron:SyncMonsterStats] Erreur siphon des succès spéciaux:", { error: String(err) });
             }
         }
@@ -419,6 +422,7 @@ export async function GET(req: Request) {
         //        Idempotente : en régime établi elle coûte 0 requête.
         let dropsRepaired = 0;
         let dropsSkippedUnity = 0;
+        let dropsFailed = 0;
         if (process.env.VITEST !== "true") {
             try {
                 const { repairMonsterDrops } = await import("@/lib/monster-drops-repair");
@@ -430,6 +434,7 @@ export async function GET(req: Request) {
                 });
                 dropsRepaired = repair.repaired;
                 dropsSkippedUnity = repair.skippedUnity;
+                dropsFailed = repair.failed;
                 if (repair.repaired > 0 || repair.failed > 0 || repair.deferred) {
                     logger.info(
                         `[Cron:SyncMonsterStats] Butins : ${repair.repaired} fiche(s) réparée(s), `
@@ -439,6 +444,7 @@ export async function GET(req: Request) {
                     );
                 }
             } catch (err) {
+                dropsFailed++;
                 logger.warn("[Cron:SyncMonsterStats] Erreur réparation des butins:", { error: String(err) });
             }
         }
@@ -451,6 +457,7 @@ export async function GET(req: Request) {
         //          bouton à cliquer. `deferred` (budget DofusDB partagé épuisé) arrête la passe.
         let discoverCreated = 0;
         let discoverSkippedUnity = 0;
+        let discoverFailed = 0;
         let discoverCursor: string | null = null;
         if (process.env.VITEST !== "true") {
             try {
@@ -490,6 +497,7 @@ export async function GET(req: Request) {
                 });
                 discoverCreated = report.created;
                 discoverSkippedUnity = report.skippedUnity;
+                discoverFailed = report.failed;
                 discoverCursor = nextCursor || null;
                 if (report.created > 0 || report.failed > 0 || report.deferred) {
                     logger.info(
@@ -500,6 +508,7 @@ export async function GET(req: Request) {
                     );
                 }
             } catch (err) {
+                discoverFailed++;
                 logger.warn("[Cron:SyncMonsterStats] Erreur comblement du catalogue:", { error: String(err) });
             }
         }
@@ -522,7 +531,14 @@ export async function GET(req: Request) {
         // sans réveiller le salon God chaque nuit. Quand on notifie, chaque chiffre est VRAI :
         // les images en cache ne comptent plus comme « siphonnées », les replis locaux (Unity)
         // non écrits et les échecs de source sont nommés, les phases à 0 disparaissent.
-        const totalErrors = errors + anomalyErrors + bountyErrors + achievementSiphonErrors;
+        const totalErrors = errors
+            + anomalyErrors
+            + bountyErrors
+            + achievementSiphonErrors
+            + specialAchievementErrors
+            + veilleFiches.errors
+            + dropsFailed
+            + discoverFailed;
         const totalAchievements = achievementsSiphoned + specialAchievementsSiphoned;
         const hasChanges = synced > 0
             || anomalyChanged > 0
@@ -547,6 +563,18 @@ export async function GET(req: Request) {
             if (skippedUnityWrites > 0) fields.push({ name: "Sans source DofusDB", value: String(skippedUnityWrites), inline: true });
             if (imagesSiphoned > 0) fields.push({ name: "Images téléchargées", value: String(imagesSiphoned), inline: true });
             if (totalErrors > 0) fields.push({ name: "Erreurs", value: String(totalErrors), inline: true });
+            const phaseErrors: string[] = [];
+            if (anomalyErrors > 0) phaseErrors.push(`anomalies ${anomalyErrors}`);
+            if (bountyErrors > 0) phaseErrors.push(`avis ${bountyErrors}`);
+            if (achievementSiphonErrors + specialAchievementErrors > 0) {
+                phaseErrors.push(`succès ${achievementSiphonErrors + specialAchievementErrors}`);
+            }
+            if (veilleFiches.errors > 0) phaseErrors.push(`veille fiches ${veilleFiches.errors}`);
+            if (dropsFailed > 0) phaseErrors.push(`butins ${dropsFailed}`);
+            if (discoverFailed > 0) phaseErrors.push(`comblement ${discoverFailed}`);
+            if (phaseErrors.length > 0) {
+                fields.push({ name: "Erreurs par phase", value: phaseErrors.join(" · "), inline: false });
+            }
             if (anomalyChanged > 0) fields.push({ name: "Boss d'anomalie mis à jour", value: String(anomalyChanged), inline: true });
             if (bountyChanged > 0) fields.push({ name: "Avis de recherche mis à jour", value: String(bountyChanged), inline: true });
             if (totalAchievements > 0) fields.push({ name: "Succès mis à jour", value: String(totalAchievements), inline: true });
@@ -580,6 +608,10 @@ export async function GET(req: Request) {
                     anomalyErrors,
                     bountyErrors,
                     achievementSiphonErrors,
+                    specialAchievementErrors,
+                    veilleFichesErrors: veilleFiches.errors,
+                    dropsFailed,
+                    discoverFailed,
                     totalBosses: bosses.length,
                     skippedFresh,
                     skippedUnityWrites,
@@ -598,7 +630,7 @@ export async function GET(req: Request) {
         // Télémétrie panel God « Tâches CRON »
         const { recordCronExecution } = await import("@/lib/cron-telemetry");
         await recordCronExecution("sync_monster_stats", {
-            success: errors === 0 && anomalyErrors === 0 && bountyErrors === 0 && achievementSiphonErrors === 0,
+            success: totalErrors === 0,
             durationMs: Date.now() - startedAt,
             summary: `${synced} monstres synchronisés, ${errors} erreur(s) sur ${bosses.length} (${skippedFresh} frais ignorés) · ${anomalySynced} gardien(s) d'anomalie · ${anomalyCompanions} monstre(s) de l'anomalie · ${bountySynced} avis de recherche · veille fiches ${veilleFiches.persisted}/${veilleFiches.processed} (reste ~${veilleFiches.remaining ?? "?"}) · ${achievementsSiphoned} succès complété(s) · ${specialAchievementsSiphoned} succès spécial(aux) · comblement ${discoverCreated} fiche(s)`,
             details: {
@@ -619,6 +651,9 @@ export async function GET(req: Request) {
                 bountyChanged,
                 achievementsSiphoned,
                 achievementSiphonErrors,
+                specialAchievementErrors,
+                dropsFailed,
+                discoverFailed,
                 bountyErrors,
                 bountyIcons,
                 bountyUnproven,

@@ -332,6 +332,26 @@ describe("journal complet par guilde (God → Tâches CRON) — 50 guildes lisib
         expect(readLadderJournalRun({})).toBeNull();
     });
 
+    it("relit tolérant un payload ancien/corrompu (profil sans pseudo, nulls) sans casser le rendu", () => {
+        const parsed = readLadderJournalRun({
+            _ladder: {
+                guildsTotal: 1,
+                guilds: [{
+                    guildId: "g1",
+                    guildName: null,
+                    notFoundTotal: null,
+                    erroredTotal: 1,
+                    notFound: [null, "texte", { pseudo: null, dofusLevel: "x" }],
+                    errored: [{ pseudo: "Kaput", altPseudos: [1, "Ancien"] }],
+                }],
+            },
+        });
+        expect(parsed?.guilds[0].guildName).toBe("Guilde");
+        expect(parsed?.guilds[0].notFound).toHaveLength(1);
+        expect(parsed?.guilds[0].notFound[0].pseudo).toBe("?");
+        expect(parsed?.guilds[0].errored[0]).toMatchObject({ pseudo: "Kaput", altPseudos: ["Ancien"] });
+    });
+
     it("borne le stockage au-delà de 200 guildes en DISANT ce qui est masqué", () => {
         const many = Array.from({ length: LADDER_JOURNAL_MAX_GUILDS + 3 }, (_, index) =>
             failure({ guildId: `g${index}`, guildName: `G${index}`, pseudo: `p${index}` }),

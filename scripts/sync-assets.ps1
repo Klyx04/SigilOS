@@ -94,7 +94,31 @@ if ($wslCmd) {
     if ($DryRun) {
         Write-Host "Mode Dry-Run : Simulation SCP." -ForegroundColor Yellow
     } else {
+        # 🔒 Repli SCP sans --exclude : sauvegarde la curation God du serveur avant la copie,
+        # puis la remet après (sinon les avis supprimés ressuscitent au prochain siphon).
+        $curatedNames = @(
+            "ignored-bounties.json",
+            "ignored-monsters.json",
+            "ignored-dungeons.json",
+            "ignored-families.json",
+            "ignored-zones.json",
+            "ignored-challenges.json",
+            "hidden-map-zones.json"
+        )
+        $backupDir = Join-Path $env:TEMP ("sigilos-curation-" + [guid]::NewGuid())
+        New-Item -ItemType Directory -Path $backupDir | Out-Null
+        foreach ($name in $curatedNames) {
+            scp -q "$VpsAlias`:$RemotePath$name" (Join-Path $backupDir $name) 2>$null
+            if ($LASTEXITCODE -ne 0) {
+                $failedCopy = Join-Path $backupDir $name
+                if (Test-Path $failedCopy) { Remove-Item -Force $failedCopy }
+            }
+        }
         scp -r "$LocalPath*" "$VpsAlias`:$RemotePath"
+        foreach ($saved in Get-ChildItem -Path $backupDir -File -ErrorAction SilentlyContinue) {
+            scp -q $saved.FullName "$VpsAlias`:$RemotePath$($saved.Name)"
+        }
+        Remove-Item -Recurse -Force $backupDir -ErrorAction SilentlyContinue
     }
 }
 

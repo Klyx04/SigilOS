@@ -534,7 +534,37 @@ export function readLadderJournalRun(details: Record<string, unknown> | null | u
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
     const value = raw as Partial<LadderJournalRun>;
     if (!Array.isArray(value.guilds)) return null;
-    const num = (n: unknown) => (Number.isFinite(Number(n)) ? Math.max(0, Math.floor(Number(n))) : 0);
+    const num = (n: unknown) => {
+        if (n === null || n === undefined || n === "") return 0;
+        const value = Number(n);
+        return Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+    };
+    // Tolérance de rendu : un profil malformé dans une entrée Redis ancienne/corrompue ne doit
+    // jamais faire crasher l'onglet Journal (`profile.pseudo` est toujours une chaîne).
+    const parseProfiles = (raw: unknown): LadderFailureProfile[] => {
+        if (!Array.isArray(raw)) return [];
+        const profiles: LadderFailureProfile[] = [];
+        for (const item of raw) {
+            if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+            const profile = item as Record<string, unknown>;
+            profiles.push(boundProfile({
+                guildId: String(profile.guildId ?? ""),
+                guildName: String(profile.guildName ?? "Guilde"),
+                serverId: typeof profile.serverId === "string" ? profile.serverId : null,
+                pseudo: String(profile.pseudo ?? "?"),
+                altPseudos: Array.isArray(profile.altPseudos)
+                    ? profile.altPseudos.filter((alias): alias is string => typeof alias === "string")
+                    : [],
+                classe: typeof profile.classe === "string" ? profile.classe : null,
+                dofusLevel: typeof profile.dofusLevel === "number" ? profile.dofusLevel : null,
+                successPoints: typeof profile.successPoints === "number" ? profile.successPoints : null,
+                totalXp: profile.totalXp != null ? String(profile.totalXp) : null,
+                lastLadderUpdate: typeof profile.lastLadderUpdate === "string" ? profile.lastLadderUpdate : null,
+                discordNickname: typeof profile.discordNickname === "string" ? profile.discordNickname : null,
+            }));
+        }
+        return profiles;
+    };
     const guilds: LadderJournalGuild[] = [];
     for (const entry of value.guilds) {
         if (!entry || typeof entry !== "object") continue;
@@ -545,8 +575,8 @@ export function readLadderJournalRun(details: Record<string, unknown> | null | u
             serverId: boundText(guild.serverId, 32),
             notFoundTotal: num(guild.notFoundTotal),
             erroredTotal: num(guild.erroredTotal),
-            notFound: Array.isArray(guild.notFound) ? guild.notFound : [],
-            errored: Array.isArray(guild.errored) ? guild.errored : [],
+            notFound: parseProfiles(guild.notFound),
+            errored: parseProfiles(guild.errored),
         });
     }
     return {

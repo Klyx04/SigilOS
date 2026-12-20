@@ -122,7 +122,20 @@ else
         echo "🔍 Dry-run avec SCP : Liste des premiers fichiers locaux :"
         ls -R "$LOCAL_ASSETS" | head -n 20
     else
+        # 🔒 Le repli SCP n'a pas de `--exclude` : on sauvegarde la curation God du serveur
+        # avant la copie, puis on la remet après (sinon les avis supprimés ressuscitent).
+        CURATION_BACKUP="$(mktemp -d)"
+        for name in ignored-bounties.json ignored-monsters.json ignored-dungeons.json \
+                    ignored-families.json ignored-zones.json ignored-challenges.json \
+                    hidden-map-zones.json; do
+            scp -q "$VPS_HOST:$VPS_PATH/public/game-data/$name" "$CURATION_BACKUP/$name" 2>/dev/null || true
+        done
         scp -r "$LOCAL_ASSETS" "$VPS_HOST:$VPS_PATH/public/game-data/"
+        for saved in "$CURATION_BACKUP"/*; do
+            [[ -f "$saved" ]] || continue
+            scp -q "$saved" "$VPS_HOST:$VPS_PATH/public/game-data/$(basename "$saved")"
+        done
+        rm -rf "$CURATION_BACKUP"
     fi
 fi
 

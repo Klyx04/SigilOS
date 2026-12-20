@@ -241,6 +241,18 @@ describe("runDiscordVeille — fenêtre jour J (16/11/2026)", () => {
         expect(mockCreateSystemAuditLog).toHaveBeenCalled();
     });
 
+    it("échec de notification au passage post-jour J : le marqueur n'est pas posé (l'alerte sera retentée)", async () => {
+        at("2026-12-01T10:00:00.000Z");
+        vi.stubGlobal("fetch", makeFetcher({}));
+        mockNotifyGod.mockResolvedValue({ success: false });
+
+        const report = await runDiscordVeille();
+
+        expect(report.severity).toBe("critical");
+        expect(report.critical.some((a) => a.includes("Jour J 16/11/2026 atteint"))).toBe(true);
+        expect(mockRedisSet.mock.calls.map((c) => c[0])).not.toContain("discord:veille:day-j-notified");
+    });
+
     it("le chemin de checklist cité par la veille existe réellement", () => {
         // Garde « un chemin cité doit exister » : l'alerte renvoyait vers un plan maître
         // supprimé (mesure du 04/11/2026), donc vers une checklist introuvable.

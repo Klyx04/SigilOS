@@ -1172,18 +1172,28 @@ export async function deleteBountyAction(bountyId: string): Promise<ActionRespon
 
         try {
             await db.bounty.delete({ where: { id: bounty.id } });
-            if (bounty.dofusdbId) {
-                /* La fiche de combat (sorts/butin/simulation) suit la suppression de l'avis. */
-                await db.monsterStat.deleteMany({ where: { monsterId: bounty.dofusdbId } });
-            }
         } catch (deleteError) {
-            // La ligne n'a pas pu être supprimée : on retire l'exclusion pour rester cohérent.
+            // Seule la suppression de la ligne `Bounty` justifie d'annuler l'exclusion : si on
+            // la retirait après un échec de `monsterStat.deleteMany`, l'avis (déjà supprimé)
+            // ressusciterait au siphon suivant.
             try {
                 removeIgnoredBounty(bounty.dofusdbId ?? 0, bounty.name);
             } catch (rollbackError) {
                 logger.error("[deleteBountyAction] rollback exclusion impossible:", { error: String(rollbackError) });
             }
             throw deleteError;
+        }
+        if (bounty.dofusdbId) {
+            /* La fiche de combat (sorts/butin/simulation) suit la suppression de l'avis — au
+               mieux : un échec ici laisse une fiche orpheline, jamais un avis ressuscité. */
+            try {
+                await db.monsterStat.deleteMany({ where: { monsterId: bounty.dofusdbId } });
+            } catch (statError) {
+                logger.warn("[deleteBountyAction] fiche MonsterStat orpheline non supprimée:", {
+                    error: String(statError),
+                    dofusdbId: bounty.dofusdbId,
+                });
+            }
         }
 
         await logGameDataWrite("delete-bounty", bounty.name, { dofusdbId: bounty.dofusdbId });

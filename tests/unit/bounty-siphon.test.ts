@@ -187,8 +187,12 @@ describe("bounty.ts — helpers purs (aucun réseau)", () => {
 
     it("drapeau isBounty DofusDB : seul un `false` explicite exclut (les fixtures sans drapeau restent valides)", () => {
         expect(isBountyCandidate({ id: 1, isBounty: true })).toBe(true);
+        expect(isBountyCandidate({ id: 1, isBounty: 1 })).toBe(true);
         expect(isBountyCandidate({ id: 1 })).toBe(true);
         expect(isBountyCandidate({ id: 1, isBounty: false })).toBe(false);
+        expect(isBountyCandidate({ id: 1, isBounty: 0 })).toBe(false);
+        expect(isBountyCandidate({ id: 1, isBounty: "0" })).toBe(false);
+        expect(isBountyCandidate({ id: 1, isBounty: "false" })).toBe(false);
         expect(isBountyCandidate(null)).toBe(true);
     });
 

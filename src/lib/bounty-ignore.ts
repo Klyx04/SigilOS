@@ -105,9 +105,20 @@ export function getIgnoredBounties(): IgnoredBountyEntry[] {
     try {
         const content = readFileSync(IGNORED_BOUNTIES_PATH, "utf8");
         // `parseIgnoredBounties` reste tolérant pour les formats historiques, mais un JSON
-        // corrompu ne doit pas passer pour une liste vide : on valide d'abord le JSON brut.
-        JSON.parse(content);
-        return parseIgnoredBounties(content);
+        // corrompu **ou de forme inattendue** (`{}`, `{"entries":null}`…) ne doit pas passer
+        // pour une liste vide : on valide la forme avant de normaliser.
+        const raw = JSON.parse(content) as unknown;
+        const source = Array.isArray(raw)
+            ? raw
+            : raw !== null && typeof raw === "object" && Array.isArray((raw as { entries?: unknown }).entries)
+                ? (raw as { entries: unknown[] }).entries
+                : raw !== null && typeof raw === "object" && Array.isArray((raw as { dofusdbIds?: unknown }).dofusdbIds)
+                    ? (raw as { dofusdbIds: unknown[] }).dofusdbIds
+                    : null;
+        if (source === null) {
+            throw new Error("forme inattendue (attendu { entries: [...] } ou { dofusdbIds: [...] })");
+        }
+        return normalizeIgnoredBounties(source);
     } catch (error) {
         logger.error("[bounty-ignore] lecture impossible (fail-closed):", { error: String(error) });
         throw new Error("Liste d'exclusion des avis illisible — suppression refusée pour éviter une résurrection");

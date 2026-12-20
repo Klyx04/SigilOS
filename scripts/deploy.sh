@@ -140,12 +140,13 @@ for f in "${CURATED[@]}"; do
     [[ -f "$CURATED_SRC" ]] || continue
     cp "$CURATED_SRC" "$f"
     # Inscriptible par l'app (uid 1001 du conteneur) : sinon le God ne peut plus modifier la curation.
-    chmod a+rw "$f" 2>/dev/null || true
+    chmod a+rw "$f" 2>/dev/null || warn "  Donnée curée non inscriptible par l'app : $f"
     dim "🔒 Donnée curée restaurée : $f"
 done
 # Même sans restauration (fichier déjà aligné sur le dépôt), l'app doit pouvoir écrire la curation.
 for f in "${CURATED[@]}"; do
-    [[ -f "$f" ]] && chmod a+rw "$f" 2>/dev/null || true
+    [[ -f "$f" ]] || continue
+    chmod a+rw "$f" 2>/dev/null || warn "  Donnée curée non inscriptible par l'app : $f"
 done
 rm -rf "$CURATED_DIR"
 

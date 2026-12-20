@@ -2,19 +2,22 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function DashboardLoading() {
     return (
-        <div className="flex w-full flex-col gap-4 p-4 sm:p-6" aria-busy="true" aria-live="polite">
-            <div className="flex items-center gap-3">
-                <Skeleton className="h-10 w-10 rounded-xl" />
-                <div className="flex flex-col gap-2">
-                    <Skeleton className="h-4 w-48" />
-                    <Skeleton className="h-3 w-32" />
-                </div>
+        <div
+            className="flex w-full flex-col gap-4 p-4 md:p-6"
+            aria-busy="true"
+            aria-live="polite"
+        >
+            <div className="flex flex-col gap-2">
+                <Skeleton className="h-3 w-32" />
+                <Skeleton className="h-8 w-56 max-w-full" />
+                <Skeleton className="h-4 w-72 max-w-full" />
             </div>
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {Array.from({ length: 6 }).map((_, index) => (
-                    <Skeleton key={index} className="h-40 w-full rounded-xl" />
-                ))}
-            </div>
+            <Skeleton className="h-14 w-full rounded-xl" />
+            <Skeleton className="h-24 w-full rounded-xl" />
+            <Skeleton className="h-20 w-full rounded-xl" />
+            <Skeleton className="h-44 w-full rounded-xl" />
+            <Skeleton className="h-56 w-full rounded-xl" />
+            <Skeleton className="h-72 w-full rounded-xl" />
             <span className="sr-only">Chargement du module…</span>
         </div>
     );

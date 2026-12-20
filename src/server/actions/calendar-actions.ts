@@ -621,7 +621,10 @@ export async function getDashboardCalendar(guildId: string) {
     const empty = { success: false as const, events: [], activeRaid: null, focusEvent: null };
 
     const ctx = await getUserContext(guildId);
-    if (!ctx.isAuthenticated || !ctx.isMember) return empty;
+    // Fail-closed : aucun titre d'événement ni raid ne doit sortir sans l'accès
+    // calendrier (le dashboard ne garde que l'Agenda côté UI, mais l'action est
+    // appelable directement et alimente aussi le contexte, « Aujourd'hui » et le focus).
+    if (!ctx.isAuthenticated || !ctx.isMember || !ctx.canViewCalendar) return empty;
 
     try {
         const internalGuildId = await getInternalGuildId(guildId);

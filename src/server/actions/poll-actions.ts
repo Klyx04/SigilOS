@@ -363,6 +363,35 @@ export async function getPolls(
     }
 }
 
+/**
+ * Compteur léger pour « Aujourd'hui » : un sondage actif s'affiche sans charger
+ * les options, les votes ni tous les sondages. Même garde que `getPolls` ; la
+ * clôture paresseuse est conservée pour ne pas compter un sondage expiré.
+ */
+export async function getActivePollsCount(discordGuildId: string): Promise<ActionResponse<number>> {
+    const session = await auth();
+    const guard = await checkGuildPermission(session, discordGuildId, PERMISSIONS.COMMUNITY_ACCESS);
+    if (!guard.allowed) return { success: false, error: guard.error };
+    const ctx = await getUserContext(discordGuildId);
+    if (!ctx.isMember || !ctx.canViewPolls) return { success: false, error: "Accès refusé" };
+
+    try {
+        const internalGuildId = await getInternalGuildId(discordGuildId);
+        if (!internalGuildId) return { success: false, error: "Guilde introuvable" };
+
+        await lazyClosePollsForGuild(internalGuildId);
+
+        const count = await db.poll.count({
+            where: { guildId: internalGuildId, status: "ACTIVE" },
+        });
+
+        return { success: true, data: count };
+    } catch (error) {
+        logger.error("[Polls] getActivePollsCount error", { error, discordGuildId });
+        return { success: false, error: "Failed to fetch active polls count" };
+    }
+}
+
 export async function getPoll(
     discordGuildId: string,
     pollId: string

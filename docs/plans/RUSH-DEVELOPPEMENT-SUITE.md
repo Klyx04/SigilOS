@@ -24,8 +24,7 @@ description: Rush Sylvestre — fiche unique des restes (section ⚡ en tête), 
 > · **117 séquences Brâkmarien = 102 série + 15 quêtes d'Ordre** (3 × 5) · **391 `constraints`**
 > (161 multi-combats, 719 combats ; **325 séquences** avaient des conditions mais aucun `tips` —
 > la section est désormais visible) · **29 conseils** (7 de quête + 22 de bloc ; bêta
-> **49**) · **742 tags combat** (bêta 746) · **6 positions** de quêtes ajoutées à traiter (local fait,
-> bêta à vérifier) · dialogue **DPLN : 0 à mettre à jour** (532 positions sur les deux).
+> **49**) · **742 tags combat** (bêta 746) · **6 positions** de quêtes ajoutées (corrigées le 20/12, cf. §D) · dialogue **DPLN : 0 à mettre à jour** (532 positions sur les deux).
 >
 > **Mesures du 25/11/2026** : **770 `pos_tags`** (tous guides) · **531 `allowZaap`** sur le guide
 > Rush · **532 positions identiques** à `rush-quest-positions.json` (9 expliquées) · zaap recalculé
@@ -84,8 +83,8 @@ O10 (3 densités `wide/normal/tight`, mesurées sur le conteneur) · O12 (bulles
 |---|---|
 | **G7 hero + composition G9** | **Captures d'écran** (G8, O15 et G9 tokenisée sont livrés ; **mode blanc livré #1536**). G7/G9 sont cosmétiques et restent à arbitrer sur captures. |
 | **V-C purge WebP** | Ops VPS + validation de l'archive puis `rush-delete-archive --apply` (archive conservée jusqu'à validation). |
-| **Touglie enrichi** | **Mesuré le 16/12/2026** : local **543** = bêta **543** (séquence `test` supprimée le 16/12 sur accord). **Aucune donnée réelle manquante sur le VPS**. L'archive **108/492** reste l'ancien guide. |
-| **6 positions des quêtes ajoutées (23/11)** | **Local fait ; bêta à vérifier/appliquer.** Le dialogue **DPLN** dit **0 à mettre à jour** : il ne couvre pas ces positions manuelles. Valeurs `DofusQuestEntry.coords` : 614 `(-85,-36)` (correction), 626 `(-63,-75)`, 710/711 `(-34,-16)`, 1939 `(1,0)`, 1988 `(7,-19)` déjà bonne. **894 : aucune source.** Le contrôle **25/11** `check-rush-dpln-zaap` compare chaque URL DPLN (position + `!` + `zaap` explicite) ; l'écart mesuré est **0**. |
+| **Touglie enrichi** | **Mesuré le 16/12/2026** : local **543** = bêta **543** (séquence `test` supprimée le 16/12 sur accord). **Aucune donnée réelle manquante sur le VPS**. L'archive **108/492** reste l'ancien guide. **20/12** : `scripts/fix-rush-added-quests.ts` appliqué en local → **544 séquences** (cf. ligne suivante) ; **bêta + prod à jouer**. |
+| **Quêtes ajoutées (23/11) — corrigées le 20/12** | **Script livré** `scripts/fix-rush-added-quests.ts` (plan pur `src/lib/rush-added-quests-fix.ts`, dry-run/`--apply`, idempotent, testé) ; **local appliqué (544 séquences) ; bêta + prod à appliquer** dans le conteneur ops. Contenu : **625 `Là-haut sur la montagne`** créée dans Frigost après 624 ; **626** déplacée après 625 (position `[-63,-75]`, donjon Antichambre des Gloursons, succès Halte au péage, lien DPLN) ; **614** `[-77,-42]` + succès Fri carré ; **894** `[7,-19]` + succès L'osmose + conseils ; **710** `[-32,-57]` (bontarien, prérequis 55+612) / **711** `[-25,33]` (brâkmarien, prérequis 375+612) + succès L'âme de glace + DPLN ; **1939** `[-10,-31]` (zaap `[-5,-23]`) + succès L'armée des morts + 8 ressources en conseil + DPLN ; **1988** tag `pos_tags` canonique + succès La grande biblioquête ; **1316** `alignReq = neutre` ; **1317** : les deux `prereq_text` ET (710+711, impossibles à satisfaire) retirés → `prereq_expr` « au choix » `[710, 711, 1316]`. Les coordonnées DofusDex erronées (614 phare, 710/711 bateau, 1939 Marches de l'Est) sont remplacées par les départs réels DofusNoobs. |
 | **Brâkmarien 121 vs 102** | **Acté le 26/11/2026 — doc seulement, ⑰ fermé** : 117 en local = **102 série + 15 quêtes d'Ordre** (3 × 5) ; le **121** est le compte **brut** (variantes incluses), le **102** le compte **jouable**. Ce n'est **pas** un doublon à supprimer ; les variantes 55/66 restent hors du compte de cité. Aucun code. |
 | **Combats** | **Mesure bêta = locale (26/11/2026)** : **719 combats** `constraints` · **1 352 monstres** · **1 352 avec `imageUrl`** (0 sans) · **742 tags `activityTags`** (bêta **742**, pas 746). `RushCombatMonster` n'a **pas de champ `id`** : l'id est porté par `imageUrl` (`/api/assets-dofus/monsters/<id>`). **31 séquences** ont un tag combat + `bashMobs` (espèces à tuer, pas un combat structuré) et **1** a des combats sans tag. Aucun id manquant, aucun décalage bêta/local : **⑯ clos par mesure** ; le verbe `rush-combats` reste pour re-mesurer. |
 | **Itérations 5/6** | ~~Définition absente~~ → **supprimées de la liste le 23/11/2026** : elles ne sont pas actionnables. Toute itération future est un **nouveau lot à définir**. |
@@ -96,7 +95,7 @@ O10 (3 densités `wide/normal/tight`, mesurées sur le conteneur) · O12 (bulles
 
 **Prod** : **standby** — ouverture prévue **dans les prochains mois** (décision du 26/11/2026), `main` = `c190f2c7`.
 
-**Ordre données (bêta)** : import Tougli → `scripts/add-rush-missing-quests.ts --apply` → `scripts/fix-rush-prerequisites.ts --apply` (l'import écrase les `activityTags`) ; **prod en attente**.
+**Ordre données (bêta)** : import Tougli → `scripts/add-rush-missing-quests.ts --apply` → `scripts/fix-rush-prerequisites.ts --apply` → `scripts/fix-rush-added-quests.ts --apply` (l'import écrase les `activityTags`) ; **prod en attente**. **20/12** : sur la bêta actuelle (543 séquences), seul `fix-rush-added-quests.ts --apply` reste à jouer (→ 544).
 
 ### F. À savoir avant de coder
 

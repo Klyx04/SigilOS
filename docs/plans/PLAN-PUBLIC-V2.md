@@ -1,0 +1,124 @@
+---
+description: Refonte publique V2 — landing (hiérarchie visuelle, overlays, Discord communautaire), /boss, /bestiaire, annuaire des guildes visible par défaut — diagnostic mesuré et lots
+---
+
+# 🛠️ Refonte publique V2 — landing, `/boss`, `/bestiaire`, annuaire & Discord
+
+> **Statut : proposition pour la prochaine itération (20/12/2026)** — aucun code modifié.
+> Mesures prises sur la bêta `00c0ca0`, Chrome 1440×900, 20/12/2026.
+> Décisions user : `/boss` et `/bestiaire` trop lourds et mal câblés (Duffus plus propre) ; pas de mise en
+> avant des overlays sur la landing ; landing actuelle « effet IA » à revoir ; popover Discord mal compris
+> (Discord communautaire/support SigilOS) ; annuaire `/guilds` doit montrer **toutes** les guildes par
+> défaut sans donner une image amateur pour les guildes sans présentation.
+
+## 1. Mesures du 20/12/2026
+
+| Page | HTML | Nœuds DOM | Cartes / liens | Images | Hauteur page | Ressources / transfert | Load |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `/boss` | ~1,34 Mo | 8 067 | 557 | 569 | 24 346 px | 122 / 1,37 Mo | 1,7 s |
+| `/bestiaire` | ~4,07 Mo | 27 984 | 7 538 | 7 550 | 37 925 px | 207 / 1,70 Mo | 2,6 s |
+
+Conditions réseau locales rapides : sur mobile, ces volumes se paient directement en hydratation, mémoire et scroll.
+
+## 2. Diagnostic `/boss`
+
+- **Catalogues mélangés** : « Tous » = boss de donjon + avis + titans + anomalies + raids **+ 300 premiers monstres normaux** chargés en différé (`searchNormalMonsters`, limite 300) ⇒ 557 cartes sans hiérarchie ; les autres monstres n'apparaissent que par recherche.
+- **Aucune pagination** : 557 cartes rendues d'un coup (24 346 px, 8 067 nœuds, 569 images).
+- **Recherche = aller-retour serveur à chaque frappe** (debounce 250 ms) pour recharger jusqu'à 300 monstres ; filtres Type/Niveau en menus sans compteurs, sans état d'URL partageable, sans reset visible ; « Monstres » déclenche un 2ᵉ filtre famille.
+- **Visuel** : encore en `.registre` (pas Gouache), hero haut, grille 3 colonnes à 1440 avec vignettes 44 px, noms tronqués, `img` non optimisées, `alt` redondant avec le titre.
+- **SEO** : JSON-LD limité au breadcrumb, pas d'`ItemList`.
+
+### Cible `/boss` (inspirée Duffus, sans copier)
+
+- **Périmètre clair** : `/boss` = **Boss & Donjons** (boss de donjon, avis de recherche, titans, anomalies, raids). Les monstres normaux vivent sur `/bestiaire` (lien croisé visible, plus de mélange « Tous »).
+- **Onglets de type avec compteurs** : Donjons · Avis · Titans · Anomalies · Raids, + recherche, niveau, tri, bouton Réinitialiser (chips texte Gouache, actif = trait de pinceau).
+- **Grille type Duffus** : 4–6 colonnes desktop / 3 tablette / 2 mobile ; cartes compactes, artwork 72–96 px, nom du boss, donjon/famille, badge niveau, type ; focus visible ; pas de pill/backdrop-blur.
+- **Pagination réelle** (ex. 48/page, `?page=&type=&niveau=&q=`) : URL partageable, numéros de page, filtres synchronisés dans l'URL sans rechargement.
+- **Perf cible** : HTML < 300 Ko, DOM < 1 500 nœuds, hauteur < ~8 000 px, images lazy avec dimensions, zéro appel serveur par frappe.
+- **Gouache + i18n** : portée `da-public`, `DaWakfuFilters`, header `surface="wakfu"`, libellés FR/EN.
+- **SEO** : `ItemList` JSON-LD, canonique `/boss`, pages filtrées en `noindex, follow` ou canonical vers `/boss`.
+
+## 3. Diagnostic `/bestiaire`
+
+- **Explosion DOM/HTML** : le hub envoie 4 430 espèces / 250 familles au client, rend les **16 premières familles en entier** — dont « Monstres de quête » avec **2 091 espèces** — et ajoute un bloc **`sr-only` de 4 430 liens cachés** pour les robots ⇒ **7 538 cartes, 27 984 nœuds, 4,07 Mo de HTML, 37 925 px**.
+- **Architecture** : familles triées par taille (la plus grosse en premier = mur de 2 091 lignes), aucune pagination par famille, « Afficher plus de familles » ne règle rien, pas de vue plate paginée.
+- **Filtres** : chips super-races sur une seule ligne `overflow-x-auto` sans scrollbar ni indicateur (coupées à droite) ; compteur « 250 familles » statique ; pas de filtre niveau / « documentées seulement » / tri ; recherche client sans normalisation d'accents ; libellés en dur FR (`Toutes`, `Afficher plus`, `monstres trouvés`).
+- **Visuel** : `.registre` (pas Gouache), hero haut, sprites 30 px, noms tronqués ; 4 430 liens cachés = risque SEO et poids inutile.
+- **Bon point à garder** : `getBestiaryHub` est déjà caché 1 h côté serveur, mais le payload complet repart dans le RSC/JS à chaque visite.
+
+### Cible `/bestiaire` (façon Duffus)
+
+- **Deux vues (onglets)** :
+  1. **Créatures** (défaut) : grille plate paginée 60/page, 6–7 colonnes desktop / 4 tablette / 2 mobile ; sprite 64–96 px, nom, famille, niveau ; compteur `X / Y` ; pagination numérotée ; filtres super-race/famille (qui **wrap** ou menu), niveau, « documentées uniquement », tri, recherche.
+  2. **Familles** : grille de 250 cartes familles (nom, super-race, nombre d'espèces, sprite) → clic = filtre Créatures sur cette famille (ou sous-page `/bestiaire/famille/[slug]` si SEO validé).
+- **Server-first** : pagination + recherche + filtres en paramètres d'URL traités côté serveur (données cache 1 h), **sans envoyer 4 430 entrées au client** ; **supprimer le bloc `sr-only`**.
+- **SEO** : `/bestiaire` + fiches documentées au sitemap (déjà), `noindex, follow` pour les non documentées (déjà) ; maillage par pages famille réelles si retenues ; `CollectionPage`/`ItemList` JSON-LD ; canonical.
+- **Gouache + i18n** : même socle `.da-public` + header Wakfu ; libellés FR/EN via i18n.
+- **Perf cible** : HTML < 300 Ko, DOM < 1 500 nœuds, hauteur < ~8 000 px, LCP < 2,5 s mobile.
+
+## 4. Landing V2 — sortir de l'« effet IA »
+
+**Diagnostic honnête** : oui, la landing actuelle a des marqueurs de gabarit IA, et Duffus paraît plus propre pour des raisons précises, pas magiques.
+
+| Marqueur actuel | Pourquoi ça fait « IA » | Ce que fait Duffus (captures 4–6) |
+|---|---|---|
+| Hero split 5/7 : gros titre capitales sur 4 lignes + paragraphe + 2 CTA + bloc « Mise en route » / petite fenêtre produit à droite | Schéma SaaS standard ; le titre est une phrase SEO empilée (« L'outil complet pour gérer ta guilde Dofus Unity ») ; le visuel produit est minuscule et illisible | **Une seule carte hero** : marque + une phrase courte + 2 CTA + visuel central dominant, beaucoup d'air |
+| Chaque section = surtitre mono + grand titre capitales + paragraphe + grille de cartes bordées | Rythme identique 7 fois, surcharge de texte et de cadres, aucun point focal visuel | Label de section minuscule centré (« LES OUTILS »), grille d'icônes sobre sans cartes lourdes ; sections produit = grande capture dans une carte + 2–4 lignes + CTA |
+| Beaucoup de texte explicatif, peu de visuels produit | Le texte porte la page au lieu du produit | Le produit (captures/mockups) porte la page ; le texte accompagne |
+| Traits de séparation et cadres partout | Donne un aspect « dashboard de composants » | Respiration, peu de bordures, hiérarchie par la taille et l'espace |
+
+**Cible Landing V2 (en gardant la DA Gouache)** :
+1. **Hero = une carte forte** (façon Duffus) : titre court (6–8 mots max, ex. « Le QG de ta guilde Dofus Unity »), une phrase de 12–15 mots, 2 CTA ; **grande fenêtre produit** dominante (dashboard à onglets) ; retirer « Bêta ouverte » en surtitre massif (badge discret) et sortir le bloc « Mise en route » du hero (direction la section compte/FAQ).
+2. **Moins de sections, plus de grands visuels** : Modules en grille compacte façon Duffus (icône + titre + 1 ligne, sans cartes bordées épaisses) ; Workflow, Rush et **Overlays** en 3 grandes cartes « showcase » alternées (visuel large + 2–4 puces courtes + CTA) ; Preuve en bande compacte ; Compte/FAQ raccourcis.
+3. **Rythme & typo** : alterner un label centré discret et un titre aligné à gauche ; supprimer les filets systématiques entre sections ; capitales Barlow réservées aux titres de section (titres de cartes en casse mixte) ; ~40–50 % de texte en moins ; phrases concrètes (pas de « L'outil complet » ni « sans multiplier les outils »).
+4. **Visuels** : captures/mockups réels de nos écrans (dashboard, Rush PiP, Boss, carte) — jamais l'art Ankama de `sigilos-landing-v5.html`.
+5. **Verrous à adapter** : `tests/unit/landing-wakfu.test.ts`, `typo-publique-source-sans.test.ts`, `landing-discord-encart.test.ts` + captures 320/390/768/1024/1440 clair/sombre.
+
+## 5. Landing — section « Overlays en jeu » manquante
+
+- **Constat** : la landing mentionne les overlays dans une carte module mais n'a **aucune section, aucun visuel, aucun CTA direct** ; `/boss`, `/guides/rush-sylvestre` et `/overlay/worldmap` ont déjà les portes d'entrée.
+- **Ce que contient `sigilos-landing-v5.html`** : une seule image embarquée en base64 (illustration Ankama pluie/personnages, reprise dans l'iframe de démo) — **pas une capture d'overlay** et **non réutilisable en production/dépôt public** (droits Ankama ; skill `sigilos-da-wakfu` : images d'ambiance Ankama = maquettes privées, aucun nouvel asset propriétaire). L'idée à garder = la **fenêtre PiP posée au-dessus du jeu**, pas l'image.
+- **Proposition** (section entre Rush et Outils) : titre « Tes outils flottent au-dessus de Dofus » + 3 onglets/cartes — **Rush Sylvestre** (sans compte), **Boss & Monstres**, **Carte du monde** ; `da-window[data-host="pip"]` en Gouache sur fond peint abstrait ; micro-interaction légère (onglet, coche, copie `/travel`), pas de fausse app ; CTA vers `/guides/rush-sylvestre`, `/boss`, `/overlay/worldmap`.
+- **Visuels — 3 options** : **A (recommandée)** captures réelles de nos overlays sur données de test, sans donnée personnelle, WebP sans métadonnées (`check-media-metadata`), fond neutre/Gouache ; **B** mockups vectoriels Gouache ; **C** illustration originale. Jamais l'art Ankama du fichier v5.
+
+## 6. Header — popover Discord mal compris
+
+- **Constat** (capture 1) : le déclencheur s'appelle juste « Discord », le popover dit « LE SERVEUR DISCORD » / « Les mises à jour du site y sont annoncées » / « Toutes les demandes passent par là : question, bug, accès, idée » / « Rejoindre le serveur » ; à côté, le bouton « Connexion Discord » connecte au site. Rien ne dit qu'il s'agit du **Discord communautaire & support de SigilOS** — on croit au Discord de la guilde ou à la connexion.
+- **Test à réécrire** : `landing-discord-encart.test.ts` verrouille 2 bénéfices et les phrases FR exactes.
+- **Proposition** : déclencheur **« Communauté »** (icône Discord, `aria-label` « Rejoindre le Discord communautaire SigilOS ») ; popover : surtitre « COMMUNAUTÉ & SUPPORT SIGILOS », titre « Le Discord de SigilOS », 2 lignes « Annonces des mises à jour et nouveautés » et « Entraide & support : questions, bugs, idées, accès », CTA **« Rejoindre le Discord SigilOS »** (lien externe), mention discrète « Ce n'est pas le Discord de ta guilde — la connexion en haut à droite sert à ça. » ; FR/EN.
+
+## 7. Annuaire `/guilds` — toutes les guildes par défaut, sans amateurisme
+
+- **Constat** (capture 2) : `GuildConfig.presentationEnabled` est `false` par défaut et `getPublicGuilds()` filtre `isActive + presentationEnabled` ⇒ **1 seule guilde publique** (Stellium). La page est une table minimaliste 4 colonnes (Guilde/Serveur/Recrutement/Profil), mobile masque 2 colonnes. Une guilde non activée tombe sur `PrivateGuildView` (« Contenu privé »). Le sitemap n'inclut que les guildes `presentationEnabled`.
+- **Décision** : toutes les guildes actives visibles **par défaut**, avec deux niveaux de fiche pour ne pas exposer des profils vides.
+### Deux niveaux
+1. **Fiche enrichie** (guilde ayant publié sa présentation) : mise en avant dans l'annuaire (haut de liste / filtre « Recrutent »), fiche complète existante (bannière, histoire, activités, équipe, recrutement, stats réelles).
+2. **Fiche minimale** (guilde active sans présentation) : uniquement des données sobres et maîtrisées — **nom**, **emblème** (repli initiales), **serveur** (`presentationServer || dofusServerName`, sinon masqué), **nombre de membres actifs réel** (optionnel), badge neutre « Guilde SigilOS » ; **ne pas afficher** « Recrutement fermé » si non renseigné, ni stats à zéro, ni équipe vide, ni bannière cassée. Page dédiée minimale (pas `PrivateGuildView`) : en-tête nom/emblème/serveur + « Cette guilde n'a pas encore publié sa présentation » + retour annuaire, sans sections vides ; `noindex, follow` pour ces fiches, annuaire indexable.
+### Opt-out & vie privée
+- Ajouter un réglage admin **« Visible dans l'annuaire public » par défaut ON** (champ additif `GuildConfig.directoryHidden` ou `directoryListed` — migration additive à valider) pour qu'une guilde puisse sortir de l'annuaire ; `presentationEnabled` garde le sens « profil enrichi publié ».
+- Répercuter la règle sur le tag `Guilde` de l'annuaire visiteur (D-V4 : aujourd'hui le nom n'apparaît que si `presentationEnabled`) — décider : nom visible si guilde listée sauf masquée, ou garder l'opt-in pour le tag visiteur.
+- Ne jamais exposer d'ID Discord/snowflake ni de données de membres ; documenter la publication par défaut dans `docs/SECURITY.md` / politique de confidentialité.
+### Annuaire V2
+- Barre de recherche + filtres (serveur, recrutement ouvert) + compteur « X guildes », tri (enrichies d'abord puis alphabétique), lignes/cartes compactes Gouache, responsive (pas de colonnes simplement cachées sur mobile), badge « Votre guilde » conservé, lien fiche.
+
+## 8. Lots proposés (itération suivante)
+
+1. **Lot A — `/boss` V2** : périmètre boss/donjons seul, onglets + filtres URL, pagination, cartes Gouache, i18n ; tests `seo-horizon-indexation`, `sitemap-runtime-db`, `boss-fiche-tabs-parite` + nouveau verrou catalogue.
+2. **Lot B — `/bestiaire` V2** : vues Créatures/Familles, pagination serveur, filtres Gouache, suppression `sr-only`, i18n ; adapter `bestiary-hub-cache`, `seo-horizon-indexation`, `sitemap-runtime-db`.
+3. **Lot C — Landing V2 + Discord + Overlays** : hero carte + hiérarchie/visuels, section Overlays (visuel A/B/C), popover « Communauté » ; adapter `landing-wakfu`, `typo-publique`, `landing-discord-encart`.
+4. **Lot D — Annuaire `/guilds`** : visibilité par défaut, fiches minimales propres, opt-out admin, filtres/recherche, sitemap/noindex, tag visiteur ; migration additive à valider.
+5. **Lot E — finitions** : guides/légal/auth/404 en Gouache + EN, `/modules` alignée, audit Core Web Vitals.
+
+## 9. Questions à trancher avant de coder
+
+- Overlays : visuels **A** captures réelles / **B** mockups Gouache / **C** illustration originale ?
+- Landing V2 : hero en **carte unique façon Duffus** validé ? Titre court proposé (« Le QG de ta guilde Dofus Unity » ou autre) ?
+- Discord : libellé **« Communauté »** (ou « Aide & communauté ») et nouvelle copie validés ?
+- Annuaire : montre-t-on le **nombre de membres actifs** sur la fiche minimale ? Le tag `Guilde` visiteur suit-il la visibilité par défaut ? Opt-out admin (migration additive) validé ?
+
+## 10. Garde-fous
+
+- Ne pas copier Duffus (structure/ton seulement, DA Gouache SigilOS).
+- Pas de régression SEO : sitemap, canonicals, fiches `noindex`, pas de liens cachés ; fiches minimales d'annuaire en `noindex, follow`.
+- Mesurer avant/après avec les mêmes métriques (1440 + 390 mobile) et verrouiller les budgets par test.
+- Aucun artwork Ankama extrait de `sigilos-landing-v5.html` dans le dépôt ou en production.

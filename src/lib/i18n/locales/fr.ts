@@ -236,8 +236,12 @@ export const fr = {
         proofTitle: "Conçu et affiné au cœur d'une guilde active.",
         proofSubtitle: "SigilOS n'a pas été imaginé en théorie : chaque outil — gestion des sorties, rassemblements Kralamoure, suivi des quêtes Dofus et présences — est testé au quotidien par des joueurs avant d'être déployé pour toute la communauté.",
         proofActiveGuild: "Guilde active",
+        proofLive: "En ligne",
         proofTotalMembers: "Membres réunis",
+        proofRegisteredGuilds: "Guildes enregistrées",
+        proofMembersLabel: "membres",
         proofServers: "Serveurs actifs",
+        proofOfficialServers: "Serveurs officiels Unity",
         proofDiscoverGuild: "Découvrir la guilde",
         proofBrowseDirectory: "Parcourir l'annuaire des guildes →",
         setupEyebrow: "Mise en route",
@@ -476,6 +480,25 @@ export const fr = {
             setupTitle: "Prêt en moins de 2 minutes.",
             setupDesc: "Un administrateur connecte le serveur Discord, choisit les modules, puis invite la guilde.",
         },
+    },
+
+    // Modale « Créer l'espace de ta guilde » (AccessRequestModal)
+    accessModal: {
+        eyebrow: "Créer l'espace de ta guilde",
+        titleAuto: "Deux façons de commencer",
+        titleAssisted: "Accompagné par l'équipe",
+        descAuto: "En autonomie si tu administres ton Discord, ou accompagné pas à pas.",
+        descAssisted: "L'ouverture autonome est momentanément suspendue : l'équipe ouvre ton espace avec toi.",
+        autoTitle: "En autonomie",
+        autoMeta: "· immédiat et gratuit",
+        autoDesc: "Chef de guilde ou admin Discord ? Ajoute le bot à ton serveur en 1 clic.",
+        autoCta: "Ajouter le bot à mon serveur",
+        assistedTitle: "Accompagné",
+        assistedMeta: "· aide personnelle",
+        assistedDesc: "Une question avant de te lancer, ou besoin d'aide pour installer ? Ouvre un ticket, je t'accompagne.",
+        assistedCta: "Ouvrir un ticket sur Discord",
+        alreadyMember: "Déjà membre d'une guilde active ?",
+        closeAndLogin: "Ferme et connecte-toi",
     },
 
     // Démo publique — guilde fictive, lecture seule. Chantier S : `docs/plans/PLAN-DEMO-PUBLIQUE.md`.

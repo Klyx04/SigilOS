@@ -120,6 +120,7 @@ export function LandingSetup({ clientId = "", autoOnboardingOn = true }: Landing
                 onClose={() => setShowAccessModal(false)}
                 autoOnboardingOn={autoOnboardingOn}
                 clientId={clientId}
+                wakfu
             />
         </section>
     );

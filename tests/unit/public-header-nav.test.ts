@@ -32,6 +32,7 @@ describe("Barre publique — les entrées sont directes et illustrées", () => {
         expect(code).not.toContain('id: "modules"');
         // Guides et Guildes restent dans la navigation directe (desktop et mobile).
         expect(code).toContain("visibleNav.map");
+        expect(code).toContain("directItems.map");
         expect(code).toContain('id: "guides"');
         expect(code).toContain('id: "guildes"');
         expect(code).toContain("t.nav.guides");

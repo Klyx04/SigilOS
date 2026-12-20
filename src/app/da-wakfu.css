@@ -4710,6 +4710,18 @@ details.da-conseil[open] .da-conseil-body {
   backdrop-filter: none;
   color: var(--da-ink);
 }
+[data-da="wakfu"].da-portal[data-slot="sheet-content"] {
+  border-left: 1.5px solid var(--da-ln);
+  box-shadow: none;
+}
+
+/* En-tête / pied de page partagés dans la coque Gouache : l'accent en TEXTE
+   passe par --da-acc-ink (AA en clair), jamais --da-acc (1,76:1 sur carte claire). */
+[data-da="wakfu"].da-public .reg-eyebrow,
+[data-da="wakfu"].da-portal .reg-eyebrow,
+[data-da="wakfu"].da-public .reg-link,
+[data-da="wakfu"].da-portal .reg-link { color: var(--da-acc-ink); }
+html:has(.da-public) { scroll-padding-top: 4.5rem; }
 
 [data-da="wakfu"].da-public .da-landing-step {
   display: grid;

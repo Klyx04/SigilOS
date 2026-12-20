@@ -54,7 +54,7 @@ export function ProductWindow() {
 
     return (
         <div
-            className="da-window da-landing-window w-full text-left"
+            className="da-window w-full text-left"
             data-host="page"
             role="group"
             aria-label={`${m.chrome} — ${m.guildName}`}
@@ -101,7 +101,7 @@ export function ProductWindow() {
                                 role="tab"
                                 id={`landing-mock-tab-${item.id}`}
                                 aria-selected={tab === item.id}
-                                aria-controls={`landing-mock-panel-${item.id}`}
+                                aria-controls="landing-mock-panel"
                                 tabIndex={tab === item.id ? 0 : -1}
                                 onClick={() => setTab(item.id)}
                                 onKeyDown={(event) => onTabKeyDown(event, index)}
@@ -114,7 +114,7 @@ export function ProductWindow() {
 
                     <div
                         key={tab}
-                        id={`landing-mock-panel-${tab}`}
+                        id="landing-mock-panel"
                         role="tabpanel"
                         aria-labelledby={`landing-mock-tab-${tab}`}
                         className="da-landing-panel-enter mt-3 space-y-2.5"

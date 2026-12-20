@@ -226,8 +226,12 @@ export const en: Translations = {
         proofTitle: "Designed and battle-tested inside an active guild.",
         proofSubtitle: "SigilOS wasn't built in theory: each feature — outing management, Kralove gatherings, Ochre quest tracking, and attendance — is tested daily by actual players before being shipped to the community.",
         proofActiveGuild: "Active Guild",
+        proofLive: "Live",
         proofTotalMembers: "Members Gathered",
+        proofRegisteredGuilds: "Registered guilds",
+        proofMembersLabel: "members",
         proofServers: "Active Servers",
+        proofOfficialServers: "Official Unity servers",
         proofDiscoverGuild: "Discover Guild",
         proofBrowseDirectory: "Browse Guild Directory →",
         setupEyebrow: "Getting Started",
@@ -466,6 +470,25 @@ export const en: Translations = {
             setupTitle: "Ready in under 2 minutes.",
             setupDesc: "An administrator connects the Discord server, picks the modules, then invites the guild.",
         },
+    },
+
+    // « Create your guild space » modal (AccessRequestModal)
+    accessModal: {
+        eyebrow: "Create your guild's space",
+        titleAuto: "Two ways to start",
+        titleAssisted: "Guided by the team",
+        descAuto: "Self-serve if you manage your Discord, or guided step by step.",
+        descAssisted: "Self-serve onboarding is temporarily paused: the team opens your space with you.",
+        autoTitle: "Self-serve",
+        autoMeta: "· instant and free",
+        autoDesc: "Guild leader or Discord admin? Add the bot to your server in one click.",
+        autoCta: "Add the bot to my server",
+        assistedTitle: "Guided",
+        assistedMeta: "· personal help",
+        assistedDesc: "A question before starting, or need help setting up? Open a ticket, I'll guide you.",
+        assistedCta: "Open a ticket on Discord",
+        alreadyMember: "Already in an active guild?",
+        closeAndLogin: "Close and sign in",
     },
 
     // Public demo — fictional guild, read-only. Chantier S: `docs/plans/PLAN-DEMO-PUBLIQUE.md`.

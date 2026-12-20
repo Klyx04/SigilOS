@@ -120,7 +120,7 @@ export default async function Home({
         <PublicHeader user={session?.user} variant="hero" isMember={userContext.isMember} surface="wakfu" />
 
         <main id="contenu" className="flex-1 w-full">
-          <LandingHero clientId={clientId} autoOnboardingOn={autoOnboardingOn} />
+          <LandingHero autoOnboardingOn={autoOnboardingOn} />
 
           <LandingModules />
 

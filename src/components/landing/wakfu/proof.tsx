@@ -51,7 +51,7 @@ export function LandingProof({ guilds = [] }: { guilds?: PublicGuildShowcase[] }
                                     </div>
                                 </div>
                                 <span className="da-landing-tag" data-tone="acc">
-                                    {locale === "en" ? "Live" : "En ligne"}
+                                    {t.landing.proofLive}
                                 </span>
                             </div>
 
@@ -66,13 +66,13 @@ export function LandingProof({ guilds = [] }: { guilds?: PublicGuildShowcase[] }
                                 </div>
                                 <div>
                                     <dt className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                                        {locale === "en" ? "Registered guilds" : "Guildes enregistrées"}
+                                        {t.landing.proofRegisteredGuilds}
                                     </dt>
                                     <dd className="mt-1 text-2xl font-bold tabular-nums da-landing-acc">
                                         {formatCount(ranked.length, locale)}
                                     </dd>
                                     <dd className="font-mono text-[10px] text-muted-foreground">
-                                        {formatCount(totalMembers, locale)} {locale === "en" ? "members" : "membres"}
+                                        {formatCount(totalMembers, locale)} {t.landing.proofMembersLabel}
                                     </dd>
                                 </div>
                                 <div>
@@ -82,9 +82,7 @@ export function LandingProof({ guilds = [] }: { guilds?: PublicGuildShowcase[] }
                                     <dd className="mt-1 truncate text-sm font-semibold text-foreground">
                                         {activeServers.length > 0
                                             ? activeServers.join(", ")
-                                            : locale === "en"
-                                              ? "Official Unity servers"
-                                              : "Serveurs officiels Unity"}
+                                            : t.landing.proofOfficialServers}
                                     </dd>
                                 </div>
                             </dl>

@@ -40,8 +40,9 @@ describe("Landing Gouache Wakfu — portée et composants", () => {
             const code = read(`${LANDING_DIR}/${file}`);
             expect(code, `${file} ne doit plus porter .registre`).not.toMatch(/className="[^"]*\bregistre\b/);
             expect(code, `${file} ne doit pas utiliser de palette Tailwind en dur`).not.toMatch(
-                /\b(?:bg|text|border|from|to|via)-(?:emerald|zinc|slate|indigo|rose|amber|cyan|blue|violet|purple)-\d{2,3}\b/
+                /\b(?:bg|text|border|from|to|via)-(?:emerald|zinc|slate|indigo|rose|amber|cyan|blue|violet|purple|green|red|yellow|gray|stone|neutral)-\d{2,3}\b/
             );
+            expect(code, `${file} ne doit pas contenir de couleur hexadécimale en dur`).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
             expect(code, `${file} ne doit pas pointer vers /demo`).not.toContain('href="/demo');
         }
     });
@@ -94,9 +95,10 @@ describe("Landing Gouache Wakfu — barre publique simplifiée", () => {
         expect(page).toContain("surface=\"wakfu\"");
     });
 
-    it("les cinq sections de navigation restent des liens indexables et le menu Outils reste natif", () => {
+    it("les entrées de navigation restent des liens indexables et le menu Outils reste natif", () => {
         const code = read(HEADER);
         expect(code).toContain("href={item.href}");
+        expect(code).toContain("directItems.map");
         expect(code).toContain("<summary");
         expect(code).toContain("useDismissOnOutside(toolsOpen");
     });
@@ -106,7 +108,16 @@ describe("Landing Gouache Wakfu — copy et traductions", () => {
     it("les nouvelles clés existent en FR et EN", () => {
         for (const locale of ["fr", "en"] as const) {
             const code = read(`src/lib/i18n/locales/${locale}.ts`);
-            for (const key of ["ctaTools", "productMockup", "modulesSection", "rushSection", "accountSection"]) {
+            for (const key of [
+                "ctaTools",
+                "productMockup",
+                "modulesSection",
+                "rushSection",
+                "accountSection",
+                "proofLive",
+                "proofRegisteredGuilds",
+                "accessModal",
+            ]) {
                 expect(code, `${locale} : clé landing.${key} manquante`).toContain(`${key}:`);
             }
             expect(code, `${locale} : outils sans compte sans bestiaire`).toContain("bestiaireTitle");

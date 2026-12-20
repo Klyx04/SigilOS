@@ -9,7 +9,6 @@ import { ProductWindow } from "./product-window";
 interface LandingHeroProps {
     /** Kill-switch God : OFF = on ne promet pas « configurer » (ouverture autonome). */
     autoOnboardingOn?: boolean;
-    clientId?: string;
 }
 
 /**

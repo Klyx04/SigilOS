@@ -128,8 +128,7 @@ function resolveActive(activePage?: string): string | null {
 /**
  * Ferme un `<details>` au **clic extérieur** et à `Échap` (focus rendu au déclencheur).
  *
- * Extrait pour être partagé par « Explorer » et « Outils » : deux menus voisins qui ne se
- * ferment pas de la même façon, c'est exactement le genre d'incohérence qui se remarque.
+ * Sert au menu « Outils » (seul menu natif restant de la barre publique depuis le 20/12/2026).
  */
 function useDismissOnOutside(
     open: boolean,
@@ -297,7 +296,8 @@ export function PublicHeader({
     return (
         <header
             className={cn(
-                "w-full z-50 border-b border-border bg-background/95 backdrop-blur-sm",
+                "w-full z-50 border-b border-border bg-background/95",
+                isWakfu ? "" : "backdrop-blur-sm",
                 isFixed ? "sticky top-0" : "relative",
             )}
         >

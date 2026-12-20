@@ -3,6 +3,8 @@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { loginWithDiscord } from "@/server/actions/auth-actions";
 import { buildDiscordBotInviteUrl } from "@/lib/discord-permissions";
+import { useI18n } from "@/lib/i18n/client";
+import { cn } from "@/lib/utils";
 
 const DiscordIcon = ({ className }: { className?: string }) => (
     <svg className={className} viewBox="0 0 127.14 96.36" fill="currentColor" aria-hidden="true">
@@ -20,9 +22,19 @@ interface AccessRequestModalProps {
     autoOnboardingOn?: boolean;
     /** Client ID Discord pour le lien direct d'ajout du bot. Sans lui, repli login. */
     clientId?: string;
+    /** Surface Gouache Wakfu (landing) : la modale Radix est portée dans `body`, on lui repose la portée + `.da-portal`. */
+    wakfu?: boolean;
 }
 
-export function AccessRequestModal({ open, onClose, autoOnboardingOn = true, clientId = "" }: AccessRequestModalProps) {
+export function AccessRequestModal({
+    open,
+    onClose,
+    autoOnboardingOn = true,
+    clientId = "",
+    wakfu = false,
+}: AccessRequestModalProps) {
+    const { t } = useI18n();
+    const m = t.accessModal;
     const discordInvite = process.env.NEXT_PUBLIC_DISCORD_INVITE_URL || "https://discord.gg/uX7G6SUDgN";
 
     const addBotDirect = () => {
@@ -42,19 +54,20 @@ export function AccessRequestModal({ open, onClose, autoOnboardingOn = true, cli
 
     return (
         <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
-            <DialogContent className="reg-panel max-w-lg border-border p-6 text-foreground md:p-8">
+            <DialogContent
+                {...(wakfu ? { "data-da": "wakfu", "data-block": "emeraude" } : {})}
+                className={cn("reg-panel max-w-lg border-border p-6 text-foreground md:p-8", wakfu && "da-portal")}
+            >
                 <DialogHeader className="text-left space-y-2">
-                    <p className="reg-eyebrow">Créer l&apos;espace de ta guilde</p>
+                    <p className="reg-eyebrow">{m.eyebrow}</p>
                     <DialogTitle className="text-lg font-bold tracking-tight md:text-xl">
-                        {autoOnboardingOn ? "Deux façons de commencer" : "Accompagné par l'équipe"}
+                        {autoOnboardingOn ? m.titleAuto : m.titleAssisted}
                     </DialogTitle>
                     <DialogDescription className="text-sm text-muted-foreground leading-relaxed">
                         {/* ⚠️ Mesure du 01/11/2026 : avec le kill-switch God OFF, le bloc « En autonomie »
                             disparaissait mais cette phrase continuait de l'annoncer — la modale promettait
                             deux chemins pour n'en montrer qu'un. */}
-                        {autoOnboardingOn
-                            ? "En autonomie si tu administres ton Discord, ou accompagné pas à pas."
-                            : "L'ouverture autonome est momentanément suspendue : l'équipe ouvre ton espace avec toi."}
+                        {autoOnboardingOn ? m.descAuto : m.descAssisted}
                     </DialogDescription>
                 </DialogHeader>
 
@@ -63,15 +76,14 @@ export function AccessRequestModal({ open, onClose, autoOnboardingOn = true, cli
                     {autoOnboardingOn && (
                     <div className="rounded-md border border-border bg-background p-5">
                         <p className="text-sm font-semibold text-foreground">
-                            En autonomie <span className="font-normal text-muted-foreground">· immédiat et gratuit</span>
+                            {m.autoTitle} <span className="font-normal text-muted-foreground">{m.autoMeta}</span>
                         </p>
                         <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-                            Chef de guilde ou admin Discord ? Ajoute le bot
-                            à ton serveur en 1 clic.
+                            {m.autoDesc}
                         </p>
                         <button type="button" onClick={addBotDirect} className="reg-btn reg-btn-primary mt-4 w-full">
                             <DiscordIcon className="w-4 h-4" aria-hidden="true" />
-                            Ajouter le bot à mon serveur
+                            {m.autoCta}
                         </button>
                     </div>
                     )}
@@ -79,11 +91,10 @@ export function AccessRequestModal({ open, onClose, autoOnboardingOn = true, cli
                     {/* Option 2 : accompagné */}
                     <div className="rounded-md border border-border bg-background p-5">
                         <p className="text-sm font-semibold text-foreground">
-                            Accompagné <span className="font-normal text-muted-foreground">· aide personnelle</span>
+                            {m.assistedTitle} <span className="font-normal text-muted-foreground">{m.assistedMeta}</span>
                         </p>
                         <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-                            Une question avant de te lancer, ou besoin d&apos;aide
-                            pour installer ? Ouvre un ticket, je t&apos;accompagne.
+                            {m.assistedDesc}
                         </p>
                         <a
                             href={discordInvite}
@@ -92,16 +103,16 @@ export function AccessRequestModal({ open, onClose, autoOnboardingOn = true, cli
                             className="reg-btn reg-btn-secondary mt-4 w-full"
                         >
                             <DiscordIcon className="w-4 h-4" aria-hidden="true" />
-                            Ouvrir un ticket sur Discord
+                            {m.assistedCta}
                         </a>
                     </div>
                 </div>
 
                 <div className="border-t border-border pt-3 text-center">
                     <p className="text-xs text-muted-foreground">
-                        Déjà membre d&apos;une guilde active ?{" "}
+                        {m.alreadyMember}{" "}
                         <button type="button" onClick={onClose} className="reg-link text-xs">
-                            Ferme et connecte-toi
+                            {m.closeAndLogin}
                         </button>.
                     </p>
                 </div>

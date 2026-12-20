@@ -12,9 +12,9 @@ describe("public-routes — périmètre des pages publiques", () => {
         expect(isPublicRoute("/guides/rush-sylvestre")).toBe(true);
     });
 
-    it("reconnaît la démo publique (chantier S)", () => {
-        expect(isPublicRoute("/demo")).toBe(true);
-        expect(isPublicRoute("/demo/annuaire")).toBe(true);
+    it("la démo publique retirée (20/12/2026) n'est plus une route publique", () => {
+        expect(isPublicRoute("/demo")).toBe(false);
+        expect(isPublicRoute("/demo/annuaire")).toBe(false);
     });
 
     it("ne déborde pas sur les espaces connectés", () => {
@@ -23,7 +23,7 @@ describe("public-routes — périmètre des pages publiques", () => {
         expect(isPublicRoute("/god")).toBe(false);
         expect(isPublicRoute("/overlay/worldmap")).toBe(false);
         expect(isPublicRoute("/guide")).toBe(false); // piège du préfixe « /guides »
-        expect(isPublicRoute("/demoniaque")).toBe(false); // piège du préfixe « /demo »
+        expect(isPublicRoute("/demoniaque")).toBe(false); // ancien piège du préfixe « /demo », retiré
         expect(isPublicRoute(null)).toBe(false);
         expect(isPublicRoute(undefined)).toBe(false);
     });

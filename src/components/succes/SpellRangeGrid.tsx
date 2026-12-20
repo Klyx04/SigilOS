@@ -292,7 +292,7 @@ export function SpellRangeGrid({
     const simT = t.tacticalSim;
 
     // Sort actif — le parent peut contrôler la sélection (activeSpellId/onSelectSpell) ;
-    // sinon l'état interne prend le relais (cas de la démo /demo/boss-sim).
+    // sinon l'état interne prend le relais (aperçu intégré sans état contrôlé).
     const [internalSpellId, setInternalSpellId] = useState<number | undefined>(activeSpellId);
     const effectiveSpellId = activeSpellId ?? internalSpellId;
     const currentSpell = useMemo(() => {

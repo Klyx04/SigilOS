@@ -50,7 +50,6 @@ export const PUBLIC_SCREEN_RULES: readonly PublicScreenRule[] = [
     { key: "docs", label: "Documentation", prefixes: ["/docs"] },
     { key: "changelog", label: "Journal des versions", prefixes: ["/changelog"] },
     { key: "statut", label: "Statut public", prefixes: ["/status"] },
-    { key: "demo", label: "Démo publique", prefixes: ["/demo"] },
 ];
 
 /**

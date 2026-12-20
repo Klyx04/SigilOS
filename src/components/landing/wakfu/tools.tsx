@@ -6,9 +6,9 @@ import { ArrowRight } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 
 /**
- * Outils ouverts sans compte — grille scannable des vrais outils publics.
- * La progression Rush est locale au navigateur ; les autres outils sont en
- * consultation libre. Le lien guides renvoie vers l'index `/guides`.
+ * Landing V2 — outils ouverts sans compte : la table du cartographe peinte porte
+ * l'entrée « Guides & carte du monde », puis la grille compacte des six outils
+ * réels. La progression Rush est locale au navigateur ; le reste est en libre accès.
  */
 export function LandingTools() {
     const { t } = useI18n();
@@ -73,25 +73,36 @@ export function LandingTools() {
     ];
 
     return (
-        <section id="outils" className="da-landing-section da-landing-rule" aria-labelledby="landing-tools-title">
+        <section id="outils" className="da-landing-section" aria-labelledby="landing-tools-title">
             <div className="da-landing-shell">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                    <div className="max-w-3xl">
-                        <p className="da-landing-kicker">{t.landing.openToolsBadge}</p>
-                        <h2 id="landing-tools-title" className="da-landing-h2">
-                            {t.landing.openToolsTitle}
-                        </h2>
-                        <p className="da-landing-lead">{t.landing.openToolsDesc}</p>
+                <div className="da-landing-showcase">
+                    <Image
+                        src="/assets/landing/guides-carte.webp"
+                        alt=""
+                        fill
+                        sizes="(min-width: 1200px) 1140px, 100vw"
+                        className="da-landing-showcase-bg"
+                    />
+                    <div className="da-landing-showcase-inner">
+                        <div className="da-landing-showcase-copy">
+                            <p className="da-landing-kicker">{t.landing.openToolsBadge}</p>
+                            <h2 id="landing-tools-title" className="da-landing-h2">
+                                {t.landing.openToolsTitle}
+                            </h2>
+                            <p className="da-landing-lead">{t.landing.openToolsDesc}</p>
+                            <div className="mt-6 flex flex-wrap items-center gap-3">
+                                <Link href="/guides" className="da-btn">
+                                    {t.landing.openToolsGuidesCta}
+                                </Link>
+                                <Link href="/carte-du-monde" className="da-btn">
+                                    {cards.worldmapCta}
+                                </Link>
+                            </div>
+                        </div>
                     </div>
-                    <Link
-                        href="/guides"
-                        className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold da-landing-acc underline-offset-4 hover:underline"
-                    >
-                        {t.landing.openToolsGuidesCta}
-                    </Link>
                 </div>
 
-                <ul className="mt-9 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <ul className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {tools.map((tool) => (
                         <li key={tool.id} className="flex">
                             <Link href={tool.href} className="da-card da-landing-card da-landing-reveal group w-full no-underline">

@@ -14,7 +14,7 @@ export function LandingWorkflow() {
     const j = t.landing.djPostMockup;
 
     return (
-        <section id="discord" className="da-landing-section da-landing-rule" aria-labelledby="landing-workflow-title">
+        <section id="discord" className="da-landing-section" aria-labelledby="landing-workflow-title">
             <div className="da-landing-shell">
                 <div className="max-w-3xl">
                     <p className="da-landing-kicker">{t.landing.workflowEyebrow}</p>

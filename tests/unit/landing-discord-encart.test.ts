@@ -3,8 +3,9 @@
  *
  * Demande user du 10/12/2026 : « l'onglet discord landing > icone Discord stp et ajoute un
  * encart visible comme le fait le site duffus sans copier sans ai slop simple ». L'encart
- * porte donc l'icône Discord, un texte court, **quatre** bénéfices réels (patch notes,
- * Almanax, cosmétiques, entraide) et un seul appel à l'action vers l'invitation.
+ * porte donc l'icône Discord, un texte court, **deux** bénéfices réels (annonces des mises
+ * à jour, entraide & support) et un seul appel à l'action vers l'invitation — et dit
+ * clairement qu'il s'agit du Discord communautaire SigilOS, pas de celui de la guilde.
  *
  * Ce test tient la seule chose qui casse en silence : le nombre de bénéfices d'un côté
  * (les icônes, dans le composant) et de l'autre (les phrases, dans les deux locales).
@@ -72,10 +73,25 @@ describe("encart Discord du header public", () => {
         }
     });
 
-    it("dit exactement les deux choses demandées, sans plaquette marketing", () => {
+    it("dit clairement que c'est le Discord communautaire SigilOS, pas celui de la guilde", () => {
         const fr = read("src/lib/i18n/locales/fr.ts");
-        expect(fr).toContain("Les mises à jour du site y sont annoncées");
-        expect(fr).toContain("Toutes les demandes passent par là");
+        const en = read("src/lib/i18n/locales/en.ts");
+        const header = read(HEADER);
+        expect(fr).toContain('trigger: "Communauté"');
+        expect(fr).toContain("Communauté & support SigilOS");
+        expect(fr).toContain("Le Discord de SigilOS");
+        expect(fr).toContain("Annonces des mises à jour et des nouveautés");
+        expect(fr).toContain("Entraide & support : questions, bugs, idées, accès");
+        expect(fr).toContain("Ce n'est pas le Discord de ta guilde");
+        expect(fr).toContain("Rejoindre le Discord SigilOS");
+        expect(en).toContain('trigger: "Community"');
+        expect(en).toContain("The SigilOS Discord");
+        expect(en).toContain("This is not your guild's Discord");
+        // Le déclencheur (bureau ET mobile) passe par l'i18n, jamais un « Discord » nu.
+        expect(header).toContain("t.nav.discordCard.trigger");
+        expect(header).toContain("t.nav.discordCard.ariaLabel");
+        expect(header).toContain("t.nav.discordCard.note");
+        expect(header).not.toMatch(/>\s*Discord\s*</);
         // Plus d'intro séparée : elle redisait la première ligne.
         expect(fr).not.toMatch(/discordCard: \{[^}]*intro:/);
     });

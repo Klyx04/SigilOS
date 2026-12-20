@@ -9,8 +9,10 @@ import { JsonLd } from "@/components/shared/json-ld";
 import { DaWakfuFilters } from "@/components/da/DaWakfuFilters";
 import { LandingHero } from "@/components/landing/wakfu/hero";
 import { LandingModules } from "@/components/landing/wakfu/modules";
-import { LandingWorkflow } from "@/components/landing/wakfu/workflow";
+import { LandingOverlays } from "@/components/landing/wakfu/overlays";
 import { LandingRush } from "@/components/landing/wakfu/rush";
+import { LandingDofusdex } from "@/components/landing/wakfu/dofusdex";
+import { LandingWorkflow } from "@/components/landing/wakfu/workflow";
 import { LandingTools } from "@/components/landing/wakfu/tools";
 import { LandingProof } from "@/components/landing/wakfu/proof";
 import { LandingSetup } from "@/components/landing/wakfu/setup";
@@ -124,9 +126,13 @@ export default async function Home({
 
           <LandingModules />
 
-          <LandingWorkflow />
+          <LandingOverlays />
 
           <LandingRush />
+
+          <LandingDofusdex autoOnboardingOn={autoOnboardingOn} />
+
+          <LandingWorkflow />
 
           <LandingTools />
 

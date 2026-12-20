@@ -72,10 +72,21 @@ export function ProductWindow() {
 
             <div className="da-landing-mock min-w-0 flex-1">
                 <aside className="da-landing-mock-side" aria-hidden="true">
-                    <p className="px-1.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                        {m.guildName}
-                    </p>
-                    <p className="px-1.5 pb-2 font-mono text-[9px] text-muted-foreground">{m.guildServer}</p>
+                    <div className="flex items-center gap-1.5 px-1.5 pb-2">
+                        <Image
+                            src="/assets/dofus/modules/guild.png"
+                            alt=""
+                            width={18}
+                            height={18}
+                            className="h-5 w-5 shrink-0 object-contain"
+                        />
+                        <div className="min-w-0">
+                            <p className="text-[10px] font-semibold uppercase leading-tight tracking-[0.1em] text-muted-foreground">
+                                {m.guildName}
+                            </p>
+                            <p className="font-mono text-[9px] text-muted-foreground">{m.guildServer}</p>
+                        </div>
+                    </div>
                     {[
                         { num: "01", label: m.sidebarDashboard, active: tab === "dashboard" },
                         { num: "02", label: m.sidebarOutings, active: tab === "outings" },
@@ -168,6 +179,33 @@ export function ProductWindow() {
                                                 <span className="font-mono font-semibold text-success">{m.groupWhaleSlots}</span>
                                             </div>
                                         </div>
+                                    </div>
+                                </div>
+
+                                <div className="da-landing-tile flex items-center justify-between gap-3">
+                                    <div className="flex min-w-0 items-center gap-2">
+                                        <span className="da-landing-badge-icon">
+                                            <Image src="/assets/dofus/modules/dofus.png" alt="" width={26} height={26} />
+                                        </span>
+                                        <div className="min-w-0">
+                                            <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+                                                {m.dofusTitle}
+                                            </p>
+                                            <p className="truncate text-xs font-semibold text-foreground">{m.dofusSubtitle}</p>
+                                        </div>
+                                    </div>
+                                    <div className="hidden shrink-0 items-center gap-1 sm:flex">
+                                        {DOFUS_ITEMS.map((item) => (
+                                            <Image
+                                                key={item.key}
+                                                src={item.img}
+                                                alt=""
+                                                width={24}
+                                                height={24}
+                                                className="h-6 w-6 object-contain"
+                                                aria-hidden="true"
+                                            />
+                                        ))}
                                     </div>
                                 </div>
                             </>

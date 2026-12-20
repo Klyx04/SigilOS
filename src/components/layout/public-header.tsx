@@ -44,8 +44,9 @@ import { useI18n } from "@/lib/i18n/client";
 const DISCORD_INVITE = process.env.NEXT_PUBLIC_DISCORD_INVITE_URL || "https://discord.gg/uX7G6SUDgN";
 
 /**
- * Contenu de l'encart Discord — **deux** lignes, celles du besoin réel : les mises à jour du
- * site s'annoncent là-bas, et c'est là qu'on demande. L'ordre suit `nav.discordCard.benefits`.
+ * Contenu de l'encart « Communauté » — le Discord **communautaire et support de SigilOS**,
+ * pas celui de la guilde ni la connexion. Deux lignes : annonces des mises à jour, puis
+ * entraide & support. L'ordre suit `nav.discordCard.benefits`.
  */
 const DISCORD_BENEFITS = [Newspaper, Ticket] as const;
 
@@ -487,10 +488,10 @@ export function PublicHeader({
                                 <button
                                     type="button"
                                     className={cn(linkClass(false), "gap-1.5")}
-                                    aria-label={t.nav.discordCard.title}
+                                    aria-label={t.nav.discordCard.ariaLabel}
                                 >
                                     <DiscordIcon className="w-4 h-4" aria-hidden="true" />
-                                    Discord
+                                    {t.nav.discordCard.trigger}
                                 </button>
                             </PopoverTrigger>
                             <PopoverContent
@@ -498,11 +499,16 @@ export function PublicHeader({
                                 {...wakfuPortalAttrs}
                                 className={portalClass("w-80 space-y-4 p-5")}
                             >
-                                <div className="flex items-center gap-3">
+                                <div className="flex items-start gap-3">
                                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border bg-surface">
                                         <DiscordIcon className="w-5 h-5 text-muted-foreground" aria-hidden="true" />
                                     </span>
-                                    <p className="reg-eyebrow min-w-0">{t.nav.discordCard.title}</p>
+                                    <div className="min-w-0">
+                                        <p className="reg-eyebrow">{t.nav.discordCard.eyebrow}</p>
+                                        <p className="pt-1 text-sm font-semibold leading-snug text-foreground">
+                                            {t.nav.discordCard.title}
+                                        </p>
+                                    </div>
                                 </div>
                                 <ul className="space-y-2">
                                     {DISCORD_BENEFITS.map((Icon, index) => (
@@ -514,6 +520,9 @@ export function PublicHeader({
                                         </li>
                                     ))}
                                 </ul>
+                                <p className="border-t border-border pt-3 text-[11px] leading-relaxed text-muted-foreground">
+                                    {t.nav.discordCard.note}
+                                </p>
                                 <a
                                     href={DISCORD_INVITE}
                                     target="_blank"
@@ -684,10 +693,11 @@ export function PublicHeader({
                                                 href={DISCORD_INVITE}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
+                                                aria-label={t.nav.discordCard.ariaLabel}
                                                 className="flex items-center gap-2 min-h-11 px-2 rounded-md text-sm font-medium text-foreground hover:bg-surface transition-colors"
                                             >
                                                 <DiscordIcon className="w-4 h-4" aria-hidden="true" />
-                                                Discord
+                                                {t.nav.discordCard.trigger}
                                                 <ChevronRight className="w-4 h-4 ml-auto text-muted-foreground" aria-hidden="true" />
                                             </a>
                                         </div>

@@ -71,8 +71,13 @@ Conditions réseau locales rapides : sur mobile, ces volumes se paient directeme
 1. **Hero = une carte forte** (façon Duffus) : titre court (6–8 mots max, ex. « Le QG de ta guilde Dofus Unity »), une phrase de 12–15 mots, 2 CTA ; **grande fenêtre produit** dominante (dashboard à onglets) ; retirer « Bêta ouverte » en surtitre massif (badge discret) et sortir le bloc « Mise en route » du hero (direction la section compte/FAQ).
 2. **Moins de sections, plus de grands visuels** : Modules en grille compacte façon Duffus (icône + titre + 1 ligne, sans cartes bordées épaisses) ; Workflow, Rush et **Overlays** en 3 grandes cartes « showcase » alternées (visuel large + 2–4 puces courtes + CTA) ; Preuve en bande compacte ; Compte/FAQ raccourcis.
 3. **Rythme & typo** : alterner un label centré discret et un titre aligné à gauche ; supprimer les filets systématiques entre sections ; capitales Barlow réservées aux titres de section (titres de cartes en casse mixte) ; ~40–50 % de texte en moins ; phrases concrètes (pas de « L'outil complet » ni « sans multiplier les outils »).
-4. **Visuels** : captures/mockups réels de nos écrans (dashboard, Rush PiP, Boss, carte) — jamais l'art Ankama de `sigilos-landing-v5.html`.
-5. **Verrous à adapter** : `tests/unit/landing-wakfu.test.ts`, `typo-publique-source-sans.test.ts`, `landing-discord-encart.test.ts` + captures 320/390/768/1024/1440 clair/sombre.
+4. **Visuels & réalisme des mockups** (demande user 20/12 : « ça manque de visuel, de réalisme dans les mockups ») :
+   - **Hero** : la fenêtre produit actuelle est petite (~420 px) et pauvre (4 lignes, données minimales) — le hero paraît vide autour. Cible : fenêtre **dominante** (≈ 60–70 % de la largeur, mockup dense et réaliste : sidebar complète des modules, top bar, événements, sorties, Dofusdex, avatars/classes, vrais assets Dofus du dépôt) + éventuellement un 2ᵉ plan flottant (PiP overlay) pour la profondeur ; fond ou illustration originale peint Gouache.
+   - **Chaque section clé porte un grand visuel** : dashboard, Rush PiP sur scène peinte, fiche/overlay Boss, carte du monde, workflow Discord ↔ site ; plus de section « texte + cartes » sans image.
+   - **Mockups** : mockups HTML/CSS riches stylés Gouache ou **captures réelles** de l'app sur données de test (aucune donnée personnelle), WebP sans métadonnées, clair + sombre ; éviter les fenêtres « vides ».
+   - **Illustration originale** : générer/commander une illustration gouache originale (ambiance pluvieuse/mélancolique, **sans personnage, costume ou décor reconnaissable Ankama**) pour le hero / la scène d'overlay ; stockée dans `public/assets/landing/` en WebP sans métadonnées.
+5. **Droits images — non, les pages légales ne suffisent pas** : CGU/mentions/confidentialité n'accordent aucun droit sur les illustrations Ankama. L'image embarquée dans `sigilos-landing-v5.html` (illustration Ankama) ne peut pas être mise en prod/dépôt public sans autorisation (risque de contrefaçon même si le site est gratuit et mentionne Ankama). Marche à suivre : ① vérifier si cette image exacte appartient au **kit média / fan kit Ankama** et respecter ses conditions écrites (non commercial, attribution, pas de confusion, pas de modification) en conservant la preuve ; ② sinon créer notre propre illustration originale dans l'ambiance ou utiliser des captures réelles de SigilOS ; ③ en attendant, elle reste une référence privée hors dépôt/prod. Les petits assets Dofus déjà présents dans le dépôt (œufs, icônes, portraits de boss) restent utilisés comme aujourd'hui.
+6. **Verrous à adapter** : `tests/unit/landing-wakfu.test.ts`, `typo-publique-source-sans.test.ts`, `landing-discord-encart.test.ts` + captures 320/390/768/1024/1440 clair/sombre.
 
 ## 5. Landing — section « Overlays en jeu » manquante
 
@@ -112,7 +117,8 @@ Conditions réseau locales rapides : sur mobile, ces volumes se paient directeme
 ## 9. Questions à trancher avant de coder
 
 - Overlays : visuels **A** captures réelles / **B** mockups Gouache / **C** illustration originale ?
-- Landing V2 : hero en **carte unique façon Duffus** validé ? Titre court proposé (« Le QG de ta guilde Dofus Unity » ou autre) ?
+- Landing V2 : hero en **carte unique façon Duffus** validé ? Titre court proposé (« Le QG de ta guilde Dofus Unity » ou autre) ? Illustration originale générée/commandée (ambiance, pas d'art Ankama) validée ? Captures réelles ou mockups vectoriels denses ?
+- Image Ankama de `sigilos-landing-v5.html` : vérifier d'abord son appartenance à un kit média/fan kit officiel et ses conditions ; sinon aucune utilisation en prod/dépôt.
 - Discord : libellé **« Communauté »** (ou « Aide & communauté ») et nouvelle copie validés ?
 - Annuaire : montre-t-on le **nombre de membres actifs** sur la fiche minimale ? Le tag `Guilde` visiteur suit-il la visibilité par défaut ? Opt-out admin (migration additive) validé ?
 

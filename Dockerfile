@@ -63,6 +63,9 @@ ENV NEXT_PUBLIC_SENTRY_DSN=$NEXT_PUBLIC_SENTRY_DSN
 # bêta comprise (mesure du 11/10/2026).
 ARG NEXT_PUBLIC_SENTRY_ENVIRONMENT
 ENV NEXT_PUBLIC_SENTRY_ENVIRONMENT=$NEXT_PUBLIC_SENTRY_ENVIRONMENT
+# 🛡️ Identifiant de déploiement (SHA du commit) : version skew protection Next 16.
+ARG NEXT_DEPLOYMENT_ID
+ENV NEXT_DEPLOYMENT_ID=$NEXT_DEPLOYMENT_ID
 # ── Source maps → Sentry : c'est CE jeton qui rend les stack traces LISIBLES ────────
 # Le plugin n'uploade QUE si le jeton est présent : sans lui, le bloc `sourcemaps {}`
 # de `next.config.ts` est **inerte** et Sentry ne reçoit que des traces MINIFIÉES.
@@ -137,6 +140,9 @@ FROM base AS runner
 WORKDIR /app
 
 ENV NODE_ENV production
+# 🛡️ Même identifiant de déploiement côté runtime (en-tête x-nextjs-deployment-id).
+ARG NEXT_DEPLOYMENT_ID
+ENV NEXT_DEPLOYMENT_ID=$NEXT_DEPLOYMENT_ID
 # Uncomment the following line in case you want to disable telemetry during runtime.
 # ENV NEXT_TELEMETRY_DISABLED 1
 

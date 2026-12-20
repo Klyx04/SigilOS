@@ -120,4 +120,45 @@ describe("refreshItemSetsCore — maintien hebdomadaire des panoplies", () => {
         expect(report.written).toBe(0);
         expect(mockSetWatermark).not.toHaveBeenCalled();
     });
+
+    it("référentiel incomplet (938/961) → rattrapage complet sans filigrane, puis filigrane posé", async () => {
+        mockSiphon
+            .mockResolvedValueOnce(siphonReport({ fetched: 12, written: 0, unchanged: 12, total: 961 }))
+            .mockResolvedValueOnce(
+                siphonReport({ fetched: 961, written: 23, unchanged: 938, total: 961, since: null }),
+            );
+
+        const report = await refreshItemSetsCore(NOW);
+
+        expect(mockSiphon).toHaveBeenNthCalledWith(1, {
+            apply: true,
+            maxPages: ITEM_SETS_REFRESH_MAX_PAGES,
+            since: WATERMARK,
+        });
+        expect(mockSiphon).toHaveBeenNthCalledWith(2, {
+            apply: true,
+            maxPages: 40,
+            since: null,
+        });
+        expect(report).toMatchObject({
+            state: "refreshed",
+            written: 23,
+            fetched: 973,
+            nextWatermark: "2026-10-26T03:55:00.000Z",
+        });
+        expect(mockSetWatermark).toHaveBeenCalledWith("2026-10-26T03:55:00.000Z");
+    });
+
+    it("rattrapage complet tronqué → filigrane inchangé (jamais de faux « à jour »)", async () => {
+        mockSiphon
+            .mockResolvedValueOnce(siphonReport({ fetched: 12, total: 961 }))
+            .mockResolvedValueOnce(
+                siphonReport({ fetched: 300, written: 10, nextSkip: 300, total: 961, since: null }),
+            );
+
+        const report = await refreshItemSetsCore(NOW);
+
+        expect(report.state).toBe("truncated");
+        expect(mockSetWatermark).not.toHaveBeenCalled();
+    });
 });

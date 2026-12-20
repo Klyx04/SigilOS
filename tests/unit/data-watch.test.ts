@@ -296,6 +296,9 @@ describe("GET /api/cron/data-watch", () => {
         expect(call.title).toContain("Nouveautés");
         expect(call.message).toContain("5 nouvel(s) item(s)");
         expect(call.fields.find((f: any) => f.name === "Objets (DofusDB)").value).toBe("21881 distants · 21886 locaux");
+        // Lot 0 — hausse réelle côté DofusDB : passe COMPLÈTE (pas seulement ciblée) pour
+        // rattraper un objet dont l'updatedAt serait antérieur au filigrane (ex. #34720).
+        expect(mockEnqueue).toHaveBeenCalledWith("ITEMS", { incremental: false });
     });
 
     it("baisse réelle des donjons : changement signalé, sans suppression automatique", async () => {

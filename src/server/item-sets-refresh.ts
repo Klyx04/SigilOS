@@ -26,6 +26,12 @@ import { getItemSetsWatermark, setItemSetsWatermark } from "@/server/game-data-s
 
 /** 6 pages × 50 = 300 panoplies par passage (mesuré ≈ 130 modifications/semaine ⇒ marge ×2). */
 export const ITEM_SETS_REFRESH_MAX_PAGES = 6;
+/**
+ * 🩹 Rattrapage complet quand le référentiel local est incomplet (ex. 938/961) : une passe
+ * ciblée par filigrane ne verra jamais les panoplies manquantes dont l'`updatedAt` est
+ * antérieur au filigrane ⇒ on relit tout (40 pages = marge sur 961 / 50 = 20 pages).
+ */
+export const ITEM_SETS_BACKFILL_MAX_PAGES = 40;
 /** Sans filigrane : on relit les 60 derniers jours (le référentiel vient du siphon manuel). */
 export const ITEM_SETS_REFRESH_BOOTSTRAP_DAYS = 60;
 /** Marge : une panoplie modifiée *pendant* la passe sera relue au passage suivant. */
@@ -66,11 +72,36 @@ export async function refreshItemSetsCore(now: Date = new Date()): Promise<ItemS
         const since = watermark
             ?? new Date(now.getTime() - ITEM_SETS_REFRESH_BOOTSTRAP_DAYS * 24 * 3600 * 1000).toISOString();
 
-        const report = await siphonItemSetsCore({
+        let report = await siphonItemSetsCore({
             apply: true,
             maxPages: ITEM_SETS_REFRESH_MAX_PAGES,
             since,
         });
+
+        // 🩹 Référentiel incomplet côté local (ex. 23 panoplies jamais rattrapées parce que leur
+        // updatedAt précède le filigrane) : on lance un rattrapage COMPLET sans filtre de date.
+        // Le filigrane n'est posé que si ce rattrapage va au bout (comme une passe complète).
+        if (typeof report.total === "number" && local < report.total) {
+            logger.info("[item-sets-refresh] référentiel incomplet : rattrapage complet", {
+                local,
+                remote: report.total,
+            });
+            const backfill = await siphonItemSetsCore({
+                apply: true,
+                maxPages: ITEM_SETS_BACKFILL_MAX_PAGES,
+                since: null,
+            });
+            report = {
+                ...backfill,
+                // Bilan cumulé des deux passes (ciblée + rattrapage).
+                fetched: report.fetched + backfill.fetched,
+                written: report.written + backfill.written,
+                unchanged: report.unchanged + backfill.unchanged,
+                skipped: [...report.skipped, ...backfill.skipped],
+                since,
+                total: backfill.total ?? report.total,
+            };
+        }
 
         // Passe complète seulement : sinon le filigrane sauterait des panoplies jamais lues.
         if (report.nextSkip !== null) {

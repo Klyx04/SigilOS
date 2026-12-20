@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { normalizeItemIconUrl } from "@/lib/market/item-image";
+import { isGameDataProviderEnabled } from "@/lib/game-data-providers";
 
 /**
  * GET /api/dofusdb/items/[id]
@@ -60,12 +61,20 @@ export async function GET(
                 recipe: item.recipe,
                 img: normalizeItemIconUrl(item.iconUrl, item.ankamaId) ?? undefined,
                 itemSet: item.itemSetName ? { name: { fr: item.itemSetName }, id: item.itemSetId } : undefined,
+                updatedAt: item.updatedAt ?? null,
+                criterions: item.criterions ?? undefined,
+                conditions: item.conditions ?? undefined,
+                isSaleable: item.isSaleable,
             };
             itemCache.set(id, { data: formatted, expiresAt: Date.now() + ITEM_TTL_MS });
             return NextResponse.json(formatted);
         }
     } catch {
-        // Poursuite vers le fallback externe
+        // Poursuite vers le fallback externe si la base locale est injoignable
+    }
+
+    if (!isGameDataProviderEnabled("dofusdb")) {
+        return NextResponse.json({ error: "Item not found" }, { status: 404 });
     }
 
     try {

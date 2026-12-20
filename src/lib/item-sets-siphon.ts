@@ -37,6 +37,12 @@ import { DOFUSDB_PAGE_MAX, hasMorePages } from "@/lib/dofusdb-pagination";
 import { normalizeItemSetTiers } from "@/lib/dofus-set-bonuses";
 import { isNonStatEffectId, resolveStatLineCode } from "@/lib/dofus-stat-lines";
 import { stableStringify } from "@/lib/stable-json";
+import {
+    diffFields,
+    recordGameDataChanges,
+    type GameDataChangeEntry,
+} from "@/lib/game-data-changelog";
+import { assertGameDataProviderEnabled } from "@/lib/game-data-providers";
 
 /** Endpoint de référence (lecture seule). */
 export const ITEM_SETS_API = "https://api.dofusdb.fr/item-sets";
@@ -74,6 +80,47 @@ export interface ItemSetSiphonReport {
     nextSkip: number | null;
     /** Filigrane effectivement appliqué (`null` = passe complète, pas de filtre de date). */
     since: string | null;
+    /** Total annoncé par DofusDB (sert de référence pour détecter un référentiel incomplet). */
+    total: number | null;
+}
+
+/** Panoplie avant écriture (champs comparés par le journal des changements). */
+export interface ExistingItemSetSnapshot {
+    name: string;
+    itemCount: number;
+    itemsIds: number[];
+    tiers: unknown;
+}
+
+/**
+ * 🧮 Entrée de journal pour une panoplie créée/modifiée (`null` = rien n'a changé).
+ * Pure : testable sans base ni réseau.
+ */
+export function itemSetChangeEntry(
+    previous: ExistingItemSetSnapshot | null,
+    set: SiphonedItemSet,
+): GameDataChangeEntry | null {
+    if (!previous) {
+        return {
+            entityType: "item_set",
+            entityId: String(set.id),
+            entityName: set.name,
+            changeType: "NEW",
+        };
+    }
+    const fields = diffFields(
+        previous as unknown as Record<string, unknown>,
+        set as unknown as Record<string, unknown>,
+        ["name", "itemCount", "itemsIds", "tiers"],
+    );
+    if (!fields) return null;
+    return {
+        entityType: "item_set",
+        entityId: String(set.id),
+        entityName: set.name,
+        changeType: "MODIFIED",
+        fields,
+    };
 }
 
 /** Paliers DofusDB (`effects` indexé par palier) → paliers normalisés. */
@@ -266,6 +313,7 @@ export function nextPageState(
 export async function siphonItemSetsCore(
     options: { apply?: boolean; maxPages?: number; startSkip?: number; since?: string | null } = {},
 ): Promise<ItemSetSiphonReport> {
+    assertGameDataProviderEnabled("dofusdb");
     const apply = options.apply === true;
     const since = normalizeSince(options.since);
     const maxPages = Math.max(1, Math.min(ITEM_SETS_MAX_PAGES, options.maxPages ?? ITEM_SETS_MAX_PAGES));
@@ -281,12 +329,15 @@ export async function siphonItemSetsCore(
         skipped: [],
         nextSkip: null,
         since,
+        total: null,
     };
+    const changes: GameDataChangeEntry[] = [];
 
     let skip = startSkip;
     let more = true;
     for (let page = 0; page < maxPages; page += 1) {
         const { data, total } = await fetchItemSetPage(skip, since);
+        if (total !== null) report.total = total;
         if (data.length === 0) {
             more = false;
             break;
@@ -303,7 +354,7 @@ export async function siphonItemSetsCore(
 
             const current = await db.gameItemSet.findUnique({
                 where: { id: set.id },
-                select: { dataHash: true },
+                select: { dataHash: true, name: true, itemCount: true, itemsIds: true, tiers: true },
             });
             // Hash identique ⇒ aucune écriture (idempotence : le JSONB réordonne les clés).
             if (current?.dataHash === set.dataHash) {
@@ -314,6 +365,7 @@ export async function siphonItemSetsCore(
             report.toWrite += 1;
             if (!apply) continue;
 
+            const entry = itemSetChangeEntry(current, set);
             await db.gameItemSet.upsert({
                 where: { id: set.id },
                 create: {
@@ -333,6 +385,7 @@ export async function siphonItemSetsCore(
                 },
             });
             report.written += 1;
+            if (entry) changes.push(entry);
         }
 
         /**
@@ -349,6 +402,10 @@ export async function siphonItemSetsCore(
 
     // Reprise : `null` = référentiel couvert ; sinon le prochain `skip` à demander.
     report.nextSkip = more ? skip : null;
+
+    if (apply && changes.length > 0) {
+        await recordGameDataChanges("ITEMS", changes);
+    }
 
     logger.info("[item-sets-siphon] passe terminée", {
         apply,

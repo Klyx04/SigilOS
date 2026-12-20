@@ -230,6 +230,7 @@ html:has(.boss-detail-shell) {
 [data-da="wakfu"].rush-overlay,
 [data-da="wakfu"].rush-guide,
 [data-da="wakfu"].da-hub,
+[data-da="wakfu"].da-public,
 [data-da="wakfu"].da-portal {
   color-scheme: dark;
   --background: var(--da-bg);
@@ -267,10 +268,12 @@ html:has(.boss-detail-shell) {
 [data-da="wakfu"].rush-overlay[data-theme="light"],
 [data-da="wakfu"].rush-guide[data-theme="light"],
 [data-da="wakfu"].da-hub[data-theme="light"],
+[data-da="wakfu"].da-public[data-theme="light"],
 [data-da="wakfu"].da-portal[data-theme="light"],
 html.light [data-da="wakfu"].rush-overlay,
 html.light [data-da="wakfu"].rush-guide,
 html.light [data-da="wakfu"].da-hub,
+html.light [data-da="wakfu"].da-public,
 html.light [data-da="wakfu"].da-portal {
   color-scheme: light;
 }
@@ -443,7 +446,7 @@ html.light [data-da="wakfu"].da-portal {
        portait le même piège. On réaligne les deux variables DANS le scope. La landing, elle, ne
        portait pas `font-sans` (son `h1` héritait donc déjà Source Sans 3) : le « vibe IA » du
        titre de hero venait de son TRAITEMENT (`font-bold tracking-tight leading-[1.06]`), corrigé
-       dans `landing/registre/hero.tsx`. */
+       dans `landing/wakfu/hero.tsx` (DA Gouache depuis le 20/12/2026). */
     --font-sans: var(--font-source-sans);
     --font-heading: var(--font-source-sans);
     --radius-sm: 3px;

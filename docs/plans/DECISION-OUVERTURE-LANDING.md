@@ -15,8 +15,9 @@ l'immersion** (y porter le design immersif Dofus aujourd'hui dans `public/mainte
 
 ## 2. Captures de la landing — visuels statiques (décision du 17/09/2026)
 
-> ⚠️ **PÉRIMÉ depuis le 20/09/2026** : la landing affiche des **mockups vectoriels**
-> (`src/components/landing/registre/*-mockup.tsx` : dashboard, calendrier, guide, missions). Les 4 visuels
+> ⚠️ **PÉRIMÉ depuis le 20/09/2026** : la landing affichait des **mockups vectoriels**
+> (`src/components/landing/registre/*-mockup.tsx`, supprimés le 20/12/2026 avec le passage à la landing
+> Gouache Wakfu `src/components/landing/wakfu/*`). Les 4 visuels
 > `public/assets/screenshots/{dashboard-guilde,calendrier-sorties,missions-guilde,guide-sylvestre}.png`,
 > leur module `src/lib/landing-figures.ts`, son test et les scripts `capture-landing-visuels.mjs` /
 > `crop-landing-visuels.mjs` / `probe-figure-slots.mjs` ont été **supprimés**. L'image de partage social de

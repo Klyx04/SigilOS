@@ -111,7 +111,6 @@ const TOOLS = [
 
 const NAV_ITEMS = [
     { id: "dashboard", label: "Tableau de bord", href: "/dashboard" },
-    { id: "modules", label: "Modules", href: "/modules" },
     { id: "guides", label: "Guides", href: "/guides" },
     { id: "guildes", label: "Guildes", href: "/guilds" },
     { id: "visiteurs", label: "Visiteurs", href: "/visiteurs" },
@@ -163,6 +162,12 @@ interface PublicHeaderProps {
     user?: User;
     /** Conservé pour compatibilité d'appel ; la barre est désormais identique partout. */
     variant?: "hero" | "standard";
+    /**
+     * Surface Gouache Wakfu : l'en-tête vit dans la portée `[data-da="wakfu"]`
+     * de la page (landing), mais ses menus Radix sont portés dans `document.body`.
+     * Ce drapeau leur repose la portée + la passerelle `.da-portal`.
+     */
+    surface?: "wakfu";
     dashboardHref?: string;
     isMember?: boolean;
     isFixed?: boolean;
@@ -175,6 +180,7 @@ export function PublicHeader({
     backLabel = "Retour",
     user,
     variant: _variant = "standard",
+    surface,
     dashboardHref = "/dashboard",
     isMember,
     isFixed = true,
@@ -183,10 +189,13 @@ export function PublicHeader({
     const { t } = useI18n();
     const active = resolveActive(activePage);
     const [toolsOpen, setToolsOpen] = useState(false);
-    const [explorerOpen, setExplorerOpen] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
     const toolsRef = useRef<HTMLDetailsElement>(null);
-    const explorerRef = useRef<HTMLDetailsElement>(null);
+    const isWakfu = surface === "wakfu";
+    const wakfuPortalAttrs = isWakfu
+        ? ({ "data-da": "wakfu", "data-block": "emeraude" } as const)
+        : {};
+    const portalClass = (base: string) => cn(base, isWakfu && "da-portal");
 
     const localizedTools = [
         {
@@ -202,6 +211,13 @@ export function PublicHeader({
             hint: t.tools.bossHint,
             href: "/boss",
             icon: "/assets/worldmap/dungeon-boss.png",
+        },
+        {
+            id: "bestiaire",
+            label: t.tools.bestiaireTitle,
+            hint: t.tools.bestiaireHint,
+            href: "/bestiaire",
+            icon: "/assets/dofus/icons/archimonster.png",
         },
         {
             id: "almanax",
@@ -234,12 +250,6 @@ export function PublicHeader({
             icon: "/assets/dofus/game-icons/house.png",
         },
         {
-            id: "modules",
-            label: t.nav.modules,
-            href: "/modules",
-            icon: "/assets/dofus/modules/encyclopedia.png",
-        },
-        {
             id: "guides",
             label: t.nav.guides,
             href: "/guides",
@@ -266,28 +276,15 @@ export function PublicHeader({
             : []),
     ];
 
-    // « Modules » est le catalogue public : inutile dans la barre d'un compte connecté
-    // (retour du 11/11/2026). « Visiteurs » n'existe que pour un compte connecté.
-    const visibleNav = user
-        ? localizedNav.filter((item) => item.id !== "modules")
-        : localizedNav;
+    // Barre simplifiée (20/12/2026) : Tableau de bord · Outils · Guides · Guildes
+    // (+ Visiteurs pour un compte connecté) · Discord. « Modules » et « Explorer »
+    // sortent de la barre ; `/modules` reste lié depuis la landing et le pied de page.
+    const visibleNav = localizedNav;
+    const directItems = visibleNav.filter((item) => item.id !== "dashboard");
 
-    // « Visiteurs » (renommé « Communauté SigilOS ») est une page privée : elle reste un
-    // lien direct pour un compte connecté. « Explorer » ne garde que les deux entrées
-    // publiques (retour du 11/11/2026 : trois entrées dans un menu cachaient la seule
-    // page privée de la barre).
-    const directItems = visibleNav.filter(
-        (item) => item.id === "modules" || item.id === "visiteurs"
-    );
-    const explorerItems = visibleNav.filter(
-        (item) => item.id === "guides" || item.id === "guildes"
-    );
-    const explorerActive = explorerItems.some((item) => item.id === active);
-
-    // Échap ferme les menus et repose le focus sur leur déclencheur ; un clic à l'extérieur
-    // les referme (comportement attendu d'un menu) — même règle pour Explorer et Outils.
+    // Échap ferme le menu Outils et repose le focus sur son déclencheur ; un clic à
+    // l'extérieur le referme (comportement attendu d'un menu).
     useDismissOnOutside(toolsOpen, setToolsOpen, toolsRef);
-    useDismissOnOutside(explorerOpen, setExplorerOpen, explorerRef);
 
     const linkClass = (isActive: boolean) =>
         cn(
@@ -363,7 +360,11 @@ export function PublicHeader({
                                         {t.nav.dashboard}
                                     </button>
                                 </PopoverTrigger>
-                                <PopoverContent align="start" className="w-80 space-y-4 p-5">
+                                <PopoverContent
+                                    align="start"
+                                    {...wakfuPortalAttrs}
+                                    className={portalClass("w-80 space-y-4 p-5")}
+                                >
                                     <div className="flex items-start gap-3">
                                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border bg-surface">
                                             <LayoutDashboard className="w-5 h-5 text-muted-foreground" aria-hidden="true" />
@@ -459,11 +460,9 @@ export function PublicHeader({
                             </div>
                         </details>
 
-                        {/* Liens directs : « Modules » et, pour un compte connecté,
-                            « Visiteurs ». « Explorer » ne garde que Guides et Guildes :
-                            trois entrées dans un menu pour la seule page privée était trop
-                            caché (retour du 11/11/2026). Menu natif `<details>` : les liens
-                            restent dans le HTML servi, donc indexables — aucun menu en JS. */}
+                        {/* Liens directs : Guides, Guildes, et « Visiteurs » pour un compte
+                            connecté. Ce sont des `<Link>` rendus dans le HTML servi, donc
+                            indexables — aucun menu caché en JavaScript. */}
                         {directItems.map((item) => (
                             <Link
                                 key={item.id}
@@ -483,60 +482,6 @@ export function PublicHeader({
                             </Link>
                         ))}
 
-                        <details
-                            ref={explorerRef}
-                            open={explorerOpen}
-                            onToggle={(event) =>
-                                setExplorerOpen((event.currentTarget as HTMLDetailsElement).open)
-                            }
-                            className="relative"
-                        >
-                            <summary
-                                className={cn(
-                                    linkClass(explorerActive),
-                                    "cursor-pointer list-none gap-1.5 [&::-webkit-details-marker]:hidden",
-                                )}
-                            >
-                                <Image
-                                    src="/assets/nav/world.png"
-                                    alt=""
-                                    width={16}
-                                    height={16}
-                                    aria-hidden="true"
-                                    className="h-4 w-4 shrink-0 object-contain"
-                                />
-                                {t.nav.explore}
-                                <span className="ml-1 text-[0.7em] text-muted-foreground" aria-hidden="true">
-                                    ▾
-                                </span>
-                            </summary>
-                            <div className="reg-panel absolute left-0 top-[calc(100%+0.5rem)] w-[15rem] p-1.5 z-50">
-                                {explorerItems.map((item) => (
-                                    <Link
-                                        key={item.id}
-                                        href={item.href}
-                                        aria-current={active === item.id ? "page" : undefined}
-                                        className={cn(
-                                            "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm transition-colors",
-                                            active === item.id
-                                                ? "bg-surface font-semibold text-foreground"
-                                                : "text-foreground hover:bg-surface",
-                                        )}
-                                    >
-                                        <Image
-                                            src={item.icon}
-                                            alt=""
-                                            width={20}
-                                            height={20}
-                                            aria-hidden="true"
-                                            className="h-5 w-5 shrink-0 object-contain"
-                                        />
-                                        {item.label}
-                                    </Link>
-                                ))}
-                            </div>
-                        </details>
-
                         <Popover>
                             <PopoverTrigger asChild>
                                 <button
@@ -548,7 +493,11 @@ export function PublicHeader({
                                     Discord
                                 </button>
                             </PopoverTrigger>
-                            <PopoverContent align="end" className="w-80 space-y-4 p-5">
+                            <PopoverContent
+                                align="end"
+                                {...wakfuPortalAttrs}
+                                className={portalClass("w-80 space-y-4 p-5")}
+                            >
                                 <div className="flex items-center gap-3">
                                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border bg-surface">
                                         <DiscordIcon className="w-5 h-5 text-muted-foreground" aria-hidden="true" />
@@ -599,7 +548,11 @@ export function PublicHeader({
                                         </span>
                                     </button>
                                 </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end" className="w-56">
+                                <DropdownMenuContent
+                                    align="end"
+                                    {...wakfuPortalAttrs}
+                                    className={portalClass("w-56")}
+                                >
                                     <DropdownMenuLabel className="text-xs text-muted-foreground font-medium">
                                         {user.name}
                                     </DropdownMenuLabel>
@@ -672,7 +625,10 @@ export function PublicHeader({
                                 </SheetTrigger>
                                 <SheetContent
                                     side="right"
-                                    className="w-[320px] bg-background border-l border-border p-0 overflow-y-auto"
+                                    {...wakfuPortalAttrs}
+                                    className={portalClass(
+                                        "w-[320px] bg-background border-l border-border p-0 overflow-y-auto"
+                                    )}
                                 >
                                     <nav className="p-5 space-y-6" aria-label="Navigation mobile">
                                         <div className="flex items-center gap-2">

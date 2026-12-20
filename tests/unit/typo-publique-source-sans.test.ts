@@ -37,10 +37,10 @@ describe("typographie publique — Source Sans 3, pas Inter / Space Grotesk", ()
         expect(page).toMatch(/className="registre[^"]*font-sans/);
     });
 
-    it("le titre de hero ne porte plus la recette « template IA » (tracking serré + interligne 1.06)", () => {
-        const hero = read("src/components/landing/registre/hero.tsx");
+    it("le titre de hero (Gouache Wakfu) ne porte pas la recette « template IA » (tracking serré + interligne 1.06)", () => {
+        const hero = read("src/components/landing/wakfu/hero.tsx");
         expect(hero).not.toContain("tracking-tight");
         expect(hero).not.toContain("leading-[1.06]");
-        expect(hero).toContain("tracking-[-0.012em]");
+        expect(hero).toContain("da-landing-title");
     });
 });

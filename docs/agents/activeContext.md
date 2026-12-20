@@ -6,6 +6,14 @@
 > consultables via `git log -p -- docs/agents/activeContext.md` (l'historique git n'est pas concerné).
 > En fin de session : ajouter le nouveau bloc EN HAUT, et **sortir le 7ᵉ** (récupérable via `git log`).
 
+## 📝 Session 20/12/2026 (suite 105) — **Landing publique Gouache Wakfu + barre simplifiée (lot 1)** — branche `feat/landing-gouache-wakfu`
+
+> **Demandes user** : passer la landing en DA Gouache Wakfu ; pitch guilde Dofus Unity d'abord ; Rush Sylvestre sans compte puis communautaire ; guides par zone/Dofus plus tard ; retirer « Modules » et « Explorer » de la barre ; garder Tableau de bord / Outils (tous les outils) / Guides / Guildes ; supprimer la démo ; corriger le mode clair ; FR + EN.
+> **Fait** : landing réécrite dans `src/components/landing/wakfu/*` — hero + fenêtre produit à 3 onglets accessibles (clavier), 9 modules, workflow Discord ↔ site, Rush sans compte puis compte Discord, 6 outils ouverts + bestiaire, preuve terrain réelle, compte Discord + mise en route + FAQ. Portée `[data-da="wakfu"].da-public` bridgée dans `globals.css` (tokens produit → Gouache, clair/sombre) + `DaWakfuFilters` + styles `da-landing-*` dans `da-wakfu.css` (mouvement sobre, `prefers-reduced-motion`, cibles 44 px, accents texte en `--da-acc-ink`). `public-header.tsx` simplifié : Outils enrichi (Bestiaire), Guides/Guildes en liens directs, plus de Modules ni d'Explorer, portails Radix thématisés `da-portal`. i18n FR/EN (`productMockup`, `modulesSection`, `rushSection`, `accountSection`, `bestiaireTitle/Hint`). Anciens `landing/registre/*` supprimés, exemption eslint retirée, docs de chemins corrigées. Verrou `tests/unit/landing-wakfu.test.ts` ; mises à jour `public-header-nav`, `typo-publique-source-sans`, `deslop-public-hors-god`, `responsive-guard` (largeur fixe 57 → 51).
+> **Preuves** : `npm run test:run` **9 078 tests / 899 fichiers verts** ; `npx tsc --noEmit` 0 ; `npm run lint` 0 erreur ; Playwright Chrome 320/390/768/1024/1440 clair + sombre : 0 débordement horizontal, onglets produit clavier OK, `?lang=en` OK, 0 erreur console.
+> **Reste** : lot 2 retrait `/demo` ; pages publiques (outils, guides, guildes, légal/auth/404) en Gouache + EN ; guides par zone/Dofus ; `/modules` alignée.
+> **Rotation** : bloc « suite 99 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
+
 ## 📝 Session 20/12/2026 (suite 104) — **Nom Dofusbook nettoyé (README + relais), données Rush corrigées, historique git réécrit** — PR **#1635, #1636**
 
 > **Demandes user** : comprendre pourquoi `DOFUSBOOK_CF_WORKER_URL` expose son nom dans le navigateur ; tout traiter dans l'ordre (README, relais propre, historique git) y compris les corrections de données Rush ; expliquer en détail ce que l'agent fait et ce que le mainteneur doit faire.
@@ -46,13 +54,3 @@
 > **Preuves** : `missions-anomalie-rendu` 11/11 ; ciblés 72/72 ; `npx vitest run --testTimeout=30000` **8 987/8 987 verts** (timeouts disque A: transitoires sous charge) ; `tsc` 0 ; lint 0 erreur ; `harness-config` 20/20 (ROADMAP 61 360 o) ; contrôle Chrome headless 390/768/1024/1440 clair+sombre sans débordement horizontal.
 > **Reste** : contrôle visuel bêta après merge/déploiement ; autres lots `audit360-p1`.
 > **Rotation** : bloc « suite 94 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
-
-## 📝 Session 18/12/2026 (suite 99) — **Missions de guilde : catalogue 3.8, expéditions Audace/Bravoure, Enregistrer débloqué + vraies icônes Dofus** — PR **#1623, #1624**
-
-> **Demandes user** : corriger le bouton Enregistrer grisé dans l'admin missions, mieux différencier Audace/Bravoure (donjons 3.8 ajoutés aux missions de guilde), refaire une passe complète de resiphon/reseed du catalogue, remplacer les icônes IA par de vrais assets Dofus ; la CI Dependabot était rouge.
-> **Fait** : **#1623** ROADMAP repassé sous 60 Ko (61 336 o ; `harness-config` 20/20) après l'échec CI du merge #1612. **#1624** `dofus-guild-missions.json` resiphonné depuis Dofus-Beta **3.8.8.17** : **473 missions** (+5 donjons : Arène Vitrifiée, Cachette du Vent Voyageur, Archives d'Écorce, Puits des Ombrâmes, Ordalie des Justes) ; `expeditionMode` (audace/bravoure/aucun) ajouté au JSON et au script `siphon-guild-missions.py` (choisit le client installé le plus récent) ; `src/lib/mission-validation.ts` extrait en règle pure (expédition officielle acceptée via `officialMissionId`/`monsterId`, les 473 missions officielles passent) ; badges de mode dans recherche/aperçu/cartes/calendrier ; `MissionCategoryIcon` + assets Dofus réels partagés, suppression de 11 images IA (`public/banners/*`, `event.png`, `songes.png`, `anomalie.png`, en-têtes missions/songes). Aucune migration.
-> **Preuves** : `missions-guild-3-8` 8/8 ; `mission-category-icons` 4/4 ; `npm run test:run` **8 978 tests / 889 fichiers verts** ; `npx tsc --noEmit` 0 ; `npm run lint` 0 erreur ; CI PR #1624 verte (`Verify & Build` 10m18s) ; CI `dev` verte ; bêta déployée `2ab408e` (4 conteneurs healthy).
-> **Reste** : contrôle visuel bêta de l'éditeur (expédition Solar Audace/Bravoure, Enregistrer actif, icônes) ; autres lots `audit360-p1`.
-> **Rotation** : bloc « suite 93 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
-
-

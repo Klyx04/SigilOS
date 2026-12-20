@@ -1129,9 +1129,9 @@ Prometheus n'envoie aucune alerte.
   `https://sigilos.fr/robots.txt` **et** `/sitemap.xml` renvoyaient la vitrine en `200 text/html`
   (mesuré au `curl`), et `sigilos.fr/zzz-inexistant` répondait `200` (soft-404). ⇒ Automatisé :
   `caddy_config_check` + `seo_check` dans `scripts/deploy-cd.sh` (cf. § « CI/CD » ci-dessus).
-- ⚠️ **MAJ 20/09/2026 — les figures de la landing sont des MOCKUPS** : composants React vectoriels
-  `src/components/landing/registre/*-mockup.tsx` (`dashboard-mockup.tsx`, `calendar-mockup.tsx`,
-  `guide-mockup.tsx`, `missions-mockup.tsx`). `src/lib/landing-figures.ts`, son test, les 4 visuels
+- ⚠️ **MAJ 20/09/2026 — les figures de la landing sont des MOCKUPS** (remplacés le 20/12/2026 par la landing
+  Gouache Wakfu `src/components/landing/wakfu/*` ; les anciens `landing/registre/*-mockup.tsx` sont supprimés).
+  `src/lib/landing-figures.ts`, son test, les 4 visuels
   `public/assets/screenshots/{dashboard-guilde,calendrier-sorties,missions-guilde,guide-sylvestre}.png`
   et les outils `capture-landing-visuels.mjs` / `crop-landing-visuels.mjs` / `probe-figure-slots.mjs`
   ont été **supprimés le 20/09/2026** (motif : plus aucune capture du produit en PNG — les pseudos de

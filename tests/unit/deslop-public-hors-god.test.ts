@@ -30,10 +30,12 @@ import { readFileSync } from "node:fs";
 const ESLINT = readFileSync("eslint.config.mjs", "utf8");
 
 describe("exemptions VOULUES — écrites, jamais implicites", () => {
-  it("le HUD au-dessus du jeu et les maquettes « pixel près » sont documentés dans l'allowlist", () => {
-    for (const pattern of ["boss-overlay", "landing/registre", "discordembedpreview"]) {
+  it("le HUD au-dessus du jeu et la prévisualisation d'embed Discord restent documentés dans l'allowlist", () => {
+    for (const pattern of ["boss-overlay", "discordembedpreview"]) {
       expect(ESLINT, `exemption non documentée : ${pattern}`).toContain(pattern);
     }
+    // La landing Gouache n'utilise plus de couleurs en dur : son exemption est retirée.
+    expect(ESLINT).not.toContain("landing/registre");
   });
 
   it("chaque exemption de ce chantier porte un commentaire de justification", () => {
@@ -42,7 +44,7 @@ describe("exemptions VOULUES — écrites, jamais implicites", () => {
     expect(idx).toBeGreaterThan(-1);
     const above = ESLINT.slice(Math.max(0, idx - 400), idx);
     expect(above).toMatch(/HUD|PiP|fenêtre/i);
-    const idxMock = ESLINT.indexOf('"landing/registre"');
-    expect(ESLINT.slice(Math.max(0, idxMock - 300), idxMock)).toMatch(/maquettes|pixel/i);
+    const idxPreview = ESLINT.indexOf('"discordembedpreview"');
+    expect(ESLINT.slice(Math.max(0, idxPreview - 300), idxPreview)).toMatch(/embed|Discord/i);
   });
 });

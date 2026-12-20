@@ -8,7 +8,9 @@
  * Mesure du 07/11/2026 (état figé, à ne jamais relever) :
  *   · `100vh` sur mobile — la barre d'URL change la hauteur visible (21 occurrences) ;
  *   · `h-screen` — même piège, version Tailwind (48) ;
- *   · largeur **fixe** > 400 px — déborde à 390 px de viewport (57, dont 12 décors à 1 600/2 500 px).
+ *   · largeur **fixe** > 400 px — déborde à 390 px de viewport (57, dont 12 décors à 1 600/2 500 px ;
+ *     abaissé à 51 après la refonte Gouache de la landing du 20/12/2026, qui a retiré ses anciennes
+ *     maquettes `landing/registre/*`).
  *
  * Ce n'est pas « le responsive est à refaire » : **452 fichiers sur 799** utilisent déjà des
  * variantes responsive. C'est un plafond qui empêche la régression pendant qu'on corrige, écran
@@ -44,7 +46,7 @@ const occurrences = (re: RegExp) => (CORPUS.match(re) ?? []).length;
 const BUDGET = {
     "100vh": 21,
     "h-screen": 48,
-    "largeur fixe > 400px": 57,
+    "largeur fixe > 400px": 51,
 } as const;
 
 const COUNTERS: Record<keyof typeof BUDGET, RegExp> = {

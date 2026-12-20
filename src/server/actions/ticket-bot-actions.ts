@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { Prisma } from "@prisma/client";
 import { db } from "@/lib/prisma";
 import { buildDiscordAvatarUrl, isDiscordAvatarUrl } from "@/lib/discord-avatars";
 import { getUserContext } from "./user-actions";
@@ -54,8 +55,11 @@ import { isDiscordSnowflake } from "@/lib/discord-ids";
 import { raceWithDeadline } from "@/lib/discord/deadline";
 import {
     renameTicketChannelOnClose,
+    renameTicketChannelOnStandby,
     restoreTicketChannelNameOnReopen,
+    restoreTicketChannelNameOnStandby,
 } from "@/server/tickets/channel-naming";
+import { buildTicketStandBy, isTicketStandByActive } from "@/lib/tickets/standby";
 import {
     readTicketMessagingSettings,
     readTicketPermissionSettings,
@@ -310,6 +314,8 @@ export async function saveTicketGuildPermissionsAction(
         buttons?: TicketButtonSettings;
         /** 🏷️ Nom du salon après fermeture (`ticket-clos` par défaut, vide = défaut). */
         closedChannelPattern?: string;
+        /** ⏸️ Nom du salon pendant la mise en stand-by (vide = `⏸️-standby-{num}`). */
+        standbyChannelPattern?: string;
     }
 ): Promise<ActionResponse> {
     try {
@@ -339,6 +345,7 @@ export async function saveTicketGuildPermissionsAction(
             csatTitle: patch.csatTitle,
             csatDescription: patch.csatDescription,
             closedChannelPattern: patch.closedChannelPattern,
+            standbyChannelPattern: patch.standbyChannelPattern,
         });
         if (patch.channelPermissions) {
             // Relecture stricte : seules les 3 groupes modifiables, booléens exigés.
@@ -874,6 +881,7 @@ export async function claimTicketAction(guildId: string, ticketId: string): Prom
                     lang: claimLang,
                     buttons: readTicketButtonSettings(settingsJson),
                     motifButtons: motifButtonsOf(settingsJson, updated),
+                    standBy: updated.standBy ?? null,
                 }),
             }).catch(() => {});
 
@@ -965,6 +973,7 @@ export async function unclaimTicketAction(guildId: string, ticketId: string): Pr
                     lang: openLang,
                     buttons: readTicketButtonSettings(settingsJson),
                     motifButtons: motifButtonsOf(settingsJson, updated),
+                    standBy: updated.standBy ?? null,
                 }),
             }).catch(() => {});
 
@@ -1119,6 +1128,8 @@ export async function closeTicketAction(
             data: {
                 status: "CLOSED",
                 closedAt: new Date(),
+                // Un ticket fermé n'est jamais « en stand-by » : l'overlay est soldé.
+                standBy: Prisma.DbNull,
                 // Nullable : si le flocon est inconnu on n'écrit **rien** (jamais un cuid).
                 closedByDiscordId: resolveActorDiscordId(user, null),
                 closedByName: user.name || "Staff",
@@ -1289,6 +1300,250 @@ export async function closeTicketAction(
     } catch (error: any) {
         logger.error("[closeTicketAction] Error:", error);
         return { success: false, error: error?.message || "Erreur clôture ticket" };
+    }
+}
+
+const TICKET_STANDBY_ALLOWED_STATUSES = ["OPEN", "CLAIMED", "PENDING_USER"] as const;
+
+type TicketStandByRow = {
+    id: string;
+    guildId: string;
+    ticketNumber: number;
+    status: string;
+    discordGuildId: string;
+    discordChannelId: string | null;
+    creatorDiscordId: string;
+    creatorDiscordName: string;
+    creatorAvatarUrl?: string | null;
+    journeyId?: string | null;
+    categoryId?: string | null;
+    claimedByDiscordId?: string | null;
+    metadataJson?: unknown;
+    standBy?: unknown;
+    journey?: { name: string; emoji: string | null; namingPattern: string } | null;
+    category?: { name: string; emoji?: string | null } | null;
+};
+
+/**
+ * ⏸️ Cœur partagé de la bascule stand-by (bouton Discord **et** dashboard).
+ * Garde l'état dans le `WHERE` (`standBy IS NULL` / `NOT NULL`), conserve `status` et
+ * le preneur, trace l'audit, puis applique les effets Discord (renommage, embed,
+ * message) sous budget. Re-jouer la même bascule resynchronise sans doublon.
+ */
+async function applyTicketStandbyState(input: {
+    ticket: TicketStandByRow;
+    settingsJson: unknown;
+    paused: boolean;
+    actorDiscordId: string | null;
+    actorName: string;
+}): Promise<{ success: boolean; changed: boolean; ticket?: any; error?: string; warning?: string }> {
+    const { ticket, paused } = input;
+    if (!TICKET_STANDBY_ALLOWED_STATUSES.includes(ticket.status as (typeof TICKET_STANDBY_ALLOWED_STATUSES)[number])) {
+        return { success: false, changed: false, error: "Ce ticket ne peut pas être mis en stand-by." };
+    }
+
+    const state = paused
+        ? buildTicketStandBy({
+              at: new Date(),
+              byDiscordId: input.actorDiscordId,
+              byName: input.actorName,
+          })
+        : null;
+    if (paused && !state) {
+        return { success: false, changed: false, error: "Impossible d'enregistrer la mise en stand-by." };
+    }
+
+    const result = await db.ticketRecord.updateMany({
+        where: {
+            id: ticket.id,
+            guildId: ticket.guildId,
+            status: { in: ["OPEN", "CLAIMED", "PENDING_USER"] },
+            ...(paused ? { standBy: { equals: Prisma.DbNull } } : { standBy: { not: Prisma.DbNull } }),
+        },
+        data: { standBy: paused ? (state as never) : Prisma.DbNull },
+    });
+    const changed = result.count > 0;
+
+    const updated = await db.ticketRecord.findUnique({
+        where: { id: ticket.id, guildId: ticket.guildId },
+        include: { category: true, journey: true },
+    });
+    if (!updated) return { success: false, changed: false, error: "Ticket introuvable" };
+    if (!TICKET_STANDBY_ALLOWED_STATUSES.includes(updated.status as (typeof TICKET_STANDBY_ALLOWED_STATUSES)[number])) {
+        return { success: false, changed: false, error: "Ce ticket ne peut pas être mis en stand-by." };
+    }
+    if (!changed && isTicketStandByActive(updated.standBy) !== paused) {
+        return { success: false, changed: false, error: "Le ticket vient de changer d'état — réessaie." };
+    }
+
+    if (changed) {
+        await db.ticketAuditLog.create({
+            data: {
+                ticketId: updated.id,
+                guildId: updated.guildId,
+                actorDiscordId: input.actorDiscordId ?? "unknown",
+                actorName: input.actorName,
+                action: paused ? "STANDBY_ON" : "STANDBY_OFF",
+                detailsJson: { at: paused ? state?.at ?? null : new Date().toISOString(), byName: input.actorName },
+            },
+        });
+    }
+
+    let warning: string | undefined;
+    if (updated.discordChannelId) {
+        const settings = input.settingsJson;
+        const lang = resolveTicketLang(readTicketMessagingSettings(settings).ticketLanguage);
+        const naming = {
+            ticketNumber: updated.ticketNumber,
+            creatorDiscordName: updated.creatorDiscordName,
+            journey: updated.journey
+                ? { name: updated.journey.name, namingPattern: updated.journey.namingPattern }
+                : null,
+            category: updated.category ? { name: updated.category.name } : null,
+        };
+        const renamePromise = paused
+            ? renameTicketChannelOnStandby({
+                  discordChannelId: updated.discordChannelId,
+                  naming,
+                  settingsJson: settings,
+                  ticketId: updated.id,
+              })
+            : restoreTicketChannelNameOnStandby({
+                  discordChannelId: updated.discordChannelId,
+                  naming,
+                  ticketId: updated.id,
+              });
+        const patchPromise = patchWelcomeWithinDeadline({
+            ticketId: updated.id,
+            channelId: updated.discordChannelId,
+            metadataJson: updated.metadataJson,
+            embed: ticketWelcomeEmbedFrom(updated, { status: updated.status, settingsJson: settings, lang }),
+            components: buildActionRows({
+                ticketId: updated.id,
+                status: updated.status,
+                lang,
+                buttons: readTicketButtonSettings(settings),
+                motifButtons: motifButtonsOf(settings, updated),
+                standBy: updated.standBy,
+            }),
+        });
+        const messagePromise = sendChannelMessage(
+            updated.discordChannelId,
+            paused
+                ? lang === "en"
+                    ? `⏸️ Ticket #${updated.ticketNumber} put on standby by **${input.actorName}**.`
+                    : `⏸️ Ticket #${updated.ticketNumber} mis en stand-by par **${input.actorName}**.`
+                : lang === "en"
+                  ? `▶️ Ticket #${updated.ticketNumber} resumed by **${input.actorName}**.`
+                  : `▶️ Ticket #${updated.ticketNumber} repris par **${input.actorName}**.`
+        ).catch(() => null);
+
+        const outcome = await raceWithDeadline(
+            Promise.all([renamePromise, patchPromise, messagePromise]),
+            2_000
+        );
+        if (outcome.status === "timeout") {
+            logger.warn("[TicketStandBy] effets Discord au-delà du budget — poursuivis", {
+                ticketId: updated.id,
+                paused,
+            });
+            warning = "Les effets Discord (nom/embed) sont encore en cours.";
+        } else {
+            const [renameRes] = outcome.value;
+            if (renameRes && !renameRes.renamed && renameRes.error) warning = renameRes.error;
+        }
+    }
+
+    return { success: true, changed, ticket: updated, warning };
+}
+
+/** ⏸️ Bascule stand-by depuis la boîte de réception staff (dashboard). */
+export async function setTicketStandbyAction(
+    guildId: string,
+    ticketId: string,
+    paused: boolean
+): Promise<ActionResponse> {
+    try {
+        const user = await getUserContext(guildId);
+        if (!user.canManageTickets && !user.isAdmin) {
+            return { success: false, error: "Non autorisé" };
+        }
+
+        const limited = await rateLimit(`ticket:standby:${guildId}:${user.id ?? "anon"}`, 20, 60_000);
+        if (!limited.success) return { success: false, error: TICKET_RATE_LIMIT_MESSAGE };
+        if (typeof paused !== "boolean") return { success: false, error: "État invalide" };
+
+        const guildConfig = await db.guildConfig.findUnique({
+            where: { discordGuildId: guildId },
+            select: { id: true, ticketConfig: { select: { settingsJson: true } } },
+        });
+        if (!guildConfig) return { success: false, error: "Guilde introuvable" };
+
+        const ticket = await db.ticketRecord.findUnique({
+            where: { id: ticketId, guildId: guildConfig.id },
+            include: { category: true, journey: true },
+        });
+        if (!ticket) return { success: false, error: "Ticket introuvable" };
+
+        const res = await applyTicketStandbyState({
+            ticket: ticket as unknown as TicketStandByRow,
+            settingsJson: (guildConfig.ticketConfig as { settingsJson?: unknown } | null)?.settingsJson,
+            paused,
+            actorDiscordId: resolveActorDiscordId(user, null),
+            actorName: user.name || "Staff",
+        });
+        if (!res.success) return { success: false, error: res.error || "Erreur mise en stand-by" };
+
+        revalidatePath(`/dashboard/${guildId}/tickets`);
+        return {
+            success: true,
+            data: { ...res.ticket, warning: res.warning ?? null, changed: res.changed },
+        };
+    } catch (error: any) {
+        logger.error("[setTicketStandbyAction] Error:", error);
+        return { success: false, error: error?.message || "Erreur mise en stand-by" };
+    }
+}
+
+/** ⏸️ Bascule stand-by depuis le bouton du salon Discord. */
+export async function internalHandleTicketStandby(params: {
+    discordGuildId: string;
+    discordUserId: string;
+    discordUserName: string;
+    ticketId: string;
+    actor: TicketAuthorizationContext;
+}): Promise<{ success: boolean; message: string }> {
+    try {
+        const guard = await guardTicketAction({
+            ticketId: params.ticketId,
+            discordGuildId: params.discordGuildId,
+            access: "staff",
+            buttonKey: "standby",
+            actor: params.actor,
+        });
+        if (!guard.ok) return { success: false, message: guard.message };
+        const { ticket, config } = guard;
+        if (!TICKET_STANDBY_ALLOWED_STATUSES.includes(ticket.status as (typeof TICKET_STANDBY_ALLOWED_STATUSES)[number])) {
+            return { success: false, message: "Ce ticket ne peut pas être mis en stand-by." };
+        }
+
+        const paused = !isTicketStandByActive(ticket.standBy);
+        const res = await applyTicketStandbyState({
+            ticket: ticket as unknown as TicketStandByRow,
+            settingsJson: (config as { settingsJson?: unknown } | null)?.settingsJson,
+            paused,
+            actorDiscordId: params.discordUserId,
+            actorName: params.discordUserName,
+        });
+        if (!res.success) return { success: false, message: res.error || "Erreur mise en stand-by" };
+
+        const baseMessage = paused
+            ? `⏸️ Ticket #${ticket.ticketNumber} mis en stand-by.`
+            : `▶️ Ticket #${ticket.ticketNumber} repris.`;
+        return { success: true, message: res.warning ? `${baseMessage} ${res.warning}` : baseMessage };
+    } catch (error: any) {
+        logger.error("[internalHandleTicketStandby] Error:", error);
+        return { success: false, message: error?.message || "Erreur mise en stand-by" };
     }
 }
 
@@ -2170,7 +2425,7 @@ const TicketMotifSaveSchema = z.object({
      */
     motifButtons: z
         .record(
-            z.enum(["claim", "close", "reopen", "transcript", "delete"]),
+            z.enum(["claim", "standby", "close", "reopen", "transcript", "delete"]),
             z.object({
                 disabled: z.boolean().default(false),
                 label: z.string().max(80).nullable().optional(),
@@ -3203,6 +3458,7 @@ function ticketWelcomeEmbedFrom(
         journeyId?: string | null;
         categoryId?: string | null;
         claimedByDiscordId?: string | null;
+        standBy?: unknown;
         journey?: { name: string; emoji: string | null } | null;
         category?: { name: string; emoji: string | null } | null;
     },
@@ -3221,6 +3477,7 @@ function ticketWelcomeEmbedFrom(
         welcomeMessage,
         lang: options.lang,
         claimedByDiscordId: ticket.claimedByDiscordId ?? null,
+        standBy: options.status === "CLOSED" ? null : ticket.standBy ?? null,
     });
 }
 
@@ -3391,6 +3648,7 @@ export async function internalHandleTicketClaim(params: {
                     lang: claimLang,
                     buttons: readTicketButtonSettings(claimConfig?.settingsJson),
                     motifButtons: motifButtonsOf(claimConfig?.settingsJson, ticket),
+                    standBy: ticket.standBy ?? null,
                 }),
             });
             await sendChannelMessage(
@@ -3529,6 +3787,8 @@ export async function internalHandleTicketClose(params: {
             data: {
                 status: "CLOSED",
                 closedAt: new Date(),
+                // Un ticket fermé n'est jamais « en stand-by » : l'overlay est soldé.
+                standBy: Prisma.DbNull,
                 closedByDiscordId: params.discordUserId,
                 closedByName: params.discordUserName,
                 closedReason: params.reason || "Fermé par le demandeur ou le staff",
@@ -3783,6 +4043,7 @@ export async function internalHandleTicketRelease(params: {
                     lang: releaseLang,
                     buttons: readTicketButtonSettings(releaseConfig?.settingsJson),
                     motifButtons: motifButtonsOf(releaseConfig?.settingsJson, ticket),
+                    standBy: ticket.standBy ?? null,
                 }),
             }).catch(() => {});
             await sendChannelMessage(
@@ -3956,6 +4217,7 @@ export async function internalHandleTicketReopen(params: {
             where: { id: ticket.id, guildId: ticket.guildId, status: "CLOSED" },
             data: {
                 status: "OPEN",
+                standBy: Prisma.DbNull,
                 closedAt: null,
                 closedByDiscordId: null,
                 closedByName: null,
@@ -4063,6 +4325,7 @@ export async function internalHandleTicketReopen(params: {
                         (guard.config as { settingsJson?: unknown } | null)?.settingsJson,
                         ticket
                     ),
+                    standBy: null,
                 }),
             });
         }

@@ -41,11 +41,15 @@ describe("nom du salon d'un ticket fermé", () => {
 
 describe("réglage `closedChannelPattern` (settingsJson, sans migration)", () => {
     it("lecture fail-closed : tout ce qui n'est pas une chaîne devient vide (= défaut)", () => {
-        expect(readTicketNamingSettings(null)).toEqual({ closedChannelPattern: "" });
-        expect(readTicketNamingSettings("ticket-clos")).toEqual({ closedChannelPattern: "" });
-        expect(readTicketNamingSettings({ closedChannelPattern: 42 })).toEqual({ closedChannelPattern: "" });
+        expect(readTicketNamingSettings(null)).toEqual({ closedChannelPattern: "", standbyChannelPattern: "" });
+        expect(readTicketNamingSettings("ticket-clos")).toEqual({ closedChannelPattern: "", standbyChannelPattern: "" });
+        expect(readTicketNamingSettings({ closedChannelPattern: 42 })).toEqual({
+            closedChannelPattern: "",
+            standbyChannelPattern: "",
+        });
         expect(readTicketNamingSettings({ closedChannelPattern: "  clos-{num}  " })).toEqual({
             closedChannelPattern: "clos-{num}",
+            standbyChannelPattern: "",
         });
     });
 

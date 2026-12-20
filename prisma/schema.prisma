@@ -4340,6 +4340,10 @@ model TicketRecord {
   creatorAvatarUrl     String?
   creatorProfileId     String?
   status               TicketBotStatus   @default(OPEN)
+  /// ⏸️ Mise en stand-by (overlay, **sans** changer `status` ni le preneur) :
+  /// `NULL` = actif ; `{ at, byDiscordId, byName }` = pause. Aucune valeur par défaut
+  /// (un `{}` par défaut marquerait tous les tickets existants en pause).
+  standBy              Json?
   /// 🆕 v2 — file d'approbation (`REQUESTED` → `OPEN` ou `REFUSED`), avant tout salon.
   approvedByDiscordId  String?
   approvedAt           DateTime?

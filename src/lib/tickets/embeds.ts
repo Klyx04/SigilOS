@@ -23,6 +23,7 @@ import {
     type TicketMotifButtonOverrides,
 } from "./category-permissions";
 import { ticketIconPayload } from "./ticket-icons";
+import { isTicketStandByActive, ticketStandByEmbedLine } from "./standby";
 import { isDiscordAvatarUrl } from "@/lib/discord-avatars";
 
 // 🏷️ Le formatage des noms de salon vit dans un module **sans import** (le bot gateway
@@ -30,8 +31,10 @@ import { isDiscordAvatarUrl } from "@/lib/discord-avatars";
 // historiques — une seule implémentation, deux consommateurs.
 export {
     DEFAULT_CLOSED_CHANNEL_PATTERN,
+    DEFAULT_STANDBY_CHANNEL_PATTERN,
     DISCORD_CHANNEL_NAME_MAX,
     formatClosedTicketChannelName,
+    formatStandbyTicketChannelName,
     formatTicketChannelName,
     type TicketChannelNameVars,
 } from "./channel-name-format";
@@ -198,6 +201,8 @@ export function buildTicketWelcomeEmbed(input: {
      * part qui traitait la demande).
      */
     claimedByDiscordId?: string | null;
+    /** ⏸️ État de stand-by (overlay) : ajoute le champ auteur + date et passe en ambre. */
+    standBy?: unknown;
 }): Record<string, unknown> {
     const lang = input.lang ?? "fr";
     const fields: Array<{ name: string; value: string; inline: boolean }> = [
@@ -216,6 +221,16 @@ export function buildTicketWelcomeEmbed(input: {
         });
     }
 
+    const standByActive = isTicketStandByActive(input.standBy);
+    const standByLine = ticketStandByEmbedLine(input.standBy, lang);
+    if (standByLine) {
+        fields.push({
+            name: lang === "en" ? "⏸️ Standby" : "⏸️ Stand-by",
+            value: truncate(standByLine.replace(/^⏸️\s*/, ""), 256),
+            inline: false,
+        });
+    }
+
     const fallback =
         lang === "en"
             ? `Welcome <@${input.creatorDiscordId}>! A staff member will take care of your request.`
@@ -230,7 +245,7 @@ export function buildTicketWelcomeEmbed(input: {
             200
         )}`,
         description,
-        color: 0x6366f1,
+        color: standByActive ? 0xf59e0b : 0x6366f1,
         fields: fields.slice(0, 25),
         footer: { text: "SigilOS Ticket System" },
         timestamp: new Date().toISOString(),
@@ -364,6 +379,7 @@ export function ticketStatusLabel(status: string, lang: TicketLang = "fr"): stri
 /** Styles Discord des boutons du salon (un bouton fermer/rouge, un prendre en charge/vert). */
 const TICKET_BUTTON_STYLES: Record<TicketButtonKey, number> = {
     claim: 3, // vert — « je m'en occupe »
+    standby: 2, // gris — pause ; passe en vert quand il s'agit de reprendre
     close: 4, // rouge — geste destructif sur la demande
     reopen: 3, // vert — on remet le ticket en service
     transcript: 2, // gris — consultation
@@ -393,14 +409,19 @@ export function buildActionRows(input: {
     motifButtons?: TicketMotifButtonOverrides | null;
     /** Désactivation globale des transcripts sur la guilde ou par la plateforme. */
     enableTranscripts?: boolean;
+    /** ⏸️ État de stand-by du ticket (overlay) : bascule le bouton en « Reprendre ». */
+    standBy?: unknown;
 }): DiscordActionRow[] {
     const lang = input.lang ?? "fr";
+    const standByActive = isTicketStandByActive(input.standBy);
     const buttons = input.motifButtons
         ? ticketButtonLayoutForMotif(input.status, input.motifButtons, input.buttons, lang, {
               enableTranscripts: input.enableTranscripts,
+              standBy: standByActive,
           })
         : ticketButtonLayout(input.status, input.buttons, lang, {
               enableTranscripts: input.enableTranscripts,
+              standBy: standByActive,
           });
     if (buttons.length === 0) return [];
 
@@ -413,7 +434,9 @@ export function buildActionRows(input: {
                     style:
                         button.key === "claim" && input.status === "CLAIMED"
                             ? 2
-                            : TICKET_BUTTON_STYLES[button.key],
+                            : button.key === "standby" && standByActive
+                              ? 3
+                              : TICKET_BUTTON_STYLES[button.key],
                     label: button.label,
                     custom_id: `tb:${button.key}:${input.ticketId}`,
                     emoji: button.emoji ? { name: button.emoji } : undefined,

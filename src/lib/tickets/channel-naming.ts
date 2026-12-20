@@ -6,7 +6,11 @@
  * `ticket-clos` (nom défini dans les réglages du module) ».
  */
 
-import { formatClosedTicketChannelName, formatTicketChannelName } from "./embeds";
+import {
+    formatClosedTicketChannelName,
+    formatStandbyTicketChannelName,
+    formatTicketChannelName,
+} from "./embeds";
 import { readTicketNamingSettings } from "./category-permissions";
 
 export interface TicketChannelNamingInput {
@@ -33,6 +37,14 @@ export function ticketOpeningChannelName(input: TicketChannelNamingInput): strin
 export function ticketClosedChannelName(input: TicketChannelNamingInput, settingsJson: unknown): string {
     return formatClosedTicketChannelName(
         readTicketNamingSettings(settingsJson).closedChannelPattern,
+        namingVars(input)
+    );
+}
+
+/** Nom pendant la mise en stand-by (`standbyChannelPattern`, défaut `⏸️-standby-{num}`). */
+export function ticketStandbyChannelName(input: TicketChannelNamingInput, settingsJson: unknown): string {
+    return formatStandbyTicketChannelName(
+        readTicketNamingSettings(settingsJson).standbyChannelPattern,
         namingVars(input)
     );
 }

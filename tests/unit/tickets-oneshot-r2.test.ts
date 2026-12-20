@@ -98,7 +98,7 @@ describe("one-shot R2 — surcharge de boutons par motif (pur)", () => {
 
     it("le plan du motif retire les `disabled` (ouvert comme fermé)", () => {
         const open = ticketButtonLayoutForMotif("OPEN", { claim: { disabled: true } }, null);
-        expect(open.map((button) => button.key)).toEqual(["close"]);
+        expect(open.map((button) => button.key)).toEqual(["standby", "close"]);
         const closed = ticketButtonLayoutForMotif("CLOSED", { delete: { disabled: true } }, null);
         expect(closed.map((button) => button.key)).toEqual(["reopen", "transcript"]);
     });
@@ -112,6 +112,7 @@ describe("one-shot R2 — surcharge de boutons par motif (pur)", () => {
         });
         expect(rows[0]?.components.map((component: { custom_id?: string }) => component.custom_id)).toEqual([
             "tb:claim:t1",
+            "tb:standby:t1",
         ]);
         const renamed = buildActionRows({
             ticketId: "t1",

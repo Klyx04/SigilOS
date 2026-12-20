@@ -23,6 +23,8 @@ const FR = {
     claim: "Je m'en occupe",
     inProgress: "En traitement",
     release: "Remettre en file",
+    standby: "Stand-by",
+    resume: "Reprendre",
     add: "Ajouter",
     remove: "Retirer",
     note: "Note privée",
@@ -59,6 +61,8 @@ const EN = {
     claim: "Take it",
     inProgress: "In progress",
     release: "Unclaim",
+    standby: "Standby",
+    resume: "Resume",
     add: "Add",
     remove: "Remove",
     note: "Private note",
@@ -102,6 +106,8 @@ export function ticketLabel(key: TicketTextKey, lang: TicketLang = "fr"): string
 /** Emojis sobres du module (un seul par bouton, jamais d'emoji animé). */
 export const TICKET_BUTTON_EMOJIS = {
     claim: "🛡️",
+    standby: "⏸️",
+    resume: "▶️",
     add: "👤",
     remove: "👤",
     note: "🔒",

@@ -27,7 +27,7 @@
 import { TICKET_BUTTON_EMOJIS, ticketTexts, type TicketLang } from "./ticket-texts";
 
 /** Boutons qui peuvent vivre **dans le salon** (les outils du dashboard n'en font pas partie). */
-export const TICKET_BUTTON_KEYS = ["claim", "close", "reopen", "transcript", "delete"] as const;
+export const TICKET_BUTTON_KEYS = ["claim", "standby", "close", "reopen", "transcript", "delete"] as const;
 export type TicketButtonKey = (typeof TICKET_BUTTON_KEYS)[number];
 
 /** `staff` = équipe seule · `staff_or_creator` = équipe ou demandeur · `disabled` = retiré. */
@@ -48,6 +48,7 @@ export type TicketButtonSettings = Partial<Record<TicketButtonKey, TicketButtonC
 /** Clé de texte FR/EN correspondante (source unique des libellés par défaut). */
 const TEXT_KEY: Record<TicketButtonKey, keyof (typeof ticketTexts)["fr"]> = {
     claim: "claim",
+    standby: "standby",
     close: "close",
     reopen: "reopen",
     transcript: "transcript",
@@ -57,6 +58,7 @@ const TEXT_KEY: Record<TicketButtonKey, keyof (typeof ticketTexts)["fr"]> = {
 /** Défaut **restrictif** de chaque bouton (ce que le produit promet sans configuration). */
 export const TICKET_BUTTON_DEFAULT_ACCESS: Record<TicketButtonKey, TicketButtonAccess> = {
     claim: "staff",
+    standby: "staff",
     close: "staff_or_creator",
     reopen: "staff_or_creator",
     transcript: "staff",
@@ -141,25 +143,34 @@ export function resolveTicketButton(
     key: TicketButtonKey,
     settings: TicketButtonSettings | null | undefined,
     lang: TicketLang = "fr",
-    status?: string
+    status?: string,
+    standByActive = false
 ): ResolvedTicketButton {
     const config = settings?.[key] ?? {};
     let defaultLabel = defaultTicketButtonLabel(key, lang);
     let defaultEmoji = defaultTicketButtonEmoji(key);
+    let forceDefault = false;
 
     if (key === "claim" && status === "CLAIMED") {
         defaultLabel = ticketTexts[lang === "en" ? "en" : "fr"].inProgress;
         defaultEmoji = "⚙️";
+        forceDefault = true;
+    }
+    if (key === "standby" && standByActive) {
+        defaultLabel = ticketTexts[lang === "en" ? "en" : "fr"].resume;
+        defaultEmoji = "▶️";
+        forceDefault = true;
     }
 
-    const label = (status === "CLAIMED" && key === "claim" ? defaultLabel : (config.label || defaultLabel)).slice(0, TICKET_BUTTON_LABEL_MAX);
-    const emoji = (status === "CLAIMED" && key === "claim" ? defaultEmoji : (config.emoji || defaultEmoji)).slice(0, TICKET_BUTTON_EMOJI_MAX);
+    const label = (forceDefault ? defaultLabel : (config.label || defaultLabel)).slice(0, TICKET_BUTTON_LABEL_MAX);
+    const emoji = (forceDefault ? defaultEmoji : (config.emoji || defaultEmoji)).slice(0, TICKET_BUTTON_EMOJI_MAX);
     return { key, label, emoji, access: config.access ?? TICKET_BUTTON_DEFAULT_ACCESS[key] };
 }
 
 /**
  * Boutons affichés dans le message, **dans l'ordre**, selon l'état du ticket :
- *   · ouvert ou pris en charge → Prendre en charge (ou En traitement), Fermer ;
+ *   · ouvert ou pris en charge → Prendre en charge (ou En traitement), Stand-by
+ *     (ou Reprendre si déjà en pause), Fermer ;
  *   · fermé → Rouvrir, Transcript (si activé), Supprimer.
  * Les boutons `disabled` sont retirés (jamais affichés « pour rien »).
  */
@@ -167,14 +178,15 @@ export function ticketButtonLayout(
     status: string,
     settings?: TicketButtonSettings | null,
     lang: TicketLang = "fr",
-    options?: { enableTranscripts?: boolean }
+    options?: { enableTranscripts?: boolean; standBy?: boolean }
 ): ResolvedTicketButton[] {
-    let keys: TicketButtonKey[] = status === "CLOSED" ? ["reopen", "transcript", "delete"] : ["claim", "close"];
+    let keys: TicketButtonKey[] =
+        status === "CLOSED" ? ["reopen", "transcript", "delete"] : ["claim", "standby", "close"];
     if (status === "CLOSED" && options?.enableTranscripts === false) {
         keys = keys.filter((key) => key !== "transcript");
     }
     return keys
-        .map((key) => resolveTicketButton(key, settings, lang, status))
+        .map((key) => resolveTicketButton(key, settings, lang, status, Boolean(options?.standBy)))
         .filter((button) => button.access !== "disabled");
 }
 
@@ -199,6 +211,7 @@ export const TICKET_BUTTON_ACCESS_LABELS: Record<TicketButtonAccess, string> = {
 /** Nom du bouton **côté écran de réglage** (le libellé Discord est celui que l'admin écrit). */
 export const TICKET_BUTTON_ADMIN_LABELS: Record<TicketButtonKey, string> = {
     claim: "Prendre en charge",
+    standby: "Mettre en stand-by / Reprendre",
     close: "Fermer le ticket",
     reopen: "Rouvrir",
     transcript: "Transcript (copie des messages)",
@@ -208,6 +221,7 @@ export const TICKET_BUTTON_ADMIN_LABELS: Record<TicketButtonKey, string> = {
 /** Explication courte par bouton (ce qu'il fait, quand il apparaît). */
 export const TICKET_BUTTON_ADMIN_HINTS: Record<TicketButtonKey, string> = {
     claim: "Visible dès l'ouverture ; seul le staff peut le cliquer tant que le droit reste « Équipe ».",
+    standby: "Met le ticket en pause (nom du salon, embed) sans changer son statut ; le bouton devient « Reprendre ».",
     close: "Visible dès l'ouverture. Une fois fermé, le salon révèle Rouvrir, Transcript et Supprimer.",
     reopen: "N'apparaît qu'après fermeture.",
     transcript: "Génère la copie des messages (document partageable + annexe staff).",

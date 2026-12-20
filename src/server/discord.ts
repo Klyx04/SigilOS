@@ -2410,7 +2410,9 @@ export async function createTicketChannelDiscord(
         }
 
         const body: Record<string, any> = {
-            name: channelName.toLowerCase().replace(/[^a-z0-9-_]/g, "-").slice(0, 100),
+            // Le nom est déjà formaté/assaini par `formatTicketChannelName` (qui peut
+            // conserver un préfixe emoji) : ne pas re-slugifier ici, seulement borner.
+            name: String(channelName || "ticket").trim().slice(0, 100),
             type: 0, // GUILD_TEXT
             permission_overwrites: permissionOverwrites,
             topic: options.topic ? options.topic.slice(0, 1024) : undefined,

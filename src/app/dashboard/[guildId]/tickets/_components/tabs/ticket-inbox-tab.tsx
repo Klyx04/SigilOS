@@ -20,6 +20,8 @@ import {
     FileText,
     Trash2,
     RotateCw,
+    Pause,
+    Play,
 } from "lucide-react";
 import {
     claimTicketAction,
@@ -28,7 +30,9 @@ import {
     closeTicketAction,
     renameTicketAction,
     deleteTicketRecordAction,
+    setTicketStandbyAction,
 } from "@/server/actions/ticket-bot-actions";
+import { isTicketStandByActive, readTicketStandBy } from "@/lib/tickets/standby";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -72,6 +76,8 @@ export function TicketInboxTab({ guildId, tickets, categories, journeys = [], on
     const filteredTickets = tickets.filter((t) => {
         if (statusFilter === "ACTIVE") {
             if (t.status === "CLOSED") return false;
+        } else if (statusFilter === "STANDBY") {
+            if (t.status === "CLOSED" || !isTicketStandByActive(t.standBy)) return false;
         } else if (statusFilter !== "ALL" && t.status !== statusFilter) {
             return false;
         }
@@ -153,6 +159,26 @@ export function TicketInboxTab({ guildId, tickets, categories, journeys = [], on
                 onRefresh();
             } else {
                 toast.error(res.error || "Erreur fermeture ticket");
+            }
+        });
+    };
+
+    const handleStandby = (ticketId: string, paused: boolean) => {
+        startTransition(async () => {
+            const res = await setTicketStandbyAction(guildId, ticketId, paused);
+            if (res.success) {
+                if (res.data?.warning) {
+                    toast.warning(paused ? "Ticket mis en stand-by (attention Discord)." : "Ticket repris (attention Discord).");
+                } else {
+                    toast.success(paused ? "Ticket mis en stand-by ⏸️" : "Ticket repris ▶️");
+                }
+                const nextStandBy = res.data?.standBy ?? null;
+                if (selectedTicket?.id === ticketId) {
+                    setSelectedTicket((prev: any) => (prev ? { ...prev, standBy: nextStandBy } : prev));
+                }
+                onRefresh();
+            } else {
+                toast.error(res.error || "Erreur stand-by");
             }
         });
     };
@@ -245,6 +271,7 @@ export function TicketInboxTab({ guildId, tickets, categories, journeys = [], on
                             <option value="ALL">Tous les statuts</option>
                             <option value="OPEN">🟡 Non assignés</option>
                             <option value="CLAIMED">🟢 Pris en charge</option>
+                            <option value="STANDBY">⏸️ En stand-by</option>
                             <option value="CLOSED">⚪ Clôturés</option>
                         </select>
 
@@ -284,6 +311,7 @@ export function TicketInboxTab({ guildId, tickets, categories, journeys = [], on
                             const isSelected = selectedTicket?.id === ticket.id;
                             const isClaimed = ticket.status === "CLAIMED";
                             const isClosed = ticket.status === "CLOSED";
+                            const isStandBy = !isClosed && isTicketStandByActive(ticket.standBy);
 
                             return (
                                 <div
@@ -319,6 +347,10 @@ export function TicketInboxTab({ guildId, tickets, categories, journeys = [], on
                                                 <Badge variant="outline" className="text-[10px] text-muted-foreground">
                                                     Fermé
                                                 </Badge>
+                                            ) : isStandBy ? (
+                                                <Badge className="bg-amber-500/10 text-amber-500 border-amber-500/30 text-[10px]">
+                                                    ⏸️ Stand-by
+                                                </Badge>
                                             ) : isClaimed ? (
                                                 <Badge className="bg-emerald-500/10 text-emerald-400 border-emerald-500/30 text-[10px]">
                                                     Pris en charge
@@ -343,6 +375,12 @@ export function TicketInboxTab({ guildId, tickets, categories, journeys = [], on
                                     {ticket.claimedByName && (
                                         <div className="flex items-center gap-1.5 text-[11px] text-emerald-400 font-medium">
                                             <Shield className="h-3 w-3" /> Staff: {ticket.claimedByName}
+                                        </div>
+                                    )}
+                                    {isStandBy && (
+                                        <div className="flex items-center gap-1.5 text-[11px] text-amber-500 font-medium">
+                                            <Pause className="h-3 w-3" /> Stand-by par{" "}
+                                            {readTicketStandBy(ticket.standBy)?.byName ?? "Staff"}
                                         </div>
                                     )}
                                 </div>
@@ -424,6 +462,28 @@ export function TicketInboxTab({ guildId, tickets, categories, journeys = [], on
                                                 className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs h-8"
                                             >
                                                 <Shield className="h-3.5 w-3.5 mr-1" /> Prendre en charge
+                                            </Button>
+                                        )}
+
+                                        {isTicketStandByActive(selectedTicket.standBy) ? (
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() => handleStandby(selectedTicket.id, false)}
+                                                disabled={isPending}
+                                                className="text-xs h-8 border-emerald-500/30 text-emerald-500 hover:bg-emerald-500/10"
+                                            >
+                                                <Play className="h-3.5 w-3.5 mr-1" /> Reprendre
+                                            </Button>
+                                        ) : (
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() => handleStandby(selectedTicket.id, true)}
+                                                disabled={isPending}
+                                                className="text-xs h-8 border-amber-500/30 text-amber-500 hover:bg-amber-500/10"
+                                            >
+                                                <Pause className="h-3.5 w-3.5 mr-1" /> Stand-by
                                             </Button>
                                         )}
 

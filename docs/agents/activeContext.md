@@ -6,6 +6,14 @@
 > consultables via `git log -p -- docs/agents/activeContext.md` (l'historique git n'est pas concerné).
 > En fin de session : ajouter le nouveau bloc EN HAUT, et **sortir le 7ᵉ** (récupérable via `git log`).
 
+## 📝 Session 20/12/2026 (suite 104) — **Nom Dofusbook nettoyé (README + relais), données Rush corrigées, historique git réécrit** — PR **#1635, #1636**
+
+> **Demandes user** : comprendre pourquoi `DOFUSBOOK_CF_WORKER_URL` expose son nom dans le navigateur ; tout traiter dans l'ordre (README, relais propre, historique git) y compris les corrections de données Rush ; expliquer en détail ce que l'agent fait et ce que le mainteneur doit faire.
+> **Fait** : **#1635** README public du worker Dofusbook sans URL personnelle (`https://<relais>/...`). **#1636** `src/lib/rush-added-quests-fix.ts` + `scripts/fix-rush-added-quests.ts` (plan pur, dry-run/`--apply`, idempotent, 11 tests) : **625 `Là-haut sur la montagne`** créée dans Frigost après 624 et **626** déplacée après 625 ; **614/894/710/711/1939/1988** complétées (départs réels DofusNoobs, succès, liens DPLN, conseils, alignement bontarien/brâkmarien/neutre, prérequis) ; **1317 `Malédiction !`** : les deux `prereq_text` ET (710 + 711) retirés → `prereq_expr` « au choix » `[710, 711, 1316]`. Local appliqué (**544 séquences**, 2e dry-run no-op). **Historique** : `git filter-repo` a remplacé l'URL personnelle dans tous les commits de `dev`, `main`, `feat/inter-guilde` (0 fork, backup hors dépôt) ; SHAs réécrits : `dev` `cde6aa12`, `main` `508d04d3`.
+> **Preuves** : `npm run test:run` **9 061 tests / 897 fichiers verts** ; `tsc` 0 ; lint 0 erreur ; CI #1635 et #1636 vertes ; dry-run Rush local 1 création + 25 mises à jour puis « Aucune correction à faire » ; `curl -I https://beta.sigilos.fr/` avant : CSP contenait `test-dofusbook.<compte>.workers.dev` ; README public nettoyé ; branches distantes réécrites : plus aucune occurrence dans les commits de `dev`/`main`.
+> **Reste / ops** : **relais propre** `dofusbook-relay.sigilos.fr` (zone Cloudflare + NS OVH + Custom Domain), puis `DOFUSBOOK_CF_WORKER_URL` dans `.env.beta` et recréation `app-beta` → vérifier la CSP bêta ; **jouer `scripts/fix-rush-added-quests.ts --apply` sur la bêta** (conteneur ops, 543 → 544) puis prod à l'ouverture ; refonte visuelle module Bonus + recherche de rôles (18/12) ; DofusDex v2 (dont visiteur public connecté) ; prod standby.
+> **Rotation** : bloc « suite 98 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
+
 ## 📝 Session 18/12/2026 (suite 103) — **Audit 360° P1 vague 1 : surface actions, config publique, minimap, proxy God/CSP/IPv6** — PR **#1630, #1631, #1633**
 
 > **Demandes user** : reprioriser le travail à partir des 2 sessions précédentes ; expliquer les ops restantes ; lancer les correctifs de sécurité rapides « tant que ça ne casse rien » ; ajouter le DofusDex à l'espace visiteur public connecté (même serveur de jeu).
@@ -45,13 +53,5 @@
 > **Preuves** : `missions-guild-3-8` 8/8 ; `mission-category-icons` 4/4 ; `npm run test:run` **8 978 tests / 889 fichiers verts** ; `npx tsc --noEmit` 0 ; `npm run lint` 0 erreur ; CI PR #1624 verte (`Verify & Build` 10m18s) ; CI `dev` verte ; bêta déployée `2ab408e` (4 conteneurs healthy).
 > **Reste** : contrôle visuel bêta de l'éditeur (expédition Solar Audace/Bravoure, Enregistrer actif, icônes) ; autres lots `audit360-p1`.
 > **Rotation** : bloc « suite 93 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
-
-## 📝 Session 17/12/2026 (suite 98) — **Audit 360° cyber/infra/perf/SEO (lecture seule) + réconciliation docs/audits**
-
-> **Demande user** : audit cyber/infra/perf/SEO le plus poussé possible (sans modification de code), puis mise à jour des fichiers contexte/audit obsolètes et consignation complète des propositions pour plus tard.
-> **Fait** : re-contrôle sur `0b7a2fd38` + bêta live (17/12) ; rapport complet local non versionné `docs/audits/AUDIT_360_SIGILOS_2026-12-17.md` (findings CYB/INF/PERF/SEO/DOC + plans A→E) ; `docs/ROADMAP.md` (rang 4i `audit360-p1`, statuts `caddy-post-503`, `csp-enforce`, `hygiene-logs`, `deploy-sha-normalize`), `docs/CONTEXT.md` (date, liens morts, historique allégé), `docs/SECURITY.md` (§ Écarts connus), `docs/plans/PERF-WEB.md` et `docs/plans/SEO_REPRISE.md` (contrôles 17/12), bannières d'historique sur les anciens rapports `docs/audits/`. Aucun fichier de code modifié.
-> **Preuves** : `git diff --check` ; mesures bêta (pages publiques `private, no-store` + cookies, `/api/dj/minimap` 401, sitemap 1 264 URL dont 1 071 bestiaire, titre bestiaire doublé, `/llms.txt` prod 200 HTML) ; API GitHub (0 alerte CodeQL/secret, 6 alertes Dependabot medium, rulesets sans revue obligatoire) ; rapport local.
-> **Reste** : traiter `audit360-p1` (P1 avant prod, Plan A) puis Plans B/C/D/E ; accès VPS/GSC/CrUX non fournis pour cette passe.
-> **Rotation** : bloc « suite 92 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
 
 

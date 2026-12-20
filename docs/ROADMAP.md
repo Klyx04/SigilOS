@@ -6,21 +6,21 @@
 > Historique complet (171 blocs) : `docs/agents/journal-sessions-2026.md` — **à la demande**, jamais au démarrage.
 > **Tenue.** Un chantier livré quitte le tableau et rejoint le §5. Aucun récit de session ici.
 > **Plus aucun fichier d'amorce** (15/11/2026) : l'ordre et l'état vivent ici ; `docs/plans/` ne porte que les références de module (décisions, mesures).
-> **Dernière MàJ** : 18/12/2026 · SHA courant injecté par `/reprise`.
+> **Dernière MàJ** : 20/12/2026 · SHA courant injecté par `/reprise`.
 
 ## 0. Reprise immédiate
 
 - 🎯 **Rush (mesuré 22/11)** : 536 séquences · 527 `pos_tags` (0 sans monde) · 527 prérequis (0 orphelin) · 518/536 cartographiables · 3 succès 3/3 · bêta 8d7528ff, dev 2275227c.
-- 📌 **Gestes Rush** : `RUSH-DEVELOPPEMENT-SUITE.md` « ⚡ Restes — fiche unique » ; prod `main` = `c190f2c7`.
+- 📌 **Gestes Rush** : `RUSH-DEVELOPPEMENT-SUITE.md` « ⚡ Restes — fiche unique » ; prod `main` = `508d04d3`.
 - ⚡ **Perf web / sécurité (21/11)** : P0→B-3 et #1485-#1487 livrés ; P2/P3 : `docs/plans/PERF-WEB.md` ; détails : `docs/MAINTENANCE.md`.
 - 🧭 **Audit 360° (17/12/2026)** : rapport local non versionné `docs/audits/` (findings + plans A→E) ; rang **4i** `audit360-p1` vague 1 livrée 18/12 (#1630/#1631), vagues 2+ avant l'ouverture prod.
 - 🧭 **Bloc vs quête (20/11/2026)** : valider un **bloc** ne consulte plus le verrou donjon/prérequis (confort) ; la validation **quête par quête** le garde, fail-closed. Le toast affiche le message serveur exact.
-- 📌 **Prod** : `main` = release du 13/11/2026 (`c190f2c7`) ; **standby — ouverture prochains mois** (26/11). **Migrations** au deploy ; **ops** (ws, bot, intent, cAdvisor, crontabs, Node `24.22.1`) et **réglages** : `docs/MAINTENANCE.md`.
+- 📌 **Prod** : `main` = release du 13/11/2026 (`508d04d3`) ; **standby — ouverture prochains mois** (26/11). **Migrations** au deploy ; **ops** (ws, bot, intent, cAdvisor, crontabs, Node `24.22.1`) et **réglages** : `docs/MAINTENANCE.md`.
 
 - **Rétention** : lot A **livré** (bêta purgée le 17/11) ; **reste prod** (§2 bis D8) — détail : `docs/plans/PLAN-RETENTION-TELEMETRIE-JOURNAUX.md`.
 - **Décisions bloquantes** : `D-R1`, `D1`/`D2`, `D8`, **`D-GUARD`** (`requireGuildOwner` doit-il vérifier `isGuildAllowed` ?). `D7` **tranché** : `sigilos.fr` servira la landing React de la bêta ; refonte non cadrée.
 - **Ops à confirmer** : `live-watch` · 4 crontabs · redéploiement bêta (Node `24.22.1`) — détail : `docs/MAINTENANCE.md`.
-- **Dépend de toi** : captures G7/G9/O15 (après le mode blanc) · nom de `33380` · 2×100 + 30 quêtes · position de **894** · contrôle visuel bêta · `sync-assets beta` (tuiles 3.8 + `hd_maps`).
+- **Dépend de toi** : captures G7/G9/O15 · nom de `33380` · 2×100 + 30 quêtes · contrôle visuel bêta · `sync-assets beta` (tuiles 3.8 + `hd_maps`).
 
 ## 1. P0 — Bloquants prod / ops / sécurité (ordre strict)
 
@@ -49,7 +49,7 @@
 |---|---|---|---|---|---|---|
 | 9 | `rush-refonte` (T) | Rush Sylvestre : ergonomie, temps réel, éditeur God, habillage Dofus, perf | **T-1 → T-4 livrés** · G8/O15/G9 tokenisée · O10/O12/G2/T1/T5 livrés (mesuré 22/11) | **Fiche unique** : #1525, #1526, graphe #1527-#1529, conditions #1531, overlay #1533-#1537, **variantes Brak #1539**, **démarrage/masquage #1540**, **verrou des rangs #1542**, **correctifs #1544-#1562, #1564** (reset, fiche Dofus, sous-blocs, PiP) · **batch de validation des succès #1611** · **Rush Live #1619** · **Avis ≤ 120 #1620** ; puis **T-6** ; G7/G9 après blanc | `docs/plans/RUSH-DEVELOPPEMENT-SUITE.md` | captures G7/G9 (après mode blanc) |
 | 9c | `classes-dofusdb` | Bellaphone (breed 21, preview bêta) + veille classes prod/bêta | **PR #1563** : source unique, listes, grimoire 44 sorts, `class-watch` (cron quotidien) · dry-run bêta 16/12 : prod 20 / bêta 20, 0 changement | crons beta/prod ; `class-watch --apply` ; `CLASS_SPELLS` (grimoire 20) ; quête Bellaphone | `docs/MAINTENANCE.md` | — |
-| 10 | `rush-donnees` (V) | Rush Sylvestre : ressources, ids/icônes, alignement, ocre, Metamob | **V-A/V-B/V-G/V-F partiel/V-H livrés** · conseils **50 (bêta) / 29 (local)** · **V-D2 mesuré 22/11** | **V-D2 livré** · **Temple Céleste 22/11** · **positions** (514 proposées, 4 en local) · **⑭ #1531** (391 local ; bêta 392 le 25/11, vérifié 16/12 : 719 combats, 1 352 monstres, 0 sans image) · **zaap iso DPLN** (37 zaaps) · **Phase 3** (⑯/⑰/⑱ clos, ⑮ hors dev) · V-C · **Noobs directs #1603** | `docs/plans/RUSH-DEVELOPPEMENT-SUITE.md` | V-C : ops · 894 |
+| 10 | `rush-donnees` (V) | Rush Sylvestre : ressources, ids/icônes, alignement, ocre, Metamob | **V-A/V-B/V-G/V-F partiel/V-H livrés** · conseils **50 (bêta) / 29 (local)** · **V-D2** | **V-D2 livré** · **Temple Céleste 22/11** · **positions** (514 proposées) · **⑭ #1531** (391 local ; bêta 392, 719 combats, 1 352 monstres au 16/12) · **zaap iso DPLN** (37 zaaps) · **Phase 3** (⑯/⑰/⑱ clos, ⑮ hors dev) · V-C · **Noobs directs #1603** · **#1636** (bêta à jouer) | `docs/plans/RUSH-DEVELOPPEMENT-SUITE.md` | V-C : ops |
 | 10b | `rush-guide` | Rush : prérequis, succès, ordre, overlay | **#1431-#1473** · guide **536** · **T-2c clos par mesure (0 orphelin / 527)** · 3 succès **3/3** · **compteur 515 clos** | **Fiche unique** : #1525-#1529, **⑩ #1531/#1533-#1537**, **⑪ #1539**, **#1544-#1562, #1564**, **Noobs #1603**, **clarté Dofus/succès #1606**, **batch validation succès #1611** ; restent **ops bêta/prod** ; ⑯/⑰/⑱ clos · **itérations 5/6 supprimées** | `docs/plans/RUSH-DEVELOPPEMENT-SUITE.md` | — |
 | 11 | `tickets-v2` (C) | Module Tickets : finir la v2 (SLA, auto-fermeture, i18n, doublons) | 5 chantiers UX livrés le 20/10 ; **commandes slash personnalisées livrées le 21/10** ; **perfectionnements UX embed, custom CSAT, variables {staff}/{moderateur} et RBAC staff commandes le 22/10** · **renommage Discord suivi par le salon (cron `sync-members`) le 25/10** · **renommage temps réel par le bot (surnom ou nom d'utilisateur) le 25/10** | C-1 → C-4 | `docs/plans/PLAN-REFONTE-TICKETS-V2.md` | — |
 | 12 | `roles-multi` (Y+) | Moteur unique de rôles : ancienneté (projection) + vocal + contribution | cadré le 18/10, **aucun code** | R-1 (évaluateur + stockage) → R-2 (cron + annonces) → R-3 (onglet) | `docs/plans/PLAN-MOTEUR-ROLES-MULTI-SOURCES.md` | **D-R1** |
@@ -203,6 +203,7 @@
 
 | ID | Chantier | Livré |
 |---|---|---|
+| `NOM-DOFUSBOOK` | Nom retiré (#1635 + historique git) ; relais = ops | 20/12/2026 |
 | `HARNAIS-RENFORTS` | Boucle de vérification des tests, budgets de contexte testés, MCP Sentry lecture seule, note OpenCode V2 — verrou `harness-config` | 16/12/2026 |
 | `OPS-RUNBOOK` · `RUSH-REVALIDATIONS` · `RUSH-UI-LIVE` | Ops VPS · 20 actions revalidées · UI (icônes, blocs ouverts, projection, temps réel, bloc sans verrou) — verrous **10 + 5 + 7** | 20/11/2026 |
 | `MISSIONS-SONDAGES` | Visuels (Songes/Anomalies/familles), « Sans ping » publie l'annonce, embeds supprimés à la clôture, modale 3xl, éditeur UI (tokens/responsive/a11y) — verrous 18/6/4/9 · DofusDex 31/31, Ocre + parcours guidé & overlay 18/12 | 17/11/2026 · 3.8 + DA Dofus 18/12 |

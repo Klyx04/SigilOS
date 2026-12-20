@@ -4,6 +4,11 @@ description: Démo publique — une guilde de démonstration en lecture seule, e
 
 # 🎮 Démo publique — rendre SigilOS essayable sans compte
 
+> ⛔ **ABANDONNÉ ET RETIRÉ LE 20/12/2026** (décision user : landing Gouache sans démo). Les routes
+> `/demo*`, `src/app/demo`, `src/lib/demo`, `src/components/demo/BossMapSimClient.tsx`, le verrou
+> `tests/unit/demo-publique.test.ts`, l'entrée de télémétrie `demo` et les clés i18n `demoPage` sont
+> supprimés. Ce document reste comme **trace** de la décision et des mesures de l'époque.
+>
 > **Chantier `demo-publique` (S)** de `docs/ROADMAP.md` — **rang 26**.
 > Plan durable : BESOIN → ÉTAT MESURÉ → DÉCISIONS → LOTS → GARDES → ACCEPTATION → VIGILANCE.
 > **Toutes les mesures de ce fichier sont horodatées et reproductibles** (lecture seule) : rien n'est supposé.

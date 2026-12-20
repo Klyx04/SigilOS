@@ -51,7 +51,7 @@ interface MemberDirectoryProps {
     legendaryItems: any[];
     guildId: string;
     /**
-     * Mode **lecture seule** (page publique `/demo`) : les cartes ne sont plus des liens vers
+     * Mode **lecture seule** (fiche membre consultée en lecture) : les cartes ne sont plus des liens vers
      * `/dashboard/<guildId>/members/<pseudo>` — un anonyme tomberait sur un mur de connexion.
      * Défaut `false` : les usages existants (dashboard, administration) sont inchangés.
      */

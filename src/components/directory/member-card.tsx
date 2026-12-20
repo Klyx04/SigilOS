@@ -40,7 +40,7 @@ interface MemberCardProps {
     profile: ExtendedProfile;
     guildId: string;
     /**
-     * Mode **lecture seule** (page publique `/demo`) : la carte n'est plus un lien vers
+     * Mode **lecture seule** (fiche membre consultée en lecture) : la carte n'est plus un lien vers
      * `/dashboard/<guildId>/members/<pseudo>`, qui mènerait un anonyme à un mur de connexion.
      * Défaut `false` : les usages existants (dashboard, administration) sont inchangés.
      */

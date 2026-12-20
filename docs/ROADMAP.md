@@ -66,7 +66,7 @@
 | 23 | `guildes-admin` (M) | Guildes & admin : calendrier, profil, stuff, édition staff, logs | volet `membres` livré (05/10) · **inventaire des mules** et **pseudo vérifié au ladder + embed « fin d'essai »** livrés le 25/10 | M-1 reste (calendrier/profil/stuff) → M-2 → M-3 | `docs/plans/PLAN-DESLOP-ANNUAIRE.md` | — |
 | 24 | `god-refonte` (O) | Refonte God « Guildes & Users » ; tickets d'exploitation : signalements fusionnés le 14/11, **G4 livré le 15/11** (panneau dédié, catégories libres, runtime, CSAT) | plan vivant ; **tickets clos** | G1 → G12 | `docs/plans/PLAN-REFONTE-GOD-GUILDES.md` · `docs/plans/PLAN-TICKETS-GOD.md` | — |
 | 25 | `acquisition` (E) | SEO / contenu : autorité avant volume — **les outils publics sont déjà en ligne** (landing « Outils ouverts » : Rush Sylvestre, Encyclopédie Boss, Almanax, Carte du Monde HD) | dossier mesuré le 30/09 | E-1 → E-2 → E-3 ; **prérequis** backfill `MonsterStat` (~5 135 fiches) | `docs/plans/SEO_REPRISE.md` | **D6** |
-| 26 | `demo-publique` (S) | Démo publique en lecture seule, essayable sans compte | **S-0/S-1 livrés (02/10) — chantier loin d'être fini** (16/11) | S-2a → S-2b → S-3 → S-4 → S-5 | `docs/plans/PLAN-DEMO-PUBLIQUE.md` | — |
+| 26 | `demo-publique` (S) | Démo publique en lecture seule | ⛔ **retirée le 20/12/2026** (décision user) : routes, source, télémétrie et i18n supprimées | — | `docs/plans/PLAN-DEMO-PUBLIQUE.md` (trace) | — |
 | 27 | `salons-vocaux` (Q) | Module « salons vocaux temporaires » (cahier V2.1) | idée neuve, **à cadrer** | cadrage → lots | `docs/plans/PLAN-SALONS-VOCAUX.md` | **D4** |
 | 28 | `onboarding` (ONB) | Onboarding & acquisition (prospect → guilde) | proposition du 06/09 | valider la proposition + migration | `docs/plans/PLAN-REFONTE-ONBOARDING.md` | **D5** |
 | 29 | `reseau` (NET) | Durcissement réseau : Cloudflare/WAF devant `sigilos.fr` ? | à décider | décision + DPA + pages RGPD | — | **D8** |
@@ -83,7 +83,7 @@
 | 61 | `souverainete-images` (SO) | Souveraineté **100 %** des visuels : aucun appel réseau pour servir une image | **S1 + S1b + S2 livrés** · 2 294 apparences (`remaining: 0`) · hybride `ASSETS_REMOTE_FETCH` (défaut `false`) | **S3** (couverture) → **S4** (cron + alerte) | `docs/plans/PLAN-SOUVERAINETE-IMAGES.md` | — |
 | 67 | `inscriptions-createur` | **Inscriptions par le créateur** : auteur/admin inscrit d'autres membres d'office (donjons, quêtes, songes, raids, événements) | ✅ **livré 16/12/2026** — PR **#1613** + création : `QuickAddMember`/`MemberMultiPicker`, admin partout, `memberProfileIds` (DJ/calendrier/songes) ; capacité/file, RBAC, isolation, Zod, rate limit, notifications, miroirs ; **43 tests** | — (livré) | `docs/plans/PLAN-INSCRIPTIONS-CREATEUR.md` | — |
 | 68 | `harnais-restes` | Harnais après #1601 | QW4 protocole de dérive et reprise (OpenCode V2) ; M1 confinement système / modèle de menace (risque accepté ou WSL2/conteneur) ; kit portable multi-projets plus tard | QW4 → décision M1 → kit portable | `docs/agents/harnais.md` | — |
-| 69 | `landing-gouache` | Landing Gouache Wakfu + nav simplifiée | Lot 1 20/12 : 7 sections, FR/EN, clair/sombre | Lot 2 : retrait `/demo` ; pages publiques | — | — |
+| 69 | `landing-gouache` | Landing Gouache Wakfu + nav simplifiée | Lots 1-2 20/12 : landing 7 sections FR/EN clair/sombre + retrait `/demo` | Lot 3 : pages publiques en Gouache + EN | — | — |
 
 
 ## 2 bis. God — rétention, télémétrie, vue d'ensemble (cadré le 16/11/2026 — lots A, B et C livrés)

@@ -1124,10 +1124,24 @@ export async function getSubzoneMonsters(zoneId: number, subzoneId: number, opti
     return result.data;
 }
 
+/**
+ * Normalise une date pour `GET /v1/kralove?from=` : l'API n'accepte que
+ * `YYYY-MM-DD` (doc officielle `help/api` ; tout autre format = `400`).
+ * Renvoie `undefined` si la date est illisible (le client omet alors `from`,
+ * l'API prend « aujourd'hui » par défaut).
+ */
+export function toKralamoureDateOnly(value: string | Date | null | undefined): string | undefined {
+    if (value === null || value === undefined) return undefined;
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return undefined;
+    return date.toISOString().slice(0, 10);
+}
+
 export async function getKralamoureEvents(options?: FetchOptions & { serverId?: number; from?: string }): Promise<KralamoureEvent[]> {
     const params = new URLSearchParams();
     if (options?.serverId) params.set("server", options.serverId.toString());
-    if (options?.from) params.set("from", options.from);
+    const fromDate = toKralamoureDateOnly(options?.from);
+    if (fromDate) params.set("from", fromDate);
     const qs = params.toString();
     const result = await fetchPaginatedApi(`/v1/kralove${qs ? `?${qs}` : ""}`, KralamoureEventSchema, options);
     // Provide defaults for optional fields

@@ -44,7 +44,7 @@ npm run dev
 
 ### 5. (Optionnel) Lancer le worker Cloudflare pour le ladder
 ```bash
-cd cloudflare-workers/dofus-ladder-proxy && npx wrangler dev worker.js --port 8787 --local
+cd cloudflare-workers/sigil-ladder-ankama && npx wrangler dev worker.js --port 8787 --local
 ```
 
 ## Diagnostic rapide

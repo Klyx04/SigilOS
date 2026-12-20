@@ -169,7 +169,7 @@ retirées du dépôt** (`A:\SigilOS--menage-2026-09-20\lot5-old-uploads\`).
 | `prisma/seed.js`, `prisma/seed_simple.js` | `npm run build:seeds` | ❌ non |
 | `scripts/database-janitor.js` | `npm run build:maintenance` | ❌ non |
 | `scripts/siphon-guide-images.js` | `npm run build:siphon` | ❌ non |
-| `cloudflare-workers/dofus-ladder-proxy/.wrangler/cache/cf.json` | wrangler (cache local) | ❌ non |
+| `cloudflare-workers/*/.wrangler/cache/cf.json` (ex-`dofus-ladder-proxy`, supprimé le 20/12/2026) | wrangler (cache local) | ❌ non |
 
 **Incohérence à corriger** : `.gitignore` ignore déjà `prisma/seed-docs.js` et `prisma/seed-data/*.js`,
 donc leurs jumeaux ci-dessus devraient l'être aussi.

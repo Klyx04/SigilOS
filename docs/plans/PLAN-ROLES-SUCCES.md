@@ -16,7 +16,7 @@ la mécanique du chantier `Y`, mais l'axe devient le **score** au lieu de l'**an
 |---|---|---|
 | Les points | `UserProfile.successPoints` (`prisma/schema.prisma:724` — `Int? @default(0)`) | **déjà en base** : rien à créer côté membre |
 | Qui les écrit | `src/app/api/cron/ladder-sync/route.ts:89-103` (cron, 5 profils/passe, `lastLadderUpdate` 12 h) · `src/workers/ladder-sync-worker.ts:297` (worker BullMQ) · `src/server/actions/profile-actions.ts:2386` (`refreshUserSuccessPoints`) et `:2484` (onboarding) | **4 chemins d'écriture** ⇒ on ne s'y accroche **pas** (4 points d'insertion = 4 occasions d'oublier) : on **réconcilie** comme Y |
-| La source amont | `cloudflare-workers/dofus-ladder-proxy` · `sigil-ladder-ankama` (`?type=succes`, `X-SigilOS-Key`) | hors périmètre |
+| La source amont | `cloudflare-workers/sigil-ladder-ankama` (worker `dofus-ladder-relay`, `?type=succes`, `X-SigilOS-Key`) | hors périmètre |
 | L'affichage existant | `src/app/dashboard/[guildId]/ladder/**` + `successPointsDisplay` (`src/app/api/discord/interactions/route.ts:3245`) | existe déjà, rien à dupliquer |
 | La mécanique de pose | chantier Y : `src/lib/seniority-roles.ts`, `src/server/seniority-roles-core.ts`, `seniority-roles-actions.ts`, `seniority-roles-panel.tsx` | **≥ 90 % agnostique à l'axe** : diff cumulatif, périmètre fermé, cible, annonce, surcharges de texte par palier (Y-5) |
 | L'idempotence | table `SeniorityRoleAnnouncement`, unicité `(guildId, discordId, tierDays)` | ⚠️ **piège si réutilisée telle quelle** : un seuil **30 jours** et un seuil **30 points** collisionnent → une annonce avalée **en silence** |

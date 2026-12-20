@@ -334,7 +334,7 @@ double (d├®fense en profondeur).
 
 ### 6.3 bis ÔÇö Effets de bord v├®rifi├®s (Workers, IP r├®elle, WAF)
 
-- **Workers Cloudflare** (`dofusbook-proxy`, `dofus-ladder-proxy`, `sigil-ladder-ankama`) :
+- **Workers Cloudflare** (`dofusbook-relay`, `dofus-ladder-relay` — dossiers `dofusbook-proxy`, `sigil-ladder-ankama`) :
   **aucune route sur `sigilos.fr`** (pas de `routes` dans les `wrangler.toml`) ; ils vivent sur
   `*.workers.dev`. Les appels VPS ÔåÆ Worker (sortants), navigateur ÔåÆ Worker (`/s/:id`, CORS `*`) et
   le cache interne du Worker (`caches.default`) sont **ind├®pendants** du CDN du site. Les pages

@@ -35,11 +35,13 @@ Logs: /home/sigiladmin/SigilOS/logs/maintenance.log
 **Actions**:
 1. Nettoyage Docker (images + build cache)
 2. APT cleanup (autoremove + autoclean)
-3. Rotation logs (journalctl 7j)
-4. Rotation logs application (>10MB)
+3. Rotation logs système (`journalctl --vacuum-time=7d`, **hors** de la condition `apt-get update`)
+4. Rotation logs application (>10MB, troncature sur place `copytruncate` pour ne pas laisser un cron écrire dans le `.old`)
 5. Alerte Discord si disque >85%
 6. **Nettoyage des notifications** — queue BullMQ `sigilos-cleanup` (`src/workers/metamob-worker.ts`, `0 4 * * *`), non bloquant : **lues > 30 j** (une passe) et **non lues > 90 j** (par lots de 500, 20 000 lignes/jour au maximum, reliquat repris le lendemain). Mesure du 15/10/2026 : la purge ne visait que les lues, or **66 lignes sur 11 722** l'étaient — la table ne décroissait donc jamais. **Aucune clôture de contenu ici** (05/11/2026) : ce job abandonnait les runs Songes à **J+3**, sans rappel ni suppression du post Discord ; ce calendrier est supprimé, le seul est `cleanup-inactive-posts` (J+7/15/20/21, §Cron).
 7. **Contrôle de la mémoire Redis** — le mot de passe est relu dans la ligne de commande du conteneur (injecté au parse du compose, donc absent de son environnement) et transmis par `REDISCLI_AUTH`, **jamais affiché**. Alerte Discord au-delà de **60 %** du plafond, et alerte explicite si `maxmemory` vaut **0** (le plafond vit dans `docker-compose.prod.yml` : `--maxmemory 512mb --maxmemory-policy noeviction --appendonly yes`, sur **les deux** Redis). Politique `noeviction` = à 100 %, Redis **refuse les écritures** : les files BullMQ s'arrêtent, d'où l'alerte précoce.
+
+> **Tickets (passe d'audit 20/12/2026)** : le janitor purge aussi les `TicketDraft` expirés (TTL 30 min côté applicatif, aucune purge n'existait auparavant), en plus des transcripts expirés, notes des tickets fermés et logs d'audit des tickets. Les réglages de rétention par guilde (`transcriptRetentionDays`, `noteRetentionDays`, `auditRetentionDays`) restent **inutilisés** : seuls les plafonds plateforme God pilotent la purge.
 
 **Première passe de rétention (D8) — contrôle manuel.** Le janitor de 04h00 tourne avec
 `--execute` ; pour la première passe, on vérifie d'abord **à blanc** (aucune suppression) :

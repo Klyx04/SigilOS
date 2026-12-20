@@ -406,6 +406,23 @@ async function main() {
             }
         }
 
+        // Brouillons d'ouverture abandonnés (TTL 30 min côté applicatif, mais aucune
+        // purge ne les retirait de la base : ils grossissaient indéfiniment).
+        const expiredDraftsCount = await (db as any).ticketDraft.count({
+            where: { expiresAt: { lt: ticketNow } },
+        });
+        console.log(`[Tickets] Found ${expiredDraftsCount} expired ticket draft(s).`);
+        if (expiredDraftsCount > 0) {
+            if (isDryRun) {
+                console.log(`  [DRY] Would delete ${expiredDraftsCount} expired ticket draft(s).`);
+            } else {
+                const res = await (db as any).ticketDraft.deleteMany({
+                    where: { expiresAt: { lt: ticketNow } },
+                });
+                console.log(`  [DEL] Successfully deleted ${res.count} expired ticket draft(s).`);
+            }
+        }
+
         // 13. Rétention de la télémétrie (90 j) et du journal d'activité (365 j).
         //     Politique unique dans `src/lib/telemetry-retention-policy.ts`
         //     (import relatif : ce script ne connaît pas les alias `@/`).

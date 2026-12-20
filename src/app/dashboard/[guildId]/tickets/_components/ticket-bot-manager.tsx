@@ -71,6 +71,11 @@ export function TicketBotManager({
 
     const customCommands = readTicketCustomCommands(config?.settingsJson);
 
+    // 🎯 Archives effectives : double verrou plateforme (God) **et** guilde.
+    const platformTranscriptsEnabled = config?.platformLimits?.transcriptsEnabled === true;
+    const transcriptsEnabled = config?.enableTranscripts === true && platformTranscriptsEnabled;
+    const retentionArchiveDays = Number(config?.platformLimits?.retentionArchivesDays) || 7;
+
     interface TabItem {
         id: TicketManagerTabId;
         label: string;
@@ -211,7 +216,7 @@ export function TicketBotManager({
                         forms={forms}
                         legacyCategories={categories}
                         permissionSettings={config?.settingsJson}
-                        enableTranscripts={config?.enableTranscripts ?? true}
+                        enableTranscripts={transcriptsEnabled}
                         onRefresh={onRefresh}
                     />
                 )}
@@ -234,7 +239,12 @@ export function TicketBotManager({
                     />
                 )}
                 {activeTab === "transcripts" && (
-                    <TicketTranscriptsTab guildId={guildId} tickets={tickets} />
+                    <TicketTranscriptsTab
+                        guildId={guildId}
+                        tickets={tickets}
+                        transcriptsEnabled={transcriptsEnabled}
+                        retentionArchiveDays={retentionArchiveDays}
+                    />
                 )}
                 {activeTab === "analytics" && (
                     <TicketAnalyticsTab stats={stats} tickets={tickets} />

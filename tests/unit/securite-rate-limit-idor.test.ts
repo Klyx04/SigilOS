@@ -87,9 +87,11 @@ describe("IDOR — écritures gardées par l'appartenance", () => {
 });
 
 describe("Tickets — anti-spam et anti-usurpation", () => {
-    it("createSupportTicket : rate limit par auteur Discord", () => {
-        const src = codeOnly("src/server/actions/ticket-actions.ts");
+    it("createSupportTicket : rate limit par auteur Discord (module serveur non exposé en server action)", () => {
+        const src = codeOnly("src/server/support-tickets/create.ts");
         expect(src).toContain("ticket:create:${data.creatorDiscordId}");
+        const legacy = codeOnly("src/server/actions/ticket-actions.ts");
+        expect(legacy).not.toContain("export async function createSupportTicket");
     });
 
     it("closeSupportTicket : rate limit + identité du fermeur vérifiée", () => {

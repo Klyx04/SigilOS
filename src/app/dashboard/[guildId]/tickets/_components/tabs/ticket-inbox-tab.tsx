@@ -172,6 +172,11 @@ export function TicketInboxTab({ guildId, tickets, categories, journeys = [], on
         });
     };
 
+    const selectedShareableTranscript =
+        selectedTicket && Array.isArray(selectedTicket.transcripts)
+            ? selectedTicket.transcripts.find((entry: any) => entry?.kind === "SHAREABLE" && !entry?.revokedAt)
+            : null;
+
     const handleDeleteTicket = (ticketId: string) => {
         if (!confirm("Supprimer définitivement ce ticket de la boîte ? L'opération est irréversible.")) return;
         startTransition(async () => {
@@ -327,8 +332,10 @@ export function TicketInboxTab({ guildId, tickets, categories, journeys = [], on
                                     </div>
 
                                     <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
-                                        <span>{ticket.category?.emoji || "🎫"}</span>
-                                        <span className="font-medium text-foreground">{ticket.category?.name}</span>
+                                        <span>{ticket.journey?.emoji || ticket.category?.emoji || "🎫"}</span>
+                                        <span className="font-medium text-foreground">
+                                            {ticket.journey?.name || ticket.category?.name || "Support"}
+                                        </span>
                                         <span>·</span>
                                         <span>{new Date(ticket.createdAt).toLocaleDateString("fr-FR")}</span>
                                     </div>
@@ -517,14 +524,14 @@ export function TicketInboxTab({ guildId, tickets, categories, journeys = [], on
                             )}
                         </div>
 
-                        {/* Transcript link if closed */}
-                        {selectedTicket.transcript && (
+                        {/* Transcript link if closed (archive partageable uniquement) */}
+                        {selectedShareableTranscript && (
                             <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-between">
                                 <div className="flex items-center gap-2 text-xs text-emerald-400 font-medium">
                                     <CheckCircle2 className="h-4 w-4" /> Transcript HTML archivé avec succès
                                 </div>
                                 <a
-                                    href={`/api/tickets/transcript/${selectedTicket.transcript.secretToken}`}
+                                    href={`/api/tickets/transcript/${selectedShareableTranscript.secretToken}`}
                                     target="_blank"
                                     rel="noreferrer"
                                     className="text-xs text-emerald-400 font-semibold hover:underline flex items-center gap-1"
@@ -551,7 +558,8 @@ export function TicketInboxTab({ guildId, tickets, categories, journeys = [], on
                     </DialogHeader>
                     <div className="space-y-3 py-2">
                         <p className="text-xs text-muted-foreground">
-                            Cette action archivera le ticket, génèrera le transcript HTML et supprimera le salon Discord associé.
+                            Cette action archivera le ticket si les archives sont activées, enverra l&apos;enquête de
+                            satisfaction et conservera le salon Discord fermé (la suppression reste un geste séparé).
                         </p>
                         <Textarea
                             placeholder="Motif de fermeture (ex: Problème résolu, inactivité...)"

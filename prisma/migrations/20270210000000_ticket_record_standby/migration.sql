@@ -1,0 +1,12 @@
+-- ⏸️ Tickets — mise en stand-by (overlay réversible, sans changer le statut du ticket).
+--
+-- Pourquoi : le staff peut mettre un ticket en pause (bouton Discord ou boîte de
+-- réception), avec un état `{ at, byDiscordId, byName }` conservé dans `standBy`.
+-- `NULL` = ticket actif ; toute valeur non nulle = stand-by (fail-closed côté lecture).
+--
+-- Ce que fait cette migration : ajoute **une colonne nullable sans défaut** à
+-- `TicketRecord`. Les tickets existants restent actifs (NULL).
+--
+-- Écrite à la main (procédure du dépôt : `migrate dev` est inutilisable sur cet
+-- historique local en drift) et strictement additive / idempotente.
+ALTER TABLE "TicketRecord" ADD COLUMN IF NOT EXISTS "standBy" JSONB;

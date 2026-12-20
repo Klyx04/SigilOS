@@ -2,6 +2,8 @@ import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 import { fetchChannel, listGuildMembers, renameChannel } from "@/server/discord";
 import { formatTicketChannelName, ticketNameUsesCreator } from "@/lib/tickets/channel-name-format";
+import { isTicketStandByActive } from "@/lib/tickets/standby";
+import { ticketStandbyChannelName } from "@/lib/tickets/channel-naming";
 
 /**
  * 🏷️ **Renommage des salons de tickets** quand le demandeur change de pseudo Discord.
@@ -45,11 +47,16 @@ export async function syncTicketChannelNamesForGuild(
             discordChannelId: true,
             creatorDiscordId: true,
             creatorDiscordName: true,
+            standBy: true,
             category: { select: { name: true } },
             journey: { select: { name: true, namingPattern: true } },
         },
     });
     if (tickets.length === 0) return result;
+    const ticketConfig = await db.ticketGuildConfig.findUnique({
+        where: { guildId: guild.id },
+        select: { settingsJson: true },
+    });
 
     // Noms Discord **frais** (le bot met aussi `discordNickname` à jour, mais une panne
     // d'intent ne doit pas figer le rattrapage : on lit la source).
@@ -75,6 +82,32 @@ export async function syncTicketChannelNamesForGuild(
         result.updated += 1;
 
         const pattern = ticket.journey?.namingPattern || "ticket-{num}";
+        // Un ticket en stand-by garde son motif stand-by (sinon le nom d'ouverture
+        // écraserait la pause au moindre changement de pseudo).
+        if (isTicketStandByActive(ticket.standBy)) {
+            if (!ticket.discordChannelId) continue;
+            const standbyName = ticketStandbyChannelName(
+                {
+                    ticketNumber: ticket.ticketNumber,
+                    creatorDiscordName: freshName,
+                    journey: ticket.journey
+                        ? { name: ticket.journey.name, namingPattern: ticket.journey.namingPattern }
+                        : null,
+                    category: ticket.category ? { name: ticket.category.name } : null,
+                },
+                ticketConfig?.settingsJson
+            );
+            try {
+                const channel = await fetchChannel(ticket.discordChannelId);
+                if (!channel || channel.name === standbyName) continue;
+                if (await renameChannel(ticket.discordChannelId, standbyName, "SigilOS · pseudo Discord du demandeur mis à jour")) {
+                    result.renamed += 1;
+                }
+            } catch (error) {
+                logger.warn("[ticket-channel-names] renommage stand-by impossible", { err: String(error) });
+            }
+            continue;
+        }
         if (!ticket.discordChannelId || !ticketNameUsesCreator(pattern)) continue;
 
         const nextName = formatTicketChannelName(pattern, {

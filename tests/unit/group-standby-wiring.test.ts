@@ -192,9 +192,10 @@ describe("Miroir agenda — une seule vérité", () => {
 });
 
 describe("Schéma et migration — la colonne existe des deux côtés", () => {
-    it("trois colonnes `standBy Json?` dans le schéma", () => {
+    it("trois colonnes groupe + la colonne ticket `standBy Json?` dans le schéma", () => {
         const schema = readFileSync("prisma/schema.prisma", "utf8");
-        expect((schema.match(/^\s*standBy\s+Json\?/gm) ?? [])).toHaveLength(3);
+        // DjSearchPost, DreamRun, GuildEvent (group-standby) + TicketRecord (stand-by tickets).
+        expect((schema.match(/^\s*standBy\s+Json\?/gm) ?? [])).toHaveLength(4);
     });
 
     it("la migration est additive et idempotente (aucune donnée réécrite)", () => {

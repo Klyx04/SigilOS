@@ -55,6 +55,7 @@ describe("tickets v2 — routage des interactions", () => {
             modal_remove: "tb:modal_remove:ticket1",
             pick: "tb_pick:journey1:reglement:yes",
             claim: "tb:claim:ticket1",
+            standby: "tb:standby:ticket1",
             release: "tb:release:ticket1",
             note: "tb:note:ticket1",
             rename: "tb:rename:ticket1",
@@ -285,7 +286,11 @@ describe("tickets v2 — messages Discord", () => {
         // personne : le droit est appliqué au clic, `guardTicketAction`).
         const openRows = buildActionRows({ ticketId: "t1", status: "OPEN" });
         expect(openRows).toHaveLength(1);
-        expect(openRows[0].components.map((c) => c.custom_id)).toEqual(["tb:claim:t1", "tb:close:t1"]);
+        expect(openRows[0].components.map((c) => c.custom_id)).toEqual([
+            "tb:claim:t1",
+            "tb:standby:t1",
+            "tb:close:t1",
+        ]);
 
         // ② Ticket fermé : le bouton de suppression et le transcript apparaissent.
         const closedRows = buildActionRows({ ticketId: "t1", status: "CLOSED" });
@@ -308,7 +313,7 @@ describe("tickets v2 — messages Discord", () => {
                 close: { access: "disabled" },
             },
         });
-        expect(custom[0].components.map((c) => c.custom_id)).toEqual(["tb:claim:t1"]);
+        expect(custom[0].components.map((c) => c.custom_id)).toEqual(["tb:claim:t1", "tb:standby:t1"]);
         expect(String(custom[0].components[0].label)).toBe("Je m'en occupe");
         expect((custom[0].components[0] as { emoji?: { name: string } }).emoji).toEqual({ name: "🙋" });
 

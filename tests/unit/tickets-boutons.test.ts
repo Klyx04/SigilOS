@@ -37,6 +37,7 @@ describe("boutons du salon — disposition par état", () => {
         for (const status of ["OPEN", "CLAIMED", "PENDING_USER"]) {
             expect(customIds(buildActionRows({ ticketId: "t1", status }))).toEqual([
                 "tb:claim:t1",
+                "tb:standby:t1",
                 "tb:close:t1",
             ]);
         }
@@ -63,15 +64,19 @@ describe("boutons du salon — nom, icône et droit", () => {
 
     it("respecte un nom, une icône et un droit personnalisés", () => {
         const settings = { claim: { label: "Je gère", emoji: "🙋", access: "staff_or_creator" as const } };
-        const [claim, close] = ticketButtonLayout("OPEN", settings);
+        const [claim, standby, close] = ticketButtonLayout("OPEN", settings);
         expect(claim).toEqual({ key: "claim", label: "Je gère", emoji: "🙋", access: "staff_or_creator" });
         // Un bouton non configuré garde ses défauts.
+        expect(standby.label).toBe(defaultTicketButtonLabel("standby", "fr"));
         expect(close.label).toBe(defaultTicketButtonLabel("close", "fr"));
         expect(close.access).toBe(TICKET_BUTTON_DEFAULT_ACCESS.close);
     });
 
     it("retire réellement un bouton désactivé (jamais un bouton inerte)", () => {
-        expect(ticketButtonLayout("OPEN", { close: { access: "disabled" } }).map((b) => b.key)).toEqual(["claim"]);
+        expect(ticketButtonLayout("OPEN", { close: { access: "disabled" } }).map((b) => b.key)).toEqual([
+            "claim",
+            "standby",
+        ]);
         expect(
             ticketButtonLayout("CLOSED", {
                 reopen: { access: "disabled" },
@@ -128,7 +133,7 @@ describe("suppression différée et mise à jour en direct (gardes de source)", 
         const code = codeOnly(read("src/server/actions/ticket-bot-actions.ts"));
         expect(code).toContain("ticketButtonAccess(input.buttonKey, buttonSettings)");
         expect(code).toContain("Ce bouton est désactivé pour ce serveur.");
-        for (const key of ["claim", "close", "reopen", "transcript", "delete"]) {
+        for (const key of ["claim", "standby", "close", "reopen", "transcript", "delete"]) {
             expect(code, `gate manquant pour ${key}`).toContain(`buttonKey: "${key}"`);
         }
     });

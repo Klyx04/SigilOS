@@ -46,9 +46,7 @@ export type TicketMotifButtonOverride = {
     label?: string;
 };
 
-export type TicketMotifButtonOverrides = Partial<
-    Record<"claim" | "close" | "reopen" | "transcript" | "delete", TicketMotifButtonOverride>
->;
+export type TicketMotifButtonOverrides = Partial<Record<TicketButtonKey, TicketMotifButtonOverride>>;
 
 export type TicketCategoryPermissionOverride = {
     closePolicy?: TicketCategoryClosePolicy;
@@ -98,8 +96,8 @@ const DEFAULT_SETTINGS: TicketGuildPermissionSettings = {
     categories: {},
 };
 
-/** Boutons surchargeables par motif (mêmes 5 clés que le réglage global). */
-const MOTIF_BUTTON_KEYS = ["claim", "close", "reopen", "transcript", "delete"] as const;
+/** Boutons surchargeables par motif (mêmes clés que le réglage global). */
+const MOTIF_BUTTON_KEYS = ["claim", "standby", "close", "reopen", "transcript", "delete"] as const;
 
 /**
  * Message FR servi quand deux enregistrements de motif se marchent dessus
@@ -306,33 +304,44 @@ export function resolveTicketButtonForMotif(
     motifButtons: TicketMotifButtonOverrides | null | undefined,
     globalSettings: TicketButtonSettings | null | undefined,
     lang: TicketLang = "fr",
-    status?: string
+    status?: string,
+    standByActive = false
 ): ResolvedTicketButton {
-    const base = resolveTicketButton(key, globalSettings, lang, status);
+    const base = resolveTicketButton(key, globalSettings, lang, status, standByActive);
     const override = motifButtons?.[key];
     if (!override) return base;
     if (override.disabled === true) return { ...base, access: "disabled" };
-    if (override.label && (key !== "claim" || status !== "CLAIMED")) return { ...base, label: override.label.slice(0, 80) };
+    if (
+        override.label &&
+        (key !== "claim" || status !== "CLAIMED") &&
+        (key !== "standby" || !standByActive)
+    ) {
+        return { ...base, label: override.label.slice(0, 80) };
+    }
     return base;
 }
 
 /**
  * 🆕 **Barre de boutons d'un motif** : même ordre et mêmes états que le global
- * (ouvert → Prendre en charge + Fermer ; fermé → Rouvrir + Transcript + Supprimer),
- * avec la surcharge du motif appliquée bouton par bouton.
+ * (ouvert → Prendre en charge + Stand-by + Fermer ; fermé → Rouvrir + Transcript +
+ * Supprimer), avec la surcharge du motif appliquée bouton par bouton.
  */
 export function ticketButtonLayoutForMotif(
     status: string,
     motifButtons: TicketMotifButtonOverrides | null | undefined,
     globalSettings: TicketButtonSettings | null | undefined,
     lang: TicketLang = "fr",
-    options?: { enableTranscripts?: boolean }
+    options?: { enableTranscripts?: boolean; standBy?: boolean }
 ): ResolvedTicketButton[] {
     return ticketButtonLayout(status, globalSettings, lang, options).map((button) => {
         const override = motifButtons?.[button.key];
         if (!override) return button;
         if (override.disabled === true) return null;
-        if (override.label && (button.key !== "claim" || status !== "CLAIMED")) {
+        if (
+            override.label &&
+            (button.key !== "claim" || status !== "CLAIMED") &&
+            (button.key !== "standby" || !options?.standBy)
+        ) {
             return { ...button, label: override.label.slice(0, 80) };
         }
         return button;
@@ -346,6 +355,8 @@ export function ticketButtonLayoutForMotif(
  */
 export type TicketNamingSettings = {
     closedChannelPattern: string;
+    /** ⏸️ Motif du salon pendant la mise en stand-by (vide = défaut `⏸️-standby-{num}`). */
+    standbyChannelPattern: string;
 };
 
 export function readTicketNamingSettings(raw: unknown): TicketNamingSettings {
@@ -357,7 +368,11 @@ export function readTicketNamingSettings(raw: unknown): TicketNamingSettings {
         typeof input.closedChannelPattern === "string"
             ? input.closedChannelPattern.trim().slice(0, 80)
             : "";
-    return { closedChannelPattern: pattern };
+    const standbyPattern =
+        typeof input.standbyChannelPattern === "string"
+            ? input.standbyChannelPattern.trim().slice(0, 80)
+            : "";
+    return { closedChannelPattern: pattern, standbyChannelPattern: standbyPattern };
 }
 
 /**
@@ -405,6 +420,8 @@ export function writeTicketPermissionSettings(
         csatDescription?: string;
         /** 🏷️ Nom du salon après fermeture (`settingsJson.closedChannelPattern`). */
         closedChannelPattern?: string;
+        /** ⏸️ Nom du salon pendant la mise en stand-by (`settingsJson.standbyChannelPattern`). */
+        standbyChannelPattern?: string;
     }>
 ): Record<string, unknown> {
     const base = (current && typeof current === "object" && !Array.isArray(current)
@@ -433,6 +450,10 @@ export function writeTicketPermissionSettings(
     if (patch.closedChannelPattern !== undefined) {
         base.closedChannelPattern =
             typeof patch.closedChannelPattern === "string" ? patch.closedChannelPattern.trim().slice(0, 80) : "";
+    }
+    if (patch.standbyChannelPattern !== undefined) {
+        base.standbyChannelPattern =
+            typeof patch.standbyChannelPattern === "string" ? patch.standbyChannelPattern.trim().slice(0, 80) : "";
     }
     if (patch.category) {
         const categories =

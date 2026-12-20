@@ -35,6 +35,7 @@ export type TicketActionKind =
     | "modal_remove"
     | "pick"
     | "claim"
+    | "standby"
     | "release"
     | "note"
     | "rename"
@@ -81,6 +82,7 @@ const ACTION_ACCESS: Record<TicketActionKind, TicketAccessLevel> = {
     pick: "public",
     // Actions de staff — vérifiées par `decideTicketAccess`.
     claim: "staff",
+    standby: "staff",
     release: "staff",
     note: "staff",
     rename: "staff",
@@ -157,6 +159,7 @@ export function parseTicketCustomId(customId: string): TicketActionDescriptor | 
         select_open: 3,
         select_journey: 3,
         claim: 3,
+        standby: 3,
         release: 3,
         note: 3,
         rename: 3,
@@ -217,6 +220,7 @@ export function parseTicketCustomId(customId: string): TicketActionDescriptor | 
             return descriptor;
         }
         case "claim":
+        case "standby":
         case "release":
         case "note":
         case "rename":
@@ -255,6 +259,7 @@ export const TICKET_ACTION_LABELS: Record<TicketActionKind, string> = {
     modal_remove: "Retrait d'un membre (formulaire)",
     pick: "Réponse à un choix",
     claim: "Prise en charge",
+    standby: "Mise en stand-by / reprise",
     release: "Remise en file",
     note: "Note interne",
     rename: "Renommage",

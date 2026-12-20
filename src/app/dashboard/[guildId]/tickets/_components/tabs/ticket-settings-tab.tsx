@@ -17,7 +17,12 @@ import { updateTicketGuildConfigAction, saveTicketGuildPermissionsAction } from 
 import { DiscordChannelPicker } from "@/components/shared/DiscordChannelPicker";
 import { TicketRolesPicker } from "../ticket-discord-pickers";
 import { readTicketPermissionSettings, readTicketMessagingSettings, readTicketNamingSettings, type TicketCsatDestination } from "@/lib/tickets/category-permissions";
-import { DEFAULT_CLOSED_CHANNEL_PATTERN, formatClosedTicketChannelName } from "@/lib/tickets/embeds";
+import {
+    DEFAULT_CLOSED_CHANNEL_PATTERN,
+    DEFAULT_STANDBY_CHANNEL_PATTERN,
+    formatClosedTicketChannelName,
+    formatStandbyTicketChannelName,
+} from "@/lib/tickets/embeds";
 import {
     TICKET_CHANNEL_GROUPS,
     TICKET_CHANNEL_GROUP_LABELS,
@@ -120,6 +125,15 @@ export function TicketSettingsTab({ guildId, config, onRefresh }: TicketSettings
         user: "membre",
         journey: "Support",
     });
+    // ⏸️ Nom du salon pendant la mise en stand-by (emoji de tête conservé).
+    const [standbyChannelPattern, setStandbyChannelPattern] = useState<string>(
+        readTicketNamingSettings(config?.settingsJson).standbyChannelPattern
+    );
+    const standbyChannelPreview = formatStandbyTicketChannelName(standbyChannelPattern, {
+        number: 42,
+        user: "membre",
+        journey: "Support",
+    });
 
     // 🆕 Matrice Ouvert/Fermé (4 groupes × 2 états × 8 permissions, sans migration).
     const [matrix, setMatrix] = useState<TicketChannelMatrix>(() =>
@@ -167,6 +181,7 @@ export function TicketSettingsTab({ guildId, config, onRefresh }: TicketSettings
                 csatDescription,
                 buttons: buttonSettings,
                 closedChannelPattern,
+                standbyChannelPattern,
             });
 
             if (!permRes.success) {
@@ -218,6 +233,28 @@ export function TicketSettingsTab({ guildId, config, onRefresh }: TicketSettings
                         className="text-xs h-9 font-mono bg-background max-w-xs"
                     />
                     <span className="text-[11px] text-emerald-400 font-mono">→ {closedChannelPreview}</span>
+                </div>
+            </div>
+
+            <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
+                <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                    <Hash className="h-4 w-4 text-emerald-400" /> Nom du salon en stand-by
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                    Le salon est renommé pendant la pause, puis reprend son nom d&apos;ouverture à la reprise.
+                    Un <strong>emoji de tête</strong> est conservé (ex. <code className="font-mono">⏸️</code>) ;
+                    le reste est assaini. Placeholders : <code className="font-mono">{"{num}"}</code>,{" "}
+                    <code className="font-mono">{"{user}"}</code>,{" "}
+                    <code className="font-mono">{"{journey}"}</code>.
+                </p>
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                    <Input
+                        value={standbyChannelPattern}
+                        onChange={(event) => setStandbyChannelPattern(event.target.value)}
+                        placeholder={DEFAULT_STANDBY_CHANNEL_PATTERN}
+                        className="text-xs h-9 font-mono bg-background max-w-xs"
+                    />
+                    <span className="text-[11px] text-emerald-400 font-mono">→ {standbyChannelPreview}</span>
                 </div>
             </div>
 

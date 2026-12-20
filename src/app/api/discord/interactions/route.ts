@@ -1593,6 +1593,7 @@ export async function POST(request: NextRequest) {
                 const {
                     internalHandleTicketCreate,
                     internalHandleTicketClaim,
+                    internalHandleTicketStandby,
                     internalHandleTicketRelease,
                     internalHandleTicketAdd,
                     internalHandleTicketRemove,
@@ -1817,6 +1818,19 @@ export async function POST(request: NextRequest) {
                 } else if (action === "claim") {
                     const ticketId = entityId;
                     const res = await internalHandleTicketClaim({
+                        discordGuildId: guild_id,
+                        discordUserId: member.user.id,
+                        discordUserName: member.user.global_name || member.user.username,
+                        ticketId,
+                        actor: ticketActorContext,
+                    });
+                    return NextResponse.json({
+                        type: 4,
+                        data: { content: res.message, flags: 64 },
+                    });
+                } else if (action === "standby") {
+                    const ticketId = entityId;
+                    const res = await internalHandleTicketStandby({
                         discordGuildId: guild_id,
                         discordUserId: member.user.id,
                         discordUserName: member.user.global_name || member.user.username,

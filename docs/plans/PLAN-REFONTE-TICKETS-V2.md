@@ -15,6 +15,30 @@
 > Le **mode d'emploi destiné aux chefs de guilde** ne vit pas ici : il est dans le **guide
 > in-app** (fiche `admin-tickets` en base, éditée via `/god/docs`).
 
+## 0-quater. Feature Stand-by (20/12/2026) — pause réversible, bouton Discord + boîte staff
+
+> **Choix actés** : marqueur seul (statut, preneur et permissions conservés ; le demandeur
+> peut toujours écrire), état superposé `TicketRecord.standBy Json?` **nullable sans défaut**
+> (migration additive `20270210000000_ticket_record_standby` ; `NULL` = actif), motif de nom
+> par défaut `⏸️-standby-{num}` configurable (`settingsJson.standbyChannelPattern`).
+>
+> **Fait** : `src/lib/tickets/standby.ts` (état borné, fail-closed, ligne embed, libellé
+> bouton) ; bouton `standby` dans la barre vivante (`claim · standby · close`), « Stand-by »
+> ↔ « Reprendre », staff par défaut, configurable/surchargeable par motif ; `tb:standby:<id>`
+> routé + `internalHandleTicketStandby` (gate `buttonKey: "standby"`) ; cœur partagé
+> `applyTicketStandbyState` (update conditionnel `standBy IS NULL/NOT NULL`, audit
+> `STANDBY_ON/OFF`, renommage `⏸️-standby-…` puis restauration à la reprise, embed ambre +
+> auteur/date, effets Discord sous budget) ; action dashboard `setTicketStandbyAction`
+> (auth, rate-limit, isolation guilde) ; boîte de réception : badge, filtre « En stand-by »,
+> bouton Stand-by/Reprendre ; réglages : motif de nom + aperçu ; la fermeture solde le
+> stand-by, la réouverture repart sans ; `sync-members` garde le motif stand-by au changement
+> de pseudo ; le nommage d'état passe par `renameChannel` brut (emoji conservé).
+>
+> **Preuves** : `tests/unit/tickets-standby.test.ts` (20 cas) ; suite complète verte ;
+> `tsc` 0 ; `lint` 0 erreur. **Ops** : migration additive à jouer en bêta ; vérifier sur un
+> salon de test bêta que Discord accepte l'emoji `⏸️` dans le nom (sinon repli ASCII
+> `standby-{num}` dans les réglages, sans changement de code).
+
 ## 0-ter. Passe d'audit 20/12/2026 — transcripts honnêtes, sécurité, perf, hygiène VPS
 
 > **Déclencheur** : capture bêta d'un ticket fermé où le bouton « Transcript » restait affiché

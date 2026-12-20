@@ -1325,7 +1325,7 @@ export function TicketMotifsTab({
                                              className={`px-2 py-1 rounded text-white text-[10px] font-semibold ${
                                                  button.key === "claim" || button.key === "reopen"
                                                      ? "bg-[#57f287]"
-                                                     : button.key === "transcript"
+                                                     : button.key === "transcript" || button.key === "standby"
                                                        ? "bg-[#4e5058]"
                                                        : "bg-[#ed4245]"
                                              }`}

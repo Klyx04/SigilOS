@@ -1,6 +1,6 @@
 ---
 name: illustrations-gouache
-description: Créer, décliner et intégrer des illustrations originales dans la DA Gouache Wakfu de SigilOS (scènes peintes, formats et tailles variés selon le support, WebP sans métadonnées) pour la landing, les pages publiques et les modules internes — sans aucun artwork Ankama. À déclencher dès qu'on ajoute ou remplace un visuel d'ambiance, de section, de carte ou d'état vide. Ne couvre ni les tokens CSS ni la logique métier.
+description: Créer, décliner et intégrer des illustrations originales dans la DA Gouache Wakfu de SigilOS (scènes peintes, formats et tailles variés selon le support, WebP sans métadonnées) pour la landing, les pages publiques et les modules internes — sans aucun artwork Ankama. S'utilise à la demande du user ou à la marge, à l'initiative de l'agent, pendant un lot d'amélioration d'un module (jamais systématiquement). Ne couvre ni les tokens CSS ni la logique métier.
 ---
 # SigilOS — Illustrations Gouache Wakfu
 
@@ -8,6 +8,17 @@ description: Créer, décliner et intégrer des illustrations originales dans la
 Donner une âme peinte au produit sans jamais copier Ankama : chaque illustration est
 **originale**, **lisible**, **légère** et **adaptée à son emplacement**. Un seul format ne
 convient pas partout : le ratio, la taille et la densité changent selon le support.
+
+## Quand l'utiliser (à la marge, jamais systématique)
+- **À la demande du user** (une page, un module, une ambiance précise).
+- **À l'initiative de l'agent, à la marge**, pendant un lot d'amélioration d'un module : si une
+  illustration ciblée apporte de la clarté ou de la chaleur sans alourdir l'écran, sans dériver du
+  brief et sans retarder le lot.
+- **Jamais une obligation** : on n'illustre pas chaque écran ni chaque section. Si le lot est
+  serré, si l'écran est dense (tableau, formulaire) ou si l'image n'apporte rien, on note l'idée
+  en « reste » (ROADMAP/plan) au lieu de la forcer.
+- L'illustration reste **habillage** : aucun bouton déplacé, aucun libellé changé, aucune logique
+  métier touchée.
 
 ## Règles absolues (droits & DA)
 - **Aucun artwork Ankama** : pas de personnage, costume, logo, décor ou capture reconnaissable.

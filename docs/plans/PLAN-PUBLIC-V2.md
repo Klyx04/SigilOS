@@ -129,6 +129,7 @@ Conditions réseau locales rapides : sur mobile, ces volumes se paient directeme
 ## 10. Extension illustrations Gouache — pages publiques & modules internes (vague suivante)
 
 - **Skill dédié** : `.agents/skills/illustrations-gouache/` (formats et tailles variés selon le support : hero 16:9/21:9, showcase 3:2/16:10, visuel latéral 4:5/1:1, bandeau 3:1, en-tête de module 2:1, état vide 1:1, icône 1:1 ; jamais deux cadrages identiques côte à côte ; WebP sans métadonnées ; voile de lisibilité aux jetons).
+- **Principe d'usage** : **à la marge** — à la demande du user ou à l'initiative de l'agent pendant un lot d'amélioration d'un module, quand une illustration apporte réellement quelque chose ; jamais systématique, jamais forcée (idée notée en « reste » sinon), toujours « habillage seul ».
 - **Pages publiques à habiller** (priorité 1) : `/boss` (bandeau 21:9 + cartes 2:1), `/bestiaire` (bandeau + famille 1:1), `/guides` et `/guides/[slug]` (en-têtes 3:1 / 16:9), `/guilds` (bandeau 21:9 + fiche 4:5), `/legal/*`, `auth/error`, 404 (formats discrets 2:1 / 1:1).
 - **Modules internes** (priorité 2, ambiance discrète derrière la donnée ou bandeau dédié) : tableau de bord (en-tête 2:1), Rush (overlay/guide), Dofusdex, Songes, calendrier/raids, onboarding et états vides (1:1 avec alpha autorisé).
 - **Contraintes** : aucun artwork Ankama ; tokens `--da-*` pour les voiles ; dimensions/`aspect-ratio` déclarés ; poids cibles hero 60–120 Ko, showcase 30–90 Ko, interne 10–40 Ko ; Playwright 320/390/768/1024/1440 clair + sombre.

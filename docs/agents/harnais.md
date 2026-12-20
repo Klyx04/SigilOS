@@ -63,7 +63,7 @@ en archive et ne s'ouvre qu'à la demande.
 **Budgets gardés (16/12/2026)** : `tests/unit/harness-config.test.ts` borne `AGENTS.md` (≤ 200 lignes,
 ≤ 16 Kio), `AGENTS.md` + routeurs de zone (≤ 18 Kio), chaque règle (≤ 50 lignes), le total des règles
 (≤ 14 Kio) et les métadonnées des skills (≤ 6 000 caractères). Mesure au 20/12/2026 : `AGENTS.md`
-152 lignes / 15 003 octets ; 7 règles 178 lignes / 11 958 octets ; 13 skills 4 587 caractères de
+152 lignes / 15 003 octets ; 7 règles 178 lignes / 11 958 octets ; 13 skills 4 628 caractères de
 frontmatter (~1,1 k tokens au repos).
 
 ## 2. Baseline mesurée le 19/10/2026 (avant ce lot)

@@ -83,7 +83,7 @@
 | 61 | `souverainete-images` (SO) | Souveraineté **100 %** des visuels : aucun appel réseau pour servir une image | **S1 + S1b + S2 livrés** · 2 294 apparences (`remaining: 0`) · hybride `ASSETS_REMOTE_FETCH` (défaut `false`) | **S3** (couverture) → **S4** (cron + alerte) | `docs/plans/PLAN-SOUVERAINETE-IMAGES.md` | — |
 | 67 | `inscriptions-createur` | **Inscriptions par le créateur** : auteur/admin inscrit d'autres membres d'office (donjons, quêtes, songes, raids, événements) | ✅ **livré 16/12/2026** — PR **#1613** + création : `QuickAddMember`/`MemberMultiPicker`, admin partout, `memberProfileIds` (DJ/calendrier/songes) ; capacité/file, RBAC, isolation, Zod, rate limit, notifications, miroirs ; **43 tests** | — (livré) | `docs/plans/PLAN-INSCRIPTIONS-CREATEUR.md` | — |
 | 68 | `harnais-restes` | Harnais après #1601 | QW4 protocole de dérive et reprise (OpenCode V2) ; M1 confinement système / modèle de menace (risque accepté ou WSL2/conteneur) ; kit portable multi-projets plus tard | QW4 → décision M1 → kit portable | `docs/agents/harnais.md` | — |
-| 69 | `landing-gouache` | Landing Gouache Wakfu + nav simplifiée | Lots 1-2 20/12 : landing 7 sections FR/EN clair/sombre + retrait `/demo` | Lot 3 : pages publiques en Gouache + EN | — | — |
+| 69 | `landing-gouache` | Landing Gouache Wakfu | Lots 1-2 20/12 : landing + retrait `/demo` | Lot 3 : `/boss` + `/bestiaire` + overlays landing (plan) ; guides/légal | `docs/plans/PLAN-BOSS-BESTIAIRE.md` | — |
 
 
 ## 2 bis. God — rétention, télémétrie, vue d'ensemble (cadré le 16/11/2026 — lots A, B et C livrés)

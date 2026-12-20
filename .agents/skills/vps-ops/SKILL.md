@@ -12,7 +12,7 @@ les **deux clés dédiées à commande forcée** installées sur `sigiladmin` (e
 | Usage | Clé locale | Commande forcée VPS | Verbes |
 |---|---|---|---|
 | **Lecture seule bêta** | `~/.ssh/sigilos-agent-ro2` | `~/.sigilos-agent/agent-ro.sh` | `status` · `ps` · `logs <app\|worker\|ws\|bot\|db\|redis\|caddy>` · `migrations` · `counts` · `items [id\|nom]` · `monsters [nom]` · `quests [id\|nom]` · `crons` · `csp` · `dofusdex` · `guides` · `game` · `volumes` |
-| **Ops bêta** | `~/.ssh/sigilos-agent-ops` | `~/SigilOS/scripts/ops/agent-gateway.sh` | `status` · `list-beta [sha7]` · `deploy-beta <sha7>` · `dump` · `verify` · `class-watch [--apply]` |
+| **Ops bêta** | `~/.ssh/sigilos-agent-ops` | `~/SigilOS/scripts/ops/agent-gateway.sh` | `status` · `list-beta [sha7]` · `deploy-beta <sha7>` · `dump` · `verify` · `class-watch [--apply]` · `rush-fix-added [--apply]` |
 
 ```powershell
 # Toujours IdentitiesOnly=yes : sinon une clé admin chargée dans ssh-agent répond avant et

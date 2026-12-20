@@ -14,6 +14,7 @@
 #   dump                           sauvegarde PostgreSQL bêta (~/backups)
 #   verify                         compteurs Rush + combats en bêta (lecture)
 #   class-watch [--apply]          veille classes bêta (dry-run par défaut)
+#   rush-fix-added [--apply]       corrige les données des quêtes ajoutées (dry-run par défaut)
 #
 # Aucun verbe prod, aucune suppression, aucun shell libre.
 # =============================================================================
@@ -35,6 +36,7 @@ Verbes autorisés (bêta uniquement) :
   dump
   verify
   class-watch [--apply]
+  rush-fix-added [--apply]
 EOF
 }
 
@@ -186,6 +188,17 @@ case "$VERB" in
             run_logged "class-watch beta --apply" ./scripts/ops/vps.sh class-watch beta --apply
         else
             run_logged "class-watch beta" ./scripts/ops/vps.sh class-watch beta
+        fi
+        ;;
+    rush-fix-added)
+        [[ -z "$ARG2" ]] || die "trop d'arguments pour rush-fix-added"
+        if [[ -n "$ARG1" && "$ARG1" != "--apply" ]]; then
+            die "option inconnue pour rush-fix-added : $ARG1"
+        fi
+        if [[ "$ARG1" == "--apply" ]]; then
+            run_logged "rush-fix-added beta --apply" ./scripts/ops/vps.sh rush-fix-added beta --apply
+        else
+            run_logged "rush-fix-added beta" ./scripts/ops/vps.sh rush-fix-added beta
         fi
         ;;
     help|--help|-h)

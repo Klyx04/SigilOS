@@ -63,12 +63,14 @@ export async function GET(req: Request) {
         const errorBosses: string[] = [];
         // Boss d'anomalie (siphon section 3) — compteurs SÉPARÉS des fiches de donjon/titans.
         let anomalySynced = 0;
+        let anomalyChanged = 0;
         let anomalyErrors = 0;
         let anomalyDefaultMap = 0;
         // Monstres de l'anomalie (Briko/Bruto/Gromo) — accompagnateurs rattachés par la famille 35.
         let anomalyCompanions = 0;
         // Avis de recherche (phase 4) — compteurs SÉPARÉS des fiches donjon / titans / anomalies.
         let bountySynced = 0;
+        let bountyChanged = 0;
         let bountyErrors = 0;
         let bountyIcons = 0;
         let bountyUnproven = 0;
@@ -128,9 +130,16 @@ export async function GET(req: Request) {
                             ?? (data as { imageUrl?: string }).imageUrl
                             ?? `https://api.dofusdb.fr/img/monsters/${data.id}.png`;
                         const imgRes = await siphonAndCompressImage(remoteImg, "monsters", data.id);
-                        if (imgRes.success) imagesSiphoned++;
+                        // `skipped` = déjà en cache : ne pas gonfler « images siphonnées » chaque nuit.
+                        if (imgRes.success && !imgRes.skipped) imagesSiphoned++;
                     }
                     synced++;
+                } else {
+                    // Un échec de source n'est pas un silence : compté et nommé (l'ancien message
+                    // affichait « 0 erreurs sur 163 » alors que des dizaines de fiches n'étaient
+                    // ni synchronisées ni en repli Unity).
+                    errors++;
+                    errorBosses.push(b.bossName);
                 }
             } catch (err) {
                 errors++;
@@ -178,13 +187,17 @@ export async function GET(req: Request) {
                                     ?? (data as { imageUrl?: string }).imageUrl
                                     ?? `https://api.dofusdb.fr/img/monsters/${data.id}.png`;
                                 const imgRes = await siphonAndCompressImage(remoteImg, "monsters", data.id);
-                                if (imgRes.success) imagesSiphoned++;
+                                if (imgRes.success && !imgRes.skipped) imagesSiphoned++;
                             }
                             synced++;
+                        } else {
+                            errors++;
+                            errorBosses.push(t.name);
                         }
                     }
                 } catch (err) {
                     errors++;
+                    errorBosses.push(t.name);
                     logger.warn(`[Cron:SyncMonsterStats] Erreur titan ${t.name}:`, { error: String(err) });
                 }
             }
@@ -201,6 +214,7 @@ export async function GET(req: Request) {
         try {
             const { syncAnomalyBosses } = await import("@/lib/anomaly-boss-siphon");
             const anomalyResult = await syncAnomalyBosses();
+            anomalyChanged = anomalyResult.synced;
             anomalySynced = anomalyResult.synced + anomalyResult.unchanged;
             anomalyErrors = anomalyResult.errors.length;
             anomalyDefaultMap = anomalyResult.guardians.filter((g) => g.isDefaultMap).length;
@@ -233,6 +247,7 @@ export async function GET(req: Request) {
         try {
             const { syncBounties } = await import("@/lib/bounty-siphon");
             const bountyResult = await syncBounties();
+            bountyChanged = bountyResult.synced;
             bountySynced = bountyResult.synced + bountyResult.unchanged;
             bountyErrors = bountyResult.errors.length;
             bountyIcons = bountyResult.imagesSiphoned;
@@ -501,41 +516,84 @@ export async function GET(req: Request) {
             totalBosses: bosses.length,
         });
 
-        // Envoi d'une alerte/notification God
-        // Champs d'embed FR explicites (fin du dump brut `synced`/`totalBosses`/`skippedFresh`)
-        // + « qui » a échoué : les boss réellement en erreur (bornés).
-        const failedPreview = errorBosses.slice(0, 5).join(", ");
-        const failedSuffix = errorBosses.length > 5 ? ` … (+${errorBosses.length - 5})` : "";
-        const { notifyGod } = await import("@/server/god-notifications");
-        await notifyGod({
-            title: "Siphon Monstres & Sorts terminé",
-            message: `${synced} monstres synchronisés avec succès (${errors} erreurs sur ${bosses.length}, ${imagesSiphoned} images siphonnées, ${skippedFresh} frais < 24 h ignorés).`
-                + (failedPreview ? `\nEn erreur : ${failedPreview}${failedSuffix}` : ""),
-            type: "WORKER_SYNC",
-            success: errors === 0,
-            fields: [
-                { name: "Monstres synchronisés", value: String(synced), inline: true },
-                { name: "Images siphonnées", value: String(imagesSiphoned), inline: true },
-                { name: "Erreurs", value: String(errors), inline: true },
-                { name: "Fiches fraîches ignorées", value: String(skippedFresh), inline: true },
-                { name: "Succès complétés", value: String(achievementsSiphoned + specialAchievementsSiphoned), inline: true },
-                // C4 — la liste des boss en erreur était coupée à 20 en base et à 5 dans
-                // le message : elle devient un champ (20 affichés, perte dite) et le
-                // journal reçoit la liste complète (plafond partagé 200).
-                ...(errorBosses.length > 0
-                    ? [{ name: `⚠️ Boss en erreur (${errorBosses.length})`, value: boundCronList(errorBosses, 20).text, inline: false }]
-                    : []),
-            ],
-            metadata: {
-                synced,
-                errors,
-                totalBosses: bosses.length,
-                skippedFresh,
-                imagesSiphoned,
-                errorBossesCount: errorBosses.length,
-                errorBosses: boundCronList(errorBosses).shown,
-            },
-        });
+        // Envoi d'une alerte/notification God — **seulement s'il y a du neuf ou une erreur**
+        // (décision user 20/12/2026 : « ça affiche des infos, je n'y comprends rien »). En régime
+        // établi (rien à écrire, zéro erreur), le journal des tâches CRON garde le bilan complet
+        // sans réveiller le salon God chaque nuit. Quand on notifie, chaque chiffre est VRAI :
+        // les images en cache ne comptent plus comme « siphonnées », les replis locaux (Unity)
+        // non écrits et les échecs de source sont nommés, les phases à 0 disparaissent.
+        const totalErrors = errors + anomalyErrors + bountyErrors + achievementSiphonErrors;
+        const totalAchievements = achievementsSiphoned + specialAchievementsSiphoned;
+        const hasChanges = synced > 0
+            || anomalyChanged > 0
+            || bountyChanged > 0
+            || imagesSiphoned > 0
+            || totalAchievements > 0
+            || dropsRepaired > 0
+            || discoverCreated > 0
+            || veilleFiches.persisted > 0;
+        if (hasChanges || totalErrors > 0) {
+            const failedPreview = errorBosses.slice(0, 5).join(", ");
+            const failedSuffix = errorBosses.length > 5 ? ` … (+${errorBosses.length - 5})` : "";
+            const summaryBits = [
+                `${synced} fiche(s) de boss synchronisée(s)`,
+                skippedFresh > 0 ? `${skippedFresh} fraîche(s) < 24 h ignorée(s)` : null,
+                skippedUnityWrites > 0 ? `${skippedUnityWrites} sans source DofusDB (repli local non écrit)` : null,
+                totalErrors > 0 ? `${totalErrors} erreur(s)` : null,
+            ].filter(Boolean);
+            const fields: { name: string; value: string; inline?: boolean }[] = [];
+            if (synced > 0) fields.push({ name: "Fiches synchronisées", value: String(synced), inline: true });
+            if (skippedFresh > 0) fields.push({ name: "Fiches fraîches ignorées", value: String(skippedFresh), inline: true });
+            if (skippedUnityWrites > 0) fields.push({ name: "Sans source DofusDB", value: String(skippedUnityWrites), inline: true });
+            if (imagesSiphoned > 0) fields.push({ name: "Images téléchargées", value: String(imagesSiphoned), inline: true });
+            if (totalErrors > 0) fields.push({ name: "Erreurs", value: String(totalErrors), inline: true });
+            if (anomalyChanged > 0) fields.push({ name: "Boss d'anomalie mis à jour", value: String(anomalyChanged), inline: true });
+            if (bountyChanged > 0) fields.push({ name: "Avis de recherche mis à jour", value: String(bountyChanged), inline: true });
+            if (totalAchievements > 0) fields.push({ name: "Succès mis à jour", value: String(totalAchievements), inline: true });
+            if (dropsRepaired > 0) fields.push({ name: "Butins réparés", value: String(dropsRepaired), inline: true });
+            if (discoverCreated > 0) fields.push({ name: "Fiches découvertes", value: String(discoverCreated), inline: true });
+            if (veilleFiches.persisted > 0) {
+                fields.push({
+                    name: "Veille fiches",
+                    value: `${veilleFiches.persisted}/${veilleFiches.processed} écrite(s)`,
+                    inline: true,
+                });
+            }
+            if (errorBosses.length > 0) {
+                fields.push({
+                    name: `⚠️ Fiches en erreur (${errorBosses.length})`,
+                    value: boundCronList(errorBosses, 20).text,
+                    inline: false,
+                });
+            }
+            const { notifyGod } = await import("@/server/god-notifications");
+            await notifyGod({
+                title: totalErrors > 0 ? "Siphon Monstres & Sorts — erreurs" : "Siphon Monstres & Sorts terminé",
+                message: summaryBits.join(", ") + "."
+                    + (failedPreview ? `\nEn erreur : ${failedPreview}${failedSuffix}` : ""),
+                type: "WORKER_SYNC",
+                success: totalErrors === 0,
+                fields,
+                metadata: {
+                    synced,
+                    errors,
+                    anomalyErrors,
+                    bountyErrors,
+                    achievementSiphonErrors,
+                    totalBosses: bosses.length,
+                    skippedFresh,
+                    skippedUnityWrites,
+                    imagesSiphoned,
+                    anomalyChanged,
+                    bountyChanged,
+                    totalAchievements,
+                    dropsRepaired,
+                    discoverCreated,
+                    errorBossesCount: errorBosses.length,
+                    errorBosses: boundCronList(errorBosses).shown,
+                },
+            });
+        }
 
         // Télémétrie panel God « Tâches CRON »
         const { recordCronExecution } = await import("@/lib/cron-telemetry");
@@ -549,13 +607,16 @@ export async function GET(req: Request) {
                 images: imagesSiphoned,
                 totalBosses: bosses.length,
                 skippedFresh,
+                skippedUnityWrites,
                 // C4 — la liste complète (bornée à 200, perte dite) arrive au journal.
                 bossesEnErreur: boundCronList(errorBosses).text,
                 anomalySynced,
+                anomalyChanged,
                 anomalyErrors,
                 anomalyDefaultMap,
                 anomalyCompanions,
                 bountySynced,
+                bountyChanged,
                 achievementsSiphoned,
                 achievementSiphonErrors,
                 bountyErrors,

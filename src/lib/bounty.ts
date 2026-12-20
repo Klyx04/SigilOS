@@ -228,6 +228,22 @@ export function isBountyRace(raceId: number | string | null | undefined): boolea
     return id > 0 && (BOUNTY_RACE_IDS as readonly number[]).includes(id);
 }
 
+/**
+ * DofusDB marque chaque monstre du drapeau `isBounty` : seuls les `true` sont de vrais avis.
+ *
+ * 🐛 Mesure du 20/12/2026 : 14 des 96 monstres des 5 races « Avis de recherche » portent
+ * `isBounty: false` (Mefisto, Gobus instable, Germe de Dremoan, Feu des âmes perdues,
+ * Exi Guman, Cromignons, Citwouillette, Mi, Chi, Cactruc, Ronce, Ronce animée, Œuf de la Mort).
+ * Ce sont des monstres de quête / boss rangés dans ces races, pas des avis à traquer : la race
+ * seule les faisait entrer dans le siphon (et les recréait dès qu'on les supprimait dans God).
+ * Le client Dofus Unity porte le même drapeau `isBounty` (0/1) — mesuré le 20/12/2026 :
+ * Mefisto/Cromignons/Germe de Dremoan… = 0, Predagob = 1 — donc DofusDB et le client concordent.
+ * `undefined` reste accepté (fixtures / anciens payloads) : seul un `false` explicite exclut.
+ */
+export function isBountyCandidate(monster: unknown): boolean {
+    return (monster as { isBounty?: unknown } | null | undefined)?.isBounty !== false;
+}
+
 /** Le libellé de race est-il un « avis de recherche » ? (repli quand aucun id n'est fourni.) */
 export function isBountyRaceName(raceName: string | null | undefined): boolean {
     return String(raceName ?? "")

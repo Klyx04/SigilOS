@@ -26,6 +26,7 @@ import {
     bountyLevelRange,
     bountyRaceName,
     bountySlug,
+    isBountyCandidate,
     isBountyRace,
     isBountyRaceName,
     isIdSuffixedBountySlug,
@@ -52,6 +53,7 @@ const mockFindManyBounty = vi.fn(async (..._args: any[]) => [] as unknown[]);
 const mockCreateBounty = vi.fn();
 const mockUpdateBounty = vi.fn();
 const mockUpdateManyBounty = vi.fn(async (..._args: any[]) => ({ count: 1 }));
+const mockDeleteManyBounty = vi.fn(async (..._args: any[]) => ({ count: 0 }));
 vi.mock("@/lib/prisma", () => ({
     db: {
         bounty: {
@@ -60,6 +62,7 @@ vi.mock("@/lib/prisma", () => ({
             create: (...args: any[]) => mockCreateBounty(...args),
             update: (...args: any[]) => mockUpdateBounty(...args),
             updateMany: (...args: any[]) => mockUpdateManyBounty(...args),
+            deleteMany: (...args: any[]) => mockDeleteManyBounty(...args),
         },
     },
 }));
@@ -159,6 +162,7 @@ beforeEach(() => {
     mockCreateBounty.mockResolvedValue({ id: "b1" });
     mockUpdateBounty.mockResolvedValue({ id: "b1" });
     mockUpdateManyBounty.mockResolvedValue({ count: 1 });
+    mockDeleteManyBounty.mockResolvedValue({ count: 0 });
     mockSiphonMap.mockResolvedValue(true);
     mockSiphonImage.mockResolvedValue({ success: true, localUrl: "/api/assets-dofus/monsters/4834" });
     mockGetMonsterStats.mockResolvedValue({ success: true, data: { id: 4834, name: "Predagob", spells: [{ id: 8589, imageUrl: "https://api.dofusdb.fr/img/spells/sort_1.png" }] } });
@@ -179,6 +183,13 @@ describe("bounty.ts — helpers purs (aucun réseau)", () => {
         expect(isBountyRace(null)).toBe(false);
         expect(isBountyRaceName("Avis de recherche des Dimensions")).toBe(true);
         expect(isBountyRaceName("Gardiens des anomalies")).toBe(false);
+    });
+
+    it("drapeau isBounty DofusDB : seul un `false` explicite exclut (les fixtures sans drapeau restent valides)", () => {
+        expect(isBountyCandidate({ id: 1, isBounty: true })).toBe(true);
+        expect(isBountyCandidate({ id: 1 })).toBe(true);
+        expect(isBountyCandidate({ id: 1, isBounty: false })).toBe(false);
+        expect(isBountyCandidate(null)).toBe(true);
     });
 
     it("zone de traque : favorite d'abord, sinon la première, jamais inventée", () => {
@@ -434,6 +445,37 @@ describe("syncBounties — liste, preuve, écriture", () => {
             expect(d.dofusdbSyncedAt).toBeInstanceOf(Date);
         }
         expect(res.synced).toBe(4);
+    });
+
+    it("écarte un monstre de la race marqué `isBounty: false` et nettoie sa ligne siphonnée", async () => {
+        // Mesure 20/12/2026 : Mefisto, Gobus instable, Cromignons… sont dans la race 90 mais
+        // `isBounty: false` chez DofusDB (monstres de quête, pas des avis). Le siphon ne doit
+        // ni les écrire ni les compter, et supprimer la ligne `isBountyMonster: true` déjà créée.
+        standardSources([{ ...PREDAGOB, isBounty: false }]);
+        mockDeleteManyBounty.mockResolvedValue({ count: 1 });
+
+        const res = await syncBounties();
+
+        expect(res.nonBounty).toBe(1);
+        expect(res.nonBountyRemoved).toBe(1);
+        expect(res.entries).toEqual([]);
+        expect(res.perRace).toEqual({});
+        expect(mockDeleteManyBounty).toHaveBeenCalledWith({
+            where: { dofusdbId: { in: [4834] }, isBountyMonster: true },
+        });
+        expect(mockCreateBounty).not.toHaveBeenCalled();
+        expect(mockUpdateBounty).not.toHaveBeenCalled();
+        expect(mockPersist).not.toHaveBeenCalled();
+    });
+
+    it("un `isBounty: true` normal reste un avis (drapeau explicite)", async () => {
+        standardSources([{ ...PREDAGOB, isBounty: true }]);
+
+        const res = await syncBounties();
+
+        expect(res.nonBounty).toBe(0);
+        expect(res.entries).toHaveLength(1);
+        expect(mockDeleteManyBounty).not.toHaveBeenCalled();
     });
 
     it("écarte un candidat non prouvé (Dofensive joignable mais pas un avis)", async () => {

@@ -114,6 +114,8 @@ beforeEach(() => {
         errors: [],
         imagesSiphoned: 0,
         unproven: 0,
+        nonBounty: 0,
+        nonBountyRemoved: 0,
         perRace: {},
         defaultMap: 0,
         entries: [],
@@ -177,5 +179,88 @@ describe("GET /api/cron/sync-monster-stats — skip frais", () => {
 
         expect(data.synced).toBe(1);
         expect(data.skippedFresh).toBe(0);
+    });
+
+    it("régime établi (tout frais, rien à écrire, 0 erreur) : AUCUNE notification God", async () => {
+        mockGetDungeons.mockResolvedValue({
+            success: true,
+            data: [{ bossName: "Frais", name: "Donjon Frais" }],
+        });
+        const now = Date.now();
+        mockMonsterStatFindMany.mockResolvedValue([
+            { monsterName: "frais", monsterId: 1, lastSyncedAt: iso(now - H), stats: { drops: [{ id: 1 }] } },
+        ]);
+
+        const res = await GET(authedReq());
+        const data = await res.json();
+
+        expect(res.status).toBe(200);
+        expect(data.synced).toBe(0);
+        expect(data.skippedFresh).toBe(1);
+        expect(mockNotifyGod).not.toHaveBeenCalled();
+        expect(mockRecord).toHaveBeenCalledTimes(1);
+    });
+
+    it("image déjà en cache (`skipped`) : pas comptée comme « téléchargée », pas de notif pour rien", async () => {
+        mockGetDungeons.mockResolvedValue({
+            success: true,
+            data: [{ bossName: "Vieux", name: "Donjon Vieux" }],
+        });
+        mockMonsterStatFindMany.mockResolvedValue([]);
+        mockGetMonsterStats.mockResolvedValue({
+            success: true,
+            data: { id: 999, name: "Vieux", imageUrl: "https://api.dofusdb.fr/img/monsters/999.png" },
+        });
+        mockSiphonImage.mockResolvedValue({ success: true, skipped: true, localUrl: "/uploads/assets-dofus/monsters/999.webp" });
+
+        const res = await GET(authedReq());
+        const data = await res.json();
+
+        expect(data.synced).toBe(1);
+        expect(mockNotifyGod).toHaveBeenCalledTimes(1);
+        const notif = mockNotifyGod.mock.calls[0][0];
+        expect(notif.metadata.imagesSiphoned).toBe(0);
+        expect((notif.fields ?? []).some((f: any) => f.name === "Images téléchargées")).toBe(false);
+        const details = mockRecord.mock.calls[0][1].details;
+        expect(details.images).toBe(0);
+    });
+
+    it("repli Unity non écrit : compté et expliqué (jamais « synchronisé »)", async () => {
+        mockGetDungeons.mockResolvedValue({
+            success: true,
+            data: [{ bossName: "Vieux", name: "Donjon Vieux" }],
+        });
+        mockMonsterStatFindMany.mockResolvedValue([]);
+        mockGetMonsterStats.mockResolvedValue({ success: true, data: { id: 1, name: "Vieux", source: "unity" } });
+
+        const res = await GET(authedReq());
+        const data = await res.json();
+
+        expect(data.synced).toBe(0);
+        expect(mockPersist).not.toHaveBeenCalled();
+        const details = mockRecord.mock.calls[0][1].details;
+        expect(details.skippedUnityWrites).toBe(1);
+        expect(details.images).toBe(0);
+    });
+
+    it("échec de source (success=false) : compté en erreur et notifié (plus de « 0 erreur » mensonger)", async () => {
+        mockGetDungeons.mockResolvedValue({
+            success: true,
+            data: [{ bossName: "Casse", name: "Donjon Casse" }],
+        });
+        mockMonsterStatFindMany.mockResolvedValue([]);
+        mockGetMonsterStats.mockResolvedValue({ success: false, error: "indisponible" });
+
+        const res = await GET(authedReq());
+        const data = await res.json();
+
+        expect(res.status).toBe(200);
+        expect(data.synced).toBe(0);
+        expect(data.errors).toBe(1);
+        expect(mockNotifyGod).toHaveBeenCalledTimes(1);
+        const notif = mockNotifyGod.mock.calls[0][0];
+        expect(notif.success).toBe(false);
+        expect(notif.message).toContain("1 erreur(s)");
+        expect(notif.message).toContain("Casse");
     });
 });

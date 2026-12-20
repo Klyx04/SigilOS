@@ -45,11 +45,27 @@ function asciiAssetPath(path: string): string {
 }
 
 /**
- * Pseudo-succès **système** qui n'ont pas d'asset : leur repli est le glyphe `Trophy`
- * du composant. Le 26/11/2026, `donjon-valide` fabriquait
- * `/game-data/achievements/donjon-valide.png` → 404 Sentry à chaque affichage.
+ * Pseudo-succès **système** : icône officielle des succès Dofus (`icone-succes.png`), servie
+ * partout via la même règle (God, fiches donjon, tracker, brouillons DJ…).
+ *
+ * Le 26/11/2026, `donjon-valide` fabriquait `/game-data/achievements/donjon-valide.png` → 404
+ * Sentry ; il était donc retombé sur le glyphe `Trophy` gris. Décision user du 20/12/2026 :
+ * lui donner l'icône officielle de succès, comme n'importe quel succès.
  */
-const SYSTEM_ACHIEVEMENT_SLUGS = new Set(["donjon-valide"]);
+const SYSTEM_ACHIEVEMENT_ICONS: Record<string, string> = {
+    "donjon-valide": "/assets/icons/icone-succes.png",
+};
+
+function systemAchievementIcon(slug: string | null | undefined): string | null {
+    const key = String(slug ?? "")
+        .trim()
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+    return key ? SYSTEM_ACHIEVEMENT_ICONS[key] ?? null : null;
+}
 
 /**
  * Résout l'icône d'un succès / challenge DofusDB.
@@ -76,8 +92,11 @@ export function getAchievementIconUrl(slug: string | null | undefined, apiIconUr
     // `sp-cial.png` = **404** et une case noire (constat user : « le bug succès spécial
     // persiste »). On sert donc sa forme ASCII (`special.png`), jamais un accent.
     if (apiIconUrl && apiIconUrl.startsWith("/game-data/")) return encodeURI(asciiAssetPath(apiIconUrl));
-    // ③ Dernier repli : asset local nommé d'après le slug (les 28 challenges historiques).
-    if (slug && !SYSTEM_ACHIEVEMENT_SLUGS.has(slug)) {
+    // ③ Pseudo-succès système : icône officielle Dofus (jamais de fichier inventé ni de trophée gris).
+    const systemIcon = systemAchievementIcon(slug);
+    if (systemIcon) return systemIcon;
+    // ④ Dernier repli : asset local nommé d'après le slug (les 28 challenges historiques).
+    if (slug) {
         return `/game-data/achievements/${asciiAssetPath(slug)}.png`;
     }
     return null;

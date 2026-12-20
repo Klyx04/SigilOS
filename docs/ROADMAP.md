@@ -177,8 +177,6 @@
 | 13 | ~~Tour guidé (reste V2a-4)~~ ✅ **livré le 16/11/2026** (profil + guide Rush, connecté/anonyme) · V3 (God visiteurs) — **V2d abandonné** · **reste** : contrôle visuel 390/768/1024/1440 (bulle + parcours anonyme/connecté) | 57 | ? |
 
 
-
-
 ## 4. Décisions en attente (elles bloquent un rang)
 
 | # | Décision | Bloque |
@@ -204,6 +202,7 @@
 
 | ID | Chantier | Livré |
 |---|---|---|
+| `GAME-DATA-LISIBILITE` | Avis `isBounty` + curation protégée, icône succès « Donjon validé », crons silencieux sans neuf, data-watch vs passage précédent, journal Ladder par guilde, veille Discord jour J unique | 20/12/2026 |
 | `NOM-DOFUSBOOK` | Nom retiré (#1635 + historique) ; relais = dofusbook-relay | 20/12/2026 |
 | `HARNAIS-RENFORTS` | Boucle de vérification des tests, budgets de contexte testés, MCP Sentry lecture seule, note OpenCode V2 — verrou `harness-config` | 16/12/2026 |
 | `OPS-RUNBOOK` · `RUSH-REVALIDATIONS` · `RUSH-UI-LIVE` | Ops VPS · 20 actions revalidées · UI (icônes, blocs ouverts, projection, temps réel, bloc sans verrou) — verrous **10 + 5 + 7** | 20/11/2026 |
@@ -293,7 +292,6 @@
 | `RUSH-BLOC-I` | Succès de donjon : `+` requis/résolu, modale pleine + mini PiP, guest lecture seule — verrous `rush-dungeon-achievements` **39** | 19/11/2026 |
 | `RUSH-DONJONS-ALIAS` | Donjons — 3 alias mesurés, plafond d'import 12 → 40, `dungeonIds` complétés (4 quêtes, **21 ids**) — verrou `rush-dungeon-names` **11** | 19/11/2026 |
 | `RUSH-BLOC-J` | « Progression Donjons » : vue par donjon × étape (occurrences), filtres état/étape/repères, agrégat membres / visiteurs consentants, entrée dashboard + public + overlay — verrous `rush-dungeons-overview` **16** | 19/11/2026 |
-
 
 
 | `harnais-discord` | Harnais — règle scopée `docs/agents/rules/06-discord.md`, skill `discord-api`, §0 de `docs/agents/discord-module.md` : « une donnée absente n'est pas une impossibilité » | 24/10/2026 |

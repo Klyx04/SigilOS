@@ -96,9 +96,19 @@ fi
 # ── 6. Exécution (Mode Intelligent via Rsync ou Fallback SCP) ──────────────────
 if command -v rsync &> /dev/null; then
     echo "🔄 Calcul des deltas et transfert intelligent (rsync)..."
+    # ⚠️ Curation God (PRESERVED dans deploy-cd.sh) : le serveur fait foi. Sans ces exclusions,
+    # un `sync-assets` écrase les exclusions d'avis/donjons/monstres/zones par la copie locale
+    # du dépôt ⇒ les avis supprimés ressuscitent (constat 20/12/2026).
     rsync -avzc --progress \
         --human-readable \
         --stats \
+        --exclude='ignored-bounties.json' \
+        --exclude='ignored-monsters.json' \
+        --exclude='ignored-dungeons.json' \
+        --exclude='ignored-families.json' \
+        --exclude='ignored-zones.json' \
+        --exclude='ignored-challenges.json' \
+        --exclude='hidden-map-zones.json' \
         --chmod=Du=rwx,Dg=rx,Do=rx,Fu=rw,Fg=r,Fo=r \
         $DRY_RUN \
         "$LOCAL_ASSETS" \

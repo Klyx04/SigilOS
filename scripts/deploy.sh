@@ -139,6 +139,8 @@ for f in "${CURATED[@]}"; do
     CURATED_SRC="$CURATED_DIR/$(basename "$f")"
     [[ -f "$CURATED_SRC" ]] || continue
     cp "$CURATED_SRC" "$f"
+    # Inscriptible par l'app (uid 1001 du conteneur) : sinon le God ne peut plus modifier la curation.
+    chmod a+rw "$f" 2>/dev/null || true
     dim "🔒 Donnée curée restaurée : $f"
 done
 rm -rf "$CURATED_DIR"

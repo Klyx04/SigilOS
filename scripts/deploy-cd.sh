@@ -653,6 +653,11 @@ git_fetch() {
         for f in "${PRESERVED[@]}"; do
             [[ -f "$PRESERVE_DIR/$(basename "$f")" ]] || continue
             cp "$PRESERVE_DIR/$(basename "$f")" "$f"
+            # L'app (conteneur `nextjs`, uid 1001) écrit ces listes via le bind mount
+            # `public/game-data` : un fichier restauré en 0644 par `git checkout`/`cp`
+            # appartient à sigiladmin et refuse l'écriture ⇒ le God croyait avoir supprimé
+            # un avis alors que le fichier n'avait pas changé (il revenait au deploy suivant).
+            chmod a+rw "$f" 2>/dev/null || true
             if [[ "${DEPLOY_VERBOSE:-0}" == "1" ]]; then
                 dim "  → donnée locale restaurée : $f"
             fi

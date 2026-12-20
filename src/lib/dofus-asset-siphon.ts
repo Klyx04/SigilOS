@@ -147,7 +147,7 @@ export async function siphonAndCompressImage(
     entityId: number | string,
     force = false,
     opts: SiphonAndCompressOptions = {}
-): Promise<{ success: boolean; localUrl?: string; sizeBytes?: number; error?: string; retryAfterMs?: number }> {
+): Promise<{ success: boolean; localUrl?: string; sizeBytes?: number; error?: string; retryAfterMs?: number; skipped?: boolean }> {
     ensureAssetDirsExist();
 
     const parsedId = typeof entityId === 'number' ? entityId : parseInt(String(entityId).replace(/[^0-9]/g, ''), 10);
@@ -165,7 +165,9 @@ export async function siphonAndCompressImage(
         try {
             const stat = fs.statSync(targetFilePath);
             if (stat.size > 100) {
-                return { success: true, localUrl: localPublicUrl, sizeBytes: stat.size };
+                // `skipped: true` = déjà en cache, aucune requête réseau : les compteurs
+                // « images siphonnées » des crons ne doivent compter que les vrais téléchargements.
+                return { success: true, localUrl: localPublicUrl, sizeBytes: stat.size, skipped: true };
             }
         } catch {
             // Re-téléchargement si corrompu

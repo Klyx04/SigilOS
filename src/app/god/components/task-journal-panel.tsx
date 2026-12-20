@@ -19,6 +19,12 @@ import {
   groupCronJournalByDay,
   type CronJournalEntry,
 } from "@/lib/cron-journal";
+import {
+  formatLadderFailureContext,
+  readLadderJournalRun,
+  type LadderFailureProfile,
+  type LadderJournalRun,
+} from "@/lib/ladder-sync-alert";
 
 /**
  * Onglet **Journal** de `?tab=cron-status` (lot C2).
@@ -64,14 +70,15 @@ function formatJournalTime(iso: string): string {
   }).format(new Date(iso));
 }
 
-export function TaskJournalPanel() {
+export function TaskJournalPanel({ initialTask = null }: { initialTask?: string | null } = {}) {
   const [data, setData] = useState<JournalData | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<CronJournalEntry | null>(null);
 
-  const [taskFilter, setTaskFilter] = useState("all");
+  // Lien profond depuis l'embed Ladder : `?tab=cron-status&vue=journal&task=ladder_sync`.
+  const [taskFilter, setTaskFilter] = useState(initialTask && /^[a-z0-9_]{1,64}$/.test(initialTask) ? initialTask : "all");
   const [statusFilter, setStatusFilter] = useState<"all" | "success" | "error">("all");
   const [periodFilter, setPeriodFilter] = useState<"24h" | "7d" | "all">("7d");
   const [search, setSearch] = useState("");
@@ -159,6 +166,9 @@ export function TaskJournalPanel() {
           {(data?.facets.tasks ?? []).map((task) => (
             <option key={task.cronId} value={task.cronId}>{task.name} ({task.count})</option>
           ))}
+          {taskFilter !== "all" && !(data?.facets.tasks ?? []).some((task) => task.cronId === taskFilter) ? (
+            <option value={taskFilter}>{taskFilter} (aucune exécution sur la période)</option>
+          ) : null}
         </select>
 
         <select
@@ -271,12 +281,73 @@ export function TaskJournalPanel() {
   );
 }
 
+function LadderProfileLine({ kind, profile }: { kind: "introuvable" | "erreur technique"; profile: LadderFailureProfile }) {
+  return (
+    <li className="text-xs text-foreground break-words min-w-0">
+      <span className="font-medium">{kind}</span> · {profile.pseudo}
+      <span className="block text-[11px] text-muted-foreground break-words">
+        {formatLadderFailureContext(profile)}
+      </span>
+    </li>
+  );
+}
+
+/** Détail complet par guilde d'un run Ladder (stocké `details._ladder`, borné à la source). */
+function LadderRunDetails({ run }: { run: LadderJournalRun }) {
+  return (
+    <div>
+      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wide mb-1">
+        Détail par guilde · {run.guildsTotal} guilde(s) concernée(s)
+      </p>
+      {run.guilds.length === 0 ? (
+        <p className="text-xs text-muted-foreground rounded-lg border border-border bg-surface px-3 py-2">
+          Aucun échec par guilde sur ce run ({run.synced}/{run.total} profils à jour).
+        </p>
+      ) : (
+        <ul className="space-y-2">
+          {run.guilds.map((guild) => (
+            <li key={guild.guildId} className="rounded-lg border border-border bg-surface px-3 py-2 min-w-0">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <p className="text-sm font-semibold text-foreground break-words min-w-0">
+                  {guild.guildName}
+                  {guild.serverId ? ` · serveur ${guild.serverId}` : ""}
+                </p>
+                <p className="text-[11px] text-muted-foreground tabular-nums shrink-0">
+                  {guild.notFoundTotal} introuvable(s) · {guild.erroredTotal} erreur(s)
+                </p>
+              </div>
+              {guild.notFound.length > 0 || guild.errored.length > 0 ? (
+                <ul className="mt-2 space-y-1.5">
+                  {guild.notFound.map((profile, index) => (
+                    <LadderProfileLine key={`nf-${profile.pseudo}-${index}`} kind="introuvable" profile={profile} />
+                  ))}
+                  {guild.errored.map((profile, index) => (
+                    <LadderProfileLine key={`er-${profile.pseudo}-${index}`} kind="erreur technique" profile={profile} />
+                  ))}
+                </ul>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+      {(run.hiddenGuilds > 0 || run.hiddenProfiles > 0) && (
+        <p className="text-[11px] text-warning mt-1.5">
+          {run.hiddenGuilds > 0 ? `${run.hiddenGuilds} guilde(s) non stockée(s) · ` : ""}
+          {run.hiddenProfiles > 0 ? `${run.hiddenProfiles} profil(s) non stocké(s) ` : ""}
+          (plafond du journal — rétention 10 runs / 7 jours, rien sur le disque VPS).
+        </p>
+      )}
+    </div>
+  );
+}
+
 function JournalEntryDialog({ entry, onClose }: { entry: CronJournalEntry | null; onClose: () => void }) {
   const detail = entry ? cronJournalDetailRows(entry.details) : { rows: [], hidden: 0 };
+  const ladderRun = entry ? readLadderJournalRun(entry.details ?? null) : null;
 
   return (
     <Dialog open={!!entry} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto">
         {entry ? (
           <>
             <DialogHeader>
@@ -293,6 +364,8 @@ function JournalEntryDialog({ entry, onClose }: { entry: CronJournalEntry | null
                 <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wide mb-1">Résumé</p>
                 <p className="text-sm text-foreground whitespace-pre-line break-words">{entry.summary ?? "—"}</p>
               </div>
+
+              {ladderRun && <LadderRunDetails run={ladderRun} />}
 
               {detail.rows.length > 0 && (
                 <div>

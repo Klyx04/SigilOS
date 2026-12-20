@@ -77,7 +77,18 @@ if ($wslCmd) {
     # dépôt les a en `644` : git les voit « modifiés » à CHAQUE déploiement et le `stash pop` de
     # `--autostash` les ré-applique indéfiniment (mesure du 30/09/2026 : 448 fichiers suivis de
     # `public/game-data/**`, dont 11 JSON dont le CONTENU est pourtant identique au dépôt).
-    wsl rsync -avzc --progress --human-readable --chmod=Du=rwx,Dg=rx,Do=rx,Fu=rw,Fg=r,Fo=r $dryFlag "$LocalPath" "$VpsAlias`:$RemotePath"
+    # Exclusions de curation God (même règle que `sync-assets.sh`) : le serveur fait foi pour
+    # ces fichiers (PRESERVED dans deploy-cd.sh) ; les écraser ressuscite les avis supprimés.
+    $curatedExcludes = @(
+        "--exclude=ignored-bounties.json",
+        "--exclude=ignored-monsters.json",
+        "--exclude=ignored-dungeons.json",
+        "--exclude=ignored-families.json",
+        "--exclude=ignored-zones.json",
+        "--exclude=ignored-challenges.json",
+        "--exclude=hidden-map-zones.json"
+    )
+    wsl rsync -avzc --progress --human-readable @curatedExcludes --chmod=Du=rwx,Dg=rx,Do=rx,Fu=rw,Fg=r,Fo=r $dryFlag "$LocalPath" "$VpsAlias`:$RemotePath"
 } else {
     Write-Host "Synchronisation via SCP (PowerShell)..." -ForegroundColor Green
     if ($DryRun) {

@@ -59,6 +59,25 @@ export async function GET(req: Request) {
             (db as any).dungeon.count().catch(() => null),
         ]);
 
+        /**
+         * 🔭 **Nouveauté = écart avec le passage précédent**, pas écart local ↔ distant
+         * (mesure 20/12/2026 : `items` local 21886 vs distant 21881 et `dungeons` local 163
+         * vs distant 207 déclenchaient chaque dimanche une alerte « Nouveautés » alors que
+         * rien n'était nouveau — le local porte un périmètre/une curation différents, et
+         * `Dungeon` est volontairement un sous-ensemble). On mémorise donc les totaux
+         * distants précédents (Redis, sans TTL) : premier passage = référence silencieuse,
+         * puis seules les **hausses/baisses réelles côté DofusDB** sont signalées.
+         */
+        const { getDataWatchRemoteTotals, setDataWatchRemoteTotals } = await import(
+            "@/server/game-data-sync-state-store"
+        );
+        let previousTotals: Awaited<ReturnType<typeof getDataWatchRemoteTotals>> = null;
+        try {
+            previousTotals = await getDataWatchRemoteTotals();
+        } catch (e) {
+            logger.warn("[Cron:DataWatch] Totaux distants précédents illisibles:", { error: String(e) });
+        }
+
         // Diff quêtes détaillé (NEW/MODIFIED) via le comparateur existant (lecture seule).
         let questNew = 0;
         let questModified = 0;
@@ -87,13 +106,17 @@ export async function GET(req: Request) {
         }
 
         const parts: string[] = [];
-        if (remoteItems !== null && localItems !== null && remoteItems !== localItems) {
-            parts.push(`${Math.abs(remoteItems - localItems)} items (distant ${remoteItems} vs local ${localItems})`);
+        if (remoteItems !== null && previousTotals?.items != null) {
+            const delta = remoteItems - previousTotals.items;
+            if (delta > 0) parts.push(`${delta} nouvel(s) item(s) côté DofusDB (total ${remoteItems})`);
+            else if (delta < 0) parts.push(`${Math.abs(delta)} item(s) retiré(s) côté DofusDB (total ${remoteItems}) — aucune suppression automatique`);
         }
         if (questNew > 0) parts.push(`${questNew} nouvelle(s) quête(s)`);
         if (questModified > 0) parts.push(`${questModified} quête(s) modifiée(s)`);
-        if (remoteDungeons !== null && localDungeons !== null && remoteDungeons !== localDungeons) {
-            parts.push(`${Math.abs(remoteDungeons - localDungeons)} donjons (distant ${remoteDungeons} vs local ${localDungeons})`);
+        if (remoteDungeons !== null && previousTotals?.dungeons != null) {
+            const delta = remoteDungeons - previousTotals.dungeons;
+            if (delta > 0) parts.push(`${delta} nouveau(x) donjon(s) côté DofusDB (total ${remoteDungeons})`);
+            else if (delta < 0) parts.push(`${Math.abs(delta)} donjon(s) retiré(s) côté DofusDB (total ${remoteDungeons}) — aucune suppression automatique`);
         }
         // Seule une **nouveauté** d'inconnue alerte (l'état « il reste N inconnues » est stable
         // par nature : l'inclure ferait sonner le cron toutes les semaines).
@@ -111,9 +134,24 @@ export async function GET(req: Request) {
         }
 
         const hasNews = parts.length > 0;
+        const hasNewOnly = parts.some((part) => /nouvel|nouvelle|nouveau|modifiée/i.test(part));
         const summary = hasNews
             ? `Nouveautés détectées : ${parts.join(" · ")}`
             : "Rien à signaler (stocks alignés)";
+
+        // Mémorise les totaux distants pour le prochain passage (même en cas d'erreur de
+        // notification : la détection reste fiable). On ne remplace jamais une valeur connue
+        // par `null` (source injoignable ce jour-là).
+        if (remoteItems !== null || remoteDungeons !== null) {
+            try {
+                await setDataWatchRemoteTotals({
+                    items: remoteItems ?? previousTotals?.items ?? null,
+                    dungeons: remoteDungeons ?? previousTotals?.dungeons ?? null,
+                });
+            } catch (e) {
+                logger.warn("[Cron:DataWatch] Enregistrement des totaux distants impossible:", { error: String(e) });
+            }
+        }
 
         // 🔭 Auto-synchronisation CIBLÉE (23/09/2026, **inconditionnelle depuis le 26/10/2026**) :
         // pour les datasets **éligibles** (registre `GAME_DATA_AUTO_SYNC_DATASETS` : cœur `lib`
@@ -133,6 +171,16 @@ export async function GET(req: Request) {
             if (outcome === "queued" && jobId) autoQueued.push(dataset);
             else if (outcome === "already-running") autoRunning.push(dataset);
             else autoUnavailable.push(dataset);
+        }
+        // 🎯 Écarts de quêtes détectés : on met aussi la passe QUESTS en file (le worker
+        // `syncQuestDeltasCore` n'applique QUE les écarts détectés, jamais de suppression).
+        // Avant, les 5 quêtes modifiées restaient affichées chaque dimanche sans jamais être
+        // appliquées (constat user 20/12/2026 : « est-ce que les infos sont réelles ? »).
+        if (questNew + questModified > 0) {
+            const { jobId, outcome } = await enqueueGameDataSync("QUESTS", { incremental: true });
+            if (outcome === "queued" && jobId) autoQueued.push("QUESTS");
+            else if (outcome === "already-running") autoRunning.push("QUESTS");
+            else autoUnavailable.push("QUESTS");
         }
 
         /**
@@ -164,31 +212,30 @@ export async function GET(req: Request) {
                 ? ` Panoplies rafraîchies : ${itemSets.written} palier(s) mis à jour sur ${itemSets.fetched} relue(s).`
                 : "";
             await notifyGod({
-                title: "🆕 Nouveautés DofusDB détectées",
+                title: hasNewOnly ? "🆕 Nouveautés DofusDB détectées" : "🔄 Changements DofusDB détectés",
                 message: `${summary}.${auto}${setsNote} Aucune suppression n'est automatique : voir le Tableau (god → données de jeu).`,
                 type: "SYSTEM",
                 success: true,
                 // C4 — les 9 métriques deviennent des **champs français** : l'embed ne
                 // dépend plus du repli `metadata` (clés techniques) du lot C1.
                 fields: [
-                    { name: "Objets (DofusDB)", value: `${remoteItems} distants · ${localItems} locaux`, inline: true },
+                    { name: "Objets (DofusDB)", value: `${remoteItems ?? "?"} distants · ${localItems ?? "?"} locaux`, inline: true },
                     { name: "Quêtes", value: `${questNew} nouvelle(s) · ${questModified} modifiée(s)`, inline: true },
-                    { name: "Donjons", value: `${remoteDungeons} distants · ${localDungeons} locaux`, inline: true },
-                    ...(conditionsWatch
+                    { name: "Donjons", value: `${remoteDungeons ?? "?"} distants · ${localDungeons ?? "?"} locaux`, inline: true },
+                    // Les champs « état » ne sont affichés que s'ils portent une **nouveauté**
+                    // (fin des « 8 au total · aucun nouveau » dans une alerte de nouveautés).
+                    ...(conditionsWatch && conditionsWatch.newUnknown.length > 0
                         ? [{
                             name: "Conditions d'équipement",
                             value: `${conditionsWatch.summary.items} objets conditionnés · ${conditionsWatch.summary.unknownAtoms} atome(s) non évaluable(s)`,
                             inline: true,
                         }]
                         : []),
-                    ...(conditionsWatch && conditionsWatch.summary.unknownTypes.length > 0
+                    ...(conditionsWatch && conditionsWatch.newTypes.length > 0
                         ? [{
                             // La veille **signale** les types hors slots, elle ne les ajoute pas d'office.
-                            name: "Types d'objet hors variantes",
-                            value: `${conditionsWatch.summary.unknownTypes.length} au total`
-                                + (conditionsWatch.newTypes.length > 0
-                                    ? ` · nouveaux : ${boundCronList(conditionsWatch.newTypes).text}`
-                                    : " · aucun nouveau"),
+                            name: "Types d'objet hors variantes (nouveaux)",
+                            value: boundCronList(conditionsWatch.newTypes).text,
                             inline: false,
                         }]
                         : []),
@@ -209,7 +256,7 @@ export async function GET(req: Request) {
                         }]
                         : []),
                 ],
-                metadata: { remoteItems, localItems, questNew, questModified, remoteDungeons, localDungeons, autoQueued, autoRunning, autoUnavailable, conditions: conditionsWatch?.summary ?? null, itemSets },
+                metadata: { remoteItems, localItems, questNew, questModified, remoteDungeons, localDungeons, previousTotals, autoQueued, autoRunning, autoUnavailable, conditions: conditionsWatch?.summary ?? null, itemSets },
             });
         }
 
@@ -223,10 +270,10 @@ export async function GET(req: Request) {
             success: true,
             durationMs: Date.now() - startedAt,
             summary: summaryParts.join(" · "),
-            details: { remoteItems, localItems, questNew, questModified, remoteDungeons, localDungeons, autoQueued, autoRunning, autoUnavailable, conditions: conditionsWatch?.summary ?? null, itemSets },
+            details: { remoteItems, localItems, questNew, questModified, remoteDungeons, localDungeons, previousTotals, autoQueued, autoRunning, autoUnavailable, conditions: conditionsWatch?.summary ?? null, itemSets },
         });
 
-        return NextResponse.json({ success: true, hasNews, summary, autoQueued, autoRunning, autoUnavailable, conditions: conditionsWatch, itemSets });
+        return NextResponse.json({ success: true, hasNews, summary, previousTotals, autoQueued, autoRunning, autoUnavailable, conditions: conditionsWatch, itemSets });
     } catch (e: any) {
         logger.error("[Cron:DataWatch] Erreur:", e);
         const { recordCronExecution } = await import("@/lib/cron-telemetry");

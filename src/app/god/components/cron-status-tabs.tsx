@@ -11,8 +11,14 @@ import { TaskJournalPanel } from "./task-journal-panel";
  * « Vue d'ensemble » (statut courant, logs disque) et « Journal » (10 dernières
  * exécutions par tâche, lues dans Redis). Aucune page neuve, aucun second état.
  */
-export function CronStatusTabs() {
-  const [view, setView] = useState<"overview" | "journal">("overview");
+export function CronStatusTabs({
+  initialView = "overview",
+  initialTask = null,
+}: {
+  initialView?: "overview" | "journal";
+  initialTask?: string | null;
+} = {}) {
+  const [view, setView] = useState<"overview" | "journal">(initialView);
 
   const tabs = [
     { id: "overview" as const, label: "Vue d'ensemble", icon: LayoutList },
@@ -44,7 +50,7 @@ export function CronStatusTabs() {
         })}
       </div>
 
-      {view === "overview" ? <CronStatusPanel /> : <TaskJournalPanel />}
+      {view === "overview" ? <CronStatusPanel /> : <TaskJournalPanel initialTask={initialTask} />}
     </div>
   );
 }

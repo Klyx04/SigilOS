@@ -411,3 +411,46 @@ export async function setItemConditionsWatchState(state: ItemConditionsWatchSumm
     await withRedis((c) => c.set(ITEM_CONDITIONS_WATCH_KEY, JSON.stringify(state)));
 }
 
+// ─── Totaux distants du guetteur DofusDB (20/12/2026) ───────────────────────
+// La nouveauté se mesure par écart avec le passage précédent (pas par comparaison au
+// stock local, dont le périmètre diffère : items retirés/dépréciés, donjons curés…).
+// **Sans TTL** : une référence perdue = un passage silencieux, pas une fausse alerte.
+
+const DATA_WATCH_TOTALS_KEY = "game-data:watch:remote-totals";
+
+export interface DataWatchRemoteTotals {
+    items: number | null;
+    dungeons: number | null;
+    updatedAt: string | null;
+}
+
+export async function getDataWatchRemoteTotals(): Promise<DataWatchRemoteTotals | null> {
+    const raw = await withRedis((c) => c.get(DATA_WATCH_TOTALS_KEY));
+    if (!raw) return null;
+    try {
+        const parsed = JSON.parse(raw) as Partial<DataWatchRemoteTotals>;
+        const num = (value: unknown) => (Number.isFinite(Number(value)) && Number(value) >= 0
+            ? Math.floor(Number(value))
+            : null);
+        return {
+            items: num(parsed.items),
+            dungeons: num(parsed.dungeons),
+            updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : null,
+        };
+    } catch {
+        return null;
+    }
+}
+
+export async function setDataWatchRemoteTotals(totals: {
+    items: number | null;
+    dungeons: number | null;
+}): Promise<void> {
+    const payload: DataWatchRemoteTotals = {
+        items: Number.isFinite(Number(totals.items)) && totals.items !== null ? Math.max(0, Math.floor(Number(totals.items))) : null,
+        dungeons: Number.isFinite(Number(totals.dungeons)) && totals.dungeons !== null ? Math.max(0, Math.floor(Number(totals.dungeons))) : null,
+        updatedAt: new Date().toISOString(),
+    };
+    await withRedis((c) => c.set(DATA_WATCH_TOTALS_KEY, JSON.stringify(payload)));
+}
+

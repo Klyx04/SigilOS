@@ -2,6 +2,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // 🛡️ Protection « version skew » (Next 16) : chaque déploiement porte le SHA du
+  // commit ; un onglet resté sur l'ancienne version détecte le décalage et se
+  // recharge au lieu d'enchaîner des requêtes RSC/Server Actions en 404.
+  deploymentId: process.env.NEXT_DEPLOYMENT_ID || undefined,
   // Compression déléguée à Caddy (`encode zstd gzip`) : Node ne doit pas gzipper
   // 1,13 Mo par requête sur son thread unique. Les deux réglages vont ensemble.
   compress: false,

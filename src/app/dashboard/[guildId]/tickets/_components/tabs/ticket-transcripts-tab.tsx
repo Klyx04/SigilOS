@@ -17,9 +17,18 @@ import { Badge } from "@/components/ui/badge";
 interface TicketTranscriptsTabProps {
     guildId: string;
     tickets: any[];
+    /** Double verrou effectif (guilde **et** plateforme) : false = aucune nouvelle archive. */
+    transcriptsEnabled: boolean;
+    /** Rétention réelle des archives (jours), issue des plafonds plateforme. */
+    retentionArchiveDays: number;
 }
 
-export function TicketTranscriptsTab({ guildId, tickets }: TicketTranscriptsTabProps) {
+export function TicketTranscriptsTab({
+    guildId,
+    tickets,
+    transcriptsEnabled,
+    retentionArchiveDays,
+}: TicketTranscriptsTabProps) {
     const [search, setSearch] = useState("");
 
     const archiveRows = tickets
@@ -42,7 +51,9 @@ export function TicketTranscriptsTab({ guildId, tickets }: TicketTranscriptsTabP
                         <FileText className="h-5 w-5 text-emerald-400" /> Archives & Transcripts HTML
                     </h2>
                     <p className="text-xs text-muted-foreground">
-                        Chaque ticket fermé dispose d'une archive partageable (conversation) et d'une annexe interne (notes staff).
+                        {transcriptsEnabled
+                            ? "Chaque ticket fermé dispose d'une archive partageable (conversation) et d'une annexe interne (notes staff)."
+                            : "Les archives sont désactivées : aucune nouvelle copie ne sera créée à la fermeture des tickets."}
                     </p>
                 </div>
 
@@ -57,17 +68,31 @@ export function TicketTranscriptsTab({ guildId, tickets }: TicketTranscriptsTabP
                 </div>
             </div>
 
-            {/* 7-day retention educational banner */}
-            <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-xs text-emerald-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                <div className="space-y-1">
-                    <div className="font-semibold text-emerald-300 flex items-center gap-1.5">
-                        <CheckCircle2 className="h-4 w-4 text-emerald-400" /> Rétention souveraine de 7 jours
+            {transcriptsEnabled ? (
+                <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-xs text-emerald-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                    <div className="space-y-1">
+                        <div className="font-semibold text-emerald-300 flex items-center gap-1.5">
+                            <CheckCircle2 className="h-4 w-4 text-emerald-400" /> Rétention des archives :{" "}
+                            {retentionArchiveDays} jour{retentionArchiveDays > 1 ? "s" : ""}
+                        </div>
+                        <p className="text-muted-foreground text-[11px]">
+                            Les archives sont conservées pendant {retentionArchiveDays} jour
+                            {retentionArchiveDays > 1 ? "s" : ""} avant purge automatique. Tu peux télécharger les
+                            pages HTML autonomes à tout moment pour un archivage hors-ligne.
+                        </p>
+                    </div>
+                </div>
+            ) : (
+                <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs flex flex-col gap-1">
+                    <div className="font-semibold text-amber-300 flex items-center gap-1.5">
+                        <Clock className="h-4 w-4" /> Archives désactivées
                     </div>
                     <p className="text-muted-foreground text-[11px]">
-                        Les archives de conversation sont conservées pendant 7 jours avant purge automatique. Vous pouvez télécharger les pages HTML autonomes à tout moment pour un archivage permanent hors-ligne.
+                        Aucune nouvelle archive ne sera créée à la fermeture. Les archives existantes restent
+                        consultables ci-dessous jusqu&apos;à leur expiration.
                     </p>
                 </div>
-            </div>
+            )}
 
             <div className="rounded-2xl border border-border bg-card overflow-hidden shadow-sm">
                 <div className="overflow-x-auto">
@@ -86,7 +111,9 @@ export function TicketTranscriptsTab({ guildId, tickets }: TicketTranscriptsTabP
                             {archiveRows.length === 0 ? (
                                 <tr>
                                     <td colSpan={6} className="py-8 text-center text-muted-foreground">
-                                        Aucune archive pour le moment — elle est écrite à la fermeture d'un ticket.
+                                        {transcriptsEnabled
+                                            ? "Aucune archive pour le moment — elle est écrite à la fermeture d'un ticket."
+                                            : "Aucune archive existante. Les archives sont désactivées pour cette guilde."}
                                     </td>
                                 </tr>
                             ) : (

@@ -45,7 +45,7 @@ export default async function TicketsPage({ params }: TicketsPageProps) {
             getTicketGuildConfigAction(guildId),
             getTicketCategoriesAction(guildId),
             getTicketPanelsAction(guildId),
-            getTicketRecordsAction(guildId),
+            getTicketRecordsAction(guildId, { page: 1, perPage: 100 }),
             getTicketStatsAction(guildId),
             listTicketJourneysAction(guildId),
             listTicketFormsAction(guildId),
@@ -56,7 +56,18 @@ export default async function TicketsPage({ params }: TicketsPageProps) {
     const panels = panelsRes.success && Array.isArray(panelsRes.data) ? panelsRes.data : [];
     const journeys = journeysRes.success && Array.isArray(journeysRes.data) ? journeysRes.data : [];
     const forms = formsRes.success && Array.isArray(formsRes.data) ? formsRes.data : [];
-    const tickets = recordsRes.success && recordsRes.data?.tickets ? recordsRes.data.tickets : [];
+    // 📄 La boîte, l'onglet Archives et le classement staff travaillent sur l'historique
+    // complet : on parcourt toutes les pages (payload allégé : métadonnées de transcripts).
+    const tickets: any[] = [];
+    if (recordsRes.success && recordsRes.data?.tickets) {
+        tickets.push(...recordsRes.data.tickets);
+        const totalPages = Number(recordsRes.data.totalPages) || 1;
+        for (let page = 2; page <= totalPages; page += 1) {
+            const nextRes = await getTicketRecordsAction(guildId, { page, perPage: 100 });
+            if (!nextRes.success || !nextRes.data?.tickets) break;
+            tickets.push(...nextRes.data.tickets);
+        }
+    }
     const stats = statsRes.success && statsRes.data ? statsRes.data : {
         openCount: 0,
         claimedCount: 0,

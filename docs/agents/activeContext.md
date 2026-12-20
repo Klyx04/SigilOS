@@ -6,6 +6,14 @@
 > consultables via `git log -p -- docs/agents/activeContext.md` (l'historique git n'est pas concerné).
 > En fin de session : ajouter le nouveau bloc EN HAUT, et **sortir le 7ᵉ** (récupérable via `git log`).
 
+## 📝 Session 20/12/2026 (suite 107) — **Tickets : passe d'audit (transcripts honnêtes, sécurité, perf, hygiène VPS)** — branche `fix/tickets-audit-pass`
+
+> **Demandes user** : « je ne vois pas l'intérêt de proposer et garder les options de transcript si c'est désactivé côté module admin ? » puis « passe à refaire sur tout le module (sécu, perf, features) » et « logs pour conserver un VPS sain qui ne grossit pas ».
+> **Fait** : ① transcripts — les deux fermetures transmettent enfin `enableTranscripts` au **message de modération** (cause du bouton affiché sur la capture), copie refusée avant capture/audit, interrupteur verrouillé par la plateforme, onglet Archives honnête (rétention réelle + état désactivé), lien d'archive réparé (`transcripts`), textes de fermeture ; ② sécurité — note interne vérifiée dans la guilde + bornée 2000, gardes d'état conditionnelles (`claim`/`unclaim`/`close`/`reopen`), renommage honnête, rate-limits sur mutations staff, commandes personnalisées fail-closed (permission `staff:tickets`), `settingsJson` retiré du schéma public, `createSupportTicket` déplacé hors `"use server"` dans `src/server/support-tickets/create.ts` ; ③ perf — transcripts sans `storageRef` dans les payloads, stats par agrégat, toutes les pages de tickets chargées, cartes avec fallback `journey` ; ④ VPS — vacuum journald hors condition apt, rotation des logs par troncature sur place, purge des `TicketDraft` expirés au janitor.
+> **Preuves** : filet neuf `tests/unit/tickets-audit-pass.test.ts` (23 cas) ; `npm run test:run` **9 092 tests / 900 fichiers verts** ; `tsc` 0 ; `lint` 0 erreur ; aucun changement de schéma/migration.
+> **Reste** : feature Stand-by (étude seulement, non codée) ; réglages de rétention par guilde encore inutilisés (seuls les plafonds God pilotent la purge) ; `SystemMaxUse` journald à poser côté VPS (ops).
+> **Rotation** : bloc « suite 101 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
+
 ## 📝 Session 20/12/2026 (suite 106) — **Landing V2 Gouache : hero illustré, 7 visuels originaux, Overlays et popover « Communauté »** — PR **#1648**
 
 > **Demandes user** : « reste dans le thème wakfu/dofus, propose plusieurs images par partie » puis « applique le même traitement aux 6 autres visuels et prépare le lot Landing V2 » ; « le début du hero est un peu vide » → hero en une seule carte illustrée avec raccourcis utiles.
@@ -48,11 +56,5 @@
 > **Reste** : contrôle visuel bêta authentifié (modale boss détaillée, membres jalon, overlay PiP) ; God ▸ Quêtes Dofus ▸ DofusDex ISO ▸ Appliquer (déjà appliqué en local) ; **prochaine session = parcours DofusDex v2** (retours 18/12) détaillé dans `docs/plans/PLAN-REFONTE-OBJECTIF-DOFUS.md` §6 bis : icônes Dofus des prérequis + retour ancré, multi-jalons, menu amont overlay (31 Dofus + %), donjons manquants/Totem de Mainmane, positions/carte/zaap DPLN, ressources et liste des donjons.
 > **Rotation** : bloc « suite 96 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
 
-## 📝 Session 18/12/2026 (suite 101) — **DofusDex ISO client 3.8.8.17 : 31 progressions, donjons, Ocre, respiration UI** — branche `fix/dofusdex-iso-client`
 
-> **Demandes user** : aligner le DofusDex Sigil sur le client Dofus 3.8.8.17 (31 progressions, types/drapeaux/objectifs exacts) tout en gardant la validation par personnage ; aérer la fiche (succès trop collés aux quêtes) et associer les donjons aux quêtes de donjon.
-> **Fait** : `siphon-dofusdex.py` 3.8.8.17 → **31 progressions / 116 étapes / 109 prérequis / 759 objectifs** (type 4 = autre Dofus), drapeaux `isDungeonQuest`/`isPartyQuest`/`hideObjectives`/bornes niveau + **donjons des quêtes** (objectifs `dungeonOnly` prioritaire puis cartes/boss) ; 4 Dofus ajoutés (Dofawa, Kaliptus, Dotruche, Réunification) + assets locaux ; import non destructif conservé (anciens type 4 requalifiés en Dofus) ; fiche refondue (Prérequis/Étapes, blocs Succès repliables, Dofus requis + VOIR/Obtenu, objectifs/PNJ, badges Quête de donjon/groupe, lien vers fiche donjon interne) ; Ocre non redirigé + lien profil Metamob ; espacement corrigé : le wrapper `.da-fiche-ach` porte désormais la marge des blocs succès (19 px entre blocs, 14 px en-tête→enfants).
-> **Preuves** : `dofusdex-iso` 11/11 ; `npm run test:run` **9 002 tests / 891 fichiers verts** ; `tsc` 0 ; lint 0 erreur ; `check-media-metadata` 1 882 images / 0 métadonnée ; import local `--apply` fait (31 suivis, 835 entrées) ; ROADMAP 61 391 o ; Playwright 320/390/768/1024/1440 sans débordement.
-> **Reste** : ouvrir/merger la PR puis déployer la bêta ; God ▸ Quêtes Dofus ▸ DofusDex ISO ▸ Appliquer pour synchroniser la bêta ; contrôle visuel bêta ; puis « parcours guidé DofusDex façon Rush » (prérequis entre quêtes, verrous, repère, retour DPLN) sur une nouvelle branche.
-> **Rotation** : bloc « suite 95 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
 

@@ -85,6 +85,8 @@ export function TicketSettingsTab({ guildId, config, onRefresh }: TicketSettings
               maxGuildCap?: number;
           }
         | undefined;
+    // 🔒 Verrou plateforme (God) : les archives sont coupées pour tout le monde.
+    const platformTranscriptsLocked = platformLimits?.transcriptsEnabled !== true;
 
     // 🆕 Permissions globales (sans migration : `settingsJson`).
     const initialPermissions = readTicketPermissionSettings(config?.settingsJson);
@@ -144,7 +146,7 @@ export function TicketSettingsTab({ guildId, config, onRefresh }: TicketSettings
                 maxActiveTicketsPerUser,
                 maxTicketsTotalGuild: 50,
                 enableCsat,
-                enableTranscripts,
+                enableTranscripts: platformTranscriptsLocked ? false : enableTranscripts,
                 enableDmNotifications: config?.enableDmNotifications ?? true,
             });
 
@@ -323,9 +325,17 @@ export function TicketSettingsTab({ guildId, config, onRefresh }: TicketSettings
                         <div className="flex items-center justify-between pt-3">
                             <div>
                                 <div className="font-semibold text-foreground">Archivage des transcripts</div>
-                                <div className="text-muted-foreground">Enregistre l&apos;historique complet des messages à la clôture (désactivé par défaut).</div>
+                                <div className="text-muted-foreground">
+                                    {platformTranscriptsLocked
+                                        ? "Désactivé par la plateforme (God) : aucune archive ne sera créée, même si ce réglage est activé."
+                                        : "Enregistre l'historique complet des messages à la clôture (désactivé par défaut)."}
+                                </div>
                             </div>
-                            <Switch checked={enableTranscripts} onCheckedChange={setEnableTranscripts} />
+                            <Switch
+                                checked={platformTranscriptsLocked ? false : enableTranscripts}
+                                onCheckedChange={setEnableTranscripts}
+                                disabled={platformTranscriptsLocked}
+                            />
                         </div>
 
                         <div className="pt-3 space-y-1.5">
@@ -342,9 +352,9 @@ export function TicketSettingsTab({ guildId, config, onRefresh }: TicketSettings
                         </div>
 
                         <div className="pt-3 text-[11px] text-muted-foreground">
-                            Copies des messages : {platformLimits?.transcriptsEnabled === false ? "désactivées" : "activées"} par
-                            la plateforme · conservation archives {platformLimits?.retentionArchivesDays ?? 90} j,
-                            notes {platformLimits?.retentionNotesDays ?? 90} j, audit {platformLimits?.retentionAuditDays ?? 180} j.
+                            Copies des messages : {platformTranscriptsLocked ? "désactivées" : "activées"} par
+                            la plateforme · conservation archives {platformLimits?.retentionArchivesDays ?? 7} j,
+                            notes {platformLimits?.retentionNotesDays ?? 7} j, audit {platformLimits?.retentionAuditDays ?? 90} j.
                         </div>
                     </div>
                 </div>

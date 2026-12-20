@@ -126,14 +126,18 @@ describe("lecture runtime de la configuration God", () => {
 
 describe("gardes anti-retour — plus de catégories en dur", () => {
     it("la création lit la clé God et le nom du fil réglé", () => {
-        const source = read("src/server/actions/ticket-actions.ts");
-        expect(source).toContain("resolveGodTicketCategory(data.categoryKey");
-        expect(source).toContain("categoryKey: category.key");
-        expect(source).toContain("buildSupportThreadName(runtime.config.namingPattern");
-        expect(source).toContain("runtime.config.closePolicy");
-        expect(source).toContain("runtime.config.csatEnabled");
-        expect(source).toContain("support:csat:${ticket.id}:${star}");
-        expect(source).not.toContain("TICKET_CATEGORY_LABELS");
+        // La création vit désormais dans un module serveur ordinaire (plus une server
+        // action publique) ; la fermeture et le CSAT restent dans ticket-actions.ts.
+        const createSource = read("src/server/support-tickets/create.ts");
+        const actionsSource = read("src/server/actions/ticket-actions.ts");
+        expect(createSource).toContain("resolveGodTicketCategory(data.categoryKey");
+        expect(createSource).toContain("categoryKey: category.key");
+        expect(createSource).toContain("buildSupportThreadName(runtime.config.namingPattern");
+        expect(actionsSource).toContain("runtime.config.closePolicy");
+        expect(actionsSource).toContain("runtime.config.csatEnabled");
+        expect(actionsSource).toContain("support:csat:${ticket.id}:${star}");
+        expect(createSource).not.toContain("TICKET_CATEGORY_LABELS");
+        expect(actionsSource).not.toContain("TICKET_CATEGORY_LABELS");
     });
 
     it("la route Discord construit le menu et les modales depuis la configuration", () => {

@@ -15,6 +15,30 @@
 > Le **mode d'emploi destiné aux chefs de guilde** ne vit pas ici : il est dans le **guide
 > in-app** (fiche `admin-tickets` en base, éditée via `/god/docs`).
 
+## 0-ter. Passe d'audit 20/12/2026 — transcripts honnêtes, sécurité, perf, hygiène VPS
+
+> **Déclencheur** : capture bêta d'un ticket fermé où le bouton « Transcript » restait affiché
+> alors que les archives étaient désactivées (« Archives désactivées pour cette guilde. »).
+> **Cause mesurée** : `buildModerationRows` (message de fermeture) recevait `enableTranscripts`
+> sur la barre d'accueil mais **pas** dans les deux chemins de fermeture (`closeTicketAction`,
+> `internalHandleTicketClose`).
+>
+> **Fait** : ① transcripts — drapeau effectif transmis aux deux messages de modération, copie
+> refusée avant capture et avant audit, interrupteur verrouillé par le plafond plateforme,
+> onglet Archives avec rétention réelle + état désactivé, lien d'archive réparé (`transcripts`),
+> textes de fermeture honnêtes ; ② sécurité — note interne vérifiée dans la guilde + bornée
+> (2000), gardes d'état conditionnelles (`claim`/`unclaim`/`close`/`reopen`), renommage honnête,
+> rate-limits sur les mutations staff, commandes personnalisées fail-closed, `settingsJson`
+> retiré du schéma public de config, `createSupportTicket` (legacy God) déplacé hors
+> `"use server"` dans `src/server/support-tickets/create.ts` ; ③ perf — les métadonnées de
+> transcripts seulement dans les payloads (jamais `storageRef`), statistiques par agrégat,
+> toutes les pages de tickets chargées pour la boîte/Archives/classement, cartes avec fallback
+> `journey` ; ④ hygiène VPS — vacuum journald hors condition `apt`, rotation des logs par
+> troncature sur place, purge des `TicketDraft` expirés dans le janitor.
+>
+> **Preuves** : filet neuf `tests/unit/tickets-audit-pass.test.ts` (23 cas) ; suite complète
+> verte ; `tsc` 0 ; `lint` 0 erreur. Aucune migration.
+
 ## 0. Session 16/10/2026 — **retours utilisateur** : 4 lots livrés (branche `fix/tickets-lot1-bugs`)
 
 > **Demande user (verbatim)** : 13 questions sur le module ticket (« il n'y a aucun endroit où on

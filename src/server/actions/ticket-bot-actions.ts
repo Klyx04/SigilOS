@@ -98,6 +98,29 @@ export type ActionResponse<T = any> = {
     error?: string;
 };
 
+/** Borne d'une note interne (dashboard + modale Discord). */
+const TICKET_NOTE_MAX_LENGTH = 2000;
+
+/**
+ * Métadonnées de transcript exposées au dashboard — **jamais `storageRef`** (le HTML
+ * complet, parfois l'annexe interne, ne doit pas voyager dans le payload RSC).
+ */
+const TICKET_TRANSCRIPT_META_SELECT = {
+    id: true,
+    kind: true,
+    secretToken: true,
+    messageCount: true,
+    totalCount: true,
+    partial: true,
+    sizeBytes: true,
+    expiresAt: true,
+    revokedAt: true,
+    createdAt: true,
+} as const;
+
+/** Message unique quand le limiteur refuse une mutation de ticket. */
+const TICKET_RATE_LIMIT_MESSAGE = "Trop de requêtes — réessaie dans une minute.";
+
 // =============================================================================
 // SCHEMAS
 // =============================================================================
@@ -116,8 +139,10 @@ const TicketGuildConfigSchema = z.object({
     // de guilde qui s'ajoute au verrou plateforme.
     enableTranscripts: z.boolean().default(false),
     enableDmNotifications: z.boolean().default(true),
-    /** Permissions sans migration : objet JSON (voir `category-permissions.ts`). */
-    settingsJson: z.record(z.string(), z.unknown()).optional(),
+    // ⚠️ `settingsJson` n'est **volontairement pas** accepté ici : il est écrit
+    // exclusivement par les actions dédiées (permissions, boutons, messages) qui
+    // relisent/normalisent chaque valeur. Un champ brut permettrait de contourner
+    // ces lecteurs stricts (boutons, commandes personnalisées, matrice).
 });
 
 const TicketPanelSchema = z.object({
@@ -689,8 +714,9 @@ export async function getTicketRecordsAction(
                     category: true,
                     notes: { orderBy: { createdAt: "desc" } },
                     feedback: true,
-                    // 🆕 v2 — jusqu'à deux archives : partageable + annexe interne.
-                    transcripts: true,
+                    // 🆕 v2 — métadonnées seulement : le HTML complet (`storageRef`) reste
+                    // côté serveur et n'est servi que par la route à jeton.
+                    transcripts: { select: TICKET_TRANSCRIPT_META_SELECT, orderBy: { createdAt: "desc" } },
                     journey: true,
                 },
                 orderBy: { createdAt: "desc" },
@@ -735,7 +761,7 @@ export async function getTicketRecordAction(guildId: string, ticketId: string): 
                 category: true,
                 notes: { orderBy: { createdAt: "asc" } },
                 feedback: true,
-                transcripts: true,
+                transcripts: { select: TICKET_TRANSCRIPT_META_SELECT, orderBy: { createdAt: "desc" } },
                 journey: true,
                 auditLogs: { orderBy: { createdAt: "desc" } },
             },
@@ -776,6 +802,9 @@ export async function claimTicketAction(guildId: string, ticketId: string): Prom
             return { success: false, error: "Non autorisé" };
         }
 
+        const limited = await rateLimit(`ticket:claim:${guildId}:${user.id ?? "anon"}`, 20, 60_000);
+        if (!limited.success) return { success: false, error: TICKET_RATE_LIMIT_MESSAGE };
+
         const guildConfig = await db.guildConfig.findUnique({
             where: { discordGuildId: guildId },
             select: { id: true, ticketConfig: { select: { settingsJson: true } } },
@@ -788,19 +817,31 @@ export async function claimTicketAction(guildId: string, ticketId: string): Prom
         const claimerDiscordId = resolveActorDiscordId(user, null);
         const claimerName = user.name || "Staff";
 
-        const updated = await db.ticketRecord.update({
-            where: { id: ticketId, guildId: guildConfig.id },
+        // Garde d'état dans le WHERE : jamais de prise en charge d'un ticket clôturé/refusé.
+        const result = await db.ticketRecord.updateMany({
+            where: {
+                id: ticketId,
+                guildId: guildConfig.id,
+                status: { in: ["OPEN", "CLAIMED", "PENDING_USER"] },
+            },
             data: {
                 status: "CLAIMED",
                 claimedByDiscordId: claimerDiscordId,
                 claimedByName: claimerName,
                 claimedAt: new Date(),
             },
+        });
+        if (result.count === 0) {
+            return { success: false, error: "Ticket introuvable ou déjà clôturé." };
+        }
+        const updated = await db.ticketRecord.findUnique({
+            where: { id: ticketId, guildId: guildConfig.id },
             include: {
                 category: true,
                 journey: true,
             },
         });
+        if (!updated) return { success: false, error: "Ticket introuvable" };
 
         await db.ticketAuditLog.create({
             data: {
@@ -859,25 +900,40 @@ export async function unclaimTicketAction(guildId: string, ticketId: string): Pr
             return { success: false, error: "Non autorisé" };
         }
 
+        const limited = await rateLimit(`ticket:unclaim:${guildId}:${user.id ?? "anon"}`, 20, 60_000);
+        if (!limited.success) return { success: false, error: TICKET_RATE_LIMIT_MESSAGE };
+
         const guildConfig = await db.guildConfig.findUnique({
             where: { discordGuildId: guildId },
             select: { id: true, ticketConfig: { select: { settingsJson: true } } },
         });
         if (!guildConfig) return { success: false, error: "Guilde introuvable" };
 
-        const updated = await db.ticketRecord.update({
-            where: { id: ticketId, guildId: guildConfig.id },
+        // Garde d'état dans le WHERE : « libérer » ne rouvre jamais un ticket clôturé.
+        const result = await db.ticketRecord.updateMany({
+            where: {
+                id: ticketId,
+                guildId: guildConfig.id,
+                status: { in: ["OPEN", "CLAIMED", "PENDING_USER"] },
+            },
             data: {
                 status: "OPEN",
                 claimedByDiscordId: null,
                 claimedByName: null,
                 claimedAt: null,
             },
+        });
+        if (result.count === 0) {
+            return { success: false, error: "Ticket introuvable ou déjà clôturé." };
+        }
+        const updated = await db.ticketRecord.findUnique({
+            where: { id: ticketId, guildId: guildConfig.id },
             include: {
                 category: true,
                 journey: true,
             },
         });
+        if (!updated) return { success: false, error: "Ticket introuvable" };
 
         await db.ticketAuditLog.create({
             data: {
@@ -937,8 +993,15 @@ export async function addTicketNoteAction(
             return { success: false, error: "Non autorisé" };
         }
 
-        if (!content || !content.trim()) {
+        const limited = await rateLimit(`ticket:note:${guildId}:${user.id ?? "anon"}`, 30, 60_000);
+        if (!limited.success) return { success: false, error: TICKET_RATE_LIMIT_MESSAGE };
+
+        const cleanContent = typeof content === "string" ? content.trim() : "";
+        if (!cleanContent) {
             return { success: false, error: "Contenu de note vide" };
+        }
+        if (cleanContent.length > TICKET_NOTE_MAX_LENGTH) {
+            return { success: false, error: `Note trop longue (${TICKET_NOTE_MAX_LENGTH} caractères maximum).` };
         }
 
         const guildConfig = await db.guildConfig.findUnique({
@@ -947,13 +1010,21 @@ export async function addTicketNoteAction(
         });
         if (!guildConfig) return { success: false, error: "Guilde introuvable" };
 
+        // 🔒 Isolation multi-tenant : le ticket doit appartenir à CETTE guilde avant
+        // toute écriture (sinon une note pouvait être injectée dans le ticket d'une autre).
+        const ticket = await db.ticketRecord.findUnique({
+            where: { id: ticketId, guildId: guildConfig.id },
+            select: { id: true },
+        });
+        if (!ticket) return { success: false, error: "Ticket introuvable" };
+
         const note = await db.ticketNote.create({
             data: {
-                ticketId,
+                ticketId: ticket.id,
                 guildId: guildConfig.id,
                 authorDiscordId: resolveActorDiscordId(user),
                 authorName: user.name || "Staff",
-                content: content.trim(),
+                content: cleanContent,
             },
         });
 
@@ -986,6 +1057,9 @@ export async function closeTicketAction(
             return { success: false, error: "Non autorisé" };
         }
 
+        const limited = await rateLimit(`ticket:close:${guildId}:${user.id ?? "anon"}`, 20, 60_000);
+        if (!limited.success) return { success: false, error: TICKET_RATE_LIMIT_MESSAGE };
+
         const guildConfig = await db.guildConfig.findUnique({
             where: { discordGuildId: guildId },
             select: { id: true, name: true },
@@ -1002,6 +1076,10 @@ export async function closeTicketAction(
             },
         });
         if (!ticket) return { success: false, error: "Ticket introuvable" };
+        // Idempotence : un ticket déjà fermé ne rejoue ni archive, ni CSAT, ni message.
+        if (ticket.status === "CLOSED") {
+            return { success: true, data: ticket };
+        }
 
         const ticketConfig = await db.ticketGuildConfig.findUnique({
             where: { guildId: guildConfig.id },
@@ -1010,18 +1088,34 @@ export async function closeTicketAction(
         // 1. Archives — **une seule source de vérité** (`captureTicketArchives`) :
         // pagination réelle, document partageable sans notes internes, annexe staff
         // séparée, double verrou plateforme + guilde, échéance issue des **plafonds
-        // plateforme** (God, jamais la guilde).
+        // plateforme** (God, jamais la guilde). Un échec de capture ne bloque pas la clôture.
         const archiveConfig = await ticketArchiveConfig(guildConfig.id);
-        const archive = await captureTicketArchives({
-            ticket,
-            config: archiveConfig,
-            closedByName: user.name || "Staff",
-            closedReason: reason ?? null,
-        });
+        let archive: Awaited<ReturnType<typeof captureTicketArchives>>;
+        try {
+            archive = await captureTicketArchives({
+                ticket,
+                config: archiveConfig,
+                closedByName: user.name || "Staff",
+                closedReason: reason ?? null,
+            });
+        } catch (archiveError) {
+            logger.warn("[closeTicketAction] archives indisponibles — clôture poursuivie", {
+                ticketId: ticket.id,
+                error: archiveError,
+            });
+            archive = {
+                kinds: [],
+                captured: 0,
+                totalCount: null,
+                partial: true,
+                note: "Archives indisponibles : capture impossible au moment de la clôture.",
+                errors: ["capture impossible"],
+            };
+        }
 
-        // 2. Update Ticket record
-        const updated = await db.ticketRecord.update({
-            where: { id: ticket.id },
+        // 2. Update Ticket record — garde d'état dans le WHERE (jamais deux clôtures).
+        const closed = await db.ticketRecord.updateMany({
+            where: { id: ticket.id, guildId: guildConfig.id, status: { not: "CLOSED" } },
             data: {
                 status: "CLOSED",
                 closedAt: new Date(),
@@ -1031,6 +1125,14 @@ export async function closeTicketAction(
                 closedReason: reason || "Fermé par le Staff",
             },
         });
+        if (closed.count === 0) {
+            return { success: true, data: { ...ticket, status: "CLOSED" } };
+        }
+        const updated =
+            (await db.ticketRecord.findUnique({ where: { id: ticket.id } })) ?? {
+                ...ticket,
+                status: "CLOSED",
+            };
 
         await db.ticketAuditLog.create({
             data: {
@@ -1145,7 +1247,8 @@ export async function closeTicketAction(
                         motifButtonsOf(
                             (ticketConfig as { settingsJson?: unknown } | null)?.settingsJson,
                             ticket
-                        )
+                        ),
+                        archiveConfig.enableTranscripts
                     ),
                 }
             ).catch((error) => {
@@ -1200,6 +1303,14 @@ export async function renameTicketAction(
             return { success: false, error: "Non autorisé" };
         }
 
+        const limited = await rateLimit(`ticket:rename:${guildId}:${user.id ?? "anon"}`, 20, 60_000);
+        if (!limited.success) return { success: false, error: TICKET_RATE_LIMIT_MESSAGE };
+
+        const cleanName = typeof newName === "string" ? newName.trim() : "";
+        if (cleanName.length < 3 || cleanName.length > 100) {
+            return { success: false, error: "Nom invalide (3 à 100 caractères)." };
+        }
+
         const guildConfig = await db.guildConfig.findUnique({
             where: { discordGuildId: guildId },
             select: { id: true },
@@ -1210,9 +1321,13 @@ export async function renameTicketAction(
             where: { id: ticketId, guildId: guildConfig.id },
         });
         if (!ticket) return { success: false, error: "Ticket introuvable" };
+        if (!ticket.discordChannelId) {
+            return { success: false, error: "Aucun salon Discord à renommer pour ce ticket." };
+        }
 
-        if (ticket.discordChannelId) {
-            await renameChannelDiscord(ticket.discordChannelId, newName);
+        const renamed = await renameChannelDiscord(ticket.discordChannelId, cleanName);
+        if (!renamed.success) {
+            return { success: false, error: renamed.error || "Le renommage Discord a échoué." };
         }
 
         await db.ticketAuditLog.create({
@@ -1222,7 +1337,7 @@ export async function renameTicketAction(
                 actorDiscordId: resolveActorDiscordId(user),
                 actorName: user.name || "Staff",
                 action: "RENAME",
-                detailsJson: { newName },
+                detailsJson: { newName: cleanName },
             },
         });
 
@@ -1251,20 +1366,21 @@ export async function getTicketStatsAction(guildId: string): Promise<ActionRespo
         });
         if (!guildConfig) return { success: false, error: "Guilde introuvable" };
 
-        const [openCount, claimedCount, closedCount, totalCount, feedbacks] = await Promise.all([
+        const [openCount, claimedCount, closedCount, totalCount, feedbackAgg] = await Promise.all([
             db.ticketRecord.count({ where: { guildId: guildConfig.id, status: "OPEN" } }),
             db.ticketRecord.count({ where: { guildId: guildConfig.id, status: "CLAIMED" } }),
             db.ticketRecord.count({ where: { guildId: guildConfig.id, status: "CLOSED" } }),
             db.ticketRecord.count({ where: { guildId: guildConfig.id } }),
-            db.ticketFeedback.findMany({
+            db.ticketFeedback.aggregate({
                 where: { guildId: guildConfig.id },
-                select: { rating: true },
+                _avg: { rating: true },
+                _count: { _all: true },
             }),
         ]);
 
         const avgCsat =
-            feedbacks.length > 0
-                ? Number((feedbacks.reduce((acc, f) => acc + f.rating, 0) / feedbacks.length).toFixed(1))
+            feedbackAgg._avg.rating != null
+                ? Number(feedbackAgg._avg.rating.toFixed(1))
                 : null;
 
         return {
@@ -1275,7 +1391,7 @@ export async function getTicketStatsAction(guildId: string): Promise<ActionRespo
                 closedCount,
                 totalCount,
                 avgCsat,
-                feedbackCount: feedbacks.length,
+                feedbackCount: feedbackAgg._count._all,
             },
         };
     } catch (error: any) {
@@ -1989,6 +2105,9 @@ export async function deleteTicketRecordAction(guildId: string, ticketId: string
     try {
         const guard = await requireTicketManager(guildId);
         if (!guard.ok) return { success: false, error: guard.error };
+
+        const limited = await rateLimit(`ticket:delete-record:${guildId}:${guard.guildInternalId}`, 20, 60_000);
+        if (!limited.success) return { success: false, error: TICKET_RATE_LIMIT_MESSAGE };
 
         const ticket = await db.ticketRecord.findUnique({
             where: { id: ticketId, guildId: guard.guildInternalId },
@@ -3308,6 +3427,12 @@ export async function internalHandleTicketAddNote(params: {
 
         const content = (params.content || "").trim();
         if (!content) return { success: false, message: "Note vide : rien n'a été enregistré." };
+        if (content.length > TICKET_NOTE_MAX_LENGTH) {
+            return {
+                success: false,
+                message: `Note trop longue (${TICKET_NOTE_MAX_LENGTH} caractères maximum).`,
+            };
+        }
 
         await db.ticketNote.create({
             data: {
@@ -3398,9 +3523,9 @@ export async function internalHandleTicketClose(params: {
             };
         }
 
-        // Close ticket in DB
-        await db.ticketRecord.update({
-            where: { id: ticket.id },
+        // Close ticket in DB — garde d'état dans le WHERE (jamais deux clôtures concurrentes).
+        const closed = await db.ticketRecord.updateMany({
+            where: { id: ticket.id, guildId: ticket.guildId, status: { not: "CLOSED" } },
             data: {
                 status: "CLOSED",
                 closedAt: new Date(),
@@ -3409,6 +3534,9 @@ export async function internalHandleTicketClose(params: {
                 closedReason: params.reason || "Fermé par le demandeur ou le staff",
             },
         });
+        if (closed.count === 0) {
+            return { success: true, message: `Le ticket #${ticket.ticketNumber} est déjà clôturé.` };
+        }
 
         await db.ticketAuditLog.create({
             data: {
@@ -3551,7 +3679,8 @@ export async function internalHandleTicketClose(params: {
                         motifButtonsOf(
                             (ticketConfig as { settingsJson?: unknown } | null)?.settingsJson,
                             ticket
-                        )
+                        ),
+                        archiveConfig.enableTranscripts
                     ),
                 }
             ).catch((error) => {
@@ -3823,8 +3952,8 @@ export async function internalHandleTicketReopen(params: {
             };
         }
 
-        await db.ticketRecord.update({
-            where: { id: ticket.id },
+        const reopened = await db.ticketRecord.updateMany({
+            where: { id: ticket.id, guildId: ticket.guildId, status: "CLOSED" },
             data: {
                 status: "OPEN",
                 closedAt: null,
@@ -3833,6 +3962,9 @@ export async function internalHandleTicketReopen(params: {
                 closedReason: null,
             },
         });
+        if (reopened.count === 0) {
+            return { success: false, message: "Ce ticket n'est pas fermé." };
+        }
 
         await db.ticketAuditLog.create({
             data: {
@@ -3968,12 +4100,23 @@ export async function internalHandleTicketTranscript(params: {
         if (!guard.ok) return { success: false, message: guard.message };
         const { ticket } = guard;
 
+        const archiveConfig = await ticketArchiveConfig(ticket.guildId);
+        // Refus **avant** toute capture et toute écriture d'audit : un bouton resté
+        // sur un ancien message ne doit pas laisser croire à une copie effectuée.
+        if (!archiveConfig.enableTranscripts) {
+            return { success: false, message: "Archives désactivées pour cette guilde." };
+        }
+
         const archive = await captureTicketArchives({
             ticket,
-            config: await ticketArchiveConfig(ticket.guildId),
+            config: archiveConfig,
             closedByName: params.discordUserId,
             closedReason: null,
         });
+
+        if (archive.kinds.length === 0) {
+            return { success: false, message: archive.note || "Aucune copie disponible." };
+        }
 
         await db.ticketAuditLog.create({
             data: {
@@ -3986,9 +4129,6 @@ export async function internalHandleTicketTranscript(params: {
             },
         });
 
-        if (archive.kinds.length === 0) {
-            return { success: false, message: archive.note || "Aucune copie disponible." };
-        }
         return { success: true, message: `📄 Copie prête : ${archive.note || archive.kinds.join(", ")}` };
     } catch (error: any) {
         logger.error("[internalHandleTicketTranscript] Error:", error);

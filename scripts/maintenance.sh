@@ -111,15 +111,26 @@ echo "📟 Nettoyage Système..."
 if sudo -n apt-get update -q 2>/dev/null; then
     sudo -n apt-get autoremove -y 2>/dev/null || true
     sudo -n apt-get autoclean 2>/dev/null || true
-    sudo -n journalctl --vacuum-time=7d 2>/dev/null || true
 else
-    echo "⚠️  sudo non interactif indisponible (NOPASSWD requis). Étapes APT/Logs système sautées."
+    echo "⚠️  sudo non interactif indisponible (NOPASSWD requis). Étapes APT sautées."
 fi
+# Vacuum journald **hors** de la condition apt : un dépôt APT en échec ne doit pas
+# laisser grossir le journal système sans limite.
+sudo -n journalctl --vacuum-time=7d 2>/dev/null || true
 
 # 3. Rotation des Logs Locaux (SigilOS)
 echo "📜 Rotation des logs locaux..."
 LOG_DIR="$(dirname "$0")/../logs"
-find "$LOG_DIR" -name "*.log" -size +10M -type f -exec mv {} {}.old \;
+# Troncature sur place (copytruncate) : le cron qui écrit encore dans le fichier
+# continue d'écrire dans le même inode au lieu de remplir le `.old` orphelin.
+for logfile in "$LOG_DIR"/*.log; do
+    [ -f "$logfile" ] || continue
+    size_bytes=$(stat -c%s "$logfile" 2>/dev/null || echo 0)
+    if [ "$size_bytes" -gt 10485760 ]; then
+        cp "$logfile" "${logfile}.old" 2>/dev/null || true
+        truncate -s 0 "$logfile" 2>/dev/null || true
+    fi
+done
 find "$LOG_DIR" -name "*.old" -mtime +7 -delete
 
 # Rotation simple pour backup.log (Garder les 2000 dernières lignes)

@@ -2959,7 +2959,7 @@ export async function POST(request: NextRequest) {
                     });
                 }
 
-                const { createSupportTicket } = await import("@/server/actions/ticket-actions");
+                const { createSupportTicket } = await import("@/server/support-tickets/create");
                 const ticketResult = await createSupportTicket({
                     channelId,
                     discordGuildId: ticketGuildId,
@@ -4622,22 +4622,31 @@ export async function POST(request: NextRequest) {
                             });
                         }
 
-                        // Verrou 2 : Whitelist & Autorisations
+                        // Verrou 2 : Whitelist & Autorisations — **fail-closed** : sans droit
+                        // explicite (rôle configuré ou permission serveur `staff:tickets`), on refuse.
                         const isGuildAdmin = (BigInt(member?.permissions || "0") & BigInt(0x8)) === BigInt(0x8);
                         const motifStaff = ticket.journey?.staffRoleIds || [];
                         const globalStaff = ticketConfig.staffRoleIds || [];
                         const allStaffRoleIds = [...new Set([...motifStaff, ...globalStaff])];
-                        let isAllowed = isGuildAdmin;
+                        const { internalCheckPermission: checkTicketStaffPermission } = await import(
+                            "@/server/actions/user-actions"
+                        );
+                        const hasTicketStaffPermission = await checkTicketStaffPermission(
+                            guild_id,
+                            discordUserId,
+                            PERMISSION_IDS.STAFF_TICKETS
+                        ).catch(() => false);
+                        let isAllowed = isGuildAdmin || hasTicketStaffPermission;
 
                         if (!isAllowed) {
                             if (matchedCmd.permissionMode === "ALL") {
                                 isAllowed = true;
                             } else if (matchedCmd.permissionMode === "CUSTOM_ROLES") {
                                 const allowed = matchedCmd.allowedRoleIds || [];
-                                isAllowed = allowed.length === 0 || userRoleIds.some((r) => allowed.includes(r));
+                                isAllowed = allowed.length > 0 && userRoleIds.some((r) => allowed.includes(r));
                             } else {
                                 // STAFF_ONLY
-                                isAllowed = allStaffRoleIds.length === 0 || userRoleIds.some((r) => allStaffRoleIds.includes(r));
+                                isAllowed = allStaffRoleIds.length > 0 && userRoleIds.some((r) => allStaffRoleIds.includes(r));
                             }
                         }
 

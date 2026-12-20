@@ -15,6 +15,11 @@ import { getInternalGuildId } from "@/server/guild-id";
  * Flags users as AFK if they have been inactive > 15 minutes.
  */
 export const getActivePresence = cache(async (guildId: string, limit: number = 20) => {
+    // Action serveur publique : l'appartenance à la guilde est vérifiée avant
+    // toute lecture Redis/BDD (liste de pseudos et d'avatars de la guilde).
+    const access = await assertGuildMemberAccess(guildId);
+    if (!access.ok) return { success: false, data: [], totalActive: 0 };
+
     try {
         const internalId = await getInternalGuildId(guildId);
         if (!internalId) return { success: false, data: [], totalActive: 0 };

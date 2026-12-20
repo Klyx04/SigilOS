@@ -48,7 +48,7 @@ export async function getUpcomingAlmanax(locale: string = "fr"): Promise<Almanax
     const lang = locale === "en" ? "en" : "fr";
     const url = `https://api.dofusdu.de/dofus3/v1/${lang}/almanax?timezone=Europe/Paris&range%5Bsize%5D=30`;
 
-    // 1. Direct fetch
+    // 1. Direct fetch — délai propre à la tentative pour laisser sa chance au repli.
     try {
         const res = await fetch(url, {
             headers: {
@@ -56,6 +56,7 @@ export async function getUpcomingAlmanax(locale: string = "fr"): Promise<Almanax
                 "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
             },
             next: { revalidate: 3600 * 6 }, // Cache 6h
+            signal: AbortSignal.timeout(4_000),
         });
         if (res.ok) {
             const data = await res.json();
@@ -74,6 +75,7 @@ export async function getUpcomingAlmanax(locale: string = "fr"): Promise<Almanax
         const pRes = await fetch(proxyUrl, {
             headers: { "User-Agent": "SigilOS/1.0" },
             next: { revalidate: 3600 * 6 },
+            signal: AbortSignal.timeout(4_000),
         });
 
         if (pRes.ok) {

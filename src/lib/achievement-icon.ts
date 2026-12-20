@@ -84,7 +84,11 @@ export function getAchievementIconUrl(slug: string | null | undefined, apiIconUr
     // ① Icône DofusDB réelle (URL absolue ou déjà interne) → proxy interne, jamais un hotlink.
     const proxied = internalDofusDbImageUrl(apiIconUrl);
     if (proxied) return proxied;
-    // ② Chemin d'asset LOCAL **déjà stocké** (`/game-data/...`) : c'est la valeur d'AUTORITÉ,
+    // ② Pseudo-succès système : icône officielle Dofus, prioritaire (jamais de fichier inventé,
+    // ni de trophée gris, même si une ancienne valeur stockée traînait en base).
+    const systemIcon = systemAchievementIcon(slug);
+    if (systemIcon) return systemIcon;
+    // ③ Chemin d'asset LOCAL **déjà stocké** (`/game-data/...`) : c'est la valeur d'AUTORITÉ,
     // écrite par le seed ou le siphon — elle connaît le vrai nom de fichier. 🐛 Mesure du
     // 12/10/2026 : le challenge « Spécial » est seedé `slug: "sp-cial"` (le slugifier a
     // transformé le « é » en « - ») avec `iconUrl: "/game-data/achievements/spécial.png"`
@@ -92,9 +96,6 @@ export function getAchievementIconUrl(slug: string | null | undefined, apiIconUr
     // `sp-cial.png` = **404** et une case noire (constat user : « le bug succès spécial
     // persiste »). On sert donc sa forme ASCII (`special.png`), jamais un accent.
     if (apiIconUrl && apiIconUrl.startsWith("/game-data/")) return encodeURI(asciiAssetPath(apiIconUrl));
-    // ③ Pseudo-succès système : icône officielle Dofus (jamais de fichier inventé ni de trophée gris).
-    const systemIcon = systemAchievementIcon(slug);
-    if (systemIcon) return systemIcon;
     // ④ Dernier repli : asset local nommé d'après le slug (les 28 challenges historiques).
     if (slug) {
         return `/game-data/achievements/${asciiAssetPath(slug)}.png`;

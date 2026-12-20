@@ -143,6 +143,10 @@ for f in "${CURATED[@]}"; do
     chmod a+rw "$f" 2>/dev/null || true
     dim "🔒 Donnée curée restaurée : $f"
 done
+# Même sans restauration (fichier déjà aligné sur le dépôt), l'app doit pouvoir écrire la curation.
+for f in "${CURATED[@]}"; do
+    [[ -f "$f" ]] && chmod a+rw "$f" 2>/dev/null || true
+done
 rm -rf "$CURATED_DIR"
 
 # 3. Mise à jour de l'infrastructure de monitoring (silencieux)

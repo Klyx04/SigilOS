@@ -670,6 +670,12 @@ git_fetch() {
         PRESERVED_LIST="$(printf '%s, ' "${PRESERVED_LOCAL[@]}")"
         dim "  → ${#PRESERVED_LOCAL[@]} donnée(s) locale(s) conservée(s) puis restaurée(s) : ${PRESERVED_LIST%, }"
     fi
+    # Toujours inscriptibles par l'app (uid 1001) — y compris quand le fichier du serveur
+    # était IDENTIQUE au dépôt (aucun `PRESERVE_DIR` créé) : sinon la première suppression God
+    # échoue silencieusement et l'avis revient au cron suivant.
+    for f in "${PRESERVED[@]}"; do
+        [[ -f "$f" ]] && chmod a+rw "$f" 2>/dev/null || true
+    done
 }
 
 # -----------------------------------------------------------------------------

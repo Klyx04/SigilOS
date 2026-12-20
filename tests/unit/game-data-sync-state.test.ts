@@ -243,7 +243,10 @@ describe("game-data — siphons en arrière-plan (file + worker)", () => {
         expect(core).toContain("api.dofusdb.fr/items?$limit=${safeLimit}&$skip=${skip}");
         expect(core).toContain("crypto.createHash('md5')");
         expect(core).toContain("where: { ankamaId }");
-        expect(core).toContain("siphonAndCompressImage(imageSrc, 'items', ankamaId).catch(() => {})");
+        // Correctif 21/12/2026 : plus de téléchargement d'icône fire-and-forget dans le
+        // catalogue — il consommait le même budget `dofusDbFetch` que les pages et faisait
+        // échouer la passe complète vers 1 500 items. Les icônes = dataset ASSETS_WEBP.
+        expect(core).not.toContain("siphonAndCompressImage");
         expect(core).toContain("resolveMarketItemFamily({ typeId, superTypeId, typeName })");
         // Cadence du limiteur partagé : lot = plafond réel de l'API, pause DÉRIVÉE du budget
         // (marge > 10 %). Les valeurs vivent dans le module PUR `game-items-cadence` (client-safe),

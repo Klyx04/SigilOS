@@ -27,7 +27,7 @@
 - **Archi** : Server-first + App Router ; **multi-tenant** (une app pour toutes les guildes, données scopées par `guildId`).
 - **Auth** : Auth.js v5 (Discord OAuth, JWT, cookies `httpOnly`/`SameSite`/`__Secure-*` en prod).
 - **Infra** : VPS Docker (app, bot, workers, ws, db, redis, monitoring) orienté **Caddy** reverse proxy · **Cloudflare Workers** (proxies ladder/dofusbook) · Prometheus interne + God « Système & Infra » · Sentry · Backups GPG → Cloudflare R2.
-- **CI/CD** : GitHub Actions (`dev`→beta, `main`→prod), `npm audit`, Semgrep, Trivy, Gitleaks. Déploiement CD (build GitHub → images GHCR → VPS `scripts/deploy-cd.sh`, ~30s). Fallback historique `scripts/deploy.sh`, rollback `scripts/rollback.sh`. Voir `docs/MAINTENANCE.md`.
+- **CI/CD** : GitHub Actions (`dev`→beta, `main`→prod), `npm audit`, Semgrep, Trivy, Gitleaks. Déploiement CD (build GitHub → images GHCR → VPS `scripts/deploy-cd.sh`, ~30s). Fallback historique `scripts/deploy.sh` ; rollback `scripts/deploy-cd.sh <env> <sha7>` (les images par SHA restent sur GHCR), `scripts/rollback.sh` seulement pour les images locales de l'ancien `deploy.sh`. Voir `docs/MAINTENANCE.md`.
 
 ## 🧭 Chantier global — backlog unique
 

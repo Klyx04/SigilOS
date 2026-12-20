@@ -86,7 +86,7 @@ docker compose up -d
 
 - **Voie normale (CD)** : `dev` → images bêta, `main` → images prod, poussées par GitHub Actions (GHCR) ;
   le VPS ne fait que `pull` + `up` (~30 s) via `./scripts/deploy-cd.sh <env> [sha]`.
-- **Repli** : `./scripts/deploy.sh <env>` · **Retour arrière** : `./scripts/rollback.sh`.
+- **Repli** : `./scripts/deploy.sh <env>` · **Retour arrière** : `./scripts/deploy-cd.sh <env> <sha7>` (re-télécharge le SHA depuis GHCR ; `rollback.sh` ne sert que pour les images locales taguées par l'ancien `deploy.sh`).
 - Procédures, cron, incidents, sauvegardes : [`MAINTENANCE.md`](./MAINTENANCE.md)
   et [`ops/GUIDE-DEPLOIEMENT-PROD-JOUR-J.md`](./ops/GUIDE-DEPLOIEMENT-PROD-JOUR-J.md).
 

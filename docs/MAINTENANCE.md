@@ -33,11 +33,11 @@ Logs: /home/sigiladmin/SigilOS/logs/maintenance.log
 ```
 
 **Actions**:
-1. Nettoyage Docker (images + build cache)
+1. Nettoyage Docker (images dangling + build cache + **rotation des images GHCR par SHA** : `IMAGE_KEEP` = 3 dernières versions par dépôt `sigilos-{app,worker,ws,discord-bot}-{beta,prod}`, jamais `latest` ni les tags locaux, `docker rmi` sans `-f` donc une image utilisée par un conteneur est conservée)
 2. APT cleanup (autoremove + autoclean)
 3. Rotation logs système (`journalctl --vacuum-time=7d`, **hors** de la condition `apt-get update`)
 4. Rotation logs application (>10MB, troncature sur place `copytruncate` pour ne pas laisser un cron écrire dans le `.old`)
-5. Alerte Discord si disque >85%
+5. Alerte Discord si disque >80% (`DISK_ALERT_PCT`, défaut 80)
 6. **Nettoyage des notifications** — queue BullMQ `sigilos-cleanup` (`src/workers/metamob-worker.ts`, `0 4 * * *`), non bloquant : **lues > 30 j** (une passe) et **non lues > 90 j** (par lots de 500, 20 000 lignes/jour au maximum, reliquat repris le lendemain). Mesure du 15/10/2026 : la purge ne visait que les lues, or **66 lignes sur 11 722** l'étaient — la table ne décroissait donc jamais. **Aucune clôture de contenu ici** (05/11/2026) : ce job abandonnait les runs Songes à **J+3**, sans rappel ni suppression du post Discord ; ce calendrier est supprimé, le seul est `cleanup-inactive-posts` (J+7/15/20/21, §Cron).
 7. **Contrôle de la mémoire Redis** — le mot de passe est relu dans la ligne de commande du conteneur (injecté au parse du compose, donc absent de son environnement) et transmis par `REDISCLI_AUTH`, **jamais affiché**. Alerte Discord au-delà de **60 %** du plafond, et alerte explicite si `maxmemory` vaut **0** (le plafond vit dans `docker-compose.prod.yml` : `--maxmemory 512mb --maxmemory-policy noeviction --appendonly yes`, sur **les deux** Redis). Politique `noeviction` = à 100 %, Redis **refuse les écritures** : les files BullMQ s'arrêtent, d'où l'alerte précoce.
 
@@ -604,29 +604,36 @@ sudo docker exec -i sigilos-db-prod psql -U sigilos -d sigilos < restore.sql
 
 ### Rollback Déploiement
 ```bash
-# ⏪ Méthode rapide (version "Ctrl+Z") — images taggées par SHA
-./scripts/rollback.sh list beta        # trouver le SHA disponible
-./scripts/rollback.sh beta <sha>       # revenir en beta
+# ⏪ Méthode CI/CD (recommandée) — les images par SHA restent sur GHCR :
+# `deploy-cd.sh` re-télécharge le SHA et relance les conteneurs.
+./scripts/deploy-cd.sh list beta        # versions publiées sur GHCR
+./scripts/deploy-cd.sh beta <sha7>      # revenir en beta (ou `prod <sha7>`)
 
-# 🐢 Méthode lente (ancienne) — re-build depuis un ancien commit
-cd ~/SigilOS
-git log --oneline -5  # Trouver le commit précédent
-git reset --hard <commit-hash>
-./scripts/deploy.sh beta  # ou prod
+# 🐢 Méthode historique — uniquement si `deploy.sh` (build local) a tagué
+# les images locales `sigilos-*-<env>:<sha>` (deploy-cd.sh ne crée que :latest).
+./scripts/rollback.sh list beta
+./scripts/rollback.sh beta <sha>
 ```
 > ⚠️ NB : si la BDD a été migrée, un rollback de **code** ne restaure **pas** la BDD.
 > Voir « Restauration Backup » pour revenir sur les données.
 
 ### Saturation Disque
 ```bash
-# Nettoyage manuel immédiat
-sudo docker image prune -a --force
-sudo docker builder prune -a --force
-sudo docker system prune -a --force
-journalctl --vacuum-time=1d
+# 1. Mesurer avant de supprimer
+docker system df
+df -h /
 
-# Vérifier gain
-df -h
+# 2. Sûr : cache de build + images sans aucun tag (dangling)
+docker builder prune -a --force
+docker image prune --force
+
+# 3. Rotation des images GHCR par SHA : faite chaque nuit par maintenance.sh
+#    (IMAGE_KEEP=3 par dépôt). Vérifier après coup :
+docker system df
+
+# ⚠️ NE PAS lancer `docker image prune -a --force` ni `docker system prune -a --force` :
+# cela supprimerait aussi `sigilos-caddy:rollback`, `sigilos-ops:latest` et les
+# versions de rollback encore utiles.
 ```
 
 ### Purge du cache d'images siphonnées (monstres ET objets — identités DofusDB)
@@ -662,7 +669,7 @@ sudo docker compose -f docker-compose.prod.yml --env-file .env.beta exec app-bet
 
 ### Stockage
 - **Cible**: <50% utilisé
-- **Alerte**: >85% (Discord webhook)
+- **Alerte**: >80% (Discord webhook, `DISK_ALERT_PCT`)
 - **Action**: Cleanup manuel si alerte
 
 ### Containers
@@ -902,7 +909,7 @@ salon de notification est un **forum** (un post de forum est un thread).
 - **Aucune exposition publique** : `monitor.sigilos.fr` a été retiré le 19/10/2026 et le service **Grafana supprimé** du compose de prod.
 - **Prometheus reste interne** (`prometheus:9090`, non publié) : node-exporter et postgres-exporter. cAdvisor a été **supprimé le 13/11/2026** (SEC-04) : plus aucun conteneur ne monte `/var/run/docker.sock`.
 - **Accès** : God → **Système & Infra** (`?tab=infrastructure`) : CPU, RAM, disque, Redis, PostgreSQL (taille/connexions), sauvegarde, worker et les 8 crons les plus critiques.
-- **Pas d'Alertmanager** : Prometheus ne pousse aucune alerte. L'alerte disque >85 % reste le webhook Discord (`DISCORD_ADMIN_WEBHOOK`).
+- **Pas d'Alertmanager** : Prometheus ne pousse aucune alerte. L'alerte disque >80 % reste le webhook Discord (`DISCORD_ADMIN_WEBHOOK`).
 - **Volume `grafana_data`** : conservé sur le VPS, plus monté. Ne le supprimer qu'après accord explicite (données de dashboards).
 - **Diagnostic ponctuel** : `sudo docker compose -f docker-compose.prod.yml --env-file .env.prod logs -f prometheus` (jamais de port public).
 
@@ -924,7 +931,7 @@ seulement dans `.env.prod` est **invisible** pour lui. Mesure du 04/11/2026 : pr
 écrit désormais `⚠️ DISCORD_ADMIN_WEBHOOK absent de <fichier> : alerte NON envoyée` dans
 `logs/maintenance.log`.
 **Variable** : `DISCORD_ADMIN_WEBHOOK`  
-**Alertes** : saturation disque >85 %, Redis >60 % ou sans plafond, **reboot-required**
+**Alertes** : saturation disque >80 %, Redis >60 % ou sans plafond, **reboot-required**
 (`/var/run/reboot-required`), échec de maintenance → webhook Discord. **Pas d'Alertmanager** :
 Prometheus n'envoie aucune alerte.
 **Contrôle** : `grep -q '^DISCORD_ADMIN_WEBHOOK=https' ~/SigilOS/.env.beta && echo ok || echo absent`

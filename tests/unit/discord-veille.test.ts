@@ -212,7 +212,7 @@ describe("runDiscordVeille — fenêtre jour J (16/11/2026)", () => {
         expect(mockRedisSet.mock.calls.map((c) => c[0])).toContain("discord:veille:day-j-reminded");
     });
 
-    it("après le jour J : checklist (critique) qui pointe vers un doc qui EXISTE", async () => {
+    it("après le jour J : checklist (critique) UNE FOIS qui pointe vers un doc qui EXISTE", async () => {
         at("2026-11-17T09:00:00.000Z");
         vi.stubGlobal("fetch", makeFetcher({}));
 
@@ -222,6 +222,35 @@ describe("runDiscordVeille — fenêtre jour J (16/11/2026)", () => {
         expect(report.critical.some((a) => a.includes("Jour J 16/11/2026 atteint"))).toBe(true);
         expect(report.critical.some((a) => a.includes("docs/agents/discord-jour-j-2026-11-16.md"))).toBe(true);
         expect(mockNotifyGod).toHaveBeenCalledTimes(1);
+        expect(mockRedisSet.mock.calls.map((c) => c[0])).toContain("discord:veille:day-j-notified");
+    });
+
+    it("après le jour J, passage suivant : plus d'alerte critique répétée (marqueur posé)", async () => {
+        at("2026-12-01T10:00:00.000Z");
+        // Marqueur déjà posé lors du premier passage post-jour J ; aucune autre anomalie.
+        mockRedisGet.mockImplementation(async (key: string) =>
+            key === "discord:veille:day-j-notified" || key === "discord:veille:day-j-reminded" ? "1" : null);
+        vi.stubGlobal("fetch", makeFetcher({}));
+
+        const report = await runDiscordVeille();
+
+        expect(report.dayJStatus).toBe("passed");
+        expect(report.critical).toEqual([]);
+        expect(report.severity).toBe("ok");
+        expect(mockNotifyGod).not.toHaveBeenCalled();
+        expect(mockCreateSystemAuditLog).toHaveBeenCalled();
+    });
+
+    it("échec de notification au passage post-jour J : le marqueur n'est pas posé (l'alerte sera retentée)", async () => {
+        at("2026-12-01T10:00:00.000Z");
+        vi.stubGlobal("fetch", makeFetcher({}));
+        mockNotifyGod.mockResolvedValue({ success: false });
+
+        const report = await runDiscordVeille();
+
+        expect(report.severity).toBe("critical");
+        expect(report.critical.some((a) => a.includes("Jour J 16/11/2026 atteint"))).toBe(true);
+        expect(mockRedisSet.mock.calls.map((c) => c[0])).not.toContain("discord:veille:day-j-notified");
     });
 
     it("le chemin de checklist cité par la veille existe réellement", () => {

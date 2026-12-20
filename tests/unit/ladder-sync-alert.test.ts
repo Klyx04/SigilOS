@@ -12,9 +12,13 @@ import {
     buildLadderWorkerMessage,
     buildLadderWorkerFields,
     buildLadderGuildFields,
+    buildLadderJournalRun,
     formatLadderFailureContext,
     ladderFailureDetailRows,
+    ladderJournalUrl,
+    readLadderJournalRun,
     summarizeLadderFailuresByGuild,
+    LADDER_JOURNAL_MAX_GUILDS,
     LADDER_SYNC_MAX_DETAIL_ROWS,
     LADDER_SYNC_MAX_LISTED_FAILURES,
     LADDER_SYNC_MAX_LISTED_GUILDS,
@@ -284,5 +288,109 @@ describe("rendu — champs d'embed, message et lignes du journal", () => {
         const rows = ladderFailureDetailRows(summarizeLadderFailuresByGuild(many, []));
         expect(Object.keys(rows)).toHaveLength(LADDER_SYNC_MAX_DETAIL_ROWS + 1);
         expect(rows["… autres profils non détaillés"]).toContain("5");
+    });
+});
+
+describe("journal complet par guilde (God → Tâches CRON) — 50 guildes lisibles", () => {
+    it("le breakdown du journal n'est PAS plafonné à 10 guildes (l'embed l'est toujours)", () => {
+        const many = Array.from({ length: 50 }, (_, index) =>
+            failure({ guildId: `g${index}`, guildName: `Guilde ${index}`, pseudo: `p${index}` }),
+        );
+        const full = summarizeLadderFailuresByGuild(many, [], Number.POSITIVE_INFINITY);
+        expect(full.guilds).toHaveLength(50);
+        expect(full.guildsTotal).toBe(50);
+        expect(full.hiddenGuilds).toBe(0);
+        // L'embed garde son plafond de 10 pour ne jamais dépasser les limites Discord.
+        expect(summarizeLadderFailuresByGuild(many, []).guilds).toHaveLength(LADDER_SYNC_MAX_LISTED_GUILDS);
+    });
+
+    it("construit un run journalisé avec toutes les guildes et le contexte des profils", () => {
+        const many = Array.from({ length: 50 }, (_, index) =>
+            failure({
+                guildId: `g${index}`,
+                guildName: `Guilde ${index}`,
+                pseudo: `p${index}`,
+                dofusLevel: 200,
+                altPseudos: ["Ancien-Nom"],
+            }),
+        );
+        const full = summarizeLadderFailuresByGuild(many, [], Number.POSITIVE_INFINITY);
+        const run = buildLadderJournalRun(
+            { total: 500, synced: 450, notFound: 50, errored: 0, cooldowns: 0 },
+            full,
+            { jobId: "job-42", createdAt: "2026-12-20T03:00:00.000Z" },
+        );
+
+        expect(run.jobId).toBe("job-42");
+        expect(run.guilds).toHaveLength(50);
+        expect(run.guildsTotal).toBe(50);
+        expect(run.hiddenGuilds).toBe(0);
+        expect(run.guilds[0].notFoundTotal).toBe(1);
+        expect(run.guilds[0].notFound[0]).toMatchObject({ pseudo: "p0", altPseudos: ["Ancien-Nom"] });
+        const parsed = readLadderJournalRun({ _ladder: run });
+        expect(parsed?.guilds).toHaveLength(50);
+        expect(readLadderJournalRun({})).toBeNull();
+    });
+
+    it("relit tolérant un payload ancien/corrompu (profil sans pseudo, nulls) sans casser le rendu", () => {
+        const parsed = readLadderJournalRun({
+            _ladder: {
+                guildsTotal: 1,
+                guilds: [{
+                    guildId: "g1",
+                    guildName: null,
+                    notFoundTotal: null,
+                    erroredTotal: 1,
+                    notFound: [null, "texte", { pseudo: null, dofusLevel: "x" }],
+                    errored: [{ pseudo: "Kaput", altPseudos: [1, "Ancien"] }],
+                }],
+            },
+        });
+        expect(parsed?.guilds[0].guildName).toBe("Guilde");
+        expect(parsed?.guilds[0].notFound).toHaveLength(1);
+        expect(parsed?.guilds[0].notFound[0].pseudo).toBe("?");
+        expect(parsed?.guilds[0].errored[0]).toMatchObject({ pseudo: "Kaput", altPseudos: ["Ancien"] });
+    });
+
+    it("borne le stockage au-delà de 200 guildes en DISANT ce qui est masqué", () => {
+        const many = Array.from({ length: LADDER_JOURNAL_MAX_GUILDS + 3 }, (_, index) =>
+            failure({ guildId: `g${index}`, guildName: `G${index}`, pseudo: `p${index}` }),
+        );
+        const run = buildLadderJournalRun(
+            { total: 1000, synced: 700, notFound: many.length, errored: 0 },
+            summarizeLadderFailuresByGuild(many, [], Number.POSITIVE_INFINITY),
+        );
+        expect(run.guilds).toHaveLength(LADDER_JOURNAL_MAX_GUILDS);
+        expect(run.guildsTotal).toBe(LADDER_JOURNAL_MAX_GUILDS + 3);
+        expect(run.hiddenGuilds).toBe(3);
+        expect(run.hiddenProfiles).toBe(3);
+    });
+
+    it("l'embed pointe vers le journal complet seulement quand des échecs existent", () => {
+        const breakdown = summarizeLadderFailuresByGuild([failure({ pseudo: "Toto" })], []);
+        const withLink = buildLadderWorkerFields(
+            { total: 10, synced: 9, notFound: 1, errored: 0 },
+            breakdown,
+            { historyUrl: "https://beta.sigilos.fr/mng-x?tab=cron-status&vue=journal&task=ladder_sync" },
+        );
+        const link = withLink.find((field) => field.name === "Détail par guilde");
+        expect(link?.value).toContain("Ouvrir le journal complet");
+        expect(link?.value).toContain("https://beta.sigilos.fr/mng-x?tab=cron-status&vue=journal&task=ladder_sync");
+
+        const noFailures = buildLadderWorkerFields(
+            { total: 10, synced: 10, notFound: 0, errored: 0 },
+            summarizeLadderFailuresByGuild([], []),
+            { historyUrl: "https://beta.sigilos.fr/mng-x" },
+        );
+        expect(noFailures.some((field) => field.name === "Détail par guilde")).toBe(false);
+    });
+
+    it("URL du journal : racine + route God secrète + filtre ladder_sync (jamais de route en dur)", () => {
+        expect(ladderJournalUrl("https://beta.sigilos.fr/", "/mng-abc123"))
+            .toBe("https://beta.sigilos.fr/mng-abc123?tab=cron-status&vue=journal&task=ladder_sync");
+        expect(ladderJournalUrl("", "/mng-abc123")).toBeNull();
+        expect(ladderJournalUrl("https://beta.sigilos.fr", "/__god-route-missing__")).toBeNull();
+        expect(ladderJournalUrl("http://localhost:3000", "/god"))
+            .toBe("http://localhost:3000/god?tab=cron-status&vue=journal&task=ladder_sync");
     });
 });

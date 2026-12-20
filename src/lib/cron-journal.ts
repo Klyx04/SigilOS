@@ -198,6 +198,9 @@ export function cronJournalDetailRows(details: Record<string, unknown> | null): 
 
     const rows: CronJournalDetailRow[] = [];
     for (const [label, value] of Object.entries(details)) {
+        // Clés internes `_…` (ex. `_ladder` : payload structuré rendu par une vue dédiée,
+        // pas comme une ligne JSON géante) — jamais affichées en détail brut.
+        if (label.startsWith("_")) continue;
         const formatted = formatDetailValue(value);
         if (formatted === null) continue;
         rows.push({ label, value: formatted });

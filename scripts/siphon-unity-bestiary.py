@@ -408,6 +408,10 @@ def main():
             "id": mid,
             "name": name,
             "raceId": mdata.get("race", 0),
+            # Drapeau officiel du client (`isBounty` 0/1) : mesure du 20/12/2026 — les 14 monstres
+            # des races « Avis de recherche » qui n'en sont pas (Mefisto, Cromignons, Germe de
+            # Dremoan…) ont `isBounty: 0` dans le client comme dans DofusDB.
+            "isBounty": bool(mdata.get("isBounty", 0)),
             "gfxId": mdata.get("gfxId", 0),
             "passive": passive_data,
             "spells": active_spells,

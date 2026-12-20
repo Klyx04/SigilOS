@@ -108,6 +108,17 @@ describe("avis de recherche — un éditeur de l'interface Game Data (fusion D-4
         // 🔶 08/10/2026 — l'ancienne condition `if (bounty.dofusdbId)` laissait les lignes
         // historiques sans exclusion : le siphon les recréait à la passe suivante.
         expect(code).toContain("addIgnoredBounty(bounty.dofusdbId ?? 0, bounty.name);");
+        // 20/12/2026 — exclusion écrite AVANT la suppression DB, annulée seulement si
+        // `bounty.delete` échoue (pas si la purge `MonsterStat` échoue après coup).
+        const body = code.slice(
+            code.indexOf("export async function deleteBountyAction"),
+            code.indexOf("export async function restoreBountyAction"),
+        );
+        expect(body.indexOf("addIgnoredBounty(")).toBeLessThan(body.indexOf("db.bounty.delete("));
+        const beforeStatCleanup = body.slice(0, body.indexOf("db.monsterStat.deleteMany("));
+        expect(beforeStatCleanup).toContain("removeIgnoredBounty(");
+        const statBlock = body.slice(body.indexOf("db.monsterStat.deleteMany("));
+        expect(statBlock).toContain("logger.warn");
     });
 
     it("🛡️ la liste curée survit au déploiement (les 2 scripts la protègent du `git pull`)", () => {

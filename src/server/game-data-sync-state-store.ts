@@ -411,3 +411,55 @@ export async function setItemConditionsWatchState(state: ItemConditionsWatchSumm
     await withRedis((c) => c.set(ITEM_CONDITIONS_WATCH_KEY, JSON.stringify(state)));
 }
 
+// ─── Totaux distants du guetteur DofusDB (20/12/2026) ───────────────────────
+// La nouveauté se mesure par écart avec le passage précédent (pas par comparaison au
+// stock local, dont le périmètre diffère : items retirés/dépréciés, donjons curés…).
+// **Sans TTL** : une référence perdue = un passage silencieux, pas une fausse alerte.
+
+const DATA_WATCH_TOTALS_KEY = "game-data:watch:remote-totals";
+
+export interface DataWatchRemoteTotals {
+    items: number | null;
+    dungeons: number | null;
+    updatedAt: string | null;
+}
+
+export async function getDataWatchRemoteTotals(): Promise<DataWatchRemoteTotals | null> {
+    const raw = await withRedis((c) => c.get(DATA_WATCH_TOTALS_KEY));
+    if (!raw) return null;
+    try {
+        const parsed = JSON.parse(raw) as Partial<DataWatchRemoteTotals>;
+        // ⚠️ `Number(null) === 0` : un total explicitement `null` (source injoignable ce
+        // jour-là) doit rester `null`, sinon le passage suivant calculerait « 21881 nouveaux ».
+        const num = (value: unknown) => {
+            if (value === null || value === undefined || value === "") return null;
+            const n = Number(value);
+            return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
+        };
+        return {
+            items: num(parsed.items),
+            dungeons: num(parsed.dungeons),
+            updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : null,
+        };
+    } catch {
+        return null;
+    }
+}
+
+export async function setDataWatchRemoteTotals(totals: {
+    items: number | null;
+    dungeons: number | null;
+}): Promise<void> {
+    const count = (value: unknown) => {
+        if (value === null || value === undefined) return null;
+        const n = Number(value);
+        return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
+    };
+    const payload: DataWatchRemoteTotals = {
+        items: count(totals.items),
+        dungeons: count(totals.dungeons),
+        updatedAt: new Date().toISOString(),
+    };
+    await withRedis((c) => c.set(DATA_WATCH_TOTALS_KEY, JSON.stringify(payload)));
+}
+

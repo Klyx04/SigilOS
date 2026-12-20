@@ -591,7 +591,7 @@ export async function syncAnomalyBosses(): Promise<AnomalyBossSyncResult> {
 
             // 4.4 Icônes : monstre + sorts (DofusDB → WebP disque, zéro CDN à l'exécution).
             const monsterImg = await siphonAndCompressImage(guardian.imageUrl, "monsters", guardian.id);
-            if (monsterImg.success) result.imagesSiphoned++;
+            if (monsterImg.success && !monsterImg.skipped) result.imagesSiphoned++;
             const iconById = new Map<number, string>();
             for (const s of Array.isArray(stats.spells) ? stats.spells : []) {
                 const sid = Math.floor(Number(s?.id));
@@ -600,7 +600,7 @@ export async function syncAnomalyBosses(): Promise<AnomalyBossSyncResult> {
             }
             for (const [sid, url] of iconById) {
                 const iconRes = await siphonAndCompressImage(url, "spells", sid);
-                if (iconRes.success) result.imagesSiphoned++;
+                if (iconRes.success && !iconRes.skipped) result.imagesSiphoned++;
             }
 
             // 4.5 Ligne `Dungeon` (une par gardien BOSS) + pseudo-succès « Donjon validé ».

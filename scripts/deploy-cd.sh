@@ -653,6 +653,11 @@ git_fetch() {
         for f in "${PRESERVED[@]}"; do
             [[ -f "$PRESERVE_DIR/$(basename "$f")" ]] || continue
             cp "$PRESERVE_DIR/$(basename "$f")" "$f"
+            # L'app (conteneur `nextjs`, uid 1001) écrit ces listes via le bind mount
+            # `public/game-data` : un fichier restauré en 0644 par `git checkout`/`cp`
+            # appartient à sigiladmin et refuse l'écriture ⇒ le God croyait avoir supprimé
+            # un avis alors que le fichier n'avait pas changé (il revenait au deploy suivant).
+            chmod a+rw "$f" 2>/dev/null || warn "  → $f : chmod inscriptible impossible (le God ne pourra pas modifier la curation)"
             if [[ "${DEPLOY_VERBOSE:-0}" == "1" ]]; then
                 dim "  → donnée locale restaurée : $f"
             fi
@@ -665,6 +670,13 @@ git_fetch() {
         PRESERVED_LIST="$(printf '%s, ' "${PRESERVED_LOCAL[@]}")"
         dim "  → ${#PRESERVED_LOCAL[@]} donnée(s) locale(s) conservée(s) puis restaurée(s) : ${PRESERVED_LIST%, }"
     fi
+    # Toujours inscriptibles par l'app (uid 1001) — y compris quand le fichier du serveur
+    # était IDENTIQUE au dépôt (aucun `PRESERVE_DIR` créé) : sinon la première suppression God
+    # échoue silencieusement et l'avis revient au cron suivant.
+    for f in "${PRESERVED[@]}"; do
+        [[ -f "$f" ]] || continue
+        chmod a+rw "$f" 2>/dev/null || warn "  → $f : chmod inscriptible impossible (le God ne pourra pas modifier la curation)"
+    done
 }
 
 # -----------------------------------------------------------------------------

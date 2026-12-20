@@ -96,9 +96,19 @@ fi
 # ── 6. Exécution (Mode Intelligent via Rsync ou Fallback SCP) ──────────────────
 if command -v rsync &> /dev/null; then
     echo "🔄 Calcul des deltas et transfert intelligent (rsync)..."
+    # ⚠️ Curation God (PRESERVED dans deploy-cd.sh) : le serveur fait foi. Sans ces exclusions,
+    # un `sync-assets` écrase les exclusions d'avis/donjons/monstres/zones par la copie locale
+    # du dépôt ⇒ les avis supprimés ressuscitent (constat 20/12/2026).
     rsync -avzc --progress \
         --human-readable \
         --stats \
+        --exclude='ignored-bounties.json' \
+        --exclude='ignored-monsters.json' \
+        --exclude='ignored-dungeons.json' \
+        --exclude='ignored-families.json' \
+        --exclude='ignored-zones.json' \
+        --exclude='ignored-challenges.json' \
+        --exclude='hidden-map-zones.json' \
         --chmod=Du=rwx,Dg=rx,Do=rx,Fu=rw,Fg=r,Fo=r \
         $DRY_RUN \
         "$LOCAL_ASSETS" \
@@ -112,7 +122,20 @@ else
         echo "🔍 Dry-run avec SCP : Liste des premiers fichiers locaux :"
         ls -R "$LOCAL_ASSETS" | head -n 20
     else
+        # 🔒 Le repli SCP n'a pas de `--exclude` : on sauvegarde la curation God du serveur
+        # avant la copie, puis on la remet après (sinon les avis supprimés ressuscitent).
+        CURATION_BACKUP="$(mktemp -d)"
+        for name in ignored-bounties.json ignored-monsters.json ignored-dungeons.json \
+                    ignored-families.json ignored-zones.json ignored-challenges.json \
+                    hidden-map-zones.json; do
+            scp -q "$VPS_HOST:$VPS_PATH/public/game-data/$name" "$CURATION_BACKUP/$name" 2>/dev/null || true
+        done
         scp -r "$LOCAL_ASSETS" "$VPS_HOST:$VPS_PATH/public/game-data/"
+        for saved in "$CURATION_BACKUP"/*; do
+            [[ -f "$saved" ]] || continue
+            scp -q "$saved" "$VPS_HOST:$VPS_PATH/public/game-data/$(basename "$saved")"
+        done
+        rm -rf "$CURATION_BACKUP"
     fi
 fi
 

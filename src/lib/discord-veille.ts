@@ -53,6 +53,8 @@ const LLMS_HASH_KEY = "discord:veille:llms-hash";
 const LAST_KEYWORDS_KEY = "discord:veille:last-keywords";
 const BREAKING_KEY = "discord:veille:breaking";
 const DAY_J_REMINDED_KEY = "discord:veille:day-j-reminded";
+/** Marqueur « alerte jour J déjà émise » : évite un ping critique chaque mois après le 16/11. */
+const DAY_J_NOTIFIED_KEY = "discord:veille:day-j-notified";
 const FETCH_TIMEOUT_MS = 15_000;
 /** Le markdown du changelog fait ~300 Ko et grossit : plafond large (≈ 1,5 Mo). */
 const FETCH_MAX_CHARS = 1_500_000;
@@ -190,7 +192,7 @@ export async function runDiscordVeille(): Promise<DiscordVeilleReport> {
         notices.push("Changelog Discord illisible (source indisponible) — veille partielle, à relire.");
     }
     if (changed) {
-        notices.push("docs.discord.com/llms.txt a changé depuis la dernière veille — relire le snapshot §2-6.");
+        notices.push("docs.discord.com/llms.txt a changé depuis la dernière veille — relire le changelog / la doc Discord avant de conclure (plus de renvoi vers un snapshot inexistant).");
     }
     if (newKeywords.length > 0) {
         notices.push(`Changelog Discord : ${prevKeywords === null ? "mots-clés détectés" : "nouveaux mots-clés"} — ${newKeywords.join(", ")}.`);
@@ -210,10 +212,20 @@ export async function runDiscordVeille(): Promise<DiscordVeilleReport> {
             await redis.set(DAY_J_REMINDED_KEY, "1", "EX", 60 * 60 * 24 * 60).catch(() => {});
         }
     }
+    let markDayJNotified = false;
     if (dayJ === "day" || dayJ === "passed") {
-        critical.push(
-            "Jour J 16/11/2026 atteint — vérifier bot connecté + notifications + salons privés (checklist : docs/agents/discord-jour-j-2026-11-16.md).",
-        );
+        // ⚠️ Mesure du 20/12/2026 : la veille reproposait « Jour J 16/11/2026 atteint » en
+        // **critique + ping** à chaque passage mensuel, des semaines après l'échéance (capture
+        // du 01/12). La checklist promet pourtant « une fois en critique, puis ok » : on pose
+        // un marqueur Redis **après notification réussie** au premier passage post-jour J, et
+        // les suivants redeviennent silencieux (seules les vraies anomalies parlent).
+        const alreadyNotified = await redis.get(DAY_J_NOTIFIED_KEY).catch(() => null);
+        if (!alreadyNotified) {
+            critical.push(
+                "Jour J 16/11/2026 atteint — vérifier bot connecté + notifications + salons privés (checklist : docs/agents/discord-jour-j-2026-11-16.md).",
+            );
+            markDayJNotified = true;
+        }
     }
 
     // Persistance des baselines (après calcul réussi uniquement).
@@ -250,7 +262,7 @@ export async function runDiscordVeille(): Promise<DiscordVeilleReport> {
         }
         try {
             const { notifyGod } = await import("@/server/god-notifications");
-            await notifyGod({
+            const notified = await notifyGod({
                 title: isCritical ? "🔭 Veille Discord : anomalies" : "🔭 Veille Discord : mises à jour",
                 message: anomalies.join("\n"),
                 type: "SYSTEM",
@@ -274,6 +286,11 @@ export async function runDiscordVeille(): Promise<DiscordVeilleReport> {
                     { name: "Mots-clés (nouveaux)", value: newKeywords.length > 0 ? newKeywords.join(", ") : "—", inline: false },
                 ],
             });
+            // Marqueur posé seulement si l'alerte a bien été enregistrée : un échec de
+            // notification ne doit pas consommer l'unique rappel « Jour J atteint ».
+            if (markDayJNotified && notified?.success) {
+                await redis.set(DAY_J_NOTIFIED_KEY, "1").catch(() => {});
+            }
         } catch (error) {
             logger.warn("[DiscordVeille] notifyGod échoué:", { error: String(error) });
         }

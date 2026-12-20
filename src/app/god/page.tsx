@@ -56,6 +56,7 @@ export default async function SuperAdminPage(props: {
     searchParams: Promise<{
         tab?: string;
         vue?: string;
+        task?: string;
         q?: string;
         page?: string;
         consent?: string;
@@ -347,7 +348,10 @@ export default async function SuperAdminPage(props: {
                                     logs en direct et journal des 10 dernières exécutions par tâche.
                                 </p>
                             </div>
-                            <CronStatusTabs />
+                            <CronStatusTabs
+                                initialView={resolvedSearchParams.vue === "journal" || resolvedSearchParams.vue === "ladder" ? "journal" : "overview"}
+                                initialTask={resolvedSearchParams.task ?? null}
+                            />
                         </div>
                     )}
 

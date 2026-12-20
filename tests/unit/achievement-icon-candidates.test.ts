@@ -9,6 +9,7 @@
  * et le fait qu'une valeur morte laisse une **seconde** chance à l'asset local.
  */
 import { describe, it, expect } from "vitest";
+import { existsSync } from "node:fs";
 import { achievementIconCandidates, getAchievementIconUrl } from "@/lib/achievement-icon";
 import { normalizeChallengeIconUrl } from "@/lib/dofus-image-url";
 
@@ -40,11 +41,14 @@ describe("achievementIconCandidates", () => {
             .toBe("/game-data/achievements/special.png");
     });
 
-    it("le pseudo-succès système donjon-valide n'a pas d'icône inventée", () => {
+    it("le pseudo-succès système donjon-valide porte l'icône officielle des succès (jamais de 404)", () => {
         // Mesure 26/11/2026 : `iconUrl: null` + slug `donjon-valide` fabriquait un
         // `/game-data/achievements/donjon-valide.png` inexistant → 404 Sentry.
-        expect(achievementIconCandidates(null, "donjon-valide")).toEqual([]);
-        expect(getAchievementIconUrl("donjon-valide", null)).toBeNull();
+        // Décision user 20/12/2026 : icône officielle `icone-succes.png`, partout.
+        expect(achievementIconCandidates(null, "donjon-valide")).toEqual(["/assets/icons/icone-succes.png"]);
+        expect(getAchievementIconUrl("donjon-valide", null)).toBe("/assets/icons/icone-succes.png");
+        expect(getAchievementIconUrl("Donjon Validé", null)).toBe("/assets/icons/icone-succes.png");
+        expect(existsSync("public/assets/icons/icone-succes.png")).toBe(true);
     });
 
     it("la normalisation des icônes de défi ne perd plus un chemin local accentué", () => {

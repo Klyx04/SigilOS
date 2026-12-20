@@ -138,7 +138,7 @@ Le serveur n'est **pas** un poste de travail : tout fichier **suivi** y est clas
 |---|---|---|
 | `GENERATED` | `public/game-data/dungeon-monsters.json` (réécrit par le siphon via le bind mount) | **version du dépôt restaurée** (fichier éphémère) |
 | `REPO_OWNED` | médias **sans écrivain au runtime** : `images`, `assets`, `ordres`, `bonus_guilde`, `songes`, `module-dofus`, `banners` — et la note `game-data/worldmap/.routes-2025-api` (ajoutée le 16/10/2026 : aucun code ne l'écrit, elle restait « M » à chaque passage) | **version du dépôt restaurée** (contenu **et** mode) |
-| `PRESERVED` | curation God : `ignored-monsters.json`, `ignored-bounties.json` | **version du serveur conservée** (mise de côté → pull → restaurée) |
+| `PRESERVED` | curation God : `ignored-monsters.json`, `ignored-bounties.json`, `ignored-dungeons.json`, `hidden-map-zones.json` | **version du serveur conservée** (mise de côté → pull → restaurée, puis `chmod a+rw` pour que l'app uid 1001 puisse écrire via le bind mount) |
 | `SERVER_OWNED` | écrits **par le serveur** : `game-data/achievements` (galerie God, ajouté le 21/11/2026) + `game-data/{monsters,dungeons,legendary,invader,harvest-icons}` + les 7 JSON générés (`worldmap`, `worlds`, `zaaps`, `harvest-resources`, `bomb-dictionary{,-mixed}`, `secret-passages`) | **aucune écriture** : ni restaurés, ni signalés — **comptés à part** (information) |
 
 🚫 **Ne jamais mettre dans `REPO_OWNED`** : `public/game-data/{monsters,dungeons,legendary}`,

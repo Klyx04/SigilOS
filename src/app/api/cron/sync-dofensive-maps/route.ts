@@ -41,62 +41,63 @@ export async function GET(req: Request) {
             errors: result.errors.slice(0, 5),
         });
 
-        // Envoi d'une alerte/notification God avec embed Discord structuré et lisible.
-        // C4 — les listes ne sont plus coupées ICI (10 cartes / 5 erreurs) : on garde tout
-        // jusqu'au plafond partagé (200, perte dite) et l'embed reste borné par la
-        // projection du lot C1 — jamais par une coupe muette décidée dans la route.
-        const { notifyGod } = await import("@/server/god-notifications");
+        // 🔕 Notification **uniquement s'il y a du neuf ou une erreur** (décision user
+        // 20/12/2026) : Dofensive publie rarement, et une notification quotidienne verte
+        // « 0 synchronisée, 703 inchangées » n'apprenait rien (bruit permanent dans le salon
+        // God). Le bilan complet reste dans la télémétrie / le journal des tâches CRON.
         const mapLines = (result.syncedMaps ?? []).map(
             (m) => `${m.dungeonName} : ${m.name} (#${m.mapId})${m.isBoss ? " 👑 Boss" : ""}`,
         );
         const mapsBound = boundCronList(mapLines);
         const errorsBound = boundCronList(result.errors);
+        const shouldNotify = result.synced > 0 || result.errors.length > 0;
 
-        const embedFields: { name: string; value: string; inline?: boolean }[] = [
-            {
-                name: "📊 Bilan synchronisation",
-                value: `**${result.synced}** mise(s) à jour • **${result.unchanged}** inchangée(s) • **${result.skippedFresh}** fraîche(s)`,
-                inline: false,
-            },
-        ];
+        if (shouldNotify) {
+            const { notifyGod } = await import("@/server/god-notifications");
+            const embedFields: { name: string; value: string; inline?: boolean }[] = [
+                {
+                    name: "📊 Bilan synchronisation",
+                    value: `**${result.synced}** mise(s) à jour • **${result.unchanged}** inchangée(s) • **${result.skippedFresh}** fraîche(s)`,
+                    inline: false,
+                },
+            ];
 
-        if (mapLines.length > 0) {
-            embedFields.push({
-                name: `🗺️ Cartes mises à jour (${mapLines.length})`,
-                value: boundCronList(mapLines, 30).text,
-                inline: false,
-            });
-        } else {
-            embedFields.push({
-                name: "🗺️ Donjons vérifiés",
-                value: `${result.dungeonsCount ?? "Tous"} donjons vérifiés. Toutes les cartes sont déjà à jour.`,
-                inline: false,
+            if (mapLines.length > 0) {
+                embedFields.push({
+                    name: `🗺️ Cartes mises à jour (${mapLines.length})`,
+                    value: boundCronList(mapLines, 30).text,
+                    inline: false,
+                });
+            }
+
+            if (result.errors.length > 0) {
+                embedFields.push({
+                    name: `⚠️ Erreurs (${result.errors.length})`,
+                    value: boundCronList(result.errors, 10).text,
+                    inline: false,
+                });
+            }
+
+            await notifyGod({
+                title: result.errors.length > 0
+                    ? "Siphon Maps Dofensive — erreurs"
+                    : `Siphon Maps Dofensive : ${result.synced} carte(s) mise(s) à jour`,
+                message: result.errors.length > 0
+                    ? `${result.synced} map(s) synchronisée(s), ${result.unchanged} inchangée(s) — ${result.errors.length} erreur(s) à regarder.`
+                    : `${result.synced} map(s) synchronisée(s) depuis Dofensive (${result.unchanged} inchangée(s)).`,
+                type: "WORKER_SYNC",
+                success: result.errors.length === 0,
+                fields: embedFields,
+                metadata: {
+                    synced: result.synced,
+                    unchanged: result.unchanged,
+                    skippedFresh: result.skippedFresh,
+                    mapsCount: mapLines.length,
+                    errorsCount: result.errors.length,
+                    erreurs: errorsBound.shown,
+                },
             });
         }
-
-        if (result.errors.length > 0) {
-            embedFields.push({
-                name: `⚠️ Erreurs (${result.errors.length})`,
-                value: boundCronList(result.errors, 10).text,
-                inline: false,
-            });
-        }
-
-        await notifyGod({
-            title: "Siphon Maps Dofensive terminé",
-            message: `${result.synced} map(s) synchronisée(s), ${result.unchanged} inchangée(s)${result.errors.length > 0 ? ` (${result.errors.length} erreur(s))` : ""}.`,
-            type: "WORKER_SYNC",
-            success: result.errors.length === 0,
-            fields: embedFields,
-            metadata: {
-                synced: result.synced,
-                unchanged: result.unchanged,
-                skippedFresh: result.skippedFresh,
-                mapsCount: mapLines.length,
-                errorsCount: result.errors.length,
-                erreurs: errorsBound.shown,
-            },
-        });
 
         // Télémétrie panel God « Tâches CRON » — listes complètes (bornées, perte dite).
         const { recordCronExecution } = await import("@/lib/cron-telemetry");

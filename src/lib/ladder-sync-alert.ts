@@ -156,7 +156,8 @@ export function buildLadderWorkerMessage(
 /** Champs d'embed FR du run worker (fin du jargon `synced` / `notFound` / `errored`). */
 export function buildLadderWorkerFields(
     summary: LadderWorkerSummary,
-    breakdown?: LadderFailureBreakdown
+    breakdown?: LadderFailureBreakdown,
+    opts?: { historyUrl?: string | null }
 ): { name: string; value: string; inline?: boolean }[] {
     const fields: { name: string; value: string; inline?: boolean }[] = [
         { name: "Profils traités", value: String(summary.total ?? 0), inline: true },
@@ -169,6 +170,15 @@ export function buildLadderWorkerFields(
     }
     if (breakdown && breakdown.guilds.length > 0) {
         fields.push(...buildLadderGuildFields(breakdown));
+        // 📄 L'embed reste borné (10 guildes / 5 pseudos), mais pointe vers le journal God
+        // complet (toutes les guildes, tous les profils, rétention Redis 7 jours / 10 runs).
+        if (opts?.historyUrl) {
+            fields.push({
+                name: "Détail par guilde",
+                value: `[Ouvrir le journal complet](${opts.historyUrl})`,
+                inline: false,
+            });
+        }
     }
     return fields;
 }
@@ -256,10 +266,15 @@ export function formatLadderFailureContext(failure: LadderFailureProfile): strin
     return parts.join(" · ");
 }
 
-/** Regroupe les échecs **par guilde**, les plus touchées d'abord. */
+/**
+ * Regroupe les échecs **par guilde**, les plus touchées d'abord.
+ * `maxGuilds` par défaut = plafond d'embed (10) ; le journal God passe `Infinity`
+ * pour conserver **toutes** les guildes (50, 200…) avant de borner le stockage.
+ */
 export function summarizeLadderFailuresByGuild(
     notFound: LadderFailureProfile[],
     errored: LadderFailureProfile[],
+    maxGuilds: number = LADDER_SYNC_MAX_LISTED_GUILDS,
 ): LadderFailureBreakdown {
     const guilds = new Map<string, LadderGuildFailure>();
 
@@ -287,7 +302,8 @@ export function summarizeLadderFailuresByGuild(
             b.notFoundTotal + b.erroredTotal - (a.notFoundTotal + a.erroredTotal) ||
             a.guildName.localeCompare(b.guildName, "fr"),
     );
-    const kept = all.slice(0, LADDER_SYNC_MAX_LISTED_GUILDS);
+    const limit = Number.isFinite(maxGuilds) ? Math.max(0, Math.floor(maxGuilds)) : all.length;
+    const kept = all.slice(0, limit);
 
     return {
         guilds: kept,
@@ -341,9 +357,10 @@ export function buildLadderGuildFields(
 }
 
 /**
- * Lignes « un profil en échec = une ligne » pour le **journal God** (onglet Tâches CRON
- * → Journal → fiche de l'exécution). Chaque ligne porte le contexte complet : c'est là
- * qu'on voit qu'un pseudo introuvable a peut-être été **renommé** (alias, dernier sync).
+ * Lignes « un profil en échec = une ligne » (format plat historique du journal God).
+ * Conservé pour les anciennes exécutions stockées en Redis et les appels existants ;
+ * les nouveaux runs utilisent le payload structuré `_ladder` (`buildLadderJournalRun`),
+ * qui n'est pas plafonné au breakdown de 10 guildes de l'embed.
  * Au-delà du plafond, la perte est **dite** — jamais silencieuse.
  */
 export function ladderFailureDetailRows(breakdown: LadderFailureBreakdown): Record<string, string> {
@@ -375,5 +392,219 @@ export function ladderFailureDetailRows(breakdown: LadderFailureBreakdown): Reco
     }
 
     return rows;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Journal **complet** par guilde (20/12/2026) — stocké dans la télémétrie Redis
+// (`details._ladder`), rendu par l'onglet Journal (God → Tâches CRON).
+//
+// L'embed Discord est volontairement borné (10 guildes / 5 pseudos par ligne) ; avec
+// 50 guildes, 40 n'étaient visibles nulle part (l'ancien `ladderFailureDetailRows`
+// partait lui aussi d'un breakdown déjà plafonné à 10). Ce journal conserve TOUTES les
+// guildes, avec un plafond de sécurité sur le nombre de profils (perte dite).
+// Rétention : 10 exécutions par tâche, TTL 7 jours (Redis) — aucun fichier sur le VPS.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Plafond de guildes dans un run journalisé (le reste est compté, jamais silencieux). */
+export const LADDER_JOURNAL_MAX_GUILDS = 200;
+/** Plafond de profils en échec détaillés dans un run journalisé (le reste est compté). */
+export const LADDER_JOURNAL_MAX_PROFILES = 2000;
+
+export interface LadderJournalGuild {
+    guildId: string;
+    guildName: string;
+    serverId: string | null;
+    notFoundTotal: number;
+    erroredTotal: number;
+    notFound: LadderFailureProfile[];
+    errored: LadderFailureProfile[];
+}
+
+export interface LadderJournalRun {
+    jobId: string | null;
+    createdAt: string;
+    total: number;
+    synced: number;
+    notFound: number;
+    errored: number;
+    cooldowns: number;
+    aborted: boolean;
+    guildsTotal: number;
+    guilds: LadderJournalGuild[];
+    /** Guildes non stockées (plafond `LADDER_JOURNAL_MAX_GUILDS`). */
+    hiddenGuilds: number;
+    /** Profils non stockés (plafond `LADDER_JOURNAL_MAX_PROFILES` / guildes masquées). */
+    hiddenProfiles: number;
+}
+
+function boundText(value: unknown, max: number): string | null {
+    const trimmed = String(value ?? "").trim();
+    if (!trimmed) return null;
+    return trimmed.slice(0, max);
+}
+
+function boundProfile(profile: LadderFailureProfile): LadderFailureProfile {
+    return {
+        guildId: String(profile.guildId ?? "").slice(0, 80),
+        guildName: boundText(profile.guildName, 120) ?? "Guilde",
+        serverId: boundText(profile.serverId, 32),
+        pseudo: boundText(profile.pseudo, 80) ?? "?",
+        altPseudos: (Array.isArray(profile.altPseudos) ? profile.altPseudos : [])
+            .slice(0, 5)
+            .map((alias) => boundText(alias, 80))
+            .filter((alias): alias is string => alias !== null),
+        classe: boundText(profile.classe, 40),
+        dofusLevel: Number.isFinite(Number(profile.dofusLevel)) && profile.dofusLevel !== null
+            ? Number(profile.dofusLevel)
+            : null,
+        successPoints: Number.isFinite(Number(profile.successPoints)) && profile.successPoints !== null
+            ? Number(profile.successPoints)
+            : null,
+        totalXp: boundText(profile.totalXp, 32),
+        lastLadderUpdate: boundText(profile.lastLadderUpdate, 32),
+        discordNickname: boundText(profile.discordNickname, 80),
+    };
+}
+
+/**
+ * Construit le payload borné d'un run pour le journal God. Prend un breakdown **non plafonné**
+ * (`summarizeLadderFailuresByGuild(..., Infinity)`).
+ */
+export function buildLadderJournalRun(
+    summary: LadderWorkerSummary,
+    breakdown: LadderFailureBreakdown,
+    meta: { jobId?: string | number | null; createdAt?: string } = {},
+): LadderJournalRun {
+    const guilds: LadderJournalGuild[] = [];
+    let hiddenGuilds = 0;
+    let hiddenProfiles = 0;
+    let storedProfiles = 0;
+
+    const keepProfiles = (profiles: LadderFailureProfile[], total: number): LadderFailureProfile[] => {
+        const kept: LadderFailureProfile[] = [];
+        for (const profile of profiles) {
+            if (storedProfiles >= LADDER_JOURNAL_MAX_PROFILES) {
+                hiddenProfiles += 1;
+                continue;
+            }
+            kept.push(boundProfile(profile));
+            storedProfiles += 1;
+        }
+        // Un total peut dépasser la liste si l'appelant a fourni une liste déjà tronquée.
+        if (total > profiles.length) hiddenProfiles += total - profiles.length;
+        return kept;
+    };
+
+    for (const guild of breakdown.guilds) {
+        if (guilds.length >= LADDER_JOURNAL_MAX_GUILDS) {
+            hiddenGuilds += 1;
+            hiddenProfiles += guild.notFoundTotal + guild.erroredTotal;
+            continue;
+        }
+        guilds.push({
+            guildId: String(guild.guildId ?? "").slice(0, 80),
+            guildName: boundText(guild.guildName, 120) ?? "Guilde",
+            serverId: boundText(guild.serverId, 32),
+            notFoundTotal: Math.max(0, Number(guild.notFoundTotal) || 0),
+            erroredTotal: Math.max(0, Number(guild.erroredTotal) || 0),
+            notFound: keepProfiles(guild.notFound, guild.notFoundTotal),
+            errored: keepProfiles(guild.errored, guild.erroredTotal),
+        });
+    }
+
+    return {
+        jobId: meta.jobId != null ? String(meta.jobId) : null,
+        createdAt: meta.createdAt ?? new Date().toISOString(),
+        total: Math.max(0, Number(summary.total) || 0),
+        synced: Math.max(0, Number(summary.synced) || 0),
+        notFound: Math.max(0, Number(summary.notFound) || 0),
+        errored: Math.max(0, Number(summary.errored) || 0),
+        cooldowns: Math.max(0, Number(summary.cooldowns) || 0),
+        aborted: summary.aborted === true,
+        guildsTotal: Math.max(guilds.length + hiddenGuilds, Number(breakdown.guildsTotal) || 0),
+        guilds,
+        hiddenGuilds,
+        hiddenProfiles,
+    };
+}
+
+/** Relit `details._ladder` (journal God) en tolérant les entrées anciennes/malformées. */
+export function readLadderJournalRun(details: Record<string, unknown> | null | undefined): LadderJournalRun | null {
+    const raw = details?._ladder;
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    const value = raw as Partial<LadderJournalRun>;
+    if (!Array.isArray(value.guilds)) return null;
+    const num = (n: unknown) => {
+        if (n === null || n === undefined || n === "") return 0;
+        const value = Number(n);
+        return Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+    };
+    // Tolérance de rendu : un profil malformé dans une entrée Redis ancienne/corrompue ne doit
+    // jamais faire crasher l'onglet Journal (`profile.pseudo` est toujours une chaîne).
+    const parseProfiles = (raw: unknown): LadderFailureProfile[] => {
+        if (!Array.isArray(raw)) return [];
+        const profiles: LadderFailureProfile[] = [];
+        for (const item of raw) {
+            if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+            const profile = item as Record<string, unknown>;
+            profiles.push(boundProfile({
+                guildId: String(profile.guildId ?? ""),
+                guildName: String(profile.guildName ?? "Guilde"),
+                serverId: typeof profile.serverId === "string" ? profile.serverId : null,
+                pseudo: String(profile.pseudo ?? "?"),
+                altPseudos: Array.isArray(profile.altPseudos)
+                    ? profile.altPseudos.filter((alias): alias is string => typeof alias === "string")
+                    : [],
+                classe: typeof profile.classe === "string" ? profile.classe : null,
+                dofusLevel: typeof profile.dofusLevel === "number" ? profile.dofusLevel : null,
+                successPoints: typeof profile.successPoints === "number" ? profile.successPoints : null,
+                totalXp: profile.totalXp != null ? String(profile.totalXp) : null,
+                lastLadderUpdate: typeof profile.lastLadderUpdate === "string" ? profile.lastLadderUpdate : null,
+                discordNickname: typeof profile.discordNickname === "string" ? profile.discordNickname : null,
+            }));
+        }
+        return profiles;
+    };
+    const guilds: LadderJournalGuild[] = [];
+    for (const entry of value.guilds) {
+        if (!entry || typeof entry !== "object") continue;
+        const guild = entry as Partial<LadderJournalGuild>;
+        guilds.push({
+            guildId: String(guild.guildId ?? ""),
+            guildName: boundText(guild.guildName, 120) ?? "Guilde",
+            serverId: boundText(guild.serverId, 32),
+            notFoundTotal: num(guild.notFoundTotal),
+            erroredTotal: num(guild.erroredTotal),
+            notFound: parseProfiles(guild.notFound),
+            errored: parseProfiles(guild.errored),
+        });
+    }
+    return {
+        jobId: value.jobId != null ? String(value.jobId) : null,
+        createdAt: typeof value.createdAt === "string" ? value.createdAt : "",
+        total: num(value.total),
+        synced: num(value.synced),
+        notFound: num(value.notFound),
+        errored: num(value.errored),
+        cooldowns: num(value.cooldowns),
+        aborted: value.aborted === true,
+        guildsTotal: Math.max(guilds.length, num(value.guildsTotal)),
+        guilds,
+        hiddenGuilds: num(value.hiddenGuilds),
+        hiddenProfiles: num(value.hiddenProfiles),
+    };
+}
+
+/** Lien vers le journal God filtré sur la sync ladder (null si l'origine/route manque). */
+export function ladderJournalUrl(
+    baseUrl: string | null | undefined,
+    godRoute: string | null | undefined,
+): string | null {
+    const base = String(baseUrl ?? "").trim().replace(/\/+$/, "");
+    const route = String(godRoute ?? "").trim().replace(/\/+$/, "");
+    // Route valide uniquement : `/mng-<secret>` en prod, `/god` en dev. Le repli fail-closed
+    // de `getGodRoute()` (`/__god-route-missing__`) ne doit jamais devenir un lien mort.
+    if (!base || !(route === "/god" || route.startsWith("/mng-"))) return null;
+    return `${base}${route}?tab=cron-status&vue=journal&task=ladder_sync`;
 }
 

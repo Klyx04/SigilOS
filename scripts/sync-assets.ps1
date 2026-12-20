@@ -77,13 +77,48 @@ if ($wslCmd) {
     # dépôt les a en `644` : git les voit « modifiés » à CHAQUE déploiement et le `stash pop` de
     # `--autostash` les ré-applique indéfiniment (mesure du 30/09/2026 : 448 fichiers suivis de
     # `public/game-data/**`, dont 11 JSON dont le CONTENU est pourtant identique au dépôt).
-    wsl rsync -avzc --progress --human-readable --chmod=Du=rwx,Dg=rx,Do=rx,Fu=rw,Fg=r,Fo=r $dryFlag "$LocalPath" "$VpsAlias`:$RemotePath"
+    # Exclusions de curation God (même règle que `sync-assets.sh`) : le serveur fait foi pour
+    # ces fichiers (PRESERVED dans deploy-cd.sh) ; les écraser ressuscite les avis supprimés.
+    $curatedExcludes = @(
+        "--exclude=ignored-bounties.json",
+        "--exclude=ignored-monsters.json",
+        "--exclude=ignored-dungeons.json",
+        "--exclude=ignored-families.json",
+        "--exclude=ignored-zones.json",
+        "--exclude=ignored-challenges.json",
+        "--exclude=hidden-map-zones.json"
+    )
+    wsl rsync -avzc --progress --human-readable @curatedExcludes --chmod=Du=rwx,Dg=rx,Do=rx,Fu=rw,Fg=r,Fo=r $dryFlag "$LocalPath" "$VpsAlias`:$RemotePath"
 } else {
     Write-Host "Synchronisation via SCP (PowerShell)..." -ForegroundColor Green
     if ($DryRun) {
         Write-Host "Mode Dry-Run : Simulation SCP." -ForegroundColor Yellow
     } else {
+        # 🔒 Repli SCP sans --exclude : sauvegarde la curation God du serveur avant la copie,
+        # puis la remet après (sinon les avis supprimés ressuscitent au prochain siphon).
+        $curatedNames = @(
+            "ignored-bounties.json",
+            "ignored-monsters.json",
+            "ignored-dungeons.json",
+            "ignored-families.json",
+            "ignored-zones.json",
+            "ignored-challenges.json",
+            "hidden-map-zones.json"
+        )
+        $backupDir = Join-Path $env:TEMP ("sigilos-curation-" + [guid]::NewGuid())
+        New-Item -ItemType Directory -Path $backupDir | Out-Null
+        foreach ($name in $curatedNames) {
+            scp -q "$VpsAlias`:$RemotePath$name" (Join-Path $backupDir $name) 2>$null
+            if ($LASTEXITCODE -ne 0) {
+                $failedCopy = Join-Path $backupDir $name
+                if (Test-Path $failedCopy) { Remove-Item -Force $failedCopy }
+            }
+        }
         scp -r "$LocalPath*" "$VpsAlias`:$RemotePath"
+        foreach ($saved in Get-ChildItem -Path $backupDir -File -ErrorAction SilentlyContinue) {
+            scp -q $saved.FullName "$VpsAlias`:$RemotePath$($saved.Name)"
+        }
+        Remove-Item -Recurse -Force $backupDir -ErrorAction SilentlyContinue
     }
 }
 

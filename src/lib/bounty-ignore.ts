@@ -93,14 +93,35 @@ export function serializeIgnoredBounties(entries: unknown, updatedAt?: Date | st
     return `${JSON.stringify(payload, null, 2)}\n`;
 }
 
-/** Lit les exclusions (fichier absent ⇒ liste vide). */
+/**
+ * Lit les exclusions (fichier absent ⇒ liste vide).
+ *
+ * 🔒 Fail-closed (20/12/2026) : un fichier présent mais illisible ou corrompu **lève** au lieu
+ * de rendre `[]` — une liste vide ferait réapparaître tous les avis supprimés au prochain
+ * siphon (c'est exactement ce que le God constatait après un déploiement).
+ */
 export function getIgnoredBounties(): IgnoredBountyEntry[] {
+    if (!existsSync(IGNORED_BOUNTIES_PATH)) return [];
     try {
-        if (!existsSync(IGNORED_BOUNTIES_PATH)) return [];
-        return parseIgnoredBounties(readFileSync(IGNORED_BOUNTIES_PATH, "utf8"));
+        const content = readFileSync(IGNORED_BOUNTIES_PATH, "utf8");
+        // `parseIgnoredBounties` reste tolérant pour les formats historiques, mais un JSON
+        // corrompu **ou de forme inattendue** (`{}`, `{"entries":null}`…) ne doit pas passer
+        // pour une liste vide : on valide la forme avant de normaliser.
+        const raw = JSON.parse(content) as unknown;
+        const source = Array.isArray(raw)
+            ? raw
+            : raw !== null && typeof raw === "object" && Array.isArray((raw as { entries?: unknown }).entries)
+                ? (raw as { entries: unknown[] }).entries
+                : raw !== null && typeof raw === "object" && Array.isArray((raw as { dofusdbIds?: unknown }).dofusdbIds)
+                    ? (raw as { dofusdbIds: unknown[] }).dofusdbIds
+                    : null;
+        if (source === null) {
+            throw new Error("forme inattendue (attendu { entries: [...] } ou { dofusdbIds: [...] })");
+        }
+        return normalizeIgnoredBounties(source);
     } catch (error) {
-        logger.warn("[bounty-ignore] lecture impossible:", { error: String(error) });
-        return [];
+        logger.error("[bounty-ignore] lecture impossible (fail-closed):", { error: String(error) });
+        throw new Error("Liste d'exclusion des avis illisible — suppression refusée pour éviter une résurrection");
     }
 }
 
@@ -116,13 +137,21 @@ export function getIgnoredBountyNames(): string[] {
         .filter((n) => n.length > 0);
 }
 
-/** Écrit la liste d'exclusion (retourne les entrées normalisées écrites). */
+/**
+ * Écrit la liste d'exclusion (retourne les entrées normalisées écrites).
+ *
+ * 🔒 Fail-closed : une écriture en échec **lève**. Avant, l'erreur était avalée et l'action God
+ * répondait « supprimé » alors que le fichier n'avait pas changé ⇒ l'avis revenait au cron
+ * suivant / au déploiement. L'appelant doit refuser la suppression si l'exclusion n'est pas
+ * persistée.
+ */
 function writeIgnoredBounties(entries: unknown): IgnoredBountyEntry[] {
     const normalized = normalizeIgnoredBounties(entries);
     try {
         writeFileSync(IGNORED_BOUNTIES_PATH, serializeIgnoredBounties(normalized), "utf8");
     } catch (error) {
-        logger.error("[bounty-ignore] écriture impossible:", { error: String(error) });
+        logger.error("[bounty-ignore] écriture impossible (fail-closed):", { error: String(error) });
+        throw new Error("Impossible d'enregistrer l'exclusion de l'avis (fichier non inscriptible)");
     }
     return normalized;
 }

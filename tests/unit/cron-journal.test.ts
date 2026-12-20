@@ -180,6 +180,16 @@ describe("affichage — jours UTC et détails lisibles", () => {
     expect(rows).toHaveLength(CRON_JOURNAL_MAX_DETAIL_ROWS);
     expect(hidden).toBe(1);
   });
+
+  it("masque les clés internes `_…` (ex. `_ladder` rendu par la vue par guilde)", () => {
+    const { rows } = cronJournalDetailRows({
+      jobId: "42",
+      _ladder: { guilds: [{ guildName: "STELLIUM" }] },
+      guildesEnEchec: 1,
+    });
+    expect(rows.map((row) => row.label)).toEqual(["jobId", "guildesEnEchec"]);
+    expect(rows.some((row) => row.value.includes("STELLIUM"))).toBe(false);
+  });
 });
 
 describe("câblage — sécurité, branchement, pas de règle dupliquée", () => {
@@ -204,10 +214,13 @@ describe("câblage — sécurité, branchement, pas de règle dupliquée", () =>
   });
 
   it("le journal est un onglet de `?tab=cron-status`, pas une page neuve", () => {
-    expect(page).toMatch(/<CronStatusTabs \/>/);
+    // Le composant reste un onglet (avec lien profond `?vue=journal&task=ladder_sync`).
+    expect(page).toMatch(/<CronStatusTabs\b/);
+    expect(page).toContain("initialTask={resolvedSearchParams.task ?? null}");
     expect(page).not.toMatch(/<CronStatusPanel \/>/);
     expect(tabs).toMatch(/<CronStatusPanel \/>/);
-    expect(tabs).toMatch(/<TaskJournalPanel \/>/);
+    expect(tabs).toMatch(/<TaskJournalPanel\b/);
+    expect(tabs).toContain("initialTask={initialTask}");
   });
 
   it("le panneau affiche TOUTES les entrées reçues et dit quand Redis est muet", () => {

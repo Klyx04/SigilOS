@@ -182,4 +182,37 @@ describe("scripts de déploiement — synchronisation de l'arbre de travail", ()
         expect(source).toContain('chmod a+r "$PUBLIC_TRACKED"');
         expect(source).toContain('chmod a+rx "$PUBLIC_PARENT"');
     });
+
+    it("🔒 les listes curées restaurées restent inscriptibles par l'app (uid 1001)", () => {
+        // Mesure du 20/12/2026 : une liste restaurée par git/cp appartient à sigiladmin (0644)
+        // et l'app (uid 1001) ne peut pas l'écrire ⇒ God croyait supprimer un avis, le fichier
+        // ne changeait pas, et l'avis revenait au déploiement/siphon suivant.
+        expect(deployCd()).toContain('chmod a+rw "$f"');
+        expect(deploySh()).toContain('chmod a+rw "$f"');
+    });
+
+    it("🔒 sync-assets n'écrase jamais la curation God (ignored-* / hidden-map-zones)", () => {
+        // `sync-assets` pousse tout `public/game-data/` : sans exclusions il remplaçait les
+        // exclusions d'avis du serveur par la copie locale du dépôt (avis ressuscités).
+        const sh = fs.readFileSync(path.join(REPO_ROOT, "scripts/sync-assets.sh"), "utf8");
+        const ps1 = fs.readFileSync(path.join(REPO_ROOT, "scripts/sync-assets.ps1"), "utf8");
+        for (const [name, source] of [["sync-assets.sh", sh], ["sync-assets.ps1", ps1]] as const) {
+            for (const excluded of [
+                "ignored-bounties.json",
+                "ignored-monsters.json",
+                "ignored-dungeons.json",
+                "ignored-families.json",
+                "ignored-zones.json",
+                "ignored-challenges.json",
+                "hidden-map-zones.json",
+            ]) {
+                expect(source, `${name} doit exclure ${excluded}`).toContain(excluded);
+            }
+        }
+        // Le repli SCP (sans --exclude) sauvegarde puis restaure la curation du serveur.
+        expect(sh).toContain("CURATION_BACKUP");
+        expect(sh).toMatch(/scp -r "\$LOCAL_ASSETS"[\s\S]*scp -q "\$saved"/);
+        expect(ps1).toContain("$backupDir");
+        expect(ps1).toMatch(/scp -r "\$LocalPath\*"[\s\S]*scp -q \$saved\.FullName/);
+    });
 });

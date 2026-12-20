@@ -42,6 +42,17 @@ vi.mock("@/lib/queue/game-data-queue", () => ({
 }));
 
 /**
+ * Référence des totaux distants (Redis) : mockée pour ne pas ouvrir de vraie connexion.
+ * `null` par défaut = premier passage (référence silencieuse).
+ */
+const mockGetRemoteTotals = vi.fn();
+const mockSetRemoteTotals = vi.fn();
+vi.mock("@/server/game-data-sync-state-store", () => ({
+    getDataWatchRemoteTotals: (...args: any[]) => mockGetRemoteTotals(...args),
+    setDataWatchRemoteTotals: (...args: any[]) => mockSetRemoteTotals(...args),
+}));
+
+/**
  * 🔁 Maintien des panoplies : **mocké** — sinon le test ouvrirait Redis
  * (`game-data:watch:item-sets`) et interrogerait DofusDB pour 300 panoplies. Le comportement du
  * module est couvert par `tests/unit/item-sets-refresh.test.ts` ; ici on vérifie seulement que le
@@ -80,6 +91,8 @@ beforeEach(() => {
     mockRecordCronExecution.mockResolvedValue(true);
     mockComputeQuestDeltasCore.mockResolvedValue({ totalLocal: 0, totalRemote: 0, deltas: [] });
     mockEnqueue.mockResolvedValue({ jobId: "game-data-ITEMS", outcome: "queued" });
+    mockGetRemoteTotals.mockResolvedValue(null);
+    mockSetRemoteTotals.mockResolvedValue(undefined);
     mockRefreshItemSets.mockResolvedValue({
         state: "refreshed",
         since: "2026-10-19T04:00:00.000Z",
@@ -125,7 +138,10 @@ describe("GET /api/cron/data-watch", () => {
         expect(call.title).toContain("Nouveautés");
         // 🔭 Auto-synchronisation CIBLÉE : la veille ne se contente plus d'alerter.
         expect(mockEnqueue).toHaveBeenCalledWith("ITEMS", { incremental: true });
-        expect(data.autoQueued).toEqual(["ITEMS"]);
+        // Les écarts de quêtes détectés mettent aussi la passe QUESTS en file (sinon les
+        // mêmes quêtes modifiées reviennent chaque dimanche sans jamais être appliquées).
+        expect(mockEnqueue).toHaveBeenCalledWith("QUESTS", { incremental: true });
+        expect(data.autoQueued).toEqual(["ITEMS", "QUESTS"]);
         expect(call.message).toContain("Veille ciblée mise en file");
         // La machine ne supprime jamais : c'est écrit noir sur blanc dans la notif.
         expect(call.message).toContain("Aucune suppression n'est automatique");
@@ -142,6 +158,7 @@ describe("GET /api/cron/data-watch", () => {
             .mockResolvedValueOnce(totalsJson(150)));
         mockGameItemCount.mockResolvedValue(19000);
         mockDungeonCount.mockResolvedValue(140);
+        mockGetRemoteTotals.mockResolvedValue({ items: 19990, dungeons: 150, updatedAt: "2026-12-13T05:00:00.000Z" });
         mockEnqueue.mockResolvedValue({ jobId: null, outcome: "unavailable" }); // Redis/file KO
 
         const res = await GET(authedReq());
@@ -160,6 +177,7 @@ describe("GET /api/cron/data-watch", () => {
             .mockResolvedValueOnce(totalsJson(150)));
         mockGameItemCount.mockResolvedValue(19000);
         mockDungeonCount.mockResolvedValue(140);
+        mockGetRemoteTotals.mockResolvedValue({ items: 19990, dungeons: 150, updatedAt: "2026-12-13T05:00:00.000Z" });
         mockEnqueue.mockResolvedValue({ jobId: "game-data-ITEMS", outcome: "already-running" });
 
         const res = await GET(authedReq());
@@ -237,5 +255,82 @@ describe("GET /api/cron/data-watch", () => {
         expect(res.status).toBe(200);
         expect(data.hasNews).toBe(false);
         expect(mockNotifyGod).not.toHaveBeenCalled();
+    });
+
+    it("écart local ↔ distant SANS changement côté DofusDB : aucune alerte (fin des faux positifs)", async () => {
+        // Reproduction exacte de la capture du 20/12/2026 : items local 21886 vs distant 21881,
+        // donjons local 163 vs distant 207 ⇒ l'ancien code criait « Nouveautés : 5 items · 44 donjons »
+        // alors que le périmètre local diffère par construction (items retirés, donjons curés).
+        vi.stubGlobal("fetch", vi.fn()
+            .mockResolvedValueOnce(totalsJson(21881))
+            .mockResolvedValueOnce(totalsJson(1998))
+            .mockResolvedValueOnce(totalsJson(207)));
+        mockGameItemCount.mockResolvedValue(21886);
+        mockDungeonCount.mockResolvedValue(163);
+        mockGetRemoteTotals.mockResolvedValue({ items: 21881, dungeons: 207, updatedAt: "2026-12-13T05:00:00.000Z" });
+
+        const res = await GET(authedReq());
+        const data = await res.json();
+
+        expect(data.hasNews).toBe(false);
+        expect(data.summary).toContain("Rien à signaler");
+        expect(mockNotifyGod).not.toHaveBeenCalled();
+        expect(mockSetRemoteTotals).toHaveBeenCalledWith({ items: 21881, dungeons: 207 });
+    });
+
+    it("hausse réelle des items chez DofusDB (vs passage précédent) : alerte Nouveautés", async () => {
+        vi.stubGlobal("fetch", vi.fn()
+            .mockResolvedValueOnce(totalsJson(21881))
+            .mockResolvedValueOnce(totalsJson(1998))
+            .mockResolvedValueOnce(totalsJson(207)));
+        mockGameItemCount.mockResolvedValue(21886);
+        mockDungeonCount.mockResolvedValue(163);
+        mockGetRemoteTotals.mockResolvedValue({ items: 21876, dungeons: 207, updatedAt: "2026-12-13T05:00:00.000Z" });
+
+        const res = await GET(authedReq());
+        const data = await res.json();
+
+        expect(data.hasNews).toBe(true);
+        expect(mockNotifyGod).toHaveBeenCalledTimes(1);
+        const call = mockNotifyGod.mock.calls[0][0];
+        expect(call.title).toContain("Nouveautés");
+        expect(call.message).toContain("5 nouvel(s) item(s)");
+        expect(call.fields.find((f: any) => f.name === "Objets (DofusDB)").value).toBe("21881 distants · 21886 locaux");
+    });
+
+    it("baisse réelle des donjons : changement signalé, sans suppression automatique", async () => {
+        vi.stubGlobal("fetch", vi.fn()
+            .mockResolvedValueOnce(totalsJson(21881))
+            .mockResolvedValueOnce(totalsJson(1998))
+            .mockResolvedValueOnce(totalsJson(207)));
+        mockGameItemCount.mockResolvedValue(21886);
+        mockDungeonCount.mockResolvedValue(163);
+        mockGetRemoteTotals.mockResolvedValue({ items: 21881, dungeons: 210, updatedAt: "2026-12-13T05:00:00.000Z" });
+
+        const res = await GET(authedReq());
+        const data = await res.json();
+
+        expect(data.hasNews).toBe(true);
+        const call = mockNotifyGod.mock.calls[0][0];
+        expect(call.title).toContain("Changements");
+        expect(call.message).toContain("3 donjon(s) retiré(s)");
+        expect(call.message).toContain("Aucune suppression n'est automatique");
+    });
+
+    it("premier passage (aucune référence) : silencieux, mais enregistre les totaux distants", async () => {
+        vi.stubGlobal("fetch", vi.fn()
+            .mockResolvedValueOnce(totalsJson(21881))
+            .mockResolvedValueOnce(totalsJson(1998))
+            .mockResolvedValueOnce(totalsJson(207)));
+        mockGameItemCount.mockResolvedValue(21886);
+        mockDungeonCount.mockResolvedValue(163);
+        mockGetRemoteTotals.mockResolvedValue(null);
+
+        const res = await GET(authedReq());
+        const data = await res.json();
+
+        expect(data.hasNews).toBe(false);
+        expect(mockNotifyGod).not.toHaveBeenCalled();
+        expect(mockSetRemoteTotals).toHaveBeenCalledWith({ items: 21881, dungeons: 207 });
     });
 });

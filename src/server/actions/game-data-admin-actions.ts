@@ -1161,16 +1161,40 @@ export async function deleteBountyAction(bountyId: string): Promise<ActionRespon
         });
         if (!bounty) return { success: false, error: "Avis introuvable" };
 
-        await db.bounty.delete({ where: { id: bounty.id } });
-        if (bounty.dofusdbId) {
-            /* La fiche de combat (sorts/butin/simulation) suit la suppression de l'avis. */
-            await db.monsterStat.deleteMany({ where: { monsterId: bounty.dofusdbId } });
-        }
         /* 🛡️ Exclusion TOUJOURS enregistrée (08/10/2026 : même sans `dofusdbId`) : une ligne
            purement historique (`dofusdbId` nul) supprimée sans exclusion était RECRÉÉE à la
            passe suivante quand son nom figure dans les races DofusDB — l'exclusion par nom
-           (`dofusdbId: 0`, voir `bounty-ignore.ts`) ferme ce trou. */
+           (`dofusdbId: 0`, voir `bounty-ignore.ts`) ferme ce trou.
+           🔒 Fail-closed (20/12/2026) : on écrit l'exclusion AVANT de supprimer la ligne.
+           Si le fichier n'est pas inscriptible, `addIgnoredBounty` lève et la ligne reste :
+           jamais de « supprimé » affiché pour un avis qui reviendra au prochain siphon. */
         addIgnoredBounty(bounty.dofusdbId ?? 0, bounty.name);
+
+        try {
+            await db.bounty.delete({ where: { id: bounty.id } });
+        } catch (deleteError) {
+            // Seule la suppression de la ligne `Bounty` justifie d'annuler l'exclusion : si on
+            // la retirait après un échec de `monsterStat.deleteMany`, l'avis (déjà supprimé)
+            // ressusciterait au siphon suivant.
+            try {
+                removeIgnoredBounty(bounty.dofusdbId ?? 0, bounty.name);
+            } catch (rollbackError) {
+                logger.error("[deleteBountyAction] rollback exclusion impossible:", { error: String(rollbackError) });
+            }
+            throw deleteError;
+        }
+        if (bounty.dofusdbId) {
+            /* La fiche de combat (sorts/butin/simulation) suit la suppression de l'avis — au
+               mieux : un échec ici laisse une fiche orpheline, jamais un avis ressuscité. */
+            try {
+                await db.monsterStat.deleteMany({ where: { monsterId: bounty.dofusdbId } });
+            } catch (statError) {
+                logger.warn("[deleteBountyAction] fiche MonsterStat orpheline non supprimée:", {
+                    error: String(statError),
+                    dofusdbId: bounty.dofusdbId,
+                });
+            }
+        }
 
         await logGameDataWrite("delete-bounty", bounty.name, { dofusdbId: bounty.dofusdbId });
         revalidatePath('/god/game-data');

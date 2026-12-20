@@ -63,7 +63,8 @@ User-Agent, doc intents, fix CodeQL SSRF. Détail : `docs/CONTEXT.md` § PRIORIT
 ## Après (J+1)
 
 - [ ] Lancer la veille (`discord-watch`) : elle passe une fois en « Jour J atteint » **critique**, puis
-      en `ok` si tout va bien.
+      en `ok` si tout va bien. Depuis le 20/12/2026, l'alerte « Jour J atteint » est émise **une seule
+      fois** (marqueur Redis `discord:veille:day-j-notified`) — plus de rappel critique mensuel à vie.
 - [ ] Consigner le résultat dans `docs/agents/activeContext.md`.
 
 ## Interdits (consignes de stabilité long terme)

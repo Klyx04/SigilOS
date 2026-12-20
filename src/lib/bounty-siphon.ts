@@ -59,6 +59,7 @@ import {
     bountyLevelRange,
     bountyRaceName,
     bountySlug,
+    isBountyCandidate,
     isBountyRace,
     isIdSuffixedBountySlug,
     isProvenBounty,
@@ -116,6 +117,10 @@ export interface BountySyncResult {
     defaultMap: number;
     /** Avis **exclus volontairement** (supprimés dans God) — non réécrits, non recréés. */
     ignored: number;
+    /** Monstres des 5 races mais marqués `isBounty: false` par DofusDB — jamais des avis. */
+    nonBounty: number;
+    /** Lignes `Bounty` siphonnées supprimées car leur monstre n'est pas un avis (`isBounty: false`). */
+    nonBountyRemoved: number;
     /**
      * 🔶 Lignes `Bounty` **orphelines** (08/10/2026) : ni dans les 5 races DofusDB, ni
      * exclues — historique pré-siphon, jumeaux d'homonymes, graines semées pendant une
@@ -186,6 +191,8 @@ export async function syncBounties(raceIds?: readonly number[]): Promise<BountyS
         perRace: {},
         defaultMap: 0,
         ignored: 0,
+        nonBounty: 0,
+        nonBountyRemoved: 0,
         orphaned: [],
         orphanedTotal: 0,
         orphansComputed: false,
@@ -200,6 +207,7 @@ export async function syncBounties(raceIds?: readonly number[]): Promise<BountyS
     //    `$skip` n'est pas fiable (mesuré : la réponse renvoie `skip: 0` quel que soit le paramètre).
     const wantedRaces = raceIds && raceIds.length > 0 ? raceIds : BOUNTY_RACE_IDS;
     const byId = new Map<number, any>();
+    const nonBountyIds = new Set<number>();
     for (const raceId of wantedRaces) {
         const list = await dofusdbFetch<any[]>(`/monsters?race=${raceId}&lang=fr&$limit=50`);
         if (!Array.isArray(list) || list.length === 0) {
@@ -213,11 +221,34 @@ export async function syncBounties(raceIds?: readonly number[]): Promise<BountyS
             const id = Math.floor(Number(monster?.id) || 0);
             const name = String(monster?.name?.fr ?? "").trim();
             if (id <= 0 || !name) continue;
+            // 🐛 20/12/2026 : la race seule ramenait 14 monstres que DofusDB marque
+            // `isBounty: false` (monstres de quête / boss rangés dans les races d'avis).
+            // Le drapeau DofusDB fait foi : ces entrées ne sont ni écrites ni comptées
+            // comme avis, et une ligne siphonnée existante est nettoyée ci-dessous.
+            if (!isBountyCandidate(monster)) {
+                result.nonBounty++;
+                nonBountyIds.add(id);
+                continue;
+            }
             result.perRace[String(raceId)] = (result.perRace[String(raceId)] ?? 0) + 1;
             byId.set(id, { ...monster, __raceId: raceId });
         }
     }
-    if (byId.size === 0) return result; // panne totale : rien n'est écrit (jamais destructif)
+    if (byId.size === 0 && nonBountyIds.size === 0) return result; // panne totale : rien n'est écrit (jamais destructif)
+
+    // 1bis. NETTOYAGE des faux avis déjà siphonnés (lignes `isBountyMonster: true` uniquement :
+    //       une ligne historique curée à la main reste intacte et réapparaît en orphelin God).
+    if (nonBountyIds.size > 0 && DB_READABLE) {
+        try {
+            const { count } = await db.bounty.deleteMany({
+                where: { dofusdbId: { in: [...nonBountyIds] }, isBountyMonster: true },
+            });
+            result.nonBountyRemoved = count ?? 0;
+        } catch (error) {
+            logger.warn("[bounty-siphon] nettoyage des faux avis impossible:", { error: String(error) });
+        }
+    }
+    if (byId.size === 0) return result;
 
     // 2. PREUVE + zone de traque + critères de quête (Dofensive) — concurrence bornée, fail-soft.
     const base = [...byId.values()];
@@ -392,6 +423,7 @@ export async function syncBounties(raceIds?: readonly number[]): Promise<BountyS
     logger.info(
         `[bounty-siphon] ${result.entries.length} avis de recherche résolus ` +
         `(${result.synced} écrits, ${result.unchanged} inchangés, ${result.unproven} non prouvés, ` +
+        `${result.nonBounty} non-avis écarté(s) (${result.nonBountyRemoved} ligne(s) nettoyée(s)), ` +
         `${result.ignored} exclu(s), ${result.orphanedTotal} orphelin(s), ${result.errors.length} erreur(s), ` +
         `${result.imagesSiphoned} image(s), ` +
         `${result.gradesBackfilled} grades relus, ${result.dropsBackfilled} butins relus, ` +
@@ -520,7 +552,7 @@ async function siphonOneBounty(target: BountyTarget, result: BountySyncResult): 
 
     // Icônes : monstre + sorts (DofusDB → WebP disque, zéro CDN à l'exécution).
     const monsterImg = await siphonAndCompressImage(target.imageUrl, "monsters", target.id);
-    if (monsterImg.success) result.imagesSiphoned++;
+    if (monsterImg.success && !monsterImg.skipped) result.imagesSiphoned++;
     const iconById = new Map<number, string>();
     for (const s of Array.isArray(stats.spells) ? stats.spells : []) {
         const sid = Math.floor(Number(s?.id));
@@ -529,7 +561,7 @@ async function siphonOneBounty(target: BountyTarget, result: BountySyncResult): 
     }
     for (const [sid, url] of iconById) {
         const iconRes = await siphonAndCompressImage(url, "spells", sid);
-        if (iconRes.success) result.imagesSiphoned++;
+        if (iconRes.success && !iconRes.skipped) result.imagesSiphoned++;
     }
 
     return upsertBountyRow(target, monsterImg.localUrl ?? target.imageUrl);

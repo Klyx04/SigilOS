@@ -44,13 +44,16 @@ import { logger } from "../lib/logger";
 import { toTotalDofusLevel } from "../lib/dofus-level";
 import { normalizeLadderLevel } from "../server/ladder-snapshot";
 import {
+    buildLadderJournalRun,
     buildLadderWorkerMessage,
     buildLadderWorkerFields,
-    ladderFailureDetailRows,
+    ladderJournalUrl,
     summarizeLadderFailuresByGuild,
     type LadderFailureProfile,
     type LadderWorkerSummary,
 } from "../lib/ladder-sync-alert";
+import { getAppBaseUrl } from "../lib/utils";
+import { getGodRoute } from "../lib/god-route";
 
 // ─── Config ──────────────────────────────────────────────────────────────────
 
@@ -419,10 +422,21 @@ ladderSyncWorker.on("completed", async (job) => {
     logger.info(`[LadderSync] ✅ Job ${job.id} terminé.`);
     const summary = (job.returnvalue ?? {}) as LadderWorkerSummary;
     // C3 — répartition **par guilde** + contexte par profil (alias, dernier sync, niveau).
+    // L'embed reste borné (10 guildes / 5 pseudos) ; le journal God reçoit TOUTES les guildes
+    // (payload borné à 200 guildes / 2 000 profils, perte dite) et un lien pointe vers lui.
     const breakdown = summarizeLadderFailuresByGuild(
         summary.notFoundFailures ?? [],
         summary.erroredFailures ?? [],
     );
+    const fullBreakdown = summarizeLadderFailuresByGuild(
+        summary.notFoundFailures ?? [],
+        summary.erroredFailures ?? [],
+        Number.POSITIVE_INFINITY,
+    );
+    const journal = buildLadderJournalRun(summary, fullBreakdown, {
+        jobId: job.id ?? null,
+    });
+    const historyUrl = ladderJournalUrl(getAppBaseUrl(), getGodRoute());
     // Message humain + champs d'embed FR : l'embed Discord ne montre plus les clés
     // techniques (`synced`/`notFound`/`errored`) mais la répartition lisible, et
     // nomme les pseudos concernés (bornés par la règle pure).
@@ -444,8 +458,9 @@ ladderSyncWorker.on("completed", async (job) => {
         await recordCronExecution("ladder_sync", {
             success: !summary.aborted,
             summary: message,
-            // Une ligne par profil en échec ⇒ le tableau « qui, par guilde » du
-            // journal God (les lignes sont bornées et la perte est dite).
+            // Détail **par guilde** complet dans la fiche du journal (`_ladder`), rendu par
+            // l'onglet Journal (God → Tâches CRON) et lié depuis l'embed Discord. Rétention
+            // automatique : 10 exécutions / tâche, TTL 7 jours (Redis) — aucun fichier VPS.
             details: {
                 jobId: job.id,
                 total: summary.total ?? 0,
@@ -453,7 +468,9 @@ ladderSyncWorker.on("completed", async (job) => {
                 notFound: summary.notFound ?? 0,
                 errored: summary.errored ?? 0,
                 cooldowns: summary.cooldowns ?? 0,
-                ...ladderFailureDetailRows(breakdown),
+                guildesEnEchec: journal.guildsTotal,
+                profilsEnEchec: journal.notFound + journal.errored,
+                _ladder: journal,
             },
         });
     } catch (e) {
@@ -467,7 +484,8 @@ ladderSyncWorker.on("completed", async (job) => {
         type: "WORKER_SYNC",
         success: !summary.aborted,
         // Champs FR explicites ⇒ plus de dump brut des clés de `metadata`.
-        fields: buildLadderWorkerFields(summary, breakdown),
+        // `historyUrl` ajoute le lien vers le journal complet par guilde quand il y a des échecs.
+        fields: buildLadderWorkerFields(summary, breakdown, { historyUrl }),
         metadata: {
             jobId: job.id,
             timestamp: new Date().toISOString(),

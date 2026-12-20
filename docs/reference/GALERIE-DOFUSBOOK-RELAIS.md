@@ -17,7 +17,7 @@
 |---|---|
 | Node / undici (le VPS) | ❌ 403 « Sorry, you have been blocked » |
 | Playwright headless / headful / Chrome réel piloté | ❌ 403 (même page de blocage, 4 554 o) |
-| **Égress d'un Worker Cloudflare** (`test-dofusbook.*.workers.dev`, déjà déployé) | ⚠️ 403 **intermittent** — challenge par requête : les MISS tombent, les HIT passent (mesuré le 18/09, §5) |
+| **Égress d'un Worker Cloudflare** (`dofusbook-relay.sigilos.workers.dev`, déjà déployé) | ⚠️ 403 **intermittent** — challenge par requête : les MISS tombent, les HIT passent (mesuré le 18/09, §5) |
 | `robots.txt` | ✅ (seul chemin qui passe) |
 | **Vrai navigateur (Chrome) depuis une IP résidentielle** | ✅ 200 |
 | `wrangler dev` (workerd) sur une machine résidentielle | ✅ 200 |
@@ -250,7 +250,7 @@ s'authentifier et limiter à 30 bakes/min) : même pendant les 15 min de gel, le
 cd cloudflare-workers/dofusbook-proxy
 npx wrangler deploy        # puis RÉGLER WORKER_SECRET : Cloudflare → Worker → Settings → Variables
 ```
-Côté VPS : `DOFUSBOOK_CF_WORKER_URL=https://test-dofusbook.<compte>.workers.dev` +
+Côté VPS : `DOFUSBOOK_CF_WORKER_URL=https://dofusbook-relay.sigilos.workers.dev` +
 `DOFUSBOOK_WORKER_SECRET`.
 
 > **Relevé du 18/09/2026 (00:00 → 00:07 locales, bêta) — le WAF challenge par
@@ -527,7 +527,7 @@ payload** que sans le drapeau ⇒ la version **déployée** du worker était ant
 | Étape | Preuve |
 |---|---|
 | Logique du dépôt vérifiée **en local** (`wrangler dev --local`) | `MISS` → `HIT` → **`BYPASS`** sur `force=1` |
-| **Déploiement** (`wrangler deploy`, même nom `test-dofusbook`) | Upload 6,13 KiB · **version `175b2e54`** |
+| **Déploiement** (`wrangler deploy`, worker `dofusbook-relay`) | Upload 6,13 KiB · **version `175b2e54`** |
 | Contrôle **en production** | `force=1` → **`X-SigilOS-Cache: BYPASS`** ✔ · `X-Proxied-By: SigilOS-CF-Worker` |
 
 ⚠️ **En-tête à lire : `X-SigilOS-Cache`** (`HIT`/`MISS`/`BYPASS`/`STALE`), pas `X-Cache` — un diagnostic

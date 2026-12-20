@@ -4,7 +4,7 @@
  * Synchronises Dofus ladder data (success points + general XP)
  * into UserProfile for every active member of every guild.
  *
- * Data source: Cloudflare Worker (dofus-ladder-proxy)
+ * Data source: Cloudflare Worker (dofus-ladder-relay)
  *   GET <DOFUS_LADDER_WORKER_URL>?server_id=295&name=Pseudo&type=succes
  *   GET <DOFUS_LADDER_WORKER_URL>?server_id=295&name=Pseudo&type=general
  *

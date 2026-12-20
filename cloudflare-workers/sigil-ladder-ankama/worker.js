@@ -8,8 +8,9 @@
  * Auth: X-SigilOS-Key header REQUIRED (fail-closed if WORKER_SECRET missing)
  *
  * NOTE (audit 31/07/2026) : ce worker est la version « la plus complète »
- * (revoie `classe` et `rank` en plus). Il correspond au dashboard CF
- * `sigil-ladder-ankama`. F-19 fail-closed + F-27 erreurs neutres appliqués.
+ * (revoie `classe` et `rank` en plus). Il correspond au worker CF
+ * `dofus-ladder-relay` (dossier historique `sigil-ladder-ankama`). F-19 fail-closed +
+ * F-27 erreurs neutres appliqués.
  */
 
 // Constant-time string comparison helper (avoids timing side-channel on secrets)

@@ -191,7 +191,7 @@ docs/
 | Chemin | Rôle | Remarque |
 |---|---|---|
 | `services/discord-bot/` (6 suivis) | **Le bot Discord** : `index.ts` (source), `Dockerfile`, `package.json`… | ✅ `dist/index.js` est **détracké** (19/09) : régénéré au déploiement |
-| `cloudflare-workers/` (6) | 3 Workers : `dofusbook-proxy`, `dofus-ladder-proxy`, `sigil-ladder-ankama` (chacun `worker.js` + `wrangler.toml`) | ✅ cache `.wrangler/` **ignoré** (détracké le 19/09) |
+| `cloudflare-workers/` (4) | 2 Workers : `dofusbook-proxy` (worker Cloudflare `dofusbook-relay`) et `sigil-ladder-ankama` (worker `dofus-ladder-relay`, sans `wrangler.toml`) | ✅ cache `.wrangler/` **ignoré** (détracké le 19/09) ; `dofus-ladder-proxy` supprimé le 20/12/2026 |
 | `monitoring/prometheus/prometheus.yml` | Config Prometheus **unique** : montée par `docker-compose.yml:192` (dev) **et** `docker-compose.prod.yml:367` (prod) | ✅ unifié le 20/09/2026 (l'ancien doublon `prometheus/prometheus.yml` est supprimé) |
 | `docs/agents/` (14) | Procédures pour les assistants : `harnais.md`, `journal-sessions-2026.md`, `git-push.md`, `prisma-schema-change.md`, `deploy-vps.md`, `zone-volatile.md`… + `activeContext.md` (**journal de session** — rotation à 6 sessions, ~29 Ko). L'amorce lue automatiquement est `AGENTS.md` (racine) | ✅ outils internes (ex-`.agents/workflows/`) |
 | `.github/workflows/verify.yml` + `deploy.yml`, `dependabot.yml`, `CODEOWNERS` | CI (filtre, lint/tsc/tests, scan secrets/IOC, build de prod), déploiement GHCR, mises à jour de dépendances, propriétaires de revue (surface sensible) | ✅ |
@@ -207,7 +207,7 @@ docs/
 |---|---|---|
 | `dist/worker.js`, `dist/ws-server.js`, `services/discord-bot/dist/index.js` | Fichiers **compilés** | ✅ **détrakés le 19/09** (le build les recrée) |
 | `prisma/seed.js`, `prisma/seed_simple.js`, `scripts/database-janitor.js`, `scripts/siphon-guide-images.js` | Fichiers **compilés** | ✅ **détrakés le 19/09** + règles `.gitignore` |
-| `cloudflare-workers/dofus-ladder-proxy/.wrangler/cache/cf.json` | **Cache** d'outil | ✅ **détracké le 19/09** |
+| `cloudflare-workers/dofus-ladder-proxy/` | Ancien worker ladder (remplacé par `sigil-ladder-ankama`) | ✅ **supprimé le 20/12/2026** (dossier + worker Cloudflare) |
 | `private_uploads/**`, `backups/**` | **Données d'exécution** | ✅ **détrakés le 19/09** (18,2 Mo sortis du dépôt) |
 | `.gemini/…/scratch/*` | Brouillons d'agent | ✅ **rien de suivi** (ignoré par git) |
 | `.playwright-profile/` (**87,5 Mo / 915 fichiers**) | Profil navigateur de test | ✅ **supprimé le 19/09** (se recrée avec `--login`) |

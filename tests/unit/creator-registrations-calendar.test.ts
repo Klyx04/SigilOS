@@ -65,7 +65,10 @@ beforeEach(() => {
   });
   mockDb.userProfile.findFirst.mockResolvedValue({ userId: "user-target" });
   mockDb.userProfile.findMany.mockResolvedValue([
-    { id: "profile-1", userId: "user-1", discordNickname: "Pseudo", pseudoDofus: "Dofus", user: { image: null } },
+    {
+      id: "profile-1", userId: "user-1", discordNickname: "Pseudo", pseudoDofus: "Dofus",
+      classe: "Cra", altPseudos: [{ pseudo: "Mule", classe: "Iop" }], user: { image: null },
+    },
   ]);
   mockProcessRegistration.mockResolvedValue({ success: true, isReserve: false });
   mockDb.guildEvent.findFirst.mockResolvedValue(null);
@@ -143,6 +146,12 @@ describe("registerMemberByOrganizer — inscription par le créateur/admin", () 
     expect(res).toEqual(expect.objectContaining({ success: false, code: "RATE_LIMITED" }));
     expect(mockProcessRegistration).not.toHaveBeenCalled();
   });
+
+  it("transmet la classe choisie à processRegistration (qui la revalide contre le roster)", async () => {
+    const res = await registerMemberByOrganizer("discord-g1", "event-1", "profile-1", { classe: "Iop" });
+    expect(res.success).toBe(true);
+    expect(mockProcessRegistration).toHaveBeenCalledWith("discord-g1", "event-1", "user-target", { classe: "Iop" });
+  });
 });
 
 describe("createCalendarEvent — inscrire des membres pendant la création", () => {
@@ -197,6 +206,44 @@ describe("createCalendarEvent — inscrire des membres pendant la création", ()
     expect(res.success).toBe(false);
     expect(mockDb.guildEvent.create).not.toHaveBeenCalled();
   });
+
+  it("inscrit les membres pré-inscrits avec la classe choisie (et refuse une classe non possédée)", async () => {
+    mockDb.userProfile.findMany.mockResolvedValue([
+      {
+        id: "profile-a", userId: "u-a", discordNickname: "Alpha", pseudoDofus: "Alpha",
+        classe: "Cra", altPseudos: [{ pseudo: "Mule", classe: "Iop" }], notificationPrefs: {},
+      },
+    ]);
+    const ok = await createCalendarEvent("discord-g1", {
+      title: "Sortie classe",
+      type: "EVENT_GUILD",
+      startDate: new Date(Date.now() + 86_400_000),
+      endDate: new Date(Date.now() + 90_000_000),
+      publishOnDiscord: false,
+      memberProfileIds: ["profile-a"],
+      memberClasses: { "profile-a": "Iop" },
+    } as any);
+    expect(ok.success, (ok as { error?: string }).error).toBe(true);
+    const participants = mockDb.eventParticipant.create.mock.calls.map((call) => call[0].data);
+    expect(participants).toEqual([
+      expect.objectContaining({ userId: "u-creator", position: 1 }),
+      expect.objectContaining({ userId: "u-a", status: "REGISTERED", position: 2, classe: "Iop" }),
+    ]);
+
+    mockDb.eventParticipant.create.mockClear();
+    mockDb.guildEvent.create.mockClear();
+    const bad = await createCalendarEvent("discord-g1", {
+      title: "Sortie classe refusée",
+      type: "EVENT_GUILD",
+      startDate: new Date(Date.now() + 86_400_000),
+      endDate: new Date(Date.now() + 90_000_000),
+      publishOnDiscord: false,
+      memberProfileIds: ["profile-a"],
+      memberClasses: { "profile-a": "Enutrof" },
+    } as any);
+    expect(bad.success).toBe(false);
+    expect(mockDb.guildEvent.create).not.toHaveBeenCalled();
+  });
 });
 
 describe("getCalendarGuildMembersForRegistration", () => {
@@ -204,7 +251,7 @@ describe("getCalendarGuildMembersForRegistration", () => {
     const res = await getCalendarGuildMembersForRegistration("discord-g1");
     expect(res.success).toBe(true);
     expect(res.data).toEqual([
-      expect.objectContaining({ id: "profile-1", userId: "user-1", name: "Pseudo" }),
+      expect.objectContaining({ id: "profile-1", userId: "user-1", name: "Pseudo", classes: ["Cra", "Iop"] }),
     ]);
   });
 

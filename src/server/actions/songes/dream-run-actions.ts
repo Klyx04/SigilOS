@@ -20,7 +20,7 @@ import { resolveSongesContributionPoints } from "@/lib/points-config";
 import { syncSongesMirror } from "@/server/agenda-mirror-sync";
 import { emitGuildActivity } from "@/server/guild-activity-emit";
 import { getAppBaseUrl } from "@/lib/utils";
-import { resolveOwnedClass } from "@/lib/user-character-classes";
+import { getUserAllowedClasses, resolveOwnedClass } from "@/lib/user-character-classes";
 import { loadClassProfileByUserId } from "@/server/character-class-profile";
 import { isRunOpen, runJoinRefusal } from "@/lib/songes/run-status";
 
@@ -111,6 +111,11 @@ const CreateRunSchema = z.object({
     leaderClass: z.string().optional(),
     /** Membres à inscrire d'office dès la création (profils actifs de la guilde). */
     memberProfileIds: z.array(z.string().min(1).max(64)).max(20).default([]),
+    /** Classe choisie par membre pré-inscrit (profileId → classe), validée contre son roster. */
+    memberClasses: z
+        .record(z.string().max(64), z.string().trim().max(30))
+        .refine((map) => Object.keys(map).length <= 20, { message: "Trop de classes de membres" })
+        .optional(),
 }).refine((data) => {
     if (data.epreuveCode) return true; // Épreuve bypasse la restriction objectifs
     const isParadoxeOrHigher = data.difficulty.startsWith("PARADOXE") || data.difficulty.startsWith("CAUCHEMAR");
@@ -204,7 +209,8 @@ export async function createDreamRun(guildId: string, data: z.infer<typeof Creat
     // Membres pré-inscrits : profils actifs de la guilde uniquement, ordre conservé,
     // leader ignoré (il occupe le slot 1).
     const requestedMemberIds = [...new Set(validated.data.memberProfileIds)];
-    let presetMembers: Array<{ id: string; userId: string; notificationPrefs: unknown }> = [];
+    const memberClasses = validated.data.memberClasses;
+    let presetMembers: Array<{ id: string; userId: string; notificationPrefs: unknown; classe: string | null }> = [];
     if (requestedMemberIds.length > 0) {
         const guildConfig = await db.guildConfig.findUnique({
             where: { discordGuildId: guildId },
@@ -213,21 +219,35 @@ export async function createDreamRun(guildId: string, data: z.infer<typeof Creat
         if (!guildConfig) return { success: false, error: "Guilde non trouvée" };
         const rows = await db.userProfile.findMany({
             where: { id: { in: requestedMemberIds }, guildId: guildConfig.id, status: "ACTIVE" },
-            select: { id: true, userId: true, notificationPrefs: true },
+            select: {
+                id: true,
+                userId: true,
+                pseudoDofus: true,
+                classe: true,
+                altPseudos: true,
+                notificationPrefs: true,
+            },
         });
         if (rows.length !== requestedMemberIds.length) {
             return { success: false, error: "Un membre sélectionné est introuvable dans cette guilde." };
         }
         const byId = new Map(rows.map((row) => [row.id, row]));
-        presetMembers = requestedMemberIds
-            .map((id) => byId.get(id))
-            .filter((row): row is NonNullable<typeof row> => Boolean(row))
-            .filter((row) => row.userId !== ctx.userId)
-            .map((row) => ({
+        const resolvedMembers: typeof presetMembers = [];
+        for (const id of requestedMemberIds) {
+            const row = byId.get(id);
+            if (!row) continue;
+            // Classe choisie : validée contre le roster du membre (main + mules), fail-closed.
+            const owned = resolveOwnedClass(memberClasses?.[row.id] ?? null, row);
+            if (!owned.success) return { success: false, error: owned.error };
+            if (row.userId === ctx.userId) continue;
+            resolvedMembers.push({
                 id: row.id,
                 userId: row.userId,
                 notificationPrefs: row.notificationPrefs,
-            }));
+                classe: owned.classe,
+            });
+        }
+        presetMembers = resolvedMembers;
     }
 
     const run = await db.dreamRun.create({
@@ -292,6 +312,19 @@ export async function createDreamRun(guildId: string, data: z.infer<typeof Creat
                     data: { runId: run.id, userId: member.userId, position: maxPosition },
                 });
                 createdPreset.push({ userId: member.userId, waitlisted: true });
+            }
+            // Comme le meneur, la classe choisie du membre pré-inscrit vit dans sa demande
+            // ACCEPTED (source unique lue par l'embed et la carte de run).
+            if (member.classe) {
+                await db.dreamJoinRequest.create({
+                    data: {
+                        runId: run.id,
+                        userId: member.userId,
+                        classe: member.classe,
+                        status: "ACCEPTED",
+                        message: "Inscrit par l'organisateur",
+                    },
+                });
             }
         }
         try {
@@ -855,6 +888,8 @@ export async function joinDreamRun(guildId: string, runId: string) {
 
 const AddDreamRunMemberSchema = z.object({
     targetProfileId: z.string().min(1).max(64),
+    /** Classe du membre inscrit (une de ses classes possédées) — validée côté serveur. */
+    classe: z.string().trim().max(30).nullable().optional(),
 });
 
 /**
@@ -864,11 +899,16 @@ const AddDreamRunMemberSchema = z.object({
  * jamais de doublon ; la demande PENDING éventuelle de la cible est consommée.
  * Auth + RBAC fail-closed, Zod borné, rate limit Redis, embed Discord + miroir agenda.
  */
-export async function addDreamRunMemberByLeader(guildId: string, runId: string, targetProfileId: string) {
+export async function addDreamRunMemberByLeader(
+    guildId: string,
+    runId: string,
+    targetProfileId: string,
+    classe?: string | null,
+) {
     const ctx = await getGuildUserContext(guildId);
     if (!ctx) return { success: false, error: "Non authentifié ou non autorisé" };
 
-    const parsed = AddDreamRunMemberSchema.safeParse({ targetProfileId });
+    const parsed = AddDreamRunMemberSchema.safeParse({ targetProfileId, classe: classe ?? undefined });
     if (!parsed.success) return { success: false, error: "Données invalides" };
 
     const limiter = await rateLimit(`dream-organizer-add:${guildId}:${ctx.userId}`, 20, 60_000);
@@ -898,9 +938,13 @@ export async function addDreamRunMemberByLeader(guildId: string, runId: string, 
 
         const target = await db.userProfile.findFirst({
             where: { id: parsed.data.targetProfileId, guildId: guildConfig.id, status: "ACTIVE" },
-            select: { userId: true, notificationPrefs: true },
+            select: { userId: true, pseudoDofus: true, classe: true, altPseudos: true, notificationPrefs: true },
         });
         if (!target?.userId) return { success: false, error: "Membre introuvable dans cette guilde" };
+
+        // Classe choisie : validée contre le roster de la cible (fail-closed).
+        const ownedClass = resolveOwnedClass(parsed.data.classe ?? null, target);
+        if (!ownedClass.success) return { success: false, error: ownedClass.error };
 
         if (run.members.some((m) => m.userId === target.userId)) {
             return { success: false, error: "Ce membre est déjà dans cette run" };
@@ -938,6 +982,24 @@ export async function addDreamRunMemberByLeader(guildId: string, runId: string, 
         await db.dreamJoinRequest.deleteMany({
             where: { runId, userId: target.userId, status: "PENDING" },
         });
+        // La classe choisie vit dans une demande ACCEPTED (source lue par l'embed et la carte).
+        if (ownedClass.classe) {
+            await db.dreamJoinRequest.upsert({
+                where: { runId_userId: { runId, userId: target.userId } },
+                create: {
+                    runId,
+                    userId: target.userId,
+                    classe: ownedClass.classe,
+                    status: "ACCEPTED",
+                    message: "Inscrit par le chef de run",
+                },
+                update: {
+                    classe: ownedClass.classe,
+                    status: "ACCEPTED",
+                    message: "Inscrit par le chef de run",
+                },
+            });
+        }
 
         const targetPrefs = (target.notificationPrefs as Record<string, unknown> | null) ?? {};
         if (targetPrefs.songes !== false) {
@@ -2178,7 +2240,7 @@ export async function getSongesVoiceStatus(guildId: string, runId: string) {
  */
 export async function getSongesGuildMembersForClose(
     guildId: string
-): Promise<{ success: boolean; data?: { id: string; userId: string; name: string; image: string | null }[]; error?: string }> {
+): Promise<{ success: boolean; data?: { id: string; userId: string; name: string; image: string | null; classes: string[] }[]; error?: string }> {
     const ctx = await getGuildUserContext(guildId);
     if (!ctx) return { success: false, error: "Non authentifié ou non autorisé" };
 
@@ -2195,6 +2257,8 @@ export async function getSongesGuildMembersForClose(
             userId: true,
             discordNickname: true,
             pseudoDofus: true,
+            classe: true,
+            altPseudos: true,
             user: { select: { name: true, image: true } },
         },
         orderBy: { pseudoDofus: "asc" },
@@ -2207,6 +2271,8 @@ export async function getSongesGuildMembersForClose(
             userId: p.userId,   // internal userId (used to match run members)
             name: getDisplayName(p),
             image: p.user.image,
+            // Seules les classes (icônes + choix) — jamais les pseudos des mules.
+            classes: getUserAllowedClasses(p),
         })),
     };
 }

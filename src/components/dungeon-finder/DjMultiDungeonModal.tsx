@@ -38,6 +38,8 @@ export type MultiDungeonSelection = {
     requiredClasses: string[];
     /** Membres à inscrire d'office sur CE donjon dès la création. */
     memberProfileIds: string[];
+    /** Classe choisie par membre pré-inscrit (profileId → classe). */
+    memberClasses?: Record<string, string>;
 };
 
 interface DjMultiDungeonModalProps {
@@ -94,11 +96,11 @@ export function DjMultiDungeonModal({ isOpen, guildId, onClose, initial, onConfi
             toast.error(`Maximum ${MAX_DUNGEONS} donjons par publication.`);
             return;
         }
-        setSelections(prev => [...prev, { dungeon: d, achievements: [], message: "", targetDate: "", maxMembers: 4, requiredClasses: [], memberProfileIds: [] }]);
+        setSelections(prev => [...prev, { dungeon: d, achievements: [], message: "", targetDate: "", maxMembers: 4, requiredClasses: [], memberProfileIds: [], memberClasses: {} }]);
         setExpandedId(d.id);
     }
 
-    function updateSelection(id: string, patch: Partial<Pick<MultiDungeonSelection, "achievements" | "message" | "targetDate" | "maxMembers" | "requiredClasses" | "memberProfileIds">>) {
+    function updateSelection(id: string, patch: Partial<Pick<MultiDungeonSelection, "achievements" | "message" | "targetDate" | "maxMembers" | "requiredClasses" | "memberProfileIds" | "memberClasses">>) {
         setSelections(prev => prev.map(s => s.dungeon.id === id ? { ...s, ...patch } : s));
     }
 
@@ -336,11 +338,12 @@ export function DjMultiDungeonModal({ isOpen, guildId, onClose, initial, onConfi
                                                             id: member.id,
                                                             name: member.name,
                                                             image: member.image,
+                                                            classes: member.classes,
                                                         })),
                                                     };
                                                 }}
                                                 selectedIds={s.memberProfileIds ?? []}
-                                                onChange={(ids) => updateSelection(s.dungeon.id, { memberProfileIds: ids })}
+                                                onChange={(ids, classes) => updateSelection(s.dungeon.id, { memberProfileIds: ids, memberClasses: classes })}
                                                 title="Inscrire des membres sur ce donjon"
                                                 hint={`Optionnel — capacité ${s.maxMembers} (créateur inclus), file d'attente au-delà.`}
                                             />

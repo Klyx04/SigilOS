@@ -234,6 +234,7 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
     const [creatorClass, setCreatorClass] = useState<string | null>(initialCreatorClass);
     /** Membres pré-inscrits à la création (ignorés en édition). */
     const [presetMemberProfileIds, setPresetMemberProfileIds] = useState<string[]>([]);
+    const [presetMemberClasses, setPresetMemberClasses] = useState<Record<string, string>>({});
     
     // Raid eligibility (kamas gate) for the creator
     const [creatorRaidEligibility, setCreatorRaidEligibility] = useState<{ isEligible: boolean; totalDonated: number; raidRequireKamaDonation?: boolean } | null>(null);
@@ -505,7 +506,7 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
                 ...(creatorClass && (!initialData?.id || creatorClass !== initialCreatorClass)
                     ? { creatorClass }
                     : {}),
-                ...(!initialData ? { memberProfileIds: presetMemberProfileIds } : {}),
+                ...(!initialData ? { memberProfileIds: presetMemberProfileIds, memberClasses: presetMemberClasses } : {}),
                 metadata: values.type === "RAID_OFFICIAL" ? {
                     raidType,
                     raidLabel: raidDef?.label,
@@ -518,7 +519,10 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
             };
 
             await onSubmit(submissionData);
-            if (!initialData) setPresetMemberProfileIds([]);
+            if (!initialData) {
+                setPresetMemberProfileIds([]);
+                setPresetMemberClasses({});
+            }
         } catch (error) {
             console.error(error);
         } finally {
@@ -1257,11 +1261,15 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
                                     id: member.id,
                                     name: member.name,
                                     image: member.image,
+                                    classes: member.classes,
                                 })),
                             };
                         }}
                         selectedIds={presetMemberProfileIds}
-                        onChange={setPresetMemberProfileIds}
+                        onChange={(ids, classes) => {
+                            setPresetMemberProfileIds(ids);
+                            setPresetMemberClasses(classes);
+                        }}
                         title="Inscrire des membres (optionnel)"
                         hint={isRaid
                             ? "Optionnel — inscription d'office, file d'attente si le raid est complet."

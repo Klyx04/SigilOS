@@ -56,21 +56,37 @@ describe("inscriptions par le créateur — branchement des trois surfaces", () 
 describe("inscriptions pendant la création — les trois surfaces", () => {
   const picker = read("src/components/shared/member-multi-picker.tsx");
 
-  it("le sélecteur multi-membres est accessible et responsive", () => {
+  it("le sélecteur multi-membres est un menu déroulant sans recherche, avec choix de classe icôné", () => {
     expect(picker).toContain("MemberMultiPicker");
-    expect(picker).toContain("role=\"checkbox\"");
+    expect(picker).toContain("<select");
+    expect(picker, "plus de recherche par pseudo").not.toMatch(/type="search"|Rechercher/);
+    expect(picker, "plus de cases à cocher : on ajoute depuis le menu").not.toContain('role="checkbox"');
+    expect(picker).toContain('role="radiogroup"');
+    expect(picker).toContain("ClassIcon");
     expect(picker).toContain("min-h-11");
     expect(picker).toContain("min-w-0");
     expect(picker).not.toMatch(/w-\[\d+px\]/);
+  });
+
+  it("l'ajout sur un post existant est un menu déroulant avec choix de classe icôné", () => {
+    const quickAdd = read("src/components/shared/quick-add-member.tsx");
+    expect(quickAdd).toContain("<select");
+    expect(quickAdd).not.toMatch(/type="search"|Rechercher/);
+    expect(quickAdd).toContain('role="radiogroup"');
+    expect(quickAdd).toContain("ClassIcon");
+    expect(quickAdd).toContain("selectedClasses.length > 1");
   });
 
   it("Donjons & Quêtes : création simple et multi-donjons pré-inscrivent les membres", () => {
     const create = read("src/components/dungeon-finder/DjPostCreateModal.tsx");
     expect(create).toContain("MemberMultiPicker");
     expect(create).toContain("presetMemberProfileIds");
+    expect(create).toContain("presetMemberClasses");
     expect(create).toContain("getDjGuildMembersForClose(guildId)");
     expect(create).toContain("memberProfileIds: presetMemberProfileIds");
+    expect(create).toContain("memberClasses: presetMemberClasses");
     expect(create).toContain("memberProfileIds: s.memberProfileIds ?? []");
+    expect(create).toContain("memberClasses: s.memberClasses ?? {}");
     const multi = read("src/components/dungeon-finder/DjMultiDungeonModal.tsx");
     expect(multi).toContain("MemberMultiPicker");
     expect(multi).toContain("memberProfileIds");
@@ -83,8 +99,9 @@ describe("inscriptions pendant la création — les trois surfaces", () => {
     const form = read("src/components/calendar/event-form.tsx");
     expect(form).toContain("MemberMultiPicker");
     expect(form).toContain("presetMemberProfileIds");
+    expect(form).toContain("presetMemberClasses");
     expect(form).toContain("getCalendarGuildMembersForRegistration(guildId)");
-    expect(form).toContain("memberProfileIds: presetMemberProfileIds");
+    expect(form).toContain("memberProfileIds: presetMemberProfileIds, memberClasses: presetMemberClasses");
     const actions = read("src/server/actions/calendar-actions.ts");
     expect(actions).toContain("presetMembers");
     expect(actions).toContain("isReserve ? \"RESERVE\" : \"REGISTERED\"");
@@ -94,8 +111,10 @@ describe("inscriptions pendant la création — les trois surfaces", () => {
     const create = read("src/components/songes/CreateRunButton.tsx");
     expect(create).toContain("MemberMultiPicker");
     expect(create).toContain("presetMemberProfileIds");
+    expect(create).toContain("presetMemberClasses");
     expect(create).toContain("getSongesGuildMembersForClose(guildId)");
     expect(create).toContain("memberProfileIds: presetMemberProfileIds");
+    expect(create).toContain("memberClasses: presetMemberClasses");
     const actions = read("src/server/actions/songes/dream-run-actions.ts");
     expect(actions).toContain("presetMembers");
     expect(actions).toContain("dreamWaitlist.create");

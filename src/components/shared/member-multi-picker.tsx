@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId, useMemo, useState } from "react";
-import { Check, Loader2, Search, Users } from "lucide-react";
+import { Loader2, Users, X } from "lucide-react";
+import { ClassIcon } from "@/components/shared/class-icon";
 import { cn } from "@/lib/utils";
 
 export type MultiMemberOption = {
@@ -9,12 +10,15 @@ export type MultiMemberOption = {
   name: string;
   image?: string | null;
   detail?: string | null;
+  /** Classes canoniques possédées par le membre (personnage principal + mules). */
+  classes?: string[];
 };
 
 /**
- * Sélecteur multi-membres pour les **modales de création** (donjons/quêtes, calendrier,
- * songes) : le créateur coche des membres à inscrire d'office dès la publication.
- * Les profils sont résolus côté serveur (RBAC + isolation guilde + capacité/file).
+ * Sélecteur de membres pour les **modales de création** (donjons/quêtes, calendrier,
+ * songes) : un menu déroulant (sans recherche par pseudo) ajoute les membres à inscrire
+ * d'office dès la publication. Si un membre possède plusieurs classes, la sienne se
+ * choisit sur place avec son icône (le serveur revalide contre son roster).
  */
 export function MemberMultiPicker({
   loadMembers,
@@ -31,17 +35,18 @@ export function MemberMultiPicker({
     error?: string;
   }>;
   selectedIds: string[];
-  onChange: (ids: string[]) => void;
+  onChange: (ids: string[], classes: Record<string, string>) => void;
   excludedIds?: string[];
   title?: string;
   hint?: string;
   maxSelected?: number;
 }) {
-  const searchId = useId();
+  const selectId = useId();
   const [members, setMembers] = useState<MultiMemberOption[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [search, setSearch] = useState("");
+  const [pickId, setPickId] = useState("");
+  const [classOverrides, setClassOverrides] = useState<Record<string, string>>({});
 
   useEffect(() => {
     let cancelled = false;
@@ -69,25 +74,55 @@ export function MemberMultiPicker({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const filtered = useMemo(() => {
-    const list = members ?? [];
-    const query = search.trim().toLowerCase();
-    if (!query) return list;
-    return list.filter(
-      (member) =>
-        member.name.toLowerCase().includes(query) ||
-        (member.detail ?? "").toLowerCase().includes(query)
-    );
-  }, [members, search]);
-
-  const toggle = (id: string) => {
-    if (selectedIds.includes(id)) {
-      onChange(selectedIds.filter((selected) => selected !== id));
-      return;
-    }
-    if (selectedIds.length >= maxSelected) return;
-    onChange([...selectedIds, id]);
+  const byId = useMemo(
+    () => new Map((members ?? []).map((member) => [member.id, member] as const)),
+    [members]
+  );
+  const classesOf = (member: MultiMemberOption): string[] =>
+    Array.isArray(member.classes) ? member.classes.filter((cls) => typeof cls === "string" && cls.length > 0) : [];
+  const resolveClass = (member: MultiMemberOption, overrides: Record<string, string>): string => {
+    const list = classesOf(member);
+    const override = overrides[member.id];
+    return override && list.includes(override) ? override : (list[0] ?? "");
   };
+
+  const emit = (nextIds: string[], overrides: Record<string, string> = classOverrides) => {
+    const nextClasses: Record<string, string> = {};
+    for (const id of nextIds) {
+      const member = byId.get(id);
+      if (!member) continue;
+      const classe = resolveClass(member, overrides);
+      if (classe) nextClasses[id] = classe;
+    }
+    onChange(nextIds, nextClasses);
+  };
+
+  const addMember = (id: string) => {
+    setPickId("");
+    if (!id || selectedIds.includes(id) || selectedIds.length >= maxSelected) return;
+    if (!byId.has(id)) return;
+    emit([...selectedIds, id]);
+  };
+
+  const removeMember = (id: string) => {
+    const nextIds = selectedIds.filter((selected) => selected !== id);
+    const nextOverrides = { ...classOverrides };
+    delete nextOverrides[id];
+    setClassOverrides(nextOverrides);
+    emit(nextIds, nextOverrides);
+  };
+
+  const chooseClass = (id: string, classe: string) => {
+    const nextOverrides = { ...classOverrides, [id]: classe };
+    setClassOverrides(nextOverrides);
+    emit(selectedIds, nextOverrides);
+  };
+
+  const available = (members ?? []).filter((member) => !selectedIds.includes(member.id));
+  const selectedMembers = selectedIds
+    .map((id) => byId.get(id))
+    .filter((member): member is MultiMemberOption => Boolean(member));
+  const atLimit = selectedIds.length >= maxSelected;
 
   return (
     <div className="w-full min-w-0 space-y-2 rounded-lg border border-border bg-surface/50 p-3">
@@ -112,78 +147,107 @@ export function MemberMultiPicker({
         </p>
       ) : (
         <>
-          <div className="relative">
-            <label htmlFor={searchId} className="sr-only">
-              Rechercher un membre
-            </label>
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <input
-              id={searchId}
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Rechercher un membre…"
-              className="min-h-11 w-full min-w-0 rounded-lg border border-border bg-surface pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
-            />
-          </div>
-          {filtered.length === 0 ? (
-            <p className="m-0 py-3 text-center text-xs text-muted-foreground">
-              Aucun membre disponible.
-            </p>
-          ) : (
-            <div
-              role="group"
-              aria-label={title}
-              className="max-h-52 space-y-1 overflow-y-auto pr-1 premium-scrollbar"
+          <div className="min-w-0 space-y-1.5">
+            <label
+              htmlFor={selectId}
+              className="block text-caption font-semibold uppercase tracking-wider text-muted-foreground"
             >
-              {filtered.map((member) => {
-                const selected = selectedIds.includes(member.id);
-                const atLimit = !selected && selectedIds.length >= maxSelected;
+              Ajouter un membre
+            </label>
+            <select
+              id={selectId}
+              value={pickId}
+              onChange={(event) => addMember(event.target.value)}
+              disabled={atLimit || available.length === 0}
+              className="min-h-11 w-full min-w-0 rounded-lg border border-border bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <option value="">
+                {available.length === 0
+                  ? "Aucun membre disponible"
+                  : atLimit
+                    ? `Maximum ${maxSelected} membres atteint`
+                    : "Choisir un membre…"}
+              </option>
+              {available.map((member) => (
+                <option key={member.id} value={member.id}>
+                  {member.name}
+                  {member.detail ? ` — ${member.detail}` : ""}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {selectedMembers.length > 0 && (
+            <ul className="m-0 list-none space-y-2 p-0">
+              {selectedMembers.map((member) => {
+                const classes = classesOf(member);
+                const activeClass = resolveClass(member, classOverrides);
                 return (
-                  <button
+                  <li
                     key={member.id}
-                    type="button"
-                    role="checkbox"
-                    aria-checked={selected}
-                    disabled={atLimit}
-                    onClick={() => toggle(member.id)}
-                    className={cn(
-                      "flex min-h-11 w-full min-w-0 items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60",
-                      selected
-                        ? "border-success/50 bg-success/15 text-foreground"
-                        : "border-border bg-surface/70 text-muted-foreground hover:border-border-strong hover:text-foreground",
-                      atLimit && "cursor-not-allowed opacity-50"
-                    )}
+                    className="min-w-0 rounded-lg border border-border bg-surface/70 p-2"
                   >
-                    <span
-                      className={cn(
-                        "flex h-5 w-5 shrink-0 items-center justify-center rounded border",
-                        selected ? "border-success bg-success/20 text-success" : "border-border"
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      {member.image && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={member.image}
+                          alt=""
+                          loading="lazy"
+                          className="h-6 w-6 shrink-0 rounded-full object-cover"
+                        />
                       )}
-                      aria-hidden="true"
-                    >
-                      {selected && <Check className="h-3 w-3 stroke-[3]" />}
-                    </span>
-                    {member.image && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={member.image}
-                        alt=""
-                        loading="lazy"
-                        className="h-6 w-6 shrink-0 rounded-full object-cover"
-                      />
-                    )}
-                    <span className="min-w-0 flex-1 truncate">
-                      {member.name}
-                      {member.detail ? ` — ${member.detail}` : ""}
-                    </span>
-                  </button>
+                      <span className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground">
+                        {member.name}
+                        {member.detail ? ` — ${member.detail}` : ""}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => removeMember(member.id)}
+                        aria-label={`Retirer ${member.name}`}
+                        className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+                      >
+                        <X className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                    {classes.length > 1 ? (
+                      <div
+                        role="radiogroup"
+                        aria-label={`Classe de ${member.name}`}
+                        className="mt-1.5 flex flex-wrap gap-1.5"
+                      >
+                        {classes.map((classe) => {
+                          const active = activeClass === classe;
+                          return (
+                            <button
+                              key={classe}
+                              type="button"
+                              role="radio"
+                              aria-checked={active}
+                              onClick={() => chooseClass(member.id, classe)}
+                              className={cn(
+                                "flex min-h-11 min-w-0 items-center gap-1.5 rounded-lg border px-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60",
+                                active
+                                  ? "border-accent/60 bg-accent/15 text-foreground"
+                                  : "border-border bg-surface text-muted-foreground hover:border-border-strong hover:text-foreground"
+                              )}
+                            >
+                              <ClassIcon classId={classe} size={16} />
+                              <span className="truncate">{classe}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : classes.length === 1 ? (
+                      <p className="m-0 mt-1.5 flex items-center gap-1.5 text-caption text-muted-foreground">
+                        <ClassIcon classId={classes[0]} size={16} />
+                        <span>{classes[0]}</span>
+                      </p>
+                    ) : null}
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           )}
         </>
       )}

@@ -324,11 +324,11 @@ export function RunCard({ run, currentUserId, canJoinSonges = true, isAdmin = fa
                                 success: true,
                                 data: res.data
                                     .filter((m) => !already.has(m.userId))
-                                    .map((m) => ({ id: m.id, name: m.name, image: m.image })),
+                                    .map((m) => ({ id: m.id, name: m.name, image: m.image, classes: m.classes })),
                             };
                         }}
-                        onAdd={async (member) => {
-                            const res = await addDreamRunMemberByLeader(guildId, run.id, member.id);
+                        onAdd={async (member, classe) => {
+                            const res = await addDreamRunMemberByLeader(guildId, run.id, member.id, classe);
                             if (!res.success) {
                                 return { success: false, error: res.error || "Inscription impossible." };
                             }

@@ -8,7 +8,7 @@ const { mockDb, mockRateLimit, mockGetUserContext, mockCreateNotification, mockS
       userProfile: { findFirst: vi.fn(), findMany: vi.fn() },
       dreamRunMember: { create: vi.fn() },
       dreamWaitlist: { create: vi.fn() },
-      dreamJoinRequest: { deleteMany: vi.fn(), create: vi.fn() },
+      dreamJoinRequest: { deleteMany: vi.fn(), create: vi.fn(), upsert: vi.fn() },
     },
     mockRateLimit: vi.fn(),
     mockGetUserContext: vi.fn(),
@@ -65,6 +65,7 @@ beforeEach(() => {
   mockDb.dreamWaitlist.create.mockResolvedValue({});
   mockDb.dreamJoinRequest.deleteMany.mockResolvedValue({ count: 0 });
   mockDb.dreamJoinRequest.create.mockResolvedValue({});
+  mockDb.dreamJoinRequest.upsert.mockResolvedValue({});
   mockCreateNotification.mockResolvedValue({});
   mockSyncMirror.mockResolvedValue(undefined);
   mockUpdateEmbed.mockResolvedValue(undefined);
@@ -151,6 +152,26 @@ describe("addDreamRunMemberByLeader — inscription par le leader/admin", () => 
     expect(res).toEqual(expect.objectContaining({ success: false, code: "RATE_LIMITED" }));
     expect(mockDb.dreamRun.findFirst).not.toHaveBeenCalled();
   });
+
+  it("enregistre la classe choisie dans une demande ACCEPTED et refuse une classe non possédée", async () => {
+    mockDb.userProfile.findFirst.mockResolvedValue({
+      id: "profile-target", userId: "user-target", pseudoDofus: "Cible",
+      classe: "Cra", altPseudos: [{ pseudo: "Mule", classe: "Iop" }], notificationPrefs: {},
+    });
+    const ok = await addDreamRunMemberByLeader("discord-g1", "run-1", "profile-target", "Iop");
+    expect(ok.success).toBe(true);
+    expect(mockDb.dreamJoinRequest.upsert).toHaveBeenCalledWith({
+      where: { runId_userId: { runId: "run-1", userId: "user-target" } },
+      create: expect.objectContaining({ runId: "run-1", userId: "user-target", classe: "Iop", status: "ACCEPTED" }),
+      update: expect.objectContaining({ classe: "Iop", status: "ACCEPTED" }),
+    });
+
+    mockDb.dreamRunMember.create.mockClear();
+    const bad = await addDreamRunMemberByLeader("discord-g1", "run-1", "profile-target", "Enutrof");
+    expect(bad.success).toBe(false);
+    expect(String(bad.error)).toMatch(/possèdes pas la classe/i);
+    expect(mockDb.dreamRunMember.create).not.toHaveBeenCalled();
+  });
 });
 
 describe("createDreamRun — inscrire des membres pendant la création", () => {
@@ -195,6 +216,38 @@ describe("createDreamRun — inscrire des membres pendant la création", () => {
       memberProfileIds: ["p-inconnu"],
     } as any);
     expect(res.success).toBe(false);
+    expect(mockDb.dreamRun.create).not.toHaveBeenCalled();
+  });
+
+  it("enregistre la classe choisie des pré-inscrits dans leur demande ACCEPTED (et refuse une classe non possédée)", async () => {
+    mockDb.userProfile.findMany.mockResolvedValue([
+      {
+        id: "p1", userId: "u1", discordNickname: "Un", pseudoDofus: "D1",
+        classe: "Cra", altPseudos: [{ pseudo: "Mule", classe: "Iop" }], notificationPrefs: {},
+      },
+    ]);
+    const ok = await createDreamRun("discord-g1", {
+      difficulty: "REVE_III",
+      objectives: ["FUN"],
+      publishToDiscord: false,
+      memberProfileIds: ["p1"],
+      memberClasses: { p1: "Iop" },
+    } as any);
+    expect(ok.success).toBe(true);
+    expect(mockDb.dreamJoinRequest.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ runId: "run-new", userId: "u1", classe: "Iop", status: "ACCEPTED" }),
+    });
+
+    mockDb.dreamJoinRequest.create.mockClear();
+    mockDb.dreamRun.create.mockClear();
+    const bad = await createDreamRun("discord-g1", {
+      difficulty: "REVE_III",
+      objectives: ["FUN"],
+      publishToDiscord: false,
+      memberProfileIds: ["p1"],
+      memberClasses: { p1: "Enutrof" },
+    } as any);
+    expect(bad.success).toBe(false);
     expect(mockDb.dreamRun.create).not.toHaveBeenCalled();
   });
 });

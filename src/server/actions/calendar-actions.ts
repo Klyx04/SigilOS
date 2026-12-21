@@ -27,7 +27,7 @@ import {
 import { startOfWeek, addDays } from "date-fns";
 import { getAppBaseUrl } from "@/lib/utils";
 import { getDisplayName } from "@/lib/display-name";
-import { resolveOwnedClass } from "@/lib/user-character-classes";
+import { getUserAllowedClasses, resolveOwnedClass } from "@/lib/user-character-classes";
 import { loadClassProfileByUserId } from "@/server/character-class-profile";
 import { Prisma } from "@prisma/client";
 import { buildStandBy, canToggleStandBy, isStandByActive } from "@/lib/group-standby";
@@ -97,6 +97,11 @@ const GuildEventSchema = z.object({
     creatorClass: z.string().max(30).nullable().optional(),
     /** Membres à inscrire d'office dès la création (profils actifs de la guilde). */
     memberProfileIds: z.array(z.string().min(1).max(64)).max(20).default([]),
+    /** Classe choisie par membre pré-inscrit (profileId → classe), validée contre son roster. */
+    memberClasses: z
+        .record(z.string().max(64), z.string().trim().max(30))
+        .refine((map) => Object.keys(map).length <= 20, { message: "Trop de classes de membres" })
+        .optional(),
 }).refine(data => data.endDate > data.startDate, {
     message: "La date de fin doit être après la date de début",
     path: ["endDate"]
@@ -709,7 +714,7 @@ export async function createCalendarEvent(guildId: string, data: GuildEventInput
         });
         if (!guildConfig) return { success: false, error: "Guilde non trouvée" };
 
-        const { publishOnDiscord, missionIds, mentionRoleIds, creatorClass, memberProfileIds, ...eventData } = validated.data;
+        const { publishOnDiscord, missionIds, mentionRoleIds, creatorClass, memberProfileIds, memberClasses, ...eventData } = validated.data;
 
         // Membres pré-inscrits : profils actifs de la guilde uniquement, ordre de sélection
         // conservé, créateur ignoré (il est inscrit d'office juste après la création).
@@ -719,6 +724,7 @@ export async function createCalendarEvent(guildId: string, data: GuildEventInput
             userId: string;
             displayName: string;
             notificationPrefs: unknown;
+            classe: string | null;
         }> = [];
         if (requestedMemberIds.length > 0) {
             const rows = await db.userProfile.findMany({
@@ -728,6 +734,8 @@ export async function createCalendarEvent(guildId: string, data: GuildEventInput
                     userId: true,
                     discordNickname: true,
                     pseudoDofus: true,
+                    classe: true,
+                    altPseudos: true,
                     notificationPrefs: true,
                 },
             });
@@ -735,11 +743,15 @@ export async function createCalendarEvent(guildId: string, data: GuildEventInput
                 return { success: false, error: "Un membre sélectionné est introuvable dans cette guilde." };
             }
             const byId = new Map(rows.map((row) => [row.id, row]));
-            presetMembers = requestedMemberIds
-                .map((id) => byId.get(id))
-                .filter((row): row is NonNullable<typeof row> => Boolean(row))
-                .filter((row) => row.userId !== ctx.id)
-                .map((row) => ({
+            const resolvedMembers: typeof presetMembers = [];
+            for (const id of requestedMemberIds) {
+                const row = byId.get(id);
+                if (!row) continue;
+                // Classe choisie : validée contre le roster du membre (main + mules), fail-closed.
+                const owned = resolveOwnedClass(memberClasses?.[row.id] ?? null, row);
+                if (!owned.success) return { success: false, error: owned.error };
+                if (row.userId === ctx.id) continue;
+                resolvedMembers.push({
                     id: row.id,
                     userId: row.userId,
                     displayName: getDisplayName({
@@ -747,7 +759,10 @@ export async function createCalendarEvent(guildId: string, data: GuildEventInput
                         pseudoDofus: row.pseudoDofus,
                     }),
                     notificationPrefs: row.notificationPrefs,
-                }));
+                    classe: owned.classe,
+                });
+            }
+            presetMembers = resolvedMembers;
         }
 
         // Classe du créateur : validée contre SON roster (main + mules), fail-closed —
@@ -910,6 +925,7 @@ export async function createCalendarEvent(guildId: string, data: GuildEventInput
                         userId: member.userId,
                         status: isReserve ? "RESERVE" : "REGISTERED",
                         position,
+                        ...(member.classe ? { classe: member.classe } : {}),
                     },
                 });
                 createdPreset.push({ userId: member.userId, isReserve });
@@ -2254,7 +2270,11 @@ export async function registerMemberByOrganizer(
 export async function getCalendarGuildMembersForRegistration(guildId: string) {
     const ctx = await getUserContext(guildId);
     if (!ctx.isAuthenticated || !ctx.isMember || !(ctx as any).canViewCalendar) {
-        return { success: false, error: "Accès refusé", data: [] as Array<{ id: string; userId: string; name: string; image: string | null }> };
+        return {
+            success: false,
+            error: "Accès refusé",
+            data: [] as Array<{ id: string; userId: string; name: string; image: string | null; classes: string[] }>,
+        };
     }
     try {
         const guildConfig = await db.guildConfig.findUnique({
@@ -2270,6 +2290,8 @@ export async function getCalendarGuildMembersForRegistration(guildId: string) {
                 userId: true,
                 discordNickname: true,
                 pseudoDofus: true,
+                classe: true,
+                altPseudos: true,
                 user: { select: { image: true } },
             },
             orderBy: { pseudoDofus: "asc" },
@@ -2284,6 +2306,8 @@ export async function getCalendarGuildMembersForRegistration(guildId: string) {
                     pseudoDofus: p.pseudoDofus,
                 }),
                 image: p.user.image,
+                // Seules les classes (icônes + choix) — jamais les pseudos des mules.
+                classes: getUserAllowedClasses(p),
             })),
         };
     } catch (error) {

@@ -1488,11 +1488,16 @@ export function EventDetailModal({
                                                             success: true,
                                                             data: res.data
                                                                 .filter((m) => !already.has(m.userId))
-                                                                .map((m) => ({ id: m.id, name: m.name, image: m.image })),
+                                                                .map((m) => ({ id: m.id, name: m.name, image: m.image, classes: m.classes })),
                                                         };
                                                     }}
-                                                    onAdd={async (member) => {
-                                                        const res = await registerMemberByOrganizer(guildId, event.id, member.id);
+                                                    onAdd={async (member, classe) => {
+                                                        const res = await registerMemberByOrganizer(
+                                                            guildId,
+                                                            event.id,
+                                                            member.id,
+                                                            classe ? { classe } : undefined,
+                                                        );
                                                         if (!res.success) {
                                                             return { success: false, error: res.error || "Inscription impossible." };
                                                         }

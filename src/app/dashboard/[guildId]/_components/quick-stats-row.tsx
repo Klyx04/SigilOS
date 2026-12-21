@@ -3,6 +3,7 @@
 import { Users, Sparkles, TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { PresenceFacepile } from "./presence-facepile";
 import { cn } from "@/lib/utils";
+import type { VitrineMetric } from "@/lib/dashboard-vitrine";
 
 interface QuickStatsRowProps {
     onlineCount: number;
@@ -15,6 +16,8 @@ interface QuickStatsRowProps {
     membersDelta?: number | null;
     // Vitrine (admin → missions) : masque la carte "Progression Dofus".
     hideDofusProgress?: boolean;
+    // Métrique de remplacement en vitrine (groupes actifs / prochain rendez-vous).
+    vitrineMetric?: VitrineMetric | null;
 }
 
 function DeltaBadge({ delta }: { delta: number | null | undefined }) {
@@ -48,6 +51,7 @@ export function QuickStatsRow({
     onlineUsers,
     membersDelta,
     hideDofusProgress = false,
+    vitrineMetric,
 }: QuickStatsRowProps) {
     return (
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-border/60 bg-background/40 px-4 py-3">
@@ -67,8 +71,8 @@ export function QuickStatsRow({
                 </>
             )}
 
-            {/* Progression Dofus (masquée en vitrine) */}
-            {!hideDofusProgress && (
+            {/* Progression Dofus (masquée en vitrine) ou métrique de remplacement */}
+            {!hideDofusProgress ? (
                 <>
                     <span className="hidden sm:block w-px h-6 bg-border/60" aria-hidden="true" />
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -79,7 +83,20 @@ export function QuickStatsRow({
                         </p>
                     </div>
                 </>
-            )}
+            ) : vitrineMetric ? (
+                <>
+                    <span className="hidden sm:block w-px h-6 bg-border/60" aria-hidden="true" />
+                    <div className="flex items-center gap-2.5 min-w-0">
+                        <Sparkles className="w-4 h-4 shrink-0 text-muted-foreground" />
+                        <p className="text-sm text-muted-foreground min-w-0 line-clamp-2">
+                            <span className="font-bold text-foreground">{vitrineMetric.value}</span> {vitrineMetric.label}
+                            {vitrineMetric.detail && (
+                                <span className="hidden md:inline"> · {vitrineMetric.detail}</span>
+                            )}
+                        </p>
+                    </div>
+                </>
+            ) : null}
         </div>
     );
 }

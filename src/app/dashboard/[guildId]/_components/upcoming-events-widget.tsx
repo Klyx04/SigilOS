@@ -97,7 +97,7 @@ export function UpcomingEventsWidget({
     }, [events]);
 
     return (
-        <div className="rounded-xl border border-border-strong bg-surface/60 px-4 py-3.5">
+        <div className="@container rounded-xl border border-border-strong bg-surface/60 px-4 py-3.5">
             <div className="flex items-center justify-between gap-3 mb-3">
                 <h2 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
                     {/* Pastille verte : l'agenda est une section de premier rang du dashboard,
@@ -135,8 +135,8 @@ export function UpcomingEventsWidget({
                 </div>
             </div>
 
-            {/* Semaine (max 2xl pour rester dense) */}
-            <div className="rounded-xl bg-background/50 border border-border p-1.5 max-w-2xl mb-3">
+            {/* Semaine (pleine largeur du widget) */}
+            <div className="rounded-xl bg-background/50 border border-border p-1.5 mb-3">
                 <div className="grid grid-cols-7 gap-1 w-full">
                     {weekDays.map((day) => {
                         const isCurrentDay = isSameDay(day, new Date());
@@ -171,7 +171,7 @@ export function UpcomingEventsWidget({
             </div>
 
             {activeEvents.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-1 gap-2.5 @lg:grid-cols-2 @3xl:grid-cols-3">
                     {activeEvents.slice(0, 6).map((event) => {
                         const label = EVENT_LABELS[event.type] ?? EVENT_LABELS.OTHERS;
                         const assetSrc = EVENT_ASSETS[event.type] ?? EVENT_ASSETS.OTHERS;

@@ -1758,14 +1758,13 @@ export async function getPendingValidationsCount(guildId: string) {
     // PERF: Use getUserContext which is already cached in Redis (~0ms on cache hit)
     // instead of checkGuildPermission which triggers 8 Discord API calls (~3.5s)
     const { getUserContext } = await import("./user-actions");
+    const { resolveValidatorInboxScope } = await import("@/lib/validator-inbox");
     const ctx = await getUserContext(guildId);
 
     if (!ctx.isAuthenticated) return { success: false, error: "Unauthorized" };
 
-    const canValidate = ctx.canValidateMissions;
-    const isAdmin = ctx.isAdmin;
-
-    if (!canValidate && !isAdmin) {
+    const scope = resolveValidatorInboxScope(ctx);
+    if (!scope.allowed) {
         return { success: false, error: "Forbidden" };
     }
 
@@ -1778,18 +1777,18 @@ export async function getPendingValidationsCount(guildId: string) {
         if (!guild) return { success: false, error: "Guild not found" };
 
         const [pendingMissions, pendingAchievements, pendingKamas, pendingReactivations] = await Promise.all([
-            canValidate
+            scope.missions
                 ? db.submission.count({ where: { mission: { guildId: guild.id }, status: "PENDING" } })
                 : 0,
-            (isAdmin || canValidate)
-                ? (db as any).achievementSubmission.count({ where: { guildId: guild.id, status: "PENDING" } }).catch(() => 0)
-                : Promise.resolve(0),
-            (isAdmin || canValidate)
-                ? (db as any).kamaDonation
-                    ? (db as any).kamaDonation.count({ where: { guildId: guild.id, status: "PENDING" } }).catch(() => 0)
-                    : Promise.resolve(0)
+            scope.achievements
+                ? (db as any).achievementSubmission
+                    ?.count({ where: { guildId: guild.id, status: "PENDING" } })
+                    .catch(() => 0) || 0
                 : 0,
-            isAdmin
+            scope.kamas && (db as any).kamaDonation
+                ? (db as any).kamaDonation.count({ where: { guildId: guild.id, status: "PENDING" } }).catch(() => 0)
+                : Promise.resolve(0),
+            scope.reactivations
                 ? db.userProfile.count({ where: { guildId: guild.id, reactivationRequestedAt: { not: null } } })
                 : 0,
         ]);

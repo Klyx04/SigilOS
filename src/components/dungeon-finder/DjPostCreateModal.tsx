@@ -48,6 +48,7 @@ import { getDiscordChannelInfo } from "@/server/actions/discord-actions";
 import { getDungeonFinderConfig } from "@/server/actions/dungeon-finder-actions";
 import { Eye } from "lucide-react";
 import { QuestThumbnail } from "./quest-thumbnail";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 /** Les 4 modes du chercheur de groupe. */
 type FinderMode = "DONJON" | "QUETE" | "DEFI" | "TITAN";
@@ -124,8 +125,8 @@ interface DjPostCreateModalProps {
 function QuestSourceChip({ isLocal }: { isLocal?: boolean }) {
     return (
         <span
-            className={`ml-auto shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-                isLocal ? "bg-emerald-500/10 text-emerald-400" : "bg-surface text-muted-foreground"
+            className={`ml-auto shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                isLocal ? "bg-success/10 text-success" : "bg-surface text-muted-foreground"
             }`}
         >
             {isLocal ? "base locale" : "DofusDB"}
@@ -580,17 +581,21 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
     return (
         <>
             <Dialog open={isOpen} onOpenChange={handleClose}>
-                <DialogContent className="w-[min(95vw,42rem)] max-w-[42rem] sm:min-w-[34rem] bg-background border border-border rounded-2xl text-foreground max-h-[90vh] p-0 gap-0 flex flex-col overflow-hidden">
-                <div className="p-6 pb-4 border-b border-border bg-surface/40 shrink-0">
-                    <DialogTitle className="text-xl font-black flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-2xl bg-warning/10 border border-warning/20 flex items-center justify-center">
+                <DialogContent
+                    {...DA_DASHBOARD_SCOPE}
+                    overlayClassName="da-modal-scrim"
+                    className="da-modal da-portal w-[min(95vw,42rem)] max-w-[42rem] p-0 gap-0 sm:min-w-[min(34rem,calc(100vw-2rem))] max-h-[90dvh]"
+                >
+                <div className="da-modal-head shrink-0 pr-10">
+                    <DialogTitle className="da-modal-title flex items-center gap-3">
+                        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-border bg-background">
                             <ModeGlyph mode={mode} className="w-6 h-6" />
                         </div>
                         <div className="flex flex-col">
-                            <span className="text-xl tracking-tight text-foreground leading-none">
+                            <span className="leading-none text-foreground">
                                 {mode === "DONJON" ? "Nouveau Groupe Donjon" : mode === "DEFI" ? "Nouveau Groupe Défi" : mode === "TITAN" ? "Nouveau Groupe Titan" : "Nouveau Groupe Quête"}
                             </span>
-                            <span className="text-caption text-muted-foreground font-bold uppercase tracking-widest mt-1">
+                            <span className="da-modal-sub mt-1 normal-case">
                                 Planifier une session de guilde
                             </span>
                         </div>
@@ -598,35 +603,35 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                 </div>
 
                 {/* Content Area — seule cette partie scrolle (header fixe, footer atteignable) */}
-                <div className="p-6 flex-1 overflow-y-auto premium-scrollbar min-h-0">
+                <div className="da-modal-body premium-scrollbar min-h-0">
                         {step === 1 && (
                             <div className="space-y-6">
                                 {/* Mode Selector - Refined (4 modes : Donjon / Quête / Défi / Titan) */}
-                                <div className="grid grid-cols-2 md:grid-cols-4 relative bg-surface/80 border border-border p-1 rounded-xl w-full">
+                                <div className="grid grid-cols-2 md:grid-cols-4 relative bg-surface/80 border border-border p-1 rounded-lg w-full">
                                     <button
                                         onClick={() => setMode("DONJON")}
-                                        className={`relative z-10 flex items-center justify-center gap-2 py-3 text-sm font-bold rounded-xl transition-all ${mode === "DONJON" ? "bg-elevated border border-border text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                                        className={`relative z-10 flex items-center justify-center gap-2 py-3 text-sm font-bold rounded-lg transition-all ${mode === "DONJON" ? "bg-elevated border border-border text-foreground" : "text-muted-foreground hover:text-foreground"}`}
                                     >
                                         <ModeGlyph mode="DONJON" className={cn("w-4 h-4 transition-opacity", mode === "DONJON" ? "opacity-100" : "opacity-50")} />
                                         Mode Donjons
                                     </button>
                                     <button
                                         onClick={() => setMode("QUETE")}
-                                        className={`relative z-10 flex items-center justify-center gap-2 py-3 text-sm font-bold rounded-xl transition-all ${mode === "QUETE" ? "bg-elevated border border-border text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                                        className={`relative z-10 flex items-center justify-center gap-2 py-3 text-sm font-bold rounded-lg transition-all ${mode === "QUETE" ? "bg-elevated border border-border text-foreground" : "text-muted-foreground hover:text-foreground"}`}
                                     >
                                         <ModeGlyph mode="QUETE" className={cn("w-4 h-4 transition-opacity", mode === "QUETE" ? "opacity-100" : "opacity-50")} />
                                         Mode Quêtes
                                     </button>
                                     <button
                                         onClick={() => setMode("DEFI")}
-                                        className={`relative z-10 flex items-center justify-center gap-2 py-3 text-sm font-bold rounded-xl transition-all ${mode === "DEFI" ? "bg-elevated border border-border text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                                        className={`relative z-10 flex items-center justify-center gap-2 py-3 text-sm font-bold rounded-lg transition-all ${mode === "DEFI" ? "bg-elevated border border-border text-foreground" : "text-muted-foreground hover:text-foreground"}`}
                                     >
                                         <ModeGlyph mode="DEFI" className={cn("w-4 h-4 transition-opacity", mode === "DEFI" ? "opacity-100" : "opacity-50")} />
                                         Mode Défi
                                     </button>
                                     <button
                                         onClick={() => setMode("TITAN")}
-                                        className={`relative z-10 flex items-center justify-center gap-2 py-3 text-sm font-bold rounded-xl transition-all ${mode === "TITAN" ? "bg-elevated border border-border text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                                        className={`relative z-10 flex items-center justify-center gap-2 py-3 text-sm font-bold rounded-lg transition-all ${mode === "TITAN" ? "bg-elevated border border-border text-foreground" : "text-muted-foreground hover:text-foreground"}`}
                                     >
                                         <ModeGlyph mode="TITAN" className={cn("w-4 h-4 transition-opacity", mode === "TITAN" ? "opacity-100" : "opacity-50")} />
                                         Mode Titan
@@ -644,18 +649,18 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                                 value={dungeonSearch}
                                                 onChange={(e) => setDungeonSearch(e.target.value)}
                                                 placeholder="Rechercher un donjon ou un boss..."
-                                                className="w-full bg-surface/60 border border-border focus:border-warning/50 rounded-xl pl-11 pr-4 py-3.5 text-sm text-foreground focus:outline-none placeholder:text-muted-foreground"
+                                                className="w-full bg-surface/60 border border-border focus:border-warning/50 rounded-lg pl-11 pr-4 py-3.5 text-sm text-foreground focus:outline-none placeholder:text-muted-foreground"
                                             />
                                         </div>
 
                                         {loadingDungeons ? (
-                                            <div className="py-16 text-center text-muted-foreground bg-surface/30 rounded-3xl border border-border">
+                                            <div className="py-16 text-center text-muted-foreground bg-surface/30 rounded-lg border border-border">
                                                 Consultation du bestiaire...
                                             </div>
                                         ) : (
                                             <div className="h-72 overflow-y-auto space-y-2 pr-2 premium-scrollbar p-1">
                                                 {filteredDungeons.length === 0 ? (
-                                                    <div className="text-center py-20 bg-surface/30 rounded-3xl border border-border border-dashed">
+                                                    <div className="text-center py-20 bg-surface/30 rounded-lg border border-border border-dashed">
                                                         <Search className="w-8 h-8 mx-auto mb-3 text-muted-foreground opacity-50" />
                                                         <p className="text-muted-foreground text-sm">Aucun donjon trouvé pour "{dungeonSearch}"</p>
                                                     </div>
@@ -663,17 +668,16 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                                     <button
                                                         key={d.id}
                                                         onClick={() => { setSelectedDungeon(d); setStep(2); }}
-                                                        className="w-full flex items-center gap-4 p-3 rounded-2xl bg-surface/40 border border-border hover:border-warning/30 hover:bg-elevated transition-all group text-left relative overflow-hidden"
+                                                        className="group relative flex w-full items-center gap-4 overflow-hidden rounded-lg border border-border bg-surface/40 p-3 text-left transition-all hover:border-warning/30 hover:bg-elevated"
                                                     >
-                                                        <div className="absolute inset-0 bg-gradient-to-r from-warning/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                                                        <div className="w-12 h-12 rounded-xl overflow-hidden bg-background border border-border shrink-0 relative z-10">
+                                                        <div className="relative z-10 h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-border bg-background">
                                                             {d.imageUrl
                                                                 ? <img src={d.imageUrl} alt={d.bossName} className="w-full h-full object-contain p-1 group- transition-transform duration-300" />
                                                                 : <div className="w-full h-full flex items-center justify-center text-muted-foreground"><Swords className="w-6 h-6" /></div>}
                                                         </div>
                                                         <div className="flex-1 min-w-0 relative z-10">
                                                             <div className="flex items-center gap-2">
-                                                                <p className="text-sm font-black text-foreground group-hover:text-foreground transition-colors truncate">{d.name}</p>
+                                                                <p className="text-sm font-bold text-foreground group-hover:text-foreground transition-colors truncate">{d.name}</p>
                                                                 {d.isOcreQuest && (
                                                                     <img
                                                                         src="/module-dofus/Dofus_Ocre.png"
@@ -682,7 +686,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                                                         className="w-4 h-4 object-contain shrink-0"
                                                                     />
                                                                 )}
-                                                                <span className="text-caption font-black bg-warning/10 text-warning px-1.5 py-0.5 rounded border border-warning/20 shrink-0">Lvl {d.level}</span>
+                                                                <span className="text-caption font-bold bg-warning/10 text-warning px-1.5 py-0.5 rounded border border-warning/20 shrink-0">Lvl {d.level}</span>
                                                             </div>
                                                             <p className="text-xs text-muted-foreground mt-0.5 truncate group-hover:text-muted-foreground">{d.bossName}</p>
                                                         </div>
@@ -698,9 +702,9 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
 
                                 {/* Mode multi-donjons (2 à 5) — chantier #26 */}
                                 {mode === "DONJON" && (
-                                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-2xl border border-border bg-surface/40">
+                                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-lg border border-border bg-surface/40">
                                         <div className="flex items-center gap-3">
-                                            <div className="w-9 h-9 rounded-xl bg-warning/10 border border-warning/20 flex items-center justify-center">
+                                            <div className="w-9 h-9 rounded-lg bg-warning/10 border border-warning/20 flex items-center justify-center">
                                                 <Layers className="w-4 h-4 text-warning" />
                                             </div>
                                             <div>
@@ -708,7 +712,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                                 <p className="text-caption text-muted-foreground">2 à 5 donjons dans une seule publication, un seul ping</p>
                                             </div>
                                         </div>
-                                        <Button size="sm" variant="outline" onClick={() => setIsMultiOpen(true)} className="h-9 px-4 rounded-xl text-caption font-black uppercase tracking-wider shrink-0">
+                                        <Button size="sm" variant="outline" onClick={() => setIsMultiOpen(true)} className="h-9 px-4 rounded-lg text-caption font-bold shrink-0">
                                             {multiDungeons ? `Modifier (${multiDungeons.length})` : "Choisir"}
                                         </Button>
                                     </div>
@@ -717,21 +721,21 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                 {/* Mode Défi — choisir un défi (événement one-shot) */}
                                 {mode === "DEFI" && (
                                     <div className="space-y-4">
-                                        <div className="space-y-4 p-4 bg-surface rounded-xl border border-border">
+                                        <div className="space-y-4 p-4 bg-surface rounded-lg border border-border">
                                             <div className="space-y-3">
                                                 <p className="text-sm font-bold text-foreground">Choisir un défi</p>
                                                 {selectedDefi ? (
-                                                    <div className="flex items-center justify-between bg-amber-500/10 border border-amber-500/30 rounded-lg p-3">
+                                                    <div className="flex items-center justify-between bg-warning/10 border border-warning/30 rounded-lg p-3">
                                                         <div className="flex items-center gap-3 min-w-0">
-                                                            <div className="w-20 h-12 rounded-xl overflow-hidden bg-background border border-border shrink-0">
+                                                            <div className="w-20 h-12 rounded-lg overflow-hidden bg-background border border-border shrink-0">
                                                                 {selectedDefi.imageUrl ? (
                                                                     <img src={selectedDefi.imageUrl} alt={selectedDefi.name} className="w-full h-full object-cover" />
                                                                 ) : (
-                                                                    <div className="w-full h-full flex items-center justify-center"><Zap className="w-4 h-4 text-amber-500" /></div>
+                                                                    <div className="w-full h-full flex items-center justify-center"><Zap className="w-4 h-4 text-warning" /></div>
                                                                 )}
                                                             </div>
                                                             <div className="min-w-0">
-                                                                <p className="text-sm font-bold text-amber-500 truncate">{selectedDefi.name}</p>
+                                                                <p className="text-sm font-bold text-warning truncate">{selectedDefi.name}</p>
                                                                 <p className="text-caption text-muted-foreground truncate">{selectedDefi.zone || "Zone inconnue"}</p>
                                                             </div>
                                                         </div>
@@ -746,10 +750,10 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                                             value={defiSearch}
                                                             onChange={(e) => setDefiSearch(e.target.value)}
                                                             placeholder="Rechercher un défi..."
-                                                            className="w-full bg-surface/60 hover:bg-surface/80 border border-border focus:border-amber-500/50 rounded-xl pl-9 pr-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-amber-500/10 transition-all placeholder:text-muted-foreground"
+                                                            className="w-full bg-surface/60 hover:bg-surface/80 border border-border focus:border-warning/50 rounded-lg pl-9 pr-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-warning/10 transition-all placeholder:text-muted-foreground"
                                                         />
                                                         {defiSearch.trim().length > 0 && (
-                                                            <div className="mt-3 bg-surface/50 border border-border rounded-xl overflow-hidden premium-scrollbar max-h-64 overflow-y-auto relative shadow-inner">
+                                                            <div className="mt-3 bg-surface/50 border border-border rounded-lg overflow-hidden premium-scrollbar max-h-64 overflow-y-auto relative ">
                                                                 {loadingDefis ? (
                                                                     <div className="p-4 text-sm text-muted-foreground">Chargement…</div>
                                                                 ) : filteredDefis.length === 0 ? (
@@ -764,7 +768,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                                                             {d.imageUrl ? (
                                                                                 <img src={d.imageUrl} alt={d.name} className="w-full h-full object-cover" />
                                                                             ) : (
-                                                                                <div className="w-full h-full flex items-center justify-center"><Zap className="w-4 h-4 text-amber-500" /></div>
+                                                                                <div className="w-full h-full flex items-center justify-center"><Zap className="w-4 h-4 text-warning" /></div>
                                                                             )}
                                                                         </div>
                                                                         <div className="flex-1 min-w-0">
@@ -783,7 +787,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                         {/* ⚠️ Sans ce bouton, le mode Défi restait bloqué à l'étape 1
                                             (aucun moyen de valider la sélection) — parité avec Titan/Quête. */}
                                         <Button
-                                            className="w-full h-12 text-sm bg-amber-600 hover:bg-amber-600 text-warning-foreground font-bold disabled:opacity-50"
+                                            className="h-12 w-full bg-accent text-sm font-bold text-accent-foreground hover:bg-accent/90 disabled:opacity-50"
                                             disabled={!selectedDefi}
                                             onClick={() => setStep(2)}
                                         >
@@ -795,12 +799,12 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                 {/* Mode Titan — choisir un titan (Événement Krosmique) */}
                                 {mode === "TITAN" && (
                                     <div className="space-y-4">
-                                        <div className="space-y-4 p-4 bg-surface rounded-xl border border-border">
+                                        <div className="space-y-4 p-4 bg-surface rounded-lg border border-border">
                                             <p className="text-sm font-bold text-foreground">Choisir un titan</p>
                                             {selectedTitan ? (
-                                                <div className="flex items-center justify-between bg-amber-500/10 border border-amber-500/30 rounded-lg p-3">
+                                                <div className="flex items-center justify-between bg-warning/10 border border-warning/30 rounded-lg p-3">
                                                     <div className="flex items-center gap-3 min-w-0">
-                                                        {selectedTitan.imageUrl ? <img src={selectedTitan.imageUrl} alt={selectedTitan.name} className="w-9 h-9 object-contain rounded-lg bg-background border border-border shrink-0" /> : <Crown className="w-6 h-6 text-amber-500 shrink-0" />}
+                                                        {selectedTitan.imageUrl ? <img src={selectedTitan.imageUrl} alt={selectedTitan.name} className="w-9 h-9 object-contain rounded-lg bg-background border border-border shrink-0" /> : <Crown className="w-6 h-6 text-warning shrink-0" />}
                                                         <div className="min-w-0">
                                                             <p className="text-sm font-bold text-foreground truncate">{selectedTitan.name}</p>
                                                             <p className="text-caption text-muted-foreground">Niveau {selectedTitan.level ?? "—"} · {selectedTitan.zone || "—"}</p>
@@ -811,24 +815,24 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                             ) : (
                                                 <div className="relative">
                                                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                                                    <input autoFocus type="text" value={titanSearch} onChange={(e) => setTitanSearch(e.target.value)} placeholder="Rechercher un titan... (ex. Gargandyas)" className="w-full bg-surface/60 border border-border focus:border-amber-500/50 rounded-xl pl-11 pr-4 py-3.5 text-sm text-foreground focus:outline-none placeholder:text-muted-foreground" />
+                                                    <input autoFocus type="text" value={titanSearch} onChange={(e) => setTitanSearch(e.target.value)} placeholder="Rechercher un titan... (ex. Gargandyas)" className="w-full bg-surface/60 border border-border focus:border-warning/50 rounded-lg pl-11 pr-4 py-3.5 text-sm text-foreground focus:outline-none placeholder:text-muted-foreground" />
                                                 </div>
                                             )}
 
                                             {!selectedTitan && (
                                                 <div className="h-60 overflow-y-auto space-y-2 pr-2 premium-scrollbar">
                                                     {loadingTitans ? (
-                                                        <div className="py-16 text-center text-muted-foreground bg-surface/30 rounded-3xl border border-border">Consultation du temple...</div>
+                                                        <div className="py-16 text-center text-muted-foreground bg-surface/30 rounded-lg border border-border">Consultation du temple...</div>
                                                     ) : filteredTitans.length === 0 ? (
-                                                        <div className="text-center py-16 bg-surface/30 rounded-3xl border border-border border-dashed">
+                                                        <div className="text-center py-16 bg-surface/30 rounded-lg border border-border border-dashed">
                                                             <Crown className="w-8 h-8 mx-auto mb-3 text-muted-foreground opacity-50" />
                                                             <p className="text-muted-foreground text-sm">Aucun titan trouvé.</p>
                                                         </div>
                                                     ) : filteredTitans.map((t) => (
-                                                        <button key={t.id} onClick={() => setSelectedTitan(t)} className="w-full flex items-center gap-4 p-3 rounded-2xl bg-surface/40 border border-border hover:border-amber-500/30 hover:bg-elevated transition-all group text-left">
-                                                            <div className="w-12 h-12 rounded-xl overflow-hidden bg-background border border-border shrink-0 flex items-center justify-center">{t.imageUrl ? <img src={t.imageUrl} alt={t.name} className="w-full h-full object-contain p-1" /> : <Crown className="w-6 h-6 text-amber-500" />}</div>
+                                                        <button key={t.id} onClick={() => setSelectedTitan(t)} className="w-full flex items-center gap-4 p-3 rounded-lg bg-surface/40 border border-border hover:border-warning/30 hover:bg-elevated transition-all group text-left">
+                                                            <div className="w-12 h-12 rounded-lg overflow-hidden bg-background border border-border shrink-0 flex items-center justify-center">{t.imageUrl ? <img src={t.imageUrl} alt={t.name} className="w-full h-full object-contain p-1" /> : <Crown className="w-6 h-6 text-warning" />}</div>
                                                             <div className="flex-1 min-w-0">
-                                                                <p className="text-sm font-black text-foreground truncate">{t.name}</p>
+                                                                <p className="text-sm font-bold text-foreground truncate">{t.name}</p>
                                                                 <p className="text-xs text-muted-foreground mt-0.5 truncate">Niveau {t.level ?? "—"} · {t.zone || "Dimension inconnue"} · {t.maxMembers ?? 4} joueurs max</p>
                                                             </div>
                                                             <Plus className="w-4 h-4 text-muted-foreground group-hover:text-foreground shrink-0" />
@@ -838,14 +842,14 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                             )}
                                         </div>
 
-                                        <Button className="w-full h-12 text-sm bg-amber-600 hover:bg-amber-600 text-white font-bold disabled:opacity-50" disabled={!selectedTitan} onClick={() => setStep(2)}>Suivant</Button>
+                                        <Button className="h-12 w-full bg-accent text-sm font-bold text-accent-foreground hover:bg-accent/90 disabled:opacity-50" disabled={!selectedTitan} onClick={() => setStep(2)}>Suivant</Button>
                                     </div>
                                 )}
 
                                 {/* Quête Search */}
                                 {mode === "QUETE" && (
                                     <div className="space-y-4">
-                                        <div className="space-y-4 p-4 bg-surface rounded-xl border border-border">
+                                        <div className="space-y-4 p-4 bg-surface rounded-lg border border-border">
                                             <div className="relative z-50">
                                                 <p className="text-sm font-bold text-foreground mb-2">Rechercher une quête</p>
 
@@ -867,11 +871,11 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                                             value={questSearchQuery}
                                                             onChange={(e) => setQuestSearchQuery(e.target.value)}
                                                             placeholder="Ex: L'Étoile du Gerbé..."
-                                                            className="w-full bg-surface/60 hover:bg-surface/80 border border-border focus:border-info/50 rounded-xl pl-9 pr-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-info/10 transition-all placeholder:text-muted-foreground shadow-xl"
+                                                            className="w-full bg-surface/60 hover:bg-surface/80 border border-border focus:border-info/50 rounded-lg pl-9 pr-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-info/10 transition-all placeholder:text-muted-foreground "
                                                         />
 
                                                         {questSearchQuery.trim().length > 0 && (
-                                                            <div className="mt-3 bg-surface/50 border border-border rounded-xl overflow-hidden premium-scrollbar max-h-64 overflow-y-auto relative shadow-inner">
+                                                            <div className="mt-3 bg-surface/50 border border-border rounded-lg overflow-hidden premium-scrollbar max-h-64 overflow-y-auto relative ">
                                                                 <button
                                                                     onClick={() => setSelectedQuest({ id: -1, name: questSearchQuery.trim() })}
                                                                     className="w-full text-left px-4 py-3 text-sm font-bold text-info bg-info/20 hover:bg-info/40 transition-colors border-b border-border/50 flex items-center gap-2"
@@ -882,7 +886,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
 
                                                                 {questSearchQuery.length >= 3 && (
                                                                     <>
-                                                                        {isSearchingQuests && <div className="p-4 text-sm text-muted-foreground flex items-center gap-2"><div className="w-4 h-4 border-2 border-border border-t-indigo-500 rounded-full animate-spin" /> Recherche Base de Données...</div>}
+                                                                        {isSearchingQuests && <div className="p-4 text-sm text-muted-foreground flex items-center gap-2"><div className="w-4 h-4 border-2 border-border border-t-info rounded-full animate-spin" /> Recherche Base de Données...</div>}
 
                                                                         {!isSearchingQuests && questSearchResults.length === 0 && (
                                                                             <div className="p-4 text-sm text-muted-foreground">Aucune quête trouvée dans la base.</div>
@@ -915,7 +919,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                         </div>
 
                                         <Button
-                                            className="w-full h-12 text-sm bg-info hover:bg-info font-bold disabled:opacity-50"
+                                            className="h-12 w-full bg-accent text-sm font-bold text-accent-foreground hover:bg-accent/90 disabled:opacity-50"
                                             disabled={!selectedQuest}
                                             onClick={() => setStep(2)}
                                         >
@@ -929,13 +933,13 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                         {step === 2 && (
                             <div className="space-y-6">
                                 {multiDungeons && multiDungeons.length >= 2 ? (
-                                    <div className="flex items-center justify-between gap-3 bg-surface/60 rounded-3xl p-5 border border-border">
+                                    <div className="flex items-center justify-between gap-3 bg-surface/60 rounded-lg p-5 border border-border">
                                         <div className="flex items-center gap-3 min-w-0">
-                                            <div className="w-12 h-12 rounded-2xl bg-warning/10 border border-warning/20 flex items-center justify-center shrink-0">
+                                            <div className="w-12 h-12 rounded-lg bg-warning/10 border border-warning/20 flex items-center justify-center shrink-0">
                                                 <Layers className="w-5 h-5 text-warning" />
                                             </div>
                                             <div className="min-w-0">
-                                                <p className="font-black text-foreground text-base truncate">{multiDungeons.length} donjons sélectionnés</p>
+                                                <p className="font-bold text-foreground text-base truncate">{multiDungeons.length} donjons sélectionnés</p>
                                                 <p className="text-caption text-muted-foreground truncate">{multiDungeons.map(s => s.dungeon.name).join(" · ")}</p>
                                             </div>
                                         </div>
@@ -945,7 +949,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                                 size="sm"
                                                 onClick={() => { setMultiDungeons(null); setSelectedDungeon(null); setSelectedAchievements([]); setTargetDate(""); setStep(1); }}
                                                 title="Revenir au mode simple (un donjon ou une quête)"
-                                                className="h-9 px-3 rounded-xl text-caption font-black whitespace-nowrap text-muted-foreground hover:text-warning bg-surface hover:bg-surface"
+                                                className="h-9 px-3 rounded-lg text-caption font-bold whitespace-nowrap text-muted-foreground hover:text-warning bg-surface hover:bg-surface"
                                             >
                                                 <X className="w-3 h-3 mr-1" /> Mode simple
                                             </Button>
@@ -953,16 +957,15 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                                 variant="ghost"
                                                 size="sm"
                                                 onClick={() => setIsMultiOpen(true)}
-                                                className="h-9 px-4 rounded-xl text-caption font-black whitespace-nowrap text-muted-foreground hover:text-foreground bg-surface hover:bg-surface"
+                                                className="h-9 px-4 rounded-lg text-caption font-bold whitespace-nowrap text-muted-foreground hover:text-foreground bg-surface hover:bg-surface"
                                             >
                                                 MODIFIER
                                             </Button>
                                         </div>
                                     </div>
                                 ) : (
-                                    <div className="flex items-center gap-4 bg-surface/60 rounded-3xl p-5 border border-border shadow-xl relative overflow-hidden group">
-                                        <div className="absolute inset-0 bg-gradient-to-r from-warning/5 to-transparent opacity-50" />
-                                        <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 border relative z-10 ${mode === "DONJON" ? "bg-background border-border" : mode === "DEFI" ? "bg-amber-500/20 border-amber-500/30" : mode === "TITAN" ? "bg-amber-500/20 border-amber-500/30" : "bg-success/30 border-success/20"}`}>
+                                    <div className="flex items-center gap-4 rounded-lg border border-border bg-surface/60 p-5">
+                                        <div className={`relative z-10 grid h-14 w-14 shrink-0 place-items-center rounded-lg border ${mode === "DONJON" ? "border-border bg-background" : mode === "DEFI" || mode === "TITAN" ? "border-warning/30 bg-warning/10" : "border-success/20 bg-success/10"}`}>
                                             {/* Image de l'entité choisie si elle existe, sinon le picto **réel**
                                                 du mode (asset Dofus) — plus d'icônes génériques. */}
                                             {mode === "DONJON" && selectedDungeon?.imageUrl ? (
@@ -976,23 +979,23 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                             )}
                                         </div>
                                         <div className="flex-1 min-w-0 relative z-10">
-                                            <p className="font-black text-foreground text-lg tracking-tight truncate leading-tight">
+                                            <p className="font-bold text-foreground text-lg truncate leading-tight">
                                                 {mode === "DONJON" ? selectedDungeon?.name : mode === "DEFI" ? selectedDefi?.name : mode === "TITAN" ? selectedTitan?.name : selectedQuest?.name}
                                             </p>
                                             <div className="flex items-center gap-2 mt-1">
                                                 {mode === "DONJON" ? (
                                                     <>
-                                                        <span className="text-caption font-black bg-warning/10 text-warning px-1.5 py-0.5 rounded border border-warning/20">NIVEAU {selectedDungeon?.level}</span>
+                                                        <span className="text-caption font-bold bg-warning/10 text-warning px-1.5 py-0.5 rounded border border-warning/20">NIVEAU {selectedDungeon?.level}</span>
                                                         <span className="text-caption font-medium text-muted-foreground truncate">{selectedDungeon?.bossName}</span>
                                                     </>
                                                 ) : mode === "TITAN" ? (
-                                                    <span className="text-caption font-black bg-amber-500/10 text-amber-500 px-1.5 py-0.5 rounded border border-amber-500/20 uppercase tracking-widest">TITAN</span>
+                                                    <span className="text-caption font-bold bg-warning/10 text-warning px-1.5 py-0.5 rounded border border-warning/20 ">TITAN</span>
                                                 ) : (
-                                                    <span className="text-caption font-black bg-success/10 text-success px-1.5 py-0.5 rounded border border-success/20 uppercase tracking-widest">GROUPE QUÊTE</span>
+                                                    <span className="text-caption font-bold bg-success/10 text-success px-1.5 py-0.5 rounded border border-success/20 ">GROUPE QUÊTE</span>
                                                 )}
                                             </div>
                                         </div>
-                                        <Button variant="ghost" size="sm" onClick={() => setStep(1)} className="h-9 px-4 rounded-xl text-xs font-black text-muted-foreground hover:text-foreground bg-surface hover:bg-surface shrink-0 relative z-10">
+                                        <Button variant="ghost" size="sm" onClick={() => setStep(1)} className="h-9 px-4 rounded-lg text-xs font-bold text-muted-foreground hover:text-foreground bg-surface hover:bg-surface shrink-0 relative z-10">
                                             RETOUR
                                         </Button>
                                     </div>
@@ -1002,7 +1005,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                 {multiDungeons && multiDungeons.length >= 2 && (
                                     <div className="space-y-2">
                                         {multiDungeons.map((s) => (
-                                            <div key={s.dungeon.id} className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 p-3 rounded-xl bg-surface/40 border border-border">
+                                            <div key={s.dungeon.id} className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 p-3 rounded-lg bg-surface/40 border border-border">
                                                 <span className="text-xs font-bold text-foreground truncate">{s.dungeon.name}</span>
                                                 <span className="text-caption text-muted-foreground">
                                                     {s.achievements.length > 0 ? `${s.achievements.length} succès` : "sans succès"}
@@ -1018,7 +1021,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                 {/* Dynamic Fields depending on Mode */}
                                 {!multiDungeons && mode === "DONJON" && selectedDungeon?.achievements.length ? (
                                     <div className="space-y-3">
-                                        <p className="text-caption font-black text-muted-foreground uppercase tracking-widest ml-1">Succès visés (optionnel)</p>
+                                        <p className="text-caption font-bold text-muted-foreground ml-1">Succès visés (optionnel)</p>
                                         <div className="grid grid-cols-2 gap-2">
                                             {selectedDungeon.achievements.map((a) => {
                                                 const selected = selectedAchievements.includes(a.id);
@@ -1026,8 +1029,8 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                                     <button
                                                         key={a.id}
                                                         onClick={() => toggleAchievement(a.id)}
-                                                        className={`flex items-center gap-3 px-3 py-2.5 rounded-xl border text-caption font-bold transition-all ${selected
-                                                            ? "border-warning/40 bg-warning/10 text-warning shadow-lg shadow-amber-900/5"
+                                                        className={`flex items-center gap-3 px-3 py-2.5 rounded-lg border text-caption font-bold transition-all ${selected
+                                                            ? "border-warning/40 bg-warning/10 text-warning -900/5"
                                                             : "border-border bg-surface/50 hover:bg-elevated text-muted-foreground hover:text-foreground"
                                                             }`}
                                                     >
@@ -1043,7 +1046,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                     </div>
                                 ) : mode === "QUETE" && (
                                     <div className="space-y-3">
-                                        <p className="text-caption font-black text-muted-foreground uppercase tracking-widest ml-1">Lien vers un Tutoriel (Optionnel)</p>
+                                        <p className="text-caption font-bold text-muted-foreground ml-1">Lien vers un Tutoriel (Optionnel)</p>
                                         <div className="relative group">
                                             <Map className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-success transition-colors" />
                                             <input
@@ -1051,7 +1054,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                                 value={questUrl}
                                                 onChange={(e) => setQuestUrl(e.target.value)}
                                                 placeholder="Ex: https://www.dofuspourlesnoobs.com/..."
-                                                className="w-full bg-surface/60 hover:bg-surface/80 border border-border focus:border-success/50 rounded-xl pl-11 pr-4 py-4 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-success/10 transition-all placeholder:text-muted-foreground shadow-xl"
+                                                className="w-full bg-surface/60 hover:bg-surface/80 border border-border focus:border-success/50 rounded-lg pl-11 pr-4 py-4 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-success/10 transition-all placeholder:text-muted-foreground "
                                             />
                                         </div>
                                     </div>
@@ -1069,7 +1072,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                             {showLinkedQuest ? "▼ Masquer la quête liée" : "▶ Associer une quête (optionnel)"}
                                         </button>
                                         {showLinkedQuest && (
-                                            <div className="bg-surface/60 border border-border/60 rounded-xl p-3 space-y-2">
+                                            <div className="bg-surface/60 border border-border/60 rounded-lg p-3 space-y-2">
                                                 {linkedQuest ? (
                                                     <div className="flex items-center justify-between bg-info/10 border border-info/20 rounded-lg px-3 py-2">
                                                         <span className="text-sm text-info font-medium flex items-center gap-2">
@@ -1085,7 +1088,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                                             value={linkedQuestSearch}
                                                             onChange={e => setLinkedQuestSearch(e.target.value)}
                                                             placeholder="Rechercher une quête..."
-                                                            className="w-full bg-surface/60 hover:bg-surface/80 border border-border focus:border-info/50 rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-info/10 transition-all placeholder:text-muted-foreground shadow-xl"
+                                                            className="w-full bg-surface/60 hover:bg-surface/80 border border-border focus:border-info/50 rounded-lg px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-info/10 transition-all placeholder:text-muted-foreground "
                                                         />
                                                         {isSearchingLinkedQuest && <p className="text-xs text-muted-foreground">Recherche...</p>}
                                                         {linkedQuestResults.length > 0 && (
@@ -1113,7 +1116,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                 <div className={`grid gap-6 ${multiDungeons ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2"}`}>
                                     {!multiDungeons && (
                                         <div className="space-y-3">
-                                            <p className="text-caption font-black text-muted-foreground uppercase tracking-widest ml-1">Date & Heure prévue <span className="normal-case font-medium">(optionnel)</span></p>
+                                            <p className="text-caption font-bold text-muted-foreground ml-1">Date & Heure prévue <span className="normal-case font-medium">(optionnel)</span></p>
                                             <DateTimePicker
                                                 value={targetDate}
                                                 onChange={setTargetDate}
@@ -1132,19 +1135,19 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                         </div>
                                     )}
                                         <div className="space-y-3">
-                                        <p className="text-caption font-black text-muted-foreground uppercase tracking-widest ml-1">Taille du groupe</p>
+                                        <p className="text-caption font-bold text-muted-foreground ml-1">Taille du groupe</p>
                                         {mode === "TITAN" ? (
-                                            <div className="flex items-center gap-2 bg-surface border border-warning/30 rounded-xl px-4 h-[52px]">
-                                                <span className="text-lg font-black text-warning">{selectedTitan?.maxMembers ?? 4}</span>
+                                            <div className="flex items-center gap-2 bg-surface border border-warning/30 rounded-lg px-4 h-[52px]">
+                                                <span className="text-lg font-bold text-warning">{selectedTitan?.maxMembers ?? 4}</span>
                                                 <span className="text-caption font-bold text-muted-foreground">membre{(selectedTitan?.maxMembers ?? 4) > 1 ? "s" : ""} (taille fixe)</span>
                                             </div>
                                         ) : (
-                                            <div className="flex bg-surface border border-border rounded-xl p-1 h-[52px] items-center">
+                                            <div className="flex bg-surface border border-border rounded-lg p-1 h-[52px] items-center">
                                                 {[2, 3, 4, 5, 6, 7, 8].map((n) => (
                                                     <button
                                                         key={n}
                                                         onClick={() => setMaxMembers(n)}
-                                                        className={`flex-1 flex justify-center items-center h-full text-xs font-black transition-all rounded-xl ${maxMembers === n ? "bg-elevated text-foreground border border-border shadow-lg" : "text-muted-foreground hover:text-muted-foreground hover:bg-surface"}`}
+                                                        className={`flex-1 flex justify-center items-center h-full text-xs font-bold transition-all rounded-lg ${maxMembers === n ? "bg-elevated text-foreground border border-border " : "text-muted-foreground hover:text-muted-foreground hover:bg-surface"}`}
                                                     >
                                                         {n}
                                                     </button>
@@ -1197,10 +1200,10 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                 {/* Classes Requises */}
                                 <div className="space-y-3">
                                     <div className="flex items-center justify-between ml-1">
-                                        <p className="text-caption font-black text-muted-foreground uppercase tracking-widest">Besoin spécifique (Options)</p>
-                                        <span className="text-caption font-bold text-muted-foreground uppercase whitespace-nowrap bg-surface px-3 py-0.5 rounded border border-border">{requiredClasses.length} sél.</span>
+                                        <p className="text-caption font-bold text-muted-foreground ">Besoin spécifique (Options)</p>
+                                        <span className="text-caption font-bold text-muted-foreground whitespace-nowrap bg-surface px-3 py-0.5 rounded border border-border">{requiredClasses.length} sél.</span>
                                     </div>
-                                    <div className="grid grid-cols-5 sm:grid-cols-8 gap-2 p-4 rounded-3xl bg-surface/40 border border-border">
+                                    <div className="grid grid-cols-5 sm:grid-cols-8 gap-2 p-4 rounded-lg bg-surface/40 border border-border">
                                         {DOFUS_CLASSES.map((c) => {
                                             const isSelected = requiredClasses.includes(c.name);
                                             return (
@@ -1208,8 +1211,8 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                                     key={c.id}
                                                     title={c.name}
                                                     onClick={() => toggleClass(c.name)}
-                                                    className={`aspect-square rounded-xl flex items-center justify-center transition-colors border group/class ${isSelected 
-                                                        ? "border-warning/50 bg-warning/10" 
+                                                    className={`aspect-square rounded-lg flex items-center justify-center transition-colors border group/class ${isSelected
+                                                        ? "border-warning/50 bg-warning/10"
                                                         : "border-transparent opacity-30 hover:opacity-100 hover:bg-elevated hover:border-border"}`}
                                                 >
                                                     <img src={c.icon} alt={c.name} className="w-9 h-9 object-contain" onError={(e) => e.currentTarget.style.display = 'none'} />
@@ -1223,7 +1226,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                 {!multiDungeons && (
                                 <div className="space-y-3">
                                     <div className="flex items-center justify-between ml-1">
-                                        <p className="text-caption font-black text-muted-foreground uppercase tracking-widest">Note pour la guilde</p>
+                                        <p className="text-caption font-bold text-muted-foreground ">Note pour la guilde</p>
                                         <span className="text-[11px] font-mono text-muted-foreground">{message.length}/200</span>
                                     </div>
                                     <textarea
@@ -1232,7 +1235,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                         onChange={(e) => setMessage(e.target.value.slice(0, 200))}
                                         rows={3}
                                         placeholder="Ex: On cherche un tank pour clean les succès du premier coup..."
-                                        className="w-full bg-surface/60 hover:bg-surface/80 border border-border focus:border-warning/50 focus:ring-2 focus:ring-warning/10 rounded-2xl px-5 py-4 text-sm text-foreground focus:outline-none transition-all resize-none shadow-xl placeholder:text-muted-foreground"
+                                        className="w-full bg-surface/60 hover:bg-surface/80 border border-border focus:border-warning/50 focus:ring-2 focus:ring-warning/10 rounded-lg px-5 py-4 text-sm text-foreground focus:outline-none transition-all resize-none placeholder:text-muted-foreground"
                                     />
                                 </div>
                                 )}
@@ -1243,21 +1246,16 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                         <Button
                                             variant="ghost"
                                             onClick={() => setStep(1)}
-                                            className="h-12 px-8 rounded-xl text-caption font-black text-muted-foreground hover:text-foreground transition-all uppercase tracking-[0.2em] border border-border hover:bg-surface order-2 sm:order-1"
+                                            className="h-12 px-8 rounded-lg text-caption font-bold text-muted-foreground hover:text-foreground transition-all border border-border hover:bg-surface order-2 sm:order-1"
                                         >
                                             Retour
                                         </Button>
                                         <Button
-                                            className={`flex-1 h-12 px-10 rounded-xl font-black text-caption tracking-[0.2em] transition-all active:scale-95 shadow-xl relative group overflow-hidden order-1 sm:order-2 ${
-                                                mode === "DONJON" 
-                                                    ? "bg-warning hover:bg-warning text-warning-foreground shadow-amber-900/20" 
-                                                    : "bg-success hover:bg-success text-success-foreground shadow-emerald-900/20"
-                                            }`}
+                                            className="order-1 h-12 flex-1 overflow-hidden rounded-lg bg-accent px-10 text-caption font-bold text-accent-foreground transition-all hover:bg-accent/90 active:scale-95 sm:order-2"
                                             onClick={() => setStep(3)}
                                             disabled={isPending || !!blockReason}
                                         >
-                                            <div className="absolute inset-0 bg-background opacity-0 group-hover:opacity-10 transition-opacity" />
-                                            <div className="flex items-center justify-center gap-3 relative z-10 uppercase">
+                                            <div className="relative z-10 flex items-center justify-center gap-3">
                                                 {isPending ? (
                                                     <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
                                                 ) : (
@@ -1279,24 +1277,24 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                         {step === 3 && (
                             <div className="space-y-6">
                                 <div className="text-center space-y-3 mb-8">
-                                    <div className="w-16 h-16 rounded-3xl bg-info/10 border border-info/20 flex items-center justify-center mx-auto ">
+                                    <div className="w-16 h-16 rounded-lg bg-info/10 border border-info/20 flex items-center justify-center mx-auto ">
                                         <Hash className="w-8 h-8 text-info" />
                                     </div>
-                                    <h3 className="text-xl font-black uppercase tracking-tight text-foreground">Configuration Discord</h3>
+                                    <h3 className="text-xl font-bold text-foreground">Configuration Discord</h3>
                                     <p className="text-sm text-muted-foreground max-w-xs mx-auto font-medium">Voulez-vous notifier la guilde de cette session sur Discord ?</p>
                                 </div>
 
-                                <div className={`p-6 rounded-3xl border transition-all duration-300 ${isDiscordPublished ? 'bg-info/10 border-info/30' : 'bg-surface/50 border-border'}`}>
+                                <div className={`p-6 rounded-lg border transition-all duration-300 ${isDiscordPublished ? 'bg-info/10 border-info/30' : 'bg-surface/50 border-border'}`}>
                                     <div className="flex items-center justify-between">
                                         <div className="flex flex-col">
-                                            <span className={`text-sm font-black uppercase tracking-widest ${isDiscordPublished ? 'text-info' : 'text-foreground'}`}>Synchro Automatique</span>
+                                            <span className={`text-sm font-bold ${isDiscordPublished ? 'text-info' : 'text-foreground'}`}>Synchro Automatique</span>
                                             {isDiscordPublished ? (
                                                 <div className="flex items-center gap-1 mt-1 animate-in fade-in">
                                                     <Hash className="w-3 h-3 text-info/70" />
-                                                    <span className="text-caption text-info/70 font-bold uppercase tracking-widest">Sera posté dans #{targetChannelName}</span>
+                                                    <span className="text-caption text-info/70 font-bold ">Sera posté dans #{targetChannelName}</span>
                                                 </div>
                                             ) : (
-                                                <span className="text-caption text-muted-foreground font-bold uppercase tracking-widest mt-1">Désactivé</span>
+                                                <span className="text-caption text-muted-foreground font-bold mt-1">Désactivé</span>
                                             )}
                                         </div>
                                         <Switch
@@ -1308,9 +1306,9 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                     </div>
 
                                     {!isDiscordConfigured && (
-                                        <div className="mt-4 p-3 rounded-xl bg-warning/10 border border-warning/20 flex items-center gap-3">
+                                        <div className="mt-4 p-3 rounded-lg bg-warning/10 border border-warning/20 flex items-center gap-3">
                                             <AlertTriangle className="w-4 h-4 text-warning shrink-0" />
-                                            <p className="text-caption text-warning/70 font-bold uppercase tracking-wider">
+                                            <p className="text-caption text-warning/70 font-bold ">
                                                 Discord non configuré pour ce module. Contactez un admin.
                                             </p>
                                         </div>
@@ -1323,13 +1321,13 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                                 l'étape « ping d'un rôle » sans un mot (constat du 17/10/2026).
                                                 Ici, chaque état se dit : chargement · erreur · whitelist vide · prêt. */}
                                             {isLoadingRoles && (
-                                                <p className="text-caption font-bold text-muted-foreground uppercase tracking-widest ml-1 animate-pulse">
+                                                <p className="text-caption font-bold text-muted-foreground ml-1 animate-pulse">
                                                     Chargement des rôles Discord…
                                                 </p>
                                             )}
 
                                             {!isLoadingRoles && rolesError && (
-                                                <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-xl bg-danger/8 border border-danger/20">
+                                                <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-lg bg-danger/8 border border-danger/20">
                                                     <AlertTriangle className="h-3.5 w-3.5 text-danger shrink-0 mt-0.5" />
                                                     <p className="text-caption text-danger/90 font-medium leading-relaxed">
                                                         {rolesError}{" "}
@@ -1345,7 +1343,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                             )}
 
                                             {!isLoadingRoles && !rolesError && discordRoles.length === 0 && (
-                                                <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-xl bg-warning/8 border border-warning/20">
+                                                <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-lg bg-warning/8 border border-warning/20">
                                                     <AlertTriangle className="h-3.5 w-3.5 text-warning shrink-0 mt-0.5" />
                                                     <p className="text-caption text-warning/80 font-medium leading-relaxed">
                                                         <span className="font-bold text-warning">Aucun rôle autorisé au ping.</span>{" "}
@@ -1363,20 +1361,20 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
 
                                             {!isLoadingRoles && !rolesError && discordRoles.length > 0 && (
                                             <>
-                                            <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-xl bg-warning/8 border border-warning/20">
+                                            <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-lg bg-warning/8 border border-warning/20">
                                                 <AlertTriangle className="h-3.5 w-3.5 text-warning shrink-0 mt-0.5" />
                                                 <p className="text-caption text-warning/80 font-medium leading-relaxed">
                                                     <span className="font-bold text-warning">Aucun ping par défaut.</span> Sans sélection, personne ne sera notifié. Pinge un rôle pour que ton post soit visible.
                                                 </p>
                                             </div>
-                                            <span className="text-caption font-black text-warning/70 uppercase tracking-widest ml-1">Mentionner un rôle (Ping)</span>
+                                            <span className="text-caption font-bold text-warning/70 ml-1">Mentionner un rôle (Ping)</span>
                                             <Popover open={roleOpen} onOpenChange={setRoleOpen}>
                                                 <PopoverTrigger asChild>
                                                     <Button
                                                         variant="outline"
                                                         role="combobox"
                                                         aria-expanded={roleOpen}
-                                                        className="h-14 bg-background/50 border-border text-sm font-bold rounded-2xl justify-between group/role w-full hover:bg-background px-4"
+                                                        className="h-14 bg-background/50 border-border text-sm font-bold rounded-lg justify-between group/role w-full hover:bg-background px-4"
                                                     >
                                                         <div className="flex items-center gap-3 truncate">
                                                             {mentionRoleIds.length > 0 ? (
@@ -1399,7 +1397,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                                                                     className="w-1.5 h-1.5 rounded-full shrink-0 " 
                                                                                     style={{ backgroundColor: roleColor }} 
                                                                                 />
-                                                                                <span className="text-caption font-bold uppercase truncate max-w-[80px]">{role.name}</span>
+                                                                                <span className="text-caption font-bold truncate max-w-[80px]">{role.name}</span>
                                                                                 <button
                                                                                     type="button"
                                                                                     onClick={(e) => {
@@ -1414,7 +1412,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                                                         );
                                                         })}
                                                         {mentionRoleIds.length > 3 && (
-                                                            <span className="text-caption font-bold text-muted-foreground uppercase tracking-wide px-1.5">
+                                                            <span className="text-caption font-bold text-muted-foreground px-1.5">
                                                                 +{mentionRoleIds.length - 3} rôles
                                                             </span>
                                                         )}
@@ -1426,7 +1424,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                                                     </Button>
                                                 </PopoverTrigger>
-                                                <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0 bg-background border border-border shadow-2xl rounded-2xl overflow-hidden" align="center" sideOffset={8}>
+                                                <PopoverContent {...DA_DASHBOARD_SCOPE} className="da-portal w-[var(--radix-popover-trigger-width)] overflow-hidden rounded-lg border border-border bg-surface p-0" align="center" sideOffset={8}>
                                                     <Command className="bg-transparent text-foreground">
                                                         <CommandInput placeholder="Rechercher un rôle..." className="h-12 border-none focus:ring-0 text-sm" />
                                                         <CommandList className="max-h-[320px] premium-scrollbar p-2">
@@ -1436,9 +1434,9 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                                                     onSelect={() => {
                                                                         setMentionRoleIds([]);
                                                                     }}
-                                                                    className="text-muted-foreground italic focus:bg-surface cursor-pointer text-xs py-3 px-3 rounded-xl flex items-center justify-between group"
+                                                                    className="text-muted-foreground italic focus:bg-surface cursor-pointer text-xs py-3 px-3 rounded-lg flex items-center justify-between group"
                                                                 >
-                                                                    <span className="font-bold uppercase tracking-widest">Aucun ping</span>
+                                                                    <span className="font-bold ">Aucun ping</span>
                                                                     {mentionRoleIds.length === 0 && <Check className="h-4 w-4 text-muted-foreground" />}
                                                                 </CommandItem>
                                                                 {discordRoles.map((role) => (
@@ -1451,9 +1449,9 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                                                                     : [...prev, role.id]
                                                                             );
                                                                         }}
-                                                                        className="text-foreground focus:bg-surface cursor-pointer text-xs py-3 px-3 rounded-xl flex items-center justify-between group mt-1"
+                                                                        className="text-foreground focus:bg-surface cursor-pointer text-xs py-3 px-3 rounded-lg flex items-center justify-between group mt-1"
                                                                     >
-                                                                        <div className="flex items-center gap-3 flex-1 truncate font-black tracking-tight uppercase">
+                                                                        <div className="flex items-center gap-3 flex-1 truncate font-bold ">
                                                                             <div 
                                                                                 className="w-2.5 h-2.5 rounded-full shrink-0 " 
                                                                                 style={{ 
@@ -1483,23 +1481,18 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                         <Button
                                             variant="ghost"
                                             onClick={() => setStep(2)}
-                                            className="h-12 px-8 rounded-xl text-caption font-black text-muted-foreground hover:text-foreground transition-all uppercase tracking-[0.2em] border border-border hover:bg-surface order-2 sm:order-1"
+                                            className="h-12 px-8 rounded-lg text-caption font-bold text-muted-foreground hover:text-foreground transition-all border border-border hover:bg-surface order-2 sm:order-1"
                                         >
                                             Retour
                                         </Button>
                                         <Button
-                                            className={`flex-1 h-12 px-10 rounded-xl font-black text-caption tracking-[0.2em] transition-all active:scale-95 shadow-xl relative group overflow-hidden order-1 sm:order-2 ${
-                                                mode === "DONJON" 
-                                                    ? "bg-warning hover:bg-warning text-warning-foreground shadow-amber-900/20" 
-                                                    : "bg-success hover:bg-success text-success-foreground shadow-emerald-900/20"
-                                            }`}
+                                            className="order-1 h-12 flex-1 overflow-hidden rounded-lg bg-accent px-10 text-caption font-bold text-accent-foreground transition-all hover:bg-accent/90 active:scale-95 sm:order-2"
                                             onClick={handleSubmit}
                                             disabled={isPending || !!blockReason}
                                         >
-                                            <div className="absolute inset-0 bg-background opacity-0 group-hover:opacity-10 transition-opacity" />
-                                            <div className="flex items-center justify-center gap-3 relative z-10 uppercase">
+                                            <div className="relative z-10 flex items-center justify-center gap-3">
                                                 {isPending ? (
-                                                    <div className="w-4 h-4 border-2 border-border/20 border-t-zinc-950 rounded-full animate-spin" />
+                                                    <div className="w-4 h-4 border-2 border-border/20 border-t-current rounded-full animate-spin" />
                                                 ) : (
                                                     <CheckCircle2 className="w-4 h-4" />
                                                 )}

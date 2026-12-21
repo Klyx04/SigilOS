@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Search, X, LayoutGrid, SlidersHorizontal } from "lucide-react";
 import { DofusUiIcon, type DofusUiIconName } from "@/components/shared/dofus-ui-icon";
 import { cn } from "@/lib/utils";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 export interface DjFiltersState {
     search: string;
@@ -82,14 +83,14 @@ export function DjFiltersBar({ filters, onChange, total, filtered, modeCounts = 
     );
 
     return (
-        <div className="space-y-3" data-tour="donjons-filters">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal space-y-3" data-tour="donjons-filters">
             {/* Row 1: Essential Search + Mode + Filter Toggle */}
             <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
                 {/* Recherche — « / » fait gagner un clic quand le champ est vide */}
                 <div className="relative group flex-1 min-w-0">
                     <Search className={cn(
                         "pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 transition-colors",
-                        filters.search ? "text-emerald-400" : "text-muted-foreground group-focus-within:text-foreground"
+                        filters.search ? "text-success" : "text-muted-foreground group-focus-within:text-foreground"
                     )} />
                     <input
                         ref={searchRef}
@@ -98,7 +99,7 @@ export function DjFiltersBar({ filters, onChange, total, filtered, modeCounts = 
                         onChange={(e) => onChange({ ...filters, search: e.target.value })}
                         placeholder="Rechercher un donjon, boss, quête…"
                         aria-label="Rechercher un donjon, un boss ou une quête"
-                        className="h-10 w-full rounded-xl border border-border/70 bg-surface/40 hover:bg-surface/60 pl-9 pr-9 text-sm text-foreground transition-all placeholder:text-muted-foreground/60 focus:border-emerald-500/40 focus:bg-surface/80 focus:ring-1 focus:ring-emerald-500/20"
+                        className="h-10 w-full rounded-lg border border-border/70 bg-surface/40 pl-9 pr-9 text-sm text-foreground transition-all placeholder:text-muted-foreground/60 hover:bg-surface/60 focus:border-success/40 focus:bg-surface/80 focus:ring-1 focus:ring-success/20"
                     />
                     {filters.search ? (
                         <button
@@ -119,7 +120,7 @@ export function DjFiltersBar({ filters, onChange, total, filtered, modeCounts = 
                 <div className="flex items-center gap-2 shrink-0">
                     {/* Segments de mode — sans scrollbar disgracieuse */}
                     <div
-                        className="flex items-center gap-1 p-1 h-10 rounded-xl border border-border/70 bg-surface/40 backdrop-blur-sm shrink-0 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                        className="flex h-10 shrink-0 items-center gap-1 overflow-x-auto rounded-lg border border-border/70 bg-surface/40 p-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
                         role="group"
                         aria-label="Type de post"
                     >
@@ -144,8 +145,8 @@ export function DjFiltersBar({ filters, onChange, total, filtered, modeCounts = 
                                     <span>{label}</span>
                                     {count > 0 && (
                                         <span className={cn(
-                                            "font-mono text-[10px] tabular-nums px-1.5 py-0.2 rounded",
-                                            isActive ? "text-emerald-400 bg-emerald-500/10 font-bold" : "text-muted-foreground/60"
+                                            "rounded px-1.5 py-0.2 font-mono text-[10px] tabular-nums",
+                                            isActive ? "bg-success/10 font-bold text-success" : "text-muted-foreground/60"
                                         )}>
                                             {count}
                                         </span>
@@ -160,16 +161,16 @@ export function DjFiltersBar({ filters, onChange, total, filtered, modeCounts = 
                         onClick={() => setShowAdvanced(!showAdvanced)}
                         aria-expanded={showAdvanced}
                         className={cn(
-                            "flex items-center justify-center gap-2 px-3.5 h-10 min-w-[120px] rounded-xl border text-caption font-bold transition-all",
+                            "flex h-10 min-w-[120px] items-center justify-center gap-2 rounded-lg border px-3.5 text-caption font-bold transition-all",
                             showAdvanced || hasActiveAdvancedFilters
-                                ? "bg-elevated border-emerald-500/40 text-foreground ring-1 ring-emerald-500/20"
-                                : "bg-surface/40 border-border/70 text-muted-foreground hover:bg-surface/70 hover:text-foreground"
+                                ? "border-success/40 bg-elevated text-foreground ring-1 ring-success/20"
+                                : "border-border/70 bg-surface/40 text-muted-foreground hover:bg-surface/70 hover:text-foreground"
                         )}
                     >
-                        <SlidersHorizontal className="w-3.5 h-3.5 shrink-0 text-emerald-400/80" />
+                        <SlidersHorizontal className="w-3.5 h-3.5 shrink-0 text-success/80" />
                         Filtres
                         {hasActiveFilters && (
-                            <span className="font-mono tabular-nums text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-bold">{filtered}/{total}</span>
+                            <span className="rounded bg-success/10 px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-success">{filtered}/{total}</span>
                         )}
                     </button>
 
@@ -177,7 +178,7 @@ export function DjFiltersBar({ filters, onChange, total, filtered, modeCounts = 
                     <button
                         onClick={() => onChange({ ...DEFAULT_FILTERS })}
                         disabled={!hasActiveFilters}
-                        className="flex items-center justify-center w-10 h-10 rounded-xl border border-border/70 bg-surface/40 text-muted-foreground shrink-0 transition-all enabled:hover:text-danger enabled:hover:border-danger/40 enabled:hover:bg-danger/10 disabled:opacity-25 disabled:cursor-default"
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-surface/40 text-muted-foreground transition-all enabled:hover:border-danger/40 enabled:hover:bg-danger/10 enabled:hover:text-danger disabled:cursor-default disabled:opacity-25"
                         title="Effacer les filtres"
                         aria-label="Effacer les filtres"
                     >
@@ -194,9 +195,9 @@ export function DjFiltersBar({ filters, onChange, total, filtered, modeCounts = 
                 )}
             >
                 <div className="overflow-hidden">
-                    <div className="flex flex-wrap items-center gap-2 mb-2 p-2.5 rounded-xl border border-border/60 bg-surface/30 backdrop-blur-sm">
+                    <div className="mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-border/60 bg-surface/30 p-2.5">
                         {/* Paliers de niveau */}
-                        <span className="mr-1 text-caption font-bold text-muted-foreground/80 uppercase tracking-widest text-[10px]">Niveau</span>
+                        <span className="mr-1 text-caption text-[10px] font-bold text-muted-foreground/80">Niveau</span>
                         {LEVEL_PRESETS.map((preset) => {
                             const isActive = activePreset?.label === preset.label;
                             return (
@@ -267,7 +268,7 @@ function ToggleChip({
             className={cn(
                 "flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-caption font-bold transition-all",
                 active
-                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+                    ? "border-success/30 bg-success/10 text-success"
                     : "border-transparent bg-surface/40 text-muted-foreground hover:bg-surface/70 hover:text-foreground"
             )}
         >

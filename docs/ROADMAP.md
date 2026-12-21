@@ -147,7 +147,6 @@
 | 54 | `supply-chain` | Débloquer la porte de sécurité (`zod` 4.6.7, `undici` 7.30.1) | **livré** 23/10/2026 (PR #1101) : migration zod 3 → 4 sur 26 fichiers, `security:audit` franchie | — (rien) | — | — |
 | 55 | `rush-restes` | **Absorbé le 22/11** dans la fiche unique | mesuré | voir fiche unique §H | `docs/plans/RUSH-DEVELOPPEMENT-SUITE.md` | — |
 | 56 | `live-discord` | Annonces de créateurs : live Twitch + nouvelle vidéo YouTube, **deux salons distincts** (Twitch / YouTube) + **deux interrupteurs** + ping par guilde, une annonce par session/vidéo (cron 5 min) | **livré** le 02/11/2026 · **scindé** le 04/11/2026 (salons et interrupteurs distincts, migration additive avec reprise du salon existant) | — (rien) | `docs/MAINTENANCE.md` | — |
-| 58 | `ui-dj` | DJ/Quête : DA landing sur `DjPostCreateModal`, `DjEditModal`, `DjFiltersBar`, `DungeonFinderClient` | ~90 occurrences | même passe que #1252 + `ui-tokens-dj` | `docs/RULES.md` § UI |
 | 59 | `god-rush-ux` | **Éditeur God Rush** : studio 3 panneaux (arbre / liste / inspecteur), Ctrl+K, filtres, actions de masse, DA God | **E1, E2b, E2c, E2d, E3c, E4 livrés** · coque 10/11 · Combat + liens 13/11 · dette DA 577 → **0** | **E5 livré** · choix Brak (#1539) · sous-blocs (#1547) · pied sticky (#1545) · panneau Dofus (#1554/#1555) | `docs/plans/REFONTE-EDITEUR-RUSH.md` | — |
 | 75 | `seniority-roles-plafond` | Rôles d'ancienneté > 5 000 membres Discord | audit 21/12 : troncature à 5 000 relue depuis `after=0` (« passe suivante » faux) ; annonces chargées sans filtre de palier | consigner ou paginer par curseur | — | — |
 | 60 | `standby-etendu` | Marché (`market-expire`), demandes de service (`cleanup-inactive-service-requests`) et sondages (`close-old-polls`) : **aucune pause** — ni bouton, ni colonne, l'expiration est subie | mesuré le 05/11/2026 (3 modèles avec `standBy` : `DjSearchPost`, `DreamRun`, `GuildEvent` ; les 3 autres n'en ont pas) | si demandé : colonne `standBy` sur 3 modèles (**migration**) + bouton + gardes de cron | `docs/MAINTENANCE.md` § Stand-by | — |
@@ -198,6 +197,7 @@
 
 | ID | Chantier | Livré |
 |---|---|---|
+| `UI-DJ` | Donjons & Quêtes — DA Gouache : modales création/édition (dont multi-donjons), filtres et client ; portée `DA_DASHBOARD_SCOPE`, `da-modal`/`da-portal`, zéro palette en dur/`font-black`/rayon > 8 px/ombre/flou — verrou `dj-da-gouache` (5 cas) | 21/12/2026 |
 | `DASH-SOCLE · DASH-BENTO` | Dashboard — données allégées (stats 47→7, croissance réelle, sondages/focus légers, Almanax borné, sections streamées) · Bento (stats/Aujourd'hui, Agenda+Groupes / Activité, grille adaptative, flux libellé/regroupé, vitrine, validation staff, composant mort retiré) — verrous `dashboard-*` (9) | 21/12/2026 |
 | `ACCUEIL-GOUACHE` | Vitrine `sigilos.fr` en DA Gouache (hero + 3 illustrations, clair/sombre, verrou `vitrine-accueil-gouache`) | 21/12/2026 |
 | `GAME-DATA-LISIBILITE` | Avis `isBounty` + curation protégée, icône succès « Donjon validé », crons silencieux sans neuf, data-watch vs passage précédent, journal Ladder par guilde, veille Discord jour J unique | 20/12/2026 |

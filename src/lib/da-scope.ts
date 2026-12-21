@@ -24,6 +24,17 @@ import type { CSSProperties } from "react";
 export type DaScopeTheme = "light" | "dark";
 export type DaScopeBlock = "emeraude" | "cauchemar" | "ocre" | "custom";
 
+/**
+ * Portée DA des surfaces du dashboard portées hors de l'arbre (modales Radix
+ * dans `document.body`, filtres/barres d'un module migré). Le thème suit
+ * `html.light` / `html.dark` sans prop ; le bloc par défaut est Émeraude.
+ * À spreader sur le nœud portail (`{...DA_DASHBOARD_SCOPE}`) avant `da-portal`.
+ */
+export const DA_DASHBOARD_SCOPE = {
+  "data-da": "wakfu",
+  "data-block": "emeraude",
+} as const;
+
 export interface DaScopeValue {
   theme: DaScopeTheme;
   block: DaScopeBlock;

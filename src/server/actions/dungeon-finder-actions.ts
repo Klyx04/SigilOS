@@ -19,7 +19,7 @@ import { getDiscordApiCode, getDiscordApiStatus } from "@/lib/discord-api-errors
 import { DOFUS_CLASSES } from "@/lib/dofus-assets";
 import { getMultiDungeons, achievementLines, embedCoverUrl, formatDiscordDateStamp, mergeMultiDungeonTargetDates, mergeMultiDungeonRequiredClasses, getDjDungeonStats, getMultiMessageIds, withMultiMessageIds, getDjCreatorClass, withDjCreatorClass, isDjDungeonClosed, withDjDungeonsClosed, openDjDungeonIndexes, resolveDjJoinCapacity } from "@/lib/dungeon-finder-utils";
 import { visibleDungeonAchievements } from "@/lib/dungeon-no-achievement";
-import { resolveOwnedClass } from "@/lib/user-character-classes";
+import { getUserAllowedClasses, resolveOwnedClass } from "@/lib/user-character-classes";
 import { loadClassProfileByProfileId } from "@/server/character-class-profile";
 import { questMapIdFromImageUrl, resolveQuestMinimap, type QuestMinimap } from "@/lib/quest-minimap";
 import { resolveQuestNpc } from "@/lib/npc-name";
@@ -327,6 +327,11 @@ export async function getDungeonFinderConfig(guildId: string): Promise<ActionRes
 // SCHEMAS
 // ---------------------------------------------------------------------------
 
+/** Classes choisies par membre (profileId → classe) à l'inscription d'office. */
+const memberClassMapSchema = z
+    .record(z.string().max(64), z.string().trim().max(30))
+    .refine((map) => Object.keys(map).length <= 20, { message: "Trop de classes de membres" });
+
 const createPostSchema = z.object({
     mode: z.enum(["DONJON", "QUETE", "DEFI", "TITAN"]),
     dungeonId: z.string().nullable(),
@@ -354,6 +359,8 @@ const createPostSchema = z.object({
     creatorClass: z.string().max(30).nullable().optional(),
     /** Membres à inscrire d'office dès la création (profils actifs de la guilde). */
     memberProfileIds: z.array(z.string().min(1).max(64)).max(20).default([]),
+    /** Classe choisie pour chaque membre pré-inscrit (optionnel, validée contre son roster). */
+    memberClasses: memberClassMapSchema.optional(),
 });
 
 /**
@@ -373,6 +380,8 @@ const createMultiPostSchema = z.object({
         requiredClasses: z.array(z.string().max(30)).max(DOFUS_CLASSES.length).default([]),
         /** Membres à inscrire d'office sur CE donjon dès la création. */
         memberProfileIds: z.array(z.string().min(1).max(64)).max(20).default([]),
+        /** Classe choisie pour chaque membre pré-inscrit sur ce donjon. */
+        memberClasses: memberClassMapSchema.optional(),
     })).min(2).max(5),
     maxMembers: z.number().min(2).max(8).default(4),
     requiredClasses: z.array(z.string()).default([]),
@@ -426,8 +435,26 @@ type DjPresetProfile = {
     pseudoDofus: string | null;
     dofusPseudo: string | null;
     classe: string | null;
+    altPseudos?: unknown;
     notificationPrefs: unknown;
 };
+
+/**
+ * Valide les classes demandées pour les membres pré-inscrits contre leur roster
+ * (`UserProfile.classe` + mules `altPseudos`) : fail-closed, jamais une classe inventée.
+ */
+function resolvePresetMemberClasses(
+    profiles: readonly DjPresetProfile[],
+    requested: Record<string, string> | undefined
+): { ok: true; classes: Record<string, string> } | { ok: false; error: string } {
+    const classes: Record<string, string> = {};
+    for (const profile of profiles) {
+        const owned = resolveOwnedClass(requested?.[profile.id] ?? null, profile);
+        if (!owned.success) return { ok: false, error: owned.error };
+        if (owned.classe) classes[profile.id] = owned.classe;
+    }
+    return { ok: true, classes };
+}
 
 /**
  * Résout les profils **actifs de la guilde du post** sélectionnés à la création.
@@ -450,6 +477,7 @@ async function loadDjPresetProfiles(
             pseudoDofus: true,
             dofusPseudo: true,
             classe: true,
+            altPseudos: true,
             notificationPrefs: true,
         },
     });
@@ -1779,7 +1807,7 @@ export async function createDjPost(
     const parsed = createPostSchema.safeParse(input);
     if (!parsed.success) return { success: false, error: "Données invalides" };
 
-    const { mentionRoleIds, creatorClass, memberProfileIds, ...rest } = parsed.data;
+    const { mentionRoleIds, creatorClass, memberProfileIds, memberClasses, ...rest } = parsed.data;
     const mentionRoleId = mentionRoleIds.length > 0 ? mentionRoleIds.join(",") : null;
 
     try {
@@ -1800,6 +1828,8 @@ export async function createDjPost(
 
         const preset = await loadDjPresetProfiles(guildConfig.id, memberProfileIds, creatorProfileId);
         if (!preset.ok) return { success: false, error: preset.error };
+        const presetClasses = resolvePresetMemberClasses(preset.profiles, memberClasses);
+        if (!presetClasses.ok) return { success: false, error: presetClasses.error };
 
         // SECURITY: Validate every mentionRoleId against the admin-configured whitelist
         if (mentionRoleIds.length > 0) {
@@ -1884,7 +1914,7 @@ export async function createDjPost(
                         postId: createdPost.id,
                         profileId: entry.profileId,
                         userId: entry.userId,
-                        classe: null,
+                        classe: presetClasses.classes[entry.profileId] ?? null,
                         message: null,
                         status: entry.status,
                         dungeonIndex: entry.dungeonIndex,
@@ -1911,7 +1941,7 @@ export async function createDjPost(
                 participants: plan.entries.map((entry) => ({
                     status: entry.status,
                     dungeonIndex: entry.dungeonIndex,
-                    classe: null,
+                    classe: presetClasses.classes[entry.profileId] ?? null,
                     profile: profileById.get(entry.profileId),
                 })),
             };
@@ -1980,6 +2010,18 @@ export async function createDjPosts(
         );
         if (!preset.ok) return { success: false, error: preset.error };
         const presetById = new Map(preset.profiles.map((profile) => [profile.id, profile]));
+
+        // Classes choisies par membre, donjon par donjon : validées contre le roster.
+        const classesByPost = new Map<number, Record<string, string>>();
+        for (let index = 0; index < posts.length; index += 1) {
+            const postInput = posts[index];
+            const profilesForPost = (postInput.memberProfileIds ?? [])
+                .map((id) => presetById.get(id))
+                .filter((profile): profile is DjPresetProfile => Boolean(profile));
+            const resolved = resolvePresetMemberClasses(profilesForPost, postInput.memberClasses);
+            if (!resolved.ok) return { success: false, error: resolved.error };
+            classesByPost.set(index, resolved.classes);
+        }
 
         // SECURITY: Validate every mentionRoleId against the admin-configured whitelist
         if (mentionRoleIds.length > 0) {
@@ -2071,10 +2113,11 @@ export async function createDjPosts(
             });
 
             const existing: Array<{ profileId: string; status: string; dungeonIndex: number | null }> = [];
-            const entries: DjPresetEntry[] = [];
+            const entries: Array<DjPresetEntry & { classe: string | null }> = [];
             const namesByProfile = new Map<string, string[]>();
             for (let index = 0; index < posts.length; index++) {
                 const postInput = posts[index];
+                const postClasses = classesByPost.get(index) ?? {};
                 const targets = (postInput.memberProfileIds ?? [])
                     .map((id) => presetById.get(id))
                     .filter((profile): profile is DjPresetProfile => Boolean(profile))
@@ -2091,13 +2134,13 @@ export async function createDjPosts(
                             postId: createdPost.id,
                             profileId: entry.profileId,
                             userId: entry.userId,
-                            classe: null,
+                            classe: postClasses[entry.profileId] ?? null,
                             message: null,
                             status: entry.status,
                             dungeonIndex: entry.dungeonIndex,
                         },
                     });
-                    entries.push(entry);
+                    entries.push({ ...entry, classe: postClasses[entry.profileId] ?? null });
                     existing.push({
                         profileId: entry.profileId,
                         status: entry.status,
@@ -2124,7 +2167,7 @@ export async function createDjPosts(
                 participants: entries.map((entry) => ({
                     status: entry.status,
                     dungeonIndex: entry.dungeonIndex,
-                    classe: null,
+                    classe: entry.classe,
                     profile: profileById.get(entry.profileId),
                 })),
             };
@@ -2928,7 +2971,7 @@ export async function closeDjDungeon(
  */
 export async function getDjGuildMembersForClose(
     guildId: string
-): Promise<ActionResponse<{ id: string; name: string; image: string | null }[]>> {
+): Promise<ActionResponse<{ id: string; name: string; image: string | null; classes: string[] }[]>> {
     const user = await getUserContext(guildId);
     if (!user.canViewFinder || !user.profileId) return { success: false, error: "Accès refusé" };
 
@@ -2945,6 +2988,8 @@ export async function getDjGuildMembersForClose(
                 id: true,
                 discordNickname: true,
                 pseudoDofus: true,
+                classe: true,
+                altPseudos: true,
                 user: { select: { name: true, image: true } },
             },
             orderBy: { pseudoDofus: "asc" },
@@ -2956,6 +3001,8 @@ export async function getDjGuildMembersForClose(
                 id: p.id,
                 name: getDisplayName(p),
                 image: p.user.image,
+                // Seules les classes (icônes + choix) — jamais les pseudos des mules.
+                classes: getUserAllowedClasses(p),
             })),
         };
     } catch (error) {
@@ -3234,6 +3281,8 @@ export async function joinDjPost(
 const addDjParticipantByCreatorSchema = z.object({
     targetProfileId: z.string().min(1).max(64),
     dungeonIndexes: z.array(z.number().int().min(0).max(9)).max(10).nullable().optional(),
+    /** Classe du membre inscrit (une de ses classes possédées) — validée côté serveur. */
+    classe: z.string().trim().max(30).nullable().optional(),
 });
 
 /**
@@ -3249,7 +3298,7 @@ export async function addDjParticipantByCreator(
     guildId: string,
     postId: string,
     targetProfileId: string,
-    options?: { dungeonIndexes?: number[] | null }
+    options?: { dungeonIndexes?: number[] | null; classe?: string | null }
 ): Promise<ActionResponse> {
     const user = await getUserContext(guildId);
     if (!user.canViewFinder) return { success: false, error: "Accès refusé" };
@@ -3258,6 +3307,7 @@ export async function addDjParticipantByCreator(
     const parsed = addDjParticipantByCreatorSchema.safeParse({
         targetProfileId,
         dungeonIndexes: options?.dungeonIndexes ?? null,
+        classe: options?.classe ?? undefined,
     });
     if (!parsed.success) return { success: false, error: "Données invalides" };
 
@@ -3305,10 +3355,16 @@ export async function addDjParticipantByCreator(
                     userId: true,
                     discordNickname: true,
                     pseudoDofus: true,
+                    classe: true,
+                    altPseudos: true,
                     notificationPrefs: true,
                 },
             });
             if (!target?.userId) return { ok: false as const, error: "Membre introuvable dans cette guilde" };
+
+            // Classe choisie : validée contre le roster de la cible (fail-closed).
+            const ownedClass = resolveOwnedClass(parsed.data.classe ?? null, target);
+            if (!ownedClass.success) return { ok: false as const, error: ownedClass.error };
 
             const entries = getMultiDungeons(post.dungeonsJson);
             const isMulti = entries.length > 0;
@@ -3340,7 +3396,7 @@ export async function addDjParticipantByCreator(
                         postId,
                         profileId: target.id,
                         userId: target.userId,
-                        classe: null,
+                        classe: ownedClass.classe,
                         message: null,
                         status: newStatus,
                         dungeonIndex: isMulti ? index : null,

@@ -192,6 +192,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
     const [creatorClass, setCreatorClass] = useState<string | null>(null);
     const [isDiscordPublished, setIsDiscordPublished] = useState(false);
     const [presetMemberProfileIds, setPresetMemberProfileIds] = useState<string[]>([]);
+    const [presetMemberClasses, setPresetMemberClasses] = useState<Record<string, string>>({});
     const [mentionRoleIds, setMentionRoleIds] = useState<string[]>([]);
     const [discordRoles, setDiscordRoles] = useState<{ id: string, name: string, color: string }[]>([]);
     const [isLoadingRoles, setIsLoadingRoles] = useState(false);
@@ -244,6 +245,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
             setRequiredClasses([]);
             setIsDiscordPublished(isDiscordConfigured === true);
             setPresetMemberProfileIds([]);
+            setPresetMemberClasses({});
             setMentionRoleIds([]);
             setRolesError(null);
             setRolesReloadKey(0);
@@ -493,6 +495,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                     // #26 — classes recherchées propres à ce donjon (l'UI les demande par donjon)
                     requiredClasses: s.requiredClasses ?? [],
                     memberProfileIds: s.memberProfileIds ?? [],
+                    memberClasses: s.memberClasses ?? {},
                 })),
                 maxMembers,
                 requiredClasses,
@@ -558,6 +561,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
             isDiscordPublished,
             mentionRoleIds,
             memberProfileIds: presetMemberProfileIds,
+            memberClasses: presetMemberClasses,
         };
 
         startTransition(async () => {
@@ -1176,11 +1180,15 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                                     id: member.id,
                                                     name: member.name,
                                                     image: member.image,
+                                                    classes: member.classes,
                                                 })),
                                             };
                                         }}
                                         selectedIds={presetMemberProfileIds}
-                                        onChange={setPresetMemberProfileIds}
+                                        onChange={(ids, classes) => {
+                                            setPresetMemberProfileIds(ids);
+                                            setPresetMemberClasses(classes);
+                                        }}
                                         title="Inscrire des membres à la création"
                                         hint="Optionnel — ils seront inscrits au groupe dès la publication (file d'attente si le groupe est complet)."
                                     />

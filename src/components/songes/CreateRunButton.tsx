@@ -65,6 +65,7 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
         if (open) {
             setStep(1);
             setPresetMemberProfileIds([]);
+            setPresetMemberClasses({});
         }
     }, [open]);
 
@@ -97,6 +98,7 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
     const [leaderClass, setLeaderClass] = useState<string | null>(null);
     /** Membres pré-inscrits à la création (profils actifs de la guilde). */
     const [presetMemberProfileIds, setPresetMemberProfileIds] = useState<string[]>([]);
+    const [presetMemberClasses, setPresetMemberClasses] = useState<Record<string, string>>({});
     const router = useRouter();
     const [isPending, startTransition] = useTransition();
 
@@ -204,6 +206,7 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
                     linkedStuffUrl: selectedStuff?.url || null,
                     leaderClass: leaderClass || undefined,
                     memberProfileIds: presetMemberProfileIds,
+                    memberClasses: presetMemberClasses,
                 });
                 if (result.success) {
                     toast.success("Run créée avec succès !");
@@ -211,6 +214,7 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
                     setOpen(false);
                     setObjectives([]);
                     setPresetMemberProfileIds([]);
+                    setPresetMemberClasses({});
                     router.refresh();
                 } else if (result.resetAt) {
                     setRateLimitReset(result.resetAt);
@@ -243,6 +247,7 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
                     linkedStuffUrl: selectedStuff?.url || null,
                     leaderClass: leaderClass || undefined,
                     memberProfileIds: presetMemberProfileIds,
+                    memberClasses: presetMemberClasses,
                 });
                 if (result.success) {
                     toast.success(`Épreuve ${epreuve.code} lancée !`);
@@ -250,6 +255,7 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
                     setOpen(false);
                     setSelectedEpreuve(null);
                     setPresetMemberProfileIds([]);
+                    setPresetMemberClasses({});
                     router.refresh();
                 } else if (result.resetAt) {
                     setRateLimitReset(result.resetAt);
@@ -714,11 +720,15 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
                                     id: member.id,
                                     name: member.name,
                                     image: member.image,
+                                    classes: member.classes,
                                 })),
                             };
                         }}
                         selectedIds={presetMemberProfileIds}
-                        onChange={setPresetMemberProfileIds}
+                        onChange={(ids, classes) => {
+                            setPresetMemberProfileIds(ids);
+                            setPresetMemberClasses(classes);
+                        }}
                         title="Inscrire des membres (optionnel)"
                         hint="Optionnel — slots 2 à 4, puis file d'attente."
                     />

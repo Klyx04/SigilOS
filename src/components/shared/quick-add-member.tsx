@@ -3,6 +3,7 @@
 import { useId, useState, useTransition, type ReactNode } from "react";
 import { Loader2, UserPlus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ClassIcon } from "@/components/shared/class-icon";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -11,6 +12,8 @@ export type QuickAddMemberOption = {
   name: string;
   image?: string | null;
   detail?: string | null;
+  /** Classes canoniques possédées par le membre (personnage principal + mules). */
+  classes?: string[];
 };
 
 /**
@@ -35,7 +38,7 @@ export function QuickAddMember({
     data?: QuickAddMemberOption[];
     error?: string;
   }>;
-  onAdd: (member: QuickAddMemberOption) => Promise<{
+  onAdd: (member: QuickAddMemberOption, classe: string | null) => Promise<{
     success: boolean;
     error?: string;
     message?: string;
@@ -51,10 +54,18 @@ export function QuickAddMember({
   const [loadingMembers, setLoadingMembers] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState("");
+  const [selectedClass, setSelectedClass] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   const selected = members?.find((member) => member.id === selectedId) ?? null;
+  const selectedClasses = selected?.classes ?? [];
+  // Une classe déjà choisie qui n'existe plus (ou absente) retombe sur la principale
+  // (première du roster) : jamais une classe inventée.
+  const chosenClass =
+    selectedClass && selectedClasses.includes(selectedClass)
+      ? selectedClass
+      : (selectedClasses[0] ?? null);
   const busy = loadingMembers || pending;
 
   const toggleOpen = () => {
@@ -90,10 +101,11 @@ export function QuickAddMember({
     setError(null);
     startTransition(async () => {
       try {
-        const res = await onAdd(selected);
+        const res = await onAdd(selected, chosenClass);
         if (res.success) {
           toast.success(res.message || "Membre inscrit.");
           setSelectedId("");
+          setSelectedClass(null);
           setOpen(false);
           onDone?.();
         } else {
@@ -144,7 +156,10 @@ export function QuickAddMember({
                 id={selectId}
                 value={selectedId}
                 onChange={(event) => {
-                  setSelectedId(event.target.value);
+                  const nextId = event.target.value;
+                  const nextMember = members?.find((member) => member.id === nextId) ?? null;
+                  setSelectedId(nextId);
+                  setSelectedClass(nextMember?.classes?.[0] ?? null);
                   setError(null);
                 }}
                 disabled={busy}
@@ -159,6 +174,43 @@ export function QuickAddMember({
                 ))}
               </select>
             </div>
+          )}
+
+          {selected && selectedClasses.length > 1 && (
+            <fieldset className="min-w-0 space-y-1.5">
+              <legend className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">
+                Classe de {selected.name}
+              </legend>
+              <div
+                role="radiogroup"
+                aria-label={`Classe de ${selected.name}`}
+                className="flex flex-wrap gap-2"
+              >
+                {selectedClasses.map((classe) => {
+                  const active = chosenClass === classe;
+                  return (
+                    <button
+                      key={classe}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      disabled={busy}
+                      onClick={() => setSelectedClass(classe)}
+                      className={cn(
+                        "flex min-h-11 min-w-0 items-center gap-2 rounded-lg border px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60",
+                        active
+                          ? "border-accent/60 bg-accent/15 text-foreground"
+                          : "border-border bg-surface/70 text-muted-foreground hover:border-border-strong hover:text-foreground",
+                        busy && "cursor-not-allowed opacity-50"
+                      )}
+                    >
+                      <ClassIcon classId={classe} size={18} />
+                      <span className="truncate">{classe}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
           )}
 
           {extra?.(selected)}

@@ -202,6 +202,28 @@ describe("addDjParticipantByCreator — inscription par le créateur/admin", () 
     expect(res).toEqual(expect.objectContaining({ success: false, code: "RATE_LIMITED" }));
     expect(mockDb.$transaction).not.toHaveBeenCalled();
   });
+
+  it("enregistre la classe choisie parmi le roster de la cible et refuse une classe non possédée", async () => {
+    mockDb.userProfile.findFirst.mockResolvedValue({
+      id: "profile-target",
+      userId: "user-target",
+      pseudoDofus: "Cible",
+      classe: "Cra",
+      altPseudos: [{ pseudo: "Mule", classe: "Iop" }],
+      notificationPrefs: {},
+    });
+    const ok = await addDjParticipantByCreator("guild-1", "post-1", "profile-target", { classe: "Iop" });
+    expect(ok.success).toBe(true);
+    expect(mockDb.djSearchParticipant.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ profileId: "profile-target", classe: "Iop" }),
+    });
+
+    mockDb.djSearchParticipant.create.mockClear();
+    const bad = await addDjParticipantByCreator("guild-1", "post-1", "profile-target", { classe: "Enutrof" });
+    expect(bad.success).toBe(false);
+    expect(String(bad.error)).toMatch(/possèdes pas la classe/i);
+    expect(mockDb.djSearchParticipant.create).not.toHaveBeenCalled();
+  });
 });
 
 describe("création d'un post DJ avec membres pré-inscrits", () => {
@@ -254,6 +276,37 @@ describe("création d'un post DJ avec membres pré-inscrits", () => {
       memberProfileIds: ["p-inconnu"],
     } as any);
     expect(res.success).toBe(false);
+    expect(mockDb.djSearchPost.create).not.toHaveBeenCalled();
+  });
+
+  it("inscrit les membres pré-inscrits avec la classe choisie (et refuse une classe non possédée)", async () => {
+    mockDb.userProfile.findMany.mockResolvedValue([
+      {
+        id: "p1", userId: "u1", discordNickname: "Un", pseudoDofus: "Dofus 1", dofusPseudo: null,
+        classe: "Cra", altPseudos: [{ pseudo: "Mule", classe: "Iop" }], notificationPrefs: {},
+      },
+      { id: "p2", userId: "u2", discordNickname: "Deux", pseudoDofus: "Dofus 2", dofusPseudo: null, classe: null, altPseudos: [], notificationPrefs: {} },
+    ]);
+    const ok = await createDjPost("guild-1", {
+      ...baseInput,
+      memberProfileIds: ["p1", "p2"],
+      memberClasses: { p1: "Iop" },
+    } as any);
+    expect(ok.success).toBe(true);
+    const created = mockDb.djSearchParticipant.create.mock.calls.map((call) => call[0].data);
+    expect(created).toEqual([
+      expect.objectContaining({ profileId: "p1", classe: "Iop" }),
+      expect.objectContaining({ profileId: "p2", classe: null }),
+    ]);
+
+    mockDb.djSearchParticipant.create.mockClear();
+    mockDb.djSearchPost.create.mockClear();
+    const bad = await createDjPost("guild-1", {
+      ...baseInput,
+      memberProfileIds: ["p1"],
+      memberClasses: { p1: "Enutrof" },
+    } as any);
+    expect(bad.success).toBe(false);
     expect(mockDb.djSearchPost.create).not.toHaveBeenCalled();
   });
 

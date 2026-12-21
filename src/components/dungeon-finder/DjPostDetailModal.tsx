@@ -734,12 +734,13 @@ export function DjPostDetailModal({
                                         success: true,
                                         data: res.data
                                             .filter((m) => m.id !== post.profileId && (isMulti || !already.has(m.id)))
-                                            .map((m) => ({ id: m.id, name: m.name, image: m.image })),
+                                            .map((m) => ({ id: m.id, name: m.name, image: m.image, classes: m.classes })),
                                     };
                                 }}
-                                onAdd={async (member) => {
+                                onAdd={async (member, classe) => {
                                     const res = await addDjParticipantByCreator(guildId, post.id, member.id, {
                                         dungeonIndexes: isMulti ? addDungeonIndexes : null,
+                                        classe,
                                     });
                                     if (!res.success) {
                                         return { success: false, error: res.error || "Inscription impossible." };

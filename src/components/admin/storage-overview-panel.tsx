@@ -4,7 +4,9 @@ import { useState, useEffect, useCallback } from "react";
 import {
     getStorageOverview, godDeleteFile, setGuildStorageLimit, getGuildLogsStats, cleanOrphanStorage,
     getGodTranscriptsList, godDeleteTicketTranscript,
-    type StorageGuildEntry, type StorageOverview, type PendingFile, type GuildAsset, type AssetDbField, type DiskFile, type GodTranscriptEntry
+    getGuildOrphansReport, cleanupGuildOrphans,
+    type StorageGuildEntry, type StorageOverview, type PendingFile, type GuildAsset, type AssetDbField, type DiskFile, type GodTranscriptEntry,
+    type GuildOrphansReport
 } from "@/server/actions/storage-actions";
 import {
     HardDrive, FolderOpen, Loader2, RefreshCw,
@@ -311,6 +313,8 @@ export function StorageOverviewPanel() {
     const [transcriptsSearch, setTranscriptsSearch] = useState("");
     const [transcriptsSort, setTranscriptsSort] = useState<"date" | "size" | "expiry">("date");
     const [transcriptsDeletingId, setTranscriptsDeletingId] = useState<string | null>(null);
+    const [guildOrphans, setGuildOrphans] = useState<GuildOrphansReport | null>(null);
+    const [cleaningGuildOrphans, setCleaningGuildOrphans] = useState(false);
     const PAGE_SIZE = 25;
 
     const purgeOrphans = async () => {
@@ -320,6 +324,34 @@ export function StorageOverviewPanel() {
             load(true);
         } else {
             toast.error(res.error || "Erreur lors de la purge");
+        }
+    };
+
+    const purgeGuildOrphans = async () => {
+        if (!guildOrphans) return;
+        const dirs = guildOrphans.storageDirs.length;
+        const rows = guildOrphans.dbTotalRows;
+        const failedTables = guildOrphans.dbFailedTables.length;
+        if (dirs === 0 && rows === 0 && failedTables === 0) return;
+        if (!confirm(`Supprimer définitivement ${dirs} dossier(s) de stockage orphelin(s) et ${rows} ligne(s) orpheline(s) en base ?\nCette action est irréversible.`)) return;
+        setCleaningGuildOrphans(true);
+        try {
+            const res = await cleanupGuildOrphans();
+            if (res.success && res.data) {
+                toast.success(
+                    `Nettoyage : ${res.data.storage.directoriesDeleted} dossier(s), ${formatBytes(res.data.storage.bytesFreed)} libérés, ${res.data.database.rowsDeleted} ligne(s) supprimée(s)`
+                );
+                if (res.data.storage.failed > 0 || res.data.database.failedTables.length > 0) {
+                    toast.warning(`Nettoyage partiel — ${res.data.storage.failed} dossier(s) et ${res.data.database.failedTables.length} table(s) en échec`);
+                }
+                await load(true);
+            } else {
+                toast.error(res.error || "Erreur lors du nettoyage");
+            }
+        } catch {
+            toast.error("Erreur de communication avec le serveur");
+        } finally {
+            setCleaningGuildOrphans(false);
         }
     };
 
@@ -355,8 +387,12 @@ export function StorageOverviewPanel() {
 
     const load = useCallback(async (force = false) => {
         setLoading(true);
-        const res = await getStorageOverview(force);
+        const [res, orphanRes] = await Promise.all([
+            getStorageOverview(force),
+            getGuildOrphansReport(force).catch(() => null),
+        ]);
         if (res.success && res.data) setOverview(res.data);
+        if (orphanRes?.success && orphanRes.data) setGuildOrphans(orphanRes.data);
         setLoading(false);
     }, []);
 
@@ -409,6 +445,10 @@ export function StorageOverviewPanel() {
 
     const changeSearch = (v: string) => { setSearchTerm(v); setPage(1); };
 
+    const orphanFilesCount = overview?.orphanFiles.length || 0;
+    const orphanStorageCount = guildOrphans?.storageDirs.length || 0;
+    const orphanTotalCount = orphanFilesCount + orphanStorageCount;
+
     if (loading && !overview) return (
         <div className="flex flex-col items-center justify-center py-40 gap-6">
             <Loader2 className="w-10 h-10 text-warning animate-spin" />
@@ -435,9 +475,9 @@ export function StorageOverviewPanel() {
                         <span className="text-caption font-black text-muted-foreground uppercase tracking-widest">Fichiers</span>
                         <span className="text-sm font-black font-mono text-foreground">{overview?.totalFiles || 0}</span>
                     </div>
-                    <button onClick={() => setOrphansOpen(true)} className={cn("flex items-center gap-2 rounded-2xl border px-4 py-2.5 transition-all", (overview?.orphanFiles.length || 0) > 0 ? "bg-danger/10 border-danger/25 text-danger hover:bg-danger/15" : "bg-surface/60 border-border text-muted-foreground hover:text-danger-foreground")}>
+                    <button onClick={() => setActiveTab("orphelins")} className={cn("flex items-center gap-2 rounded-2xl border px-4 py-2.5 transition-all", orphanTotalCount > 0 ? "bg-danger/10 border-danger/25 text-danger hover:bg-danger/15" : "bg-surface/60 border-border text-muted-foreground hover:text-danger-foreground")}>
                         <AlertTriangle className="w-4 h-4" />
-                        <span className="text-caption font-black uppercase tracking-widest">{overview?.orphanFiles.length || 0} orphelin(s)</span>
+                        <span className="text-caption font-black uppercase tracking-widest">{orphanStorageCount} dossier(s) · {orphanFilesCount} fichier(s)</span>
                     </button>
                     <button onClick={() => load(true)} title="Rafraîchir le scan disque (force)" className="p-2.5 rounded-2xl bg-surface/60 border border-border text-muted-foreground hover:text-foreground transition-all">
                         <RefreshCw className={cn("w-4 h-4", loading && "animate-spin")} />
@@ -458,7 +498,7 @@ export function StorageOverviewPanel() {
                                 tab.id === "transcripts"
                                     ? overview?.totalTranscriptsCount ?? transcriptsList.length
                                     : tab.id === "orphelins"
-                                    ? overview?.orphanFiles.length || 0
+                                    ? orphanTotalCount
                                     : tab.id === "logs"
                                     ? logs?.totals.total
                                     : undefined;
@@ -687,20 +727,105 @@ export function StorageOverviewPanel() {
 
                 {/* ── Onglet Fichiers orphelins ── */}
                 {activeTab === "orphelins" && (
-                    <div className="rounded-3xl border border-border bg-surface/40 p-6 space-y-4">
-                        <div className="flex flex-wrap items-center justify-between gap-4">
-                            <div>
-                                <h3 className="text-lg font-black text-foreground uppercase tracking-widest">Fichiers orphelins</h3>
-                                <p className="text-sm text-muted-foreground mt-1">Fichiers présents sur le disque mais plus référencés en base.</p>
+                    <div className="space-y-4">
+                        <div className="rounded-3xl border border-border bg-surface/40 p-6 space-y-4">
+                            <div className="flex flex-wrap items-center justify-between gap-4">
+                                <div>
+                                    <h3 className="text-lg font-black text-foreground uppercase tracking-widest">Guildes supprimées — orphelins</h3>
+                                    <p className="text-sm text-muted-foreground mt-1">Dossiers de stockage et lignes en base qui ne correspondent plus à aucune guilde.</p>
+                                </div>
+                                <button
+                                    onClick={purgeGuildOrphans}
+                                    disabled={cleaningGuildOrphans || (orphanStorageCount === 0 && (guildOrphans?.dbTotalRows || 0) === 0 && (guildOrphans?.dbFailedTables.length || 0) === 0)}
+                                    className="flex items-center gap-2 rounded-xl bg-danger/10 border border-danger/25 text-danger px-4 py-2 text-caption font-black uppercase tracking-widest hover:bg-danger/15 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                                >
+                                    {cleaningGuildOrphans ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                                    Nettoyer les orphelins
+                                </button>
                             </div>
-                            <button onClick={purgeOrphans} className="flex items-center gap-2 rounded-xl bg-danger/10 border border-danger/25 text-danger px-4 py-2 text-caption font-black uppercase tracking-widest hover:bg-danger/15 transition-all">
-                                <Trash2 className="w-4 h-4" /> Tout nettoyer
-                            </button>
+                            {!guildOrphans ? (
+                                <p className="text-sm text-muted-foreground">Rapport indisponible pour le moment — rafraîchis le panneau.</p>
+                            ) : (
+                                <>
+                                    <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-muted/30 border border-border px-4 py-3 text-sm text-muted-foreground">
+                                        <span className="font-black text-foreground text-2xl">{guildOrphans.storageDirs.length}</span>
+                                        <span>dossier(s) de guilde supprimée · {formatBytes(guildOrphans.storageTotalBytes)}</span>
+                                        <span className="mx-1 text-border">|</span>
+                                        <span className="font-black text-foreground text-2xl">{guildOrphans.dbTotalRows}</span>
+                                        <span>ligne(s) orpheline(s) en base</span>
+                                        <span className="ml-auto text-xs">{guildOrphans.knownGuilds} guilde(s) active(s) conservée(s)</span>
+                                    </div>
+
+                                    {guildOrphans.dbFailedTables.length > 0 && (
+                                        <p className="text-xs text-warning">
+                                            Comptage impossible pour : {guildOrphans.dbFailedTables.join(", ")}
+                                        </p>
+                                    )}
+
+                                    {guildOrphans.dbTables.some((t) => t.rows > 0) && (
+                                        <div className="flex flex-wrap gap-2">
+                                            {guildOrphans.dbTables.filter((t) => t.rows > 0).map((t) => (
+                                                <span key={t.table} className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1 text-caption font-mono text-muted-foreground">
+                                                    {t.table} <strong className="text-foreground">{t.rows}</strong>
+                                                </span>
+                                            ))}
+                                        </div>
+                                    )}
+
+                                    {guildOrphans.storageDirs.length > 0 && (
+                                        <div className="overflow-x-auto no-scrollbar rounded-2xl border border-border">
+                                            <table className="w-full text-left border-collapse">
+                                                <thead className="bg-surface">
+                                                    <tr>
+                                                        <th className="px-4 py-2.5 text-caption font-black text-muted-foreground uppercase tracking-widest border-b border-border">Dossier</th>
+                                                        <th className="px-4 py-2.5 text-caption font-black text-muted-foreground uppercase tracking-widest border-b border-border">Emplacement</th>
+                                                        <th className="px-4 py-2.5 text-caption font-black text-muted-foreground uppercase tracking-widest border-b border-border text-right">Fichiers</th>
+                                                        <th className="px-4 py-2.5 text-caption font-black text-muted-foreground uppercase tracking-widest border-b border-border text-right">Taille</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {guildOrphans.storageDirs.slice(0, 20).map((dir) => (
+                                                        <tr key={`${dir.scope}:${dir.name}`} className="border-b border-border last:border-b-0">
+                                                            <td className="px-4 py-2.5 text-caption font-mono text-foreground">{dir.name}</td>
+                                                            <td className="px-4 py-2.5 text-caption text-muted-foreground">
+                                                                {dir.scope === "guilds" ? "private_uploads/guilds" : dir.scope === "proofs" ? "private_uploads/proofs" : "public/uploads/proofs"}
+                                                            </td>
+                                                            <td className="px-4 py-2.5 text-caption font-mono text-muted-foreground text-right">{dir.files}</td>
+                                                            <td className="px-4 py-2.5 text-caption font-mono text-foreground text-right">{formatBytes(dir.bytes)}</td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                            {guildOrphans.storageDirs.length > 20 && (
+                                                <p className="px-4 py-2 text-caption text-muted-foreground">
+                                                    + {guildOrphans.storageDirs.length - 20} autre(s) dossier(s) orphelin(s)
+                                                </p>
+                                            )}
+                                        </div>
+                                    )}
+
+                                    {guildOrphans.storageDirs.length === 0 && guildOrphans.dbTotalRows === 0 && (
+                                        <p className="text-sm text-muted-foreground">Aucun orphelin de guilde supprimée détecté.</p>
+                                    )}
+                                </>
+                            )}
                         </div>
-                        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-muted/30 border border-border px-4 py-3 text-sm text-muted-foreground">
-                            <span className="font-black text-foreground text-2xl">{overview?.orphanFiles.length || 0}</span>
-                            <span>fichier(s) orphelin(s) détecté(s)</span>
-                            <button onClick={() => setOrphansOpen(true)} className="ml-auto underline decoration-dotted underline-offset-4 hover:text-foreground transition-colors">Voir la liste</button>
+
+                        <div className="rounded-3xl border border-border bg-surface/40 p-6 space-y-4">
+                            <div className="flex flex-wrap items-center justify-between gap-4">
+                                <div>
+                                    <h3 className="text-lg font-black text-foreground uppercase tracking-widest">Fichiers orphelins</h3>
+                                    <p className="text-sm text-muted-foreground mt-1">Fichiers présents sur le disque mais plus référencés en base.</p>
+                                </div>
+                                <button onClick={purgeOrphans} className="flex items-center gap-2 rounded-xl bg-danger/10 border border-danger/25 text-danger px-4 py-2 text-caption font-black uppercase tracking-widest hover:bg-danger/15 transition-all">
+                                    <Trash2 className="w-4 h-4" /> Tout nettoyer
+                                </button>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-muted/30 border border-border px-4 py-3 text-sm text-muted-foreground">
+                                <span className="font-black text-foreground text-2xl">{overview?.orphanFiles.length || 0}</span>
+                                <span>fichier(s) orphelin(s) détecté(s)</span>
+                                <button onClick={() => setOrphansOpen(true)} className="ml-auto underline decoration-dotted underline-offset-4 hover:text-foreground transition-colors">Voir la liste</button>
+                            </div>
                         </div>
                     </div>
                 )}

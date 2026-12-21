@@ -671,6 +671,7 @@ sudo docker compose -f docker-compose.prod.yml --env-file .env.beta exec app-bet
 - **Cible**: <50% utilisé
 - **Alerte**: >80% (Discord webhook, `DISK_ALERT_PCT`)
 - **Action**: Cleanup manuel si alerte
+- **Orphelins de guildes supprimées (Lot 2, 21/12/2026)** : God → Stockage → onglet « Fichiers orphelins » → section « Guildes supprimées — orphelins » : rapport lecture seule (`getGuildOrphansReport`, cache 60 s) des dossiers `private_uploads/guilds/{id}`, `private_uploads/proofs/{id}` et ancien `public/uploads/proofs/{id}` sans `GuildConfig` (CUID ou snowflake uniquement, dossiers tiers ignorés) + lignes orphelines des tables cloisonnées sans cascade (**hors `GodDelegate`/`GodAccessGrant`**, réservés à la purge explicite d'une guilde, et `SupportTicket` conservé) ; nettoyage confirmé (`cleanupGuildOrphans`, super-admin + rate-limit 5/min, `guild-scoped-tables.ts` = source unique partagée avec `guild-purge-core.ts`), **fail-closed** si aucune `GuildConfig` n'existe et **re-vérification de la liste des guildes** juste avant toute suppression (abandon si elle a changé pendant le scan). Les preuves de succès sont désormais écrites dans `private_uploads/guilds/{id}/achievements` (comptage God « Succès » corrigé ; les anciennes preuves restées dans `proofs/{discordGuildId}` demeurent comptées « Missions » jusqu'à leur suppression).
 
 ### Containers
 - **Attendu**: 11 containers UP

@@ -11,7 +11,7 @@ import { ProofThumbnail } from "./proof-thumbnail";
 import { ActivityTimeline } from "./activity-timeline";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { useState } from "react";
+import { memo, useState } from "react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 
@@ -33,7 +33,7 @@ function getName(p: { pseudoDofus?: string | null; discordNickname?: string | nu
     return p.pseudoDofus || p.discordNickname || p.user?.name || "Membre";
 }
 
-export function LoanCard({ loan, guildId, currentProfileId, isAdmin }: LoanCardProps) {
+export const LoanCard = memo(function LoanCard({ loan, guildId, currentProfileId, isAdmin }: LoanCardProps) {
     const router = useRouter();
     const [returnLoading, setReturnLoading] = useState(false);
     const [cancelLoading, setCancelLoading] = useState(false);
@@ -73,74 +73,67 @@ export function LoanCard({ loan, guildId, currentProfileId, isAdmin }: LoanCardP
 
     return (
         <div className={cn(
-            "group relative flex flex-col rounded-3xl border transition-all duration-300 overflow-hidden",
+            "cv-auto group relative flex flex-col overflow-hidden rounded-lg border transition-colors duration-200",
             isActive 
-                ? "border-border bg-surface/40 hover:bg-surface/60 hover:border-border-strong shadow-xl hover:shadow-2xl" 
-                : "border-border opacity-60 bg-background/20"
+                ? "border-border bg-surface/40 hover:border-border-strong hover:bg-surface/60" 
+                : "border-border bg-background/20 opacity-60"
         )}>
-            {/* Background Glow */}
-            {isActive && (
-                <div className="absolute -top-24 -left-24 w-48 h-48 bg-info/5 blur-[80px] opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-            )}
-
-            <div className="relative p-6 flex flex-col gap-5 h-full z-10">
+            <div className="relative z-10 flex h-full flex-col gap-5 p-6">
             {/* Header: Status + Type */}
             <div className="flex items-center justify-between">
                 <Badge variant="outline" className={cn(
-                    "text-caption font-black uppercase tracking-[0.15em] px-3 py-1 border rounded-full shadow-sm",
+                    "rounded-full border px-3 py-1 text-caption font-bold",
                     STATUS_COLORS[loan.status]
                 )}>
                     {LOAN_STATUS_LABELS[loan.status]}
                 </Badge>
-                <span className="text-caption text-muted-foreground font-black uppercase tracking-[0.2em] opacity-60 group-hover:opacity-100 transition-opacity">
+                <span className="text-caption font-bold text-muted-foreground opacity-70 transition-opacity group-hover:opacity-100">
                     {LOAN_TYPE_LABELS[loan.type]}
                 </span>
             </div>
 
             {/* Description */}
-            <h3 className="text-xl font-black text-foreground leading-tight tracking-tight group-hover:text-info transition-colors duration-300 italic">
+            <h3 className="text-xl font-bold text-foreground leading-tight tracking-tight group-hover:text-info transition-colors duration-300 italic">
                 &quot;{loan.description}&quot;
             </h3>
 
             {/* Amount */}
             {/* Amount */}
             {loan.amount && (
-                <div className="flex items-center gap-3 rounded-2xl border border-border bg-black/40 px-4 py-3 shadow-inner">
+                <div className="flex items-center gap-3 rounded-lg border border-border bg-surface/60 px-4 py-3">
                     <div className="h-8 w-8 rounded-lg bg-warning/10 flex items-center justify-center border border-warning/20">
-                        <Coins className="h-4 w-4 text-warning shadow-glow" />
+                        <Coins className="h-4 w-4 text-warning" />
                     </div>
                     <div className="flex flex-col">
-                        <span className="font-black text-foreground text-lg leading-none">{loan.amount}</span>
-                        <span className="text-caption text-muted-foreground font-black uppercase tracking-widest mt-0.5">Valeur estimée</span>
+                        <span className="font-bold text-foreground text-lg leading-none">{loan.amount}</span>
+                        <span className="text-caption text-muted-foreground font-bold mt-0.5">Valeur estimée</span>
                     </div>
                 </div>
             )}
 
             {/* Lender → Borrower */}
-            <div className="flex items-center justify-between gap-4 p-4 rounded-2xl bg-surface border border-border relative overflow-hidden group/flow">
-                <div className="absolute inset-0 bg-gradient-to-r from-success/5 via-transparent to-warning/5 opacity-0 group-hover/flow:opacity-100 transition-opacity duration-300" />
-                
-                <div className="flex flex-col items-center gap-2 flex-1 z-10">
-                    <Avatar className="h-10 w-10 rounded-xl border border-success/20 shadow-lg group- transition-transform">
+            <div className="relative flex items-center justify-between gap-4 overflow-hidden rounded-lg border border-border bg-surface p-4 group/flow">
+                <div className="z-10 flex flex-1 flex-col items-center gap-2">
+                    <Avatar className="h-10 w-10 rounded-lg border border-success/20  transition-transform">
                         <AvatarImage src={loan.lender.user?.image || undefined} />
-                        <AvatarFallback className="text-xs bg-success/10 text-success font-black">{lenderName.slice(0, 2).toUpperCase()}</AvatarFallback>
+                        <AvatarFallback className="text-xs bg-success/10 text-success font-bold">{lenderName.slice(0, 2).toUpperCase()}</AvatarFallback>
                     </Avatar>
-                    <span className="text-caption font-black uppercase tracking-widest text-success">{lenderName}</span>
+                    <span className="text-caption font-bold text-success">{lenderName}</span>
                 </div>
 
                 <div className="flex flex-col items-center gap-1 z-10">
                     <div className="h-px w-8 bg-elevated relative">
                         <ArrowRight className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-hover/flow:text-info transition-colors" />
                     </div>
-                    <span className="text-caption font-black text-muted-foreground uppercase tracking-widest">TRANSFERT</span>
+                    <span className="text-caption font-bold text-muted-foreground">TRANSFERT</span>
                 </div>
 
                 <div className="flex flex-col items-center gap-2 flex-1 z-10">
-                    <Avatar className="h-10 w-10 rounded-xl border border-warning/20 shadow-lg group- transition-transform">
+                    <Avatar className="h-10 w-10 rounded-lg border border-warning/20  transition-transform">
                         <AvatarImage src={loan.borrower.user?.image || undefined} />
-                        <AvatarFallback className="text-xs bg-warning/10 text-warning font-black">{borrowerName.slice(0, 2).toUpperCase()}</AvatarFallback>
+                        <AvatarFallback className="text-xs bg-warning/10 text-warning font-bold">{borrowerName.slice(0, 2).toUpperCase()}</AvatarFallback>
                     </Avatar>
-                    <span className="text-caption font-black uppercase tracking-widest text-warning">{borrowerName}</span>
+                    <span className="text-caption font-bold text-warning">{borrowerName}</span>
                 </div>
             </div>
 
@@ -154,19 +147,19 @@ export function LoanCard({ loan, guildId, currentProfileId, isAdmin }: LoanCardP
 
             {/* Item lié (Stuff/Ressources) */}
             {loan.linkedItemName && (
-                <div className="flex items-center gap-4 rounded-2xl border border-border bg-surface p-4 shadow-sm group/item hover:bg-surface transition-colors">
+                <div className="flex items-center gap-4 rounded-lg border border-border bg-surface p-4 group/item hover:bg-surface transition-colors">
                     {loan.linkedItemIconUrl ? (
-                        <div className="relative h-14 w-14 shrink-0 drop-shadow-2xl group-hover/item:scale-110 transition-transform">
+                        <div className="relative h-14 w-14 shrink-0">
                             <Image src={loan.linkedItemIconUrl} alt={loan.linkedItemName} fill className="object-contain" />
                         </div>
                     ) : (
-                        <div className="h-14 w-14 rounded-xl bg-surface flex items-center justify-center border border-border">
+                        <div className="h-14 w-14 rounded-lg bg-surface flex items-center justify-center border border-border">
                             <Package className="h-7 w-7 text-muted-foreground" />
                         </div>
                     )}
                     <div className="min-w-0">
-                        <p className="text-base font-black text-foreground truncate leading-tight">{loan.linkedItemName}</p>
-                        <p className="text-caption text-muted-foreground font-black uppercase tracking-widest mt-1">Item associé</p>
+                        <p className="text-base font-bold text-foreground truncate leading-tight">{loan.linkedItemName}</p>
+                        <p className="text-caption text-muted-foreground font-bold mt-1">Item associé</p>
                     </div>
                 </div>
             )}
@@ -192,7 +185,7 @@ export function LoanCard({ loan, guildId, currentProfileId, isAdmin }: LoanCardP
                         size="sm"
                         onClick={handleReturn}
                         disabled={returnLoading || cancelLoading}
-                        className="h-10 px-6 rounded-xl text-caption font-black uppercase tracking-widest bg-success/20 text-success hover:bg-success/30 border border-success/20  transition-all"
+                        className="h-10 px-6 rounded-lg text-caption font-bold bg-success/20 text-success hover:bg-success/30 border border-success/20  transition-all"
                     >
                         {returnLoading
                             ? <span className="h-4 w-4 rounded-full border-2 border-success border-t-transparent animate-spin mr-2" />
@@ -205,7 +198,7 @@ export function LoanCard({ loan, guildId, currentProfileId, isAdmin }: LoanCardP
                         variant="ghost"
                         onClick={handleCancel}
                         disabled={returnLoading || cancelLoading}
-                        className="h-10 w-10 rounded-xl bg-danger/5 hover:bg-danger/15 text-danger/60 hover:text-danger transition-all"
+                        className="h-10 w-10 rounded-lg bg-danger/5 hover:bg-danger/15 text-danger/60 hover:text-danger transition-all"
                     >
                         {cancelLoading
                             ? <span className="h-4 w-4 rounded-full border-2 border-border border-t-transparent animate-spin" />
@@ -216,4 +209,4 @@ export function LoanCard({ loan, guildId, currentProfileId, isAdmin }: LoanCardP
             </div>
         </div>
     );
-}
+});

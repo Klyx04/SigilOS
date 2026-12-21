@@ -134,7 +134,7 @@ export function DofusItemSearch({
             </div>
 
             {open && results.length > 0 && (
-                <div className="absolute z-50 mt-1 w-full rounded-md border border-border bg-background shadow-xl">
+                <div className="absolute z-50 mt-1 w-full rounded-md border border-border bg-background">
                     <ul className="max-h-60 overflow-auto py-1">
                         {results.map((item) => (
                             <li key={item.ankamaId}>
@@ -168,7 +168,7 @@ export function DofusItemSearch({
             )}
 
             {open && !loading && results.length === 0 && query.length >= 2 && (
-                <div className="absolute z-50 mt-1 w-full rounded-md border border-border bg-background p-3 text-center text-sm text-muted-foreground shadow-xl">
+                <div className="absolute z-50 mt-1 w-full rounded-md border border-border bg-background p-3 text-center text-sm text-muted-foreground">
                     Aucun résultat pour &quot;{query}&quot;
                 </div>
             )}

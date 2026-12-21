@@ -17,7 +17,7 @@ type SlotColors = { pill: string };
 const SLOT_STYLE: Record<string, SlotColors & { emoji: string; label: string }> = {
     matin: { pill: "bg-warning/20 text-warning border-warning/30", emoji: "🌅", label: "Matin" },
     midi: { pill: "bg-warning/20 text-warning border-warning/30", emoji: "☀️", label: "Aprèm" },
-    soir: { pill: "bg-violet-500/20 text-violet-300 border-violet-500/30", emoji: "🌙", label: "Soir" },
+    soir: { pill: "bg-accent/15 text-foreground border-accent/40", emoji: "🌙", label: "Soir" },
     nuit: { pill: "bg-info/20 text-info border-info/30", emoji: "🌃", label: "Nuit" },
 };
 
@@ -61,7 +61,7 @@ export function AvailabilityPreview({ guildId }: AvailabilityPreviewProps) {
 
     if (activeDays.length === 0) {
         return (
-            <div className="flex items-center gap-2 rounded-lg border border-white/8 bg-surface px-3 py-2">
+            <div className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2">
                 <Clock className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                 <p className="text-xs text-muted-foreground italic">
                     Aucune dispo renseignée dans ton profil —{" "}
@@ -78,15 +78,15 @@ export function AvailabilityPreview({ guildId }: AvailabilityPreviewProps) {
     }
 
     return (
-        <div className="rounded-lg border border-white/8 bg-surface px-3 py-2.5 space-y-2">
-            <div className="flex items-center gap-1.5 text-caption font-black uppercase tracking-widest text-muted-foreground">
+        <div className="space-y-2 rounded-lg border border-border bg-surface px-3 py-2.5">
+            <div className="flex items-center gap-1.5 text-caption font-bold text-muted-foreground">
                 <Clock className="h-3 w-3" />
                 Dispos du profil (semaine courante)
             </div>
             <div className="flex flex-wrap gap-y-1.5 gap-x-4">
                 {activeDays.map((jour) => (
                     <div key={jour} className="flex items-center gap-1.5">
-                        <span className="text-caption font-black text-muted-foreground w-7">{JOUR_COURTS[jour]}</span>
+                        <span className="text-caption font-bold text-muted-foreground w-7">{JOUR_COURTS[jour]}</span>
                         <div className="flex gap-1 flex-wrap">
                             {(map![jour] || []).map((slot) => {
                                 const style = SLOT_STYLE[slot] || {

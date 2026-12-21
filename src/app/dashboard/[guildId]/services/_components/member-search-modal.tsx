@@ -4,13 +4,13 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import {
     Dialog,
     DialogContent,
-    DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Search, Loader2, User } from "lucide-react";
 import { searchGuildMembers } from "@/server/actions/user-actions";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 interface MemberResult {
     id: string;
@@ -87,14 +87,19 @@ export function MemberSearchModal({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-sm bg-background border-border text-foreground">
-                <DialogHeader>
-                    <DialogTitle className="text-base font-black flex items-center gap-2">
+            <DialogContent
+                {...DA_DASHBOARD_SCOPE}
+                overlayClassName="da-modal-scrim"
+                className="da-modal da-portal w-[min(95vw,24rem)] max-w-sm gap-0 p-0"
+            >
+                <div className="da-modal-head pr-10">
+                    <DialogTitle className="da-modal-title flex items-center gap-2">
                         <User className="h-4 w-4 text-info" />
                         {title}
                     </DialogTitle>
-                </DialogHeader>
+                </div>
 
+                <div className="da-modal-body space-y-3">
                 {/* Search Input */}
                 <div className="relative">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -150,6 +155,7 @@ export function MemberSearchModal({
                             </div>
                         </button>
                     ))}
+                </div>
                 </div>
             </DialogContent>
         </Dialog>

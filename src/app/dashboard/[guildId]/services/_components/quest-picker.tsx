@@ -132,7 +132,7 @@ export function QuestPicker({ onSelect, value, disabled = false, showSubCategory
             {/* Selected state */}
             {selected && (
                 <div className="flex items-center gap-2 flex-wrap">
-                    <Badge variant="outline" className={selected.isManual ? "border-warning/30 text-warning text-caption" : "border-violet-500/30 text-violet-400 text-caption"}>
+                    <Badge variant="outline" className={selected.isManual ? "border-warning/30 text-warning text-caption" : "border-info/30 text-info text-caption"}>
                         {selected.isManual ? "Saisie libre" : "DofusDB ✓"}
                     </Badge>
                     {selected.dofusdbUrl && (
@@ -140,7 +140,7 @@ export function QuestPicker({ onSelect, value, disabled = false, showSubCategory
                             href={selected.dofusdbUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex items-center gap-1 text-xs text-violet-400 hover:text-violet-300 transition-colors"
+                            className="flex items-center gap-1 text-xs text-info transition-colors hover:text-info/80"
                         >
                             <ExternalLink className="h-3 w-3" />
                             Voir sur DofusDB
@@ -152,15 +152,15 @@ export function QuestPicker({ onSelect, value, disabled = false, showSubCategory
             {/* Sous-catégorie combat */}
             {showSubCategory && (
                 <div className="space-y-1.5">
-                    <p className="text-caption font-bold uppercase tracking-wider text-muted-foreground">Type de combat (optionnel)</p>
+                    <p className="text-caption font-bold text-muted-foreground">Type de combat (optionnel)</p>
                     <div className="flex gap-2">
                         {([["COMBAT", "⚔️ Combat de quête"], ["TACTIQUE", "🧩 Combat tactique"]] as const).map(([val, label]) => (
                             <button
                                 key={val}
                                 type="button"
                                 onClick={() => handleQuestType(val)}
-                                className={`px-3 py-1 rounded text-xs font-medium border transition-all ${questType === val
-                                        ? "border-violet-500/60 bg-violet-500/15 text-violet-300"
+                                className={`rounded-lg border px-3 py-1 text-xs font-medium transition-all ${questType === val
+                                        ? "border-info/60 bg-info/15 text-info"
                                         : "border-border bg-surface text-muted-foreground hover:border-border-strong"
                                     }`}
                             >
@@ -173,7 +173,7 @@ export function QuestPicker({ onSelect, value, disabled = false, showSubCategory
 
             {/* Dropdown */}
             {open && (
-                <div className="absolute z-50 mt-1 w-full rounded-md border border-border bg-background shadow-xl">
+                <div className="absolute z-50 mt-1 w-full rounded-lg border border-border bg-elevated">
                     <ul className="max-h-56 overflow-auto py-1">
                         {results.map((quest) => (
                             <li key={quest.id}>

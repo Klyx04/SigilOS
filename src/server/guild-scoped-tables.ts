@@ -12,6 +12,9 @@
  * casse `tsc` au lieu de devenir un échec silencieux.
  *
  * Exceptions : `SupportTicket` (archive support plateforme) n'est pas dans cette liste.
+ * `GodDelegate` / `GodAccessGrant` sont purgés uniquement lors de la suppression explicite
+ * d'une guilde (`deleteForGuildIds`) : leur `guildId` est libre et leurs scopes God ne le
+ * consultent pas — le nettoyage orphelin ne doit pas révoquer un accès God par heuristique.
  */
 import { db } from "@/lib/prisma";
 
@@ -20,9 +23,9 @@ export type GuildScopedTableSpec = {
     /** Supprime les lignes d'une guilde supprimée (id interne + snowflake). */
     deleteForGuildIds: (ids: string[]) => Promise<{ count: number }>;
     /** Compte les lignes dont le `guildId` renseigné n'est dans aucun des identifiants connus. */
-    countOrphans: (knownIds: string[]) => Promise<number>;
+    countOrphans?: (knownIds: string[]) => Promise<number>;
     /** Supprime ces mêmes lignes orphelines et renvoie le nombre supprimé. */
-    deleteOrphans: (knownIds: string[]) => Promise<number>;
+    deleteOrphans?: (knownIds: string[]) => Promise<number>;
 };
 
 function guildIdsWhere(ids: string[]) {
@@ -130,14 +133,10 @@ export const GUILD_SCOPED_TABLES: GuildScopedTableSpec[] = [
     {
         name: "GodDelegate",
         deleteForGuildIds: (ids) => db.godDelegate.deleteMany({ where: guildIdsWhere(ids) }),
-        countOrphans: (knownIds) => db.godDelegate.count({ where: orphanWhere(knownIds) }),
-        deleteOrphans: async (knownIds) => (await db.godDelegate.deleteMany({ where: orphanWhere(knownIds) })).count,
     },
     {
         name: "GodAccessGrant",
         deleteForGuildIds: (ids) => db.godAccessGrant.deleteMany({ where: guildIdsWhere(ids) }),
-        countOrphans: (knownIds) => db.godAccessGrant.count({ where: orphanWhere(knownIds) }),
-        deleteOrphans: async (knownIds) => (await db.godAccessGrant.deleteMany({ where: orphanWhere(knownIds) })).count,
     },
     {
         name: "DocPage",

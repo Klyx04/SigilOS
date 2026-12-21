@@ -186,8 +186,9 @@ async function getPendingFilesForGuild(
         for (const sub of missionSubs) {
             if (!sub.proofUrl) continue;
             try {
-                // Missions/Achiev proofs : essaye d'abord l'ancien chemin public (post-migration),
-                // puis private_uploads (F-17) — robuste quel que soit l'historique.
+                // Preuves de missions : essaye d'abord l'ancien chemin public (post-migration),
+                // puis private_uploads (F-17) — robuste quel que soit l'historique. (Les preuves
+                // de succès vivent désormais dans `guilds/{id}/achievements`, hors de ce dossier.)
                 const fileName = sub.proofUrl.split("/").pop();
                 if (!fileName) continue;
                 let physicalPath = join(cwd, "public", "uploads", "proofs", discordGuildId, fileName);
@@ -619,7 +620,8 @@ export async function getGuildOrphansReport(force = false): Promise<{
     error?: string;
 }> {
     if (!(await isSuperAdmin())) return { success: false, error: "Super admin requis" };
-    if (!force && orphanReportCache && Date.now() - orphanReportCache.at < ORPHAN_REPORT_CACHE_TTL_MS) {
+    const shouldForce = force === true;
+    if (!shouldForce && orphanReportCache && Date.now() - orphanReportCache.at < ORPHAN_REPORT_CACHE_TTL_MS) {
         return { success: true, data: orphanReportCache.data };
     }
     try {
@@ -644,10 +646,10 @@ export async function cleanupGuildOrphans(): Promise<{
 }> {
     if (!(await isSuperAdmin())) return { success: false, error: "Super admin requis" };
 
-    const rl = await rateLimit("god:storage:clean-guild-orphans", 5, 60_000);
-    if (!rl.success) return { success: false, error: "Trop de nettoyages. Réessayez dans une minute." };
-
     try {
+        const rl = await rateLimit("god:storage:clean-guild-orphans", 5, 60_000);
+        if (!rl.success) return { success: false, error: "Trop de nettoyages. Réessayez dans une minute." };
+
         const data = await cleanupGuildOrphansCore();
         storageScanCache = null;
         orphanReportCache = null;

@@ -110,8 +110,9 @@ function buildTargets(
 
 /**
  * Supprime les dossiers de stockage d'une guilde : présentation / preuves
- * kamas-prêts (`guilds/{id}`), preuves missions-succès (`proofs/{discordId}`)
- * et leur ancien emplacement public. Ne supprime jamais rien hors racines.
+ * kamas-prêts / succès (`guilds/{id}`, y compris `achievements/`), preuves de
+ * missions et legacy encore dans `proofs/{discordId}` et leur ancien emplacement
+ * public. Ne supprime jamais rien hors racines.
  */
 export async function purgeGuildStorage(
     guildConfigId: string,

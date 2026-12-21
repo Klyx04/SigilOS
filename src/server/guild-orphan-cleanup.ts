@@ -162,7 +162,17 @@ async function loadKnownGuildIdentifiers(): Promise<{
         select: { id: true, discordGuildId: true },
     });
     const knownIds = configs.flatMap((config) => [config.id, config.discordGuildId]);
+    // Fail-closed : sans aucune guilde connue, `notIn: []` et le scan rendraient TOUT orphelin.
+    if (configs.length === 0 || knownIds.length === 0) {
+        throw new Error("Aucune guilde connue — analyse/nettoyage refusé (fail-closed)");
+    }
     return { knownGuilds: configs.length, knownIds, knownSet: new Set(knownIds) };
+}
+
+function sameIdentifierSet(a: string[], b: string[]): boolean {
+    if (a.length !== b.length) return false;
+    const setA = new Set(a);
+    return b.every((id) => setA.has(id));
 }
 
 /** Rapport en lecture seule : dossiers orphelins (taille réelle) + lignes orphelines par table. */
@@ -174,17 +184,27 @@ export async function scanGuildOrphans(options: GuildOrphansRoots = {}): Promise
     const dbFailedTables: string[] = [];
     let dbTotalRows = 0;
 
-    for (const table of GUILD_SCOPED_TABLES) {
-        try {
-            const rows = await table.countOrphans(knownIds);
-            dbTables.push({ table: table.name, rows });
-            dbTotalRows += rows;
-        } catch (error) {
-            dbFailedTables.push(table.name);
-            logger.warn("[GuildOrphanCleanup] comptage orphelin impossible", {
-                table: table.name,
-                err: error instanceof Error ? error.message : String(error),
-            });
+    const tablesWithCount = GUILD_SCOPED_TABLES.filter((table) => typeof table.countOrphans === "function");
+    const counts = await Promise.all(
+        tablesWithCount.map(async (table) => {
+            try {
+                return { ok: true as const, table: table.name, rows: await table.countOrphans!(knownIds) };
+            } catch (error) {
+                logger.warn("[GuildOrphanCleanup] comptage orphelin impossible", {
+                    table: table.name,
+                    err: error instanceof Error ? error.message : String(error),
+                });
+                return { ok: false as const, table: table.name };
+            }
+        }),
+    );
+
+    for (const entry of counts) {
+        if (entry.ok) {
+            dbTables.push({ table: entry.table, rows: entry.rows });
+            dbTotalRows += entry.rows;
+        } else {
+            dbFailedTables.push(entry.table);
         }
     }
 
@@ -203,17 +223,26 @@ export async function scanGuildOrphans(options: GuildOrphansRoots = {}): Promise
 export async function cleanupGuildOrphans(
     options: GuildOrphansRoots = {},
 ): Promise<GuildOrphansCleanupResult> {
-    const { knownIds, knownSet } = await loadKnownGuildIdentifiers();
-    const orphanDirs = await listOrphanGuildStorageDirs(knownSet, options);
+    const initial = await loadKnownGuildIdentifiers();
+    const orphanDirs = await listOrphanGuildStorageDirs(initial.knownSet, options);
+
+    // Anti-course : le scan disque peut être long. Si une guilde a été créée ou supprimée
+    // entre-temps, on refuse de détruire quoi que ce soit à partir d'un snapshot périmé.
+    const fresh = await loadKnownGuildIdentifiers();
+    if (!sameIdentifierSet(initial.knownIds, fresh.knownIds)) {
+        throw new Error("La liste des guildes a changé pendant l'analyse — relance le nettoyage.");
+    }
+
     const storage = await deleteOrphanGuildStorageDirs(orphanDirs, options);
 
     const tables: Array<{ table: string; rowsDeleted: number }> = [];
     const failedTables: string[] = [];
     let rowsDeleted = 0;
 
-    for (const table of GUILD_SCOPED_TABLES) {
+    const tablesWithDelete = GUILD_SCOPED_TABLES.filter((table) => typeof table.deleteOrphans === "function");
+    for (const table of tablesWithDelete) {
         try {
-            const deleted = await table.deleteOrphans(knownIds);
+            const deleted = await table.deleteOrphans!(fresh.knownIds);
             tables.push({ table: table.name, rowsDeleted: deleted });
             rowsDeleted += deleted;
         } catch (error) {

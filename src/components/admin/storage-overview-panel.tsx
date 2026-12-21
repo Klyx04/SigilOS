@@ -331,21 +331,27 @@ export function StorageOverviewPanel() {
         if (!guildOrphans) return;
         const dirs = guildOrphans.storageDirs.length;
         const rows = guildOrphans.dbTotalRows;
-        if (dirs === 0 && rows === 0) return;
+        const failedTables = guildOrphans.dbFailedTables.length;
+        if (dirs === 0 && rows === 0 && failedTables === 0) return;
         if (!confirm(`Supprimer définitivement ${dirs} dossier(s) de stockage orphelin(s) et ${rows} ligne(s) orpheline(s) en base ?\nCette action est irréversible.`)) return;
         setCleaningGuildOrphans(true);
-        const res = await cleanupGuildOrphans();
-        setCleaningGuildOrphans(false);
-        if (res.success && res.data) {
-            toast.success(
-                `Nettoyage : ${res.data.storage.directoriesDeleted} dossier(s), ${formatBytes(res.data.storage.bytesFreed)} libérés, ${res.data.database.rowsDeleted} ligne(s) supprimée(s)`
-            );
-            if (res.data.storage.failed > 0 || res.data.database.failedTables.length > 0) {
-                toast.warning(`Nettoyage partiel — ${res.data.storage.failed} dossier(s) et ${res.data.database.failedTables.length} table(s) en échec`);
+        try {
+            const res = await cleanupGuildOrphans();
+            if (res.success && res.data) {
+                toast.success(
+                    `Nettoyage : ${res.data.storage.directoriesDeleted} dossier(s), ${formatBytes(res.data.storage.bytesFreed)} libérés, ${res.data.database.rowsDeleted} ligne(s) supprimée(s)`
+                );
+                if (res.data.storage.failed > 0 || res.data.database.failedTables.length > 0) {
+                    toast.warning(`Nettoyage partiel — ${res.data.storage.failed} dossier(s) et ${res.data.database.failedTables.length} table(s) en échec`);
+                }
+                await load(true);
+            } else {
+                toast.error(res.error || "Erreur lors du nettoyage");
             }
-            await load(true);
-        } else {
-            toast.error(res.error || "Erreur lors du nettoyage");
+        } catch {
+            toast.error("Erreur de communication avec le serveur");
+        } finally {
+            setCleaningGuildOrphans(false);
         }
     };
 
@@ -439,8 +445,9 @@ export function StorageOverviewPanel() {
 
     const changeSearch = (v: string) => { setSearchTerm(v); setPage(1); };
 
+    const orphanFilesCount = overview?.orphanFiles.length || 0;
     const orphanStorageCount = guildOrphans?.storageDirs.length || 0;
-    const orphanTotalCount = (overview?.orphanFiles.length || 0) + orphanStorageCount;
+    const orphanTotalCount = orphanFilesCount + orphanStorageCount;
 
     if (loading && !overview) return (
         <div className="flex flex-col items-center justify-center py-40 gap-6">
@@ -470,7 +477,7 @@ export function StorageOverviewPanel() {
                     </div>
                     <button onClick={() => setActiveTab("orphelins")} className={cn("flex items-center gap-2 rounded-2xl border px-4 py-2.5 transition-all", orphanTotalCount > 0 ? "bg-danger/10 border-danger/25 text-danger hover:bg-danger/15" : "bg-surface/60 border-border text-muted-foreground hover:text-danger-foreground")}>
                         <AlertTriangle className="w-4 h-4" />
-                        <span className="text-caption font-black uppercase tracking-widest">{orphanTotalCount} orphelin(s)</span>
+                        <span className="text-caption font-black uppercase tracking-widest">{orphanStorageCount} dossier(s) · {orphanFilesCount} fichier(s)</span>
                     </button>
                     <button onClick={() => load(true)} title="Rafraîchir le scan disque (force)" className="p-2.5 rounded-2xl bg-surface/60 border border-border text-muted-foreground hover:text-foreground transition-all">
                         <RefreshCw className={cn("w-4 h-4", loading && "animate-spin")} />
@@ -729,7 +736,7 @@ export function StorageOverviewPanel() {
                                 </div>
                                 <button
                                     onClick={purgeGuildOrphans}
-                                    disabled={cleaningGuildOrphans || orphanStorageCount === 0 && (guildOrphans?.dbTotalRows || 0) === 0}
+                                    disabled={cleaningGuildOrphans || (orphanStorageCount === 0 && (guildOrphans?.dbTotalRows || 0) === 0 && (guildOrphans?.dbFailedTables.length || 0) === 0)}
                                     className="flex items-center gap-2 rounded-xl bg-danger/10 border border-danger/25 text-danger px-4 py-2 text-caption font-black uppercase tracking-widest hover:bg-danger/15 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                                 >
                                     {cleaningGuildOrphans ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
@@ -737,7 +744,7 @@ export function StorageOverviewPanel() {
                                 </button>
                             </div>
                             {!guildOrphans ? (
-                                <p className="text-sm text-muted-foreground">Analyse du stockage et de la base…</p>
+                                <p className="text-sm text-muted-foreground">Rapport indisponible pour le moment — rafraîchis le panneau.</p>
                             ) : (
                                 <>
                                     <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-muted/30 border border-border px-4 py-3 text-sm text-muted-foreground">

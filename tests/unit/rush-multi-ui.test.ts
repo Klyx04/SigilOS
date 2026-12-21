@@ -102,6 +102,12 @@ describe("Rush multi — intégration dashboard, public et overlay", () => {
     expect(src).toContain("publicMultiActiveSlot");
     expect(src).toContain("aggregateRushMultiResources");
     expect(codeOf(PUBLIC)).not.toMatch(/from "@\/server\//);
+    // Le personnage actif persisté côté serveur est repris (reprise sur un autre appareil).
+    expect(src).toContain("storedMulti.activeSlot");
+    expect(src).toContain("publicMultiState?.activeSlot ?? localCharacterSlot");
+    // Route d'alignement résolue par personnage (déclarée ou déduite de sa progression).
+    expect(src).toContain("resolveAlignmentRouteForProgress(publicAlignmentIndex");
+    expect(read(DASHBOARD)).toContain("resolveAlignmentRouteForProgress(rushAlignmentIndex");
   });
 
   it("public non connecté : message de verrouillage sans multi", () => {
@@ -146,9 +152,10 @@ describe("actions serveur rush multi — isolation et validation", () => {
   it("action interne : profil issu de la session, rate limit, zod borné, écriture ciblée", () => {
     const src = codeOf("src/server/actions/rush-multi-actions.ts");
     expect(src).toContain("getUserContext(parsed.data.guildId)");
-    expect(src).toContain("ctx.profileId");
+    expect(src).toContain("!ctx.isAuthenticated || !ctx.isMember || !ctx.profileId");
+    expect(src).toContain("regex(/^[A-Za-z0-9_-]+$/");
     expect(src).toContain("rateLimit(`rush-multi:${ctx.profileId}`");
-    expect(src).toContain(".max(12)");
+    expect(src).toContain(".max(RUSH_MULTI_MAX)");
     expect(src).toContain("sanitizeRushMultiSlots(declared, parsed.data.characterSlots)");
     expect(src).toContain("where: { id: ctx.profileId }");
     expect(src).toContain("logger.error");
@@ -160,6 +167,7 @@ describe("actions serveur rush multi — isolation et validation", () => {
     expect(src).toContain("getPublicAccount()");
     expect(src).toContain("rateLimit(`visitor:rush-multi:${account.userId}`");
     expect(src).toContain("where: { userId: account.userId }");
+    expect(src).toContain(".max(RUSH_MULTI_MAX)");
     expect(src).toContain("sanitizeRushMultiSlots(declared, parsed.data.characterSlots)");
     expect(src).toContain("logger.error");
     const seam = read("src/app/guides/rush-sylvestre/_actions/public-rush-multi.ts");

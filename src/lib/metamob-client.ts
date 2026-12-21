@@ -321,17 +321,20 @@ const KralamoureEventDetailsSchema = KralamoureEventSchema.extend({
     })).optional(),
 });
 
+const TypeFiltersSchema = z
+    .record(
+        z.string().max(20),
+        z.object({ never_offer: z.boolean().optional(), never_want: z.boolean().optional() })
+    )
+    .refine((filters) => Object.keys(filters).length <= 20, "Trop de filtres de type");
+
 const QuestSettingsSchema = z.object({
     slug: z.string().optional(),
     is_favorite: z.boolean().optional(),
-    type_filters: z
-        .record(
-            z.string(),
-            z.object({ never_offer: z.boolean().optional(), never_want: z.boolean().optional() })
-        )
-        .optional(),
+    type_filters: TypeFiltersSchema.optional(),
     character_name: z.string().max(50).optional(),
-    parallel_quests: z.number().min(1).max(20).optional(),
+    // Le maximum réel de `parallel_quests` est fixé par la configuration du site Metamob.
+    parallel_quests: z.number().int().min(1).max(50).optional(),
     current_step: z.number().min(1).max(40).optional(),
     show_trades: z.boolean().optional(),
     trade_mode: z.number().min(0).max(1).optional(),

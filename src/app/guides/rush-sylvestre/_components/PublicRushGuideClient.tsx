@@ -128,6 +128,10 @@ import {
   type RushMultiState,
 } from "@/lib/rush-multi";
 import {
+  buildRushAlignmentIndex,
+  resolveAlignmentRouteForProgress,
+} from "@/lib/rush-alignment-progress";
+import {
   clearMyRushMulti,
   saveMyRushMulti,
   switchMyRushMultiActive,
@@ -523,11 +527,16 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
     () => pruneRushMulti(publicRushMulti, declaredPublicMulti),
     [publicRushMulti, declaredPublicMulti]
   );
-  const publicMultiActiveSlot =
+  const localCharacterSlot =
     character?.pseudo &&
     declaredPublicMulti.some((entry) => !entry.isMain && entry.slot === character.pseudo)
       ? character.pseudo
       : "PRINCIPAL";
+  // Le personnage actif persisté côté serveur sert de repli (autre appareil / reprise).
+  const publicMultiActiveSlot =
+    publicMultiState?.characterSlots.includes(localCharacterSlot)
+      ? localCharacterSlot
+      : publicMultiState?.activeSlot ?? localCharacterSlot;
   const handleRouteChange = useCallback(
     (value: "bontarien" | "brakmarien" | null) => {
       setRouteCamp(value);
@@ -912,7 +921,36 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
   // neutres ci-dessus, puis sont relues ici — plus de mismatch d'hydratation (Sentry 33).
   useEffect(() => {
     const storedCharacter = readGuestCharacter(guide.slug);
-    setCharacter(storedCharacter);
+    // Le personnage actif du multi persisté en base fait foi lors d'une reprise
+    // (autre appareil / rechargement) si aucun personnage local ne le contredit.
+    const storedMulti = visitor
+      ? pruneRushMulti(
+          readRushMulti(visitor.rushMulti),
+          buildRushMultiDeclared({
+            main: { pseudo: visitor.pseudo, classe: visitor.classe },
+            mules: visitor.mules ?? [],
+          })
+        )
+      : null;
+    let effectiveCharacter = storedCharacter;
+    if (storedMulti) {
+      if (storedMulti.activeSlot === "PRINCIPAL") {
+        effectiveCharacter = null;
+      } else {
+        const activeMule = (visitor?.mules ?? []).find(
+          (mule) => mule.pseudo === storedMulti.activeSlot
+        );
+        effectiveCharacter = activeMule
+          ? {
+              classId: activeMule.classe ?? null,
+              pseudo: activeMule.pseudo,
+              serverId: visitor?.serverId ?? null,
+            }
+          : null;
+      }
+      writeGuestCharacter(guide.slug, effectiveCharacter);
+    }
+    setCharacter(effectiveCharacter);
     try {
       const storedCamp = localStorage.getItem(routeStorageKey);
       setRouteCamp(storedCamp === "bontarien" || storedCamp === "brakmarien" ? storedCamp : null);
@@ -921,11 +959,11 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
       setRouteCamp(null);
       setRouteOrder(null);
     }
-    const snapshot = readGuestProgress(guide.slug, storedCharacter);
+    const snapshot = readGuestProgress(guide.slug, effectiveCharacter);
     setCompletedIds(snapshot.completedIds);
     setCompletedStepsByMs(snapshot.completedStepsByMs);
     setBookmarksByMs(snapshot.bookmarksByMs);
-    const storedPrefix = guestProgressPrefix(guide.slug, storedCharacter);
+    const storedPrefix = guestProgressPrefix(guide.slug, effectiveCharacter);
     setDungeonStates(readDungeonStates(storedPrefix));
     try {
       const storedResources = localStorage.getItem(`${storedPrefix}resources`);
@@ -934,7 +972,16 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
       setResourceChecks(new Set());
     }
     setHydrated(true);
-  }, [guide.slug, routeStorageKey, routeOrderKey]);
+  }, [
+    guide.slug,
+    routeStorageKey,
+    routeOrderKey,
+    visitor?.rushMulti,
+    visitor?.mules,
+    visitor?.pseudo,
+    visitor?.classe,
+    visitor?.serverId,
+  ]);
   // Quelle quête a SON panneau donjon ouvert (`null` = aucun). Aucune fenêtre globale.
   const [openDungeonPanel, setOpenDungeonPanel] = useState<string | null>(null);
   // ─── Bloc I — succès de donjon (modale pleine + mini PiP) ──────────────────
@@ -1421,6 +1468,10 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
   );
 
   // ── Rush multi-compte : besoins restants réels par personnage (localStorage) ──
+  const publicAlignmentIndex = useMemo(
+    () => buildRushAlignmentIndex(rawMilestones as any),
+    [rawMilestones]
+  );
   const publicMultiResourceCharacters = useMemo<RushMultiProgressCharacter[]>(() => {
     // Lecture localStorage uniquement APRÈS hydratation (SSR identique au 1er rendu).
     if (!hydrated || !publicMultiState) return [];
@@ -1451,13 +1502,23 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
           for (const id of steps) completed.add(id);
         }
       }
+      const fallbackCamp = routeCamp ?? visitor?.alignment ?? null;
+      const fallbackOrder = routeOrder ?? visitor?.alignmentOrder ?? null;
+      const resolvedRoute = resolveAlignmentRouteForProgress(publicAlignmentIndex, {
+        completedSequenceIds: completed,
+        declaredCamp: active ? fallbackCamp : null,
+        declaredOrder: active ? fallbackOrder : null,
+      });
+      const camp = resolvedRoute.camp ?? fallbackCamp;
+      const order =
+        resolvedRoute.order ?? (camp === fallbackCamp ? fallbackOrder : null);
       return {
         slot,
         name: declared?.name ?? slot,
         classe: declared?.classe ?? null,
         isMain: slot === "PRINCIPAL",
-        alignment: routeCamp ?? visitor?.alignment ?? null,
-        alignmentOrder: routeOrder ?? visitor?.alignmentOrder ?? null,
+        alignment: camp,
+        alignmentOrder: order,
         completedSequenceIds: completed,
       };
     });
@@ -1468,6 +1529,7 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
     publicMultiActiveSlot,
     completedSeqIds,
     rawMilestones,
+    publicAlignmentIndex,
     guide.slug,
     visitor?.serverId,
     visitor?.alignment,

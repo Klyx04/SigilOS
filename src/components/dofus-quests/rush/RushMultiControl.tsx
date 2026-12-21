@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { Check, Loader2, Users } from "lucide-react";
+import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useDaTheme } from "@/components/da/da-theme";
 import { daScopeProps } from "@/lib/da-scope";
@@ -118,7 +119,13 @@ export function RushMultiControl({
     if (slot === active || switching) return;
     setSwitching(slot);
     try {
-      await onSwitch(slot);
+      const result = await onSwitch(slot);
+      if (result && !result.success) {
+        toast.error(
+          result.error ??
+            (en ? "Could not switch character." : "Changement de personnage impossible.")
+        );
+      }
     } finally {
       setSwitching(null);
     }

@@ -96,6 +96,7 @@ export function PublicAlignmentSection({
     void loadCommunityProgress()
       .then((result) => {
         if (!result.success) {
+          requested.current = false;
           setError(result.error);
           setLoading(false);
           return;
@@ -125,6 +126,7 @@ export function PublicAlignmentSection({
         setLoading(false);
       })
       .catch(() => {
+        requested.current = false;
         setError(
           locale === "en"
             ? "Community alignment unavailable."

@@ -21,18 +21,26 @@ import { getUserContext } from "./user-actions";
 const RATE_LIMITED =
   "Trop de modifications du rush multi d'affilée. Réessaie dans un instant.";
 
+const guildIdSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(80)
+  .regex(/^[A-Za-z0-9_-]+$/, "Identifiant de guilde invalide");
+const slotSchema = z.string().trim().min(1).max(RUSH_MULTI_SLOT_MAX);
+
 const saveSchema = z.object({
-  guildId: z.string().trim().min(1).max(80),
-  characterSlots: z.array(z.string().trim().min(1).max(RUSH_MULTI_SLOT_MAX)).max(12),
-  activeSlot: z.string().trim().min(1).max(RUSH_MULTI_SLOT_MAX).optional(),
+  guildId: guildIdSchema,
+  characterSlots: z.array(slotSchema).max(RUSH_MULTI_MAX),
+  activeSlot: slotSchema.optional(),
 });
 
 const switchSchema = z.object({
-  guildId: z.string().trim().min(1).max(80),
-  slot: z.string().trim().min(1).max(RUSH_MULTI_SLOT_MAX),
+  guildId: guildIdSchema,
+  slot: slotSchema,
 });
 
-const clearSchema = z.object({ guildId: z.string().trim().min(1).max(80) });
+const clearSchema = z.object({ guildId: guildIdSchema });
 
 type RushMultiActionResult =
   | { success: true; rushMulti: RushMultiState | null }
@@ -67,7 +75,7 @@ export async function saveMyRushMulti(raw: unknown): Promise<RushMultiActionResu
   if (!parsed.success) return { success: false, error: "Paramètres invalides" };
 
   const ctx = await getUserContext(parsed.data.guildId);
-  if (!ctx.isAuthenticated || !ctx.profileId) {
+  if (!ctx.isAuthenticated || !ctx.isMember || !ctx.profileId) {
     return { success: false, error: "Non autorisé" };
   }
   const limited = await rateLimit(`rush-multi:${ctx.profileId}`, 30, 60_000);
@@ -114,7 +122,7 @@ export async function switchMyRushMultiActive(raw: unknown): Promise<RushMultiAc
   if (!parsed.success) return { success: false, error: "Paramètres invalides" };
 
   const ctx = await getUserContext(parsed.data.guildId);
-  if (!ctx.isAuthenticated || !ctx.profileId) {
+  if (!ctx.isAuthenticated || !ctx.isMember || !ctx.profileId) {
     return { success: false, error: "Non autorisé" };
   }
   const limited = await rateLimit(`rush-multi:${ctx.profileId}`, 120, 60_000);
@@ -151,7 +159,7 @@ export async function clearMyRushMulti(raw: unknown): Promise<RushMultiActionRes
   const parsed = clearSchema.safeParse(raw);
   if (!parsed.success) return { success: false, error: "Paramètres invalides" };
   const ctx = await getUserContext(parsed.data.guildId);
-  if (!ctx.isAuthenticated || !ctx.profileId) {
+  if (!ctx.isAuthenticated || !ctx.isMember || !ctx.profileId) {
     return { success: false, error: "Non autorisé" };
   }
   const limited = await rateLimit(`rush-multi:${ctx.profileId}`, 30, 60_000);

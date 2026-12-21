@@ -27,19 +27,25 @@ export function RushResumeModal({
   compact?: boolean;
 }) {
   const daScope = daScopeProps(useDaTheme());
+  const dialogRef = useRef<HTMLDivElement>(null);
   const primaryRef = useRef<HTMLButtonElement>(null);
   const multi = choices.length > 1;
   const single = choices[0] ?? null;
 
   useEffect(() => {
+    // Dans la PiP, la modale vit dans `ownerDocument.body` : le clavier arrive sur la
+    // fenêtre de CE document, pas sur le `window` de la page hôte.
+    const doc = dialogRef.current?.ownerDocument ?? (typeof document !== "undefined" ? document : null);
+    const view = doc?.defaultView ?? null;
+    if (!view) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.stopPropagation();
         onClose();
       }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    view.addEventListener("keydown", onKey);
+    return () => view.removeEventListener("keydown", onKey);
   }, [onClose]);
 
   useEffect(() => {
@@ -64,6 +70,7 @@ export function RushResumeModal({
       role="presentation"
     >
       <div
+        ref={dialogRef}
         {...daScope}
         role="dialog"
         aria-modal="true"

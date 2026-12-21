@@ -118,7 +118,7 @@ import {
 import { normalizeAlignmentCamp } from "@/lib/rush-route";
 import { normalizeOrderCode } from "@/lib/rush-order-codes";
 import { RushAlignmentBadge } from "@/components/dofus-quests/rush/RushAlignmentBadge";
-import { buildRushAlignmentIndex, summarizeAlignmentProgress } from "@/lib/rush-alignment-progress";
+import { buildRushAlignmentIndex, resolveAlignmentRouteForProgress, summarizeAlignmentProgress } from "@/lib/rush-alignment-progress";
 import { RushAlignmentOverviewPanel, type AlignmentOverviewCharacter } from "@/components/dofus-quests/rush/RushAlignmentOverviewPanel";
 import { RushMultiControl } from "@/components/dofus-quests/rush/RushMultiControl";
 import { RushOptionsModal } from "@/components/dofus-quests/rush/RushOptionsModal";
@@ -2868,14 +2868,24 @@ const timelineItems=useMemo(()=>{
           entry.characterSlot === slot &&
           (!currentProfileId || entry.ownerKey === currentProfileId)
       );
+      const completed = row?.completedSequenceIds ?? new Set<string>();
+      const resolvedRoute = resolveAlignmentRouteForProgress(rushAlignmentIndex, {
+        completedSequenceIds: completed,
+        declaredCamp: info.alignment ?? null,
+        declaredOrder: info.alignmentOrder ?? null,
+      });
+      const fallbackCamp = isActive ? info.alignment ?? null : null;
+      const fallbackOrder = isActive ? info.alignmentOrder ?? null : null;
+      const camp = resolvedRoute.camp ?? fallbackCamp;
       return {
         slot,
         name: declared?.name ?? slot,
         classe: declared?.classe ?? null,
         isMain: slot === "PRINCIPAL",
-        alignment: info.alignment ?? null,
-        alignmentOrder: info.alignmentOrder ?? null,
-        completedSequenceIds: row?.completedSequenceIds ?? new Set<string>(),
+        alignment: camp,
+        alignmentOrder:
+          resolvedRoute.order ?? (camp === fallbackCamp ? fallbackOrder : null),
+        completedSequenceIds: completed,
       };
     });
   }, [
@@ -2886,6 +2896,7 @@ const timelineItems=useMemo(()=>{
     localProfile?.altPseudos,
     alignmentCharacters,
     currentProfileId,
+    rushAlignmentIndex,
   ]);
   const multiResourcesRemaining = useMemo(() => {
     if (!multiState || multiResourceCharacters.length < 2) return null;

@@ -175,7 +175,7 @@ export function OcreSettingsModal({ data, guildId, trigger }: OcreSettingsModalP
                                         max={99}
                                         className="w-20 h-9 rounded-lg text-center font-bold"
                                         value={settings.trade_offer_threshold ?? 0}
-                                        onChange={(e) => setSettings(s => ({ ...s, trade_offer_threshold: parseInt(e.target.value) || 0 }))}
+                                        onChange={(e) => setSettings(s => ({ ...s, trade_offer_threshold: Math.min(99, Math.max(0, parseInt(e.target.value) || 0)) }))}
                                     />
                                 </div>
 
@@ -190,7 +190,7 @@ export function OcreSettingsModal({ data, guildId, trigger }: OcreSettingsModalP
                                         max={99}
                                         className="w-20 h-9 rounded-lg text-center font-bold"
                                         value={settings.trade_want_threshold ?? 0}
-                                        onChange={(e) => setSettings(s => ({ ...s, trade_want_threshold: parseInt(e.target.value) || 0 }))}
+                                        onChange={(e) => setSettings(s => ({ ...s, trade_want_threshold: Math.min(99, Math.max(0, parseInt(e.target.value) || 0)) }))}
                                     />
                                 </div>
                             </div>

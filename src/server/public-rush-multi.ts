@@ -32,7 +32,7 @@ const SESSION_EXPIRED = "Ta session a expiré. Reconnecte-toi pour continuer.";
 const RATE_LIMITED = "Trop de modifications du rush multi d'affilée. Réessaie dans un instant.";
 
 const saveSchema = z.object({
-  characterSlots: z.array(z.string().trim().min(1).max(RUSH_MULTI_SLOT_MAX)).max(12),
+  characterSlots: z.array(z.string().trim().min(1).max(RUSH_MULTI_SLOT_MAX)).max(RUSH_MULTI_MAX),
   activeSlot: z.string().trim().min(1).max(RUSH_MULTI_SLOT_MAX).optional(),
 });
 

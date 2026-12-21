@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildRushAlignmentIndex,
+  resolveAlignmentRouteForProgress,
   summarizeAlignmentProgress,
 } from "@/lib/rush-alignment-progress";
 import { buildAlignmentSeries } from "@/lib/rush-alignment-series";
@@ -142,6 +143,35 @@ describe("position d'alignement — plus haut rang validé et trous", () => {
 
     expect(summary.camp).toBe("bontarien");
     expect(summary.campSource).toBe("inferred");
+  });
+
+  it("déduit la route complète (cité + Ordre) des quêtes validées pour le multi", () => {
+    const routeGuide = [
+      milestone("m", 1, [
+        seq("b1", { order: 0, alignReq: "bontarien", subGuideName: "Ali 1" }),
+        seq("o1", {
+          order: 1,
+          alignReq: "bontarien",
+          alignOrderCode: "coeur_vaillant",
+          alignLevelReq: 20,
+          subGuideName: "Rang 1",
+        }),
+      ]),
+    ];
+    const routeIndex = buildRushAlignmentIndex(routeGuide);
+    const resolved = resolveAlignmentRouteForProgress(routeIndex, {
+      completedSequenceIds: new Set(["b1", "o1"]),
+    });
+    expect(resolved.camp).toBe("bontarien");
+    expect(resolved.campSource).toBe("inferred");
+    expect(resolved.order).toBeTruthy();
+    const declared = resolveAlignmentRouteForProgress(routeIndex, {
+      completedSequenceIds: new Set(["b1"]),
+      declaredCamp: "brakmarien",
+      declaredOrder: "coeur_saignant",
+    });
+    expect(declared.camp).toBe("brakmarien");
+    expect(declared.order).toBe("coeur_saignant");
   });
 
   it("compte une seule fois une étape à choix validée par plusieurs variantes historiques", () => {

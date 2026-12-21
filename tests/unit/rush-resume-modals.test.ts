@@ -93,8 +93,12 @@ describe("RushResumeModal — contenu détaillé et accessibilité", () => {
     expect(html).toContain("La quête du Bouftou");
   });
 
-  it("Échap ferme, focus initial sur l'action principale et fond cliquable", () => {
+  it("Échap ferme sur le document porteur (PiP), focus initial et fond cliquable", () => {
     const src = read("src/components/dofus-quests/rush/RushResumeModal.tsx");
+    expect(src).toContain("dialogRef.current?.ownerDocument");
+    expect(src).toContain("doc?.defaultView");
+    expect(src).toContain('view.addEventListener("keydown", onKey)');
+    expect(src).not.toContain('window.addEventListener("keydown", onKey)');
     expect(src).toContain('if (event.key === "Escape")');
     expect(src).toContain("primaryRef.current?.focus()");
     expect(src).toContain("onClick={onClose}");

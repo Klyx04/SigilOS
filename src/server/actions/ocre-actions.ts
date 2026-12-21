@@ -192,7 +192,8 @@ const FindMonsterOwnersSchema = z.object({
  */
 const OcreQuestSettingsInputSchema = z.object({
     character_name: z.string().max(50).optional(),
-    parallel_quests: z.number().int().min(1).max(20).optional(),
+    // Maximum réel fixé par la configuration du site Metamob (l'UI propose 1–10).
+    parallel_quests: z.number().int().min(1).max(50).optional(),
     current_step: z.number().int().min(1).max(40).optional(),
     show_trades: z.boolean().optional(),
     trade_mode: z.number().int().min(0).max(1).optional(),
@@ -206,9 +207,10 @@ const OcreQuestSettingsInputSchema = z.object({
     never_want_arch: z.boolean().optional(),
     type_filters: z
         .record(
-            z.string(),
+            z.string().max(20),
             z.object({ never_offer: z.boolean().optional(), never_want: z.boolean().optional() })
         )
+        .refine((filters) => Object.keys(filters).length <= 20, "Trop de filtres de type")
         .optional(),
 });
 

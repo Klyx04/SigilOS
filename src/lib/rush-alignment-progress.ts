@@ -319,6 +319,34 @@ function orderProgress(
  * `declaredCamp` prioritaire ; sinon la cité est déduite de la progression validée.
  * La position est le **plus haut rang validé** (les trous sont listés, jamais masqués).
  */
+/**
+ * Route d'alignement d'un personnage pour le filtrage des ressources multi :
+ * cité/Ordre déclarés s'ils existent, sinon **déduits** des quêtes validées (cité et
+ * Ordre), avec repli éventuel fourni par l'appelant (profil principal).
+ */
+export function resolveAlignmentRouteForProgress(
+  index: RushAlignmentIndex,
+  input: {
+    completedSequenceIds: Iterable<string>;
+    declaredCamp?: string | null;
+    declaredOrder?: string | null;
+  }
+): { camp: RushAlignmentCamp | null; campSource: "declared" | "inferred" | "none"; order: string | null } {
+  const summary = summarizeAlignmentProgress(index, input);
+  const completed =
+    input.completedSequenceIds instanceof Set
+      ? (input.completedSequenceIds as ReadonlySet<string>)
+      : new Set(input.completedSequenceIds);
+  let order: string | null = normalizeOrderCode(input.declaredOrder) ? input.declaredOrder ?? null : null;
+  if (!order && summary.camp) {
+    const inferredOrder = index.camps[summary.camp].orders.find((candidate) =>
+      candidate.steps.some((step) => step.sequenceIds.some((id) => completed.has(id)))
+    );
+    if (inferredOrder) order = inferredOrder.orderId;
+  }
+  return { camp: summary.camp, campSource: summary.campSource, order };
+}
+
 export function summarizeAlignmentProgress(
   index: RushAlignmentIndex,
   input: {

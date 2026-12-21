@@ -15,6 +15,7 @@ import { UnifiedModuleHeader } from "@/components/layout/unified-module-header";
 import { ModuleHelpActions } from "@/components/doc/module-help-actions";
 import { ModuleTourReplayButton } from "@/components/tour/module-tour-replay-button";
 import { ConciergeBell } from "lucide-react";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 
 export default async function ServicesPage({ params }: { params: Promise<{ guildId: string }> }) {
@@ -75,13 +76,12 @@ export default async function ServicesPage({ params }: { params: Promise<{ guild
     }
 
     return (
-        <div className="space-y-6 pb-12">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal space-y-6 pb-12">
             <div data-tour="services-header">
                 <UnifiedModuleHeader
                     title="Services & Artisans"
                     description="Commandez des services, empruntez du kamas et gérez la banque de guilde."
                     icon={ConciergeBell}
-                    iconColor="#06b6d4"
                     backHref={`/dashboard/${guildId}`}
                     actions={
                         <div className="flex items-center gap-2">
@@ -89,11 +89,12 @@ export default async function ServicesPage({ params }: { params: Promise<{ guild
                             <ModuleTourReplayButton phase="services" />
                         </div>
                     }
+                    gouache
                 />
             </div>
 
             <div>
-                <Suspense fallback={<div className="h-64 flex items-center justify-center text-muted-foreground text-sm">Chargement des services...</div>}>
+                <Suspense fallback={<div className="flex h-64 items-center justify-center text-sm text-muted-foreground">Chargement des services...</div>}>
                     <PassagesClient
                         guildId={guildId}
                         userId={user.id}

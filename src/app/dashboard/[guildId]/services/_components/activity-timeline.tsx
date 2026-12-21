@@ -7,11 +7,11 @@ import { Button } from "@/components/ui/button";
 import {
     Dialog,
     DialogContent,
-    DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
 import { History, ShieldCheck } from "lucide-react";
 import { getActivityLogs } from "@/server/actions/activity-log-actions";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 type LogEntry = Awaited<ReturnType<typeof getActivityLogs>>[number];
 
@@ -65,18 +65,22 @@ export function ActivityTimeline({ entityId, guildId, trigger }: ActivityTimelin
             )}
 
             <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="max-w-md bg-background border-border text-foreground">
-                    <DialogHeader>
-                        <DialogTitle className="text-sm font-black flex items-center gap-2">
+                <DialogContent
+                    {...DA_DASHBOARD_SCOPE}
+                    overlayClassName="da-modal-scrim"
+                    className="da-modal da-portal w-[min(95vw,28rem)] max-w-md gap-0 p-0"
+                >
+                    <div className="da-modal-head pr-10">
+                        <DialogTitle className="da-modal-title flex items-center gap-2">
                             <ShieldCheck className="h-4 w-4 text-info" />
                             Journal d&apos;activité
                         </DialogTitle>
-                        <p className="text-caption text-muted-foreground mt-1">
+                        <p className="da-modal-sub mt-1">
                             Enregistrement immuable — ne peut être ni modifié ni supprimé.
                         </p>
-                    </DialogHeader>
+                    </div>
 
-                    <div className="max-h-[400px] overflow-y-auto space-y-0 py-2">
+                    <div className="da-modal-body space-y-0">
                         {loading ? (
                             <div className="text-center py-8 text-muted-foreground text-xs">Chargement...</div>
                         ) : logs.length === 0 ? (

@@ -23,6 +23,7 @@ import Image from "next/image";
 import { MemberSearchModal } from "./member-search-modal";
 import { DofusItemSearch } from "./dofus-item-search";
 import type { DofusItem } from "@/lib/dofusdude-client";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 type MemberOption = { id: string; name: string; subtitle?: string; image?: string | null };
 
@@ -209,41 +210,41 @@ export function LoanForm({ open, onOpenChange, guildId, currentProfileId, isDisc
 
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
                 {/* Backdrop */}
-                <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => onOpenChange(false)} />
+                <div className="da-modal-scrim absolute inset-0" onClick={() => onOpenChange(false)} />
 
                 {/* Panel */}
-                <div className="relative z-10 w-full max-w-lg bg-background rounded-2xl border border-border shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+                <div {...DA_DASHBOARD_SCOPE} className="da-modal da-portal relative z-10 flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden">
 
                     {/* Header */}
-                    <div className="px-6 pt-6 pb-4 border-b border-border bg-gradient-to-r from-warning/10 to-transparent">
-                        <div className="flex items-center justify-between">
+                    <div className="da-modal-head">
+                        <div className="flex items-center justify-between gap-3">
                             <div className="flex items-center gap-3">
-                                <div className="p-2.5 rounded-xl border border-warning/40 bg-warning/15 text-warning">
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-warning/40 bg-warning/15 text-warning">
                                     <Handshake className="h-5 w-5" />
                                 </div>
                                 <div>
-                                    <h2 className="text-lg font-black text-foreground">Nouveau prêt</h2>
-                                    <p className="text-xs text-muted-foreground">Enregistrer un prêt entre membres</p>
+                                    <h2 className="da-modal-title text-lg">Nouveau prêt</h2>
+                                    <p className="da-modal-sub mt-0.5 text-xs">Enregistrer un prêt entre membres</p>
                                 </div>
                             </div>
-                            <button onClick={() => onOpenChange(false)} className="text-muted-foreground hover:text-foreground transition-colors p-1">
+                            <button onClick={() => onOpenChange(false)} className="p-1 text-muted-foreground transition-colors hover:text-foreground" aria-label="Fermer">
                                 <X className="h-5 w-5" />
                             </button>
                         </div>
                     </div>
 
                     {/* Body scrollable */}
-                    <div className="overflow-y-auto flex-1 px-6 py-5 space-y-4">
+                    <div className="da-modal-body space-y-4">
 
                         {/* Type + Emprunteur */}
                         <div className="grid grid-cols-2 gap-3">
                             <div className="space-y-2">
-                                <Label className="text-muted-foreground text-xs font-bold uppercase tracking-wider">Type</Label>
+                                <Label className="text-muted-foreground text-xs font-bold">Type</Label>
                                 <Select value={type} onValueChange={(v) => setType(v as LoanType)}>
                                     <SelectTrigger className="bg-surface border-border">
                                         <SelectValue />
                                     </SelectTrigger>
-                                    <SelectContent className="bg-background border-border">
+                                    <SelectContent {...DA_DASHBOARD_SCOPE} className="da-portal border-border bg-background">
                                         {TYPES.map(([key, label]) => (
                                             <SelectItem key={key} value={key}>{label}</SelectItem>
                                         ))}
@@ -252,7 +253,7 @@ export function LoanForm({ open, onOpenChange, guildId, currentProfileId, isDisc
                             </div>
 
                             <div className="space-y-2">
-                                <Label className="text-muted-foreground text-xs font-bold uppercase tracking-wider">Emprunteur *</Label>
+                                <Label className="text-muted-foreground text-xs font-bold">Emprunteur *</Label>
                                 <button
                                     type="button"
                                     onClick={() => setBorrowerModalOpen(true)}
@@ -278,7 +279,7 @@ export function LoanForm({ open, onOpenChange, guildId, currentProfileId, isDisc
 
                         {/* Description */}
                         <div className="space-y-2">
-                            <Label className="text-muted-foreground text-xs font-bold uppercase tracking-wider">Description *</Label>
+                            <Label className="text-muted-foreground text-xs font-bold">Description *</Label>
                             <Input
                                 value={description}
                                 onChange={(e) => setDescription(e.target.value)}
@@ -291,7 +292,7 @@ export function LoanForm({ open, onOpenChange, guildId, currentProfileId, isDisc
                         {/* Montant + Échéance */}
                         <div className="grid grid-cols-2 gap-3">
                             <div className="space-y-2">
-                                <Label className="text-muted-foreground text-xs font-bold uppercase tracking-wider">Montant / Qté</Label>
+                                <Label className="text-muted-foreground text-xs font-bold">Montant / Qté</Label>
                                 <Input
                                     value={amount}
                                     onChange={(e) => setAmount(e.target.value)}
@@ -301,7 +302,7 @@ export function LoanForm({ open, onOpenChange, guildId, currentProfileId, isDisc
                                 />
                             </div>
                             <div className="space-y-2">
-                                <Label className="text-muted-foreground text-xs font-bold uppercase tracking-wider">Échéance</Label>
+                                <Label className="text-muted-foreground text-xs font-bold">Échéance</Label>
                                 <div className="space-y-2">
                                     <Input
                                         type="date"
@@ -326,8 +327,8 @@ export function LoanForm({ open, onOpenChange, guildId, currentProfileId, isDisc
 
                         {/* Item lié (STUFF / RESSOURCES) */}
                         {(type === "STUFF" || type === "RESSOURCES") && (
-                            <div className="space-y-3 rounded-xl border border-white/8 bg-surface p-3">
-                                <Label className="text-muted-foreground text-xs font-bold uppercase tracking-wider">
+                            <div className="space-y-3 rounded-lg border border-border bg-surface p-3">
+                                <Label className="text-muted-foreground text-xs font-bold">
                                     Item lié <span className="text-muted-foreground font-normal">(optionnel)</span>
                                 </Label>
                                 <DofusItemSearch
@@ -345,14 +346,14 @@ export function LoanForm({ open, onOpenChange, guildId, currentProfileId, isDisc
                                             </div>
                                         )}
                                         <div>
-                                            <p className="text-sm font-black text-foreground">{linkedItem.name}</p>
+                                            <p className="text-sm font-bold text-foreground">{linkedItem.name}</p>
                                             <p className="text-caption text-muted-foreground">Item sélectionné</p>
                                         </div>
                                     </div>
                                 )}
                                 {type === "RESSOURCES" && (
                                     <div className="space-y-2">
-                                        <Label className="text-muted-foreground text-xs font-bold uppercase tracking-wider">
+                                        <Label className="text-muted-foreground text-xs font-bold">
                                             Quantité <span className="text-muted-foreground font-normal">(1 – 100 000)</span>
                                         </Label>
                                         <Input
@@ -375,7 +376,7 @@ export function LoanForm({ open, onOpenChange, guildId, currentProfileId, isDisc
 
                         {/* Notes */}
                         <div className="space-y-2">
-                            <Label className="text-muted-foreground text-xs font-bold uppercase tracking-wider">Notes <span className="text-muted-foreground font-normal">(optionnel)</span></Label>
+                            <Label className="text-muted-foreground text-xs font-bold">Notes <span className="text-muted-foreground font-normal">(optionnel)</span></Label>
                             <Textarea
                                 value={notes}
                                 onChange={(e) => setNotes(e.target.value)}
@@ -387,14 +388,14 @@ export function LoanForm({ open, onOpenChange, guildId, currentProfileId, isDisc
 
                         {/* Proof Upload */}
                         <div className="space-y-2">
-                            <Label className="text-muted-foreground text-xs font-bold uppercase tracking-wider">Screenshot preuve</Label>
+                            <Label className="text-muted-foreground text-xs font-bold">Screenshot preuve</Label>
                             {proofPreview ? (
-                                <div className="relative h-48 rounded-xl overflow-hidden border border-border">
+                                <div className="relative h-48 rounded-lg overflow-hidden border border-border">
                                     <Image src={proofPreview} alt="Preuve" fill className="object-cover" />
                                     {nsfwChecking && (
-                                        <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] flex flex-col items-center justify-center gap-2">
+                                        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-foreground/60">
                                             <Loader2 className="w-5 h-5 animate-spin text-warning" />
-                                            <span className="text-caption font-black text-foreground uppercase tracking-widest">Analyse sécurité…</span>
+                                            <span className="text-caption font-bold text-foreground">Analyse sécurité…</span>
                                         </div>
                                     )}
                                     <Button size="icon" variant="ghost" onClick={() => { setProofFile(null); setProofPreview(null); }} className="absolute top-2 right-2 h-7 w-7 bg-muted/60 hover:bg-muted/80 text-foreground">
@@ -406,13 +407,13 @@ export function LoanForm({ open, onOpenChange, guildId, currentProfileId, isDisc
                                     onDrop={handleDrop}
                                     onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
                                     onDragLeave={() => setIsDragging(false)}
-                                    className={`w-full h-32 border-2 border-dashed rounded-xl flex flex-col items-center justify-center gap-2 transition-all duration-200 ${isDragging ? "border-warning/60 bg-warning/5 text-warning" : "border-border hover:border-warning/30 hover:text-warning text-muted-foreground"}`}
+                                    className={`w-full h-32 border-2 border-dashed rounded-lg flex flex-col items-center justify-center gap-2 transition-all duration-200 ${isDragging ? "border-warning/60 bg-warning/5 text-warning" : "border-border hover:border-warning/30 hover:text-warning text-muted-foreground"}`}
                                 >
                                     <Upload className="h-5 w-5" />
                                     <p className="text-xs font-medium">
                                         {isDragging ? "Relâcher pour ajouter" : (
                                             <>
-                                                Glisser-déposer, coller ou <button type="button" onClick={() => fileInputRef.current?.click()} className="text-warning hover:text-warning underline font-black">cliquer</button>
+                                                Glisser-déposer, coller ou <button type="button" onClick={() => fileInputRef.current?.click()} className="text-warning hover:text-warning underline font-bold">cliquer</button>
                                             </>
                                         )}
                                     </p>
@@ -423,7 +424,7 @@ export function LoanForm({ open, onOpenChange, guildId, currentProfileId, isDisc
                         </div>
 
                         {/* Notif Discord */}
-                        <div className={`p-4 rounded-xl border transition-all duration-300 ${notifyDiscord && isDiscordConfigured ? 'bg-info/10 border-info/30' : 'bg-surface border-border'}`}>
+                        <div className={`p-4 rounded-lg border transition-all duration-300 ${notifyDiscord && isDiscordConfigured ? 'bg-info/10 border-info/30' : 'bg-surface border-border'}`}>
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2.5">
                                     <Send className={`h-4 w-4 ${notifyDiscord && isDiscordConfigured ? 'text-info' : 'text-muted-foreground'}`} />
@@ -442,14 +443,14 @@ export function LoanForm({ open, onOpenChange, guildId, currentProfileId, isDisc
                                     onClick={() => setNotifyDiscord(v => !v)}
                                     className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${notifyDiscord && isDiscordConfigured ? "bg-info" : "bg-muted"} ${!isDiscordConfigured ? "opacity-50 cursor-not-allowed" : ""}`}
                                 >
-                                    <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-background shadow transition-transform ${notifyDiscord && isDiscordConfigured ? "translate-x-4" : "translate-x-1"}`} />
+                                    <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-background transition-transform ${notifyDiscord && isDiscordConfigured ? "translate-x-4" : "translate-x-1"}`} />
                                 </button>
                             </div>
 
                             {!isDiscordConfigured && (
-                                <div className="mt-3 p-3 rounded-xl bg-warning/10 border border-warning/20 flex items-center gap-2">
+                                <div className="mt-3 p-3 rounded-lg bg-warning/10 border border-warning/20 flex items-center gap-2">
                                     <AlertTriangle className="w-3.5 h-3.5 text-warning shrink-0" />
-                                    <p className="text-caption text-warning/70 font-bold uppercase tracking-wider">
+                                    <p className="text-caption text-warning/70 font-bold">
                                         Le salon Discord n&apos;est pas configuré. Les notifications sont désactivées.
                                     </p>
                                 </div>
@@ -458,17 +459,19 @@ export function LoanForm({ open, onOpenChange, guildId, currentProfileId, isDisc
                     </div>
 
                     {/* Footer */}
-                    <div className="flex items-center justify-between px-6 py-4 border-t border-border">
-                        <button onClick={() => onOpenChange(false)} className="text-sm text-muted-foreground hover:text-foreground transition-colors font-medium">
-                            Annuler
-                        </button>
-                        <Button
-                            onClick={handleSubmit}
-                            disabled={loading || !borrower || !description.trim()}
-                            className="bg-warning hover:bg-warning text-warning-foreground font-black px-6"
-                        >
-                            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "🤝 Enregistrer le prêt"}
-                        </Button>
+                    <div className="da-modal-foot">
+                        <div className="flex w-full items-center justify-between">
+                            <button onClick={() => onOpenChange(false)} className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+                                Annuler
+                            </button>
+                            <Button
+                                onClick={handleSubmit}
+                                disabled={loading || !borrower || !description.trim()}
+                                className="bg-accent px-6 font-bold text-accent-foreground hover:bg-accent/90"
+                            >
+                                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "🤝 Enregistrer le prêt"}
+                            </Button>
+                        </div>
                     </div>
                 </div>
             </div>

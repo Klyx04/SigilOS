@@ -132,7 +132,7 @@ export function DungeonPicker({ guildId, onSelect, value, disabled = false }: Du
 
             {/* Dropdown */}
             {open && (
-                <div className="absolute z-50 w-full rounded-md border border-border bg-background shadow-xl max-h-64 overflow-auto">
+                <div className="absolute z-50 max-h-64 w-full overflow-auto rounded-lg border border-border bg-elevated">
                     {results.length === 0 && !loading && (
                         <p className="px-3 py-4 text-center text-sm text-muted-foreground">
                             {query ? `Aucun donjon pour "${query}"` : "Aucun donjon en base"}
@@ -160,8 +160,8 @@ export function DungeonPicker({ guildId, onSelect, value, disabled = false }: Du
 
             {/* Achievements checkboxes (shown when a dungeon is selected and has achievements) */}
             {selectedDungeon && selectedDungeon.achievements.length > 0 && (
-                <div className="rounded-md border border-border bg-white/3 p-3 space-y-2">
-                    <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">
+                <div className="space-y-2 rounded-lg border border-border bg-surface/60 p-3">
+                    <p className="text-xs font-bold text-muted-foreground mb-2">
                         Succès proposés
                     </p>
                     <div className="grid grid-cols-1 gap-1.5">

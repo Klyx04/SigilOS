@@ -70,7 +70,7 @@ export function VaultTable({ entries, summary, guildId, currentProfileId, isAdmi
             {/* ── Solde du coffre ─────────────────────────────── */}
             {summary.length > 0 && (
                 <div className="space-y-3">
-                    <h3 className="text-xs font-black uppercase tracking-widest text-muted-foreground">
+                    <h3 className="text-xs font-bold text-muted-foreground">
                         Solde du coffre
                     </h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
@@ -79,7 +79,7 @@ export function VaultTable({ entries, summary, guildId, currentProfileId, isAdmi
                             return (
                                 <div
                                     key={item.itemName}
-                                    className={`rounded-2xl border p-5 flex items-start gap-4 transition-colors ${isPositive
+                                    className={`rounded-lg border p-5 flex items-start gap-4 transition-colors ${isPositive
                                         ? "border-success/30 bg-success/10 hover:bg-success/15"
                                         : "border-danger/30 bg-danger/10 hover:bg-danger/15"
                                         }`}
@@ -95,14 +95,14 @@ export function VaultTable({ entries, summary, guildId, currentProfileId, isAdmi
                                             />
                                         </div>
                                     ) : (
-                                        <div className={`h-12 w-12 shrink-0 rounded-xl flex items-center justify-center border ${isPositive ? "border-success/30 bg-success/20 text-success" : "border-danger/30 bg-danger/20 text-danger"
+                                        <div className={`h-12 w-12 shrink-0 rounded-lg flex items-center justify-center border ${isPositive ? "border-success/30 bg-success/20 text-success" : "border-danger/30 bg-danger/20 text-danger"
                                             }`}>
                                             <Package className="h-6 w-6" />
                                         </div>
                                     )}
                                     <div className="flex-1 min-w-0">
-                                        <p className="text-base font-black text-foreground truncate capitalize">{item.itemName}</p>
-                                        <p className={`text-3xl font-black mt-1 tracking-tight ${isPositive ? "text-success" : "text-danger"}`}>
+                                        <p className="text-base font-bold text-foreground truncate capitalize">{item.itemName}</p>
+                                        <p className={`text-3xl font-bold mt-1 tracking-tight ${isPositive ? "text-success" : "text-danger"}`}>
                                             {isPositive ? "+" : ""}{formatQty(item.balance)}
                                         </p>
                                         <div className="flex items-center gap-3 mt-2 text-caption text-muted-foreground">
@@ -127,14 +127,14 @@ export function VaultTable({ entries, summary, guildId, currentProfileId, isAdmi
             <div className="space-y-3">
                 {/* Barre de contrôles tri + filtre */}
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <h3 className="text-xs font-black uppercase tracking-widest text-muted-foreground">Historique</h3>
+                    <h3 className="text-xs font-bold text-muted-foreground">Historique</h3>
                     <div className="flex items-center gap-1.5">
                         {/* Filtre action */}
                         {(["ALL", "DEPOSIT", "WITHDRAW"] as const).map((f) => (
                             <button
                                 key={f}
                                 onClick={() => setActionFilter(f)}
-                                className={`flex items-center gap-1.5 text-caption font-black uppercase tracking-widest px-4 py-2 rounded-xl border transition-colors ${actionFilter === f
+                                className={`flex items-center gap-1.5 text-caption font-bold px-4 py-2 rounded-lg border transition-colors ${actionFilter === f
                                     ? f === "ALL"
                                         ? "border-border/60 bg-muted/20 text-foreground"
                                         : f === "DEPOSIT"
@@ -153,7 +153,7 @@ export function VaultTable({ entries, summary, guildId, currentProfileId, isAdmi
                         {/* Tri date */}
                         <button
                             onClick={() => setSortOrder(o => o === "desc" ? "asc" : "desc")}
-                            className="flex items-center gap-2 text-caption font-black uppercase tracking-widest px-4 py-2 rounded-xl border border-border bg-transparent text-muted-foreground hover:text-foreground hover:bg-surface transition-all duration-300"
+                            className="flex items-center gap-2 text-caption font-bold px-4 py-2 rounded-lg border border-border bg-transparent text-muted-foreground hover:text-foreground hover:bg-surface transition-all duration-300"
                         >
                             {sortOrder === "desc" ? <ArrowDown className="h-3.5 w-3.5 text-info" /> : <ArrowUp className="h-3.5 w-3.5 text-info" />}
                             {sortOrder === "desc" ? "Plus récent" : "Plus ancien"}
@@ -162,7 +162,7 @@ export function VaultTable({ entries, summary, guildId, currentProfileId, isAdmi
                 </div>
 
                 {displayedEntries.length === 0 ? (
-                    <div className="rounded-xl border border-border bg-surface py-16 text-center">
+                    <div className="rounded-lg border border-border bg-surface py-16 text-center">
                         <Package className="h-8 w-8 text-muted-foreground mx-auto mb-3" />
                         <p className="text-sm text-muted-foreground">Aucune entrée dans le coffre.</p>
                     </div>
@@ -177,10 +177,10 @@ export function VaultTable({ entries, summary, guildId, currentProfileId, isAdmi
                             return (
                                 <div
                                     key={entry.id}
-                                    className="group flex items-start gap-5 rounded-2xl border border-border bg-surface px-5 py-4 hover:bg-elevated hover:border-border-strong transition-colors duration-200 hover:shadow-lg"
+                                    className="group flex items-start gap-5 rounded-lg border border-border bg-surface px-5 py-4 hover:bg-elevated hover:border-border-strong transition-colors duration-200"
                                 >
                                     {/* Indicateur action */}
-                                    <div className={`shrink-0 p-2.5 rounded-xl border ${isDeposit
+                                    <div className={`shrink-0 p-2.5 rounded-lg border ${isDeposit
                                         ? "border-success/30 bg-success/20 text-success"
                                         : "border-warning/30 bg-warning/20 text-warning"
                                         }`}>
@@ -206,7 +206,7 @@ export function VaultTable({ entries, summary, guildId, currentProfileId, isAdmi
                                     {/* Contenu principal */}
                                     <div className="flex-1 min-w-0">
                                         <div className="flex items-center gap-2 flex-wrap">
-                                            <span className="text-sm font-black text-foreground">
+                                            <span className="text-sm font-bold text-foreground">
                                                 {entry.quantity && entry.quantity > 1
                                                     ? <span className="text-muted-foreground font-bold">{formatQty(entry.quantity)}× </span>
                                                     : null
@@ -215,7 +215,7 @@ export function VaultTable({ entries, summary, guildId, currentProfileId, isAdmi
                                             </span>
                                             <Badge
                                                 variant="outline"
-                                                className={`text-caption px-1.5 py-0 border font-black ${isDeposit
+                                                className={`text-caption px-1.5 py-0 border font-bold ${isDeposit
                                                     ? "border-success/30 text-success bg-success/5"
                                                     : "border-warning/30 text-warning bg-warning/5"
                                                     }`}
@@ -256,8 +256,8 @@ export function VaultTable({ entries, summary, guildId, currentProfileId, isAdmi
                                             className="shrink-0 relative h-20 w-28 rounded-lg overflow-hidden border border-border-strong hover:border-border-strong  transition-all opacity-90 hover:opacity-100"
                                         >
                                             <img src={entry.proofUrl} alt="Preuve" className="absolute inset-0 w-full h-full object-cover" />
-                                            <div className="absolute inset-0 bg-black/0 hover:bg-black/10 transition-colors flex items-end justify-center pb-1">
-                                                <span className="text-caption text-foreground/0 hover:text-foreground/80 font-bold bg-muted/40 px-1 rounded opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <div className="absolute inset-0 flex items-end justify-center bg-foreground/0 pb-1 transition-colors hover:bg-foreground/10">
+                                                <span className="rounded bg-muted/40 px-1 text-caption font-bold text-foreground opacity-0 transition-opacity group-hover:opacity-100">
                                                     ↗ Ouvrir
                                                 </span>
                                             </div>

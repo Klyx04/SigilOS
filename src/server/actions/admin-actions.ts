@@ -68,54 +68,80 @@ export async function onboardGuild(rawGuildId: string): Promise<ActionResponse> 
             where: { discordGuildId: guildId },
             select: { id: true, isActive: true, deletedAt: true }
         });
+        const existingAllowed = await db.allowedGuild.findUnique({
+            where: { discordGuildId: guildId }
+        });
 
         if (existing) {
-            // If it exists but is inactive/soft-deleted, reactivate it
-            if (!existing.isActive || existing.deletedAt) {
-                await db.guildConfig.update({
-                    where: { id: existing.id },
-                    data: {
-                        isActive: true,
-                        deletedAt: null,
-                        deletionReason: null,
-                        scheduledDeletion: null
-                    }
-                });
-
-                // 🔒 G3 — le batch de réactivation ne doit **pas** contourner la limite de guildes :
-                // un profil `ARCHIVED (GUILD_DELETED)` ne redevient ACTIVE que si son porteur a
-                // encore de la place. L'ancien `updateMany` réactivait **tout le monde** d'un coup
-                // (cas piège : une guilde supprimée puis réactivée ne doit pas rendre ACTIVE
-                //  un profil qui n'a plus de place).
-                const reactivatable = await db.userProfile.findMany({
-                    where: { guildId: existing.id, archiveReason: 'GUILD_DELETED' },
-                    select: { id: true, userId: true },
-                });
-                {
-                    const { wouldExceedGuildLimit } = await import("@/server/guild-limit");
-                    for (const candidate of reactivatable) {
-                        if (await wouldExceedGuildLimit(candidate.userId)) continue;
-                        await db.userProfile.update({
-                            where: { id: candidate.id },
-                            data: {
-                                status: 'ACTIVE',
-                                archivedAt: null,
-                                archiveReason: null,
-                                scheduledDeletion: null
-                            }
-                        });
-                    }
-                }
-
-                const { invalidateGuildCache } = await import("./user-actions");
-                await invalidateGuildCache(guildId);
-
-                // 🔄 Invalide le cache Redis `guild_allowed:{id}` après réactivation.
-                const { invalidateAllowedGuildCache } = await import("./super-admin-actions");
-                await invalidateAllowedGuildCache(guildId);
-
-                revalidatePath(`/dashboard/${guildId}`);
+            // Déjà active : idempotent.
+            if (existing.isActive && !existing.deletedAt) {
+                return { success: true };
             }
+
+            // 🔒 Suppression demandée (propriétaire, bot retiré, God) : le portail ne restaure
+            // JAMAIS une guilde supprimée. La restauration passe par le support ou God pendant
+            // la grâce de 30 jours — sinon n'importe quel admin Discord contournait la décision.
+            if (existing.deletedAt) {
+                return {
+                    success: false,
+                    error: "Cette guilde est en cours de suppression. Sa restauration passe par le support SigilOS (ou God) tant que l'échéance de purge n'est pas atteinte.",
+                };
+            }
+
+            // 🔒 Guilde gelée par le staff (`AllowedGuild.isActive = false`) : aucune réactivation
+            // silencieuse, même avec une config existante (l'appel direct est verrouillé aussi).
+            if (existingAllowed && !existingAllowed.isActive) {
+                return {
+                    success: false,
+                    error: "Ce serveur n'est pas encore approuvé (ou a été gelé) par l'équipe SigilOS. Ouvre un ticket pour être accompagné.",
+                };
+            }
+
+            // Réactivation d'une config inactive **non supprimée** (cas legacy/hors suppression) :
+            // une guilde déjà en service mais désactivée sans échéance de purge.
+            await db.guildConfig.update({
+                where: { id: existing.id },
+                data: {
+                    isActive: true,
+                    deletedAt: null,
+                    deletionReason: null,
+                    scheduledDeletion: null
+                }
+            });
+
+            // 🔒 G3 — le batch de réactivation ne doit **pas** contourner la limite de guildes :
+            // un profil `ARCHIVED (GUILD_DELETED)` ne redevient ACTIVE que si son porteur a
+            // encore de la place. L'ancien `updateMany` réactivait **tout le monde** d'un coup
+            // (cas piège : une guilde supprimée puis réactivée ne doit pas rendre ACTIVE
+            //  un profil qui n'a plus de place).
+            const reactivatable = await db.userProfile.findMany({
+                where: { guildId: existing.id, archiveReason: 'GUILD_DELETED' },
+                select: { id: true, userId: true },
+            });
+            {
+                const { wouldExceedGuildLimit } = await import("@/server/guild-limit");
+                for (const candidate of reactivatable) {
+                    if (await wouldExceedGuildLimit(candidate.userId)) continue;
+                    await db.userProfile.update({
+                        where: { id: candidate.id },
+                        data: {
+                            status: 'ACTIVE',
+                            archivedAt: null,
+                            archiveReason: null,
+                            scheduledDeletion: null
+                        }
+                    });
+                }
+            }
+
+            const { invalidateGuildCache } = await import("./user-actions");
+            await invalidateGuildCache(guildId);
+
+            // 🔄 Invalide le cache Redis `guild_allowed:{id}` après réactivation.
+            const { invalidateAllowedGuildCache } = await import("./super-admin-actions");
+            await invalidateAllowedGuildCache(guildId);
+
+            revalidatePath(`/dashboard/${guildId}`);
             return { success: true };
         }
 
@@ -132,9 +158,6 @@ export async function onboardGuild(rawGuildId: string): Promise<ActionResponse> 
         // (`isAutonomous = !existingAllowed`) annonçait « VIP / WHITELIST » au
         // self-onboarding normal, et l'ancien `else if (!isActive)` réactivait
         // silencieusement une guilde gelée par le staff.
-        const existingAllowed = await db.allowedGuild.findUnique({
-            where: { discordGuildId: guildId }
-        });
         const origin = resolveOnboardingOrigin(existingAllowed);
         const isAutonomous = origin.kind === "AUTONOME";
 

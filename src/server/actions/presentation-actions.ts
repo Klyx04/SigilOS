@@ -627,7 +627,7 @@ export async function uploadPresentationImage(
         : guild.presentationPhotoUrl;
 
     if (oldUrl) {
-        await deleteGuildImage(guildId, oldUrl);
+        await deleteGuildImage(guild.id, oldUrl);
     }
 
     // Upload new image

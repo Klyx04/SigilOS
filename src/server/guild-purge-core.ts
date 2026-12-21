@@ -11,6 +11,11 @@
  *
  * Ce qui part avec : la config et **toutes** les relations en cascade (profils, événements, tickets,
  * marché…), la ligne `AllowedGuild`, les caches, et le bot quitte le serveur Discord.
+ * S'y ajoutent le **stockage disque** de la guilde (`guild-purge-storage.ts` : `private_uploads`
+ * et ancien `public/uploads/proofs`) et les **tables cloisonnées sans cascade** (courses Songes,
+ * mini-jeux, empreintes d'images, journal marché…), supprimées explicitement sur `guildId IN
+ * (id interne, snowflake Discord)` selon la clé réellement écrite par chaque module (best-effort
+ * tracé dans la preuve, alerte God en cas d'échec).
  *
  * 🧾 **Preuve de suppression (D-B, 02/11/2026)** : avant d'effacer, on écrit une ligne
  * `AuditLog` **plateforme** (`guildId: null`, `isGodLog: true`, action `GUILD_PURGED`) qui porte
@@ -21,6 +26,66 @@
 import { db } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { isGuildPurgeDue, GUILD_DELETION_GRACE_DAYS } from "@/lib/guild-deletion";
+import { purgeGuildStorage } from "@/server/guild-purge-storage";
+
+type OrphanCleanupResult = { tables: number; failed: number; failedTables: string[] };
+
+/**
+ * Tables **cloisonnées par `guildId`** sans clé étrangère vers `GuildConfig` : la cascade
+ * Prisma ne les emporte pas. Elles sont supprimées explicitement ici, avec le même garde-fou
+ * de guilde et en best-effort isolé : l'échec d'une table n'empêche ni les autres nettoyages
+ * ni la purge déjà faite en base.
+ *
+ * ⚠️ Deux espaces d'identifiants coexistent selon les tables : les unes stockent l'id interne
+ * `GuildConfig.id` (CUID), d'autres le **snowflake Discord** (DreamRun, mini-jeux, RushPresence,
+ * TelemetryEvent, etc.). On filtre donc sur `guildId IN (id interne, snowflake)` — jamais un seul
+ * des deux, sinon la moitié des tables n'est jamais vidée.
+ *
+ * Exceptions assumées : `SupportTicket` (archive support plateforme) n'est pas purgé ;
+ * `TelemetryEvent` l'est (données de navigation liées à la guilde, rétention RGPD immédiate).
+ */
+async function purgeGuildScopedOrphanRows(
+    guildConfigId: string,
+    discordGuildId: string,
+): Promise<OrphanCleanupResult> {
+    const scope = { guildId: { in: [guildConfigId, discordGuildId] } };
+    const tasks: Array<{ table: string; run: () => Promise<unknown> }> = [
+        { table: "DreamRun", run: () => db.dreamRun.deleteMany({ where: scope }) },
+        { table: "RaidLiveSession", run: () => db.raidLiveSession.deleteMany({ where: scope }) },
+        { table: "ImageHash", run: () => db.imageHash.deleteMany({ where: scope }) },
+        { table: "TimedRoleGrant", run: () => db.timedRoleGrant.deleteMany({ where: scope }) },
+        { table: "GuildRecoveryClaim", run: () => db.guildRecoveryClaim.deleteMany({ where: scope }) },
+        { table: "RushPresence", run: () => db.rushPresence.deleteMany({ where: scope }) },
+        { table: "BombRank", run: () => db.bombRank.deleteMany({ where: scope }) },
+        { table: "BombScore", run: () => db.bombScore.deleteMany({ where: scope }) },
+        { table: "GeoguesserRank", run: () => db.geoguesserRank.deleteMany({ where: scope }) },
+        { table: "GeoguesserScore", run: () => db.geoguesserScore.deleteMany({ where: scope }) },
+        { table: "GeoguesserSession", run: () => db.geoguesserSession.deleteMany({ where: scope }) },
+        { table: "BuildVote", run: () => db.buildVote.deleteMany({ where: scope }) },
+        { table: "MemberRegistryComment", run: () => db.memberRegistryComment.deleteMany({ where: scope }) },
+        { table: "MarketAuditLog", run: () => db.marketAuditLog.deleteMany({ where: scope }) },
+        { table: "TelemetryEvent", run: () => db.telemetryEvent.deleteMany({ where: scope }) },
+        { table: "GodDelegate", run: () => db.godDelegate.deleteMany({ where: scope }) },
+        { table: "GodAccessGrant", run: () => db.godAccessGrant.deleteMany({ where: scope }) },
+        { table: "DocPage", run: () => db.docPage.deleteMany({ where: scope }) },
+    ];
+
+    const failedTables: string[] = [];
+    for (const task of tasks) {
+        try {
+            await task.run();
+        } catch (error) {
+            failedTables.push(task.table);
+            logger.warn("[guild-purge] table cloisonnée non purgée", {
+                table: task.table,
+                guildConfigId,
+                err: error instanceof Error ? error.message : String(error),
+            });
+        }
+    }
+
+    return { tables: tasks.length, failed: failedTables.length, failedTables };
+}
 
 export type GuildPurgeResult =
     | { purged: true; guildId: string; name: string; discordGuildId: string }
@@ -105,6 +170,11 @@ export async function purgeGuildById(
     // 1. La config et tout ce qui en dépend (cascades Prisma déclarées sur chaque relation).
     await db.guildConfig.delete({ where: { id: config.id } });
 
+    // 1ter. Stockage disque (volume `private_uploads`) + tables cloisonnées sans cascade.
+    //       Best-effort : la purge en base est déjà faite, un échec est compté et tracé.
+    const storage = await purgeGuildStorage(config.id, config.discordGuildId);
+    const orphanCleanup = await purgeGuildScopedOrphanRows(config.id, config.discordGuildId);
+
     // 1bis. La preuve devient « confirmée » — si l'update échoue, la ligne reste « tentative » :
     //       elle ne ment jamais sur une suppression qui n'a pas eu lieu.
     try {
@@ -116,6 +186,8 @@ export async function purgeGuildById(
                     attemptedAt,
                     confirmedAt: new Date().toISOString(),
                     trigger: options.force ? "GOD_FORCE" : "CRON",
+                    storage,
+                    orphanCleanup,
                 },
             },
         });
@@ -123,6 +195,34 @@ export async function purgeGuildById(
         logger.warn("[guild-purge] preuve non confirmée", {
             err: error instanceof Error ? error.message : String(error),
         });
+    }
+
+    // 1quater. Un nettoyage secondaire en échec (disque ou table) n'annule pas la purge déjà
+    //           faite en base, mais ne doit pas rester silencieux : alerte God best-effort.
+    if (!storage.ok || storage.failed > 0 || orphanCleanup.failed > 0) {
+        try {
+            const { notifyGod } = await import("@/server/god-notifications");
+            await notifyGod({
+                title: "⚠️ Purge de guilde incomplète",
+                message:
+                    `La guilde « ${config.name} » a été supprimée, mais le nettoyage de ses fichiers ou données secondaires a échoué ` +
+                    `(stockage : ${storage.failed} échec(s), tables : ${orphanCleanup.failed}). Vérifie le VPS et les journaux.`,
+                type: "SYSTEM",
+                success: false,
+                metadata: {
+                    operation: "GUILD_PURGE_CLEANUP_FAILED",
+                    guildId: config.id,
+                    storageOk: storage.ok,
+                    storageFailed: storage.failed,
+                    orphanFailed: orphanCleanup.failed,
+                },
+            });
+        } catch (error) {
+            logger.warn("[guild-purge] alerte God d'un nettoyage incomplet échouée", {
+                guildConfigId: config.id,
+                err: error instanceof Error ? error.message : String(error),
+            });
+        }
     }
 
     // 2. La whitelist, sinon la guilde « fantôme » réapparaît dans la console God.

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-da="wakfu" data-block="emeraude">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -16,7 +16,7 @@
   <!-- ⚠️ Feuille EXTERNE obligatoire : la CSP de production (`style-src 'self'`) refuse
        tout `<style>` inline, et `default-src 'self'` refuse Google Fonts — la page
        redeviendrait dénudée (mesuré le 19/09/2026 : Times New Roman, fond transparent,
-       2 violations CSP). Mêmes jetons OKLCH et mêmes primitives `.reg-*` que la landing. -->
+       2 violations CSP). La DA « Gouache Wakfu » est reproduite ici avec les mêmes jetons. -->
   <link rel="stylesheet" href="/assets/maintenance.css">
 
   <meta property="og:type" content="website">
@@ -107,7 +107,7 @@
   }
   </script>
 </head>
-<body class="registre">
+<body class="da-public registre">
   <a class="reg-skip" href="#contenu">Aller au contenu</a>
 
   <header class="site-head">
@@ -124,11 +124,11 @@
   </header>
 
   <main id="contenu">
-    <!-- 1. Où en est le projet, ce qui est déjà ouvert, une seule action. -->
-    <section class="reg-section reg-section-tight">
+    <!-- 1. Le cap, l'état du service et une seule action — carte illustrée Gouache. -->
+    <section class="da-hero" id="haut">
       <div class="reg-shell">
-        <div class="hero-grid">
-          <div>
+        <div class="da-hero-card">
+          <div class="da-hero-copy">
             <p class="reg-eyebrow">Bêta ouverte &middot; v2.2</p>
             <h1 class="hero-title">Le tableau de bord de votre guilde Dofus.</h1>
 
@@ -175,104 +175,16 @@
             </div>
           </div>
 
-          <!-- Mockup 1 — reproduction du tableau de bord (HTML/CSS, aucun script).
-               Légendé « Aperçu » : c'est une illustration honnête du produit, pas
-               une capture à jour — et elle reste nette sur tous les écrans. -->
-          <figure class="mk-figure">
-            <div class="mk" aria-hidden="true">
-              <p class="mk__bar">
-                <span>Tableau de bord</span>
-                <span><span class="mk__dot"></span> Guilde active</span>
-              </p>
-              <div class="mk__body">
-                <p class="mk__head">
-                  <span class="mk__label">Aujourd'hui</span>
-                  <span class="mk__sub">
-                    1 sondage en cours · Voter · Substrat de Buisson · <span class="mk__num--ok">Offrande</span>
-                  </span>
-                </p>
-
-                <div class="mk__card mk__card--event">
-                  <span class="mk__thumb mk__thumb--xl">
-                    <img src="/assets/calendar/kralamoure-head.png" alt="" width="32" height="32" aria-hidden="true">
-                  </span>
-                  <span class="mk__stack">
-                    <span class="mk__head">
-                      <span class="mk__flag">Événement majeur</span>
-                      <span class="mk__num">dans 12 minutes</span>
-                    </span>
-                    <span class="mk__head">
-                      <span class="mk__title">Ouverture Kralamoure (Draconiros)</span>
-                      <span class="reg-tag">S'inscrire</span>
-                    </span>
-                  </span>
-                </div>
-
-                <div class="mk__split">
-                  <div class="mk__card">
-                    <p class="mk__head">
-                      <span class="mk__label">Agenda</span>
-                      <span class="mk__sub">Mon planning</span>
-                    </p>
-                    <p class="mk__row">
-                      <span class="mk__group">
-                        <span class="mk__thumb">
-                          <img src="/assets/calendar/kralamoure-head.png" alt="" width="16" height="16" aria-hidden="true">
-                        </span>
-                        <span class="mk__title">20:00 · Kralamoure</span>
-                      </span>
-                      <span class="mk__num">42 inscrits</span>
-                    </p>
-                    <p class="mk__row mk__row--quiet">
-                      <span class="mk__group">
-                        <span class="mk__thumb">
-                          <img src="/images/songes-bosses/7210_Belladone.png" alt="" width="16" height="16" aria-hidden="true">
-                        </span>
-                        <span class="mk__title mk__title--quiet">21:30 · Donjon Belladone</span>
-                      </span>
-                      <span class="mk__num mk__num--ok">4/4</span>
-                    </p>
-                  </div>
-
-                  <div class="mk__card">
-                    <p class="mk__head">
-                      <span class="mk__label">Groupes donjons</span>
-                      <span class="mk__sub">2 actifs</span>
-                    </p>
-                    <p class="mk__row">
-                      <span class="mk__group">
-                        <span class="mk__thumb mk__thumb--lg">
-                          <img src="/images/songes-bosses/3835_Vortex.png" alt="" width="28" height="28" aria-hidden="true">
-                        </span>
-                        <span class="mk__col">
-                          <span class="mk__title">Œil de Vortex</span>
-                          <span class="mk__sub">Niv. 200 · par Ardente</span>
-                        </span>
-                      </span>
-                      <span class="mk__num">3/4</span>
-                    </p>
-                    <p class="mk__row mk__row--quiet">
-                      <span class="mk__group">
-                        <span class="mk__thumb mk__thumb--lg">
-                          <img src="/images/songes-bosses/3828_Protozorreur.png" alt="" width="28" height="28" aria-hidden="true">
-                        </span>
-                        <span class="mk__col">
-                          <span class="mk__title mk__title--quiet">Ventre de la Baleine</span>
-                          <span class="mk__sub">Niv. 200 · par Vermeth</span>
-                        </span>
-                      </span>
-                      <span class="mk__num mk__num--ok">Complet</span>
-                    </p>
-                  </div>
-                </div>
-              </div>
-              <p class="mk__foot">
-                <span>SigilOS v2.2 · QG de Guilde</span>
-                <span class="mk__num--ok">14 membres en jeu</span>
-              </p>
-            </div>
-            <figcaption class="mk-caption">
-              Aperçu — le tableau de bord d'une guilde pendant la bêta.
+          <figure class="da-hero-art">
+            <img
+              src="/assets/landing/hero-orage.webp"
+              alt="Illustration peinte à la gouache : deux voyageurs de dos face à un orage au-dessus d'un port."
+              width="1600"
+              height="900"
+              fetchpriority="high"
+            >
+            <figcaption class="da-art-caption">
+              Illustration originale — l'orage au-dessus du port.
             </figcaption>
           </figure>
         </div>
@@ -291,73 +203,88 @@
           </p>
         </div>
 
-        <div class="section-body">
-          <table class="reg-table">
-            <thead>
-              <tr>
-                <th scope="col">Outil</th>
-                <th scope="col">Ce qu'il donne</th>
-                <th scope="col">Accès</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>
-                  <a class="reg-link reg-tool" href="https://beta.sigilos.fr/guides/rush-sylvestre" rel="noopener">
-                    <img class="reg-tool__mark" src="/module-dofus/Dofus_Sylvestre.png" alt="" width="20" height="20" aria-hidden="true">
-                    Rush Sylvestre
-                  </a>
-                </td>
-                <td>HUD de quête, reprise instantanée et coordonnées /travel copiables.</td>
-                <td><span class="reg-tag reg-tag-accent">Accès libre</span></td>
-              </tr>
-              <tr>
-                <td>
-                  <a class="reg-link reg-tool" href="https://beta.sigilos.fr/boss" rel="noopener">
-                    <img class="reg-tool__mark" src="/assets/worldmap/dungeon-boss.png" alt="" width="20" height="20" aria-hidden="true">
-                    Encyclopédie Boss
-                  </a>
-                </td>
-                <td>Faiblesses, sorts critiques, délocks et stratégies de donjon.</td>
-                <td><span class="reg-tag reg-tag-accent">Accès libre</span></td>
-              </tr>
-              <tr>
-                <td>
-                  <a class="reg-link reg-tool" href="https://beta.sigilos.fr/almanax" rel="noopener">
-                    <img class="reg-tool__mark" src="/module-dofus/Dofus_Dolmanax.png" alt="" width="20" height="20" aria-hidden="true">
-                    Almanax du jour
-                  </a>
-                </td>
-                <td>Offrande quotidienne, bonus Méryde et prévisions de la semaine.</td>
-                <td><span class="reg-tag reg-tag-accent">Accès libre</span></td>
-              </tr>
-              <tr>
-                <td>
-                  <a class="reg-link reg-tool" href="https://beta.sigilos.fr/carte-du-monde" rel="noopener">
-                    <img class="reg-tool__mark" src="/assets/nav/map.png" alt="" width="20" height="20" aria-hidden="true">
-                    Carte du Monde HD
-                  </a>
-                </td>
-                <td>Repères Unity, Zaaps, entrées de donjons, bateaux et ressources rares.</td>
-                <td><span class="reg-tag reg-tag-accent">Accès libre</span></td>
-              </tr>
-              <!-- Vignette du 5e outil : asset officiel du module `calendar`
-                   (`dofus/modules/`, cf. MODULE_DOFUS_ASSETS). Surtout PAS
-                   `/assets/nav/calendar.png` : ce glyphe est BLANC — mesuré à 20 px,
-                   0 % de ses pixels se détachent du fond clair (contraste 1,07:1),
-                   il disparaissait donc entièrement en thème clair. -->
-              <tr>
-                <td>
-                  <span class="reg-tool">
-                    <img class="reg-tool__mark" src="/assets/dofus/modules/calendar.png" alt="" width="20" height="20" aria-hidden="true">
-                    Sorties, missions &amp; bot Discord
-                  </span>
-                </td>
-                <td>Annonce dans le salon, inscriptions d'un clic, besoins de classe et rappels.</td>
-                <td><span class="reg-tag">Guilde connectée</span></td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="da-split">
+          <div class="section-body da-table-wrap">
+            <table class="reg-table">
+              <thead>
+                <tr>
+                  <th scope="col">Outil</th>
+                  <th scope="col">Ce qu'il donne</th>
+                  <th scope="col">Accès</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    <a class="reg-link reg-tool" href="https://beta.sigilos.fr/guides/rush-sylvestre" rel="noopener">
+                      <img class="reg-tool__mark" src="/module-dofus/Dofus_Sylvestre.png" alt="" width="20" height="20" aria-hidden="true">
+                      Rush Sylvestre
+                    </a>
+                  </td>
+                  <td>HUD de quête, reprise instantanée et coordonnées /travel copiables.</td>
+                  <td><span class="reg-tag reg-tag-accent">Accès libre</span></td>
+                </tr>
+                <tr>
+                  <td>
+                    <a class="reg-link reg-tool" href="https://beta.sigilos.fr/boss" rel="noopener">
+                      <img class="reg-tool__mark" src="/assets/worldmap/dungeon-boss.png" alt="" width="20" height="20" aria-hidden="true">
+                      Encyclopédie Boss
+                    </a>
+                  </td>
+                  <td>Faiblesses, sorts critiques, délocks et stratégies de donjon.</td>
+                  <td><span class="reg-tag reg-tag-accent">Accès libre</span></td>
+                </tr>
+                <tr>
+                  <td>
+                    <a class="reg-link reg-tool" href="https://beta.sigilos.fr/almanax" rel="noopener">
+                      <img class="reg-tool__mark" src="/module-dofus/Dofus_Dolmanax.png" alt="" width="20" height="20" aria-hidden="true">
+                      Almanax du jour
+                    </a>
+                  </td>
+                  <td>Offrande quotidienne, bonus Méryde et prévisions de la semaine.</td>
+                  <td><span class="reg-tag reg-tag-accent">Accès libre</span></td>
+                </tr>
+                <tr>
+                  <td>
+                    <a class="reg-link reg-tool" href="https://beta.sigilos.fr/carte-du-monde" rel="noopener">
+                      <img class="reg-tool__mark" src="/assets/nav/map.png" alt="" width="20" height="20" aria-hidden="true">
+                      Carte du Monde HD
+                    </a>
+                  </td>
+                  <td>Repères Unity, Zaaps, entrées de donjons, bateaux et ressources rares.</td>
+                  <td><span class="reg-tag reg-tag-accent">Accès libre</span></td>
+                </tr>
+                <!-- Vignette du 5e outil : asset officiel du module `calendar`
+                     (`dofus/modules/`, cf. MODULE_DOFUS_ASSETS). Surtout PAS
+                     `/assets/nav/calendar.png` : ce glyphe est BLANC — mesuré à 20 px,
+                     0 % de ses pixels se détachent du fond clair (contraste 1,07:1),
+                     il disparaissait donc entièrement en thème clair. -->
+                <tr>
+                  <td>
+                    <span class="reg-tool">
+                      <img class="reg-tool__mark" src="/assets/dofus/modules/calendar.png" alt="" width="20" height="20" aria-hidden="true">
+                      Sorties, missions &amp; bot Discord
+                    </span>
+                  </td>
+                  <td>Annonce dans le salon, inscriptions d'un clic, besoins de classe et rappels.</td>
+                  <td><span class="reg-tag">Guilde connectée</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <figure class="da-side-art">
+            <img
+              src="/assets/landing/guides-carte.webp"
+              alt="Illustration peinte à la gouache : une carte du monde dépliée sur une table de bois usé."
+              width="1600"
+              height="900"
+              loading="lazy"
+            >
+            <figcaption class="da-art-caption">
+              Illustration originale — la carte du monde et les repères de guilde.
+            </figcaption>
+          </figure>
         </div>
 
         <p class="section-intro">
@@ -365,8 +292,7 @@
           les places et les besoins de classe restent au même endroit.
         </p>
 
-        <!-- Mockup 2 — le calendrier des sorties (HTML/CSS), l'écran qui relie
-             Discord et le jeu. Un seul aperçu de plus : au-delà, on ne lit plus. -->
+        <!-- Mockup 1 — le calendrier des sorties (HTML/CSS, aucun script). -->
         <figure class="mk-figure">
           <div class="mk" aria-hidden="true">
             <p class="mk__bar">
@@ -417,11 +343,112 @@
             Aperçu — une sortie planifiée : heure, places et besoins de classe.
           </figcaption>
         </figure>
+
+        <!-- Mockup 2 — reproduction du tableau de bord (HTML/CSS, aucun script).
+             Légendé « Aperçu » : c'est une illustration honnête du produit, pas
+             une capture à jour — et elle reste nette sur tous les écrans. -->
+        <figure class="mk-figure">
+          <div class="mk" aria-hidden="true">
+            <p class="mk__bar">
+              <span>Tableau de bord</span>
+              <span><span class="mk__dot"></span> Guilde active</span>
+            </p>
+            <div class="mk__body">
+              <p class="mk__head">
+                <span class="mk__label">Aujourd'hui</span>
+                <span class="mk__sub">
+                  1 sondage en cours · Voter · Substrat de Buisson · <span class="mk__num--ok">Offrande</span>
+                </span>
+              </p>
+
+              <div class="mk__card mk__card--event">
+                <span class="mk__thumb mk__thumb--xl">
+                  <img src="/assets/calendar/kralamoure-head.png" alt="" width="32" height="32" aria-hidden="true">
+                </span>
+                <span class="mk__stack">
+                  <span class="mk__head">
+                    <span class="mk__flag">Événement majeur</span>
+                    <span class="mk__num">dans 12 minutes</span>
+                  </span>
+                  <span class="mk__head">
+                    <span class="mk__title">Ouverture Kralamoure (Draconiros)</span>
+                    <span class="reg-tag">S'inscrire</span>
+                  </span>
+                </span>
+              </div>
+
+              <div class="mk__split">
+                <div class="mk__card">
+                  <p class="mk__head">
+                    <span class="mk__label">Agenda</span>
+                    <span class="mk__sub">Mon planning</span>
+                  </p>
+                  <p class="mk__row">
+                    <span class="mk__group">
+                      <span class="mk__thumb">
+                        <img src="/assets/calendar/kralamoure-head.png" alt="" width="16" height="16" aria-hidden="true">
+                      </span>
+                      <span class="mk__title">20:00 · Kralamoure</span>
+                    </span>
+                    <span class="mk__num">42 inscrits</span>
+                  </p>
+                  <p class="mk__row mk__row--quiet">
+                    <span class="mk__group">
+                      <span class="mk__thumb">
+                        <img src="/images/songes-bosses/7210_Belladone.png" alt="" width="16" height="16" aria-hidden="true">
+                      </span>
+                      <span class="mk__title mk__title--quiet">21:30 · Donjon Belladone</span>
+                    </span>
+                    <span class="mk__num mk__num--ok">4/4</span>
+                  </p>
+                </div>
+
+                <div class="mk__card">
+                  <p class="mk__head">
+                    <span class="mk__label">Groupes donjons</span>
+                    <span class="mk__sub">2 actifs</span>
+                  </p>
+                  <p class="mk__row">
+                    <span class="mk__group">
+                      <span class="mk__thumb mk__thumb--lg">
+                        <img src="/images/songes-bosses/3835_Vortex.png" alt="" width="28" height="28" aria-hidden="true">
+                      </span>
+                      <span class="mk__col">
+                        <span class="mk__title">Œil de Vortex</span>
+                        <span class="mk__sub">Niv. 200 · par Ardente</span>
+                      </span>
+                    </span>
+                    <span class="mk__num">3/4</span>
+                  </p>
+                  <p class="mk__row mk__row--quiet">
+                    <span class="mk__group">
+                      <span class="mk__thumb mk__thumb--lg">
+                        <img src="/images/songes-bosses/3828_Protozorreur.png" alt="" width="28" height="28" aria-hidden="true">
+                      </span>
+                      <span class="mk__col">
+                        <span class="mk__title mk__title--quiet">Ventre de la Baleine</span>
+                        <span class="mk__sub">Niv. 200 · par Vermeth</span>
+                      </span>
+                    </span>
+                    <span class="mk__num mk__num--ok">Complet</span>
+                  </p>
+                </div>
+              </div>
+            </div>
+            <p class="mk__foot">
+              <span>SigilOS v2.2 · QG de Guilde</span>
+              <span class="mk__num--ok">14 membres en jeu</span>
+            </p>
+          </div>
+          <figcaption class="mk-caption">
+            Aperçu — le tableau de bord d'une guilde pendant la bêta.
+          </figcaption>
+        </figure>
       </div>
     </section>
 
     <!-- 3. Trois lignes, pas trois cartes : le chemin d'installation réel. -->
-    <section class="reg-section">
+    <section class="reg-section da-band">
       <div class="reg-shell">
         <div class="section-head">
           <p class="reg-eyebrow">Mise en route</p>
@@ -432,28 +459,43 @@
           </p>
         </div>
 
-        <div class="section-body">
-          <div class="reg-step">
-            <span class="reg-step__num">01</span>
-            <div>
-              <p class="reg-step__title">Connexion Discord</p>
-              <p class="reg-step__detail">Identification OAuth2 : aucun mot de passe transmis à SigilOS.</p>
+        <div class="da-split da-split--steps">
+          <div class="section-body">
+            <div class="reg-step">
+              <span class="reg-step__num">01</span>
+              <div>
+                <p class="reg-step__title">Connexion Discord</p>
+                <p class="reg-step__detail">Identification OAuth2 : aucun mot de passe transmis à SigilOS.</p>
+              </div>
+            </div>
+            <div class="reg-step">
+              <span class="reg-step__num">02</span>
+              <div>
+                <p class="reg-step__title">Choix du serveur</p>
+                <p class="reg-step__detail">Le Discord de la guilde et les salons utilisés pour les annonces.</p>
+              </div>
+            </div>
+            <div class="reg-step">
+              <span class="reg-step__num">03</span>
+              <div>
+                <p class="reg-step__title">Invitation des membres</p>
+                <p class="reg-step__detail">Les accès suivent les rôles Discord déjà en place.</p>
+              </div>
             </div>
           </div>
-          <div class="reg-step">
-            <span class="reg-step__num">02</span>
-            <div>
-              <p class="reg-step__title">Choix du serveur</p>
-              <p class="reg-step__detail">Le Discord de la guilde et les salons utilisés pour les annonces.</p>
-            </div>
-          </div>
-          <div class="reg-step">
-            <span class="reg-step__num">03</span>
-            <div>
-              <p class="reg-step__title">Invitation des membres</p>
-              <p class="reg-step__detail">Les accès suivent les rôles Discord déjà en place.</p>
-            </div>
-          </div>
+
+          <figure class="da-side-art">
+            <img
+              src="/assets/landing/communaute-camp.webp"
+              alt="Illustration peinte à la gouache : un feu de camp et des tentes dans une clairière."
+              width="1600"
+              height="900"
+              loading="lazy"
+            >
+            <figcaption class="da-art-caption">
+              Illustration originale — le camp de la guilde.
+            </figcaption>
+          </figure>
         </div>
       </div>
     </section>
@@ -516,4 +558,3 @@
   </footer>
 </body>
 </html>
-

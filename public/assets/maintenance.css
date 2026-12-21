@@ -1,79 +1,79 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    SigilOS — vitrine statique de sigilos.fr (`/maintenance.html`)
+   DA « Gouache Wakfu » (skill `sigilos-da-wakfu`) : matière mate, bords
+   irréguliers, planches de bois clair, un seul accent Émeraude, thème clair
+   et sombre par `prefers-color-scheme`.
 
    ── Pourquoi une feuille EXTERNE ──────────────────────────────────────────
    La CSP de production (Caddyfile, bloc `sigilos.fr`) impose `style-src 'self'` :
-   un `<style>` inline est **refusé par le navigateur**. Mesuré le 19/09/2026 sur
-   la page précédente : `body` en Times New Roman, fond transparent, 2 violations
-   CSP (« Applying inline style… », plus le `<link>` Google Fonts bloqué par
-   `default-src 'self'`). Un fichier servi depuis `/assets/*` (bloc `handle
-   /assets/*` du Caddyfile) est donc la seule forme qui rend correctement.
+   un `<style>` inline est refusé par le navigateur. Toute la peinture vit ici.
+   Aucune requête distante : polices en pile locale (mêmes noms que la landing),
+   puis repli système. Aucune image de fond décorative hors illustrations
+   versionnées de `/assets/landing/`.
 
-   ── Ce que cette feuille reprend ──────────────────────────────────────────
-   Les jetons OKLCH de `src/app/globals.css` (`:root` sombre / `.light` clair) et
-   les primitives de la couche « registre » (`.reg-*`) : mêmes valeurs, mêmes
-   rayons 3/4/6 px, aucune ombre, aucun dégradé, aucune pilule décorative.
-   Le thème suit `prefers-color-scheme` (la landing a un toggle ; une page
-   statique n'a pas d'état, elle suit l'OS).
-
-   ── Polices ───────────────────────────────────────────────────────────────
-   Zéro requête distante (Google Fonts est bloqué par la CSP, et `public/fonts/`
-   n'existe pas) : on chaîne Source Sans 3 / IBM Plex Mono — utilisées par la
-   landing, donc présentes si la machine les a — puis la pile système.
-
-   ⚠️ Ne jamais remettre de `<style>` ni de `style="…"` dans la page : la page
-   redeviendrait brutalement dénudée en production.
+   ── Tokens ────────────────────────────────────────────────────────────────
+   Repris de `src/app/da-wakfu.css` (bloc `emeraude`, sombre et clair).
    ═══════════════════════════════════════════════════════════════════════════ */
 
-/* ── Jetons (verbatim `globals.css`) ─────────────────────────────────────── */
 :root {
   color-scheme: dark;
 
-  --guild-hue: 155;
-  --guild-chroma-dark: 0.15;
-  --guild-chroma-light: 0.17;
-  --success-hue: 150;
+  --da-page: #0c0f0d;
+  --da-bg0: #131815;
+  --da-panel0: #1f2822;
+  --da-field: #0e120f;
+  --da-line0: #364239;
+  --da-ink: #eceedf;
+  --da-muted: #a3afa1;
+  --da-warn: #ec9a85;
+  --da-amber: #e3a63c;
+  --da-amber-ink: #e3a63c;
+  --da-ok: #8fbf5a;
+  --da-plank: #cdcbbd;
+  --da-plank-ink: #2a2924;
 
-  --background: oklch(0.145 0.008 260);
-  --surface: oklch(0.185 0.010 260);
-  --elevated: oklch(0.225 0.012 260);
-  --foreground: oklch(0.83 0.005 260);
-  --muted: oklch(0.225 0.012 260);
-  --muted-foreground: oklch(0.68 0.01 260);
-  --subtle-foreground: oklch(0.55 0.01 260);
-  --border: oklch(1 0 0 / 7%);
-  --border-strong: oklch(1 0 0 / 13%);
+  --da-acc: #b8cf6a;
+  --da-acc2: #7f9a45;
+  --da-acc-ink: #b8cf6a;
+  --da-tint: #34452f;
+  --da-on: #1c250d;
 
-  --accent: oklch(0.72 var(--guild-chroma-dark) var(--guild-hue));
-  --accent-foreground: oklch(0.16 0.02 var(--guild-hue));
+  --da-card: color-mix(in srgb, var(--da-panel0) 88%, var(--da-tint));
+  --da-ln: color-mix(in srgb, var(--da-acc2) 40%, #0f1410);
 
-  --radius-sm: 3px;
-  --radius-md: 4px;
-  --radius-lg: 6px;
-
-  --font-sans: "Source Sans 3", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+  --da-font-title: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --da-font-text: "Source Sans 3", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, "Cascadia Mono", Consolas,
+  --da-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, "Cascadia Mono", Consolas,
     "Liberation Mono", monospace;
 }
 
-/* Thème clair : mêmes jetons mesurés (contraste ≥ 4,5) que `.light` de l'app. */
 @media (prefers-color-scheme: light) {
   :root {
     color-scheme: light;
 
-    --background: oklch(0.975 0.004 260);
-    --surface: oklch(0.995 0.002 260);
-    --elevated: oklch(0.98 0.002 260);
-    --foreground: oklch(0.21 0.01 260);
-    --muted: oklch(0.96 0.006 260);
-    --muted-foreground: oklch(0.45 0.01 260);
-    --subtle-foreground: oklch(0.58 0.01 260);
-    --border: oklch(0 0 0 / 9%);
-    --border-strong: oklch(0 0 0 / 16%);
+    --da-page: #e4e3d5;
+    --da-bg0: #f3f1e5;
+    --da-panel0: #e9ecd9;
+    --da-field: #fbf9ee;
+    --da-line0: #c5cab2;
+    --da-ink: #2a3123;
+    --da-muted: #54634f;
+    --da-warn: #9d543a;
+    --da-amber: #e3a63c;
+    --da-amber-ink: #7a4d0c;
+    --da-ok: #3f6b1f;
+    --da-plank: #e7e3d1;
+    --da-plank-ink: #2a2924;
 
-    --accent: oklch(0.48 var(--guild-chroma-light) var(--guild-hue));
-    --accent-foreground: oklch(0.98 0.005 var(--guild-hue));
+    --da-acc: #9fc43e;
+    --da-acc2: #668c20;
+    --da-acc-ink: #52690f;
+    --da-tint: #d3e5ae;
+    --da-on: #1f2d0c;
+
+    --da-card: color-mix(in srgb, var(--da-panel0) 88%, var(--da-tint));
+    --da-ln: color-mix(in srgb, var(--da-acc2) 42%, #3a4720);
   }
 }
 
@@ -93,9 +93,9 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans);
+  background: var(--da-page);
+  color: var(--da-ink);
+  font-family: var(--da-font-text);
   font-size: 1rem;
   line-height: 1.62;
   -webkit-font-smoothing: antialiased;
@@ -106,8 +106,7 @@ h1,
 h2,
 h3 {
   margin: 0;
-  line-height: 1.14;
-  letter-spacing: -0.01em;
+  line-height: 1.02;
 }
 
 p {
@@ -131,677 +130,847 @@ img {
   height: auto;
 }
 
+strong {
+  color: var(--da-ink);
+}
+
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: var(--radius-sm);
+  outline: 2px solid var(--da-acc);
+  outline-offset: 3px;
+  border-radius: 3px;
 }
 
-
-/* ── Couche « registre » (primitive par primitive, cf. globals.css) ──────── */
-
-/* Lien d'évitement — visible uniquement au focus clavier. */
-.reg-skip {
-  position: fixed;
-  top: 0.75rem;
-  left: 0.75rem;
-  z-index: 100;
-  transform: translateY(-160%);
-  padding: 0.6rem 0.9rem;
-  background: var(--accent);
-  color: var(--accent-foreground);
-  border-radius: var(--radius-md);
-  font-weight: 700;
-  font-size: 0.875rem;
-  text-decoration: none;
-}
-.reg-skip:focus-visible {
-  transform: none;
-}
-
-/* Données de jeu : dates, versions, compteurs, statuts. */
 .reg-mono {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
+  font-family: var(--da-font-mono);
 }
 
-/* Colonne de lecture : 1120 px, ligne de 55–70 caractères. */
 .reg-shell {
-  width: min(100% - 2.5rem, 1120px);
+  width: min(100% - 2.5rem, 1140px);
   margin-inline: auto;
 }
+
 @media (max-width: 640px) {
   .reg-shell {
-    width: min(100% - 1.75rem, 1120px);
+    width: min(100% - 1.6rem, 1140px);
   }
 }
 
-.reg-section {
-  padding-block: clamp(3.5rem, 6vw, 5.5rem);
-  border-bottom: 1px solid var(--border);
-}
-.reg-section-tight {
-  padding-block: clamp(2.5rem, 4vw, 3.5rem);
-}
-
-/* Métadonnée de section : petite, en mono, en accent, jamais décorative. */
-.reg-eyebrow {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.055em;
-  text-transform: uppercase;
-  color: var(--accent);
-}
-
-/* Panneau : un niveau de surface et un trait net. */
-.reg-panel {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-}
-.reg-panel-strong {
-  border-color: var(--border-strong);
-}
-
-.reg-btn {
-  min-height: 2.75rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.6rem 1rem;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  font-family: inherit;
-  font-size: 0.9375rem;
+.reg-skip {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 20;
+  padding: .6rem .9rem;
+  background: var(--da-acc);
+  color: var(--da-on);
   font-weight: 700;
-  line-height: 1.2;
   text-decoration: none;
-  cursor: pointer;
-}
-.reg-btn-primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-foreground);
-}
-.reg-btn-primary:hover {
-  background: color-mix(in oklab, var(--accent) 86%, var(--foreground));
 }
 
-/* L'action secondaire reste un lien souligné, pas un second bouton. */
-.reg-link {
-  color: var(--accent);
-  font-weight: 700;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.28em;
-}
-.reg-link:hover {
-  color: var(--foreground);
-}
-.reg-link-quiet {
-  color: var(--muted-foreground);
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.28em;
-}
-.reg-link-quiet:hover {
-  color: var(--foreground);
-}
-.reg-external::after {
-  content: " ↗";
-  font-weight: 400;
+.reg-skip:focus {
+  left: .5rem;
+  top: .5rem;
 }
 
-/* Statut court — rayon 3 px, jamais une pilule. */
-.reg-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.15rem 0.45rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  font-size: 0.75rem;
-  line-height: 1.4;
-  color: var(--foreground);
-}
-.reg-tag-accent {
-  border-color: color-mix(in oklab, var(--accent) 45%, transparent);
-  color: var(--accent);
-  background: color-mix(in oklab, var(--accent) 10%, transparent);
-}
-
-/* Tableau de données (outils ouverts, faits vérifiables). */
-.reg-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-}
-.reg-table th {
-  padding: 0.5rem 1rem 0.5rem 0;
-  border-bottom: 1px solid var(--border-strong);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
-}
-.reg-table td {
-  padding: 0.85rem 1rem 0.85rem 0;
-  border-bottom: 1px solid var(--border);
-  vertical-align: top;
-  font-size: 0.9375rem;
-}
-.reg-table tr:last-child td {
-  border-bottom: 0;
-}
-.reg-table td:last-child,
-.reg-table th:last-child {
-  padding-right: 0;
-}
-
-/* Colonne « Outil » : l'asset Dofus du jeu précède le libellé (20 px, coloré).
-   Mêmes fichiers que le menu « Outils » du header et que l'app (œuf Sylvestre,
-   marqueur de donjon/boss, œuf Dolmanax, boussole de carte, calendrier des
-   sorties) : aucun asset redessiné, jamais de tuile, de pastille ni d'ombre —
-   l'icône illustre un libellé déjà écrit (`alt` vide, décorative). */
-.reg-tool {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-.reg-tool__mark {
-  width: 20px;
-  height: 20px;
-  flex-shrink: 0;
-  object-fit: contain;
-}
-
-/* Séquence de mise en route : trois lignes, pas trois cartes. */
-.reg-step {
-  display: grid;
-  grid-template-columns: 2.5rem minmax(0, 1fr);
-  gap: 1rem;
-  padding-block: 0.9rem;
-  border-bottom: 1px solid var(--border);
-}
-.reg-step:last-child {
-  border-bottom: 0;
-}
-.reg-step__num {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  color: var(--accent);
-}
-.reg-step__title {
-  font-weight: 700;
-}
-.reg-step__detail {
-  margin-top: 0.15rem;
-  color: var(--muted-foreground);
-  font-size: 0.9375rem;
-}
-
-/* FAQ compacte : filet supérieur, aucun cadre autour de chaque question. */
-.reg-faq {
-  border-top: 1px solid var(--border-strong);
-}
-.reg-faq details {
-  border-bottom: 1px solid var(--border);
-}
-.reg-faq summary {
-  min-height: 3.25rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  cursor: pointer;
-  list-style: none;
-  font-weight: 600;
-  font-size: 0.9375rem;
-}
-.reg-faq summary::-webkit-details-marker {
-  display: none;
-}
-.reg-faq summary::after {
-  content: "+";
-  flex-shrink: 0;
-  color: var(--accent);
-  font-family: var(--font-mono);
-  font-weight: 600;
-}
-.reg-faq details[open] summary::after {
-  content: "−";
-}
-.reg-faq details > p {
-  padding: 0 2rem 1rem 0;
-  color: var(--muted-foreground);
-  font-size: 0.9375rem;
-  line-height: 1.6;
-}
-
-/* Écran produit : panneau net, jamais réduit ni assombri. */
-.reg-screen {
-  margin: 0;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  overflow: hidden;
-}
-.reg-screen__bar {
-  padding: 0.5rem 0.75rem;
-  border-bottom: 1px solid var(--border);
-  background: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--foreground);
-}
-.reg-screen img {
-  width: 100%;
-  height: auto;
-}
-
-
-/* ── Structure de la vitrine ─────────────────────────────────────────────── */
-
-/* Bandeau supérieur : marque à gauche, état à droite. Un filet, rien d'autre. */
+/* ── En-tête ─────────────────────────────────────────────────────────────── */
 .site-head {
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1.5px solid var(--da-ln);
+  background: color-mix(in srgb, var(--da-bg0) 88%, var(--da-tint));
 }
+
 .site-head__in {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem 1.25rem;
-  padding-block: 0.9rem;
+  gap: .6rem;
+  min-height: 3.5rem;
+  padding-block: .5rem;
 }
+
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
-  font-size: 1.0625rem;
+  gap: .5rem;
+  min-height: 2.75rem;
+  color: var(--da-ink);
+  font-family: var(--da-font-title);
+  font-size: 1.35rem;
   font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
   text-decoration: none;
-  letter-spacing: -0.01em;
-}
-.brand__mark {
-  width: 1.75rem;
-  height: 1.75rem;
-  object-fit: contain;
-}
-.site-nav {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  font-size: 0.8125rem;
 }
 
-/* Colonne de texte 5/7 + capture 7/7 : la hiérarchie vient de la grille. */
-.hero-grid {
-  display: grid;
-  gap: clamp(2rem, 4vw, 3.5rem);
+.brand__mark {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
 }
-@media (min-width: 1024px) {
-  .hero-grid {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    align-items: start;
-  }
+
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
 }
-.hero-title {
-  margin-top: 1.15rem;
-  max-width: 20ch;
-  font-size: clamp(1.9rem, 4.2vw, 3rem);
+
+/* ── Primitives : eyebrow, titres, actions, tags ─────────────────────────── */
+.reg-eyebrow {
+  color: var(--da-acc-ink);
+  font-family: var(--da-font-mono);
+  font-size: .72rem;
+  font-weight: 600;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+.hero-title,
+.section-title {
+  color: var(--da-ink);
+  font-family: var(--da-font-title);
   font-weight: 700;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  text-wrap: balance;
 }
+
+.hero-title {
+  margin-top: .65rem;
+  font-size: clamp(2.05rem, 4.6vw, 3.65rem);
+  line-height: .98;
+}
+
+.section-title {
+  margin-top: .5rem;
+  font-size: clamp(1.7rem, 3.2vw, 2.55rem);
+  line-height: 1;
+}
+
 .lead {
-  margin-top: 1.15rem;
-  max-width: 34rem;
-  color: var(--muted-foreground);
+  margin-top: .9rem;
+  max-width: 55ch;
+  color: var(--da-muted);
+  font-size: clamp(1rem, 1.15vw, 1.08rem);
+  line-height: 1.6;
 }
+
 .actions {
-  margin-top: 1.9rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.9rem 1.25rem;
+  gap: .75rem 1.1rem;
+  margin-top: 1.25rem;
 }
+
+.reg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: .5rem 1.05rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 10px 4px 10px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-family: var(--da-font-text);
+  font-size: .82rem;
+  font-weight: 700;
+  letter-spacing: .03em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform .16s ease, border-color .16s ease;
+}
+
+.reg-btn:hover {
+  border-color: var(--da-acc2);
+  transform: translateY(-1px);
+}
+
+.reg-btn:active {
+  transform: translateY(1px);
+}
+
+.reg-btn-primary {
+  border-color: var(--da-acc2);
+  background: var(--da-acc);
+  color: var(--da-on);
+}
+
+.reg-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--da-acc-ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.reg-link:hover {
+  color: var(--da-ink);
+}
+
+.reg-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  padding: .18rem .5rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 3px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  font-family: var(--da-font-mono);
+  font-size: .65rem;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.reg-tag-accent {
+  border-color: var(--da-acc2);
+  color: var(--da-acc-ink);
+}
+
+/* ── Hero illustré ───────────────────────────────────────────────────────── */
+.da-hero {
+  padding-block: clamp(1rem, 2.4vw, 2rem) clamp(.75rem, 2vw, 1.5rem);
+}
+
+.da-hero-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 6px 12px 6px 12px;
+  background: var(--da-card);
+}
+
+.da-hero-copy {
+  min-width: 0;
+  padding: clamp(1.15rem, 3vw, 2.4rem);
+}
+
+.da-hero-art {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  border-top: 1.5px solid var(--da-ln);
+  background: var(--da-field);
+}
+
+.da-hero-art img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: center 58%;
+}
+
+.da-art-caption {
+  padding: .5rem .75rem;
+  border-top: 1.5px solid var(--da-ln);
+  background: var(--da-field);
+  color: var(--da-muted);
+  font-family: var(--da-font-mono);
+  font-size: .68rem;
+  line-height: 1.45;
+}
+
+@media (min-width: 960px) {
+  .da-hero-card {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  }
+
+  .da-hero-copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: clamp(1.6rem, 3.2vw, 2.75rem);
+  }
+
+  .da-hero-art {
+    border-top: 0;
+    border-left: 1.5px solid var(--da-ln);
+  }
+
+  .da-hero-art img {
+    flex: 1;
+    min-height: 20rem;
+    aspect-ratio: auto;
+  }
+}
+
+/* État du service : deux lignes comparées, jamais de fausse échéance. */
+.status {
+  display: grid;
+  gap: .45rem;
+  margin-top: 1rem;
+}
+
+.status__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem;
+  padding: .5rem .7rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 8px 4px 8px;
+  background: var(--da-field);
+}
+
+.status__dot {
+  width: .5rem;
+  height: .5rem;
+  flex: 0 0 auto;
+  border-radius: 2px;
+  background: var(--da-muted);
+}
+
+.status__label {
+  color: var(--da-muted);
+  font-family: var(--da-font-mono);
+  font-size: .68rem;
+  font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.status__value {
+  color: var(--da-muted);
+  font-size: .86rem;
+  font-weight: 600;
+}
+
+.status__item--beta {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-tint) 26%, var(--da-field));
+}
+
+.status__item--beta .status__dot {
+  background: var(--da-ok);
+}
+
+.status__item--beta .status__value {
+  color: var(--da-ink);
+}
+
 .facts {
-  margin-top: 1.6rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--border);
-  font-size: 0.8125rem;
-  color: var(--muted-foreground);
+  margin-top: 1.25rem;
+  padding-top: .75rem;
+  border-top: 1.5px solid var(--da-ln);
+  color: var(--da-muted);
+  font-size: .8rem;
 }
+
 .facts__row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.35rem 0.75rem;
+  gap: .35rem .45rem;
+  line-height: 1.5;
 }
+
+.facts__row + .facts__row {
+  margin-top: .25rem;
+}
+
 .facts__sep {
-  color: var(--subtle-foreground);
+  color: var(--da-acc-ink);
 }
 
-/* En-tête de section : eyebrow, titre, phrase de cadrage. */
+/* ── Sections ────────────────────────────────────────────────────────────── */
+.reg-section {
+  position: relative;
+  padding-block: clamp(2.2rem, 5.5vw, 4.75rem);
+}
+
+.da-band {
+  border-block: 1.5px solid var(--da-ln);
+  background: color-mix(in srgb, var(--da-tint) 22%, var(--da-bg0));
+}
+
 .section-head {
-  max-width: 46rem;
+  max-width: 68ch;
+  margin-bottom: 1.4rem;
 }
-.section-title {
-  margin-top: 0.85rem;
-  font-size: clamp(1.35rem, 2.4vw, 1.75rem);
-  font-weight: 700;
-}
+
 .section-intro {
-  margin-top: 0.85rem;
-  color: var(--muted-foreground);
-}
-.section-body {
-  margin-top: 1.75rem;
-}
-
-/* Clôture : une phrase, une action. Aucun encadré. */
-.closing {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.5rem 2rem;
-}
-.closing__hint {
-  margin-top: 0.6rem;
-  font-size: 0.8125rem;
-  color: var(--muted-foreground);
+  margin-top: .55rem;
+  max-width: 68ch;
+  color: var(--da-muted);
+  font-size: .98rem;
+  line-height: 1.58;
 }
 
-.site-foot {
-  border-top: 1px solid var(--border);
-  padding-block: 1.6rem 2.4rem;
-  font-size: 0.8125rem;
-  color: var(--muted-foreground);
-}
-.site-foot__links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1.25rem;
-}
-.site-foot__legal {
-  margin-top: 0.75rem;
+.reg-section .section-intro + .mk-figure,
+.da-split + .section-intro {
+  margin-top: 1.25rem;
 }
 
-/* ── Tableau de statut : deux états comparés d'un seul regard ─────────────
-   « Production : en préparation » (éteint) face à « Bêta : ouverte » (accent).
-   C'est la règle la plus rentable de la page : le lecteur voit ce qui est
-   disponible AVANT de lire la moindre phrase — et rien n'est inventé
-   (pas de compte à rebours, pas de barre de progression factice). */
-.status {
-  margin: 1.5rem 0 0;
-  border-top: 1px solid var(--border);
-  max-width: 34rem;
-}
-.status__item {
+/* Deux colonnes : contenu + illustration latérale. */
+.da-split {
   display: grid;
-  grid-template-columns: 0.6rem 6.5rem minmax(0, 1fr);
-  align-items: baseline;
-  gap: 0.5rem 0.75rem;
-  padding-block: 0.6rem;
-  border-bottom: 1px solid var(--border);
-  font-size: 0.9375rem;
-}
-.status__dot {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: var(--subtle-foreground);
-}
-.status__item--beta .status__dot {
-  background: var(--accent);
-}
-.status__label {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.055em;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
-}
-.status__item--beta .status__label {
-  color: var(--accent);
-}
-.status__value {
-  color: var(--muted-foreground);
-}
-.status__item--beta .status__value {
-  color: var(--foreground);
-  font-weight: 600;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+  margin-bottom: 1.25rem;
 }
 
-/* ── Mockups produit (HTML/CSS, aucun script) ─────────────────────────────
-   Reproductions sobres des écrans réels — même rôle que les mockups de la
-   landing (`dashboard-mockup.tsx`, `calendar-mockup.tsx`) mais en HTML pur :
-   net partout, quelques octets, et légendés « Aperçu » pour rester honnêtes. */
-.mk {
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  overflow: hidden;
-  font-size: 0.8125rem;
-}
-.mk__bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 0.75rem;
-  padding: 0.45rem 0.7rem;
-  border-bottom: 1px solid var(--border);
-  background: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  color: var(--muted-foreground);
-}
-.mk__body {
-  display: grid;
-  gap: 0.5rem;
-  padding: 0.7rem;
-  background: var(--background);
-}
-.mk__card {
-  display: grid;
-  gap: 0.45rem;
-  padding: 0.55rem 0.6rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-}
+@media (min-width: 900px) {
+  .da-split {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  }
 
-/* Vignette d'un aperçu : le fichier d'asset du jeu, jamais redessiné. */
-.mk__thumb {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1rem;
-  height: 1rem;
-  flex-shrink: 0;
-}
-.mk__thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-/* Cadre du produit autour des vignettes de carte (même filet que l'app, rayon 3 px). */
-.mk__thumb--lg,
-.mk__thumb--xl {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--background);
-}
-.mk__thumb--lg {
-  width: 2rem;
-  height: 2rem;
-  padding: 0.125rem;
-}
-.mk__thumb--xl {
-  width: 2.5rem;
-  height: 2.5rem;
-  padding: 0.25rem;
-}
-/* Vignette + libellé dans une même cellule d'aperçu (tronquable). */
-.mk__group {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-}
-/* Deux lignes empilées (carte « événement majeur »). */
-.mk__stack {
-  display: grid;
-  gap: 0.35rem;
-  min-width: 0;
-}
-/* Carte d'événement : vignette à gauche, contenu à droite (comme l'app). */
-.mk__card--event {
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-}
-.mk__split {
-  display: grid;
-  gap: 0.5rem;
-}
-@media (min-width: 560px) {
-  .mk__split {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .da-split--steps {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    align-items: center;
   }
 }
-.mk__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.35rem 0.75rem;
-}
-.mk__label {
-  font-family: var(--font-mono);
-  font-size: 0.625rem;
-  font-weight: 600;
-  letter-spacing: 0.055em;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
-}
-.mk__row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.6rem;
-  padding: 0.4rem 0.5rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--background);
-}
-.mk__row--quiet {
-  border-color: transparent;
-  background: transparent;
-  opacity: 0.72;
-}
-.mk__title {
-  font-weight: 600;
-  color: var(--foreground);
+
+.da-side-art {
+  min-width: 0;
+  margin: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 12px 4px 12px;
+  background: var(--da-field);
+}
+
+.da-side-art img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+/* ── Tableau des outils ouverts ──────────────────────────────────────────── */
+.da-table-wrap {
+  min-width: 0;
+  overflow-x: auto;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 12px 4px 12px;
+  background: var(--da-card);
+}
+
+.reg-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .88rem;
+}
+
+.reg-table th {
+  padding: .6rem .75rem;
+  border-bottom: 1.5px solid var(--da-ln);
+  background: var(--da-field);
+  color: var(--da-acc-ink);
+  font-family: var(--da-font-mono);
+  font-size: .66rem;
+  font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  text-align: left;
   white-space: nowrap;
 }
-.mk__title--quiet {
-  font-weight: 400;
-  color: var(--muted-foreground);
+
+.reg-table td {
+  padding: .65rem .75rem;
+  border-bottom: 1.5px solid color-mix(in srgb, var(--da-ln) 70%, transparent);
+  color: var(--da-ink);
+  vertical-align: top;
 }
-.mk__sub {
-  font-size: 0.6875rem;
-  color: var(--muted-foreground);
+
+.reg-table tr:last-child td {
+  border-bottom: 0;
 }
-.mk__num {
-  flex-shrink: 0;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  color: var(--muted-foreground);
+
+.reg-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 2.75rem;
+  color: var(--da-ink);
+  font-weight: 700;
+  text-decoration: none;
 }
-.mk__num--ok {
-  color: var(--accent);
+
+a.reg-tool {
+  color: var(--da-acc-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-.mk__flag {
-  padding: 0 0.35rem;
-  border: 1px solid color-mix(in oklab, var(--warning) 45%, transparent);
-  border-radius: var(--radius-sm);
-  color: var(--warning);
-  font-family: var(--font-mono);
-  font-size: 0.625rem;
-  letter-spacing: 0.055em;
-  text-transform: uppercase;
+
+a.reg-tool:hover {
+  color: var(--da-ink);
 }
-.mk__dot {
-  display: inline-block;
-  width: 0.375rem;
-  height: 0.375rem;
-  border-radius: 50%;
-  background: var(--accent);
-  vertical-align: middle;
+
+.reg-tool__mark {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  object-fit: contain;
 }
+
+/* ── Mockups produit (HTML/CSS, aucun script) ────────────────────────────── */
+.mk-figure {
+  margin: 1.35rem 0 0;
+  max-width: 100%;
+}
+
+.mk {
+  overflow: hidden;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 6px 12px 6px 12px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-size: .78rem;
+}
+
+.mk__bar,
 .mk__foot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.35rem 0.75rem;
-  padding: 0.4rem 0.7rem;
-  border-top: 1px solid var(--border);
-  background: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 0.625rem;
-  color: var(--muted-foreground);
+  gap: .35rem .6rem;
+  margin: 0;
+  padding: .45rem .75rem;
+  background: color-mix(in srgb, var(--da-panel0) 72%, var(--da-field));
+  color: var(--da-muted);
+  font-family: var(--da-font-mono);
+  font-size: .65rem;
+  letter-spacing: .04em;
 }
+
+.mk__bar {
+  border-bottom: 1.5px solid var(--da-ln);
+  text-transform: uppercase;
+}
+
+.mk__foot {
+  border-top: 1.5px solid var(--da-ln);
+}
+
+.mk__dot {
+  display: inline-block;
+  width: .42rem;
+  height: .42rem;
+  margin-right: .3rem;
+  border-radius: 2px;
+  background: var(--da-ok);
+}
+
 .mk__days {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1.5px solid var(--da-ln);
+  background: var(--da-bg0);
+  color: var(--da-muted);
+  font-family: var(--da-font-mono);
+  font-size: .62rem;
   text-align: center;
-  font-family: var(--font-mono);
-  font-size: 0.625rem;
-  color: var(--muted-foreground);
-}
-.mk__days > span {
-  padding: 0.35rem 0.1rem;
-  border-right: 1px solid var(--border);
-}
-.mk__days > span:last-child {
-  border-right: 0;
-}
-.mk__days b {
-  display: block;
-  color: var(--foreground);
 }
 
-/* Colonne interne d'une ligne (titre + précision), tronquable. */
+.mk__days span {
+  padding: .38rem .15rem;
+}
+
+.mk__days b {
+  display: block;
+  color: var(--da-ink);
+  font-size: .58rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.mk__body {
+  display: grid;
+  gap: .55rem;
+  padding: .7rem;
+}
+
+.mk__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .3rem .5rem;
+  margin: 0;
+}
+
+.mk__label {
+  color: var(--da-ink);
+  font-weight: 700;
+}
+
+.mk__sub {
+  color: var(--da-muted);
+  font-size: .68rem;
+}
+
+.mk__num {
+  color: var(--da-muted);
+  font-family: var(--da-font-mono);
+  font-size: .65rem;
+}
+
+.mk__num--ok {
+  color: var(--da-ok);
+  font-weight: 600;
+}
+
+.mk__flag {
+  color: var(--da-amber-ink);
+  font-family: var(--da-font-mono);
+  font-size: .62rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.mk__card {
+  display: grid;
+  gap: .35rem;
+  min-width: 0;
+  padding: .55rem .65rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 8px 4px 8px;
+  background: var(--da-card);
+}
+
+.mk__card--event {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+
+.mk__stack {
+  display: grid;
+  flex: 1;
+  gap: .25rem;
+  min-width: 0;
+}
+
+.mk__thumb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 1.5rem;
+  height: 1.5rem;
+  overflow: hidden;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 3px;
+  background: var(--da-field);
+}
+
+.mk__thumb--lg {
+  width: 2rem;
+  height: 2rem;
+}
+
+.mk__thumb--xl {
+  width: 2.4rem;
+  height: 2.4rem;
+}
+
+.mk__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.mk__title {
+  color: var(--da-ink);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.mk__title--quiet {
+  color: var(--da-muted);
+  font-weight: 600;
+}
+
+.mk__split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .55rem;
+}
+
+@media (min-width: 620px) {
+  .mk__split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.mk__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin: 0;
+  padding-top: .3rem;
+  border-top: 1.5px solid color-mix(in srgb, var(--da-ln) 55%, transparent);
+}
+
+.mk__row--quiet {
+  color: var(--da-muted);
+}
+
+.mk__group {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  min-width: 0;
+}
+
 .mk__col {
   display: grid;
   min-width: 0;
 }
 
-/* Conteneur d'un aperçu + sa légende. */
-.mk-figure {
-  margin: 1.5rem 0 0;
+.mk-caption {
+  margin: .4rem 0 0;
+  color: var(--da-muted);
+  font-family: var(--da-font-mono);
+  font-size: .66rem;
+  line-height: 1.45;
 }
 
-/* Légende d'un aperçu : dit ce qu'on regarde, sans vendre. */
-.mk-caption {
-  margin-top: 0.6rem;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  color: var(--muted-foreground);
+/* ── Mise en route (trois lignes, pas trois cartes) ──────────────────────── */
+.reg-step {
+  display: flex;
+  align-items: flex-start;
+  gap: .85rem;
+  padding: .85rem 0;
+  border-bottom: 1.5px solid color-mix(in srgb, var(--da-ln) 65%, transparent);
+}
+
+.reg-step:first-child {
+  padding-top: 0;
+}
+
+.reg-step:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.reg-step__num {
+  flex: 0 0 auto;
+  min-width: 2rem;
+  color: var(--da-acc-ink);
+  font-family: var(--da-font-title);
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.reg-step__title {
+  color: var(--da-ink);
+  font-family: var(--da-font-title);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+
+.reg-step__detail {
+  margin-top: .2rem;
+  color: var(--da-muted);
+  font-size: .9rem;
+  line-height: 1.5;
+}
+
+/* ── FAQ ─────────────────────────────────────────────────────────────────── */
+.reg-faq details {
+  border-bottom: 1.5px solid color-mix(in srgb, var(--da-ln) 65%, transparent);
+}
+
+.reg-faq details:first-child {
+  border-top: 1.5px solid color-mix(in srgb, var(--da-ln) 65%, transparent);
+}
+
+.reg-faq summary {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: .65rem 0;
+  color: var(--da-ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.reg-faq summary::marker {
+  color: var(--da-acc-ink);
+}
+
+.reg-faq details p {
+  max-width: 65ch;
+  padding-bottom: .85rem;
+  color: var(--da-muted);
+  font-size: .94rem;
+  line-height: 1.58;
+}
+
+/* ── Clôture + pied de page ──────────────────────────────────────────────── */
+.closing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 1.4rem;
+  border-top: 1.5px solid var(--da-ln);
+}
+
+.closing__hint {
+  margin-top: .4rem;
+  color: var(--da-muted);
+  font-size: .75rem;
+}
+
+.site-foot {
+  margin-top: auto;
+  padding: 1.1rem 0;
+  border-top: 1.5px solid var(--da-ln);
+  background: color-mix(in srgb, var(--da-bg0) 88%, var(--da-tint));
+}
+
+.site-foot__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem 1rem;
+}
+
+.site-foot__links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--da-muted);
+  font-size: .82rem;
+  text-underline-offset: 3px;
+}
+
+.site-foot__links a:hover {
+  color: var(--da-acc-ink);
+}
+
+.site-foot__legal {
+  margin-top: .35rem;
+  color: var(--da-muted);
+  font-family: var(--da-font-mono);
+  font-size: .66rem;
+}
+
+/* ── Accessibilité : mouvement coupé si l'OS le demande ──────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .reg-btn:hover {
+    transform: none;
+  }
 }

@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
 import {
     classifyGuildsFetchError,
     GUILD_LOOKUP_RETRY_DELAYS_MS,
@@ -6,6 +7,7 @@ import {
     MAX_PORTAL_AUTO_RELOAD,
     isNavLockedDuringOnboarding,
     isOnboardingAllowedPath,
+    isGuildUnavailableForDeployment,
 } from "@/lib/onboarding-gating";
 
 /**
@@ -87,5 +89,30 @@ describe("onboarding-portal — verrou navigation + parcours sans échappatoire"
         expect(isOnboardingAllowedPath(`/dashboard/${gid}`, gid)).toBe(false);
         expect(isOnboardingAllowedPath(`/dashboard/${gid}/members`, gid)).toBe(false);
         expect(isOnboardingAllowedPath(`/dashboard/999/admin`, gid)).toBe(false);
+    });
+});
+
+describe("portail — une guilde supprimée ou gelée n'est plus proposée au déploiement", () => {
+    const USER_ACTIONS = readFileSync("src/server/actions/user-actions.ts", "utf8");
+
+    it("sans config, active et non supprimée : la guilde reste déployable", () => {
+        expect(isGuildUnavailableForDeployment(null)).toBe(false);
+        expect(isGuildUnavailableForDeployment({ isActive: true, deletedAt: null })).toBe(false);
+    });
+
+    it("config inactive ou supprimée (deletedAt) : la guilde est masquée du portail", () => {
+        expect(isGuildUnavailableForDeployment({ isActive: false, deletedAt: null })).toBe(true);
+        expect(isGuildUnavailableForDeployment({ isActive: true, deletedAt: new Date() })).toBe(true);
+        expect(isGuildUnavailableForDeployment({ isActive: false, deletedAt: new Date() })).toBe(true);
+    });
+
+    it("câblage : getGuildsSeparated écarte ces guildes avant de construire « Déploiement »", () => {
+        const fn = USER_ACTIONS.slice(USER_ACTIONS.indexOf("export async function getGuildsSeparated"));
+        const garde = fn.indexOf("isGuildUnavailableForDeployment(");
+        const pending = fn.indexOf("pendingCandidates.push(");
+
+        expect(garde).toBeGreaterThan(-1);
+        expect(pending).toBeGreaterThan(-1);
+        expect(garde).toBeLessThan(pending);
     });
 });

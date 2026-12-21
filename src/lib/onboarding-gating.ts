@@ -85,6 +85,19 @@ export function guildLookupRetryDelayMs(args: {
 }
 
 /**
+ * Statut d'une `GuildConfig` pour le portail : une guilde désactivée OU marquée supprimée
+ * (`deletedAt`) ne doit plus être proposée au déploiement. Sans cette règle, une guilde
+ * supprimée par son propriétaire (dont le bot est resté et la whitelist encore active)
+ * réapparaissait dans « Déploiement » pendant sa grâce de 30 jours et pouvait être réactivée.
+ */
+export function isGuildUnavailableForDeployment(
+    config: { isActive: boolean; deletedAt: Date | string | null } | null | undefined,
+): boolean {
+    if (!config) return false;
+    return !config.isActive || config.deletedAt != null;
+}
+
+/**
  * Verrou navigation pendant la mise en route : l'admin ne voit que le
  * Centre Admin (ni Dashboard, ni La guilde, ni Commandes…). God exempté.
  */

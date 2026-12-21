@@ -5,6 +5,8 @@
  * Tasks:
  * 1. GDPR: Delete User + Account records with no UserProfile (>7 days).
  * 2. Audit: Delete audit logs older than 30 days.
+ * 3. Profils échus uniquement — les guildes échues sont purgées par
+ *    `src/server/guild-purge-core.ts` (cron `/api/cron/guild-purge`), jamais ici.
  * 6. Anti-surcharge : purge des notifications de dialogue service.
  * 12. Tickets : purge des transcripts expirés, notes des tickets clôturés et
  *    journal d'audit (durées God `PlatformConfig`, 28/09/2026).
@@ -114,26 +116,12 @@ async function main() {
             }
         }
 
-        // 3. Scheduled Hard Deletions (Guilds & Profiles)
+        // 3. Scheduled Hard Deletions (Profiles)
+        //    ⚠️ Les guildes échues sont purgées par la **seule** porte `guild-purge-core.ts`
+        //    (cron `/api/cron/guild-purge` dans maintenance.sh) : preuve plateforme, whitelist,
+        //    caches, sortie du bot, stockage VPS et tables sans cascade. Ce script ne doit
+        //    JAMAIS supprimer une `GuildConfig` en direct (il court-circuiterait tout cela).
         const now = new Date();
-
-        // Guilds
-        const expiredGuilds = await db.guildConfig.findMany({
-            where: { scheduledDeletion: { lt: now } },
-            select: { id: true, name: true }
-        });
-
-        console.log(`[Lifecycle] Found ${expiredGuilds.length} expired guild(s) for hard deletion.`);
-        if (expiredGuilds.length > 0) {
-            if (isDryRun) {
-                expiredGuilds.forEach(g => console.log(`  [DRY] Would hard delete guild: ${g.name} (${g.id})`));
-            } else {
-                for (const g of expiredGuilds) {
-                    await db.guildConfig.delete({ where: { id: g.id } });
-                    console.log(`  [DEL] Hard deleted guild: ${g.name}`);
-                }
-            }
-        }
 
         // Profiles
         const expiredProfiles = await db.userProfile.findMany({

@@ -10,10 +10,8 @@ import { Check, Loader2, User, MessageSquare } from "lucide-react";
 import {
     Dialog,
     DialogContent,
-    DialogHeader,
     DialogTitle,
     DialogDescription,
-    DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { DOFUS_CLASSES, getClass } from "@/lib/dofus-assets";
 import { ClassIcon, getClassColor } from "@/components/shared/class-icon";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 interface RegistrationModalProps {
     open: boolean;
@@ -78,17 +77,22 @@ export function RegistrationModal({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent draggable className="max-w-lg bg-surface/95 backdrop-blur-xl border-border">
-                <DialogHeader>
-                    <DialogTitle className="text-xl font-bold text-foreground">
+            <DialogContent
+                {...DA_DASHBOARD_SCOPE}
+                draggable
+                overlayClassName="da-modal-scrim"
+                className="da-modal da-portal max-h-[90dvh] w-[min(95vw,34rem)] max-w-lg gap-0 overflow-hidden p-0"
+            >
+                <div className="da-modal-head pr-10">
+                    <DialogTitle className="da-modal-title">
                         {isFull ? "Rejoindre la file d'attente" : "S'inscrire à l'événement"}
                     </DialogTitle>
-                    <DialogDescription className="text-muted-foreground">
+                    <DialogDescription className="da-modal-sub mt-0.5">
                         {eventTitle}
                     </DialogDescription>
-                </DialogHeader>
+                </div>
 
-                <div className="space-y-6 py-4 max-h-[60vh] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-zinc-700 scrollbar-track-transparent">
+                <div className="da-modal-body space-y-6">
                     {/* Class Selection */}
                     <div className="space-y-3">
                         <Label className="text-sm font-medium text-foreground flex items-center gap-2">
@@ -100,7 +104,7 @@ export function RegistrationModal({
                             connaît : un clic au lieu de chercher parmi les 19 icônes. */}
                         {myRoster.length > 0 && (
                             <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="text-caption font-bold uppercase tracking-wider text-muted-foreground">
+                                <span className="text-caption font-bold text-muted-foreground">
                                     Mes personnages
                                 </span>
                                 {myRoster.map((classe) => {
@@ -128,7 +132,6 @@ export function RegistrationModal({
                         <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
                             {DOFUS_CLASSES.map((classe) => {
                                 const isSelected = selectedClass === classe.id;
-                                const borderColor = isSelected ? classe.color : undefined;
 
                                 return (
                                     <button
@@ -136,14 +139,13 @@ export function RegistrationModal({
                                         type="button"
                                         onClick={() => setSelectedClass(isSelected ? null : classe.id)}
                                         className={cn(
-                                            "flex flex-col items-center gap-1 p-2 rounded-lg border-2 transition-all hover:bg-elevated/50",
+                                            "flex flex-col items-center gap-1 rounded-lg border-2 p-2 transition-colors hover:bg-elevated/50",
                                             isSelected
-                                                ? "ring-2 ring-offset-2 ring-offset-zinc-900"
-                                                : "bg-surface/50 border-border hover:border-border"
+                                                ? "ring-1 ring-inset ring-foreground/30"
+                                                : "border-border bg-surface/50 hover:border-border-strong"
                                         )}
                                         style={{
                                             borderColor: isSelected ? classe.color : undefined,
-                                            boxShadow: isSelected ? `0 0 12px ${classe.color}40` : undefined,
                                             backgroundColor: isSelected ? `${classe.color}10` : undefined,
                                         }}
                                     >
@@ -194,12 +196,12 @@ export function RegistrationModal({
                     )}
                 </div>
 
-                <DialogFooter>
+                <div className="da-modal-foot">
                     <Button
                         variant="ghost"
                         onClick={() => onOpenChange(false)}
                         disabled={submitting}
-                        className="text-muted-foreground"
+                        className="flex-1 text-muted-foreground"
                     >
                         Annuler
                     </Button>
@@ -207,10 +209,10 @@ export function RegistrationModal({
                         onClick={handleSubmit}
                         disabled={submitting}
                         className={cn(
-                            "font-bold",
+                            "flex-1 font-bold",
                             isFull
-                                ? "bg-warning hover:bg-warning text-warning-foreground"
-                                : "bg-green-600 hover:bg-green-500 text-foreground"
+                                ? "bg-warning text-warning-foreground hover:bg-warning/90"
+                                : "bg-success text-success-foreground hover:bg-success/90"
                         )}
                     >
                         {submitting ? (
@@ -220,7 +222,7 @@ export function RegistrationModal({
                         )}
                         {isFull ? "Rejoindre la file" : "Confirmer l'inscription"}
                     </Button>
-                </DialogFooter>
+                </div>
             </DialogContent>
         </Dialog>
     );

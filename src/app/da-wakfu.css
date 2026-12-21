@@ -3759,6 +3759,12 @@ details.da-conseil[open] .da-conseil-body {
   background: var(--da-field, var(--surface));
 }
 
+/* La croix Radix (top-4 right-4) occupe ~48 px : ces règles rendent `pr-8/10/12`
+   effectifs dans l'en-tête (da-wakfu.css est hors @layer et gagne sur Tailwind). */
+.da-modal-head.pr-8 { padding-right: 2rem; }
+.da-modal-head.pr-10 { padding-right: 2.5rem; }
+.da-modal-head.pr-12 { padding-right: 3rem; }
+
 /* Le titre prend la typographie de la DA. Les modales qui portaient déjà un
    `DialogTitle` produit n'ont qu'à ajouter cette classe : le libellé est
    inchangé, seule la fonte change (habillage seul). */
@@ -3800,6 +3806,8 @@ details.da-conseil[open] .da-conseil-body {
   border-top: 1.5px solid var(--da-ln, var(--border-strong));
   background: var(--da-field, var(--surface));
 }
+
+.da-modal-foot.gap-3 { gap: .75rem; }
 
 /* ── PiP compacte (densité tight) — 22/11/2026 ─────────────────────────────
    À 310–390 px, le chrome (header, recherche, filtres, actions) mangeait la

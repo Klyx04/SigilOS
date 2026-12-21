@@ -107,13 +107,13 @@ export function EventCard({
     // View: List (Horizontal Row)
     if (variant === "list") {
         return (
-            <div className="group relative flex items-center gap-4 rounded-xl border border-border bg-surface/40 p-3 transition-all hover:bg-surface/60 hover:border-border hover:shadow-lg hover:shadow-black/20">
+            <div className="group relative flex items-center gap-4 rounded-lg border border-border bg-surface/40 p-3 transition-all hover:bg-surface/60 hover:border-border">
                 {/* Left Accent Bar */}
                 <div className={cn("absolute left-0 top-3 bottom-3 w-1 rounded-r-full opacity-60 group-hover:opacity-100 transition-opacity", theme.bg.replace("/10", "/80"))} />
 
                 {/* Date Box */}
                 <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-lg border border-border bg-background/50 ml-2">
-                    <span className="text-caption font-medium uppercase text-muted-foreground">{format(startDate, "MMM", { locale: fr })}</span>
+                    <span className="text-caption font-medium text-muted-foreground">{format(startDate, "MMM", { locale: fr })}</span>
                     <span className="text-xl font-bold text-foreground">{format(startDate, "dd")}</span>
                 </div>
 
@@ -186,7 +186,7 @@ export function EventCard({
                     {/* Can manage actions would go here (hidden in list usually, handled by parent) */}
                     <div className={cn(
                         "h-2 w-2 rounded-full",
-                        myAttendance?.status === "GOING" ? "bg-green-500" :
+                        myAttendance?.status === "GOING" ? "bg-success" :
                             myAttendance?.status === "MAYBE" ? "bg-warning" : "bg-elevated"
                     )} title={myAttendance?.status ? "Inscrit" : "Non inscrit"} />
                 </div>
@@ -201,21 +201,17 @@ export function EventCard({
 
     return (
         <Card className={cn(
-            "h-full flex flex-col group relative overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-xl border-border/50 bg-surface/40 hover:bg-surface/60 hover:border-border/50",
+            "h-full flex flex-col group relative overflow-hidden transition-colors duration-200 border-border/50 bg-surface/40 hover:bg-surface/60 hover:border-border-strong",
             isCompleted && "opacity-80"
         )}>
             {/* Top Image Background */}
-            <div className="absolute top-0 left-0 right-0 h-32 overflow-hidden opacity-40 mask-image-gradient">
-                <div className="absolute inset-0 bg-gradient-to-b from-transparent to-surface/90 z-10" />
+            <div className="absolute top-0 left-0 right-0 h-32 overflow-hidden opacity-40">
                 <Image
                     src={resolveEventImagePath(event.type, event.metadata)}
                     alt=""
                     fill
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                    className={cn(
-                        "object-cover transition-all duration-300 transform group-",
-                        isCompleted ? "grayscale" : "grayscale group-hover:grayscale-0"
-                    )}
+                    className="object-cover"
                 />
             </div>
 
@@ -225,9 +221,9 @@ export function EventCard({
             {/* Completed watermark stamp overlay */}
             {isCompleted && (
                 <div className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
-                    <div className="rotate-[-15deg] flex flex-col items-center px-6 py-3 border-2 border-success/40 rounded-xl bg-success/10 backdrop-blur-[2px] ">
+                    <div className="rotate-[-15deg] flex flex-col items-center px-6 py-3 border-2 border-success/40 rounded-lg bg-success/10 ">
                         <CheckCircle2 className="h-8 w-8 text-success/80" />
-                        <span className="mt-1 text-sm font-black uppercase tracking-widest text-success/90">
+                        <span className="mt-1 text-sm font-bold text-success/90">
                             Terminé
                         </span>
                     </div>
@@ -251,14 +247,14 @@ export function EventCard({
 
                         {/* Completed Event Badge */}
                         {isCompleted && (
-                            <Badge className="bg-success/15 text-success border-success/30 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider">
+                            <Badge className="bg-success/15 text-success border-success/30 px-2 py-0.5 text-xs font-semibold">
                                 ✓ Terminé
                             </Badge>
                         )}
 
                         {/* Miroir DJ/Songes : lecture seule, géré depuis le post d'origine */}
                         {mirror && (
-                            <Badge variant="outline" className="bg-info/10 text-info border-info/30 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider">
+                            <Badge variant="outline" className="bg-info/10 text-info border-info/30 px-2 py-0.5 text-xs font-semibold">
                                 Miroir
                             </Badge>
                         )}
@@ -270,10 +266,10 @@ export function EventCard({
                             <Tooltip>
                                 <TooltipTrigger asChild>
                                     <div className={cn(
-                                        "h-3 w-3 rounded-full ring-2 ring-border shadow-lg",
-                                        myAttendance.status === "REGISTERED" && "bg-green-500 shadow-green-500/50",
-                                        myAttendance.status === "MAYBE" && "bg-warning shadow-amber-500/50",
-                                        myAttendance.status === "DECLINED" && "bg-danger shadow-red-500/50"
+                                        "h-3 w-3 rounded-full ring-2 ring-border",
+                                        myAttendance.status === "REGISTERED" && "bg-success",
+                                        myAttendance.status === "MAYBE" && "bg-warning",
+                                        myAttendance.status === "DECLINED" && "bg-danger"
                                     )} />
                                 </TooltipTrigger>
                                 <TooltipContent className="bg-background border-border text-sm">
@@ -326,7 +322,7 @@ export function EventCard({
                             </AvatarFallback>
                         </Avatar>
                         <div className="flex flex-col">
-                            <span className="text-caption text-muted-foreground uppercase tracking-wider font-semibold">Organisé par</span>
+                            <span className="text-caption text-muted-foreground font-semibold">Organisé par</span>
                             <span className={cn("text-sm font-medium transition-colors", theme.color)}>{displayCreatorName}</span>
                         </div>
                     </div>
@@ -336,7 +332,7 @@ export function EventCard({
             <CardFooter className="p-5 pt-0 mt-auto">
                 <div className="w-full flex flex-col gap-2 p-3 rounded-lg bg-background/30 border border-border/30 transition-colors hover:bg-background/50">
                     <div className="flex items-center justify-between mb-1">
-                        <span className="text-caption font-semibold text-muted-foreground uppercase tracking-wider">Participants</span>
+                        <span className="text-caption font-semibold text-muted-foreground">Participants</span>
                         <div className="flex items-center text-xs font-medium text-muted-foreground">
                             <Users className="w-3 h-3 mr-1.5" />
                             {displayAttendeeCount}
@@ -356,7 +352,7 @@ export function EventCard({
 
                                 return (
                                     <div key={isKralamoure ? `${idx}-${participantName}` : a.id} className="flex items-center gap-2.5">
-                                        <Avatar className="h-6 w-6 border border-border/50 shadow-sm relative z-0">
+                                        <Avatar className="h-6 w-6 border border-border/50 relative z-0">
                                             {!isKralamoure && a.user?.image && <AvatarImage src={a.user.image} />}
                                             <AvatarFallback className="text-caption bg-elevated text-muted-foreground">
                                                 {participantInitial}

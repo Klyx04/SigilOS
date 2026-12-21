@@ -86,8 +86,8 @@ export function UpcomingEventsWidget({
 
     return (
         <div className={cn(
-            "rounded-xl border border-border/50 overflow-hidden",
-            compact ? "bg-surface/40" : "bg-gradient-to-br from-surface/80 to-background/80"
+            "rounded-lg border border-border/50 overflow-hidden",
+            compact ? "bg-surface/40" : "bg-surface/60"
         )}>
             {/* Header */}
             <div className="flex items-center justify-between px-4 py-3 border-b border-border/30 bg-surface/60">
@@ -192,7 +192,7 @@ function EventRow({
                         {event.title}
                     </span>
                     {isUrgent && (
-                        <Flame className="h-3.5 w-3.5 text-warning animate-pulse shrink-0" />
+                        <Flame className="h-3.5 w-3.5 text-warning shrink-0" />
                     )}
                 </div>
                 <div className={cn(
@@ -272,7 +272,7 @@ export function UpcomingEventsBadge({
             className={cn(
                 "flex items-center gap-2 px-3 py-1.5 rounded-full border transition-all",
                 isUrgent
-                    ? "bg-warning/10 border-warning/30 text-warning animate-pulse"
+                    ? "bg-warning/10 border-warning/30 text-warning"
                     : "bg-surface/60 border-border/50 text-muted-foreground hover:border-border"
             )}
         >

@@ -161,12 +161,12 @@ export function CalendarGrid({
         <div className="space-y-6">
             {/* ============ CALENDAR GRID ============ */}
             {/* #129 : grille 7 colonnes scrollable horizontalement sur mobile (min-w) au lieu de s'écraser */}
-            <div className="rounded-2xl border border-border bg-surface overflow-x-auto overscroll-x-contain relative">
+            <div className="rounded-lg border border-border bg-surface overflow-x-auto overscroll-x-contain relative">
                 {/* Days Header - CONTRASTE ÉPURÉ (plus de glow ambre) */}
                 <div className="grid grid-cols-7 min-w-[840px] md:min-w-full bg-muted border-b border-border">
                     {weekDays.map((day, i) => (
                         <div key={day} className={cn(
-                            "py-3.5 text-center text-xs font-semibold tracking-wide uppercase",
+                            "py-3.5 text-center text-xs font-semibold",
                             i >= 5 ? "text-muted-foreground" : "text-foreground"
                         )}>
                             {day}
@@ -215,7 +215,7 @@ export function CalendarGrid({
                                     {/* Day Number */}
                                     <div className="flex items-center justify-between mb-3 shrink-0">
                                         <span className={cn(
-                                            "h-9 w-9 flex items-center justify-center rounded-xl text-sm font-semibold transition-colors duration-150",
+                                            "h-9 w-9 flex items-center justify-center rounded-lg text-sm font-semibold transition-colors duration-150",
                                             isCurrentDay
                                                 ? "bg-success text-success-foreground"
                                                 : "text-foreground group-hover:text-success"
@@ -262,11 +262,11 @@ export function CalendarGrid({
                                                                     onEventClick(event.id);
                                                                 }}
                                                                 className={cn(
-                                                                    "w-full group/btn relative flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors text-left",
+                                                                    "w-full group/btn relative flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold transition-colors text-left",
                                                                     "bg-background/70 border",
                                                                     "hover:bg-muted",
                                                                     isCompleted
-                                                                        ? "border-border opacity-60 grayscale-[0.8] hover:border-border"
+                                                                        ? "border-border opacity-60 hover:border-border"
                                                                         : "border-border hover:border-border-strong"
                                                                 )}
                                                             >
@@ -291,7 +291,7 @@ export function CalendarGrid({
                                                                 </div>
 
                                                                 <div className="flex flex-col min-w-0">
-                                                                    <span className="text-caption font-semibold uppercase tracking-wide opacity-60 leading-none mb-0.5">
+                                                                    <span className="text-caption font-semibold opacity-60 leading-none mb-0.5">
                                                                         {time}
                                                                     </span>
                                                                     <span className="truncate text-foreground group-hover/btn:text-foreground transition-colors">
@@ -302,7 +302,7 @@ export function CalendarGrid({
                                                                 {/* Completed watermark stamp */}
                                                                 {isCompleted && (
                                                                     <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                                                                        <span className="rotate-[-12deg] border border-success/50 bg-success/10 text-success/90 text-caption font-semibold uppercase tracking-wide px-2 py-0.5 rounded-sm">
+                                                                        <span className="rotate-[-12deg] border border-success/50 bg-success/10 text-success/90 text-caption font-semibold px-2 py-0.5 rounded-sm">
                                                                             ✓ Terminé
                                                                         </span>
                                                                     </div>
@@ -311,7 +311,7 @@ export function CalendarGrid({
                                                         </TooltipTrigger>
                                                         <TooltipContent
                                                             side="right"
-                                                            className="bg-popover border-border p-3.5 max-w-[240px] rounded-xl"
+                                                            className="bg-popover border-border p-3.5 max-w-[240px] rounded-lg"
                                                         >
                                                             <p className="font-bold text-foreground text-sm">{event.title}</p>
                                                             <p className="text-xs text-muted-foreground mt-1 font-medium">
@@ -344,7 +344,7 @@ export function CalendarGrid({
             </div>
 
             {/* ============ LÉGENDE ============ */}
-            <div className="flex flex-wrap items-center justify-center gap-2 py-3 bg-surface/40 border border-border rounded-xl px-4">
+            <div className="flex flex-wrap items-center justify-center gap-2 py-3 bg-surface/40 border border-border rounded-lg px-4">
                 {CALENDAR_EVENT_THEME_TYPES.filter((type) => type !== "OTHERS").map((type) => {
                     const config = calendarEventTheme(type);
                     return (

@@ -50,6 +50,7 @@ import { EventDetailModal } from "./event-detail-modal";
 import { EventCard } from "./event-card";
 import { EventForm } from "./event-form";
 import { cn } from "@/lib/utils";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 export interface DiscordChannels {
     calendarNotifyChannelId?: string | null;
@@ -464,13 +465,13 @@ export function CalendarDashboard({ guildId, currentUserId, canManage, canManage
     }
 
     return (
-        <div className="space-y-6">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal space-y-6">
             {/* ============ STABLE HEADER ============ */}
             <div className="space-y-6 mb-8">
-                <div className="relative overflow-hidden rounded-2xl border border-border bg-background/50 p-6">
+                <div className="relative overflow-hidden rounded-lg border border-border bg-background/50 p-6">
                     <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                         <div className="flex items-center gap-5">
-                            <div className="relative h-12 w-12 md:h-14 md:w-14 rounded-xl bg-surface flex items-center justify-center border border-border shrink-0">
+                            <div className="relative h-12 w-12 md:h-14 md:w-14 rounded-lg bg-surface flex items-center justify-center border border-border shrink-0">
                                 <CalendarIcon className="h-6 w-6 md:h-7 md:w-7 text-warning" />
                             </div>
                             <div className="min-w-0">
@@ -511,7 +512,7 @@ export function CalendarDashboard({ guildId, currentUserId, canManage, canManage
 
                 {/* Filters Bar (Improved Aesthetics) */}
                 {showFilters && (
-                    <div className="flex items-center gap-3 overflow-x-auto pb-4 scrollbar-hide animate-in slide-in-from-top-2 duration-300" data-tour="calendar-events">
+                    <div className="flex items-center gap-3 overflow-x-auto pb-4 scrollbar-hide duration-300" data-tour="calendar-events">
                         <button
                             onClick={() => setSelectedFilter("ALL")}
                             className={cn(
@@ -562,7 +563,7 @@ export function CalendarDashboard({ guildId, currentUserId, canManage, canManage
             </div>
 
             {/* ============ COMPACT PERIOD BAR ============ */}
-            <div className="flex items-center justify-between gap-4 px-4 py-2.5 rounded-xl bg-surface/40 border border-border">
+            <div className="flex items-center justify-between gap-4 px-4 py-2.5 rounded-lg bg-surface/40 border border-border">
                 <div className="flex items-center gap-3">
                     <DofusUiIcon name="calendar" size={16} />
                     <h3 className="text-base font-bold capitalize text-foreground">
@@ -633,12 +634,12 @@ export function CalendarDashboard({ guildId, currentUserId, canManage, canManage
                 {loading ? (
                 <div className="flex flex-col items-center justify-center py-24 space-y-4">
                     <div className="relative">
-                        <div className="h-16 w-16 rounded-full bg-surface flex items-center justify-center animate-pulse">
+                        <div className="h-16 w-16 rounded-full bg-surface flex items-center justify-center">
                             <CalendarIcon className="h-8 w-8 text-muted-foreground" />
                         </div>
                         <Loader2 className="absolute -top-1 -right-1 h-6 w-6 text-success animate-spin" />
                     </div>
-                    <p className="text-muted-foreground text-sm animate-pulse">Chargement de l'agenda...</p>
+                    <p className="text-muted-foreground text-sm">Chargement de l'agenda...</p>
                 </div>
             ) : (
                 // ============ GRID VIEW ============
@@ -663,22 +664,31 @@ export function CalendarDashboard({ guildId, currentUserId, canManage, canManage
                     if (!open) setPrefilledDate(null);
                 }}
             >
-                <DialogContent draggable className="max-w-2xl max-h-[90vh] overflow-y-auto bg-background/98 border border-border ring-1 ring-white/10">
-                    <DialogTitle className="text-title font-bold text-foreground">
-                        Créer un événement
-                    </DialogTitle>
-                    <DialogDescription className="text-muted-foreground">
-                        Remplissez les informations pour créer un nouvel événement de guilde.
-                    </DialogDescription>
-                    <EventForm 
-                        guildId={guildId}
-                        onSubmit={handleCreate} 
-                        discordChannels={discordChannels}
-                        canManageRaid={canManageRaid}
-                        userPseudo={userPseudo}
-                        initialData={prefilledDate ? { startDate: prefilledDate } : undefined}
-                        discordRoles={discordRoles}
-                    />
+                <DialogContent
+                    {...DA_DASHBOARD_SCOPE}
+                    draggable
+                    overlayClassName="da-modal-scrim"
+                    className="da-modal da-portal max-h-[90dvh] w-[min(95vw,48rem)] max-w-2xl gap-0 overflow-hidden p-0"
+                >
+                    <div className="da-modal-head pr-10">
+                        <DialogTitle className="da-modal-title">
+                            Créer un événement
+                        </DialogTitle>
+                        <DialogDescription className="da-modal-sub mt-0.5">
+                            Remplissez les informations pour créer un nouvel événement de guilde.
+                        </DialogDescription>
+                    </div>
+                    <div className="da-modal-body">
+                        <EventForm
+                            guildId={guildId}
+                            onSubmit={handleCreate}
+                            discordChannels={discordChannels}
+                            canManageRaid={canManageRaid}
+                            userPseudo={userPseudo}
+                            initialData={prefilledDate ? { startDate: prefilledDate } : undefined}
+                            discordRoles={discordRoles}
+                        />
+                    </div>
                 </DialogContent>
             </Dialog>
 
@@ -730,16 +740,22 @@ export function CalendarDashboard({ guildId, currentUserId, canManage, canManage
 
             {/* ============ DAY EVENTS MODAL (via +N badge) ============ */}
             <Dialog open={!!selectedDayEvents} onOpenChange={(open) => !open && setSelectedDayEvents(null)}>
-                <DialogContent className="max-w-lg max-h-[80vh] overflow-y-auto bg-background/98 border border-border">
-                    <DialogTitle className="text-lg font-bold text-foreground flex items-center gap-2">
-                        <CalendarIcon className="h-5 w-5 text-warning" />
-                        {selectedDayEvents ? format(selectedDayEvents.date, "EEEE d MMMM", { locale: fr }) : ""}
-                    </DialogTitle>
-                    <DialogDescription className="text-muted-foreground">
-                        {selectedDayEvents ? `${selectedDayEvents.events.length} événement(s) ce jour-là` : ""}
-                    </DialogDescription>
+                <DialogContent
+                    {...DA_DASHBOARD_SCOPE}
+                    overlayClassName="da-modal-scrim"
+                    className="da-modal da-portal max-h-[80dvh] w-[min(95vw,32rem)] max-w-lg gap-0 overflow-hidden p-0"
+                >
+                    <div className="da-modal-head pr-10">
+                        <DialogTitle className="da-modal-title flex items-center gap-2">
+                            <CalendarIcon className="h-5 w-5 text-warning" />
+                            {selectedDayEvents ? format(selectedDayEvents.date, "EEEE d MMMM", { locale: fr }) : ""}
+                        </DialogTitle>
+                        <DialogDescription className="da-modal-sub mt-0.5">
+                            {selectedDayEvents ? `${selectedDayEvents.events.length} événement(s) ce jour-là` : ""}
+                        </DialogDescription>
+                    </div>
 
-                    <div className="space-y-3 mt-2">
+                    <div className="da-modal-body space-y-3">
                         {selectedDayEvents?.events.map((ev) => (
                             <EventCard
                                 key={ev.id}
@@ -756,32 +772,41 @@ export function CalendarDashboard({ guildId, currentUserId, canManage, canManage
 
             {/* ============ EDIT DIALOG ============ */}
             <Dialog open={!!editingEvent} onOpenChange={(open) => !open && setEditingEvent(null)}>
-                <DialogContent draggable className="max-w-2xl max-h-[90vh] overflow-y-auto bg-background/98 border border-border">
-                    <DialogTitle className="text-xl font-bold text-foreground">
-                        Modifier l'événement
-                    </DialogTitle>
-                    <DialogDescription className="text-muted-foreground">
-                        Modifiez les informations de l'événement.
-                    </DialogDescription>
-                    {editingEvent && (
-                        <EventForm
-                            guildId={guildId}
-                            initialData={{
-                                ...editingEvent,
-                                // Classe du créateur sur CET événement (participant) : point de
-                                // départ du sélecteur. Sans elle, l'édition repartirait du main.
-                                creatorClass:
-                                    (editingEvent as any).participants?.find(
-                                        (p: any) => p.userId === currentUserId
-                                    )?.classe ?? null,
-                            }}
-                            onSubmit={handleUpdate}
-                            discordChannels={discordChannels}
-                            canManageRaid={canManageRaid}
-                            userPseudo={userPseudo}
-                            discordRoles={discordRoles}
-                        />
-                    )}
+                <DialogContent
+                    {...DA_DASHBOARD_SCOPE}
+                    draggable
+                    overlayClassName="da-modal-scrim"
+                    className="da-modal da-portal max-h-[90dvh] w-[min(95vw,48rem)] max-w-2xl gap-0 overflow-hidden p-0"
+                >
+                    <div className="da-modal-head pr-10">
+                        <DialogTitle className="da-modal-title">
+                            Modifier l'événement
+                        </DialogTitle>
+                        <DialogDescription className="da-modal-sub mt-0.5">
+                            Modifiez les informations de l'événement.
+                        </DialogDescription>
+                    </div>
+                    <div className="da-modal-body">
+                        {editingEvent && (
+                            <EventForm
+                                guildId={guildId}
+                                initialData={{
+                                    ...editingEvent,
+                                    // Classe du créateur sur CET événement (participant) : point de
+                                    // départ du sélecteur. Sans elle, l'édition repartirait du main.
+                                    creatorClass:
+                                        (editingEvent as any).participants?.find(
+                                            (p: any) => p.userId === currentUserId
+                                        )?.classe ?? null,
+                                }}
+                                onSubmit={handleUpdate}
+                                discordChannels={discordChannels}
+                                canManageRaid={canManageRaid}
+                                userPseudo={userPseudo}
+                                discordRoles={discordRoles}
+                            />
+                        )}
+                    </div>
                 </DialogContent>
             </Dialog>
         </div>

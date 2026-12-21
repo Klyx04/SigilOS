@@ -99,16 +99,16 @@ export function MissionPicker({ guildId, selectedIds, onSelect }: MissionPickerP
 
     if (loading) {
         return (
-            <div className="flex items-center justify-center p-8 bg-surface/50 border border-border rounded-xl">
+            <div className="flex items-center justify-center p-8 bg-surface/50 border border-border rounded-lg">
                 <Loader2 className="h-6 w-6 text-warning animate-spin mr-3" />
-                <span className="text-muted-foreground font-bold uppercase tracking-widest text-xs italic">Chargement des missions...</span>
+                <span className="text-muted-foreground font-bold text-xs italic">Chargement des missions...</span>
             </div>
         );
     }
 
     if (missions.length === 0) {
         return (
-            <div className="p-8 text-center bg-surface/50 border border-dashed border-border rounded-xl">
+            <div className="p-8 text-center bg-surface/50 border border-dashed border-border rounded-lg">
                 <p className="text-muted-foreground text-sm font-bold italic">Aucune mission active trouvée pour cette semaine.</p>
             </div>
         );
@@ -116,7 +116,7 @@ export function MissionPicker({ guildId, selectedIds, onSelect }: MissionPickerP
 
     return (
         <div className="space-y-4">
-            <h4 className="text-caption font-black uppercase tracking-[3px] text-muted-foreground flex items-center gap-2 px-1">
+            <h4 className="flex items-center gap-2 px-1 text-caption font-bold text-muted-foreground">
                 <Check className="h-3 w-3 text-success" />
                 Sélectionner les objectifs ({selectedIds.length})
             </h4>
@@ -148,10 +148,10 @@ export function MissionPicker({ guildId, selectedIds, onSelect }: MissionPickerP
                             type="button"
                             onClick={() => toggleSelection(mission.id, title)}
                             className={cn(
-                                "group relative aspect-[4/3] rounded-xl border-2 overflow-hidden transition-all duration-300",
+                                "group relative aspect-[4/3] overflow-hidden rounded-lg border-2 transition-colors duration-200",
                                 isSelected 
                                     ? "border-success ring-2 ring-success/20" 
-                                    : "border-border hover:border-border bg-surface/50"
+                                    : "border-border bg-surface/50 hover:border-border-strong"
                             )}
                         >
                             {/* Background image */}
@@ -160,14 +160,11 @@ export function MissionPicker({ guildId, selectedIds, onSelect }: MissionPickerP
                                     src={imageUrl} 
                                     alt={title} 
                                     fill 
-                                    className={cn(
-                                        "object-contain p-2 transition-transform duration-300",
-                                        isSelected ? "scale-110" : "group-"
-                                    )} 
+                                    className="object-contain p-2"
                                     unoptimized
                                 />
                                 <div className={cn(
-                                    "absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent",
+                                    "absolute inset-0 bg-surface/60",
                                     isSelected && "bg-success/10"
                                 )} />
                             </div>
@@ -175,11 +172,11 @@ export function MissionPicker({ guildId, selectedIds, onSelect }: MissionPickerP
                             {/* Content overlay */}
                             <div className="absolute inset-x-0 bottom-0 p-2 z-10">
                                 <div className="flex items-center gap-1">
-                                    <p className="min-w-0 flex-1 truncate text-caption font-black uppercase tracking-tighter text-foreground text-shadow">
+                                    <p className="min-w-0 flex-1 truncate text-caption font-bold tracking-tighter text-foreground">
                                         {title}
                                     </p>
                                     {modeLabel && (
-                                        <span className="shrink-0 rounded border border-warning/40 bg-black/60 px-1 text-[9px] font-bold uppercase text-warning">
+                                        <span className="shrink-0 rounded border border-warning/40 bg-surface/80 px-1 text-[9px] font-bold text-warning">
                                             {modeLabel}
                                         </span>
                                     )}
@@ -188,14 +185,14 @@ export function MissionPicker({ guildId, selectedIds, onSelect }: MissionPickerP
 
                             {/* Selection checkmark */}
                             {isSelected && (
-                                <div className="absolute top-2 right-2 h-5 w-5 rounded-full bg-success flex items-center justify-center shadow-lg border border-border-strong z-20">
+                                <div className="absolute top-2 right-2 h-5 w-5 rounded-full bg-success flex items-center justify-center border border-border-strong z-20">
                                     <Check className="h-3 w-3 text-foreground" />
                                 </div>
                             )}
 
                             {/* Category Indicator */}
                             <div className={cn(
-                                "absolute top-2 left-2 p-1 rounded bg-black/60 border border-border backdrop-blur-md z-10",
+                                "absolute top-2 left-2 z-10 rounded border border-border bg-surface/80 p-1",
                                 config.color
                             )}>
                                 <MissionCategoryIcon category={mission.category as MissionCategory} className="h-3 w-3" />

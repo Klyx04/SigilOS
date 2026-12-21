@@ -12,7 +12,7 @@
  * Le rapport est en lecture seule ; le nettoyage est appelé par une action God super-admin,
  * rate-limitée, avec confirmation UI. Aucun identifiant de guilde n'est journalisé.
  */
-import { readdir, rm } from "node:fs/promises";
+import { lstat, readdir, readFile, rm, stat, unlink } from "node:fs/promises";
 import path from "node:path";
 import { db } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
@@ -26,6 +26,13 @@ export type OrphanStorageDir = {
     name: string;
     files: number;
     bytes: number;
+};
+
+export type OrphanGuildStorageFile = {
+    filename: string;
+    url: string;
+    sizeBytes: number;
+    modifiedAt: Date;
 };
 
 export type GuildOrphansReport = {
@@ -67,6 +74,171 @@ function resolveRoots(options: GuildOrphansRoots = {}) {
         privateRoot: path.resolve(options.privateRoot ?? path.join(process.cwd(), "private_uploads")),
         publicRoot: path.resolve(options.publicRoot ?? path.join(process.cwd(), "public", "uploads")),
     };
+}
+
+export function isOrphanStorageScope(value: unknown): value is GuildOrphanStorageScope {
+    return value === "guilds" || value === "proofs" || value === "public-proofs";
+}
+
+/**
+ * L'identifiant appartient-il encore à une guilde connue (`id` interne ou snowflake) ?
+ * Fail-closed : l'aperçu et la suppression unitaire ne doivent jamais toucher une guilde vivante.
+ */
+export async function isKnownGuildIdentifier(name: string): Promise<boolean> {
+    if (!name) return true;
+    const config = await db.guildConfig.findFirst({
+        where: { OR: [{ id: name }, { discordGuildId: name }] },
+        select: { id: true },
+    });
+    return !!config;
+}
+
+function resolveScopeRoot(scope: GuildOrphanStorageScope, options: GuildOrphansRoots = {}): string | null {
+    const { privateRoot, publicRoot } = resolveRoots(options);
+    if (scope === "guilds") return path.join(privateRoot, "guilds");
+    if (scope === "proofs") return path.join(privateRoot, "proofs");
+    if (scope === "public-proofs") return path.join(publicRoot, "proofs");
+    return null;
+}
+
+function resolveOrphanDirectory(
+    scope: GuildOrphanStorageScope,
+    name: string,
+    options: GuildOrphansRoots = {},
+): { baseRoot: string; dirPath: string } | null {
+    if (!isOrphanStorageScope(scope) || !isGuildStorageSegment(name)) return null;
+    const baseRoot = resolveScopeRoot(scope, options);
+    if (!baseRoot) return null;
+    const dirPath = path.resolve(baseRoot, name);
+    if (!dirPath.startsWith(baseRoot + path.sep)) return null;
+    return { baseRoot, dirPath };
+}
+
+function resolveOrphanFile(
+    scope: GuildOrphanStorageScope,
+    name: string,
+    relativeFile: string,
+    options: GuildOrphansRoots = {},
+): string | null {
+    const dir = resolveOrphanDirectory(scope, name, options);
+    if (!dir || typeof relativeFile !== "string" || !relativeFile || relativeFile.length > 512) return null;
+    const segments = relativeFile.split(/[/\\]+/);
+    if (segments.some((segment) => !segment || segment === "." || segment === ".." || segment.includes("\0"))) {
+        return null;
+    }
+    const absolute = path.resolve(dir.dirPath, ...segments);
+    if (!absolute.startsWith(dir.dirPath + path.sep)) return null;
+    return absolute;
+}
+
+function orphanFileUrl(scope: GuildOrphanStorageScope, name: string, relativePath: string): string {
+    const params = new URLSearchParams({ scope, name, file: relativePath });
+    return `/api/god/orphan-storage?${params.toString()}`;
+}
+
+async function walkOrphanFiles(
+    currentDir: string,
+    prefix = "",
+): Promise<Array<{ relativePath: string; sizeBytes: number; modifiedAt: Date }>> {
+    let entries;
+    try {
+        entries = await readdir(currentDir, { withFileTypes: true });
+    } catch (error: any) {
+        if (error?.code === "ENOENT" || error?.code === "ENOTDIR") return [];
+        throw error;
+    }
+
+    const files: Array<{ relativePath: string; sizeBytes: number; modifiedAt: Date }> = [];
+    for (const entry of entries) {
+        const absolute = path.join(currentDir, entry.name);
+        const relativePath = prefix ? `${prefix}/${entry.name}` : entry.name;
+        if (entry.isDirectory()) {
+            files.push(...(await walkOrphanFiles(absolute, relativePath)));
+        } else if (entry.isFile()) {
+            try {
+                const info = await stat(absolute);
+                files.push({ relativePath, sizeBytes: info.size, modifiedAt: info.mtime });
+            } catch (error: any) {
+                if (error?.code !== "ENOENT") throw error;
+            }
+        }
+    }
+    return files;
+}
+
+/** Liste (lecture seule) les fichiers d'un dossier orphelin, récursivement, avec URL d'aperçu God. */
+export async function listOrphanGuildStorageFiles(
+    scope: GuildOrphanStorageScope,
+    name: string,
+    options: GuildOrphansRoots = {},
+): Promise<OrphanGuildStorageFile[]> {
+    const dir = resolveOrphanDirectory(scope, name, options);
+    if (!dir) return [];
+    const files = await walkOrphanFiles(dir.dirPath);
+    return files
+        .sort((a, b) => b.modifiedAt.getTime() - a.modifiedAt.getTime() || a.relativePath.localeCompare(b.relativePath))
+        .map((file) => ({
+            filename: file.relativePath,
+            url: orphanFileUrl(scope, name, file.relativePath),
+            sizeBytes: file.sizeBytes,
+            modifiedAt: file.modifiedAt,
+        }));
+}
+
+const ORPHAN_MIME_BY_EXT: Record<string, string> = {
+    webp: "image/webp",
+    png: "image/png",
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    gif: "image/gif",
+};
+// Borne mémoire de l'aperçu God : un fichier orphelin anormalement lourd n'est pas servi.
+const MAX_ORPHAN_PREVIEW_BYTES = 15 * 1024 * 1024;
+
+/** Lit un fichier d'un dossier orphelin pour l'aperçu God (null si absent / hors allowlist). */
+export async function readOrphanGuildStorageFile(
+    scope: GuildOrphanStorageScope,
+    name: string,
+    relativeFile: string,
+    options: GuildOrphansRoots = {},
+): Promise<{ buffer: Buffer; mimeType: string } | null> {
+    const absolute = resolveOrphanFile(scope, name, relativeFile, options);
+    if (!absolute) return null;
+    try {
+        // lstat : refuse les symlinks (un lien dans un dossier orphelin ne doit pas servir
+        // un fichier hors racine) et borne la taille avant lecture en mémoire.
+        const info = await lstat(absolute);
+        if (!info.isFile() || info.size > MAX_ORPHAN_PREVIEW_BYTES) return null;
+        const buffer = await readFile(absolute);
+        const ext = path.extname(absolute).slice(1).toLowerCase();
+        return { buffer, mimeType: ORPHAN_MIME_BY_EXT[ext] ?? "application/octet-stream" };
+    } catch (error: any) {
+        if (error?.code === "ENOENT" || error?.code === "EISDIR" || error?.code === "ENOTDIR") return null;
+        throw error;
+    }
+}
+
+/** Supprime un fichier précis d'un dossier orphelin (allowlist scope / segment / chemin résolu). */
+export async function deleteOrphanGuildStorageFile(
+    scope: GuildOrphanStorageScope,
+    name: string,
+    relativeFile: string,
+    options: GuildOrphansRoots = {},
+): Promise<{ success: boolean; error?: string }> {
+    const absolute = resolveOrphanFile(scope, name, relativeFile, options);
+    if (!absolute) return { success: false, error: "Chemin invalide" };
+    try {
+        await unlink(absolute);
+        logger.info("[GuildOrphanCleanup] fichier orphelin supprimé", { scope });
+        return { success: true };
+    } catch (error: any) {
+        if (error?.code === "ENOENT") return { success: false, error: "Fichier introuvable" };
+        logger.warn("[GuildOrphanCleanup] suppression d'un fichier orphelin échouée", {
+            scope,
+            errCode: error?.code ?? "unknown",
+        });
+        return { success: false, error: "Suppression impossible" };
+    }
 }
 
 async function listRootOrphans(

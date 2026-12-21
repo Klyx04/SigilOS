@@ -1218,26 +1218,62 @@ async function syncTicketChannelNames(oldMember: any, newMember: any) {
     for (const ticket of tickets) {
         if (!ticket.discordChannelId) continue;
 
+        let renameFailed = false;
+        try {
+            const channel: any = newMember.guild.channels.cache.get(ticket.discordChannelId)
+                || (await newMember.guild.channels.fetch(ticket.discordChannelId).catch(() => null));
+            if (!channel || typeof channel.setName !== 'function') {
+                // Salon introuvable ou illisible : on garde l'ancien nom mémorisé pour que
+                // le cron `sync-members` retente (ne pas perdre le renommage).
+                renameFailed = true;
+            } else {
+                // Remplacement « sur place » : le pseudo actuel du salon est normalement
+                // `oldDisplayName`, mais un événement manqué (bot hors-ligne, changements
+                // en rafale) peut laisser un pseudo plus ancien — on retombe alors sur le
+                // nom mémorisé en base, qui est la dernière valeur connue du salon.
+                let nextName = renameTicketChannelName(channel.name, oldDisplayName, newDisplayName);
+                if (!nextName && ticket.creatorDiscordName && ticket.creatorDiscordName !== oldDisplayName) {
+                    nextName = renameTicketChannelName(channel.name, ticket.creatorDiscordName, newDisplayName);
+                }
+                if (nextName) {
+                    await channel.setName(nextName, 'SigilOS · pseudo Discord du demandeur mis à jour');
+                    console.log(`[Discord Bot] 🏷️ Ticket #${ticket.ticketNumber} renommé → ${nextName}`);
+                }
+            }
+        } catch (error) {
+            renameFailed = true;
+            console.error(`[Discord Bot] Ticket rename failed for #${ticket.ticketNumber}:`, error);
+        }
+
+        // On n'avance le nom mémorisé qu'une fois le salon à jour (ou quand aucun
+        // renommage n'était à faire) : un échec Discord reste ainsi rattrapable.
+        if (renameFailed) continue;
         if (ticket.creatorDiscordName !== newDisplayName) {
             await db.ticketRecord
                 .update({ where: { id: ticket.id }, data: { creatorDiscordName: newDisplayName } })
                 .catch(() => null);
         }
-
-        try {
-            const channel: any = newMember.guild.channels.cache.get(ticket.discordChannelId)
-                || (await newMember.guild.channels.fetch(ticket.discordChannelId).catch(() => null));
-            if (!channel || typeof channel.setName !== 'function') continue;
-
-            const nextName = renameTicketChannelName(channel.name, oldDisplayName, newDisplayName);
-            if (!nextName) continue;
-
-            await channel.setName(nextName, 'SigilOS · pseudo Discord du demandeur mis à jour');
-            console.log(`[Discord Bot] 🏷️ Ticket #${ticket.ticketNumber} renommé → ${nextName}`);
-        } catch (error) {
-            console.error(`[Discord Bot] Ticket rename failed for #${ticket.ticketNumber}:`, error);
-        }
     }
+}
+
+/**
+ * 🏷️ File d'attente **par membre** : deux changements de pseudo rapprochés sont traités
+ * l'un après l'autre (chacun relit le nom du salon après le précédent), sinon le second
+ * peut calculer sur l'ancien nom et laisser le salon bloqué sur un pseudo intermédiaire.
+ */
+const ticketRenameChains = new Map<string, Promise<void>>();
+
+function scheduleTicketChannelNameSync(oldMember: any, newMember: any): Promise<void> {
+    const key = `${newMember.guild.id}:${newMember.id}`;
+    const previous = ticketRenameChains.get(key) ?? Promise.resolve();
+    const next = previous
+        .then(() => syncTicketChannelNames(oldMember, newMember))
+        .catch((error) => console.error('[Discord Bot] Ticket rename chain failed:', error))
+        .finally(() => {
+            if (ticketRenameChains.get(key) === next) ticketRenameChains.delete(key);
+        });
+    ticketRenameChains.set(key, next);
+    return next;
 }
 
 
@@ -1324,7 +1360,7 @@ client.on(Events.GuildMemberUpdate, async (oldMember, newMember) => {
 
             // 🏷️ **Temps réel** : le salon du ticket suit le pseudo (remplacement « sur place »,
             // donc un nom sans le pseudo ou personnalisé par le staff n'est pas touché).
-            await syncTicketChannelNames(oldMember, newMember);
+            await scheduleTicketChannelNameSync(oldMember, newMember);
         }
 
         // Si les rôles ont changé, logguer la modification de rôles Discord

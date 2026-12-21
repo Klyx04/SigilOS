@@ -8,8 +8,8 @@
 
 import {
     formatClosedTicketChannelName,
+    formatOpeningTicketChannelName,
     formatStandbyTicketChannelName,
-    formatTicketChannelName,
 } from "./embeds";
 import { readTicketNamingSettings } from "./category-permissions";
 
@@ -28,9 +28,9 @@ function namingVars(input: TicketChannelNamingInput) {
     };
 }
 
-/** Nom d'ouverture (motif du parcours, défaut `ticket-{num}`). */
+/** Nom d'ouverture (motif du parcours, défaut `🎫-ticket-{num}`). */
 export function ticketOpeningChannelName(input: TicketChannelNamingInput): string {
-    return formatTicketChannelName(input.journey?.namingPattern || "ticket-{num}", namingVars(input));
+    return formatOpeningTicketChannelName(input.journey?.namingPattern || "ticket-{num}", namingVars(input));
 }
 
 /** Nom de fermeture (`closedChannelPattern`, défaut `ticket-clos`). */

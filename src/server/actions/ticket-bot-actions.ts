@@ -39,9 +39,9 @@ import {
     buildPanelRows,
     buildTicketAnswersEmbed,
     buildTicketWelcomeEmbed,
-    formatTicketChannelName,
     ticketStatusLabel,
 } from "@/lib/tickets/embeds";
+import { ticketOpeningChannelName } from "@/lib/tickets/channel-naming";
 import { resolveTicketLang, ticketLabel, type TicketLang } from "@/lib/tickets/ticket-texts";
 import {
     readTicketButtonSettings,
@@ -3169,10 +3169,10 @@ async function createTicketFromJourney(input: {
         },
     });
 
-    const channelName = formatTicketChannelName(journey.namingPattern, {
-        number: record.ticketNumber,
-        user: params.discordUserName,
-        journey: journey.name,
+    const channelName = ticketOpeningChannelName({
+        ticketNumber: record.ticketNumber,
+        creatorDiscordName: params.discordUserName,
+        journey: { name: journey.name, namingPattern: journey.namingPattern },
     });
 
     const permSettingsForPosition = readTicketPermissionSettings(input.settingsJson);

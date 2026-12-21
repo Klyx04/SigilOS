@@ -8,6 +8,7 @@
  */
 
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 
 import { formatTicketChannelName } from "@/lib/tickets/channel-name-format";
 import {
@@ -69,5 +70,36 @@ describe("renommage « sur place » du salon", () => {
             "Pseudo Extrêmement Long Pour Un Salon De Ticket Discord"
         );
         expect(next?.length).toBeLessThanOrEqual(100);
+    });
+
+    it("suit plusieurs changements de pseudo successifs sans perdre l'icône 🎫", () => {
+        let name = "🎫-ticket-0044-retro-slide";
+        name = renameTicketChannelName(name, "Retro slide", "Baboba") ?? name;
+        expect(name).toBe("🎫-ticket-0044-baboba");
+        name = renameTicketChannelName(name, "Baboba", "Élìotrope Du Nord") ?? name;
+        expect(name).toBe("🎫-ticket-0044-eliotrope-du-nord");
+        name = renameTicketChannelName(name, "Élìotrope Du Nord", "Wylan") ?? name;
+        expect(name).toBe("🎫-ticket-0044-wylan");
+    });
+});
+
+describe("bot — file d'attente et rattrapage des renommages", () => {
+    const bot = readFileSync("services/discord-bot/index.ts", "utf8");
+
+    it("sérialise les renommages par membre (changements en rafale)", () => {
+        expect(bot).toContain("ticketRenameChains");
+        expect(bot).toContain("scheduleTicketChannelNameSync(oldMember, newMember)");
+        expect(bot).toContain("renameTicketChannelName(channel.name, ticket.creatorDiscordName, newDisplayName)");
+    });
+
+    it("n'avance le pseudo mémorisé qu'après un renommage réussi", () => {
+        const start = bot.indexOf("async function syncTicketChannelNames");
+        const end = bot.indexOf("\n}\n", start);
+        const body = bot.slice(start, end);
+        expect(body).toContain("if (renameFailed) continue;");
+        const failGuard = body.indexOf("if (renameFailed) continue;");
+        const dbUpdate = body.indexOf("creatorDiscordName: newDisplayName");
+        expect(failGuard).toBeGreaterThan(-1);
+        expect(dbUpdate).toBeGreaterThan(failGuard);
     });
 });

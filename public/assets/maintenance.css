@@ -367,16 +367,6 @@ strong {
   object-position: center 58%;
 }
 
-.da-art-caption {
-  padding: .5rem .75rem;
-  border-top: 1.5px solid var(--da-ln);
-  background: var(--da-field);
-  color: var(--da-muted);
-  font-family: var(--da-font-mono);
-  font-size: .68rem;
-  line-height: 1.45;
-}
-
 @media (min-width: 960px) {
   .da-hero-card {
     grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);

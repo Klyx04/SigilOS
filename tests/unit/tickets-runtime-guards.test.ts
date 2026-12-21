@@ -181,7 +181,7 @@ describe("tickets v2 — le branchement Discord de l'ouverture (parcours réels)
         expect(actions).toContain("if (!verdict.ok)");
 
         const create = functionBody(actions, "createTicketFromJourney");
-        expect(create, "le nom du salon vient du parcours").toContain("formatTicketChannelName(");
+        expect(create, "le nom du salon vient du parcours").toContain("ticketOpeningChannelName(");
         expect(create).toContain("buildTicketWelcomeEmbed(");
         expect(create).toContain("buildActionRows(");
         // 🆕 Barre du salon (16/10/2026) : **deux boutons** (Prendre en charge, Fermer), et

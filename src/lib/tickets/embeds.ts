@@ -31,9 +31,13 @@ import { isDiscordAvatarUrl } from "@/lib/discord-avatars";
 // historiques — une seule implémentation, deux consommateurs.
 export {
     DEFAULT_CLOSED_CHANNEL_PATTERN,
+    DEFAULT_CLOSED_CHANNEL_ICON,
+    DEFAULT_OPEN_CHANNEL_ICON,
     DEFAULT_STANDBY_CHANNEL_PATTERN,
     DISCORD_CHANNEL_NAME_MAX,
+    ensureTicketStateIcon,
     formatClosedTicketChannelName,
+    formatOpeningTicketChannelName,
     formatStandbyTicketChannelName,
     formatTicketChannelName,
     type TicketChannelNameVars,

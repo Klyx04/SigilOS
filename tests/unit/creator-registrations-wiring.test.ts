@@ -56,11 +56,10 @@ describe("inscriptions par le créateur — branchement des trois surfaces", () 
 describe("inscriptions pendant la création — les trois surfaces", () => {
   const picker = read("src/components/shared/member-multi-picker.tsx");
 
-  it("le sélecteur multi-membres est un menu déroulant sans recherche, avec choix de classe icôné", () => {
+  it("le sélecteur multi-membres est un combobox recherchable DA avec choix de classe icôné", () => {
     expect(picker).toContain("MemberMultiPicker");
-    expect(picker).toContain("<select");
-    expect(picker, "plus de recherche par pseudo").not.toMatch(/type="search"|Rechercher/);
-    expect(picker, "plus de cases à cocher : on ajoute depuis le menu").not.toContain('role="checkbox"');
+    expect(picker).toContain("MemberCombobox");
+    expect(picker).not.toContain("<select");
     expect(picker).toContain('role="radiogroup"');
     expect(picker).toContain("ClassIcon");
     expect(picker).toContain("min-h-11");
@@ -68,10 +67,22 @@ describe("inscriptions pendant la création — les trois surfaces", () => {
     expect(picker).not.toMatch(/w-\[\d+px\]/);
   });
 
-  it("l'ajout sur un post existant est un menu déroulant avec choix de classe icôné", () => {
+  it("le combobox partagé offre un vrai champ de recherche dans une surface DA (pas de select natif)", () => {
+    const combobox = read("src/components/shared/member-combobox.tsx");
+    expect(combobox).toContain("MemberCombobox");
+    expect(combobox).toContain("CommandInput");
+    expect(combobox).toContain("Rechercher un pseudo");
+    expect(combobox).toContain("PopoverContent");
+    expect(combobox).toContain("--radix-popover-trigger-width");
+    expect(combobox).toContain("bg-elevated");
+    expect(combobox).toContain("min-h-11");
+    expect(combobox).not.toContain("<select");
+  });
+
+  it("l'ajout sur un post existant utilise le combobox recherchable et le choix de classe icôné", () => {
     const quickAdd = read("src/components/shared/quick-add-member.tsx");
-    expect(quickAdd).toContain("<select");
-    expect(quickAdd).not.toMatch(/type="search"|Rechercher/);
+    expect(quickAdd).toContain("MemberCombobox");
+    expect(quickAdd).not.toContain("<select");
     expect(quickAdd).toContain('role="radiogroup"');
     expect(quickAdd).toContain("ClassIcon");
     expect(quickAdd).toContain("selectedClasses.length > 1");

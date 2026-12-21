@@ -57,7 +57,8 @@ describe("page d'accueil sigilos.fr — DA Gouache", () => {
         }
         expect(source).toMatch(/hero-orage\.webp[^>]*width="1600"[^>]*height="900"/s);
         expect(source).toMatch(/width="1600"[\s\S]*?height="900"[\s\S]*?loading="lazy"/);
-        expect(source).toMatch(/alt="Illustration peinte/);
+        expect(source).not.toContain("Illustration originale");
+        expect(source).not.toContain("da-art-caption");
     });
 
     it("garde le contrat SEO et les liens de la vitrine", () => {

@@ -1,9 +1,16 @@
 import { QuickStatsRow } from "../quick-stats-row";
-import { loadDashboardPresence, loadDashboardStats } from "@/server/dashboard-data";
+import { buildVitrineMetric } from "@/lib/dashboard-vitrine";
+import {
+    loadDashboardCalendar,
+    loadDashboardGroups,
+    loadDashboardPresence,
+    loadDashboardStats,
+} from "@/server/dashboard-data";
 
 /**
  * Bandeau de statistiques — présence + synthèse allégée (`getGuildStats`).
- * Les deux lectures partent en parallèle, dans leur propre frontière Suspense.
+ * En mode vitrine, les sources déjà chargées ailleurs (agenda + groupes)
+ * fournissent une métrique de remplacement sans requête supplémentaire.
  */
 export async function StatsSection({
     guildId,
@@ -12,9 +19,12 @@ export async function StatsSection({
     guildId: string;
     hideDofusProgress: boolean;
 }) {
-    const [presenceResult, guildStatsResult] = await Promise.all([
+    const [presenceResult, guildStatsResult, vitrineSources] = await Promise.all([
         loadDashboardPresence(guildId),
         loadDashboardStats(guildId),
+        hideDofusProgress
+            ? Promise.all([loadDashboardCalendar(guildId), loadDashboardGroups(guildId)])
+            : Promise.resolve(null),
     ]);
 
     const guildStats = guildStatsResult.success && guildStatsResult.stats ? guildStatsResult.stats : null;
@@ -30,6 +40,13 @@ export async function StatsSection({
     const lastGrowth = growth[growth.length - 1];
     const membersDelta = lastGrowth ? lastGrowth.joins - lastGrowth.leaves : null;
 
+    const vitrineMetric = hideDofusProgress && vitrineSources
+        ? buildVitrineMetric({
+            activeGroupsCount: vitrineSources[1].success ? vitrineSources[1].groups.length : 0,
+            nextEventTitle: vitrineSources[0].events[0]?.title ?? null,
+        })
+        : null;
+
     return (
         <section data-tour="dash-stats" className="animate-in fade-in slide-in-from-top-1 duration-150">
             <QuickStatsRow
@@ -41,6 +58,7 @@ export async function StatsSection({
                 onlineUsers={onlineUsers}
                 membersDelta={membersDelta}
                 hideDofusProgress={hideDofusProgress}
+                vitrineMetric={vitrineMetric}
             />
         </section>
     );

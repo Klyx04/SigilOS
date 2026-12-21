@@ -78,7 +78,7 @@
 | 63 | `profil-refonte` | Profil dashboard : déslop, un accent, 8 onglets | **P1→P4 + P3-bis livrés** 08/11 | P2-ter : 5 fichiers (palette 30, slop 65) | `docs/plans/PLAN-REFONTE-PROFIL-DASHBOARD.md` | — |
 | 64 | `rush-contraintes` | Conditions de quête en **infos** (jamais blocage) : joueurs, métier, horaire, sort, note, combat, donjon au choix, monstres | **V3 12/11** — colonne `constraints`, Zod borné, éditeur + 3 surfaces · **⑭ #1531** : 391 séq. (161 multi) en local ; **bêta 392 appliquée le 25/11** (161 multi-combats, 719 combats) | **Prod standby** ; 4 donjons Maïmane **0 à ajouter** (mesuré) | `docs/plans/RUSH-DEVELOPPEMENT-SUITE.md` §H | — |
 | 65 | `notifications` | Centre de notifications du compte (visiteur connecté) : réponses aux signalements, changelog, news | **N1→N4 + N2-bis livrés 15/11** (page compte, hub signalements, changelog, opt-out) | Rush v2 reporté (toasts live) | — | — |
-| 66 | `perf-web` | Performance web | **P0 (#1476)** · **P1-1 (#1479)** · **P1-2 (#1482)** · **B-1/B-2 (#1483/#1484)** · **B-3** · **DASH-SOCLE** | **P2/P3 cadrés** (`PERF-WEB.md` §6) : P2 à exécuter · P3 CDN **D8** ; dashboard : Lot 2 Bento + Lot 3 Gouache | `docs/plans/PERF-WEB.md` | — |
+| 66 | `perf-web` | Performance web | **P0 (#1476)** · **P1-1 (#1479)** · **P1-2 (#1482)** · **B-1/B-2 (#1483/#1484)** · **B-3** · **DASH-SOCLE** · **DASH-BENTO** | **P2/P3 cadrés** (`PERF-WEB.md` §6) : P2 à exécuter · P3 CDN **D8** ; dashboard : Lot 3 Gouache | `docs/plans/PERF-WEB.md` | — |
 
 | 61 | `souverainete-images` (SO) | Souveraineté **100 %** des visuels : aucun appel réseau pour servir une image | **S1 + S1b + S2 livrés** · 2 294 apparences (`remaining: 0`) · hybride `ASSETS_REMOTE_FETCH` (défaut `false`) | **S3** (couverture) → **S4** (cron + alerte) | `docs/plans/PLAN-SOUVERAINETE-IMAGES.md` | — |
 | 67 | `inscriptions-createur` | **Inscriptions par le créateur** : auteur/admin inscrit d'autres membres d'office (donjons, quêtes, songes, raids, événements) | ✅ **livré 16/12/2026** — PR **#1613** + création : `QuickAddMember`/`MemberMultiPicker`, admin partout, `memberProfileIds` (DJ/calendrier/songes) ; capacité/file, RBAC, isolation, Zod, rate limit, notifications, miroirs ; **43 tests** | — (livré) | `docs/plans/PLAN-INSCRIPTIONS-CREATEUR.md` | — |
@@ -202,7 +202,7 @@
 
 | ID | Chantier | Livré |
 |---|---|---|
-| `DASH-SOCLE` | Dashboard — `getGuildStats` 47→7 lectures (croissance réelle), `getActivePollsCount`, focus Songes léger, Almanax borné 5 s, sections serveur streamées sous `<Suspense>` + cache par requête — verrous `dashboard-guild-stats`, `dashboard-active-polls`, `dashboard-focus-slim`, `dashboard-streaming` | 21/12/2026 |
+| `DASH-SOCLE · DASH-BENTO` | Dashboard — données allégées (stats 47→7, croissance réelle, sondages/focus légers, Almanax borné, sections streamées) · Bento (stats/Aujourd'hui, Agenda+Groupes / Activité, grille adaptative, flux libellé/regroupé, vitrine, validation staff, composant mort retiré) — verrous `dashboard-*` (9) | 21/12/2026 |
 | `GAME-DATA-LISIBILITE` | Avis `isBounty` + curation protégée, icône succès « Donjon validé », crons silencieux sans neuf, data-watch vs passage précédent, journal Ladder par guilde, veille Discord jour J unique | 20/12/2026 |
 | `NOM-DOFUSBOOK` | Nom retiré (#1635 + historique) ; relais = dofusbook-relay | 20/12/2026 |
 | `HARNAIS-RENFORTS` | Boucle de vérification des tests, budgets de contexte testés, MCP Sentry lecture seule, note OpenCode V2 — verrou `harness-config` | 16/12/2026 |

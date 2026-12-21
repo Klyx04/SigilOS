@@ -5,6 +5,7 @@ import { ClipboardList, FileImage, Trophy, Coins, ChevronRight, CheckCircle2 } f
 import Link from "next/link";
 import { getPendingValidationsCount } from "@/server/actions/admin-actions";
 import { cn } from "@/lib/utils";
+import { validatorInboxPollMs } from "@/lib/validator-inbox";
 
 interface ValidatorInboxClientProps {
     guildId: string;
@@ -60,8 +61,8 @@ export function ValidatorInboxClient({ guildId, initialData }: ValidatorInboxCli
     }, [guildId]);
 
     useEffect(() => {
-        // Fast polling: 5 seconds for snappy updates across staff
-        const interval = setInterval(refresh, 5000);
+        // 5 s quand des demandes attendent, 30 s quand la boîte est vide.
+        const interval = setInterval(refresh, validatorInboxPollMs(data.total));
 
         const onFocus = () => {
             refresh();
@@ -95,7 +96,7 @@ export function ValidatorInboxClient({ guildId, initialData }: ValidatorInboxCli
             window.removeEventListener("storage", onStorage);
             window.removeEventListener("sigilos:pending-validations-changed", onCustomEvent);
         };
-    }, [refresh]);
+    }, [refresh, data.total]);
 
     const pendingKamas = (data as any).pendingKamas ?? 0;
     const pendingReactivations = (data as any).pendingReactivations ?? 0;

@@ -27,9 +27,11 @@ type DashboardTodoItem = {
 export async function TodaySection({
     guildId,
     canViewPolls,
+    showAvailabilityPrompt = false,
 }: {
     guildId: string;
     canViewPolls: boolean;
+    showAvailabilityPrompt?: boolean;
 }) {
     const calendarPromise = loadDashboardCalendar(guildId);
     const almanaxPromise = withSpan("dashboard.page.getUpcomingAlmanax", "function", () =>
@@ -82,8 +84,14 @@ export async function TodaySection({
             resourceQty: todayAlmanax.tribute.quantity,
         });
     }
-
-    if (todoItems.length === 0) return null;
+    if (showAvailabilityPrompt) {
+        todoItems.push({
+            href: `/dashboard/${guildId}/profile?tab=planning`,
+            label: "Renseigner mes disponibilités",
+            detail: "Aucun créneau renseigné",
+            action: "Remplir",
+        });
+    }
 
     return (
         <section data-tour="dash-todo" className="animate-in fade-in slide-in-from-top-1 duration-150">
@@ -92,53 +100,59 @@ export async function TodaySection({
                     <span className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">Aujourd'hui</span>
                     <span className="flex-1 h-px bg-surface" />
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
-                    {todoItems.map((item) => (
-                        <Link
-                            key={item.href + item.label}
-                            href={item.href}
-                            className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface transition-colors"
-                        >
-                            {item.image ? (
-                                <div className="relative h-9 w-9 rounded-lg border border-border bg-background flex items-center justify-center overflow-hidden shrink-0">
-                                    <NextImage
-                                        src={item.image}
-                                        alt=""
-                                        aria-hidden="true"
-                                        fill
-                                        className="object-contain p-1"
-                                        unoptimized
-                                    />
-                                </div>
-                            ) : (
-                                <span className="h-1.5 w-1.5 rounded-full bg-success shrink-0" />
-                            )}
-                            <span className="min-w-0 flex-1">
-                                <span className="block text-body-sm text-foreground truncate">{item.label}</span>
-                                {item.detail && (
-                                    <span className="block text-caption text-muted-foreground truncate">{item.detail}</span>
+                {todoItems.length > 0 ? (
+                    <div className="flex flex-wrap gap-1.5">
+                        {todoItems.map((item) => (
+                            <Link
+                                key={item.href + item.label}
+                                href={item.href}
+                                className="flex min-w-0 flex-1 basis-56 items-center gap-2.5 px-2.5 py-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface transition-colors"
+                            >
+                                {item.image ? (
+                                    <div className="relative h-9 w-9 rounded-lg border border-border bg-background flex items-center justify-center overflow-hidden shrink-0">
+                                        <NextImage
+                                            src={item.image}
+                                            alt=""
+                                            aria-hidden="true"
+                                            fill
+                                            className="object-contain p-1"
+                                            unoptimized
+                                        />
+                                    </div>
+                                ) : (
+                                    <span className="h-1.5 w-1.5 rounded-full bg-success shrink-0" />
                                 )}
-                            </span>
-                            {item.resourceImage && (
-                                <span className="flex shrink-0 items-center gap-1 rounded-md border border-border bg-background px-1.5 py-1">
-                                    <NextImage
-                                        src={item.resourceImage}
-                                        alt=""
-                                        aria-hidden="true"
-                                        width={16}
-                                        height={16}
-                                        className="object-contain"
-                                        unoptimized
-                                    />
-                                    {item.resourceQty != null && (
-                                        <span className="text-caption font-bold tabular-nums text-warning">×{item.resourceQty}</span>
+                                <span className="min-w-0 flex-1">
+                                    <span className="block text-body-sm text-foreground truncate">{item.label}</span>
+                                    {item.detail && (
+                                        <span className="block text-caption text-muted-foreground truncate">{item.detail}</span>
                                     )}
                                 </span>
-                            )}
-                            <span className="text-label font-medium text-success/80 shrink-0">{item.action}</span>
-                        </Link>
-                    ))}
-                </div>
+                                {item.resourceImage && (
+                                    <span className="flex shrink-0 items-center gap-1 rounded-md border border-border bg-background px-1.5 py-1">
+                                        <NextImage
+                                            src={item.resourceImage}
+                                            alt=""
+                                            aria-hidden="true"
+                                            width={16}
+                                            height={16}
+                                            className="object-contain"
+                                            unoptimized
+                                        />
+                                        {item.resourceQty != null && (
+                                            <span className="text-caption font-bold tabular-nums text-warning">×{item.resourceQty}</span>
+                                        )}
+                                    </span>
+                                )}
+                                <span className="text-label font-medium text-success/80 shrink-0">{item.action}</span>
+                            </Link>
+                        ))}
+                    </div>
+                ) : (
+                    <p className="px-1 py-2 text-caption text-muted-foreground">
+                        Rien d'urgent aujourd'hui — la guilde est au calme.
+                    </p>
+                )}
             </div>
         </section>
     );

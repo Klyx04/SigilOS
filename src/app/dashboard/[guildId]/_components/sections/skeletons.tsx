@@ -17,10 +17,10 @@ export function TodaySkeleton() {
     return (
         <div className="rounded-xl border border-border/60 bg-background/40 p-3.5" aria-hidden="true">
             <Skeleton className="mb-2 h-3 w-24" />
-            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
-                <Skeleton className="h-12 w-full rounded-lg" />
-                <Skeleton className="h-12 w-full rounded-lg" />
-                <Skeleton className="h-12 w-full rounded-lg" />
+            <div className="flex flex-wrap gap-1.5">
+                <Skeleton className="h-12 min-w-0 flex-1 basis-56 rounded-lg" />
+                <Skeleton className="h-12 min-w-0 flex-1 basis-56 rounded-lg" />
+                <Skeleton className="h-12 min-w-0 flex-1 basis-56 rounded-lg" />
             </div>
         </div>
     );

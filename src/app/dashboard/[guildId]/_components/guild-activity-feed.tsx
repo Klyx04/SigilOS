@@ -1,9 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import NextImage from "next/image";
 import { formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+    countActiveActorsToday,
+    getActivityActorName,
+    groupConsecutiveActivity,
+    resolveActivityTypeLabel,
+} from "@/lib/dashboard-activity";
 
 interface GuildActivityFeedProps {
     logs?: any[];
@@ -11,64 +18,65 @@ interface GuildActivityFeedProps {
     canViewLogs?: boolean;
 }
 
-/** Libellé sobre par type d'événement (texte seul, sans pastille criarde). */
-const TYPE_LABELS: Record<string, string> = {
-    SERVICE: "Service",
-    LOAN: "Prêt",
-    VAULT: "Coffre",
-    MISSION_VALIDATED: "Mission",
-    ACHIEVEMENT_VALIDATED: "Succès",
-    OCRE_TRADE: "Metamob",
-    DONATION_VALIDATED: "Don",
-    DJ_POST: "Donjon",
-    STUFF_UPLOAD: "Stuff",
-    CONNECTION: "Connexion",
-};
-
 export function GuildActivityFeed({
     logs = [],
     guildId,
     canViewLogs = false,
 }: GuildActivityFeedProps) {
-    // Count unique actors for activity counter
-    const uniqueActorsToday = new Set<string>();
-    const now = new Date();
-    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    logs.forEach((log: any) => {
-        const logDate = new Date(log.createdAt);
-        if (logDate >= todayStart) {
-            uniqueActorsToday.add(log.actor?.pseudoDofus || log.actor?.discordNickname || log.actor?.user?.name);
-        }
-    });
+    const safeLogs = Array.isArray(logs) ? logs : [];
+    const uniqueActorsToday = countActiveActorsToday(safeLogs);
+    const groupedLogs = groupConsecutiveActivity(safeLogs).slice(0, 8);
 
     return (
         <div className="rounded-xl border border-border bg-card px-4 py-3.5">
             <div className="flex items-center justify-between gap-3 mb-3">
                 <h2 className="text-sm font-semibold text-foreground">Activité de la guilde</h2>
-                {logs.length > 0 && (
+                {safeLogs.length > 0 && uniqueActorsToday > 0 && (
                     <span className="text-xs text-muted-foreground tabular-nums">
-                        {uniqueActorsToday.size} actif{uniqueActorsToday.size > 1 ? "s" : ""} aujourd'hui
+                        {uniqueActorsToday} actif{uniqueActorsToday > 1 ? "s" : ""} aujourd'hui
                     </span>
                 )}
             </div>
 
             <div className="space-y-3">
-                {logs.length > 0 ? (
-                    logs.slice(0, 8).map((log: any) => {
-                        const actorName = log.actor?.pseudoDofus || log.actor?.discordNickname || log.actor?.user?.name || "Membre";
-                        const label = TYPE_LABELS[log.type] || log.type;
+                {safeLogs.length > 0 ? (
+                    groupedLogs.map(({ log, count }) => {
+                        const actorName = getActivityActorName(log);
+                        const label = resolveActivityTypeLabel(log.type);
 
                         return (
                             <div key={log.id} className="flex items-start gap-3">
-                                <Avatar className="h-9 w-9 shrink-0 border border-border">
-                                    <AvatarImage src={log.actor?.image ?? undefined} />
-                                    <AvatarFallback className="text-xs font-bold bg-surface">{actorName[0]}</AvatarFallback>
-                                </Avatar>
+                                {log.imageUrl ? (
+                                    <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-border bg-surface flex items-center justify-center">
+                                        <NextImage
+                                            src={log.imageUrl}
+                                            alt=""
+                                            aria-hidden="true"
+                                            width={36}
+                                            height={36}
+                                            className="h-9 w-9 object-contain p-1"
+                                            unoptimized
+                                        />
+                                    </div>
+                                ) : (
+                                    <Avatar className="h-9 w-9 shrink-0 border border-border">
+                                        <AvatarImage src={log.actor?.image ?? undefined} />
+                                        <AvatarFallback className="text-xs font-bold bg-surface">{actorName[0]}</AvatarFallback>
+                                    </Avatar>
+                                )}
 
                                 <div className="flex-1 min-w-0">
                                     <div className="flex items-baseline gap-2">
                                         <span className="text-xs font-semibold text-foreground truncate">{actorName}</span>
                                         <span className="text-xs text-muted-foreground shrink-0">{label}</span>
+                                        {count > 1 && (
+                                            <span
+                                                className="text-[10px] font-semibold text-muted-foreground tabular-nums rounded border border-border/60 px-1 shrink-0"
+                                                title={`${count} occurrences consécutives`}
+                                            >
+                                                ×{count}
+                                            </span>
+                                        )}
                                         <span className="text-xs text-muted-foreground ml-auto shrink-0 tabular-nums">
                                             {formatDistanceToNow(new Date(log.createdAt), { addSuffix: true, locale: fr })}
                                         </span>
@@ -85,7 +93,7 @@ export function GuildActivityFeed({
                 )}
             </div>
 
-            {logs.length > 0 && guildId && canViewLogs && (
+            {safeLogs.length > 0 && guildId && canViewLogs && (
                 <div className="mt-3 pt-3 border-t border-border">
                     <Link
                         href={`/dashboard/${guildId}/admin/logs`}

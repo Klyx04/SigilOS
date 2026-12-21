@@ -6,6 +6,14 @@
 > consultables via `git log -p -- docs/agents/activeContext.md` (l'historique git n'est pas concerné).
 > En fin de session : ajouter le nouveau bloc EN HAUT, et **sortir le 7ᵉ** (récupérable via `git log`).
 
+## 📝 Session 21/12/2026 (suite 112) — **Cycle de vie Lot 2 : orphelins de guildes supprimées (stockage VPS + lignes en base) et comptage Succès** — branche `fix/guild-orphan-cleanup`
+
+> **Demandes user** : « lot 2 » après le lot 1 de purge (mesurer et nettoyer ce qui reste déjà des anciennes guildes supprimées).
+> **Fait** : ① `src/server/guild-scoped-tables.ts` : source unique des 18 tables cloisonnées sans cascade (délégués Prisma typés, `guildId NOT IN (ids internes ∪ snowflakes connus)`) partagée par `guild-purge-core.ts` et le nouveau `guild-orphan-cleanup.ts` ; ② `guild-orphan-cleanup.ts` : analyse lecture seule + nettoyage des dossiers `private_uploads/guilds|proofs/{id}` et ancien `public/uploads/proofs/{id}` sans `GuildConfig` (CUID/snowflake uniquement, dossiers tiers et guildes vivantes intacts) et des lignes orphelines par table ; ③ actions God `getGuildOrphansReport` (cache 60 s) + `cleanupGuildOrphans` (super-admin, rate-limit 5/min) et section « Guildes supprimées — orphelins » dans God → Stockage → Fichiers orphelins (rapport chiffré + bouton de nettoyage confirmé) ; ④ preuves de succès écrites dans `guilds/{id}/achievements` (comptage God « Succès » corrigé ; anciennes preuves dans `proofs/{discordGuildId}` comptées « Missions » jusqu'à purge).
+> **Preuves** : nouveau fichier `guild-orphan-cleanup` (7 cas) ; ciblés 6 fichiers / 77 verts (1 échec préexistant Windows CRLF `harness-config`, ROADMAP LF 61 383 o < 61 440 o) ; `npx tsc --noEmit` 0 ; lint 0 erreur ; `npm run test:run` **9 235 passed / 1 échec préexistant Windows CRLF**.
+> **Reste / ops** : après déploiement bêta, ouvrir **God → Stockage → Fichiers orphelins** pour lire les tailles réelles des orphelins existants puis confirmer « Nettoyer les orphelins » (bêta puis prod à l'accord humain) ; Lots 3 (simplification UI Staff/Pilotage/Onboarding) et 4 (Gouache).
+> **Rotation** : bloc « suite 106 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
+
 ## 📝 Session 21/12/2026 (suite 111) — **Cycle de vie des guildes : purge unique, stockage VPS, tables sans cascade, réactivation verrouillée** — branche `fix/guild-lifecycle-purge`
 
 > **Demandes user** : audit complet du cycle de vie des guildes (propriétaire, VPS, stockage, UI Staff/Pilotage/Onboarding) ; puis « go » sur le lot critique sans créer de 4ᵉ worktree (3 lots déjà en parallèle).
@@ -48,12 +56,4 @@
 > **Preuves** : filets neufs `tickets-audit-pass` (23 cas) + `tickets-standby` (20 cas) ; `tsc` 0 ; `lint` 0 erreur ; `npm run test:run` **9 112 tests / 901 fichiers verts**.
 > **Reste** : réglages de rétention par guilde encore inutilisés (seuls les plafonds God pilotent la purge) ; `SystemMaxUse` journald à poser côté VPS (ops) ; vérifier sur la bêta que Discord accepte l'emoji `⏸️` dans un nom de salon (sinon repli ASCII `standby-{num}` dans les réglages).
 > **Rotation** : bloc « suite 101 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
-
-## 📝 Session 20/12/2026 (suite 106) — **Landing V2 Gouache : hero illustré, 7 visuels originaux, Overlays et popover « Communauté »** — PR **#1648**
-
-> **Demandes user** : « reste dans le thème wakfu/dofus, propose plusieurs images par partie » puis « applique le même traitement aux 6 autres visuels et prépare le lot Landing V2 » ; « le début du hero est un peu vide » → hero en une seule carte illustrée avec raccourcis utiles.
-> **Fait** : 7 illustrations originales WebP sans métadonnées dans `public/assets/landing/` (`hero-orage`, `modules-qg`, `overlays-donjon`, `rush-sylvestre`, `dofusdex-sanctuaire`, `guides-carte`, `communaute-camp`, 29–100 Ko) ; hero V2 une carte (titre court « Le QG de ta guilde Dofus Unity. », 2 CTA, raccourcis ouverts Rush/Boss/Bestiaire/Carte, copie sur voile à gauche, illustration + encart Rush + pinceau « 2/12 » à droite en desktop, empilé mobile), bloc mise en route sorti du hero ; `LandingModules` = scène salle de guerre + fenêtre produit dense (onglets clavier, tuile Dofusdex, icône guilde) + grille modules compacte ; `LandingOverlays` (donjon Cauchemar + PiP Gouache `data-host="pip"` + 3 cartes `/guides/rush-sylvestre`, `/boss`, `/overlay/worldmap`) ; `LandingDofusdex` (sanctuaire Ocre + 5 œufs réels) ; Rush/Outils/Compte en showcases peints ; header : déclencheur « Communauté » + popover « Le Discord de SigilOS » (surtitre, 2 bénéfices, note de distinction guilde, CTA invitation) FR/EN ; CSS tokens only, rayons ≤ 12 px.
-> **Preuves** : `npm run test:run` **9 069 tests / 899 fichiers verts** ; `tsc` 0 ; `lint` 0 erreur ; Playwright Chrome 320/390/768/1024/1440 clair + sombre : 0 débordement horizontal, 0 erreur console, onglets produit clavier OK, `?lang=en` OK, popover Communauté OK ; bêta déployée après CI verte.
-> **Reste** : `docs/plans/PLAN-PUBLIC-V2.md` — Lots A/B (`/boss`, `/bestiaire`), Lot D annuaire `/guilds` (visibilité par défaut + opt-out, migration additive à valider), Lot E finitions (guides/légal/auth/404, `/modules`, guides par zone/Dofus) ; **extension illustrations** (§10) via le skill `illustrations-gouache` (formats et tailles variés, pages publiques puis modules internes).
-> **Rotation** : bloc « suite 100 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
 

@@ -40,7 +40,7 @@ type Target = {
 
 type Measure = { exists: boolean; files: number; bytes: number };
 
-async function measureTree(target: string): Promise<Measure> {
+export async function measureStorageTree(target: string): Promise<Measure> {
     let info;
     try {
         info = await stat(target);
@@ -59,7 +59,7 @@ async function measureTree(target: string): Promise<Measure> {
     for (const entry of entries) {
         const child = path.join(target, entry.name);
         if (entry.isDirectory()) {
-            const nested = await measureTree(child);
+            const nested = await measureStorageTree(child);
             files += nested.files;
             bytes += nested.bytes;
         } else {
@@ -137,7 +137,7 @@ export async function purgeGuildStorage(
     for (const target of targets) {
         const absolute = path.resolve(target.root, target.relativePath);
         try {
-            const measured = await measureTree(absolute);
+            const measured = await measureStorageTree(absolute);
             if (!measured.exists) continue;
 
             await rm(absolute, { recursive: true, force: true });

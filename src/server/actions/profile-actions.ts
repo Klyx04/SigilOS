@@ -2158,7 +2158,9 @@ export async function syncMemberSuccessPoints(rawData: z.infer<typeof SyncSucces
             // Save preview image for staff (light resizing is handled by client or we can do it here)
             // For now we use the raw imageData as it's already limited to 4MB
 
-            const uploadRelativeDir = `proofs/${guildConfig.discordGuildId}`;
+            // Chemin canonique du comptage God « Succès » (`guilds/{id}/achievements`), et non
+            // plus `proofs/{discordGuildId}` qui mélangeait succès et missions dans la même brique.
+            const uploadRelativeDir = `guilds/${guildConfig.id}/achievements`;
             const uploadDir = join(process.cwd(), "private_uploads", uploadRelativeDir);
             await mkdir(uploadDir, { recursive: true });
             const { randomUUID: genProofUUID } = await import("crypto");

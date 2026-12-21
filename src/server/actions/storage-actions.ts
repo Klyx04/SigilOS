@@ -11,6 +11,12 @@ import { existsSync } from "fs";
 import { rateLimit } from "@/lib/ratelimit";
 import { redis } from "@/lib/redis";
 import { LOG_RETENTION_DAYS } from "@/lib/telemetry-retention-policy";
+import {
+    scanGuildOrphans,
+    cleanupGuildOrphans as cleanupGuildOrphansCore,
+    type GuildOrphansReport,
+    type GuildOrphansCleanupResult,
+} from "@/server/guild-orphan-cleanup";
 
 const kamaDb = db as unknown as PrismaClient;
 
@@ -19,6 +25,9 @@ const kamaDb = db as unknown as PrismaClient;
 // chaque ouverture de l'onglet God (perf/stabilité). Invalidation : 60s.
 let storageScanCache: { at: number; data: StorageOverview } | null = null;
 const STORAGE_SCAN_CACHE_TTL_MS = 60_000;
+// Rapport orphelins de guildes (18 comptages + lecture de dossiers) : même cache court.
+let orphanReportCache: { at: number; data: GuildOrphansReport } | null = null;
+const ORPHAN_REPORT_CACHE_TTL_MS = 60_000;
 
 // ─── Seuil de stockage par guilde ─────────────────────────────────────────────
 const DEFAULT_GUILD_STORAGE_LIMIT = 512 * 1024 * 1024; // 512 Mo par défaut
@@ -108,6 +117,8 @@ export type StorageOverview = {
     totalTranscriptsCount: number;
     totalTranscriptsBytes: number;
 };
+
+export type { GuildOrphansReport, GuildOrphansCleanupResult };
 
 export type GodTranscriptEntry = {
     id: string;
@@ -593,6 +604,57 @@ export async function cleanOrphanStorage(): Promise<{ success: boolean; deletedC
     } catch (error) {
         logger.error("[cleanOrphanStorage]", { error: String(error) });
         return { success: false, error: "Erreur lors du nettoyage" };
+    }
+}
+
+// ─── God-only : orphelins de guildes supprimées (dossiers VPS + lignes en base) ──────────────
+
+/**
+ * Rapport en lecture seule : dossiers de stockage d'anciennes guildes supprimées (taille réelle)
+ * + lignes orphelines par table cloisonnée. Super-admin uniquement.
+ */
+export async function getGuildOrphansReport(force = false): Promise<{
+    success: boolean;
+    data?: GuildOrphansReport;
+    error?: string;
+}> {
+    if (!(await isSuperAdmin())) return { success: false, error: "Super admin requis" };
+    if (!force && orphanReportCache && Date.now() - orphanReportCache.at < ORPHAN_REPORT_CACHE_TTL_MS) {
+        return { success: true, data: orphanReportCache.data };
+    }
+    try {
+        const data = await scanGuildOrphans();
+        orphanReportCache = { at: Date.now(), data };
+        return { success: true, data };
+    } catch (error) {
+        logger.error("[getGuildOrphansReport]", { error: String(error) });
+        return { success: false, error: "Erreur lors de l'analyse des orphelins" };
+    }
+}
+
+/**
+ * Nettoyage God des orphelins déjà présents : dossiers de guildes supprimées + lignes
+ * cloisonnées dont le `guildId` n'existe plus. Super-admin + rate-limit ; la confirmation
+ * est portée par l'écran God Stockage.
+ */
+export async function cleanupGuildOrphans(): Promise<{
+    success: boolean;
+    data?: GuildOrphansCleanupResult;
+    error?: string;
+}> {
+    if (!(await isSuperAdmin())) return { success: false, error: "Super admin requis" };
+
+    const rl = await rateLimit("god:storage:clean-guild-orphans", 5, 60_000);
+    if (!rl.success) return { success: false, error: "Trop de nettoyages. Réessayez dans une minute." };
+
+    try {
+        const data = await cleanupGuildOrphansCore();
+        storageScanCache = null;
+        orphanReportCache = null;
+        return { success: true, data };
+    } catch (error) {
+        logger.error("[cleanupGuildOrphans]", { error: String(error) });
+        return { success: false, error: "Erreur lors du nettoyage des orphelins" };
     }
 }
 

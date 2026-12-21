@@ -56,18 +56,15 @@ docs/
 ├── ops/                           procédures d'exploitation (runbooks)
 │   └── GUIDE-DEPLOIEMENT-PROD-JOUR-J.md
 │
-├── plans/                         chantiers produit (en cours / à venir)
-│   ├── (l'ordre et l'état vivent dans ../ROADMAP.md ; aucune amorce : références de module uniquement)
-│   ├── PLAN-ROLES-ANCIENNETE.md   chantier Y : rôles automatiques par ancienneté (paliers `jours → rôles`, annonce)
+├── plans/                         références de module (l'ordre et l'état vivent dans ../ROADMAP.md)
+│   ├── (aucune amorce ; les chantiers livrés ou supplantés sont supprimés — trace au §5 de ROADMAP + git)
 │   ├── PLAN-ROLES-SUCCES.md        chantier S : rôles par points de succès ladder (paliers `points → rôles`)
 │   ├── PLAN-MOTEUR-ROLES-MULTI-SOURCES.md  chantier Y+ : moteur unique ancienneté + vocal + contribution (garde-fous, 1 migration)
 │   ├── PLAN-COMMANDES-SLASH.md     chantier Z : commandes slash personnalisées (catalogue ∪ guilde, payloads dérivés)
 │   ├── PLAN-ACTIVITE-GUILDE.md     chantier N : activité de guilde enrichie & notifications (aucune migration)
-│   ├── PLAN-DEMO-PUBLIQUE.md       chantier S : démo publique en lecture seule (trace ; /demo retirée le 20/12/2026)
 │   ├── PLAN-GUILDES-CYCLE-DE-VIE.md  cycle de vie d'une guilde : décisions D-A→D-E, preuves, glossaire
 │   ├── PLAN-SOUVERAINETE-IMAGES.md  souveraineté des visuels : S1→S4, critères vérifiables
 │   ├── PLAN-DESLOP-ANNUAIRE.md     deslop de l'annuaire (volet membres de M-1)
-│   ├── PLAN-RACCORD-DOFUSDB.md     raccord DofusDB (données de combat + visuels)
 │   ├── PLAN-REFONTE-OBJECTIF-DOFUS.md  Objectif Dofus : hub, fiches, DofusDex ISO, entraide, Ganymède, sûreté de progression
 │   ├── PLAN-GUIDES-AUTONOMES.md     guides autonomes DofusPlanet, zones/Dofus, parcours, réfugiés (rang 71)
 │   ├── PLAN-DONNEES-JEU-CLIENT.md   pipeline client Dofus, fiches encyclopédie, 6 onglets Ressources, éjection providers (rangs 31/70)
@@ -75,28 +72,22 @@ docs/
 │   ├── PLAN-REFONTE-BONUS.md        module Bonus + sélecteur de rôles DA Gouache (rang 74)
 │   ├── PLAN-PUBLIC-V2.md            landing V2, /boss, /bestiaire, annuaire /guilds, illustrations (rang 69)
 │   ├── PLAN-REFONTE-PROFIL-DASHBOARD.md profil dashboard : déslop, accent, onglets (reste P2-ter)
-│   ├── PLAN-REFONTE-RUSH-SYLVESTRE.md  refonte du rush Sylvestre (T-1 → T-6)
-│   ├── ARCHITECTURE-ALIGNEMENT-RUSH-SYLVESTRE.md  rush : architecture d'alignement
-│   ├── MAPPING-RUSH-SYLVESTRE.md  rush : mapping des données
-│   ├── RUSH-DEVELOPPEMENT-SUITE.md  **rush : fiche unique des restes (section ⚡)** puis blocs S0→S6
-│   ├── PERF-WEB.md                  perf : mesure de charge, diagnostic, lots P0→P3
-│   ├── PLAN-SOLVEURS-TACTIQUES.md solveurs tactiques (à cadrer)
-
-│   ├── PLAN-REFONTE-ONBOARDING.md
 │   ├── PLAN-REFONTE-TICKETS-V2.md  module Tickets : état mesuré + ce qui reste pour le boucler
 │   ├── PLAN-REFONTE-GOD-GUILDES.md refonte God « Guildes & Users » : 12 chantiers, 7 lots
-│   ├── PLAN-TICKETS-GOD.md        module tickets d'exploitation : `?tab=tickets`, UI à refondre, `ticket-bot` à revoir (brief 08/11/2026)
-│   ├── PLAN-RETENTION-TELEMETRIE-JOURNAUX.md  rétention : télémétrie 90 j + activité 365 j, `cleanup-logs` + janitor (go-ahead attendu)
-│   ├── PLAN-GOD-TELEMETRIE-OVERVIEW.md  God : télémétrie lisible (filtre guilde, chemins complets) + vue d'ensemble allégée
-
 │   ├── PLAN-RAID.md                raid : clôture/no-show, strat, overlay, données (relevé mesuré 01/10/2026)
-│   ├── PLAN-INSCRIPTIONS-CREATEUR.md  inscriptions par le créateur (rang 67) : règles, garde-fous, preuves
-│   ├── MODULE-RUSH-SYLVESTRE.md    module Rush Sylvestre : carte des fichiers + chantiers (agrégateur)
-│   ├── REFONTE-EDITEUR-RUSH.md    éditeur God Rush : audit UX mesuré + lots E1→E5 (studio 3 panneaux)
-│   ├── PLAN-ESPACE-VISITEUR.md     chantier PV : compte Discord public, profil visiteur, progression en base, annuaire par serveur (RGPD)
+│   ├── PLAN-REFONTE-ONBOARDING.md  onboarding & acquisition (proposition, décision D5)
 │   ├── PLAN-SALONS-VOCAUX.md       module « salons vocaux » : cahier produit/technique V2.1 (à cadrer)
-│   ├── DECISION-OUVERTURE-LANDING.md
-│   └── SEO_REPRISE.md
+│   ├── PLAN-SOLVEURS-TACTIQUES.md  solveurs tactiques (à cadrer)
+│   ├── PERF-WEB.md                  perf : mesure de charge, diagnostic, lots P0→P3
+│   ├── SEO_REPRISE.md               SEO, ouverture prod, checklist de bascule
+│   ├── RUSH-DEVELOPPEMENT-SUITE.md  **rush : fiche unique des restes (section ⚡)** puis blocs S0→S6
+│   ├── MODULE-RUSH-SYLVESTRE.md    module Rush Sylvestre : carte des fichiers + chantiers (agrégateur)
+│   ├── ROUTE-RUSH-ISO-TOUGLI.md    route Rush Sylvestre iso Tougli → Dofusyelle → DofusDex
+│   ├── REFONTE-EDITEUR-RUSH.md    éditeur God Rush : audit UX mesuré + lots E1→E5 (studio 3 panneaux)
+│   ├── PLAN-REFONTE-RUSH-SYLVESTRE.md  (référence historique) refonte du rush Sylvestre (T-1 → T-6)
+│   ├── ARCHITECTURE-ALIGNEMENT-RUSH-SYLVESTRE.md  (référence historique) rush : architecture d'alignement
+│   ├── MAPPING-RUSH-SYLVESTRE.md  (référence historique) rush : mapping des données
+│   └── PLAN-ESPACE-VISITEUR.md     (référence du module livré) espace visiteur, profil, annuaire par serveur (RGPD)
 │
 ├── reference/                     références stables
 │   ├── GALERIE-DOFUSBOOK-RELAIS.md

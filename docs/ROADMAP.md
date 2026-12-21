@@ -16,7 +16,7 @@
 - 📊 **Stats membre / présences-no-show / vocal / entraide / essai** : cadrés, aucun code → `PLAN-STATS-MEMBRE.md` (rang 72).
 - ⚡ **Perf web / audit 360°** : P0→B-3, #1485-#1487, #1630/#1631 livrés ; P2/P3 : `PERF-WEB.md` ; vagues 2+ : rang **4i**.
 - 🛠️ **Prod** : `main` = release 13/11 (`508d04d3`), **standby**. Ops, migrations, crons et fenêtre VPS en attente : `docs/MAINTENANCE.md`.
-- **Décisions bloquantes** : `D-R1`, `D1`/`D2`, `D8`, `D-GUARD`, `D6`, `D-GUIDES1`, `D-STATS1`, `D-CV2` ; `D7` tranché (landing React).
+- **Décisions ouvertes (§4)** : `D1`, `D2`, `D4`, `D5`, `D6`, `D8`, `D-R1`, `D-M1`, `D-P1`, `D-H1`, `D-SIM1`, `D-GUIDES1`, `D-STATS1`, `D-ENTRAIDE1`, `D-ANNUAIRE1`, `D-GOUACHE1`, `D-CV2` ; `D7` tranché (landing React, vitrine et landing en Gouache).
 - **Dépend de toi** : captures G7/G9/O15 · `sync-assets beta` (tuiles 3.8 + `hd_maps`) · contrôle visuel bêta · décisions des nouveaux plans.
 
 ## 1. P0 — Bloquants prod / ops / sécurité (ordre strict)
@@ -53,7 +53,7 @@
 | 21 | `mini-jeux` (H) | Mini-jeux & salons temps réel : solidité Redis, solo, Panthéon, HUD/UX | ouvert | H-1 → H-2 | — (à créer) | — |
 | 22 | `deslop` (L) | Déslop global : dashboard, admin, modales, ressources, missions, ladder, worldmap | ouvert · aligner les nouveautés · landing Gouache livrée 20/12 (rang 69) | L-1 → L-4 | — (à créer) | — |
 | 23 | `guildes-admin` (M) | Guildes & admin : calendrier, profil, stuff, édition staff, logs | volet `membres` livré (05/10) · **inventaire des mules** et **pseudo vérifié au ladder + embed « fin d'essai »** livrés le 25/10 | M-1 reste (calendrier/profil/stuff) → M-2 → M-3 | `docs/plans/PLAN-DESLOP-ANNUAIRE.md` | — |
-| 24 | `god-refonte` (O) | Refonte God « Guildes & Users » ; tickets d'exploitation : signalements fusionnés le 14/11, **G4 livré le 15/11** (panneau dédié, catégories libres, runtime, CSAT) | plan vivant ; **tickets clos** | G1 → G12 | `docs/plans/PLAN-REFONTE-GOD-GUILDES.md` · `docs/plans/PLAN-TICKETS-GOD.md` | — |
+| 24 | `god-refonte` (O) | Refonte God « Guildes & Users » ; tickets d'exploitation : signalements fusionnés le 14/11, **G4 livré le 15/11** (panneau dédié, catégories libres, runtime, CSAT) | plan vivant ; **tickets clos** | G1 → G12 | `docs/plans/PLAN-REFONTE-GOD-GUILDES.md` | — |
 | 25 | `acquisition` (E) | SEO / contenu : autorité avant volume — **les outils publics sont déjà en ligne** (landing « Outils ouverts » : Rush Sylvestre, Encyclopédie Boss, Almanax, Carte du Monde HD) | dossier mesuré le 30/09 | E-1 → E-2 → E-3 ; **prérequis** backfill `MonsterStat` (~5 135 fiches) | `docs/plans/SEO_REPRISE.md` | **D6** |
 | 27 | `salons-vocaux` (Q) | Module « salons vocaux temporaires » (cahier V2.1) | idée neuve, **à cadrer** | cadrage → lots | `docs/plans/PLAN-SALONS-VOCAUX.md` | **D4** |
 | 28 | `onboarding` (ONB) | Onboarding & acquisition (prospect → guilde) | proposition du 06/09 | valider la proposition + migration | `docs/plans/PLAN-REFONTE-ONBOARDING.md` | **D5** |
@@ -79,9 +79,9 @@
 
 | Rang | ID | Chantier | État mesuré | Prochain lot | Plan |
 |---|---|---|---|---|---|
-| A | `retention-logs` | Purge `TelemetryEvent` **90 j** + `ServiceActivityLog` **365 j**, branchée sur `cleanup-logs` **et** le janitor ; compteurs dans God « Stockage » | **livré le 16/11/2026** : policy + core, wiring `cleanup-logs`/janitor, compteurs God « Stockage » (35 tests ciblés) | — (mesure des compteurs avant/après la 1ʳᵉ passe) | `docs/plans/PLAN-RETENTION-TELEMETRIE-JOURNAUX.md` |
-| B | `god-telemetrie` | `?tab=telemetry` : filtre guilde (CUID vs snowflake), chemins complets, détails admin, filtres serveur, pagination, déslop | **livré le 16/11/2026** : portée CUID/snowflake résolue côté serveur, flux serveur filtré + paginé, chemin complet copiable, langue, **0 motif** de slop (46 mesurés) | — | `docs/plans/PLAN-GOD-TELEMETRIE-OVERVIEW.md` |
-| C | `god-overview` | `?tab=overview` : retirer « Indicateurs plateforme » + « Activité de la plateforme », refonte bandeau / Worker / Broadcast / santé | **livré le 16/11/2026** : sections KPI/activité retirées, SSE supprimé, bandeau compact, cartes tokenisées, santé sans polling caché (−1 161 lignes) | — | `docs/plans/PLAN-GOD-TELEMETRIE-OVERVIEW.md` |
+| A | `retention-logs` | Purge `TelemetryEvent` **90 j** + `ServiceActivityLog` **365 j**, branchée sur `cleanup-logs` **et** le janitor ; compteurs dans God « Stockage » | **livré le 16/11/2026** : policy + core, wiring `cleanup-logs`/janitor, compteurs God « Stockage » (35 tests ciblés) | — (mesure des compteurs avant/après la 1ʳᵉ passe) | `docs/MAINTENANCE.md` |
+| B | `god-telemetrie` | `?tab=telemetry` : filtre guilde (CUID vs snowflake), chemins complets, détails admin, filtres serveur, pagination, déslop | **livré le 16/11/2026** : portée CUID/snowflake résolue côté serveur, flux serveur filtré + paginé, chemin complet copiable, langue, **0 motif** de slop (46 mesurés) | — | — |
+| C | `god-overview` | `?tab=overview` : retirer « Indicateurs plateforme » + « Activité de la plateforme », refonte bandeau / Worker / Broadcast / santé | **livré le 16/11/2026** : sections KPI/activité retirées, SSE supprimé, bandeau compact, cartes tokenisées, santé sans polling caché (−1 161 lignes) | — | — |
 
 ## 2 ter. God — guildes, annuaire visiteurs et reprise (cadré le 16/11/2026)
 
@@ -94,7 +94,7 @@
 | D5 | `god-lot5` | Lot 5 : langage, tour de contrôle, roster, RBAC, users (G1/G2/G3/G5/G9) | **livré le 17/11/2026** : **G1** glossaire unique (`src/lib/god-status-glossary.ts`), légende « Comprendre les statuts », infobulle sur chaque badge, libellés humains (« Peu de membres — à vérifier », « Validées par le staff ») ; **G2** action primaire « Autoriser une guilde », connexions non autorisées dans `⋯`, sections vides masquées, compteurs radar accessibles ; G3/G5 déjà couverts par la fiche guilde ; **G9** = `?tab=tickets`, aucune route `/god/users` ; verrous `god-status-glossary` (7) + `god-tour-controle` (4) | — (soldé) | `docs/plans/PLAN-REFONTE-GOD-GUILDES.md` |
 | D6 | `god-lot6` | Lot 6 : déslop God, tokens, plafond `god-deslop.test.ts` | **livré le 17/11/2026** : **zéro** palette en dur (`zinc/emerald/amber/rose/white/black…`), **zéro** forme hors DA (`font-black`, `rounded-2xl/3xl`, `backdrop-blur`, `tracking-widest`, `shadow-lg/xl/2xl`, rayon > 12 px) sur les 78 fichiers God ; `user-list.tsx` orphelin + `forceDeleteUser` supprimés ; garde réécrite (palette, formes, kit) et plafond **79 → 78** ; 39 fichiers tokenisés | — (soldé) | `docs/plans/PLAN-REFONTE-GOD-GUILDES.md` |
 | D7 | `owner-id-uuid` | Normaliser `GuildConfig.ownerId` vers l'identifiant interne `User.id` (CUID) | **livré le 17/11/2026** : mesure locale 7 guildes → 3 snowflakes (3/3 résolubles), 3 nulles, 1 interne ; `resolveGuildOwnerWriteId` branche l'onboarding, les deux self-heals (dashboard et RGPD) écrivent l'identifiant interne, le transfert reste interne ; script `scripts/backfill-guild-owner-id.ts` (dry-run par défaut, compteurs seuls) ; verrou `guild-owner-normalization` (13 tests). **Bêta faite le 17/11/2026** : 3/3 normalisées, contrôle idempotent à 0 | **reste prod** : déployer, puis dry-run + `--execute` | `docs/MAINTENANCE.md` § Backfill ownerId |
-| D8 | `ops-retention` | Première passe de rétention (lot A) | **bêta faite le 17/11/2026** : 15 296 événements `TelemetryEvent` > 90 j purgés en 4 passes (5 000 + 5 000 + 5 000 + 296), 11 journaux d'audit > 30 j et 2 sessions God > 90 j ; `ServiceActivityLog` 0 ; contrôle final à 0 ; **reste prod** | dry-run → exécution → compteurs (prod) | `docs/plans/PLAN-RETENTION-TELEMETRIE-JOURNAUX.md` |
+| D8 | `ops-retention` | Première passe de rétention (lot A) | **bêta faite le 17/11/2026** : 15 296 événements `TelemetryEvent` > 90 j purgés en 4 passes (5 000 + 5 000 + 5 000 + 296), 11 journaux d'audit > 30 j et 2 sessions God > 90 j ; `ServiceActivityLog` 0 ; contrôle final à 0 ; **reste prod** | dry-run → exécution → compteurs (prod) | `docs/MAINTENANCE.md` |
 | D9 | `ops-visuel` | Contrôle visuel 390/768/1024/1440 de `?tab=telemetry` et `?tab=overview` | non fait (humain) | captures + validation | `docs/ROADMAP.md` §2 bis |
 
 **Ordre** : **D1 → D7 livrés** (D1–D3 le 16/11/2026, D4 le 25/09/2026, D5–D7 le 17/11/2026) ; reste **D8/D9**, vérifications humaines à faire dès que possible.
@@ -137,7 +137,7 @@
 | 44 | ~~`god-system-polish`~~ | **Résolu le 13/11/2026** : cAdvisor supprimé (SEC-04), carte « Conteneurs » retirée ; les autres métriques God restent | — | — | — | — |
 | 45 | `grafana-alerts-audit` | Règles d'alerte Grafana éventuelles dans `grafana_data` : plus exécutées | volume conservé, non audité | lister et recréer dans Sentry/webhook si nécessaire | `docs/MAINTENANCE.md` |
 | 46 | ~~`deploy-sha-normalize`~~ | `deploy-cd.sh` refuse un SHA 8/40 alors que la CI publie 7 caractères | ✅ **résolu (vérifié 17/12/2026)** : `require_sha7()` refuse tout SHA ≠ 7 caractères | — (rien) | `docs/agents/deploy-vps.md` |
-| 47 | ~~`telemetrie-retention`~~ | **Résolu le 16/11/2026 par le lot A** (`retention-logs`) : purge à **90 j**, par lot, branchée sur `cleanup-logs` et le janitor | mesuré sur le VPS le 20/10/2026 : **24 Mo**, 2ᵉ plus grosse table applicative | — | `docs/plans/PLAN-RETENTION-TELEMETRIE-JOURNAUX.md` |
+| 47 | ~~`telemetrie-retention`~~ | **Résolu le 16/11/2026 par le lot A** (`retention-logs`) : purge à **90 j**, par lot, branchée sur `cleanup-logs` et le janitor | mesuré sur le VPS le 20/10/2026 : **24 Mo**, 2ᵉ plus grosse table applicative | — | `docs/MAINTENANCE.md` |
 | 48 | `crits-incoherents` | Effets **critiques inférieurs** aux dégâts de base publiés sur les fiches boss (ex. Phossile : base 426-480, crit 71-80) | mesuré le 20/10/2026 sur **Comte Harebourg** : base 639-810, crit **71-90** (même symptôme) ; `isCoherentCritJet` existe (lot R-4) mais le chemin Dofensive formate les crits en **chaînes** (`criticalEffects?: string[]`) **avant** le contrôle → la règle ne s'applique pas | garder `{min,max}` jusqu'après le contrôle, puis formater ; test de non-régression sur un sort réel | — (à créer) |
 | 49 | `donjons-sans-donnees` | **25** donjons de la base sans entrée au catalogue local ⇒ fiche « partielle » (ni résistances, ni butin) | mesuré le 20/10/2026 : **34/151** bandeaux, **9 corrigés par alias** (#1051) ; fichier déployé **identique au dépôt** (187 entrées) ⇒ pas un fichier périmé | vérifier la couverture de `siphon-dungeon-monsters.mjs`, relancer le siphon, puis `sync-assets.sh` (bind mount) | — (à créer) |
 | 50 | `simulation-refonte` | Simulation tactique (fiche boss + overlay) : doc développeur, état dans l'URL, page outil | S-1 mesuré | S-2 (doc repliable) → S-3 (`/simulateur`), après **D-SIM1** | — | — |
@@ -149,6 +149,7 @@
 | 56 | `live-discord` | Annonces de créateurs : live Twitch + nouvelle vidéo YouTube, **deux salons distincts** (Twitch / YouTube) + **deux interrupteurs** + ping par guilde, une annonce par session/vidéo (cron 5 min) | **livré** le 02/11/2026 · **scindé** le 04/11/2026 (salons et interrupteurs distincts, migration additive avec reprise du salon existant) | — (rien) | `docs/MAINTENANCE.md` | — |
 | 58 | `ui-dj` | DJ/Quête : DA landing sur `DjPostCreateModal`, `DjEditModal`, `DjFiltersBar`, `DungeonFinderClient` | ~90 occurrences | même passe que #1252 + `ui-tokens-dj` | `docs/RULES.md` § UI |
 | 59 | `god-rush-ux` | **Éditeur God Rush** : studio 3 panneaux (arbre / liste / inspecteur), Ctrl+K, filtres, actions de masse, DA God | **E1, E2b, E2c, E2d, E3c, E4 livrés** · coque 10/11 · Combat + liens 13/11 · dette DA 577 → **0** | **E5 livré** · choix Brak (#1539) · sous-blocs (#1547) · pied sticky (#1545) · panneau Dofus (#1554/#1555) | `docs/plans/REFONTE-EDITEUR-RUSH.md` | — |
+| 75 | `seniority-roles-plafond` | Rôles d'ancienneté > 5 000 membres Discord | audit 21/12 : troncature à 5 000 relue depuis `after=0` (« passe suivante » faux) ; annonces chargées sans filtre de palier | consigner ou paginer par curseur | — | — |
 | 60 | `standby-etendu` | Marché (`market-expire`), demandes de service (`cleanup-inactive-service-requests`) et sondages (`close-old-polls`) : **aucune pause** — ni bouton, ni colonne, l'expiration est subie | mesuré le 05/11/2026 (3 modèles avec `standBy` : `DjSearchPost`, `DreamRun`, `GuildEvent` ; les 3 autres n'en ont pas) | si demandé : colonne `standBy` sur 3 modèles (**migration**) + bouton + gardes de cron | `docs/MAINTENANCE.md` § Stand-by | — |
 ## 3 bis. File d'exécution — Rush Sylvestre + espace visiteur
 
@@ -186,11 +187,11 @@
 | **D8** | Cloudflare devant `sigilos.fr` : oui (DPA + cookie `__cf_bm`) ou non (Caddy seul) ? | rang 29 |
 | **D-R1** | Moteur de rôles : voie A (vocal **total** universel, recommandée) ou voie B (fenêtres + reset bot, 1 migration) ? | rang 12 |
 | **D-M1** | Marché lot multiple : valeur d'`enum` (migration additive ?) + une `MarketDiscordMessage` par objet (migration ?) | rang 18 |
-| **D-S1** | `ServiceActivityLog` : borner (purge) ou conserver comme preuve de litige ? | rang 37 |
+| **D-S1** | ~~`ServiceActivityLog` : borner (purge) ou conserver comme preuve de litige ?~~ **Soldé le 16/11/2026** : purge à 365 j par le lot A (`retention-logs`) | — |
 | **D-P1** | `/presentation` : redirection vers le hub, ou retrait du bloc + entrée de menu ? | rang 8 |
-| **D-H1** | `harebourg-solver.ts` : brancher (quel écran ?) ou retirer ? | rang 38 |
-| **D-AC1** | `activeContext.md` : purge effective des blocs, ou abandon de la règle des 6 ? | rang 41 |
-| **D-SIM1** | **Écart de dégâts en simulation** : Intelligence 1991 (jeu) vs 1323 (calcul) — ratio 1,39 = exactement 1242/893. Trancher : (a) fournir le **payload Dofusbook brut** de la fiche concernée, ou (b) autoriser un dump temporaire des stats passées à `computeSpellDamage`. Sans mesure, aucun chiffre ne bouge : la géométrie d'`Attirance` est déjà prouvée par test, mais la référence de poussée (« vers le centre de la zone » vs « vers le lanceur ») reste à confirmer pour Glacier | rendu fidèle de la simulation (rang 49) |
+| **D-H1** | `harebourg-solver.ts` : brancher (quel écran ?) ou retirer ? | rang 39 |
+| **D-AC1** | ~~`activeContext.md` : purge effective des blocs, ou abandon de la règle des 6 ?~~ **Tranché le 21/12/2026** : règle des 6 blocs conservée (le 7ᵉ sort via `git log`), journal gelé à 171 blocs | — |
+| **D-SIM1** | **Écart de dégâts en simulation** : Intelligence 1991 (jeu) vs 1323 (calcul) — ratio 1,39 = exactement 1242/893. Trancher : (a) fournir le **payload Dofusbook brut** de la fiche concernée, ou (b) autoriser un dump temporaire des stats passées à `computeSpellDamage`. Sans mesure, aucun chiffre ne bouge : la géométrie d'`Attirance` est déjà prouvée par test, mais la référence de poussée (« vers le centre de la zone » vs « vers le lanceur ») reste à confirmer pour Glacier | rendu fidèle de la simulation (rang 50) |
 | **D-G1** | ~~Suivi entre membres~~ **Cadré 26/11** : `?tab=guilde` = **L6** du plan Objectif Dofus | — |
 
 ## 5. Registre des chantiers clos (une ligne, jamais de détail)
@@ -198,6 +199,7 @@
 | ID | Chantier | Livré |
 |---|---|---|
 | `DASH-SOCLE · DASH-BENTO` | Dashboard — données allégées (stats 47→7, croissance réelle, sondages/focus légers, Almanax borné, sections streamées) · Bento (stats/Aujourd'hui, Agenda+Groupes / Activité, grille adaptative, flux libellé/regroupé, vitrine, validation staff, composant mort retiré) — verrous `dashboard-*` (9) | 21/12/2026 |
+| `ACCUEIL-GOUACHE` | Vitrine `sigilos.fr` en DA Gouache (hero + 3 illustrations, clair/sombre, verrou `vitrine-accueil-gouache`) | 21/12/2026 |
 | `GAME-DATA-LISIBILITE` | Avis `isBounty` + curation protégée, icône succès « Donjon validé », crons silencieux sans neuf, data-watch vs passage précédent, journal Ladder par guilde, veille Discord jour J unique | 20/12/2026 |
 | `NOM-DOFUSBOOK` | Nom retiré (#1635 + historique) ; relais = dofusbook-relay | 20/12/2026 |
 | `HARNAIS-RENFORTS` | Boucle de vérification des tests, budgets de contexte testés, MCP Sentry lecture seule, note OpenCode V2 — verrou `harness-config` | 16/12/2026 |
@@ -215,8 +217,10 @@
 | `AUDIT-13/11 · CSP · DURCISSEMENTS` | #1361 (actions God/storage), #1362 (AUD/SEC), #1363 (ladder messages), #1364 (sans cAdvisor), #1367 (WS révocation), #1485-#1487 (guards/Caddy/game-data), #1631 (CSP enforce prod) — détails `SECURITY.md` / journal | 13/11–18/12/2026 |
 | `ESPACE-VISITEUR` (PV) | V1a→V1i, V2a/V2c/V2e/V2f, hub Communauté, échanges Metamob, Ocre ISO, Oméga, tour guidé, accueil Rush, V3 God visiteurs ; V2d abandonné | 15–18/12/2026 |
 | `NOTIFICATIONS` | Centre de notifications du compte (signalements, changelog, news), N1→N4 + N2-bis | 15/11/2026 |
-| `INSCRIPTIONS-CREATEUR` | Inscriptions par le créateur (#1613) : `QuickAddMember`/`MemberMultiPicker`, `memberProfileIds`, RBAC/Zod/rate-limit/notifications — 43 tests | 16/12/2026 |
-| `DEMO-PUBLIQUE` | Démo `/demo` retirée le 20/12/2026 (routes, source, télémétrie, i18n) ; trace `PLAN-DEMO-PUBLIQUE.md` | 02/10 → 20/12/2026 |
+| `INSCRIPTIONS-CREATEUR` | Inscriptions par le créateur (#1613) : `QuickAddMember`/`MemberMultiPicker`, RBAC/Zod/rate-limit/notifications ; **21/12** : menu sans recherche, classe par membre icônée (validée roster, stockée) — 50 tests | 16/12 · 21/12/2026 |
+| `DEMO-PUBLIQUE` | Démo `/demo` retirée le 20/12/2026 (routes, source, télémétrie, i18n) ; audit 21/12 : nettoyage confirmé | 02/10 → 20/12/2026 |
+| `TICKETS-GOD` | Tickets d'exploitation God (`?tab=tickets`, catégories libres, runtime, CSAT, `ticket-bot`) — audit 21/12 : livré | 15/11/2026 |
+| `RETENTION-LOGS · GOD-TELEMETRIE` | Rétention télémétrie 90 j / activité 365 j (lot A) · God télémétrie + vue d'ensemble (lots B/C) — audit 21/12 : livré | 16/11/2026 |
 
 | `VISITEUR-OMEGA` | Niveaux Dofus — le ladder renvoie le **niveau Oméga** (128), pas le total : `src/lib/dofus-level.ts` convertit avec l'XP cumulée (> 4 716 600 000), stocke **200 + Oméga** (`dofusLevel` total, plafond 400) et affiche **« Ω 128 »** partout (annuaire, fiche, bandeau, ladder, alertes, mules, guide public) ; les lignes existantes (128 + `totalXp` déjà stocké) s'affichent juste sans resynchro — verrou `dofus-level` **8** + `ladder-snapshot` **8** | 11/11/2026 |
 
@@ -242,7 +246,7 @@
 | `A` | Siphons game-data (A1 → A5) | 28/09/2026 |
 | `B` | Membres `/admin/members` (B-1 → B-3) | 14/10/2026 |
 | `X-1` | Sondages programmés | 13/10/2026 |
-| `Y` | Rôles automatiques par ancienneté (Y-1 → Y-5) | 14/10/2026 |
+| `Y` | Rôles automatiques par ancienneté (Y-1 → Y-6) — audit code/perf/sécurité 21/12 : complet, seule limite > 5 000 membres consignée (rang 75) | 14/10/2026 |
 | `W-1/W-2` | Observabilité Sentry (traces + runtimes) | 11/10/2026 |
 | `T-1/T-2/T-2b/T-3` | Rush Sylvestre — affichage, temps réel, prérequis, studio God | 08/10/2026 |
 | `V-A/V-B` | Rush Sylvestre — agrégation unique + ids/icônes | 10/10/2026 |

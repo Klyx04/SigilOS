@@ -255,7 +255,8 @@ describe("Panneau public — la MÊME anatomie que le guide interne", () => {
     );
     // « Ma cité » : trois cités dans le sous-menu radio de « Options ».
     expect(PUB).toContain("Options du guide");
-    expect(PUB).toMatch(/<DropdownMenuRadioGroup/);
+    expect(PUB).toContain("<RushOptionsModal");
+    expect(PUB).toContain("onOpenAlignment={() => setAlignmentOpen(true)}");
     for (const camp of ["Bontarien", "Neutre", "Brâkmarien"]) {
       expect(PUB, camp).toContain(camp);
     }

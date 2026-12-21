@@ -41,6 +41,8 @@ export type PublicProfileView = {
     /** Ordre d'alignement (slug de `ORDERS`) — V2a-4, réglable depuis le guide public. */
     alignmentOrder: string | null;
     alignmentLevel: number;
+    /** Sélection du rush multi-compte (2–8 personnages), normalisée côté lecture. */
+    rushMulti: unknown;
     dofusLevel: number | null;
     successPoints: number | null;
     lastLadderSync: Date | null;
@@ -73,6 +75,7 @@ export type PublicProfileRow = {
     alignment: string | null;
     alignmentOrder: string | null;
     alignmentLevel: number;
+    rushMulti?: unknown;
     dofusLevel: number | null;
     /** BigInt conservé pour convertir le niveau Oméga en niveau total ; jamais exposé. */
     totalXp: bigint | null;
@@ -136,6 +139,7 @@ export function toPublicProfileView(
         alignment: row.alignment,
         alignmentOrder: row.alignmentOrder,
         alignmentLevel: row.alignmentLevel,
+        rushMulti: row.rushMulti ?? null,
         dofusLevel: toTotalDofusLevel(row.dofusLevel, row.totalXp),
         successPoints: row.successPoints,
         lastLadderSync: row.lastLadderSync,

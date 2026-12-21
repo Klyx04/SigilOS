@@ -51,9 +51,23 @@ describe("buildRushResumeChoices — le sélecteur de repères", () => {
         ]),
         isDone: () => false,
       }),
-    ).toEqual([
-      { seqId: "a2", milestoneId: "bloc-a", name: "Quête A2", blockTitle: "Chapitre A" },
-      { seqId: "b1", milestoneId: "bloc-b", name: "Quête B1", blockTitle: "Chapitre B" },
+    ).toMatchObject([
+      {
+        seqId: "a2",
+        milestoneId: "bloc-a",
+        name: "Quête A2",
+        blockTitle: "Chapitre A",
+        doneSteps: 0,
+        totalSteps: 2,
+      },
+      {
+        seqId: "b1",
+        milestoneId: "bloc-b",
+        name: "Quête B1",
+        blockTitle: "Chapitre B",
+        doneSteps: 0,
+        totalSteps: 1,
+      },
     ]);
   });
 
@@ -182,17 +196,21 @@ describe("sélecteur de reprise — branché sur les trois surfaces", () => {
   it("dashboard : le popup d'arrivée liste les repères et lande sur la quête", () => {
     const src = read(DASH);
     expect(src).toContain("buildRushResumeChoices");
-    expect(src).toContain("resumeBookmarkChoices.length>1");
-    expect(src).toContain("Reprendre où ?");
+    expect(src).toContain("<RushResumeModal");
     // Le clic vise la QUÊTE (`scrollToSequence`), plus seulement le bloc.
     expect(src).toMatch(/scrollToSequence\(choice\.seqId\)/);
+    // Le titre et les détails enrichis vivent dans le composant partagé.
+    const modal = read("src/components/dofus-quests/rush/RushResumeModal.tsx");
+    expect(modal).toContain("Reprendre où ?");
+    expect(modal).toContain("blockNumber");
+    expect(modal).toContain("alignmentLabel");
+    expect(modal).toContain("totalSteps");
   });
 
   it("guide public : le popup d'arrivée propose le même choix", () => {
     const src = read(PUB);
     expect(src).toContain("buildRushResumeChoices");
-    expect(src).toContain("resumeBookmarkChoices.length > 0");
-    expect(src).toContain("Reprendre où ?");
+    expect(src).toContain("<RushResumeModal");
     expect(src).toMatch(/scrollToStep\(choice\.seqId\)/);
   });
 });

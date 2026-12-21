@@ -13,7 +13,7 @@ import {
   resetMilestoneProgress,
 } from "@/server/actions/optimized-guide-actions";
 import type { RushMilestone, RushMilestoneChild, RushSequence } from "@/types/rush-guide-types";
-import { type GuideProgressRow } from "@/lib/guide-progress-helpers";
+import { buildRushOverlayCommunity, type GuideProgressRow, type RushOverlayCommunity } from "@/lib/guide-progress-helpers";
 import { isInfoSequence, isNonCheckableBlock, rushChapterPosition, getPrereqRefs, alignmentCountForCamp, findNextAlignmentCityQuest, isSequenceBlockedByPrereqs, deselectSequenceFromProgress, collectCascadeUncheck, type RushPrereqRef, type RushGuideQuestRef, type RushNextAlignmentQuest } from "@/lib/rush-guide-utils";
 import { getPrereqChoiceGroups, type RushPrereqChoiceGroup } from "@/lib/rush-prereq-expr";
 import { applyQuestResourceChecks } from "@/lib/rush-resource-checks";
@@ -22,7 +22,8 @@ import { filterAlignmentSequences } from "@/lib/rush-alignment-filter";
 import { normalizeAlignmentCamp } from "@/lib/rush-route";
 import { resolveOverlayLayout, type OverlayDensity } from "@/lib/rush-overlay-layout";
 import { planOverlayJump, releaseOverlayFilters, type OverlayJumpOrigin } from "@/lib/rush-overlay-jump";
-import { ALIGNMENTS, ORDERS } from "@/lib/dofus-assets";
+import { ALIGNMENTS, ORDERS, getClass } from "@/lib/dofus-assets";
+import { cn } from "@/lib/utils";
 import { useGuideProgressSync } from "@/hooks/use-guide-sync";
 import { MemberAvatar } from "@/components/shared/member-avatar";
 import { RushOverlayHeader } from "./components/RushOverlayHeader";
@@ -118,6 +119,13 @@ import { buildOcrePlan, type OcrePanelData } from "@/lib/ocre-soul-stones";
 import { RushOverlayTutorialModal } from "./components/RushOverlayTutorialModal";
 import { dofusMetaIndex, type RushDofusMeta } from "@/lib/rush-dofus-meta";
 
+const EMPTY_PROGRESS_ROWS: GuideProgressRow[] = [];
+const EMPTY_OVERLAY_COMMUNITY: RushOverlayCommunity = {
+  members: [],
+  bookmarkersBySeq: {},
+  membersByMilestone: {},
+};
+
 // Dofus defs pour récupération des visuels d'œufs — SOURCE UNIQUE
 // (`src/lib/rush-dofus-meta.ts`). Cette copie-ci divergeait des quatre autres
 // (mesuré le 08/10/2026 : `argente` #a8c0d6 vs #a1a1aa, `pourpre` #ef4444 vs
@@ -138,10 +146,20 @@ type Props = {
   guildId?: string;
   guide: { id: string; name: string; slug: string; description?: string; imageUrl?: string };
   milestones: RushMilestone[];
+  /**
+   * Progression de guilde déjà projetée (alignement, repères, présence par bloc).
+   * Remplace l'ancien `allProgress` complet : l'overlay ne transporte plus tout le guide.
+   */
+  community?: RushOverlayCommunity | null;
+  /** Repli de compatibilité (tests / appelants legacy) : projeté côté client. */
   allProgress?: GuideProgressRow[];
   altPseudo?: string | null;
   /** Personnage courant (principal ou mule) pour l'affichage. */
   character?: { pseudo: string; classe: string | null; isMain: boolean };
+  /** Rush multi-compte actif : personnages sélectionnés + bascule dans la PiP. */
+  multiCharacters?: Array<{ slot: string; name: string; classe: string | null; isMain: boolean }> | null;
+  multiActiveSlot?: string | null;
+  onSwitchMultiCharacter?: (slot: string) => void | Promise<void>;
   /** Mode invité / démo sans compte ni guilde */
   isGuest?: boolean;
   /** Bloc I — le membre peut-il ouvrir le module Succès ? (aucun `+` sinon). */
@@ -219,9 +237,13 @@ export default function GuideOverlayClient({
   guildId = "public",
   guide,
   milestones: rawMilestones,
-  allProgress = [],
+  community = null,
+  allProgress = EMPTY_PROGRESS_ROWS,
   altPseudo = null,
   character,
+  multiCharacters = null,
+  multiActiveSlot = null,
+  onSwitchMultiCharacter,
   isGuest = false,
   canViewSucces = false,
   loadDungeonAchievementPanel,
@@ -243,6 +265,19 @@ export default function GuideOverlayClient({
 }: Props) {
   /** Un invité sans personnage lit le guide mais ne coche rien (porte de départ). */
   const canValidate = !isGuest || characterReady;
+  const [switchingMulti, setSwitchingMulti] = useState<string | null>(null);
+  const switchMultiCharacter = useCallback(
+    async (slot: string) => {
+      if (!onSwitchMultiCharacter || switchingMulti || slot === (multiActiveSlot ?? "PRINCIPAL")) return;
+      setSwitchingMulti(slot);
+      try {
+        await onSwitchMultiCharacter(slot);
+      } finally {
+        setSwitchingMulti(null);
+      }
+    },
+    [onSwitchMultiCharacter, switchingMulti, multiActiveSlot]
+  );
   const effectiveAltPseudo = altPseudo ?? undefined;
   // ─── Bloc I — succès de donjon (mini-modale) ────────────────────────────────
   // Le mode est déduit de la surface : membre (guildId réel), visiteur connecté
@@ -972,26 +1007,29 @@ export default function GuideOverlayClient({
   // « Reprendre » : défini plus bas, après `nextSeqId` — il vise d'abord le repère,
   // puis la prochaine quête disponible du bloc, puis le guide entier.
 
-  // Alignement de la guilde : `allProgress` porte déjà camp / Ordre / tranche
-  // (`GuideProgressRow`), et la présence live dit qui est connecté — zéro requête.
+  // Progression de guilde projetée : l'overlay reçoit `community` (compact) et ne
+  // transporte plus tout `allProgress`. Le repli projette les lignes legacy une fois.
+  const fallbackCommunity = useMemo(
+    () => (community ? null : buildRushOverlayCommunity(allProgress)),
+    [community, allProgress]
+  );
+  const overlayCommunity = community ?? fallbackCommunity ?? EMPTY_OVERLAY_COMMUNITY;
+
+  // Alignement de la guilde : `community.members` porte déjà camp / Ordre / tranche,
+  // et la présence live dit qui est connecté — zéro requête.
   const alignmentMembers = useMemo<AlignmentMember[]>(() => {
     const online = new Set(guideLive.presence.map((p) => p.profileId));
-    const byProfile = new Map<string, AlignmentMember>();
-    for (const row of allProgress) {
-      if (!row?.profileId || byProfile.has(row.profileId)) continue;
-      byProfile.set(row.profileId, {
-        profileId: row.profileId,
-        userName: row.userName || "Voyageur",
-        userAvatar: row.userAvatar,
-        alignment: row.alignment ?? null,
-        alignmentOrder: row.alignmentOrder ?? null,
-        alignmentLevel: row.alignmentLevel ?? 0,
-        isOnline: online.has(row.profileId),
-        isSelf: !!character?.pseudo && row.userName === character.pseudo,
-      });
-    }
-    return [...byProfile.values()];
-  }, [allProgress, guideLive.presence, character?.pseudo]);
+    return overlayCommunity.members.map((member) => ({
+      profileId: member.profileId,
+      userName: member.userName || "Voyageur",
+      userAvatar: member.userAvatar,
+      alignment: member.alignment ?? null,
+      alignmentOrder: member.alignmentOrder ?? null,
+      alignmentLevel: member.alignmentLevel ?? 0,
+      isOnline: online.has(member.profileId),
+      isSelf: !!character?.pseudo && member.userName === character.pseudo,
+    }));
+  }, [overlayCommunity.members, guideLive.presence, character?.pseudo]);
 
   const currentMsSeqs = contentSeqs(currentMs?.sequences || []);
   const currentMsDoneSeqs = currentMs ? completedStepsByMs.get(currentMs.id) || new Set<string>() : new Set<string>();
@@ -1025,25 +1063,16 @@ export default function GuideOverlayClient({
   const bookmarkersBySeq = useMemo(() => {
     const map = new Map<string, OverlayBubbleMember[]>();
     // Un membre peut avoir plusieurs emplacements (principal + mule) sur la même quête :
-    // UNE seule bulle par membre et par quête (même règle que le dashboard, qui
-    // déduplique par `profileId || userName`).
-    const seen = new Map<string, Set<string>>();
-    for (const row of allProgress) {
-      if (!row.currentStep) continue;
-      const raw = String(row.currentStep);
-      const seqId = raw.startsWith("seq:") ? raw.slice(4) : raw;
+    // UNE seule bulle par membre et par quête (dédupliquée dans `buildRushOverlayCommunity`).
+    for (const [seqId, list] of Object.entries(overlayCommunity.bookmarkersBySeq)) {
       if (!validSeqIds.has(seqId)) continue;
-      const seenForSeq = seen.get(seqId) ?? new Set<string>();
-      const memberKey = row.profileId || row.userName;
-      if (seenForSeq.has(memberKey)) continue;
-      seenForSeq.add(memberKey);
-      seen.set(seqId, seenForSeq);
-      const list = map.get(seqId) || [];
-      list.push({ name: row.userName, avatar: row.userAvatar });
-      map.set(seqId, list);
+      map.set(
+        seqId,
+        list.map((entry) => ({ name: entry.name, avatar: entry.avatar }))
+      );
     }
     return map;
-  }, [allProgress, validSeqIds]);
+  }, [overlayCommunity.bookmarkersBySeq, validSeqIds]);
 
   /** Bulles « ici » d'une quête → mini-modale des membres (liste défilante). */
   const openSeqMembers = useCallback(
@@ -1365,21 +1394,8 @@ export default function GuideOverlayClient({
   // ─── Présence communauté : membres ayant un repère sur ce chapitre ─────────
   const chapterMembers = useMemo(() => {
     if (!currentMs) return [];
-    const seen = new Set<string>();
-    const out: { name: string; avatar?: string; stepId?: string }[] = [];
-    for (const row of allProgress) {
-      if (row.milestoneId !== currentMs.id) continue;
-      if (seen.has(row.profileId)) continue;
-      seen.add(row.profileId);
-      const raw = row.currentStep ? String(row.currentStep) : "";
-      out.push({
-        name: row.userName,
-        avatar: row.userAvatar,
-        stepId: raw ? (raw.startsWith("seq:") ? raw.slice(4) : raw) : undefined,
-      });
-    }
-    return out;
-  }, [allProgress, currentMs]);
+    return overlayCommunity.membersByMilestone[currentMs.id] ?? [];
+  }, [overlayCommunity.membersByMilestone, currentMs]);
 
   /** Même geste depuis la ligne « Sur ce chapitre » (large) et les avatars du toolbar (tight). */
   const handleOpenChapterMembers = useCallback(() => {
@@ -2374,6 +2390,46 @@ export default function GuideOverlayClient({
             dungeonsTotal={dungeonsCounter.total}
             onOpenAvis={isGuest || canViewSucces ? rushAvis.openModal : undefined}
           />
+
+          {multiCharacters && multiCharacters.length > 1 && onSwitchMultiCharacter ? (
+            <div
+              className="flex shrink-0 flex-wrap items-center gap-1 border-b border-border bg-surface/50 px-2 py-1"
+              role="group"
+              aria-label="Personnages du rush multi"
+            >
+              <span className="mr-0.5 text-[9px] font-semibold uppercase tracking-wide text-muted-foreground">
+                Multi
+              </span>
+              {multiCharacters.map((entry) => {
+                const active = entry.slot === (multiActiveSlot ?? "PRINCIPAL");
+                const klass = entry.classe ? getClass(entry.classe) : null;
+                return (
+                  <button
+                    key={entry.slot}
+                    type="button"
+                    onClick={() => void switchMultiCharacter(entry.slot)}
+                    disabled={!!switchingMulti}
+                    aria-pressed={active}
+                    title={entry.name}
+                    className={cn(
+                      "inline-flex min-h-7 items-center gap-1 rounded-[4px] border px-1.5 py-0.5 text-[10px] font-semibold transition-colors",
+                      active
+                        ? "border-accent/60 bg-accent/15 text-foreground"
+                        : "border-border bg-surface text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    {switchingMulti === entry.slot ? (
+                      <span className="inline-block h-3 w-3 animate-spin rounded-full border border-current border-t-transparent" aria-hidden="true" />
+                    ) : klass ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={klass.icon} alt="" className="h-3.5 w-3.5 object-contain" />
+                    ) : null}
+                    <span className="max-w-[7rem] truncate">{entry.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
 
           <RushDungeonsOverviewModal
             open={dungeonsOverviewOpen}

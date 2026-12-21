@@ -203,12 +203,25 @@ describe("F2 — le guide expose la sauvegarde aux anonymes seulement", () => {
     });
 
     it("les deux entrées vivent derrière `!visitor` (un compte a déjà la base)", () => {
-        expect(client).toMatch(/\{!visitor \? \([\s\S]{0,500}Exporter ma progression/);
-        expect(client).toContain("Importer une sauvegarde");
+        // Les boutons vivent dans le panneau Options partagé (DA) ; le guide public ne
+        // transmet les handlers que pour un visiteur anonyme.
+        expect(client).toContain("onExport={!visitor ? handleExportProgress : undefined}");
+        expect(client).toContain(
+            "onImport={!visitor ? () => importInputRef.current?.click() : undefined}"
+        );
+        const options = stripComments(
+            read("src/components/dofus-quests/rush/RushOptionsModal.tsx")
+        );
+        expect(options).toContain("Exporter ma progression");
+        expect(options).toContain("Importer une sauvegarde");
+        expect(options).toContain("{onExport || onImport ?");
     });
 
     it("l'import dit qu'il REMPLACE la progression", () => {
-        expect(client).toContain("remplace la progression de ce personnage");
+        const options = stripComments(
+            read("src/components/dofus-quests/rush/RushOptionsModal.tsx")
+        );
+        expect(options).toContain("remplace la progression de ce personnage");
     });
 
     it("le fichier est borné AVANT d'être lu", () => {

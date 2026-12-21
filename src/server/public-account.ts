@@ -57,6 +57,7 @@ const PUBLIC_PROFILE_SELECT = {
     alignment: true,
     alignmentOrder: true,
     alignmentLevel: true,
+    rushMulti: true,
     dofusLevel: true,
     totalXp: true,
     successPoints: true,

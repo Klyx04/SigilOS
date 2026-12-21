@@ -38,16 +38,28 @@ export type RushResumeChoice = {
   milestoneId: string;
   name: string;
   blockTitle: string;
+  /** Métadonnées d'affichage (optionnelles — les appelants sans guide enrichi restent valides). */
+  chapter?: number;
+  chapterLabel?: string | null;
+  blockNumber?: number;
+  alignmentLabel?: string | null;
+  doneSteps?: number;
+  totalSteps?: number;
 };
 
 /** Vue minimale d'un bloc pour construire les choix de reprise (aucun couplage UI). */
 export type RushResumeChoiceMilestone = {
   id: string;
   title?: string | null;
+  chapter?: number;
+  chapterLabel?: string | null;
+  order?: number;
+  blockNumber?: number;
   sequences?: readonly {
     id: string;
     name?: string | null;
     isInfo?: boolean;
+    alignmentLabel?: string | null;
   }[];
 };
 
@@ -71,11 +83,23 @@ export function buildRushResumeChoices({
     if (!seqId) continue;
     const seq = (ms.sequences ?? []).find((candidate) => candidate.id === seqId);
     if (!seq || seq.isInfo || isDone(ms.id, seqId)) continue;
+    let doneSteps = 0;
+    let totalSteps = 0;
+    for (const candidate of ms.sequences ?? []) {
+      if (candidate.isInfo) continue;
+      totalSteps += 1;
+      if (isDone(ms.id, candidate.id)) doneSteps += 1;
+    }
     out.push({
       seqId,
       milestoneId: ms.id,
       name: seq.name || "Quête",
       blockTitle: ms.title || "Bloc",
+      chapter: ms.chapter,
+      chapterLabel: ms.chapterLabel ?? null,
+      blockNumber: ms.blockNumber ?? (ms.order != null ? ms.order + 1 : undefined),
+      alignmentLabel: seq.alignmentLabel ?? null,
+      ...(totalSteps > 0 ? { doneSteps, totalSteps } : {}),
     });
   }
   return out;

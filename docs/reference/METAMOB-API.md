@@ -1,5 +1,5 @@
 ---
-description: API Metamob — routes, auth, erreurs, pagination, matches et veille (mesuré le 11/11/2026)
+description: API Metamob — routes, auth, erreurs, pagination, matches et veille (mesuré le 21/12/2026)
 ---
 
 # 🔗 API Metamob — référence mesurée
@@ -9,8 +9,9 @@ description: API Metamob — routes, auth, erreurs, pagination, matches et veill
 > `https://www.metamob.fr/posts/<date>-changelog`. **Ne jamais coder de mémoire** : une route,
 > un champ ou une borne se mesure avant d'être affirmé.
 >
-> Dernière mesure : **20/12/2026** (doc officielle `help/api` — route Kralove et format de
-> `from` ; mesures précédentes 11/11/2026 + changelogs 04/11 et 09/11).
+> Dernière mesure : **21/12/2026** (doc officielle `help/api` — bornes des réglages/quantités/
+> trades, `official_id`, `features`, propositions d'échange ; mesures précédentes 20/12/2026,
+> 11/11/2026 + changelogs 04/11 et 09/11).
 
 ## 1. Base, auth, erreurs
 
@@ -28,7 +29,7 @@ description: API Metamob — routes, auth, erreurs, pagination, matches et veill
 
 | Besoin | Route | Notes |
 |---|---|---|
-| Compte de la clé | `GET /v1/me` | `username`, avatar, `last_active` |
+| Compte de la clé | `GET /v1/me` | `username`, avatar (`official_id`), `last_active`, `features` (`messages_send`, `trade_proposals_create`) |
 | Ses quêtes | `GET /v1/quests` | **toutes** (masquées comprises), favorites d'abord |
 | Réglages d'une quête | `GET /v1/quests/{slug}` | `show_trades`, `trade_mode`, seuils |
 | Monstres d'une quête | `GET /v1/quests/{slug}/monsters` | privé |
@@ -91,6 +92,33 @@ Réponse (forme) :
   restent en repli.
 - `show_trades: false` = quête non visible sur le profil public ; les autres joueurs ne
   peuvent pas proposer d'échange dessus.
+- `official_id` (DofusDB pour Unity, `null` si inconnu) est présent sur tous les objets
+  monstre, avatar et zone ; il est absent des listes compactes `{ monster_id, quantity }`
+  des propositions d'échange.
+
+### Réglages et bornes (doc 21/12/2026)
+
+- `GET /v1/quests/{slug}` renvoie les **réglages complets** de la quête (les endpoints publics
+  ne les exposent pas) : `slug`, `character_name`, `current_step`, `parallel_quests`,
+  `show_trades`, `is_favorite`, `trade_mode`, seuils, `type_filters` (objet indexé par id de
+  type `"1"`/`"2"`/`"3"`, booléens `never_offer`/`never_want`).
+- `PATCH /v1/quests/{slug}` — champs modifiables : `character_name` (max **50** car.),
+  `parallel_quests` (entier **≥ 1**, maximum fixé par la configuration du site — ne pas
+  supposer 10 ou 20), `current_step` (de 1 au nombre d'étapes + 1), `show_trades`,
+  `trade_mode` (`0` automatique / `1` expert), `trade_offer_threshold` et
+  `trade_want_threshold` (`int|null`, **0–99**, validés dans tous les modes mais enregistrés
+  seulement en mode expert ; un seuil hors bornes est rejeté en `400`), `never_*` et
+  `type_filters`.
+- `trade_offer` / `trade_want` (override manuel, `PATCH .../monsters/{monsterId}/trade`) :
+  `trade_offer` **0 à `owned`** (plafonné par `owned`), `trade_want` **0–99** ; `null` =
+  calcul automatique, **différent de `0`** (qui verrouille un override manuel). Envoyer
+  toujours les deux clés en conservant `null` tel quel.
+- Quantités (`PATCH .../monsters/{monsterId}` et `PATCH .../monsters`) : `quantity`
+  **0–99**, **200 monstres max** par lot. `status` mesure l'écart possédé/quêtes parallèles ;
+  `want`/`offer` reflètent ce qui est réellement offert/cherché après mode, seuils, overrides
+  et filtres de type.
+- `GET .../matches` : le partenaire expose `quest.parallel_quests` (exemple doc : 8) ;
+  `min_parallel_quests` filtre côté partenaire (défaut 1).
 
 ## 5. Changements récents à connaître
 
@@ -99,6 +127,15 @@ Réponse (forme) :
 - **09/11/2026** : acceptation/annulation/refus d'une proposition par l'API ; le détail d'une
   proposition expose le stock dans un bloc `viewer` (changement de format pour les outils).
   **SigilOS n'envoie aucune proposition dans le chantier « Échanges »** : lecture seule.
+- **21/12/2026** : doc officielle `help/api` — `official_id` sur monstres/avatars/zones ;
+  `features` dans `/v1/me` (toujours `true` aujourd'hui, ouvert à tous) ; propositions
+  d'échange enrichies (`server`, `quest_template`, `sender_quest`, `recipient_quest`,
+  `cancelled_by`, `updated_at`, `expires_at`, `read_at` ; `server_id` et `quest_type`
+  dépréciés) ; `is_priority` sur les messages ; `has_priority_unread` sur les conversations ;
+  bornes ci-dessus (seuils 0–99, quantités 0–99, `trade_offer` 0..owned, `null` = auto).
+  **SigilOS** : lecture tolérante des nouveaux champs, seuils/quantités bornés à 0–99,
+  sélecteur « quêtes en parallèle » 1–10 (6–8 disponibles), `trade_offer`/`trade_want`
+  envoyés avec `null` préservé.
 
 ## 6. Veille (une fois par mois, sans hook)
 
@@ -109,8 +146,10 @@ node scripts/check-metamob-api.mjs
 ```
 
 Le script est **GET seulement**, attend 1,1 s entre deux appels (60/min) et ne journalise
-jamais la clé. Il sort en erreur si une forme attendue a changé. Pour explorer toutes les
-routes : `node src/temp/metamob-api-siphon.mjs` (fichier volatile, non commité).
+jamais la clé. Il sort en erreur si une forme attendue a changé : `/v1/me` (+ `features`),
+`/v1/quests`, `/v1/quests/{slug}` (réglages + bornes 0–99), matches, quêtes publiques. Pour
+explorer toutes les routes : `node src/temp/metamob-api-siphon.mjs` (fichier volatile, non
+commité).
 
 **Procédure** : lire `https://www.metamob.fr/help/api`, comparer avec ce fichier, lancer le
 contrôle, puis corriger **ici** et dans le client (`src/lib/metamob-client.ts`) le même jour.

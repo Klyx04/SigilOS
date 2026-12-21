@@ -627,10 +627,14 @@ describe("DA Gouache Wakfu — les modales du Rush passent à la DA (E3c)", () =
         }
     });
 
-    it("la timeline porte la portée sur ses cinq modales (4 Radix + « Reprendre ? »)", () => {
+    it("la timeline porte la portée sur ses quatre modales Radix + la modale Reprendre partagée", () => {
         const src = readFileSync(GUIDE, "utf8");
-        expect((src.match(/da-modal da-portal/g) ?? []).length).toBe(5);
+        expect((src.match(/da-modal da-portal/g) ?? []).length).toBe(4);
         expect(src).toMatch(/<DaThemeProvider value=\{daThemeValue\}>/);
+        const resume = readFileSync("src/components/dofus-quests/rush/RushResumeModal.tsx", "utf8");
+        expect(resume).toMatch(/da-modal da-portal/);
+        expect(resume).toMatch(/\.\.\.daScope/);
+        expect(resume).toMatch(/daScopeProps\(useDaTheme\(\)\)/);
     });
 
     it("le pense-bête ne garde aucune couleur en dur (c'était la seule)", () => {

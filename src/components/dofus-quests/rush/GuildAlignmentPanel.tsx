@@ -17,6 +17,19 @@ export type AlignmentMember = {
   alignment?: string | null;
   alignmentOrder?: string | null;
   alignmentLevel?: number | null;
+  /** Personnage : `PRINCIPAL` ou pseudo de mule (une ligne par personnage). */
+  characterSlot?: string;
+  /** Propriétaire du compte (pseudo du personnage principal) pour une mule. */
+  ownerName?: string | null;
+  isMule?: boolean;
+  /** Résumé d'alignement déduit des quêtes validées (Lot alignement). */
+  alignmentSummary?: {
+    campLabel: string | null;
+    lastDoneRank: number | null;
+    current: { rank: number; name: string; label: string } | null;
+    gaps: number[];
+    cityDone: boolean;
+  } | null;
   /** Présence temps réel (WebSocket) — simple point de statut. */
   isOnline?: boolean;
   /** Le membre courant (badge « toi »). */
@@ -27,6 +40,7 @@ type Props = {
   members: AlignmentMember[];
   /** Ouvre le choix d'alignement (masqué si absent). */
   onChangeAlignment?: () => void;
+  className?: string;
 };
 
 type Camp = "bontarien" | "brakmarien";
@@ -57,7 +71,12 @@ function groupByOrder(camp: Camp, members: AlignmentMember[]): Group[] {
     groups.get(key)!.members.push(member);
   }
   for (const group of groups.values()) {
-    group.members.sort((a, b) => (b.alignmentLevel ?? 0) - (a.alignmentLevel ?? 0));
+    group.members.sort(
+      (a, b) =>
+        (b.alignmentSummary?.lastDoneRank ?? b.alignmentLevel ?? 0) -
+          (a.alignmentSummary?.lastDoneRank ?? a.alignmentLevel ?? 0) ||
+        a.userName.localeCompare(b.userName, "fr")
+    );
   }
   return [...groups.values()].sort((a, b) => b.members.length - a.members.length);
 }
@@ -97,14 +116,34 @@ function SelfBadge() {
 }
 
 function MemberRow({ member }: { member: AlignmentMember }) {
+  const summary = member.alignmentSummary;
+  const rankText = summary
+    ? summary.cityDone
+      ? "Cité terminée"
+      : summary.current
+        ? `${summary.current.label} — ${summary.current.name}`
+        : "Aucune quête d'alignement"
+    : null;
   return (
     <li className="flex items-center gap-2.5 rounded-[4px] px-1.5 py-1.5 transition-colors hover:bg-elevated">
       <Avatar member={member} />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5">
           <span className="truncate text-[12px] font-semibold text-foreground">{member.userName}</span>
+          {member.isMule && member.ownerName ? (
+            <span className="shrink-0 rounded-[3px] border border-info/30 bg-info/10 px-1 text-[9px] font-semibold text-info">
+              mule de {member.ownerName}
+            </span>
+          ) : null}
           {member.isSelf && <SelfBadge />}
         </span>
+        {rankText ? (
+          <span className="block truncate text-[10px] text-muted-foreground">
+            {rankText}
+            {summary?.lastDoneRank != null ? ` · validé jusqu'à Ali ${summary.lastDoneRank}` : ""}
+            {summary?.gaps?.length ? ` · trou Ali ${summary.gaps.join(", ")}` : ""}
+          </span>
+        ) : null}
       </span>
     </li>
   );
@@ -148,7 +187,10 @@ function OrderCard({ group }: { group: Group }) {
       </p>
       <ul className="p-0.5">
         {group.members.map((member) => (
-          <MemberRow key={`${member.profileId}-${member.userName}`} member={member} />
+          <MemberRow
+            key={`${member.profileId}-${member.characterSlot ?? "PRINCIPAL"}-${member.userName}`}
+            member={member}
+          />
         ))}
       </ul>
     </div>
@@ -185,14 +227,14 @@ function CampSection({ camp, members }: { camp: Camp; members: AlignmentMember[]
  * et l'overlay (chaque surface fournit son enveloppe : `Dialog` d'un côté, panneau
  * maison sans portail de l'autre, contrainte Picture-in-Picture).
  */
-export function GuildAlignmentPanel({ members, onChangeAlignment }: Props) {
+export function GuildAlignmentPanel({ members, onChangeAlignment, className }: Props) {
   const bontariens = members.filter((m) => normalizeAlignmentCamp(m.alignment) === "bontarien");
   const brakmariens = members.filter((m) => normalizeAlignmentCamp(m.alignment) === "brakmarien");
   const neutres = members.filter((m) => !normalizeAlignmentCamp(m.alignment));
   const selfNeutre = neutres.some((m) => m.isSelf);
 
   return (
-    <div className="flex min-h-0 flex-col">
+    <div className={cn("flex min-h-0 flex-1 flex-col", className)}>
       {/* Synthèse : une ligne, trois camps, aucune couleur décorative. */}
       <div className="grid shrink-0 grid-cols-3 divide-x divide-border border-b border-border">
         <SummaryCell icon="/ordres/bonta.png" label="Bontariens" value={bontariens.length} tone="text-info" />
@@ -230,7 +272,10 @@ export function GuildAlignmentPanel({ members, onChangeAlignment }: Props) {
             <div className="overflow-hidden rounded-[6px] border border-border bg-surface/40">
               <ul className="p-0.5">
                 {neutres.map((member) => (
-                  <MemberRow key={`${member.profileId}-${member.userName}`} member={member} />
+                  <MemberRow
+                    key={`${member.profileId}-${member.characterSlot ?? "PRINCIPAL"}-${member.userName}`}
+                    member={member}
+                  />
                 ))}
               </ul>
             </div>

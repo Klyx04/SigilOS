@@ -85,7 +85,6 @@ Voir `docs/agents/activeContext.md` (6 dernières sessions) et `docs/agents/jour
 | [`plans/PLAN-PUBLIC-V2.md`](./plans/PLAN-PUBLIC-V2.md) | Landing V2, `/boss`, `/bestiaire`, annuaire `/guilds`, illustrations |
 | [`plans/PLAN-REFONTE-BONUS.md`](./plans/PLAN-REFONTE-BONUS.md) | Module Bonus + sélecteur de rôles (DA Gouache) |
 | [`DEVELOPPEMENT.md`](./DEVELOPPEMENT.md) | **Mise en route locale** : prérequis, les 3 fichiers `.env`, démarrage, commandes npm, tests, déploiement, dépannage (le `README.md` racine est une **vitrine publique**, sans détail technique) |
-| [`DECISION-OUVERTURE-LANDING.md`](./plans/DECISION-OUVERTURE-LANDING.md) | **Décision ouverture prod & landing immersive** : vitrine `maintenance.html` vs `page.tsx`, checklist ouverture, statut CTA contrasté |
 | [`prisma/schema.prisma`](../prisma/schema.prisma) | Schéma BDD (source de vérité) |
 | [`docs/agents/discord-jour-j-2026-11-16.md`](./agents/discord-jour-j-2026-11-16.md) | Chantier #223 : checklist jour J Discord et veille liée (16/11/2026) |
 | archives externes | Historiques complets + mémos/amorces/média — **hors dépôt, supprimées le 20/09/2026** (plus rien à consulter) |

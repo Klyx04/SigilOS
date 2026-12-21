@@ -40,7 +40,7 @@ d'un **artefact de travail archivé** : le retrouver dans l'archive ci-dessus (r
 | Outil | Cité par |
 |---|---|
 | `scripts/probe-figure-slots.mjs` | `docs/MAINTENANCE.md` §figures landing · `src/lib/landing-figures.ts` |
-| `scripts/crop-landing-visuels.mjs` | `docs/MAINTENANCE.md` · `docs/plans/DECISION-OUVERTURE-LANDING.md` · `src/lib/landing-figures.ts` |
+| `scripts/crop-landing-visuels.mjs` | `docs/MAINTENANCE.md` · `src/lib/landing-figures.ts` |
 | `scripts/scan-mojibake-all.mjs` | `docs/CONTEXT.md` §Encodage (règle dure : doit afficher **0 fichier**) |
 | `scripts/fix-mojibake.mjs` | `docs/CONTEXT.md` §Encodage (réparation) |
 

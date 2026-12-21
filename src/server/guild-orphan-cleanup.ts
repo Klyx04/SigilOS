@@ -12,7 +12,7 @@
  * Le rapport est en lecture seule ; le nettoyage est appelé par une action God super-admin,
  * rate-limitée, avec confirmation UI. Aucun identifiant de guilde n'est journalisé.
  */
-import { readdir, readFile, rm, stat, unlink } from "node:fs/promises";
+import { lstat, readdir, readFile, rm, stat, unlink } from "node:fs/promises";
 import path from "node:path";
 import { db } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
@@ -80,6 +80,19 @@ export function isOrphanStorageScope(value: unknown): value is GuildOrphanStorag
     return value === "guilds" || value === "proofs" || value === "public-proofs";
 }
 
+/**
+ * L'identifiant appartient-il encore à une guilde connue (`id` interne ou snowflake) ?
+ * Fail-closed : l'aperçu et la suppression unitaire ne doivent jamais toucher une guilde vivante.
+ */
+export async function isKnownGuildIdentifier(name: string): Promise<boolean> {
+    if (!name) return true;
+    const config = await db.guildConfig.findFirst({
+        where: { OR: [{ id: name }, { discordGuildId: name }] },
+        select: { id: true },
+    });
+    return !!config;
+}
+
 function resolveScopeRoot(scope: GuildOrphanStorageScope, options: GuildOrphansRoots = {}): string | null {
     const { privateRoot, publicRoot } = resolveRoots(options);
     if (scope === "guilds") return path.join(privateRoot, "guilds");
@@ -124,7 +137,6 @@ function orphanFileUrl(scope: GuildOrphanStorageScope, name: string, relativePat
 }
 
 async function walkOrphanFiles(
-    baseDir: string,
     currentDir: string,
     prefix = "",
 ): Promise<Array<{ relativePath: string; sizeBytes: number; modifiedAt: Date }>> {
@@ -141,7 +153,7 @@ async function walkOrphanFiles(
         const absolute = path.join(currentDir, entry.name);
         const relativePath = prefix ? `${prefix}/${entry.name}` : entry.name;
         if (entry.isDirectory()) {
-            files.push(...(await walkOrphanFiles(baseDir, absolute, relativePath)));
+            files.push(...(await walkOrphanFiles(absolute, relativePath)));
         } else if (entry.isFile()) {
             try {
                 const info = await stat(absolute);
@@ -162,7 +174,7 @@ export async function listOrphanGuildStorageFiles(
 ): Promise<OrphanGuildStorageFile[]> {
     const dir = resolveOrphanDirectory(scope, name, options);
     if (!dir) return [];
-    const files = await walkOrphanFiles(dir.dirPath, dir.dirPath);
+    const files = await walkOrphanFiles(dir.dirPath);
     return files
         .sort((a, b) => b.modifiedAt.getTime() - a.modifiedAt.getTime() || a.relativePath.localeCompare(b.relativePath))
         .map((file) => ({
@@ -180,6 +192,8 @@ const ORPHAN_MIME_BY_EXT: Record<string, string> = {
     jpeg: "image/jpeg",
     gif: "image/gif",
 };
+// Borne mémoire de l'aperçu God : un fichier orphelin anormalement lourd n'est pas servi.
+const MAX_ORPHAN_PREVIEW_BYTES = 15 * 1024 * 1024;
 
 /** Lit un fichier d'un dossier orphelin pour l'aperçu God (null si absent / hors allowlist). */
 export async function readOrphanGuildStorageFile(
@@ -191,6 +205,10 @@ export async function readOrphanGuildStorageFile(
     const absolute = resolveOrphanFile(scope, name, relativeFile, options);
     if (!absolute) return null;
     try {
+        // lstat : refuse les symlinks (un lien dans un dossier orphelin ne doit pas servir
+        // un fichier hors racine) et borne la taille avant lecture en mémoire.
+        const info = await lstat(absolute);
+        if (!info.isFile() || info.size > MAX_ORPHAN_PREVIEW_BYTES) return null;
         const buffer = await readFile(absolute);
         const ext = path.extname(absolute).slice(1).toLowerCase();
         return { buffer, mimeType: ORPHAN_MIME_BY_EXT[ext] ?? "application/octet-stream" };

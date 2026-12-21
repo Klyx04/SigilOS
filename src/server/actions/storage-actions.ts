@@ -17,6 +17,7 @@ import {
     listOrphanGuildStorageFiles,
     deleteOrphanGuildStorageFile as deleteOrphanGuildStorageFileCore,
     isOrphanStorageScope,
+    isKnownGuildIdentifier,
     type GuildOrphansReport,
     type GuildOrphansCleanupResult,
     type OrphanGuildStorageFile,
@@ -677,9 +678,12 @@ export async function getOrphanGuildStorageFiles(
         return { success: false, error: "Dossier invalide" };
     }
     try {
+        if (await isKnownGuildIdentifier(name)) {
+            return { success: false, error: "Ce dossier appartient à une guilde active." };
+        }
         return { success: true, data: await listOrphanGuildStorageFiles(scope, name) };
-    } catch (error) {
-        logger.error("[getOrphanGuildStorageFiles]", { error: String(error) });
+    } catch (error: any) {
+        logger.error("[getOrphanGuildStorageFiles]", { errCode: error?.code ?? "unknown" });
         return { success: false, error: "Erreur lors de la lecture du dossier" };
     }
 }
@@ -705,14 +709,17 @@ export async function deleteOrphanGuildStorageFileAction(
     try {
         const rl = await rateLimit("god:storage:delete-orphan-file", 30, 60_000);
         if (!rl.success) return { success: false, error: "Trop de suppressions. Réessayez dans une minute." };
+        if (await isKnownGuildIdentifier(name)) {
+            return { success: false, error: "Ce dossier appartient à une guilde active." };
+        }
         const result = await deleteOrphanGuildStorageFileCore(scope, name, file);
         if (result.success) {
             orphanReportCache = null;
             storageScanCache = null;
         }
         return result;
-    } catch (error) {
-        logger.error("[deleteOrphanGuildStorageFileAction]", { error: String(error) });
+    } catch (error: any) {
+        logger.error("[deleteOrphanGuildStorageFileAction]", { errCode: error?.code ?? "unknown" });
         return { success: false, error: "Erreur lors de la suppression" };
     }
 }

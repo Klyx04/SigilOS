@@ -143,17 +143,26 @@ interface LightboxItem {
     deleteOverride?: () => Promise<{ success: boolean; error?: string }>;
 }
 
+const IMAGE_PREVIEW_RE = /\.(webp|png|jpe?g|gif)$/i;
+
 function FileExplorerDialog({ 
     open, onOpenChange, 
-    files, label, type, onDeleted, onDeleteFile
+    files, label, type, onDeleted, onDeleteFile, hideRetentionBadge
 }: { 
     open: boolean; onOpenChange: (o: boolean) => void;
     files: DiskFile[]; label: string; type: keyof typeof TYPE_CFG;
     onDeleted: () => void;
     onDeleteFile?: (file: DiskFile) => Promise<{ success: boolean; error?: string }>;
+    hideRetentionBadge?: boolean;
 }) {
     const cfg = TYPE_CFG[type];
     const [lightbox, setLightbox] = useState<LightboxItem | null>(null);
+
+    // Fermer le dialogue (Échap, clic extérieur) doit aussi fermer la lightbox : sinon une
+    // réouverture sur un autre dossier réafficherait un aperçu périmé (ancien deleteOverride).
+    useEffect(() => {
+        if (!open) setLightbox(null);
+    }, [open]);
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -181,11 +190,19 @@ function FileExplorerDialog({
                                 <div key={i} className="group relative rounded-[1.5rem] overflow-hidden border border-border bg-surface/50 hover:border-border-strong transition-all aspect-square">
                                     <button 
                                         className="absolute inset-0 z-10" 
-                                        onClick={() => setLightbox({ url: f.url, type, label, filename: f.filename, sizeBytes: f.sizeBytes, isLocal: true, isPending: f.isPending, expiresAt: f.expiresAt, deleteOverride: onDeleteFile ? () => onDeleteFile(f) : undefined })}
+                                        onClick={() => { if (IMAGE_PREVIEW_RE.test(f.filename)) setLightbox({ url: f.url, type, label, filename: f.filename, sizeBytes: f.sizeBytes, isLocal: true, isPending: f.isPending, expiresAt: f.expiresAt, deleteOverride: onDeleteFile ? () => onDeleteFile(f) : undefined }); }}
                                     />
-                                    <img src={f.url} alt="" title={f.filename} className="w-full h-full object-cover opacity-60 group-hover:opacity-100 transition-all duration-300" />
+                                    {IMAGE_PREVIEW_RE.test(f.filename) ? (
+                                        <img src={f.url} alt="" title={f.filename} className="w-full h-full object-cover opacity-60 group-hover:opacity-100 transition-all duration-300" />
+                                    ) : (
+                                        <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-surface/60 text-muted-foreground px-3 text-center">
+                                            <FileText className="w-8 h-8" aria-hidden="true" />
+                                            <span className="text-caption font-mono break-all">{f.filename}</span>
+                                        </div>
+                                    )}
                                     <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent pointer-events-none" />
                                     
+                                    {!hideRetentionBadge && (
                                     <div className="absolute top-2 left-2 z-20">
                                         {(() => {
                                             if (f.isPending && f.expiresAt) {
@@ -206,6 +223,7 @@ function FileExplorerDialog({
                                             );
                                         })()}
                                     </div>
+                                    )}
 
                                     <div className="absolute bottom-3 left-3 right-3 space-y-0.5 pointer-events-none drop-shadow-md">
                                         <p className="text-caption font-black text-foreground truncate uppercase tracking-tighter">{f.filename}</p>
@@ -325,6 +343,7 @@ export function StorageOverviewPanel() {
     const PAGE_SIZE = 25;
 
     const openOrphanPreview = async (scope: OrphanScope, name: string) => {
+        if (orphanPreviewLoading) return;
         const key = `${scope}:${name}`;
         setOrphanPreviewLoading(key);
         try {
@@ -349,6 +368,8 @@ export function StorageOverviewPanel() {
                     ? { ...prev, files: res.data as DiskFile[] }
                     : prev,
             );
+        } else {
+            toast.error("Impossible de rafraîchir le dossier après suppression");
         }
     }, []);
 
@@ -832,7 +853,7 @@ export function StorageOverviewPanel() {
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => openOrphanPreview(dir.scope, dir.name)}
-                                                                    disabled={dir.files === 0 || orphanPreviewLoading === `${dir.scope}:${dir.name}`}
+                                                                    disabled={dir.files === 0 || orphanPreviewLoading !== null}
                                                                     title={dir.files === 0 ? "Dossier vide" : "Prévisualiser les fichiers"}
                                                                     className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-caption font-semibold text-muted-foreground hover:text-foreground hover:border-border-strong transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                                                                 >
@@ -978,6 +999,7 @@ export function StorageOverviewPanel() {
                     void load(true);
                 }}
                 onDeleteFile={orphanPreview ? (file) => deleteOrphanGuildStorageFileAction(orphanPreview.scope, orphanPreview.name, file.filename) : undefined}
+                hideRetentionBadge
             />
         </div>
     );

@@ -19,7 +19,7 @@ import path from "node:path";
 vi.mock("@/lib/prisma", () => {
     const delegate = () => ({ count: vi.fn(), deleteMany: vi.fn() });
     const db: any = {
-        guildConfig: { findMany: vi.fn() },
+        guildConfig: { findMany: vi.fn(), findFirst: vi.fn() },
     };
     for (const key of [
         "dreamRun",
@@ -54,6 +54,7 @@ import {
     cleanupGuildOrphans,
     deleteOrphanGuildStorageDirs,
     deleteOrphanGuildStorageFile,
+    isKnownGuildIdentifier,
     isOrphanStorageScope,
     listOrphanGuildStorageDirs,
     listOrphanGuildStorageFiles,
@@ -127,6 +128,7 @@ beforeEach(async () => {
     privateRoot = path.join(sandbox, "private_uploads");
     publicRoot = path.join(sandbox, "public", "uploads");
     mockDb.guildConfig.findMany.mockResolvedValue([{ id: CUID, discordGuildId: DISCORD_ID }]);
+    mockDb.guildConfig.findFirst.mockResolvedValue(null);
     for (const key of ALL_TABLES) {
         mockDb[key].count.mockResolvedValue(0);
         mockDb[key].deleteMany.mockResolvedValue({ count: 0 });
@@ -339,6 +341,17 @@ describe("aperçu des fichiers d'un dossier orphelin", () => {
         expect(await exists(path.join(privateRoot, "guilds", ORPHAN_CUID, "proofs", "kama.webp"))).toBe(false);
         expect(await exists(path.join(privateRoot, "guilds", ORPHAN_CUID, "old-banner.webp"))).toBe(true);
     });
+
+    it("reconnaît une guilde vivante (id interne ou snowflake) pour la refuser en aperçu", async () => {
+        mockDb.guildConfig.findFirst.mockResolvedValueOnce({ id: CUID });
+        expect(await isKnownGuildIdentifier(CUID)).toBe(true);
+        mockDb.guildConfig.findFirst.mockResolvedValueOnce(null);
+        expect(await isKnownGuildIdentifier(ORPHAN_CUID)).toBe(false);
+        expect(mockDb.guildConfig.findFirst).toHaveBeenCalledWith({
+            where: { OR: [{ id: CUID }, { discordGuildId: CUID }] },
+            select: { id: true },
+        });
+    });
 });
 
 describe("actions God et comptage du stockage Succès", () => {
@@ -392,24 +405,36 @@ describe("actions God et comptage du stockage Succès", () => {
         expect(readFn.indexOf("isSuperAdmin()")).toBeGreaterThan(-1);
         expect(readFn.indexOf("isSuperAdmin()")).toBeLessThan(readFn.indexOf("listOrphanGuildStorageFiles"));
         expect(readFn.indexOf("isOrphanStorageScope")).toBeGreaterThan(-1);
+        const readKnown = readFn.indexOf("isKnownGuildIdentifier(name)");
+        expect(readKnown).toBeGreaterThan(-1);
+        expect(readKnown).toBeLessThan(readFn.indexOf("listOrphanGuildStorageFiles"));
 
         const deleteFn = actionBlock("deleteOrphanGuildStorageFileAction");
         expect(deleteFn).not.toBe("");
         const guard = deleteFn.indexOf("isSuperAdmin()");
         const rl = deleteFn.indexOf("rateLimit(");
+        const known = deleteFn.indexOf("isKnownGuildIdentifier(name)");
         const core = deleteFn.indexOf("deleteOrphanGuildStorageFileCore");
         expect(guard).toBeGreaterThan(-1);
         expect(rl).toBeGreaterThan(guard);
-        expect(core).toBeGreaterThan(rl);
+        expect(known).toBeGreaterThan(rl);
+        expect(core).toBeGreaterThan(known);
         expect(deleteFn).toContain("orphanReportCache = null");
     });
 
-    it("la route d'aperçu God est gardée super-admin, allowlistée et non cachée", () => {
+    it("la route d'aperçu God est gardée super-admin, zod-validée, orpheline-only et non cachée", () => {
         const route = readFileSync("src/app/api/god/orphan-storage/route.ts", "utf8");
         expect(route).toContain("isSuperAdmin()");
-        expect(route).toContain("isOrphanStorageScope(scope)");
+        expect(route).toContain("querySchema.safeParse");
+        expect(route).toContain("isKnownGuildIdentifier(name)");
         expect(route).toContain("readOrphanGuildStorageFile(scope, name, file)");
         expect(route).toContain("private, no-store");
         expect(route).toContain("X-Content-Type-Options");
+        const guard = route.indexOf("isSuperAdmin()");
+        const known = route.indexOf("isKnownGuildIdentifier(name)");
+        const read = route.indexOf("readOrphanGuildStorageFile(scope, name, file)");
+        expect(guard).toBeGreaterThan(-1);
+        expect(known).toBeGreaterThan(guard);
+        expect(read).toBeGreaterThan(known);
     });
 });

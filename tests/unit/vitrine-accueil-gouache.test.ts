@@ -27,9 +27,8 @@ describe("page d'accueil sigilos.fr — DA Gouache", () => {
         expect(source).toContain('<link rel="stylesheet" href="/assets/maintenance.css">');
     });
 
-    it("respecte la CSP : aucun <style> ni attribut style inline, aucune police distante", () => {
-        // Les commentaires expliquent la règle et citent la forme interdite : on les retire.
-        const source = html().replace(/<!--[\s\S]*?-->/g, "");
+    it("respecte la CSP : aucune balise de style ni attribut style inline, aucune police distante", () => {
+        const source = html();
         expect(source).not.toMatch(/<style[\s>]/i);
         expect(source).not.toMatch(/\sstyle\s*=\s*["']/i);
         expect(source).not.toMatch(/fonts\.(googleapis|gstatic)\.com/i);

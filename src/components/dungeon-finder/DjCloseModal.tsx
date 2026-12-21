@@ -12,6 +12,7 @@ import { fr } from "date-fns/locale";
 import type { DjPostWithDetails } from "@/server/actions/dungeon-finder-actions";
 import { AchievementIcon } from "@/components/ui/achievement-icon";
 import { getMultiDungeons, isDjDungeonClosed } from "@/lib/dungeon-finder-utils";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 interface DjCloseModalProps {
     isOpen: boolean;
@@ -227,51 +228,49 @@ export function DjCloseModal({ isOpen, post, guildId, onClose, onClosed, adminMo
         <AnimatePresence>
             {isOpen && (
                 <motion.div
+                    {...DA_DASHBOARD_SCOPE}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    className="fixed inset-0 z-50 flex items-center justify-center p-4"
+                    className="da-portal fixed inset-0 z-[130] flex items-center justify-center p-4"
                     onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
                 >
                     {/* Backdrop */}
-                    <div className="absolute inset-0 bg-black/70 backdrop-blur-md" />
+                    <div className="da-modal-scrim absolute inset-0" />
 
                     <motion.div
-                        initial={{ opacity: 0, scale: 0.95, y: 12 }}
+                        initial={{ opacity: 0, scale: 0.97, y: 8 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.95, y: 12 }}
-                        transition={{ type: "spring", stiffness: 300, damping: 25 }}
-                        className="relative w-full max-w-md bg-background border border-border rounded-2xl shadow-2xl overflow-hidden"
+                        exit={{ opacity: 0, scale: 0.97, y: 8 }}
+                        transition={{ duration: 0.16 }}
+                        className="da-modal relative w-[min(28rem,calc(100vw-2rem))] max-h-[90dvh]"
                     >
-                        {/* Header glow */}
-                        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-violet-500/50 to-transparent" />
-
                         {/* Header */}
-                        <div className="p-6 pb-4 border-b border-border bg-surface/30">
+                        <div className="da-modal-head">
                             <div className="flex items-start justify-between gap-3">
                                 <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 rounded-xl bg-violet-500/20 border border-violet-500/30 shadow-inner flex items-center justify-center shrink-0">
-                                        <ShieldCheck className="w-5 h-5 text-violet-400" />
+                                    <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-border bg-background">
+                                        <ShieldCheck className="w-5 h-5 text-info" />
                                     </div>
                                     <div>
-                                        <h2 className="text-base font-black text-foreground">Clôturer le groupe</h2>
-                                        <p className="text-xs text-muted-foreground mt-0.5 truncate max-w-[240px]">{title}</p>
+                                        <h2 className="da-modal-title text-foreground">Clôturer le groupe</h2>
+                                        <p className="da-modal-sub mt-0.5 truncate max-w-[240px] normal-case">{title}</p>
                                     </div>
                                 </div>
-                                <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors mt-0.5">
+                                <button onClick={onClose} aria-label="Fermer" className="mt-0.5 text-muted-foreground transition-colors hover:text-foreground">
                                     <X className="w-4 h-4" />
                                 </button>
                             </div>
                         </div>
 
                         {/* Body */}
-                        <div className="p-6 space-y-5 max-h-[60vh] overflow-y-auto">
+                        <div className="da-modal-body space-y-5">
                             {/* Info banner */}
-                            <div className="flex items-start gap-2.5 bg-violet-500/8 border border-violet-500/20 rounded-xl px-3.5 py-3">
-                                <Trophy className="w-4 h-4 text-violet-400 mt-0.5 shrink-0" />
+                            <div className="flex items-start gap-2.5 bg-info/8 border border-info/20 rounded-lg px-3.5 py-3">
+                                <Trophy className="w-4 h-4 text-info mt-0.5 shrink-0" />
                                 <p className="text-xs text-foreground leading-relaxed">
                                     Valide les membres qui ont <strong className="text-foreground">réellement participé</strong> pour leur attribuer{" "}
-                                    <strong className="text-violet-300">+{pts} point{pts > 1 ? "s" : ""} de contribution</strong>.
+                                    <strong className="text-info">+{pts} point{pts > 1 ? "s" : ""} de contribution</strong>.
                                     {dungeonLevel != null && (
                                         <span className="ml-1 text-muted-foreground">
                                             ({post.mode === "TITAN" ? "Titan" : "Donjon"} niveau {dungeonLevel})
@@ -284,7 +283,7 @@ export function DjCloseModal({ isOpen, post, guildId, onClose, onClosed, adminMo
                             {/* Participants inscrits */}
                             {totalListCount > 0 && (
                                 <div className="space-y-2">
-                                    <p className="text-caption text-muted-foreground font-bold uppercase tracking-widest">
+                                    <p className="text-caption text-muted-foreground font-bold">
                                         Participants ({acceptedParticipants.length} inscrit{acceptedParticipants.length > 1 ? "s" : ""}{extraMembers.length > 0 ? ` + ${extraMembers.length} ajouté${extraMembers.length > 1 ? "s" : ""}` : ""})
                                     </p>
 
@@ -295,14 +294,14 @@ export function DjCloseModal({ isOpen, post, guildId, onClose, onClosed, adminMo
                                             <button
                                                 key={p.profile.id}
                                                 onClick={() => toggle(p.profile.id)}
-                                                className={`w-full flex items-center gap-3 p-3 rounded-xl border transition-all text-left group ${isVal
-                                                    ? "bg-success/10 border-success/30 shadow-inner"
+                                                className={`w-full flex items-center gap-3 p-3 rounded-lg border transition-all text-left group ${isVal
+                                                    ? "bg-success/10 border-success/30 "
                                                     : "bg-surface/40 border-border hover:bg-surface/60"
                                                     }`}
                                             >
                                                 <div className="w-8 h-8 rounded-full overflow-hidden bg-muted shrink-0">
                                                     {p.profile.user.image && (
-                                                        <img src={p.profile.user.image} alt="" className="w-full h-full object-cover" />
+                                                        <img loading="lazy" decoding="async" src={p.profile.user.image} alt="" className="w-full h-full object-cover" />
                                                     )}
                                                 </div>
                                                 <div className="flex-1 min-w-0">
@@ -317,7 +316,7 @@ export function DjCloseModal({ isOpen, post, guildId, onClose, onClosed, adminMo
                                                     </p>
                                                 </div>
                                                 {isVal && (
-                                                    <span className="flex items-center gap-1 text-caption font-black text-success bg-success/20 px-2 py-0.5 rounded-md border border-success/30 shrink-0">
+                                                    <span className="flex items-center gap-1 text-caption font-bold text-success bg-success/20 px-2 py-0.5 rounded-md border border-success/30 shrink-0">
                                                         <Star className="w-2.5 h-2.5" /> +{pts} pt{pts > 1 ? "s" : ""}
                                                     </span>
                                                 )}
@@ -335,10 +334,10 @@ export function DjCloseModal({ isOpen, post, guildId, onClose, onClosed, adminMo
                                         return (
                                             <div
                                                 key={m.id}
-                                                className="w-full flex items-center gap-3 p-3 rounded-xl border bg-warning/10 border-warning/30"
+                                                className="w-full flex items-center gap-3 p-3 rounded-lg border bg-warning/10 border-warning/30"
                                             >
                                                 <div className="w-8 h-8 rounded-full overflow-hidden bg-muted shrink-0">
-                                                    {m.image && <img src={m.image} alt="" className="w-full h-full object-cover" />}
+                                                    {m.image && <img loading="lazy" decoding="async" src={m.image} alt="" className="w-full h-full object-cover" />}
                                                 </div>
                                                 <div className="flex-1 min-w-0">
                                                     <p className="text-sm font-bold text-foreground truncate">{m.name}</p>
@@ -376,7 +375,7 @@ export function DjCloseModal({ isOpen, post, guildId, onClose, onClosed, adminMo
 
                             {/* ── Ajouter un membre hors-liste ─────────────────────────────── */}
                             <div className="pt-2 border-t border-border" ref={dropdownRef}>
-                                <p className="text-caption text-muted-foreground font-bold uppercase tracking-widest mb-2 flex items-center gap-1.5">
+                                <p className="text-caption text-muted-foreground font-bold mb-2 flex items-center gap-1.5">
                                     <UserPlus className="w-3 h-3" />
                                     Ajouter un participant hors-liste
                                 </p>
@@ -387,7 +386,7 @@ export function DjCloseModal({ isOpen, post, guildId, onClose, onClosed, adminMo
                                             setDropdownOpen((v) => !v);
                                             setTimeout(() => searchRef.current?.focus(), 50);
                                         }}
-                                        className="w-full flex items-center gap-2 px-3 py-2.5 bg-surface/60 border border-border rounded-xl text-sm text-muted-foreground hover:border-violet-500/40 hover:text-foreground transition-all"
+                                        className="flex w-full items-center gap-2 rounded-lg border border-border bg-surface/60 px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:border-info/40 hover:text-foreground"
                                     >
                                         <Search className="w-4 h-4 shrink-0" />
                                         <span className="flex-1 text-left truncate">
@@ -403,7 +402,7 @@ export function DjCloseModal({ isOpen, post, guildId, onClose, onClosed, adminMo
                                                 animate={{ opacity: 1, y: 0 }}
                                                 exit={{ opacity: 0, y: -4 }}
                                                 transition={{ duration: 0.15 }}
-                                                className="absolute z-10 top-full mt-1 w-full bg-surface border border-border rounded-xl shadow-2xl overflow-hidden"
+                                                className="absolute z-10 top-full mt-1 w-full bg-surface border border-border rounded-lg overflow-hidden"
                                             >
                                                 <div className="p-2 border-b border-border">
                                                     <div className="flex items-center gap-2 px-2">
@@ -414,7 +413,7 @@ export function DjCloseModal({ isOpen, post, guildId, onClose, onClosed, adminMo
                                                             value={search}
                                                             onChange={(e) => setSearch(e.target.value)}
                                                             placeholder="Nom du membre…"
-                                                            className="flex-1 bg-transparent text-sm text-foreground placeholder-slate-600 outline-none py-1"
+                                                            className="flex-1 bg-transparent py-1 text-sm text-foreground outline-none placeholder:text-muted-foreground/60"
                                                         />
                                                     </div>
                                                 </div>
@@ -432,7 +431,7 @@ export function DjCloseModal({ isOpen, post, guildId, onClose, onClosed, adminMo
                                                                 className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-surface transition-colors text-left"
                                                             >
                                                                 <div className="w-7 h-7 rounded-full overflow-hidden bg-muted shrink-0">
-                                                                    {m.image && <img src={m.image} alt="" className="w-full h-full object-cover" />}
+                                                                    {m.image && <img loading="lazy" decoding="async" src={m.image} alt="" className="w-full h-full object-cover" />}
                                                                 </div>
                                                                 <span className="text-sm text-foreground font-medium truncate">{m.name}</span>
                                                             </button>
@@ -446,12 +445,12 @@ export function DjCloseModal({ isOpen, post, guildId, onClose, onClosed, adminMo
                             </div>
 
                             {post.mode === "TITAN" && (
-                                <p className="rounded-xl border border-warning/20 bg-warning/5 px-3.5 py-2.5 text-xs text-muted-foreground">
+                                <p className="rounded-lg border border-warning/20 bg-warning/5 px-3.5 py-2.5 text-xs text-muted-foreground">
                                     <strong className="text-foreground">{title}</strong> sera marqué comme vaincu pour tous les membres validés.
                                 </p>
                             )}
                             {post.mode === "DEFI" && (
-                                <p className="rounded-xl border border-warning/20 bg-warning/5 px-3.5 py-2.5 text-xs text-muted-foreground">
+                                <p className="rounded-lg border border-warning/20 bg-warning/5 px-3.5 py-2.5 text-xs text-muted-foreground">
                                     Le défi <strong className="text-foreground">{title}</strong> sera validé pour tous les membres validés.
                                 </p>
                             )}
@@ -460,7 +459,7 @@ export function DjCloseModal({ isOpen, post, guildId, onClose, onClosed, adminMo
                             {successItems.length > 0 && (
                                 <div className="pt-4 border-t border-border">
                                     <div className="flex items-center justify-between gap-3 mb-2">
-                                        <p className="text-caption text-muted-foreground font-bold uppercase tracking-widest flex items-center gap-1.5">
+                                        <p className="text-caption text-muted-foreground font-bold flex items-center gap-1.5">
                                             <Trophy className="w-3.5 h-3.5 text-warning" />
                                             Succès concernés — avez-vous validé ?
                                         </p>
@@ -475,7 +474,7 @@ export function DjCloseModal({ isOpen, post, guildId, onClose, onClosed, adminMo
                                             <button
                                                 type="button"
                                                 onClick={() => setValidatedSuccesses(new Set(successItems.map((s) => s.achievementId)))}
-                                                className="text-caption font-black text-warning hover:opacity-80"
+                                                className="text-caption font-bold text-warning hover:opacity-80"
                                             >
                                                 Tout Oui
                                             </button>
@@ -510,7 +509,7 @@ export function DjCloseModal({ isOpen, post, guildId, onClose, onClosed, adminMo
                                                 return { iconUrl: null, slug: null };
                                             })();
                                             return (
-                                                <div key={s.achievementId} className="flex items-center gap-3 bg-surface/50 border border-border rounded-xl px-3 py-2.5">
+                                                <div key={s.achievementId} className="flex items-center gap-3 bg-surface/50 border border-border rounded-lg px-3 py-2.5">
                                                     {/* Icône du succès */}
                                                     <div className="w-8 h-8 rounded-lg bg-warning/10 border border-warning/20 shrink-0 flex items-center justify-center p-1">
                                                         <AchievementIcon {...iconSource} size={24} fallbackClassName="text-warning/60" />
@@ -523,14 +522,14 @@ export function DjCloseModal({ isOpen, post, guildId, onClose, onClosed, adminMo
                                                         <button
                                                             type="button"
                                                             onClick={() => toggleSuccess(s.achievementId)}
-                                                            className={`px-2.5 py-1.5 rounded-lg border text-xs font-black uppercase tracking-wide transition-colors ${!isOk ? "bg-danger/10 border-danger/30 text-danger" : "border-border text-muted-foreground"}`}
+                                                            className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-colors ${!isOk ? "bg-danger/10 border-danger/30 text-danger" : "border-border text-muted-foreground"}`}
                                                         >
                                                             Non
                                                         </button>
                                                         <button
                                                             type="button"
                                                             onClick={() => toggleSuccess(s.achievementId)}
-                                                            className={`px-2.5 py-1.5 rounded-lg border text-xs font-black uppercase tracking-wide transition-colors ${isOk ? "bg-success/15 border-success/40 text-success" : "border-border text-muted-foreground"}`}
+                                                            className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-colors ${isOk ? "bg-success/15 border-success/40 text-success" : "border-border text-muted-foreground"}`}
                                                         >
                                                             Oui
                                                         </button>
@@ -549,14 +548,14 @@ export function DjCloseModal({ isOpen, post, guildId, onClose, onClosed, adminMo
                             {!adminMode && validatedCount > 0 && (
                                 <p className="text-caption text-muted-foreground text-center">
                                     <strong className="text-foreground">{validatedCount}</strong> membre{validatedCount > 1 ? "s" : ""} recevra{validatedCount > 1 ? "ont" : ""}{" "}
-                                    <strong className="text-violet-300">+{pts} point{pts > 1 ? "s" : ""} de contribution</strong>
+                                    <strong className="text-info">+{pts} point{pts > 1 ? "s" : ""} de contribution</strong>
                                 </p>
                             )}
                         </div>
 
                         {adminMode && (
-                            <div className="px-6 pb-1">
-                                <label className="text-caption font-bold text-foreground uppercase tracking-wide">
+                            <div className="px-5 pb-1">
+                                <label className="text-caption font-bold text-foreground">
                                     Motif de fermeture (obligatoire)
                                 </label>
                                 <Textarea
@@ -565,24 +564,24 @@ export function DjCloseModal({ isOpen, post, guildId, onClose, onClosed, adminMo
                                     placeholder="Pourquoi ce post est-il fermé par la modération ? (visible dans le journal)"
                                     maxLength={500}
                                     rows={2}
-                                    className="mt-2 bg-background border-border text-foreground resize-none"
+                                    className="mt-2 resize-none border-border bg-background text-foreground"
                                 />
                             </div>
                         )}
                         {/* Footer */}
-                        <div className="px-6 pb-6 pt-4 flex gap-3 border-t border-border">
+                        <div className="da-modal-foot">
                             <Button
                                 variant="ghost"
                                 onClick={onClose}
                                 disabled={isPending}
-                                className="flex-1 border border-border bg-surface text-foreground hover:text-foreground hover:bg-surface font-bold max-h-12 h-12 transition-all"
+                                className="h-12 flex-1 border border-border bg-surface font-bold text-foreground transition-colors hover:bg-surface hover:text-foreground"
                             >
                                 Annuler
                             </Button>
                             <Button
                                 onClick={handleConfirm}
                                 disabled={isPending || (adminMode && reason.trim().length === 0)}
-                                className="flex-1 bg-violet-600 hover:bg-violet-500 text-foreground font-black max-h-12 h-12 shadow-md shadow-violet-900/20"
+                                className="h-12 flex-1 bg-accent font-bold text-accent-foreground hover:bg-accent/90 disabled:opacity-40"
                             >
                                 {isPending ? (
                                     <><Loader2 className="w-5 h-5 mr-2 animate-spin" /> Clôture…</>

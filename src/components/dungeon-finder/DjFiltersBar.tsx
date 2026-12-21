@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Search, X, LayoutGrid, SlidersHorizontal } from "lucide-react";
+import { Search, X, LayoutGrid, SlidersHorizontal, RotateCcw } from "lucide-react";
 import { DofusUiIcon, type DofusUiIconName } from "@/components/shared/dofus-ui-icon";
 import { cn } from "@/lib/utils";
 import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
@@ -76,6 +76,13 @@ export function DjFiltersBar({ filters, onChange, total, filtered, modeCounts = 
         filters.onlyWithAchievement ||
         filters.onlyWithSpots;
 
+    const activeAdvancedCount = [
+        filters.minLevel !== 1 || filters.maxLevel !== 1000,
+        filters.showClosed,
+        filters.onlyWithAchievement,
+        filters.onlyWithSpots,
+    ].filter(Boolean).length;
+
     const hasActiveFilters = filters.search !== "" || filters.mode !== "" || hasActiveAdvancedFilters;
 
     const activePreset = LEVEL_PRESETS.find(
@@ -84,13 +91,12 @@ export function DjFiltersBar({ filters, onChange, total, filtered, modeCounts = 
 
     return (
         <div {...DA_DASHBOARD_SCOPE} className="da-portal space-y-3" data-tour="donjons-filters">
-            {/* Row 1: Essential Search + Mode + Filter Toggle */}
-            <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
-                {/* Recherche — « / » fait gagner un clic quand le champ est vide */}
-                <div className="relative group flex-1 min-w-0">
+            {/* Barre principale : recherche, modes, filtres, réinitialisation */}
+            <div className="space-y-2.5">
+                <div className="group relative">
                     <Search className={cn(
                         "pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 transition-colors",
-                        filters.search ? "text-success" : "text-muted-foreground group-focus-within:text-foreground"
+                        filters.search ? "text-foreground" : "text-muted-foreground group-focus-within:text-foreground"
                     )} />
                     <input
                         ref={searchRef}
@@ -99,28 +105,29 @@ export function DjFiltersBar({ filters, onChange, total, filtered, modeCounts = 
                         onChange={(e) => onChange({ ...filters, search: e.target.value })}
                         placeholder="Rechercher un donjon, boss, quête…"
                         aria-label="Rechercher un donjon, un boss ou une quête"
-                        className="h-10 w-full rounded-lg border border-border/70 bg-surface/40 pl-9 pr-9 text-sm text-foreground transition-all placeholder:text-muted-foreground/60 hover:bg-surface/60 focus:border-success/40 focus:bg-surface/80 focus:ring-1 focus:ring-success/20"
+                        className="h-11 w-full rounded-lg border border-border bg-background/60 pl-10 pr-10 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground/70 hover:border-border-strong focus:border-accent focus:ring-2 focus:ring-accent/20"
                     />
                     {filters.search ? (
                         <button
+                            type="button"
                             onClick={() => onChange({ ...filters, search: "" })}
                             title="Effacer la recherche"
                             aria-label="Effacer la recherche"
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+                            className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
                         >
-                            <X className="w-4 h-4" />
+                            <X className="h-4 w-4" />
                         </button>
                     ) : (
-                        <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-md border border-border/60 bg-background/80 px-1.5 py-0.5 font-mono text-[10px] font-bold text-muted-foreground md:block">
+                        <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-md border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] font-bold text-muted-foreground md:block">
                             /
                         </kbd>
                     )}
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                    {/* Segments de mode — sans scrollbar disgracieuse */}
+                <div className="flex items-center gap-2">
+                    {/* Segments de mode — défilement horizontal discret sur mobile */}
                     <div
-                        className="flex h-10 shrink-0 items-center gap-1 overflow-x-auto rounded-lg border border-border/70 bg-surface/40 p-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                        className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
                         role="group"
                         aria-label="Type de post"
                     >
@@ -130,23 +137,24 @@ export function DjFiltersBar({ filters, onChange, total, filtered, modeCounts = 
                             return (
                                 <button
                                     key={value || "all"}
+                                    type="button"
                                     onClick={() => onChange({ ...filters, mode: value })}
                                     aria-pressed={isActive}
                                     className={cn(
-                                        "flex items-center gap-1.5 px-3 h-8 rounded-lg border text-caption font-bold whitespace-nowrap transition-all",
+                                        "flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-caption font-bold transition-colors",
                                         isActive
                                             ? "bg-elevated border-border-strong text-foreground shadow-sm"
-                                            : "border-transparent text-muted-foreground hover:bg-surface/60 hover:text-foreground"
+                                            : "border-transparent text-muted-foreground hover:bg-surface hover:text-foreground"
                                     )}
                                 >
                                     {asset
                                         ? <DofusUiIcon name={asset} size={13} />
-                                        : <LayoutGrid className="w-3.5 h-3.5 shrink-0" />}
+                                        : <LayoutGrid className="h-3.5 w-3.5 shrink-0" />}
                                     <span>{label}</span>
                                     {count > 0 && (
                                         <span className={cn(
-                                            "rounded px-1.5 py-0.2 font-mono text-[10px] tabular-nums",
-                                            isActive ? "bg-success/10 font-bold text-success" : "text-muted-foreground/60"
+                                            "rounded px-1.5 py-0.5 font-mono text-[10px] tabular-nums",
+                                            isActive ? "bg-background/70 text-foreground" : "bg-surface/70 text-muted-foreground"
                                         )}>
                                             {count}
                                         </span>
@@ -156,92 +164,99 @@ export function DjFiltersBar({ filters, onChange, total, filtered, modeCounts = 
                         })}
                     </div>
 
-                    {/* Filtres avancés — icône de réglages */}
                     <button
+                        type="button"
                         onClick={() => setShowAdvanced(!showAdvanced)}
                         aria-expanded={showAdvanced}
+                        aria-controls="dj-advanced-filters"
                         className={cn(
-                            "flex h-10 min-w-[120px] items-center justify-center gap-2 rounded-lg border px-3.5 text-caption font-bold transition-all",
+                            "flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg border px-3.5 text-caption font-bold transition-colors",
                             showAdvanced || hasActiveAdvancedFilters
-                                ? "border-success/40 bg-elevated text-foreground ring-1 ring-success/20"
-                                : "border-border/70 bg-surface/40 text-muted-foreground hover:bg-surface/70 hover:text-foreground"
+                                ? "border-accent/50 bg-elevated text-foreground"
+                                : "border-border bg-surface/40 text-muted-foreground hover:bg-surface hover:text-foreground"
                         )}
                     >
-                        <SlidersHorizontal className="w-3.5 h-3.5 shrink-0 text-success/80" />
+                        <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
                         Filtres
-                        {hasActiveFilters && (
-                            <span className="rounded bg-success/10 px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-success">{filtered}/{total}</span>
+                        {activeAdvancedCount > 0 && (
+                            <span className="rounded-full bg-accent px-1.5 py-0.5 font-mono text-[10px] font-bold text-accent-foreground">
+                                {activeAdvancedCount}
+                            </span>
                         )}
                     </button>
 
-                    {/* Réinitialiser — toujours monté (désactivé) : le compteur ne déplace rien */}
                     <button
+                        type="button"
                         onClick={() => onChange({ ...DEFAULT_FILTERS })}
                         disabled={!hasActiveFilters}
-                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-surface/40 text-muted-foreground transition-all enabled:hover:border-danger/40 enabled:hover:bg-danger/10 enabled:hover:text-danger disabled:cursor-default disabled:opacity-25"
+                        className="flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface/40 px-3 text-caption font-bold text-muted-foreground transition-colors enabled:hover:border-danger/40 enabled:hover:bg-danger/10 enabled:hover:text-danger disabled:cursor-default disabled:opacity-35"
                         title="Effacer les filtres"
                         aria-label="Effacer les filtres"
                     >
-                        <X className="w-4 h-4" />
+                        <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+                        <span className="hidden sm:inline">Réinitialiser</span>
                     </button>
                 </div>
             </div>
 
-            {/* Row 2: Advanced Filters — hauteur animée (la page ne saute plus) */}
+            {/* Filtres avancés — hauteur animée (la page ne saute plus) */}
             <div
+                id="dj-advanced-filters"
                 className={cn(
                     "grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none",
                     showAdvanced ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
                 )}
             >
                 <div className="overflow-hidden">
-                    <div className="mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-border/60 bg-surface/30 p-2.5">
-                        {/* Paliers de niveau */}
-                        <span className="mr-1 text-caption text-[10px] font-bold text-muted-foreground/80">Niveau</span>
-                        {LEVEL_PRESETS.map((preset) => {
-                            const isActive = activePreset?.label === preset.label;
-                            return (
-                                <button
-                                    key={preset.label}
-                                    onClick={() => onChange({ ...filters, minLevel: preset.min, maxLevel: preset.max })}
-                                    aria-pressed={isActive}
-                                    className={cn(
-                                        "px-2.5 py-1 rounded-lg border text-caption font-bold transition-all",
-                                        isActive
-                                            ? "bg-elevated border-border-strong text-foreground shadow-sm"
-                                            : "border-transparent text-muted-foreground hover:bg-surface/60 hover:text-foreground"
-                                    )}
-                                >
-                                    {preset.label}
-                                </button>
-                            );
-                        })}
+                    <div className="flex flex-col gap-3 rounded-lg border border-border/70 bg-background/40 p-3 sm:flex-row sm:flex-wrap sm:items-center">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="mr-1 text-caption text-[10px] font-bold text-muted-foreground">Niveau</span>
+                            {LEVEL_PRESETS.map((preset) => {
+                                const isActive = activePreset?.label === preset.label;
+                                return (
+                                    <button
+                                        key={preset.label}
+                                        type="button"
+                                        onClick={() => onChange({ ...filters, minLevel: preset.min, maxLevel: preset.max })}
+                                        aria-pressed={isActive}
+                                        className={cn(
+                                            "rounded-lg border px-2.5 py-1 text-caption font-bold transition-colors",
+                                            isActive
+                                                ? "bg-elevated border-border-strong text-foreground shadow-sm"
+                                                : "border-transparent text-muted-foreground hover:bg-surface hover:text-foreground"
+                                        )}
+                                    >
+                                        {preset.label}
+                                    </button>
+                                );
+                            })}
+                        </div>
 
-                        <div className="mx-1 h-4 w-px bg-border/60" />
+                        <div className="hidden h-4 w-px bg-border/70 sm:block" />
 
-                        {/* Filtres rapides — pictos Dofus (joueur / succès / cadenas) */}
-                        <ToggleChip
-                            asset="player"
-                            label="Places dispo"
-                            active={filters.onlyWithSpots}
-                            onToggle={() => onChange({ ...filters, onlyWithSpots: !filters.onlyWithSpots })}
-                        />
-                        <ToggleChip
-                            asset="success"
-                            label="Avec succès"
-                            active={filters.onlyWithAchievement}
-                            onToggle={() => onChange({ ...filters, onlyWithAchievement: !filters.onlyWithAchievement })}
-                        />
-                        <ToggleChip
-                            asset="closed"
-                            label="Posts fermés"
-                            active={filters.showClosed}
-                            onToggle={() => onChange({ ...filters, showClosed: !filters.showClosed })}
-                        />
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            <ToggleChip
+                                asset="player"
+                                label="Places dispo"
+                                active={filters.onlyWithSpots}
+                                onToggle={() => onChange({ ...filters, onlyWithSpots: !filters.onlyWithSpots })}
+                            />
+                            <ToggleChip
+                                asset="success"
+                                label="Avec succès"
+                                active={filters.onlyWithAchievement}
+                                onToggle={() => onChange({ ...filters, onlyWithAchievement: !filters.onlyWithAchievement })}
+                            />
+                            <ToggleChip
+                                asset="closed"
+                                label="Posts fermés"
+                                active={filters.showClosed}
+                                onToggle={() => onChange({ ...filters, showClosed: !filters.showClosed })}
+                            />
+                        </div>
 
-                        {/* Résultats — l'info n'apparaît que si un filtre agit réellement */}
                         {hasActiveFilters && (
-                            <span className="ml-auto font-mono tabular-nums text-caption text-muted-foreground">
+                            <span className="font-mono text-caption tabular-nums text-muted-foreground sm:ml-auto">
                                 {filtered}/{total} résultats
                             </span>
                         )}
@@ -266,10 +281,10 @@ function ToggleChip({
             onClick={onToggle}
             aria-pressed={active}
             className={cn(
-                "flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-caption font-bold transition-all",
+                "flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-caption font-bold transition-colors",
                 active
                     ? "border-success/30 bg-success/10 text-success"
-                    : "border-transparent bg-surface/40 text-muted-foreground hover:bg-surface/70 hover:text-foreground"
+                    : "border-transparent bg-surface/60 text-muted-foreground hover:bg-surface hover:text-foreground"
             )}
         >
             <DofusUiIcon name={asset} size={13} className={active ? undefined : "opacity-60"} />

@@ -1289,7 +1289,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                         <div className="flex flex-col">
                                             <span className={`text-sm font-bold ${isDiscordPublished ? 'text-info' : 'text-foreground'}`}>Synchro Automatique</span>
                                             {isDiscordPublished ? (
-                                                <div className="flex items-center gap-1 mt-1 animate-in fade-in">
+                                                <div className="mt-1 flex items-center gap-1">
                                                     <Hash className="w-3 h-3 text-info/70" />
                                                     <span className="text-caption text-info/70 font-bold ">Sera posté dans #{targetChannelName}</span>
                                                 </div>

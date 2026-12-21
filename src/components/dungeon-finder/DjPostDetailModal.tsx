@@ -8,8 +8,9 @@ import { MinimapGrid as MinimapGridView } from "@/components/worldmap/minimap-gr
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { toast } from "sonner";
 import {
     Users, CheckCircle2, Swords, Map, Zap, LogIn, LogOut, Trash2, Pencil, Bell, Layers, AlarmClock, ChevronDown,
@@ -267,32 +268,21 @@ export function DjPostDetailModal({
 
     return (
         <>
-            <Sheet open={isOpen} onOpenChange={onClose}>
-                <SheetContent side="right" className="w-full sm:max-w-xl p-0 gap-0 overflow-y-auto border-border bg-background text-foreground custom-scrollbar motion-reduce:animate-none">
-
-                    {/* Hero Image / Banner */}
-                    <div className="relative h-24 bg-surface/80 border-b border-border/70 overflow-hidden shrink-0">
-                        {/* Ambiance : halo vert émeraude discret et fond de carte épuré */}
-                        {(isMulti && multiDungeons[0]?.imageUrl) || (!isMulti && coverImage) ? (
-                            <img
-                                src={isMulti ? multiDungeons[0]!.imageUrl! : coverImage!}
-                                alt=""
-                                aria-hidden
-                                className="absolute inset-0 w-full h-full object-cover opacity-[0.12] blur-xl scale-110"
-                            />
-                        ) : (
-                            <div className="absolute inset-0 bg-gradient-to-r from-success/10 via-transparent to-transparent" />
-                        )}
-                        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-transparent" />
-
-                        {/* `pr-12` : réserve la place de la croix du Sheet — le badge de statut
-                            ne doit jamais passer dessous. */}
-                        <div className="relative z-10 flex items-center gap-4 pl-5 pr-12 h-full">
-                            <div className="w-16 h-16 rounded-xl overflow-hidden shrink-0 flex items-center justify-center border border-border/70 bg-surface/90 p-1.5">
+            <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
+                <DialogContent
+                    {...DA_DASHBOARD_SCOPE}
+                    overlayClassName="da-modal-scrim"
+                    className="da-modal da-portal w-[min(64rem,calc(100vw-2rem))] max-w-5xl max-h-[90dvh] gap-0 p-0"
+                >
+                    {/* En-tête : `pr-12` réserve la place de la croix de la modale — le badge
+                        de statut ne doit jamais passer dessous. */}
+                    <div className="da-modal-head shrink-0 pr-12">
+                        <div className="flex items-center gap-4">
+                            <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-background p-1.5">
                                 {isMulti ? (
                                     <DjMultiBossAvatars dungeons={multiDungeons} size="lg" />
                                 ) : coverImage ? (
-                                    <img src={coverImage} alt="" className="w-full h-full object-contain" />
+                                    <img loading="lazy" decoding="async" src={coverImage} alt="" className="h-full w-full object-contain" />
                                 ) : post.mode === "DEFI" ? (
                                     <Zap className="w-6 h-6 text-warning" />
                                 ) : post.mode === "DONJON" ? (
@@ -301,13 +291,13 @@ export function DjPostDetailModal({
                                     <Map className="w-6 h-6 text-success" />
                                 )}
                             </div>
-                            <div className="flex-1 min-w-0">
-                                <h2 className="text-xl font-bold text-foreground truncate">
-                                    {postTitle}
-                                </h2>
-                                <p className="text-xs font-mono text-muted-foreground uppercase tracking-wide">
+                            <div className="min-w-0 flex-1">
+                                <DialogTitle className="da-modal-title flex items-center gap-2">
+                                    <span className="truncate">{postTitle}</span>
+                                </DialogTitle>
+                                <DialogDescription className="da-modal-sub mt-0.5 truncate normal-case">
                                     {postSubtitle}
-                                </p>
+                                </DialogDescription>
                             </div>
                             {post.status === "OPEN" ? (
                                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-caption font-semibold bg-success/10 border border-success/30 text-success shrink-0">
@@ -328,15 +318,15 @@ export function DjPostDetailModal({
                         </div>
                     </div>
 
-                    <div className="p-6 space-y-6">
+                    <div className="da-modal-body space-y-6">
                         {/* Info grid */}
                         <div className="grid grid-cols-2 gap-3 text-sm">
-                            <div className="bg-surface/50 rounded-xl p-3.5 border border-border/70">
-                                <p className="text-muted-foreground text-caption uppercase tracking-widest font-bold mb-1 flex items-center gap-1.5"><DofusUiIcon name="dungeon" size={13} /> Mode</p>
+                            <div className="bg-surface/50 rounded-lg p-3.5 border border-border/70">
+                                <p className="text-muted-foreground text-caption font-bold mb-1 flex items-center gap-1.5"><DofusUiIcon name="dungeon" size={13} /> Mode</p>
                                 <p className="font-bold text-foreground text-sm">{MODE_LABELS[post.mode] ?? post.mode}</p>
                             </div>
-                            <div className="bg-surface/50 rounded-xl p-3.5 border border-border/70">
-                                <p className="text-muted-foreground text-caption uppercase tracking-widest font-bold mb-1 flex items-center gap-1.5"><DofusUiIcon name="player" size={13} /> {isMulti ? "Places (par donjon)" : "Places"}</p>
+                            <div className="bg-surface/50 rounded-lg p-3.5 border border-border/70">
+                                <p className="text-muted-foreground text-caption font-bold mb-1 flex items-center gap-1.5"><DofusUiIcon name="player" size={13} /> {isMulti ? "Places (par donjon)" : "Places"}</p>
                                 <p className="font-bold text-foreground text-sm">
                                     {isMulti ? (
                                         summary.allFull
@@ -350,8 +340,8 @@ export function DjPostDetailModal({
                                 </p>
                             </div>
                             {post.targetDate && (
-                                <div className="bg-surface/50 rounded-xl p-3.5 border border-border/70 col-span-2">
-                                    <p className="text-muted-foreground text-caption uppercase tracking-widest font-bold mb-1 flex items-center gap-1.5"><DofusUiIcon name="date" size={13} /> Date prévue</p>
+                                <div className="bg-surface/50 rounded-lg p-3.5 border border-border/70 col-span-2">
+                                    <p className="text-muted-foreground text-caption font-bold mb-1 flex items-center gap-1.5"><DofusUiIcon name="date" size={13} /> Date prévue</p>
                                     <p className="font-bold text-foreground text-sm">
                                         {formatDjDateLabel(post.targetDate)}
                                     </p>
@@ -360,13 +350,13 @@ export function DjPostDetailModal({
                         </div>
 
                         {/* Quest & Dungeon Guide Links (DPLN & Dofensive) */}
-                        <div className="bg-surface/50 border border-border/70 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center gap-3">
+                        <div className="bg-surface/50 border border-border/70 rounded-lg p-3.5 flex flex-col sm:flex-row sm:items-center gap-3">
                             <div className="flex flex-1 items-center gap-3">
                                 <div className="w-8 h-8 rounded-lg bg-surface/80 border border-border/70 flex items-center justify-center shrink-0">
                                     <DofusUiIcon name={post.mode === "QUETE" ? "quest" : "dungeon"} size={16} />
                                 </div>
                                 <div>
-                                    <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mb-0.5">Guides & Base de données</p>
+                                    <p className="text-[10px] text-muted-foreground font-bold mb-0.5">Guides & Base de données</p>
                                     <span className="text-sm text-foreground font-bold">
                                         {postTitle}
                                     </span>
@@ -376,7 +366,7 @@ export function DjPostDetailModal({
                                 {post.dungeon?.dofuspourlesnoobsUrl && (
                                     <a href={post.dungeon.dofuspourlesnoobsUrl} target="_blank" rel="noopener noreferrer"
                                         className="text-caption font-semibold text-muted-foreground hover:text-foreground border border-border/70 hover:bg-surface/80 rounded-lg px-2.5 py-1.5 transition-colors flex items-center gap-1.5">
-                                        <img src="https://www.google.com/s2/favicons?domain=dofuspourlesnoobs.com&sz=32" alt="DPLN" className="w-3.5 h-3.5 rounded-sm" /> DofusPourLesNoobs
+                                        <img loading="lazy" decoding="async" src="https://www.google.com/s2/favicons?domain=dofuspourlesnoobs.com&sz=32" alt="DPLN" className="w-3.5 h-3.5 rounded-sm" /> DofusPourLesNoobs
                                     </a>
                                 )}
                                 {(() => {
@@ -385,20 +375,20 @@ export function DjPostDetailModal({
                                     return (
                                         <a href={ficheHref} target="_blank" rel="noopener noreferrer"
                                             className="text-caption font-semibold text-success hover:text-success border border-success/30 hover:bg-success/10 rounded-lg px-2.5 py-1.5 transition-colors flex items-center gap-1.5">
-                                            <img src="/assets/ui/logo-v2.png" alt="SigilOS" className="w-3.5 h-3.5 rounded-sm object-contain" /> Fiche SigilOS
+                                            <img loading="lazy" decoding="async" src="/assets/ui/logo-v2.png" alt="SigilOS" className="w-3.5 h-3.5 rounded-sm object-contain" /> Fiche SigilOS
                                         </a>
                                     );
                                 })()}
                                 {post.questUrl && post.questUrl.includes("dofuspourlesnoobs") && !post.dungeon?.dofuspourlesnoobsUrl && (
                                     <a href={post.questUrl} target="_blank" rel="noopener noreferrer"
                                         className="text-caption font-semibold text-muted-foreground hover:text-foreground border border-border/70 hover:bg-surface/80 rounded-lg px-2.5 py-1.5 transition-colors flex items-center gap-1.5">
-                                        <img src="https://www.google.com/s2/favicons?domain=dofuspourlesnoobs.com&sz=32" alt="DPLN" className="w-3.5 h-3.5 rounded-sm" /> DofusPourLesNoobs
+                                        <img loading="lazy" decoding="async" src="https://www.google.com/s2/favicons?domain=dofuspourlesnoobs.com&sz=32" alt="DPLN" className="w-3.5 h-3.5 rounded-sm" /> DofusPourLesNoobs
                                     </a>
                                 )}
                                 {post.questId && post.questId !== -1 && (
                                     <a href={`https://dofusdb.fr/fr/database/quest/${post.questId}`} target="_blank" rel="noopener noreferrer"
                                         className="text-caption font-semibold text-muted-foreground hover:text-success border border-border/70 hover:bg-surface/80 rounded-lg px-2.5 py-1.5 transition-colors flex items-center gap-1.5">
-                                        <img src="https://www.google.com/s2/favicons?domain=dofusdb.fr&sz=32" alt="DofusDB" className="w-3.5 h-3.5 rounded-sm" /> DofusDB
+                                        <img loading="lazy" decoding="async" src="https://www.google.com/s2/favicons?domain=dofusdb.fr&sz=32" alt="DofusDB" className="w-3.5 h-3.5 rounded-sm" /> DofusDB
                                     </a>
                                 )}
                             </div>
@@ -409,7 +399,7 @@ export function DjPostDetailModal({
                             direct. DofusDB n'expose aucune image de quête : la donnée vient de notre
                             `worldmap.json`, résolue côté serveur. Repli : le plan de la map, puis rien. */}
                         {post.questName && (
-                            <div className="overflow-hidden rounded-xl border border-border/70 bg-surface/40">
+                            <div className="overflow-hidden rounded-lg border border-border/70 bg-surface/40">
                                 <div className="flex items-center gap-3 p-2.5">
                                     {!post.questMinimap && (
                                         <span className="w-24 h-16 rounded-lg overflow-hidden bg-background border border-border shrink-0">
@@ -417,7 +407,7 @@ export function DjPostDetailModal({
                                         </span>
                                     )}
                                     <div className="min-w-0 flex-1">
-                                        <p className="text-caption uppercase tracking-widest font-bold text-muted-foreground flex items-center gap-1.5">
+                                        <p className="text-caption font-bold text-muted-foreground flex items-center gap-1.5">
                                             <Map className="w-3.5 h-3.5" /> Quête liée
                                         </p>
                                         <p className="text-sm font-semibold text-foreground truncate">{post.questName}</p>
@@ -460,7 +450,7 @@ export function DjPostDetailModal({
                         {/* Multi-donjons : liste de la session (#26) */}
                         {isMulti && (
                             <div className="space-y-2">
-                                <p className="text-caption text-muted-foreground uppercase tracking-widest font-bold flex items-center gap-1.5"><Layers className="w-3.5 h-3.5" /> Donjons de la session</p>
+                                <p className="text-caption text-muted-foreground font-bold flex items-center gap-1.5"><Layers className="w-3.5 h-3.5" /> Donjons de la session</p>
                                 {stats.map((s) => {
                                     const d = multiDungeons[s.index];
                                     const myRow = myParticipations.find((p) => (p.dungeonIndex ?? -1) === s.index);
@@ -468,12 +458,12 @@ export function DjPostDetailModal({
                                     const classesForDungeon: string[] = (d?.requiredClasses?.length ? d.requiredClasses : (post.requiredClasses ?? []));
                                     const open = openDungeons.includes(s.index);
                                     return (
-                                    <div key={d?.dungeonId ?? s.index} className="rounded-xl bg-surface/50 border border-border/70 overflow-hidden">
+                                    <div key={d?.dungeonId ?? s.index} className="rounded-lg bg-surface/50 border border-border/70 overflow-hidden">
                                         {/* En-tête toujours visible (nom, places) : cliquer replie/déplie. */}
                                         <button type="button" onClick={() => toggleDungeonOpen(s.index)}
                                             className="w-full flex items-center gap-2.5 p-2.5 text-left hover:bg-surface/70 transition-colors">
                                             {d?.imageUrl ? (
-                                                <img src={d.imageUrl} alt="" className="w-9 h-9 rounded-lg object-contain bg-background border border-border/70 shrink-0 p-0.5" />
+                                                <img loading="lazy" decoding="async" src={d.imageUrl} alt="" className="w-9 h-9 rounded-lg object-contain bg-background border border-border/70 shrink-0 p-0.5" />
                                             ) : (
                                                 <span className="w-9 h-9 rounded-lg bg-background border border-border/70 shrink-0 flex items-center justify-center text-muted-foreground">
                                                     <Swords className="w-4 h-4" />
@@ -497,9 +487,9 @@ export function DjPostDetailModal({
                                                 {s.acceptedCount}/{s.maxMembers}
                                             </span>
                                             {isDjDungeonClosed(d) && (
-                                                <span className="text-caption font-bold uppercase tracking-wider text-success shrink-0">Clôturé</span>
+                                                <span className="text-caption font-bold text-success shrink-0">Clôturé</span>
                                             )}
-                                            <span className="text-caption font-mono font-bold text-muted-foreground uppercase tracking-wider shrink-0">#{s.index + 1}</span>
+                                            <span className="text-caption font-mono font-bold text-muted-foreground shrink-0">#{s.index + 1}</span>
                                             <ChevronDown className={cn("w-4 h-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
                                         </button>
                                         {open && (
@@ -508,7 +498,7 @@ export function DjPostDetailModal({
                                                 succès de CE donjon, puis suppression de son message
                                                 Discord (les autres donjons restent ouverts). */}
                                             {isDjDungeonClosed(d) ? (
-                                                <p className="flex items-center gap-1.5 text-caption font-bold uppercase tracking-widest text-success">
+                                                <p className="flex items-center gap-1.5 text-caption font-bold text-success">
                                                     <CheckCircle2 className="w-3.5 h-3.5" /> Donjon clôturé
                                                 </p>
                                             ) : isOwner && (post.status === "OPEN" || post.status === "FULL") ? (
@@ -527,14 +517,14 @@ export function DjPostDetailModal({
                                             {/* Classes recherchées de CE donjon (#26) */}
                                             {classesForDungeon.length > 0 && (
                                                 <div className="space-y-1">
-                                                    <p className="text-caption uppercase tracking-widest font-bold text-muted-foreground">Classes recherchées</p>
+                                                    <p className="text-caption font-bold text-muted-foreground">Classes recherchées</p>
                                                     <div className="flex gap-1.5 flex-wrap">
                                                         {classesForDungeon.map((c) => {
                                                             const classData = getClass(c);
                                                             return (
                                                                 <span key={c} className="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-lg bg-surface/70 border border-border/70 text-caption font-semibold text-foreground">
                                                                     {classData?.icon && (
-                                                                        <img src={classData.icon} alt="" className="w-4 h-4 object-contain" onError={(e) => { e.currentTarget.style.display = "none"; }} />
+                                                                        <img loading="lazy" decoding="async" src={classData.icon} alt="" className="w-4 h-4 object-contain" onError={(e) => { e.currentTarget.style.display = "none"; }} />
                                                                     )}
                                                                     {classData?.name || c}
                                                                 </span>
@@ -554,7 +544,7 @@ export function DjPostDetailModal({
                                             {/* Succès visés de CE donjon (snapshot du post) */}
                                             {(d?.wantedAchievementIds?.length ?? 0) > 0 && (
                                                 <div className="space-y-1">
-                                                    <p className="text-caption uppercase tracking-widest font-bold text-muted-foreground">Succès visés</p>
+                                                    <p className="text-caption font-bold text-muted-foreground">Succès visés</p>
                                                     <div className="flex gap-1.5 flex-wrap">
                                                         {(d!.achievements ?? [])
                                                             .filter((a) => d!.wantedAchievementIds!.includes(a.id))
@@ -570,7 +560,7 @@ export function DjPostDetailModal({
 
                                             {/* Roster de CE donjon : créateur + inscrits, puis la file (actions par personne) */}
                                             <div className="space-y-1.5">
-                                                <p className="text-caption uppercase tracking-widest font-bold text-muted-foreground">
+                                                <p className="text-caption font-bold text-muted-foreground">
                                                     Inscrits ({s.acceptedCount}/{s.maxMembers})
                                                 </p>
                                                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -654,7 +644,7 @@ export function DjPostDetailModal({
                                 {/* Inscriptions « sans donjon » (antérieures à la reprise #26) :
                                     visibles et résiliables, jamais silencieuses. */}
                                 {myLegacy.length > 0 && (
-                                    <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl border border-warning/30 bg-warning/10">
+                                    <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-lg border border-warning/30 bg-warning/10">
                                         <span className="text-caption text-warning font-semibold">
                                             {`Ton inscription « sans donjon » (${myLegacy.length}) n'est rattachée à aucun donjon précis.`}
                                         </span>
@@ -670,7 +660,7 @@ export function DjPostDetailModal({
 
                         {/* Message — post simple (en multi, la note vit **dans** son donjon) */}
                         {!isMulti && post.message && (
-                            <div className="bg-surface/40 rounded-xl p-3.5 border border-border/70 border-l-2 border-l-success/60 min-w-0">
+                            <div className="bg-surface/40 rounded-lg p-3.5 border border-border/70 border-l-2 border-l-success/60 min-w-0">
                                 <p className="text-sm text-foreground leading-relaxed italic opacity-90 break-words [overflow-wrap:anywhere] break-all">
                                     &ldquo;{post.message.length > 200 ? `${post.message.slice(0, 200)}…` : post.message}&rdquo;
                                 </p>
@@ -680,7 +670,7 @@ export function DjPostDetailModal({
                         {/* Wanted achievements */}
                         {post.wantedAchievementIds.length > 0 && post.dungeon && (
                             <div className="space-y-2">
-                                <p className="text-caption text-muted-foreground uppercase tracking-widest font-bold flex items-center gap-1.5"><DofusUiIcon name="trophy" size={14} /> Succès visés</p>
+                                <p className="text-caption text-muted-foreground font-bold flex items-center gap-1.5"><DofusUiIcon name="trophy" size={14} /> Succès visés</p>
                                 <div className="flex gap-2 flex-wrap">
                                     {post.dungeon.achievements
                                         .filter((a) => post.wantedAchievementIds.includes(a.id))
@@ -698,14 +688,14 @@ export function DjPostDetailModal({
                         {/* Classes demandées — post simple (en multi, elles sont **par donjon**) */}
                         {!isMulti && post.requiredClasses && post.requiredClasses.length > 0 && (
                             <div className="space-y-2">
-                                <p className="text-caption text-muted-foreground uppercase tracking-widest font-bold flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> Classes demandées</p>
+                                <p className="text-caption text-muted-foreground font-bold flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> Classes demandées</p>
                                 <div className="flex gap-1.5 flex-wrap">
                                     {post.requiredClasses.map((c) => {
                                         const classData = getClass(c);
                                         return (
                                             <div key={c} className="flex items-center bg-surface/50 border border-border/70 rounded-lg py-1 px-2.5 gap-1.5">
                                                 <div className="w-4 h-4 rounded overflow-hidden">
-                                                    <img src={classData?.icon} alt={classData?.name || c} className="w-full h-full object-contain" onError={(e) => e.currentTarget.style.display = 'none'} />
+                                                    <img loading="lazy" decoding="async" src={classData?.icon} alt={classData?.name || c} className="w-full h-full object-contain" onError={(e) => e.currentTarget.style.display = 'none'} />
                                                 </div>
                                                 <span className="text-caption text-foreground font-medium">{classData?.name || c}</span>
                                             </div>
@@ -757,7 +747,7 @@ export function DjPostDetailModal({
                                 }}
                                 extra={isMulti ? () => (
                                     <fieldset className="space-y-2">
-                                        <legend className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">
+                                        <legend className="text-caption font-semibold text-muted-foreground">
                                             Donjons visés
                                         </legend>
                                         <div className="flex flex-wrap gap-2">
@@ -801,15 +791,15 @@ export function DjPostDetailModal({
                         {!isMulti && (
                         <div>
                             <div className="flex items-center justify-between gap-3 mb-2.5">
-                                <p className="text-caption text-muted-foreground uppercase tracking-widest font-bold flex items-center gap-2">
+                                <p className="text-caption text-muted-foreground font-bold flex items-center gap-2">
                                     <Users className="w-3.5 h-3.5" /> Participants {isMulti ? "· par donjon" : `(${summary.label})`}
                                 </p>
                             </div>
                             <div className="space-y-2">
                                 {/* Creator row */}
-                                <div className="flex items-center gap-3.5 bg-surface/60 rounded-xl p-3 border border-border/80 shadow-sm">
+                                <div className="flex items-center gap-3.5 bg-surface/60 rounded-lg p-3 border border-border/80">
                                     <div className="w-10 h-10 rounded-full overflow-hidden shrink-0 ring-1 ring-border/80">
-                                        {post.profile.user.image && <img src={post.profile.user.image} alt="" className="w-full h-full object-cover" />}
+                                        {post.profile.user.image && <img loading="lazy" decoding="async" src={post.profile.user.image} alt="" className="w-full h-full object-cover" />}
                                     </div>
                                     <div className="flex-1 min-w-0">
                                         <PseudoChip
@@ -825,10 +815,10 @@ export function DjPostDetailModal({
 
                                 {/* Participants ACCEPTED */}
                                 {acceptedParticipants.map((p) => (
-                                    <div key={p.id} className="flex flex-col sm:flex-row sm:items-center gap-3 bg-surface/40 rounded-xl p-3 border border-border/60 hover:bg-surface/60 hover:border-success/30 transition-all group">
+                                    <div key={p.id} className="flex flex-col sm:flex-row sm:items-center gap-3 bg-surface/40 rounded-lg p-3 border border-border/60 hover:bg-surface/60 hover:border-success/30 transition-all group">
                                         <div className="flex items-center gap-3.5 flex-1 min-w-0">
                                             <div className="w-10 h-10 rounded-full overflow-hidden bg-elevated shrink-0 ring-1 ring-border/70">
-                                                {p.profile.user.image && <img src={p.profile.user.image} alt="" className="w-full h-full object-cover" />}
+                                                {p.profile.user.image && <img loading="lazy" decoding="async" src={p.profile.user.image} alt="" className="w-full h-full object-cover" />}
                                             </div>
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex items-center gap-2 flex-wrap">
@@ -890,16 +880,16 @@ export function DjPostDetailModal({
                             {/* File d'attente (PENDING) */}
                             {pendingParticipants.length > 0 && (
                                 <div className="mt-4">
-                                    <p className="text-caption text-muted-foreground uppercase tracking-widest font-bold mb-2 flex items-center gap-2">
+                                    <p className="text-caption text-muted-foreground font-bold mb-2 flex items-center gap-2">
                                         <AlarmClock className="w-3.5 h-3.5 text-warning" /> File d'attente ({pendingParticipants.length})
                                     </p>
                                     <div className="space-y-1.5">
                                         {pendingParticipants.map((p, idx) => (
-                                            <div key={p.id} className="flex flex-col sm:flex-row sm:items-center gap-3 bg-surface/40 rounded-xl p-3 border border-border/60 hover:bg-surface/60 transition-colors group">
+                                            <div key={p.id} className="flex flex-col sm:flex-row sm:items-center gap-3 bg-surface/40 rounded-lg p-3 border border-border/60 hover:bg-surface/60 transition-colors group">
                                                 <div className="flex items-center gap-3.5 flex-1 min-w-0">
                                                     <div className="relative">
                                                         <div className="w-10 h-10 rounded-full overflow-hidden bg-elevated shrink-0 ring-1 ring-border/70">
-                                                            {p.profile.user.image && <img src={p.profile.user.image} alt="" className="w-full h-full object-cover" />}
+                                                            {p.profile.user.image && <img loading="lazy" decoding="async" src={p.profile.user.image} alt="" className="w-full h-full object-cover" />}
                                                         </div>
                                                         <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full border border-border/70 bg-elevated text-foreground text-caption font-bold flex items-center justify-center">{idx + 1}</span>
                                                     </div>
@@ -950,14 +940,14 @@ export function DjPostDetailModal({
                             « global » invisible) ; post simple : un seul groupe, comme avant. */}
                         {canJoin && (
                             <div className="border-t border-border/70 pt-6 space-y-4">
-                                <p className="text-caption text-muted-foreground uppercase tracking-widest font-bold">
+                                <p className="text-caption text-muted-foreground font-bold">
                                     {isMulti
                                         ? `Candidature${targets.length > 0 ? ` — ${targets.length} donjon${targets.length > 1 ? "s" : ""} visé${targets.length > 1 ? "s" : ""}` : ""}`
                                         : stats[0].spotsLeft > 0 ? "Candidature" : "Rejoindre la file d'attente"}
                                 </p>
                                 {isMulti && (
-                                    <div className="bg-surface/50 rounded-xl p-3.5 border border-border/70 space-y-2">
-                                        <label className="text-caption text-muted-foreground font-bold uppercase tracking-widest block">Donjons visés</label>
+                                    <div className="bg-surface/50 rounded-lg p-3.5 border border-border/70 space-y-2">
+                                        <label className="text-caption text-muted-foreground font-bold block">Donjons visés</label>
                                         <div className="flex flex-wrap gap-2">
                                             {joinable.map((s) => {
                                                 const isTicked = targets.includes(s.index);
@@ -986,7 +976,7 @@ export function DjPostDetailModal({
                                     </div>
                                 )}
                                 {targetsAllFull && (
-                                    <div className="flex items-start gap-2.5 bg-warning/10 border border-warning/20 rounded-xl px-3.5 py-3">
+                                    <div className="flex items-start gap-2.5 bg-warning/10 border border-warning/20 rounded-lg px-3.5 py-3">
                                         <AlarmClock className="w-4 h-4 text-warning mt-0.5 shrink-0" />
                                         <p className="text-xs text-foreground leading-relaxed">
                                             {isMulti
@@ -995,10 +985,10 @@ export function DjPostDetailModal({
                                         </p>
                                     </div>
                                 )}
-                                <div className="bg-surface/50 rounded-xl p-4 border border-border/70 grid grid-cols-1 gap-4">
+                                <div className="bg-surface/50 rounded-lg p-4 border border-border/70 grid grid-cols-1 gap-4">
                                     <div>
-                                        <label className="text-caption text-muted-foreground font-bold uppercase tracking-widest block mb-2">Ta classe</label>
-                                        <div className="grid grid-cols-7 sm:grid-cols-10 gap-2 p-2 rounded-xl bg-surface/70 border border-border/60">
+                                        <label className="text-caption text-muted-foreground font-bold block mb-2">Ta classe</label>
+                                        <div className="grid grid-cols-7 sm:grid-cols-10 gap-2 p-2 rounded-lg bg-surface/70 border border-border/60">
                                             {DOFUS_CLASSES.map((c) => {
                                                 const isSelected = classe === c.name;
                                                 return (
@@ -1010,14 +1000,14 @@ export function DjPostDetailModal({
                                                         className={cn(
                                                             "aspect-square rounded-lg flex items-center justify-center transition-all border group/class",
                                                             isSelected
-                                                                ? "border-success bg-success/20 z-10 /40"
+                                                                ? "border-success bg-success/20 z-10 ring-1 ring-success/40"
                                                                 : "border-border/40 opacity-40 hover:opacity-100 hover:bg-surface hover:border-border"
                                                         )}
                                                     >
-                                                        <img
+                                                        <img loading="lazy" decoding="async"
                                                             src={c.icon}
                                                             alt={c.name}
-                                                            className="w-7 h-7 object-contain drop-shadow-md group-hover/class:scale-110 transition-transform"
+                                                            className="w-7 h-7 object-contain transition-colors"
                                                             onError={(e) => e.currentTarget.style.display = 'none'}
                                                         />
                                                     </button>
@@ -1027,7 +1017,7 @@ export function DjPostDetailModal({
                                     </div>
                                     <div>
                                         <div className="flex items-center justify-between mb-1.5">
-                                            <label className="text-caption text-muted-foreground font-bold uppercase tracking-widest block">Message (opt.)</label>
+                                            <label className="text-caption text-muted-foreground font-bold block">Message (opt.)</label>
                                             <span className="text-[11px] font-mono text-muted-foreground">{message.length}/200</span>
                                         </div>
                                         <input
@@ -1036,13 +1026,13 @@ export function DjPostDetailModal({
                                             maxLength={200}
                                             onChange={(e) => setMessage(e.target.value.slice(0, 200))}
                                             placeholder="Ex: Dispo toute la soirée, j'ai le stuff..."
-                                            className="w-full bg-surface/60 border border-border/70 rounded-xl px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-success/40 focus:ring-1 focus:ring-success/20"
+                                            className="w-full bg-surface/60 border border-border/70 rounded-lg px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-success/40 focus:ring-1 focus:ring-success/20"
                                         />
                                     </div>
                                 </div>
                                 <Button
                                     className={cn(
-                                        "w-full font-bold h-11 rounded-xl shadow-md transition-all cursor-pointer",
+                                        "w-full font-bold h-11 rounded-lg transition-all cursor-pointer",
                                         isMulti && targets.length === 0
                                             ? "bg-surface/60 text-muted-foreground border border-border/70"
                                             : targetsAllFull
@@ -1066,7 +1056,7 @@ export function DjPostDetailModal({
                             état global : impossible de voir (ni de retirer) un donjon précis. */}
                         {!isOwner && myParticipations.length > 0 && (
                             <div className="border-t border-border/70 pt-5 space-y-2">
-                                <p className="text-caption text-muted-foreground uppercase tracking-widest font-bold">Mes inscriptions</p>
+                                <p className="text-caption text-muted-foreground font-bold">Mes inscriptions</p>
                                 {myParticipations.map((p) => {
                                     const dungeonName = p.dungeonIndex != null ? multiDungeons[p.dungeonIndex]?.name : null;
                                     return (
@@ -1108,7 +1098,7 @@ export function DjPostDetailModal({
                                         {post.isDiscordPublished && post.discordMessageId && acceptedParticipants.length > 0 && (
                                             <Button
                                                 variant="outline"
-                                                className="h-11 rounded-xl border-warning/30 bg-warning/10 px-4 font-semibold text-warning hover:bg-warning/15 hover:text-warning"
+                                                className="h-11 rounded-lg border-warning/30 bg-warning/10 px-4 font-semibold text-warning hover:bg-warning/15 hover:text-warning"
                                                 onClick={() => setIsReminderModalOpen(true)}
                                                 disabled={isPending}
                                                 title="Envoyer une relance personnalisée aux participants"
@@ -1119,7 +1109,7 @@ export function DjPostDetailModal({
                                         )}
                                         <Button
                                             variant="outline"
-                                            className="h-11 min-w-[180px] flex-1 rounded-xl border-border bg-surface/60 font-semibold text-foreground hover:bg-surface hover:text-foreground"
+                                            className="h-11 min-w-[180px] flex-1 rounded-lg border-border bg-surface/60 font-semibold text-foreground hover:bg-surface hover:text-foreground"
                                             onClick={() => setIsEditModalOpen(true)}
                                             disabled={isPending}
                                         >
@@ -1136,7 +1126,7 @@ export function DjPostDetailModal({
                                 {isMulti && post.isDiscordPublished && post.discordMessageId && !hasPerDungeonLayout && (
                                     <Button
                                         variant="outline"
-                                        className="h-11 rounded-xl border-border bg-surface/60 px-4 font-semibold text-foreground hover:bg-surface hover:text-foreground"
+                                        className="h-11 rounded-lg border-border bg-surface/60 px-4 font-semibold text-foreground hover:bg-surface hover:text-foreground"
                                         onClick={handleRepublishLayout}
                                         disabled={isPending}
                                         title="Réparer le post Discord : un message par donjon (le message d'ouverture devient le chapeau, les anciens messages de donjon sont remplacés)"
@@ -1156,7 +1146,7 @@ export function DjPostDetailModal({
                                         >
                                             <SelectTrigger
                                                 aria-label="Nouveau lead du groupe"
-                                                className="h-11 w-full flex-1 min-w-0 rounded-xl border-border bg-surface/60 px-3 text-sm text-foreground"
+                                                className="h-11 w-full flex-1 min-w-0 rounded-lg border-border bg-surface/60 px-3 text-sm text-foreground"
                                             >
                                                 <SelectValue placeholder="Transférer le lead à…" />
                                             </SelectTrigger>
@@ -1170,7 +1160,7 @@ export function DjPostDetailModal({
                                         </Select>
                                         <Button
                                             variant="outline"
-                                            className="h-11 rounded-xl border-border bg-surface/60 px-4 font-semibold"
+                                            className="h-11 rounded-lg border-border bg-surface/60 px-4 font-semibold"
                                             onClick={handleTransferLead}
                                             disabled={!transferTarget || isPending}
                                         >
@@ -1180,7 +1170,7 @@ export function DjPostDetailModal({
                                 )}
                                 <Button
                                     variant="outline"
-                                    className="h-11 min-w-[160px] flex-1 rounded-xl border-border bg-surface/60 font-semibold text-foreground hover:bg-surface hover:text-foreground"
+                                    className="h-11 min-w-[160px] flex-1 rounded-lg border-border bg-surface/60 font-semibold text-foreground hover:bg-surface hover:text-foreground"
                                     onClick={handleToggleStandBy}
                                     disabled={isPending}
                                     title="Suspendre les rappels et les relances sans fermer le groupe"
@@ -1190,7 +1180,7 @@ export function DjPostDetailModal({
                                         : <><Pause className="w-4 h-4 mr-2" /> Stand-by</>}
                                 </Button>
                                 <Button
-                                    className="h-11 min-w-[180px] flex-1 rounded-xl border border-success/30 bg-success font-semibold text-success-foreground hover:bg-success/90"
+                                    className="h-11 min-w-[180px] flex-1 rounded-lg border border-success/30 bg-success font-semibold text-success-foreground hover:bg-success/90"
                                     onClick={() => { setCloseDungeonIndex(null); setIsCloseModalOpen(true); }}
                                     disabled={isPending}
                                     title={isOwner ? "Terminer le post (bilan + clôture Discord)" : "Fermer le post (admin)"}
@@ -1201,8 +1191,8 @@ export function DjPostDetailModal({
                             </div>
                         )}
                     </div>
-                </SheetContent>
-            </Sheet>
+                </DialogContent>
+            </Dialog>
 
             {isOwner && (
                 <DjEditModal

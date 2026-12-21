@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Bell, Send, Users, AlertTriangle } from "lucide-react";
 import { sendDjCustomReminder } from "@/server/actions/dungeon-finder-actions";
 import type { DjPostWithDetails } from "@/server/actions/dungeon-finder-actions";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 interface DjReminderModalProps {
     isOpen: boolean;
@@ -63,32 +64,36 @@ export function DjReminderModal({ isOpen, onClose, post, guildId }: DjReminderMo
 
     return (
         <Dialog open={isOpen} onOpenChange={handleClose}>
-            <DialogContent className="w-[95vw] max-w-lg bg-background border border-border shadow-2xl rounded-2xl text-foreground p-0 gap-0">
+            <DialogContent
+                {...DA_DASHBOARD_SCOPE}
+                overlayClassName="da-modal-scrim"
+                className="da-modal da-portal w-[min(95vw,32rem)] max-w-lg max-h-[90dvh] gap-0 p-0"
+            >
                 {/* Header */}
-                <DialogHeader className="p-6 pb-4 border-b border-border">
+                <DialogHeader className="da-modal-head pr-10">
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-warning/15 border border-warning/25 flex items-center justify-center shrink-0">
+                        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-warning/25 bg-warning/10">
                             <Bell className="w-5 h-5 text-warning" />
                         </div>
                         <div>
-                            <DialogTitle className="text-base font-black text-foreground">
+                            <DialogTitle className="da-modal-title">
                                 Envoyer une relance
                             </DialogTitle>
-                            <DialogDescription className="text-xs text-muted-foreground mt-0.5">
+                            <DialogDescription className="da-modal-sub mt-0.5 normal-case">
                                 Pinge les participants acceptés absents du vocal
                             </DialogDescription>
                         </div>
                     </div>
                 </DialogHeader>
 
-                <div className="p-6 space-y-5">
+                <div className="da-modal-body space-y-5">
                     {/* Participants to ping */}
-                    <div className="bg-surface/50 rounded-xl p-3.5 border border-border flex items-center gap-3">
+                    <div className="flex items-center gap-3 rounded-lg border border-border bg-surface/50 p-3.5">
                         <div className="w-8 h-8 rounded-lg bg-info/10 border border-info/20 flex items-center justify-center shrink-0">
                             <Users className="w-4 h-4 text-info" />
                         </div>
                         <div>
-                            <p className="text-caption text-muted-foreground uppercase tracking-widest font-bold">
+                            <p className="text-caption text-muted-foreground font-bold">
                                 Participants à pinger
                             </p>
                             <p className="text-sm font-bold text-foreground mt-0.5">
@@ -102,7 +107,7 @@ export function DjReminderModal({ isOpen, onClose, post, guildId }: DjReminderMo
 
                     {/* Cooldown warning */}
                     {!canSend && (
-                        <div className="bg-danger/20 border border-danger/40 rounded-xl p-3.5 flex items-center gap-3">
+                        <div className="bg-danger/20 border border-danger/40 rounded-lg p-3.5 flex items-center gap-3">
                             <AlertTriangle className="w-4 h-4 text-danger shrink-0" />
                             <p className="text-sm text-danger">
                                 Anti-spam : prochaine relance possible dans <strong>{cooldownHoursLeft}h</strong>.
@@ -113,7 +118,7 @@ export function DjReminderModal({ isOpen, onClose, post, guildId }: DjReminderMo
                     {/* Message input */}
                     <div className="space-y-2">
                         <div className="flex items-center justify-between">
-                            <label className="text-caption text-muted-foreground uppercase tracking-widest font-bold">
+                            <label className="text-caption text-muted-foreground font-bold">
                                 Message libre
                             </label>
                             <span className={`text-caption font-bold tabular-nums ${remaining < 50 ? "text-danger" : "text-muted-foreground"}`}>
@@ -125,7 +130,7 @@ export function DjReminderModal({ isOpen, onClose, post, guildId }: DjReminderMo
                             onChange={(e) => setMessage(e.target.value.slice(0, MAX_CHARS))}
                             placeholder="Ex: On se retrouve à 20h sur le serveur, préparez votre stuff farm !"
                             rows={4}
-                            className="w-full bg-surface/60 border border-border rounded-xl px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-warning/40 resize-none transition-all"
+                            className="w-full bg-surface/60 border border-border rounded-lg px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-warning/40 resize-none transition-all"
                             disabled={isPending || !canSend}
                         />
                         <p className="text-caption text-muted-foreground">
@@ -134,17 +139,17 @@ export function DjReminderModal({ isOpen, onClose, post, guildId }: DjReminderMo
                     </div>
 
                     {/* Actions */}
-                    <div className="flex gap-3 pt-1">
+                    <div className="flex gap-3 border-t border-border pt-4">
                         <Button
                             variant="outline"
-                            className="flex-1 border-border bg-surface text-muted-foreground hover:text-foreground hover:bg-surface font-bold h-11"
+                            className="h-11 flex-1 border-border bg-surface font-bold text-muted-foreground hover:bg-surface hover:text-foreground"
                             onClick={handleClose}
                             disabled={isPending}
                         >
                             Annuler
                         </Button>
                         <Button
-                            className="flex-1 bg-warning hover:bg-warning text-warning-foreground font-black h-11 shadow-lg shadow-amber-900/20 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                            className="h-11 flex-1 bg-accent font-bold text-accent-foreground transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-40"
                             onClick={handleSend}
                             disabled={isPending || !canSend || !message.trim() || acceptedParticipants.length === 0}
                         >

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { io } from "socket.io-client";
 import { buildWsUrl } from "@/lib/socket-utils";
@@ -55,7 +55,7 @@ export function DungeonFinderClient({
     const [initialDungeonId, setInitialDungeonId] = useState<string | undefined>(undefined);
     const handledDeepLink = useRef(false);
 
-    async function handleRefresh() {
+    const handleRefresh = useCallback(async () => {
         setIsRefreshing(true);
         try {
             const fresh = await refreshPosts();
@@ -65,7 +65,12 @@ export function DungeonFinderClient({
         } finally {
             setIsRefreshing(false);
         }
-    }
+    }, [refreshPosts]);
+    // Le handler reste stable pour le socket même si une navigation RSC recrée `refreshPosts`.
+    const handleRefreshRef = useRef(handleRefresh);
+    useEffect(() => {
+        handleRefreshRef.current = handleRefresh;
+    }, [handleRefresh]);
 
     // Real-time updates via WebSocket
     useEffect(() => {
@@ -81,7 +86,7 @@ export function DungeonFinderClient({
         });
 
         socket.on("dj:finder:update", (_data: any) => {
-            handleRefresh();
+            handleRefreshRef.current();
         });
 
         return () => {
@@ -172,8 +177,8 @@ export function DungeonFinderClient({
         <div {...DA_DASHBOARD_SCOPE} className="da-portal space-y-8">
             <div className="space-y-5">
                 {/* Toolbar — sticky sous la navbar : dissociée du scroll des résultats */}
-                <div className="sticky top-14 z-20 flex flex-col gap-3 border-b border-border/40 bg-background/95 pb-3 xl:flex-row xl:items-start">
-                    <div className="flex-1">
+                <div className="sticky top-14 z-20 flex flex-col gap-3 rounded-lg border border-border bg-background/95 p-3 xl:flex-row xl:items-start">
+                    <div className="min-w-0 flex-1">
                         <DjFiltersBar
                             filters={filters}
                             onChange={setFilters}
@@ -189,7 +194,7 @@ export function DungeonFinderClient({
                             size="icon"
                             onClick={handleRefresh}
                             disabled={isRefreshing}
-                            className="h-10 w-10 rounded-lg border border-border/70 bg-surface/40 text-muted-foreground transition-all hover:bg-surface/80 hover:text-foreground"
+                            className="h-11 w-11 rounded-lg border border-border bg-surface/40 text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
                             title="Rafraîchir"
                         >
                             <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin text-success" : ""}`} />
@@ -198,7 +203,7 @@ export function DungeonFinderClient({
                             onClick={() => setIsCreateOpen(true)}
                             disabled={!canCreate}
                             title={canCreate ? "Créer un post" : "Tu as atteint la limite de 3 posts actifs"}
-                            className={`h-10 cursor-pointer gap-2 rounded-lg px-4 font-bold transition-all ${canCreate
+                            className={`h-11 cursor-pointer gap-2 rounded-lg px-4 font-bold transition-colors ${canCreate
                                 ? "border border-accent/40 bg-accent text-accent-foreground hover:bg-accent/90"
                                 : "cursor-not-allowed border border-border/60 bg-surface/40 text-muted-foreground opacity-60"
                                 }`}
@@ -251,7 +256,7 @@ export function DungeonFinderClient({
                         {canCreate && (
                             <Button
                                 data-tour="donjons-create"
-                                className="mt-5 h-10 rounded-lg bg-accent px-5 font-bold text-accent-foreground hover:bg-accent/90"
+                                className="mt-5 h-11 rounded-lg bg-accent px-5 font-bold text-accent-foreground hover:bg-accent/90"
                                 onClick={() => setIsCreateOpen(true)}
                             >
                                 <Plus className="mr-2 h-4 w-4 stroke-[2.5]" /> Créer un post

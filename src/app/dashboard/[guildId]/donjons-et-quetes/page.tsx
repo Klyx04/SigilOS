@@ -9,6 +9,7 @@ import AccessDenied from "@/components/access-denied";
 import { DungeonFinderClient } from "@/components/dungeon-finder/DungeonFinderClient";
 import type { DjPostWithDetails } from "@/server/actions/dungeon-finder-actions";
 import { ModuleTourReplayButton } from "@/components/tour/module-tour-replay-button";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 export const metadata = {
     title: "Donjons & Quêtes | SigilOS",
@@ -50,7 +51,7 @@ export default async function FinderPage({
     }
 
     return (
-        <div className="space-y-6 pb-12">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal space-y-6 pb-12">
             <div data-tour="donjons-header">
                 <UnifiedModuleHeader
                     title="Donjons & Quêtes"
@@ -58,12 +59,13 @@ export default async function FinderPage({
                     imageSrc="/assets/dofus/modules/dofus.png"
                     backHref={`/dashboard/${guildId}`}
                     actions={<ModuleTourReplayButton phase="donjons" />}
+                    gouache
                 />
             </div>
 
             <Suspense
                 fallback={
-                    <div className="h-64 flex items-center justify-center text-muted-foreground font-black uppercase tracking-widest animate-pulse">
+                    <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">
                         Synchronisation Tactique…
                     </div>
                 }

@@ -300,25 +300,83 @@ async function runBackgroundDataset(
 
         const startedAt = new Date().toISOString();
         await beginGameDataRun("ITEMS", { message: "Items & ressources (DofusDB)" });
-        const result = await siphonAllGameItemsCore(async ({ done, total }) => {
+        // 🩹 Reprise : si une passe complète précédente s'est arrêtée sur limite locale, le
+        // filigrane est vide (`since: null`) et `skip` mémorise le lot atteint ⇒ on reprend
+        // LÀ au lieu de repartir de zéro.
+        let startSkip = !watch?.since && watch?.skip && watch.skip > 0 ? watch.skip : 0;
+        let inserted = 0;
+        let updated = 0;
+        let processed = 0;
+        let batches = 0;
+        let recipesFilled = 0;
+        let deferred = false;
+        let nextSkip = startSkip;
+        let throttleRetries = 0;
+        const MAX_AUTO_THROTTLE_RETRIES = 60;
+
+        for (;;) {
+            const result = await siphonAllGameItemsCore(
+                async ({ done, total }) => {
+                    await reportGameDataProgress("ITEMS", {
+                        done,
+                        total,
+                        message: `${done} / ${total ?? "?"} item(s)`,
+                    });
+                },
+                { startSkip },
+            );
+            inserted += result.inserted;
+            updated += result.updated;
+            processed += result.processed;
+            batches += result.batches;
+            recipesFilled += result.recipesFilled ?? 0;
+
+            if (!result.deferred) {
+                deferred = false;
+                break;
+            }
+
+            // Limite locale : ce n'est PAS une panne (ni DofusDB, ni la passe). On mémorise le
+            // point de reprise puis on attend la fin de fenêtre et on continue tout seul.
+            deferred = true;
+            nextSkip = result.nextSkip;
+            await setGameDataWatchState("ITEMS", { since: null, skip: nextSkip });
+            throttleRetries += 1;
+            const waitMs = Math.max(500, result.retryAfterMs ?? 20_000);
+            if (throttleRetries > MAX_AUTO_THROTTLE_RETRIES) break;
             await reportGameDataProgress("ITEMS", {
-                done,
-                total,
-                message: `${done} / ${total ?? "?"} item(s)`,
+                done: nextSkip,
+                total: null,
+                message: `limite locale atteinte — reprise automatique dans ${Math.ceil(waitMs / 1000)} s (lot ${nextSkip})`,
             });
-        });
+            await new Promise((resolve) => setTimeout(resolve, waitMs));
+            startSkip = nextSkip;
+        }
+
+        const unchanged = Math.max(0, processed - inserted - updated);
+        if (deferred) {
+            // Point de reprise déjà sauvé ci-dessus : le bouton « En arrière-plan » reprendra
+            // au même lot. Statut OK (pas Échec rouge) : rien n'est perdu.
+            await finishGameDataRun("ITEMS", {
+                ok: true,
+                message: `limite locale atteinte — passe en attente au lot ${nextSkip} (relancer « En arrière-plan » reprendra là, rien n'est perdu)`,
+                counts: { inserted, updated, unchanged },
+            });
+            return { inserted, updated, processed, batches, recipesFilled, deferred: true, nextSkip };
+        }
+
         // Passe complète : tout le catalogue a été vu ⇒ filigrane = le **début** de la passe
         // (conservateur : ce qui a bougé pendant la passe sera revu au tour suivant).
         await setGameDataWatchState("ITEMS", { since: startedAt, skip: 0 });
-        const unchanged = Math.max(0, result.processed - result.inserted - result.updated);
         await finishGameDataRun("ITEMS", {
             ok: true,
-            message: result.processed === 0
+            message: processed === 0
                 ? "aucun item renvoyé par DofusDB (rien à faire)"
-                : `${result.processed} analysé(s) · ${result.inserted} créé(s) · ${result.updated} mis à jour`,
-            counts: { inserted: result.inserted, updated: result.updated, unchanged },
+                : `${processed} analysé(s) · ${inserted} créé(s) · ${updated} mis à jour` +
+                  (recipesFilled > 0 ? ` · ${recipesFilled} recette(s)` : ""),
+            counts: { inserted, updated, unchanged },
         });
-        return result;
+        return { inserted, updated, processed, batches, recipesFilled, deferred: false, nextSkip };
     }
 
     const { syncBounties } = await import("../lib/bounty-siphon");

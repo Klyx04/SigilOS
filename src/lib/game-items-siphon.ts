@@ -9,7 +9,8 @@
  * Invariants (repris **à l'identique** de l'action historique) :
  *   · **upsert par `ankamaId`** (jamais de doublon) ;
  *   · **hash MD5** du payload : un item existant n'est réécrit que si quelque chose a bougé ;
- *   · **image WebP fire-and-forget** (`siphonAndCompressImage`) : jamais bloquante ;
+ *   · **aucun téléchargement d'image ici** : les icônes appartiennent au dataset ASSETS_WEBP
+ *     (le faire dans le catalogue volait les slots du limiteur partagé — 21/12/2026) ;
  *   · `category` **dérivée de la famille** (`typeId` / `superTypeId` / `typeName`), jamais
  *     du seul libellé de type (constat beta du 13/09 : « Bois », « Minerai », « Clef »
  *     étaient classés `equipment` ⇒ la recherche « Ressources » ne renvoyait rien).
@@ -28,7 +29,6 @@ import {
     isLocalThrottleDeferred,
     throttleWaitMs,
 } from '@/lib/dofusdb-throttle';
-import { siphonAndCompressImage } from '@/lib/dofus-asset-siphon';
 import { GAME_ITEMS_BATCH_PAUSE_MS, GAME_ITEMS_BATCH_SIZE, GAME_ITEMS_INCREMENTAL_MAX_ITEMS } from '@/lib/game-items-cadence';
 import { DOFUSDB_PAGE_MAX, hasMorePages } from '@/lib/dofusdb-pagination';
 import { toNativeEffects } from '@/lib/market/effects';
@@ -148,6 +148,16 @@ export interface GameItemsSiphonTotals {
     batches: number;
     /** R-1 : recettes détaillées persistées par la phase dédiée (0 si non jouée). */
     recipesFilled?: number;
+}
+
+/** Résultat d'une passe complète : peut s'arrêter proprement sur limite locale et se reprendre. */
+export interface GameItemsFullPassResult extends GameItemsSiphonTotals {
+    /** `true` = limite locale atteinte : rien n'est perdu, reprendre à `nextSkip`. */
+    deferred: boolean;
+    /** Décalage de reprise (nombre d'items déjà parcourus). */
+    nextSkip: number;
+    /** Attente conseillée avant de reprendre (ms). */
+    retryAfterMs?: number;
 }
 
 /**
@@ -399,9 +409,11 @@ export async function siphonGameItemsBatchCore(
             });
             inserted++;
             changes.push({ entityType: 'item', entityId: String(ankamaId), entityName: name, changeType: 'NEW' });
-
-            // Siphon WebP de l'image en asynchrone non-bloquant
-            siphonAndCompressImage(imageSrc, 'items', ankamaId).catch(() => {});
+            // ⚠️ Ne PAS siphonner les images ici : le téléchargement d'asset passe par le même
+            // budget `dofusDbFetch` (30 req/min sur api.dofusdb.fr) que les pages du catalogue ;
+            // en fire-and-forget, les icônes volaient les slots des pages ⇒ la passe complète
+            // s'arrêtait vers 1 500 items sur « limite locale atteinte » (mesure 21/12/2026).
+            // Les icônes appartiennent au dataset ASSETS_WEBP / au pré-chauffage.
         } else if (existing.dataHash !== dataHash || existing.isDeprecated) {
             await db.gameItem.update({
                 where: { ankamaId },
@@ -421,14 +433,9 @@ export async function siphonGameItemsBatchCore(
                 },
             });
             updated++;
-            // Correctif long terme 10/10/2026 — un item MODIFIÉ (nom, stats, **icône** :
-            // `imageSrc` entre dans le hash) re-siphonne son image comme à la création.
-            // Sans cela, un changement d'icône DofusDB mettait la DB à jour mais laissait le
-            // WebP périmé (et, l'URL n'étant pas versionnée avant ce lot, invisible à jamais).
-            // Fire-and-forget, comme en création : jamais bloquant. Le `?v=updatedAt` exposé
-            // par la recherche propage ensuite le changement (navigateurs + Discord, finis les
-            // purges manuelles).
-            siphonAndCompressImage(imageSrc, 'items', ankamaId).catch(() => {});
+            // L'icône (si `imageSrc` a changé, il entre dans le hash) est prise en charge par
+            // ASSETS_WEBP / le pré-chauffage : pas de téléchargement concurrent ici (même raison
+            // qu'à la création : le budget partagé appartient aux pages du catalogue).
             // 🔍 Détail du changement : « nom : avant → après », « level : … », etc.
             const changedFields = diffFields(existing, {
                 name, level, description, typeId, typeName, category, hasRecipe, recipe,
@@ -476,17 +483,32 @@ export async function siphonGameItemsBatchCore(
  */
 export async function siphonAllGameItemsCore(
     onProgress?: (patch: GameItemsSiphonProgress) => void | Promise<void>,
-): Promise<GameItemsSiphonTotals> {
-    let skip = 0;
+    options: { startSkip?: number } = {},
+): Promise<GameItemsFullPassResult> {
+    const rawStart = Number(options.startSkip);
+    let skip = Number.isFinite(rawStart) ? Math.max(0, Math.floor(rawStart)) : 0;
     let hasMore = true;
     let inserted = 0;
     let updated = 0;
     let processed = 0;
     let batches = 0;
     let total: number | null = null;
+    let deferred = false;
+    let retryAfterMs: number | undefined;
 
     while (hasMore) {
-        const batch = await siphonGameItemsBatchCore(skip, GAME_ITEMS_BATCH_SIZE);
+        let batch: GameItemsBatchResult;
+        try {
+            batch = await siphonGameItemsBatchCore(skip, GAME_ITEMS_BATCH_SIZE);
+        } catch (error) {
+            // 🚦 Notre limiteur local a refusé la page même après ses rejeux : ce n'est pas
+            // une panne, la passe s'arrête proprement avec son point de reprise (le worker
+            // attend puis reprend au même `skip` — jamais de retour à zéro).
+            if (!isLocalThrottleDeferred(error)) throw error;
+            deferred = true;
+            retryAfterMs = (error as LocalThrottleDeferredError).retryAfterMs;
+            break;
+        }
 
         inserted += batch.inserted;
         updated += batch.updated;
@@ -496,10 +518,24 @@ export async function siphonAllGameItemsCore(
         batches++;
         if (batch.total > 0) total = batch.total;
 
-        await onProgress?.({ done: processed, total, inserted, updated, batches });
+        // Progression globale : `skip` inclut le décalage de reprise (startSkip).
+        await onProgress?.({ done: skip, total, inserted, updated, batches });
 
         if (!hasMore) break;
         await new Promise((resolve) => setTimeout(resolve, GAME_ITEMS_BATCH_PAUSE_MS));
+    }
+
+    if (deferred) {
+        return {
+            inserted,
+            updated,
+            processed,
+            batches,
+            recipesFilled: 0,
+            deferred: true,
+            nextSkip: skip,
+            retryAfterMs,
+        };
     }
 
     // ── R-1 (16/10/2026) — phase recettes manquantes : remplit `GameItem.recipe`
@@ -512,7 +548,15 @@ export async function siphonAllGameItemsCore(
     logger.info(
         `[game-items-siphon] ${inserted} créé(s) · ${updated} mis à jour · ${processed} item(s) analysé(s) en ${batches} lot(s) · ${recipes.filled} recette(s) persistée(s)`,
     );
-    return { inserted, updated, processed, batches, recipesFilled: recipes.filled };
+    return {
+        inserted,
+        updated,
+        processed,
+        batches,
+        recipesFilled: recipes.filled,
+        deferred: false,
+        nextSkip: skip,
+    };
 }
 
 /**

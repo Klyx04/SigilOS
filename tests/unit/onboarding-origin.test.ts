@@ -27,7 +27,11 @@ vi.mock("@/lib/prisma", () => ({
         platformConfig: { findUnique: vi.fn() },
         guildConfig: { findUnique: vi.fn(), create: vi.fn(), update: vi.fn() },
         allowedGuild: { findUnique: vi.fn(), create: vi.fn(), update: vi.fn() },
-        userProfile: { updateMany: vi.fn() },
+        userProfile: {
+            updateMany: vi.fn(),
+            findMany: vi.fn().mockResolvedValue([]),
+            update: vi.fn().mockResolvedValue({}),
+        },
     },
 }));
 vi.mock("@/auth", () => ({ auth: vi.fn() }));
@@ -209,6 +213,61 @@ describe("onboardGuild — flow réel (bot déjà invité, ligne SYSTEM_GATEWAY 
 
         expect(res.success).toBe(false);
         expect(mockDb.allowedGuild.update).not.toHaveBeenCalled();
+        expect(mockDb.guildConfig.create).not.toHaveBeenCalled();
+    });
+
+    it("guilde supprimée (deletedAt posé) ⇒ le portail refuse de la réactiver", async () => {
+        mockDb.guildConfig.findUnique.mockResolvedValue({
+            id: "cfg-1", isActive: false, deletedAt: new Date("2026-12-01T00:00:00.000Z"),
+        });
+        mockDb.allowedGuild.findUnique.mockResolvedValue({
+            discordGuildId: GUILD, tier: "BETA", isActive: true, addedBy: SYSTEM_GATEWAY_ADDED_BY,
+        });
+
+        const res = await onboardGuild(GUILD);
+
+        expect(res.success).toBe(false);
+        expect(res.error).toMatch(/suppression|supprim/i);
+        expect(mockDb.guildConfig.update).not.toHaveBeenCalled();
+        expect(mockDb.guildConfig.create).not.toHaveBeenCalled();
+    });
+
+    it("guilde gelée avec une config existante (inactive, non supprimée) ⇒ refus, aucune réactivation", async () => {
+        mockDb.guildConfig.findUnique.mockResolvedValue({
+            id: "cfg-1", isActive: false, deletedAt: null,
+        });
+        mockDb.allowedGuild.findUnique.mockResolvedValue({
+            discordGuildId: GUILD, tier: "BETA", isActive: false, addedBy: SYSTEM_GATEWAY_ADDED_BY,
+        });
+
+        const res = await onboardGuild(GUILD);
+
+        expect(res.success).toBe(false);
+        expect(mockDb.guildConfig.update).not.toHaveBeenCalled();
+        expect(mockDb.guildConfig.create).not.toHaveBeenCalled();
+    });
+
+    it("config inactive non supprimée + whitelist active ⇒ réactivation encadrée (G3 par porteur)", async () => {
+        mockDb.guildConfig.findUnique.mockResolvedValue({
+            id: "cfg-1", isActive: false, deletedAt: null,
+        });
+        mockDb.allowedGuild.findUnique.mockResolvedValue({
+            discordGuildId: GUILD, tier: "BETA", isActive: true, addedBy: SYSTEM_GATEWAY_ADDED_BY,
+        });
+        mockDb.guildConfig.update.mockResolvedValue({});
+        mockDb.userProfile.findMany.mockResolvedValue([
+            { id: "p1", userId: "u1" },
+            { id: "p2", userId: "u2" },
+        ]);
+
+        const res = await onboardGuild(GUILD);
+
+        expect(res.success).toBe(true);
+        expect(mockDb.guildConfig.update).toHaveBeenCalledWith({
+            where: { id: "cfg-1" },
+            data: expect.objectContaining({ isActive: true, deletedAt: null }),
+        });
+        expect(mockDb.userProfile.update).toHaveBeenCalledTimes(2);
         expect(mockDb.guildConfig.create).not.toHaveBeenCalled();
     });
 });

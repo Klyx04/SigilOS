@@ -182,6 +182,13 @@ describe("cron `guild-purge` — borné, protégé, sans `force`", () => {
         expect(bloc).toContain('source: "GOD"');
         expect(bloc).not.toContain("db.guildConfig.delete");
     });
+
+    it("le janitor ne supprime jamais une guilde en direct : une seule porte (guild-purge-core)", () => {
+        const JANITOR = read("scripts/database-janitor.ts");
+
+        expect(JANITOR).not.toMatch(/guildConfig\.delete(Many)?\(/);
+        expect(JANITOR).not.toContain("expiredGuilds");
+    });
 });
 
 describe("page Pilotage — l'onglet n'existe que pour le propriétaire", () => {
@@ -227,6 +234,18 @@ describe("écran « Serveur Supprimé » — dire la vérité, pas une déconnex
     it("le lien de support reste présent sur l'écran", () => {
         expect(ACCESS_DENIED).toContain("Contacter le support");
         expect(ACCESS_DENIED).toContain("discord.gg/");
+    });
+});
+
+describe("remplacement d'une bannière — l'ancien fichier est bien supprimé", () => {
+    it("passe l'id interne de la guilde (celui du chemin de stockage), pas le snowflake", () => {
+        const PRESENTATION = read("src/server/actions/presentation-actions.ts");
+        const debut = PRESENTATION.indexOf("export async function uploadPresentationImage");
+        const fin = PRESENTATION.indexOf("export async function deletePresentationImage");
+        const bloc = PRESENTATION.slice(debut, fin);
+
+        expect(bloc).toContain("deleteGuildImage(guild.id, oldUrl)");
+        expect(bloc).not.toContain("deleteGuildImage(guildId, oldUrl)");
     });
 });
 

@@ -92,10 +92,13 @@ describe("market/image — câblage du versioning (gardes de source)", () => {
     const codeOnly = (s: string) =>
         s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/[^\n]*/g, "$1");
 
-    it("le siphon ré-écrit l'image aussi au MODIFIED (avant : création seule)", () => {
+    it("le siphon catalogue ne siphonne plus les images (elles appartiennent à ASSETS_WEBP)", () => {
+        // Mesure 21/12/2026 : les téléchargements d'icônes fire-and-forget partageaient le
+        // budget `dofusDbFetch` (30 req/min, hôte api.dofusdb.fr) avec les pages du catalogue
+        // ⇒ la passe complète ITEMS s'arrêtait vers 1 500 items sur limite locale.
+        // Les images sont l'affaire du dataset ASSETS_WEBP / du pré-chauffage, pas du catalogue.
         const siphon = codeOnly(read("src/lib/game-items-siphon.ts"));
-        // Deux appels : création ET modification (même fire-and-forget, jamais bloquant).
-        expect(siphon.match(/siphonAndCompressImage\(imageSrc, 'items', ankamaId\)/g)).toHaveLength(2);
+        expect(siphon).not.toContain("siphonAndCompressImage");
     });
 
     it("la recherche et la fiche catalogue exposent updatedAt et versionnent", () => {

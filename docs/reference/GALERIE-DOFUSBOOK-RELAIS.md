@@ -332,7 +332,7 @@ Données de Jeu* → « Pré-chauffer sorts de classes » / « Siphonner les gri
 ### Galerie, profil, image OG
 | Fichier | Changement |
 |---|---|
-| `galerie-stuff/gallery-client.tsx`, `_components/recent-stuff-gallery.tsx`, `profile/builds-card.tsx`, `profile/add-build-modal.tsx` | rafraîchissement via le **bake navigateur** (plus `refreshBuildMetadata` côté serveur) ; `guildId` transmis à `DofusbookPreview` (nécessaire à la persistance) |
+| `galerie-stuff/gallery-client.tsx`, `profile/builds-card.tsx`, `profile/add-build-modal.tsx` | rafraîchissement via le **bake navigateur** (plus `refreshBuildMetadata` côté serveur) ; `guildId` transmis à `DofusbookPreview` (nécessaire à la persistance) |
 | `src/server/actions/gallery-actions.ts` | `storeClientDofusbookPreview()` : validation (`isUsableDofusbookRawPayload`) + enregistrement dans le profil du propriétaire |
 | `src/app/api/og/build/[id]/route.ts` | fin du hotlink `dofusbook.net/static/dist/items/{picture}-70.webp` (403) : icônes depuis les WebP internes siphonnés (`dofusbookItemIconId` + `ASSET_DIRS.items`) |
 

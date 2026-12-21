@@ -112,7 +112,7 @@ export default async function DashboardPage({
                 />
             )}
 
-            <div className="relative z-10 p-4 md:p-6 space-y-6 max-w-[1600px] mx-auto">
+            <div className="@container relative z-10 space-y-5">
 
                 {/* P2 — Guilde orpheline : bannière de récupération */}
                 <Suspense fallback={null}>
@@ -140,37 +140,52 @@ export default async function DashboardPage({
                     <DashboardAdminTourButton isAdmin={user.isAdmin} />
                 </header>
 
-                {/* ── 1. QUICK STATS ROW ───────────────────────────────── */}
-                <Suspense fallback={<StatsSkeleton />}>
-                    <StatsSection guildId={guildId} hideDofusProgress={!!user.missionVitrineMode} />
-                </Suspense>
-
-                {/* ── 1.5 À FAIRE MAINTENANT (compact, direction §9.3) ──── */}
-                <Suspense fallback={<TodaySkeleton />}>
-                    <TodaySection guildId={guildId} canViewPolls={!!user.canViewPolls} />
-                </Suspense>
+                {/* ── 1. BANDEAU HAUT : STATS + AUJOURD'HUI ─────────────── */}
+                <div className="grid gap-4 @3xl:grid-cols-12">
+                    <div className="@3xl:col-span-5 min-w-0">
+                        <Suspense fallback={<StatsSkeleton />}>
+                            <StatsSection guildId={guildId} hideDofusProgress={!!user.missionVitrineMode} />
+                        </Suspense>
+                    </div>
+                    <div className="@3xl:col-span-7 min-w-0">
+                        <Suspense fallback={<TodaySkeleton />}>
+                            <TodaySection
+                                guildId={guildId}
+                                canViewPolls={!!user.canViewPolls}
+                                showAvailabilityPrompt={showAvailabilityReminder}
+                            />
+                        </Suspense>
+                    </div>
+                </div>
 
                 {/* ── 2/3. RAID HERO OU INTELLIGENCE FOCUS ─────────────── */}
                 <Suspense fallback={<PrioritySkeleton />}>
                     <PrioritySection guildId={guildId} user={user} />
                 </Suspense>
 
-                {/* ── 4. AGENDA DE GUILDE (pleine largeur) ─────────────── */}
-                {user.canViewCalendar && (
-                    <Suspense fallback={<AgendaSkeleton />}>
-                        <AgendaSection guildId={guildId} />
-                    </Suspense>
-                )}
+                {/* ── 4/5/6. CORPS EN DEUX COLONNES ASYMÉTRIQUES ───────── */}
+                <div className="grid gap-4 @4xl:grid-cols-12 @4xl:items-start">
+                    <div className="@4xl:col-span-8 flex min-w-0 flex-col gap-4">
+                        {/* Agenda de guilde */}
+                        {user.canViewCalendar && (
+                            <Suspense fallback={<AgendaSkeleton />}>
+                                <AgendaSection guildId={guildId} />
+                            </Suspense>
+                        )}
 
-                {/* ── 5. GROUPES ACTIFS (pleine largeur) ─────────────────── */}
-                <Suspense fallback={<GroupsSkeleton />}>
-                    <GroupsSection guildId={guildId} />
-                </Suspense>
+                        {/* Groupes actifs */}
+                        <Suspense fallback={<GroupsSkeleton />}>
+                            <GroupsSection guildId={guildId} />
+                        </Suspense>
+                    </div>
 
-                {/* ── 6. FLUX DE VIE DE LA GUILDE (pleine largeur) ─────── */}
-                <Suspense fallback={<ActivitySkeleton />}>
-                    <ActivitySection guildId={guildId} canViewLogs={!!user.canViewAuditLogs} />
-                </Suspense>
+                    <div className="@4xl:col-span-4 min-w-0">
+                        {/* Flux de vie de la guilde */}
+                        <Suspense fallback={<ActivitySkeleton />}>
+                            <ActivitySection guildId={guildId} canViewLogs={!!user.canViewAuditLogs} />
+                        </Suspense>
+                    </div>
+                </div>
 
             </div>
 

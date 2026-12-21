@@ -4,8 +4,8 @@ import { logger } from "@/lib/logger";
 import { auth } from "@/auth";
 import { db } from "@/lib/prisma";
 import { redis } from "@/lib/redis";
-import { checkGuildPermission, getUserContext } from "./user-actions";
-import { PERMISSIONS } from "@/lib/permissions";
+import { getUserContext } from "./user-actions";
+import { resolveValidatorInboxScope } from "@/lib/validator-inbox";
 
 /**
  * Fetches pending counts for validators with Redis caching.
@@ -25,11 +25,9 @@ export async function getValidatorStats(guildId: string) {
         // 2. Permission Check (Optimized: we already have session here)
         // Use getUserContext which is cached in React per-request
         const user = await getUserContext(guildId);
-        
-        const isMissionOfficer = user.canManageMissions || user.canValidateMissions;
-        const isStaffMgmt = user.canManageMembers;
+        const scope = resolveValidatorInboxScope(user);
 
-        if (!isMissionOfficer && !isStaffMgmt) {
+        if (!scope.allowed) {
             return { success: true, data: { total: 0, hidden: true } };
         }
 
@@ -41,16 +39,16 @@ export async function getValidatorStats(guildId: string) {
 
         // 3. Count Pending Items in Parallel
         const [pendingMissions, pendingAchievements, pendingKamas, pendingReactivations] = await Promise.all([
-            isMissionOfficer
+            scope.missions
                 ? db.submission.count({ where: { mission: { guildId: guild.id }, status: "PENDING" } })
                 : 0,
-            isStaffMgmt
+            scope.achievements
                 ? (db as any).achievementSubmission?.count({ where: { guildId: guild.id, status: "PENDING" } }).catch(() => 0) || 0
                 : 0,
-            (isMissionOfficer || isStaffMgmt) && (db as any).kamaDonation
+            scope.kamas && (db as any).kamaDonation
                 ? (db as any).kamaDonation.count({ where: { guildId: guild.id, status: "PENDING" } }).catch(() => 0)
                 : Promise.resolve(0),
-            isStaffMgmt
+            scope.reactivations
                 ? db.userProfile.count({ where: { guildId: guild.id, reactivationRequestedAt: { not: null } } })
                 : 0,
         ]);

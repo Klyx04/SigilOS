@@ -3117,6 +3117,7 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
           ocreSnapshot={ocreSnapshot}
           canSeeCommunity={isConnected}
           metamobVerified={!!visitor?.metamobVerified}
+          selfName={character?.pseudo ?? visitor?.pseudo ?? null}
           locale={locale}
         />
       </div>

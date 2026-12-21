@@ -4201,7 +4201,10 @@ const timelineItems=useMemo(()=>{
       index={rushAlignmentIndex}
       me={{
         name: effectiveAltPseudo ?? currentUserProfile?.pseudoDofus ?? "Mon personnage",
-        classe: alignmentCharacters.find((character) => character.isViewer)?.classe ?? null,
+        classe:
+          selectedCharacter !== "PRINCIPAL"
+            ? selectedMuleSlot?.classe ?? null
+            : localProfile?.dofusClass ?? null,
         alignment: resolvedCharacterInfo.alignment,
         alignmentOrder: resolvedCharacterInfo.alignmentOrder,
         completedSequenceIds: allCompletedSeqIds,

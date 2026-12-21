@@ -105,14 +105,20 @@ describe("Progression Communautaire — lignes défensives", () => {
         );
     });
 
-    it("porte la classe et le compte propriétaire pour regrouper principal + mules", () => {
+    it("porte la classe et le libellé du personnage principal (jamais le pseudo du compte)", () => {
         const principal = toCommunityMember(
-            row({ characterSlot: "PRINCIPAL", dofusClass: "iop", characterName: "Main" })
+            row({
+                characterSlot: "wylan-295",
+                dofusClass: "iop",
+                characterName: "Main",
+                isMule: false,
+                ownerName: "Main",
+            })
         );
         expect(principal).toMatchObject({
             name: "Main",
             dofusClass: "iop",
-            ownerName: "Compte",
+            ownerName: "Main",
             muleOf: null,
         });
         const mule = toCommunityMember(
@@ -121,13 +127,15 @@ describe("Progression Communautaire — lignes défensives", () => {
                 dofusClass: "cra",
                 characterName: "MuleA",
                 pseudoDofus: "Compte",
+                isMule: true,
+                ownerName: "Main",
             })
         );
         expect(mule).toMatchObject({
             name: "MuleA",
             dofusClass: "cra",
-            ownerName: "Compte",
-            muleOf: "Compte",
+            ownerName: "Main",
+            muleOf: "Main",
         });
     });
 });

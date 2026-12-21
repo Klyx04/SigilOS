@@ -384,6 +384,7 @@ export function RushAlignmentOverviewPanel({
       ) : (
         <RushAccountCharacters
           locale={locale}
+          defaultExpanded
           groups={rosterGroups}
           emptyLabel={
             membersLoading

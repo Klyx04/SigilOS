@@ -95,6 +95,7 @@ export function PublicDofusProgressPanel({
     ocreSnapshot,
     canSeeCommunity,
     metamobVerified,
+    selfName = null,
     locale = "fr",
 }: {
     milestones: RushMilestone[];
@@ -112,6 +113,8 @@ export function PublicDofusProgressPanel({
     canSeeCommunity: boolean;
     /** Compte lié à Metamob par une clé prouvée : seul cas où une capture est lisible. */
     metamobVerified: boolean;
+    /** Nom du personnage actif (badge « toi » dans la fiche Dofus communauté). */
+    selfName?: string | null;
     locale?: "fr" | "en";
 }) {
     const en = locale === "en";
@@ -159,12 +162,13 @@ export function PublicDofusProgressPanel({
         const stepKeys = rushStepKeysBySequenceId(milestones);
         return members.map((member) => ({
             ...member,
+            isViewer: !!selfName && member.name === selfName,
             completedSteps: projectRushStepKeys(member.completedSteps, stepKeys),
             currentStep: member.currentStep
                 ? stepKeys.get(member.currentStep)?.[0] ?? member.currentStep
                 : null,
         }));
-    }, [members, milestones]);
+    }, [members, milestones, selfName]);
     const communityStats =
         community.status === "ready"
             ? communityDofusStats(projectedMembers, milestones, KNOWN_DOFUS_IDS)
@@ -273,6 +277,7 @@ export function PublicDofusProgressPanel({
                   dofusClass: member.dofusClass ?? null,
                   ownerName: member.ownerName ?? null,
                   muleOf: member.muleOf ?? null,
+                  isViewer: member.isViewer === true,
                   current: typeof member.current === "string" ? member.current : null,
                   done: member.done,
                   total: member.total,

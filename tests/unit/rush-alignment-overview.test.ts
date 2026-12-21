@@ -136,8 +136,9 @@ describe("RushAlignmentOverviewPanel — mon personnage et entre membres", () =>
     expect(html).toContain("principal");
     expect(html).toContain("mule");
     expect(html).toContain('src="/assets/dofus/classes/');
-    // Le compte à mules est repliable (accordéon share) sans masquer les données.
-    expect(html).toContain('aria-expanded="false"');
+    // Tous les personnages sont visibles d'emblée (accordéon ouvert par défaut).
+    expect(html).toContain('aria-expanded="true"');
+    expect(html).not.toContain('class="space-y-0.5 p-0.5 border-t border-border/70 hidden"');
   });
 
   it("un seul personnage par compte : pas de repli + ligne visible", () => {

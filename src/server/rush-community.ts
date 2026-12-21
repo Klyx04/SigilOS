@@ -16,9 +16,10 @@ import { db } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { getPublicAccount } from "@/server/public-account";
 import { PUBLIC_RUSH_GUIDE_ID } from "@/lib/public-rush-progress";
-import { resolveCharacterClass } from "@/lib/rush-member-identity";
+import { resolveCharacterIdentity } from "@/lib/rush-member-identity";
 import {
     COMMUNITY_MAX_MEMBERS,
+    normalizeCommunityName,
     toCommunityMember,
     type CommunityMember,
 } from "@/lib/rush-community-progress";
@@ -60,16 +61,40 @@ export async function loadPublicCommunity(): Promise<CommunityResult> {
             take: COMMUNITY_MAX_MEMBERS,
         });
 
+        // Identité résolue côté serveur : un slug public NON déclaré dans `altPseudos`
+        // est le personnage principal (déclaré localement/adopté), jamais une mule.
+        // Le libellé de compte affiché est dérivé du **personnage principal** (jamais le
+        // pseudo du compte) ; il sert uniquement à regrouper principal + mules.
+        const prepared = rows.map((row) => {
+            const identity = resolveCharacterIdentity(
+                row.profile,
+                row.characterSlot,
+                row.characterName,
+                { unknownSlotIsPrincipal: true }
+            );
+            const name =
+                normalizeCommunityName(row.characterName) ??
+                normalizeCommunityName(row.profile.pseudoDofus);
+            const profileKey = row.profile.pseudoDofus ?? "";
+            return { row, identity, name, profileKey };
+        });
+        const ownerLabelByProfile = new Map<string, string>();
+        for (const item of prepared) {
+            if (!item.name || !item.profileKey || item.identity.isMule) continue;
+            if (!ownerLabelByProfile.has(item.profileKey)) {
+                ownerLabelByProfile.set(item.profileKey, item.name);
+            }
+        }
         const members: CommunityMember[] = [];
-        for (const row of rows) {
+        for (const { row, identity, name, profileKey } of prepared) {
+            if (!name) continue;
+            const ownerName = ownerLabelByProfile.get(profileKey) ?? name;
             const member = toCommunityMember({
                 characterName: row.characterName,
                 characterSlot: row.characterSlot,
-                dofusClass: resolveCharacterClass(
-                    row.profile,
-                    row.characterSlot,
-                    row.characterName
-                ),
+                dofusClass: identity.classe,
+                isMule: identity.isMule,
+                ownerName,
                 completedMilestones: row.completedMilestones,
                 completedSteps: row.completedSteps,
                 currentStep: row.currentStep,

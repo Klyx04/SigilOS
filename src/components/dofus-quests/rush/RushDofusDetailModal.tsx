@@ -108,7 +108,7 @@ export function RushDofusDetailModal({
     const daScope = daScopeProps(useDaTheme());
     const [tab, setTab] = useState<"quests" | "members">("quests");
     const [questMembersOpen, setQuestMembersOpen] = useState<string | null>(null);
-    // Onglet « Avancement » : un compte par ligne (les mules vont dans le `+N`).
+    // Onglet « Avancement » : un groupe par compte, personnages listés avec leur classe.
     const memberGroups = groupDofusMembersByOwner(members ?? []);
     // H1 — trois sections quand le rôle DofusDex est fourni. Les autres appelants
     // (anciennes fiches) gardent une liste unique : le rôle est optionnel.
@@ -381,7 +381,7 @@ export function RushDofusDetailModal({
                                                         </span>
                                                     </div>
                                                     {isMembersOpen ? (
-                                                        <div className="border-t border-border/70 px-2 py-1.5">
+                                                        <div id={`quest-members-${index}`} className="border-t border-border/70 px-2 py-1.5">
                                                             <RushAccountCharacters
                                                                 locale={locale}
                                                                 defaultExpanded
@@ -440,6 +440,7 @@ export function RushDofusDetailModal({
                                     </div>
                                     <RushAccountCharacters
                                         locale={locale}
+                                        defaultExpanded
                                         className="mt-1.5 max-h-[30vh] overflow-y-auto pr-0.5"
                                         groups={memberGroups.map((group) => ({
                                             ownerKey: group.owner,

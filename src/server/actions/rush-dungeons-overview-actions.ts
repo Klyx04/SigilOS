@@ -21,7 +21,7 @@ import { getUserContext } from "./user-actions";
 import { getPublicAccount } from "@/server/public-account";
 import { COMMUNITY_MAX_MEMBERS } from "@/lib/rush-community-progress";
 import { publicRushSlotSchema, PUBLIC_RUSH_GUIDE_ID } from "@/lib/public-rush-progress";
-import { resolveCharacterClass } from "@/lib/rush-member-identity";
+import { resolveCharacterClass, resolveCharacterIdentity } from "@/lib/rush-member-identity";
 import type { RushOverviewMember } from "@/lib/rush-dungeons-overview";
 
 const InternalSchema = z.object({
@@ -298,25 +298,40 @@ export async function getPublicRushDungeonsCommunity(
       take: COMMUNITY_MAX_MEMBERS,
     });
 
-    const members: RushOverviewMember[] = rows.slice(0, COMMUNITY_MAX_MEMBERS).map((row) => ({
-      // Aucun identifiant de profil : la clé n'est qu'un repère d'affichage.
-      key: `${row.characterSlot}::${row.characterName ?? row.profile?.pseudoDofus ?? "visiteur"}`,
-      name:
-        row.characterSlot === "PRINCIPAL"
-          ? memberName(row.profile?.pseudoDofus ?? row.characterName, "Visiteur")
-          : memberName(row.characterName ?? row.characterSlot, "Visiteur"),
-      avatar: null,
-      slot: row.characterSlot,
-      isMain: row.characterSlot === "PRINCIPAL",
-      classe: resolveCharacterClass(
+    // Un slug public non déclaré dans `altPseudos` est le personnage principal, pas une mule.
+    const prepared = rows.slice(0, COMMUNITY_MAX_MEMBERS).map((row) => {
+      const identity = resolveCharacterIdentity(
         row.profile,
         row.characterSlot,
-        row.characterName
-      ),
-      ownerName:
-        row.characterSlot === "PRINCIPAL"
-          ? null
-          : memberName(row.profile?.pseudoDofus, "Visiteur"),
+        row.characterName,
+        { unknownSlotIsPrincipal: true }
+      );
+      const profileKey = row.profile?.pseudoDofus ?? "";
+      const principalName = memberName(row.profile?.pseudoDofus ?? row.characterName, "Visiteur");
+      const muleName = memberName(row.characterName ?? row.characterSlot, "Visiteur");
+      return {
+        row,
+        identity,
+        profileKey,
+        name: identity.isMule ? muleName : principalName,
+      };
+    });
+    const ownerLabelByProfile = new Map<string, string>();
+    for (const item of prepared) {
+      if (!item.profileKey || item.identity.isMule) continue;
+      if (!ownerLabelByProfile.has(item.profileKey)) {
+        ownerLabelByProfile.set(item.profileKey, item.name);
+      }
+    }
+    const members: RushOverviewMember[] = prepared.map(({ row, identity, profileKey, name }) => ({
+      // Aucun identifiant de profil : la clé n'est qu'un repère d'affichage.
+      key: `${row.characterSlot}::${row.characterName ?? row.profile?.pseudoDofus ?? "visiteur"}`,
+      name,
+      avatar: null,
+      slot: row.characterSlot,
+      isMain: !identity.isMule,
+      classe: identity.classe,
+      ownerName: identity.isMule ? ownerLabelByProfile.get(profileKey) ?? name : null,
       doneKeys: doneKeysFromChecks(row.dungeonChecks),
       flags: flagsFromBookmarks(row.bookmarks),
     }));

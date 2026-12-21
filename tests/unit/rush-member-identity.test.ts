@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveCharacterClass } from "@/lib/rush-member-identity";
+import { resolveCharacterClass, resolveCharacterIdentity } from "@/lib/rush-member-identity";
 
 describe("resolveCharacterClass — classe d'un personnage (interne/public)", () => {
   const profile = {
@@ -29,5 +29,18 @@ describe("resolveCharacterClass — classe d'un personnage (interne/public)", ()
     expect(resolveCharacterClass(null, "MuleA")).toBeNull();
     expect(resolveCharacterClass({ classe: null, altPseudos: "pas un tableau" }, "MuleA")).toBeNull();
     expect(resolveCharacterClass({ classe: "  ", altPseudos: null }, "PRINCIPAL")).toBeNull();
+  });
+
+  it("public : un slug non déclaré dans altPseudos est le personnage principal (classe du profil)", () => {
+    const mainSlug = resolveCharacterIdentity(profile, "wylan-295", "Wylan", {
+      unknownSlotIsPrincipal: true,
+    });
+    expect(mainSlug).toEqual({ isMule: false, classe: "Feca", muleOf: null });
+    // Sans l'option (interne), un slot non déclaré reste une mule sans classe.
+    expect(resolveCharacterIdentity(profile, "wylan-295", "Wylan").isMule).toBe(true);
+    const muleSlug = resolveCharacterIdentity(profile, "mulea-295", "MuleA", {
+      unknownSlotIsPrincipal: true,
+    });
+    expect(muleSlug).toEqual({ isMule: true, classe: "cra", muleOf: null });
   });
 });

@@ -259,13 +259,10 @@ export function questStatusForMembers(
 /**
  * Regroupe des **personnages** par **compte** (propriétaire) pour les fiches Dofus.
  *
- * Mesure du 26/11/2026 : une quête affichait une ligne par personnage (Ikhellwa,
- * mule de Ikhellwa, autre mule de Ikhellwa…) ; à 50 membres × 5 personnages, la
- * fiche devenait un mur. L'unité d'affichage est le compte, le détail des mules
- * reste disponible dans le `+N` (title / compteur).
- *
- * Le propriétaire est `muleOf` quand il existe, sinon `name`. L'ordre de première
- * apparition est conservé ; une mule peut précéder son principal dans la liste.
+ * Regroupement par compte : chaque compte est un groupe, et chaque personnage (principal
+ * + mules) reste listé avec sa classe et sa progression (composant partagé
+ * `RushAccountCharacters`). Le propriétaire est `ownerName`, sinon `muleOf`, sinon `name`.
+ * L'ordre de première apparition est conservé ; une mule peut précéder son principal.
  */
 export function groupDofusMembersByOwner<
     T extends { name: string; muleOf?: string | null; ownerName?: string | null },
@@ -282,13 +279,6 @@ export function groupDofusMembersByOwner<
         owner,
         members: grouped,
     }));
-}
-
-/** Personnage principal d'un groupe (celui qui n'est pas une mule), sinon le premier. */
-export function primaryDofusMember<
-    T extends { name: string; muleOf?: string | null; ownerName?: string | null },
->(members: ReadonlyArray<T>): T | null {
-    return members.find((member) => !member.muleOf) ?? members[0] ?? null;
 }
 
 /** Clés d'étapes d'une quête (`-all` et `-1` coexistent pour une quête non découpée). */

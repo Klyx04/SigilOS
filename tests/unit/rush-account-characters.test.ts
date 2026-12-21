@@ -121,11 +121,17 @@ describe("RushAccountCharacters — compte → personnages", () => {
     const read = (path: string) => readFileSync(path, "utf8");
     const dungeons = read("src/server/actions/rush-dungeons-overview-actions.ts");
     expect(dungeons).toContain("resolveCharacterClass");
+    expect(dungeons).toContain("resolveCharacterIdentity");
+    expect(dungeons).toContain("unknownSlotIsPrincipal: true");
     expect(dungeons).toContain("classe: true");
     expect(dungeons).toContain("classe: member.classe");
     const community = read("src/server/rush-community.ts");
     expect(community).toContain("altPseudos: true");
-    expect(community).toContain("dofusClass: resolveCharacterClass");
+    expect(community).toContain("resolveCharacterIdentity");
+    expect(community).toContain("unknownSlotIsPrincipal: true");
+    expect(community).toContain("dofusClass: identity.classe");
+    // Le libellé de compte est dérivé du personnage principal, jamais du pseudo de compte.
+    expect(community).not.toContain("ownerName: row.profile.pseudoDofus");
     expect(read("src/app/guides/rush-sylvestre/_components/PublicDofusProgressPanel.tsx")).toContain(
       "dofusClass: member.dofusClass ?? null"
     );

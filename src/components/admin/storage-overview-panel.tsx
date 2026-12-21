@@ -5,6 +5,7 @@ import {
     getStorageOverview, godDeleteFile, setGuildStorageLimit, getGuildLogsStats, cleanOrphanStorage,
     getGodTranscriptsList, godDeleteTicketTranscript,
     getGuildOrphansReport, cleanupGuildOrphans,
+    getOrphanGuildStorageFiles, deleteOrphanGuildStorageFileAction,
     type StorageGuildEntry, type StorageOverview, type PendingFile, type GuildAsset, type AssetDbField, type DiskFile, type GodTranscriptEntry,
     type GuildOrphansReport
 } from "@/server/actions/storage-actions";
@@ -21,6 +22,8 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
+
+type OrphanScope = GuildOrphansReport["storageDirs"][number]["scope"];
 
 function formatBytes(bytes: number): string {
     if (bytes === 0) return "0 B";
@@ -137,18 +140,29 @@ interface LightboxItem {
     isPending?: boolean;
     expiresAt?: Date | string;
     dbClear?: { guildId: string; field: AssetDbField };
+    deleteOverride?: () => Promise<{ success: boolean; error?: string }>;
 }
+
+const IMAGE_PREVIEW_RE = /\.(webp|png|jpe?g|gif)$/i;
 
 function FileExplorerDialog({ 
     open, onOpenChange, 
-    files, label, type, onDeleted 
+    files, label, type, onDeleted, onDeleteFile, hideRetentionBadge
 }: { 
     open: boolean; onOpenChange: (o: boolean) => void;
     files: DiskFile[]; label: string; type: keyof typeof TYPE_CFG;
     onDeleted: () => void;
+    onDeleteFile?: (file: DiskFile) => Promise<{ success: boolean; error?: string }>;
+    hideRetentionBadge?: boolean;
 }) {
     const cfg = TYPE_CFG[type];
     const [lightbox, setLightbox] = useState<LightboxItem | null>(null);
+
+    // Fermer le dialogue (Échap, clic extérieur) doit aussi fermer la lightbox : sinon une
+    // réouverture sur un autre dossier réafficherait un aperçu périmé (ancien deleteOverride).
+    useEffect(() => {
+        if (!open) setLightbox(null);
+    }, [open]);
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -176,11 +190,19 @@ function FileExplorerDialog({
                                 <div key={i} className="group relative rounded-[1.5rem] overflow-hidden border border-border bg-surface/50 hover:border-border-strong transition-all aspect-square">
                                     <button 
                                         className="absolute inset-0 z-10" 
-                                        onClick={() => setLightbox({ url: f.url, type, label, filename: f.filename, sizeBytes: f.sizeBytes, isLocal: true, isPending: f.isPending, expiresAt: f.expiresAt })}
+                                        onClick={() => { if (IMAGE_PREVIEW_RE.test(f.filename)) setLightbox({ url: f.url, type, label, filename: f.filename, sizeBytes: f.sizeBytes, isLocal: true, isPending: f.isPending, expiresAt: f.expiresAt, deleteOverride: onDeleteFile ? () => onDeleteFile(f) : undefined }); }}
                                     />
-                                    <img src={f.url} alt="" title={f.filename} className="w-full h-full object-cover opacity-60 group-hover:opacity-100 transition-all duration-300" />
+                                    {IMAGE_PREVIEW_RE.test(f.filename) ? (
+                                        <img src={f.url} alt="" title={f.filename} className="w-full h-full object-cover opacity-60 group-hover:opacity-100 transition-all duration-300" />
+                                    ) : (
+                                        <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-surface/60 text-muted-foreground px-3 text-center">
+                                            <FileText className="w-8 h-8" aria-hidden="true" />
+                                            <span className="text-caption font-mono break-all">{f.filename}</span>
+                                        </div>
+                                    )}
                                     <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent pointer-events-none" />
                                     
+                                    {!hideRetentionBadge && (
                                     <div className="absolute top-2 left-2 z-20">
                                         {(() => {
                                             if (f.isPending && f.expiresAt) {
@@ -201,6 +223,7 @@ function FileExplorerDialog({
                                             );
                                         })()}
                                     </div>
+                                    )}
 
                                     <div className="absolute bottom-3 left-3 right-3 space-y-0.5 pointer-events-none drop-shadow-md">
                                         <p className="text-caption font-black text-foreground truncate uppercase tracking-tighter">{f.filename}</p>
@@ -315,7 +338,40 @@ export function StorageOverviewPanel() {
     const [transcriptsDeletingId, setTranscriptsDeletingId] = useState<string | null>(null);
     const [guildOrphans, setGuildOrphans] = useState<GuildOrphansReport | null>(null);
     const [cleaningGuildOrphans, setCleaningGuildOrphans] = useState(false);
+    const [orphanPreview, setOrphanPreview] = useState<{ scope: OrphanScope; name: string; files: DiskFile[] } | null>(null);
+    const [orphanPreviewLoading, setOrphanPreviewLoading] = useState<string | null>(null);
     const PAGE_SIZE = 25;
+
+    const openOrphanPreview = async (scope: OrphanScope, name: string) => {
+        if (orphanPreviewLoading) return;
+        const key = `${scope}:${name}`;
+        setOrphanPreviewLoading(key);
+        try {
+            const res = await getOrphanGuildStorageFiles(scope, name);
+            if (res.success && res.data) {
+                setOrphanPreview({ scope, name, files: res.data as DiskFile[] });
+            } else {
+                toast.error(res.error || "Impossible de lire ce dossier");
+            }
+        } catch {
+            toast.error("Erreur de communication avec le serveur");
+        } finally {
+            setOrphanPreviewLoading(null);
+        }
+    };
+
+    const refreshOrphanPreview = useCallback(async (scope: OrphanScope, name: string) => {
+        const res = await getOrphanGuildStorageFiles(scope, name).catch(() => null);
+        if (res?.success && res.data) {
+            setOrphanPreview((prev) =>
+                prev && prev.scope === scope && prev.name === name
+                    ? { ...prev, files: res.data as DiskFile[] }
+                    : prev,
+            );
+        } else {
+            toast.error("Impossible de rafraîchir le dossier après suppression");
+        }
+    }, []);
 
     const purgeOrphans = async () => {
         const res = await cleanOrphanStorage();
@@ -781,6 +837,7 @@ export function StorageOverviewPanel() {
                                                         <th className="px-4 py-2.5 text-caption font-black text-muted-foreground uppercase tracking-widest border-b border-border">Emplacement</th>
                                                         <th className="px-4 py-2.5 text-caption font-black text-muted-foreground uppercase tracking-widest border-b border-border text-right">Fichiers</th>
                                                         <th className="px-4 py-2.5 text-caption font-black text-muted-foreground uppercase tracking-widest border-b border-border text-right">Taille</th>
+                                                        <th className="px-4 py-2.5 text-caption font-black text-muted-foreground uppercase tracking-widest border-b border-border text-right">Aperçu</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
@@ -792,6 +849,22 @@ export function StorageOverviewPanel() {
                                                             </td>
                                                             <td className="px-4 py-2.5 text-caption font-mono text-muted-foreground text-right">{dir.files}</td>
                                                             <td className="px-4 py-2.5 text-caption font-mono text-foreground text-right">{formatBytes(dir.bytes)}</td>
+                                                            <td className="px-4 py-2.5 text-right">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => openOrphanPreview(dir.scope, dir.name)}
+                                                                    disabled={dir.files === 0 || orphanPreviewLoading !== null}
+                                                                    title={dir.files === 0 ? "Dossier vide" : "Prévisualiser les fichiers"}
+                                                                    className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-caption font-semibold text-muted-foreground hover:text-foreground hover:border-border-strong transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                                                                >
+                                                                    {orphanPreviewLoading === `${dir.scope}:${dir.name}` ? (
+                                                                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                                                    ) : (
+                                                                        <FolderOpen className="w-3.5 h-3.5" />
+                                                                    )}
+                                                                    Voir
+                                                                </button>
+                                                            </td>
                                                         </tr>
                                                     ))}
                                                 </tbody>
@@ -912,6 +985,21 @@ export function StorageOverviewPanel() {
                 label="Fichiers Orphelins" 
                 type="MISSION" 
                 onDeleted={() => load(true)} 
+            />
+
+            {/* Aperçu d'un dossier de guilde supprimée */}
+            <FileExplorerDialog
+                open={!!orphanPreview}
+                onOpenChange={(open) => { if (!open) setOrphanPreview(null); }}
+                files={orphanPreview?.files || []}
+                label={orphanPreview ? `Orphelin — ${orphanPreview.scope === "guilds" ? "guilds" : orphanPreview.scope === "proofs" ? "proofs" : "public/proofs"} / ${orphanPreview.name}` : "Orphelins"}
+                type="MISSION"
+                onDeleted={() => {
+                    if (orphanPreview) void refreshOrphanPreview(orphanPreview.scope, orphanPreview.name);
+                    void load(true);
+                }}
+                onDeleteFile={orphanPreview ? (file) => deleteOrphanGuildStorageFileAction(orphanPreview.scope, orphanPreview.name, file.filename) : undefined}
+                hideRetentionBadge
             />
         </div>
     );
@@ -1065,12 +1153,12 @@ function StorageMiniItem({
     );
 }
 
-function DeleteButton({ fileUrl, dbClear, onDeleted, label = "Supprimer" }: { fileUrl: string; dbClear?: { guildId: string; field: AssetDbField }; onDeleted: () => void; label?: string }) {
+function DeleteButton({ fileUrl, dbClear, onDeleted, label = "Supprimer", onDelete, targetLabel }: { fileUrl: string; dbClear?: { guildId: string; field: AssetDbField }; onDeleted: () => void; label?: string; onDelete?: () => Promise<{ success: boolean; error?: string }>; targetLabel?: string }) {
     const [loading, setLoading] = useState(false);
     const del = async () => {
-        if (!confirm(`Confirmer la suppression irréversible de : ${fileUrl} ?`)) return;
+        if (!confirm(`Confirmer la suppression irréversible de : ${targetLabel || fileUrl} ?`)) return;
         setLoading(true);
-        const res = await godDeleteFile(fileUrl, dbClear);
+        const res = onDelete ? await onDelete() : await godDeleteFile(fileUrl, dbClear);
         if (res.success) {
             toast.success("Fichier supprimé définitivement");
             onDeleted(); 
@@ -1279,7 +1367,7 @@ function Lightbox({ item, onClose, onDeleted }: { item: LightboxItem; onClose: (
                         </div>
                     </div>
                     <div className="flex items-center gap-3">
-                        <DeleteButton fileUrl={item.url} onDeleted={onDeleted} label="Supprimer Définitivement" />
+                        <DeleteButton fileUrl={item.url} onDeleted={onDeleted} label="Supprimer Définitivement" onDelete={item.deleteOverride} targetLabel={item.filename} />
                         <button onClick={onClose} className="p-3 shrink-0 text-muted-foreground hover:text-foreground transition-colors bg-surface rounded-2xl hover:bg-surface">
                             <X className="w-5 h-5 md:w-6 md:h-6" />
                         </button>

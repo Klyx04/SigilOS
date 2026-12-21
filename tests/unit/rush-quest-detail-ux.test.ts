@@ -39,13 +39,15 @@ describe("fiche de quête — monstres et sources", () => {
     });
 });
 
-describe("fiche Dofus — un compte, une ligne", () => {
-    it("groupe les mules et affiche la classe à côté du pseudo", () => {
+describe("fiche Dofus — un compte, ses personnages avec classe", () => {
+    it("groupe par compte et affiche chaque personnage via la liste partagée (classe + état)", () => {
         const source = read("src/components/dofus-quests/rush/RushDofusDetailModal.tsx");
         expect(source).toContain("groupDofusMembersByOwner");
-        expect(source).toContain("primaryDofusMember");
-        expect(source).toContain("getClass(primary.dofusClass)");
-        expect(source).toContain("+{extra}");
+        expect(source).toContain("RushAccountCharacters");
+        expect(source).toContain("classe: member.dofusClass ?? null");
+        // Les mules ne sont plus cachées derrière un « +N » : chacune a sa ligne.
+        expect(source).not.toContain("+{extra}");
+        expect(source).not.toContain("primaryDofusMember");
     });
 });
 

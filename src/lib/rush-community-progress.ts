@@ -6,7 +6,8 @@
  *
  *  · **consentement** : seules les lignes dont le profil porte `showRushProgress` arrivent ici
  *    (le filtre vit dans `src/server/rush-community.ts`) ; ce module ne connaît ni `userId` ni
- *    `publicProfileId` — l'identité affichable est un **nom de personnage**, jamais un compte ;
+ *    `publicProfileId` — l'identité affichable est un **nom de personnage**, jamais un pseudo
+ *    de compte (`ownerName` est le libellé du personnage principal, dérivé côté serveur) ;
  *  · **borné** : un nom (40), des listes plafonnées — une ligne abîmée est ignorée, jamais une
  *    exception (les colonnes sont des `Json`, n'importe quoi peut y entrer) ;
  *  · **aucun agrégat inventé** : un membre sans bloc coché reste un membre à zéro.
@@ -24,6 +25,12 @@ export const COMMUNITY_MAX_PER_DOFUS = 8;
 export type CommunityMember = {
     /** Nom affichable : `characterName` du personnage, jamais le pseudo du compte. */
     name: string;
+    /** Classe déclarée du personnage (id/libellé résolu à l'affichage). */
+    dofusClass?: string | null;
+    /** Libellé du compte dérivé du **personnage principal** (pour regrouper mules). */
+    ownerName?: string | null;
+    /** Mule d'un principal : libellé du personnage principal (`null` pour le principal). */
+    muleOf?: string | null;
     /** Blocs terminés (ids de `GuideMilestone`). */
     completedMilestones: string[];
     /** Étapes cochées, tous blocs confondus (clés `<subGuideRef>-<n>` / `-all`). */
@@ -39,6 +46,12 @@ export type CommunityMember = {
 /** Ligne brute telle que lue en base — les `Json` sont `unknown` par construction. */
 export type CommunityRow = {
     characterName: string | null;
+    characterSlot?: string | null;
+    dofusClass?: string | null;
+    /** Rôle résolu côté serveur (un slug public peut être le personnage principal). */
+    isMule?: boolean;
+    /** Libellé du personnage principal du compte (jamais le pseudo du compte). */
+    ownerName?: string | null;
     completedMilestones: unknown;
     completedSteps: unknown;
     currentStep: string | null;
@@ -86,8 +99,17 @@ export function readCommunityDungeons(raw: unknown): string[] {
 export function toCommunityMember(row: CommunityRow): CommunityMember | null {
     const name = normalizeCommunityName(row.characterName) ?? normalizeCommunityName(row.pseudoDofus);
     if (!name) return null;
+    const ownerLabel = normalizeCommunityName(row.ownerName) ?? name;
+    const isMule = row.isMule === true;
+    const dofusClass =
+        typeof row.dofusClass === "string" && row.dofusClass.trim()
+            ? row.dofusClass.trim().slice(0, 40)
+            : null;
     return {
         name,
+        dofusClass,
+        ownerName: ownerLabel,
+        muleOf: isMule ? ownerLabel : null,
         completedMilestones: readCommunityKeys(row.completedMilestones, COMMUNITY_MAX_MILESTONES),
         completedSteps: readCommunitySteps(row.completedSteps),
         currentStep: typeof row.currentStep === "string" ? row.currentStep.slice(0, 200) : null,
@@ -147,6 +169,10 @@ export type CommunityMilestoneLike = {
 
 export type CommunityDofusMember = {
     name: string;
+    dofusClass?: string | null;
+    ownerName?: string | null;
+    muleOf?: string | null;
+    isViewer?: boolean;
     done: number;
     total: number;
     pct: number;
@@ -202,6 +228,10 @@ export function communityDofusStats(
                 );
                 return {
                     name: member.name,
+                    dofusClass: member.dofusClass ?? null,
+                    ownerName: member.ownerName ?? null,
+                    muleOf: member.muleOf ?? null,
+                    isViewer: (member as CommunityMember & { isViewer?: boolean }).isViewer === true,
                     done: progress.done,
                     total: progress.total,
                     pct: progress.pct,

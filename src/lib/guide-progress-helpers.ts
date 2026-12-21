@@ -300,6 +300,8 @@ export type RushOverlayCommunityMember = {
   profileId: string;
   userName: string;
   userAvatar?: string;
+  /** Classe déclarée du personnage (id/libellé résolu par `getClass`). */
+  dofusClass?: string | null;
   alignment?: string | null;
   alignmentOrder?: string | null;
   alignmentLevel?: number | null;
@@ -331,6 +333,7 @@ export type RushOverlayCommunityRow = {
   milestoneId?: string | null;
   userName?: string | null;
   userAvatar?: string;
+  dofusClass?: string | null;
   currentStep?: string | null;
   alignment?: string | null;
   alignmentOrder?: string | null;
@@ -374,6 +377,7 @@ export function buildRushOverlayCommunity(
         profileId,
         userName,
         userAvatar: row.userAvatar,
+        dofusClass: row.dofusClass ?? null,
         alignment: row.alignment ?? null,
         alignmentOrder: row.alignmentOrder ?? null,
         alignmentLevel: row.alignmentLevel ?? 0,

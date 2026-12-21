@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-    groupDofusMembersByOwner,
-    primaryDofusMember,
-} from "@/lib/rush-dofus-progress";
+import { groupDofusMembersByOwner } from "@/lib/rush-dofus-progress";
 
 /**
  * Densité des fiches Dofus (26/11/2026) : une quête listait un personnage par
@@ -41,12 +38,14 @@ describe("groupDofusMembersByOwner — un compte, une ligne", () => {
         expect(groups[0].members.map((m) => m.name)).toEqual(["Liappunov", "Ikhellwa"]);
     });
 
-    it("choisit le principal comme représentant, sinon le premier personnage", () => {
-        expect(primaryDofusMember([member("Liappunov", "Ikhellwa"), member("Ikhellwa")])?.name).toBe(
-            "Ikhellwa"
-        );
-        expect(primaryDofusMember([member("Liappunov", "Ikhellwa")])?.name).toBe("Liappunov");
-        expect(primaryDofusMember([])).toBeNull();
+    it("regroupe par `ownerName` quand le nom du compte diffère du pseudo du principal", () => {
+        const groups = groupDofusMembersByOwner([
+            { name: "Perso-Main", muleOf: null, ownerName: "Compte" },
+            { name: "MuleA", muleOf: "Compte", ownerName: "Compte" },
+        ]);
+        expect(groups).toHaveLength(1);
+        expect(groups[0].owner).toBe("Compte");
+        expect(groups[0].members.map((entry) => entry.name)).toEqual(["Perso-Main", "MuleA"]);
     });
 
     it("ne mute pas la liste d'entrée et ignore un nom vide", () => {

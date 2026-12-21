@@ -89,13 +89,14 @@ describe("RushAlignmentOverviewPanel — mon personnage et entre membres", () =>
     expect(html).not.toContain("Entre membres");
   });
 
-  it("groupe les personnages par compte/membre avec un état par personnage", () => {
+  it("groupe les personnages par compte avec classe, rôle et état par personnage", () => {
     const members: AlignmentOverviewCharacter[] = [
-      member(),
+      member({ classe: "iop" }),
       member({
         key: "p1::MuleA",
         name: "MuleA",
         characterSlot: "MuleA",
+        classe: "cra",
         isMule: true,
         isViewer: false,
         completedSequenceIds: ["a1", "a2"],
@@ -115,6 +116,7 @@ describe("RushAlignmentOverviewPanel — mon personnage et entre membres", () =>
         index,
         me: {
           name: "Wylan",
+          classe: "iop",
           alignment: "bontarien",
           alignmentOrder: null,
           completedSequenceIds: new Set<string>(),
@@ -127,10 +129,16 @@ describe("RushAlignmentOverviewPanel — mon personnage et entre membres", () =>
     expect(html).toContain("Entre membres");
     expect(html).toContain("Wylan");
     expect(html).toContain("2 personnages");
-    expect(html).toContain("+1 autre(s) personnage(s)");
     expect(html).toContain("Arakne");
-    // Compte replié : seul le personnage le plus avancé (Wylan, Ali 3) est listé.
-    expect(html).not.toContain("MuleA");
+    // Chaque personnage (principal + mule) porte sa classe et son rôle.
+    expect(html).toContain("Iop");
+    expect(html).toContain("Cra");
+    expect(html).toContain("principal");
+    expect(html).toContain("mule");
+    expect(html).toContain('src="/assets/dofus/classes/');
+    // Tous les personnages sont visibles d'emblée (accordéon ouvert par défaut).
+    expect(html).toContain('aria-expanded="true"');
+    expect(html).not.toContain('class="space-y-0.5 p-0.5 border-t border-border/70 hidden"');
   });
 
   it("un seul personnage par compte : pas de repli + ligne visible", () => {
@@ -149,7 +157,8 @@ describe("RushAlignmentOverviewPanel — mon personnage et entre membres", () =>
       })
     );
     expect(html).toContain("MuleA");
-    expect(html).not.toContain("autre(s) personnage(s)");
+    expect(html).toContain("mule");
+    expect(html).not.toContain("2 personnages");
   });
 
   it("sans données de membres : onglet désactivé et état vide explicite", () => {

@@ -3096,6 +3096,7 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
           milestones={rawMilestones}
           completedSeqIds={completedSeqIds}
           meName={displayName}
+          meClasse={character?.classId ?? visitor?.classe ?? null}
           meAlignment={routeCamp ?? visitor?.alignment ?? null}
           meAlignmentOrder={routeOrder ?? visitor?.alignmentOrder ?? null}
           canSeeCommunity={isConnected}
@@ -3116,6 +3117,7 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
           ocreSnapshot={ocreSnapshot}
           canSeeCommunity={isConnected}
           metamobVerified={!!visitor?.metamobVerified}
+          selfName={character?.pseudo ?? visitor?.pseudo ?? null}
           locale={locale}
         />
       </div>

@@ -53,6 +53,11 @@ function slugify(value: string): string {
     .slice(0, 24);
 }
 
+/** Slug normalisé d'un pseudo/classe (même règle que l'emplacement de progression). */
+export function guestCharacterSlug(value: string): string {
+  return slugify(value);
+}
+
 /**
  * Emplacement de progression du personnage : pseudo (à défaut, classe) + serveur.
  * Deux visiteurs qui déclarent le même pseudo sur le même serveur partagent donc

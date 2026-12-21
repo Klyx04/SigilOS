@@ -459,6 +459,7 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
                 dofusClass: character.dofusClass ?? null,
                 isViewer: character.isViewer,
                 muleOf: character.isMule ? character.ownerName ?? null : null,
+                ownerName: character.ownerName ?? null,
             };
         });
         const statuses = questStatusForMembers(refs, members);
@@ -732,6 +733,8 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
                                   member.characterSlot !== "PRINCIPAL"
                                       ? member.ownerName ?? null
                                       : null,
+                              ownerName: member.ownerName ?? null,
+                              isViewer: member.isViewer,
                           }))
                         : undefined
                 }

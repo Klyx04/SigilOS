@@ -197,8 +197,8 @@
 
 | ID | Chantier | Livré |
 |---|---|---|
-| `UI-SERVICES` | Services — DA Gouache (en-tête, filtres, cartes mémoïsées, 9 modales) — verrou `services-da-gouache` (8) | 21/12/2026 |
-| `UI-DJ` | Donjons & Quêtes — DA Gouache complète : en-tête `gouache`, fiche détail en modale, clôture/relance, filtres refondus, cartes mémoïsées + images différées, scope `DA_DASHBOARD_SCOPE` — verrous `dj-da-gouache` (5) + `dj-module-complet` (7) | 21/12/2026 |
+| `UI-SERVICES` | Services — DA Gouache (9 modales) — verrou `services-da-gouache` (8) | 21/12/2026 |
+| `UI-DJ` | Donjons & Quêtes — DA Gouache : en-tête `gouache`, fiche détail en modale, clôture Radix (Terminer), carte quête HD compacte, filtres refondus, cartes mémoïsées, scope `DA_DASHBOARD_SCOPE` — verrous `dj-da-gouache` (5), `dj-module-complet` (7), `dj-detail-cloture-et-carte` (6) | 21/12/2026 |
 | `DASH-SOCLE · DASH-BENTO` | Dashboard — données allégées (stats 47→7, croissance réelle, sondages/focus légers, Almanax borné, sections streamées) · Bento (stats/Aujourd'hui, Agenda+Groupes / Activité, grille adaptative, flux libellé/regroupé, vitrine, validation staff, composant mort retiré) — verrous `dashboard-*` (9) | 21/12/2026 |
 | `ACCUEIL-GOUACHE` | Vitrine `sigilos.fr` en DA Gouache (hero + 3 illustrations, clair/sombre, verrou `vitrine-accueil-gouache`) | 21/12/2026 |
 | `GAME-DATA-LISIBILITE` | Avis `isBounty` + curation protégée, icône succès « Donjon validé », crons silencieux sans neuf, data-watch vs passage précédent, journal Ladder par guilde, veille Discord jour J unique | 20/12/2026 |

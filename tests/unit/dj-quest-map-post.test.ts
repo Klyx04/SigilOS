@@ -41,11 +41,14 @@ describe("quête liée d'un post DJ — carte de lancement (asset du jeu)", () =
         expect(src).toContain("questImageUrl?: string | null");
     });
 
-    it("② le détail du post affiche la quête liée avec sa carte", () => {
+    it("② le détail du post affiche la quête liée avec sa carte HD de lancement", () => {
         const src = readSource("src/components/dungeon-finder/DjPostDetailModal.tsx");
 
         expect(src).toContain("{post.questName && (");
-        expect(src).toContain("<QuestThumbnail quest={{ imageUrl: post.questImageUrl }} />");
+        // Carte HD : image interne de la base d'abord, sinon carte résolue à la position
+        // de lancement (`questMinimap.mapId`) — même asset `/game-data/hd_maps/{mapId}.webp`.
+        expect(src).toContain("questLaunchMapUrl({ imageUrl: post.questImageUrl, mapId: post.questMinimap?.mapId })");
+        expect(src).toContain("<QuestThumbnail quest={{ imageUrl: questHdMapUrl }} />");
         // Aucune requête côté navigateur : la carte arrive dans le payload.
         expect(src).not.toMatch(/fetch\([^)]*hd_maps/);
     });

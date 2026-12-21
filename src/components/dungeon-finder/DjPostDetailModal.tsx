@@ -3,7 +3,6 @@
 import { cn } from "@/lib/utils";
 import { AchievementIcon } from "@/components/ui/achievement-icon";
 import { QuestThumbnail } from "./quest-thumbnail";
-import { MinimapGrid as MinimapGridView } from "@/components/worldmap/minimap-grid";
 
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
@@ -38,7 +37,7 @@ import { fr } from "date-fns/locale";
 import { DOFUS_CLASSES, getClass } from "@/lib/dofus-assets";
 import { DofusUiIcon } from "@/components/shared/dofus-ui-icon";
 import { PseudoChip } from "@/components/shared/pseudo-chip";
-import { getMultiDungeons, getDjPostTitle, getDjPostSubtitle, formatDjDateLabel, getDjDungeonStats, summarizeDjDungeons, getMultiMessageIds, isDjDungeonClosed } from "@/lib/dungeon-finder-utils";
+import { getMultiDungeons, getDjPostTitle, getDjPostSubtitle, formatDjDateLabel, getDjDungeonStats, summarizeDjDungeons, getMultiMessageIds, isDjDungeonClosed, questLaunchMapUrl } from "@/lib/dungeon-finder-utils";
 import { dungeonFicheHref } from "@/lib/dungeon-fiche";
 import { DjMultiBossAvatars } from "./DjMultiBossAvatars";
 
@@ -144,6 +143,9 @@ export function DjPostDetailModal({
             ? (post.titan?.imageUrl || "/assets/dofus/icons/crown.png")
             : null)
         : null;
+
+    /** Carte HD de lancement : image interne de la base, sinon carte résolue à la position. */
+    const questHdMapUrl = questLaunchMapUrl({ imageUrl: post.questImageUrl, mapId: post.questMinimap?.mapId });
 
     const acceptedParticipants = post.participants.filter((p) => p.status === "ACCEPTED");
     const pendingParticipants = post.participants.filter((p) => p.status === "PENDING");
@@ -394,16 +396,28 @@ export function DjPostDetailModal({
                             </div>
                         </div>
 
-                        {/* 🗺️ Quête liée : sa **capture de zone** — la carte du monde autour de sa map de
-                            lancement, avec le repère (mêmes tuiles que la carte interactive) + lien
-                            direct. DofusDB n'expose aucune image de quête : la donnée vient de notre
-                            `worldmap.json`, résolue côté serveur. Repli : le plan de la map, puis rien. */}
+                        {/* 🗺️ Quête liée : une vignette **compacte** de sa carte HD de lancement
+                            (`/game-data/hd_maps/{mapId}.webp` — image de la base si présente, sinon
+                            la map résolue à la position de lancement, même source que le Rush).
+                            Plus de grille de tuiles en pleine largeur : le détail reste lisible et
+                            la carte interactive s'ouvre au clic. */}
                         {post.questName && (
                             <div className="overflow-hidden rounded-lg border border-border/70 bg-surface/40">
                                 <div className="flex items-center gap-3 p-2.5">
-                                    {!post.questMinimap && (
-                                        <span className="w-24 h-16 rounded-lg overflow-hidden bg-background border border-border shrink-0">
-                                            <QuestThumbnail quest={{ imageUrl: post.questImageUrl }} />
+                                    {post.questMinimap ? (
+                                        <a
+                                            key={questHdMapUrl ?? "none"}
+                                            href={post.questMinimap.grid.mapHref}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="block h-16 w-32 shrink-0 overflow-hidden rounded-lg border border-border bg-background"
+                                            title="Ouvrir la carte interactive"
+                                        >
+                                            <QuestThumbnail quest={{ imageUrl: questHdMapUrl }} />
+                                        </a>
+                                    ) : (
+                                        <span key={questHdMapUrl ?? "none"} className="block h-16 w-32 shrink-0 overflow-hidden rounded-lg border border-border bg-background">
+                                            <QuestThumbnail quest={{ imageUrl: questHdMapUrl }} />
                                         </span>
                                     )}
                                     <div className="min-w-0 flex-1">
@@ -436,14 +450,6 @@ export function DjPostDetailModal({
                                         </a>
                                     )}
                                 </div>
-                                {post.questMinimap && (
-                                    <a href={post.questMinimap.grid.mapHref} className="group block" title="Ouvrir la carte interactive">
-                                        <MinimapGridView
-                                            grid={post.questMinimap.grid}
-                                            marker={<span className="h-2.5 w-2.5 rounded-full bg-danger" />}
-                                        />
-                                    </a>
-                                )}
                             </div>
                         )}
 

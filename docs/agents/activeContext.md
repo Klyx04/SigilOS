@@ -6,6 +6,15 @@
 > consultables via `git log -p -- docs/agents/activeContext.md` (l'historique git n'est pas concerné).
 > En fin de session : ajouter le nouveau bloc EN HAUT, et **sortir le 7ᵉ** (récupérable via `git log`).
 
+## 📝 Session 21/12/2026 (suite 121) — **Détail DJ : « Terminer le post » réparé (clôture Radix nichée) et carte de quête HD compacte** — branche `fix/dj-detail-cloture-carte`
+
+> **Demandes user** : dans la modale de détail d'un post Donjons & Quêtes, le bouton « Terminer le post » ne réagissait pas ; la carte de la quête liée était beaucoup trop grande — utiliser l'image interne de la base sinon la carte HD à la position de lancement (comme le Rush Sylvestre).
+> **Mesures** : `DjCloseModal` était un calque `fixed` maison rendu hors de la Dialog Radix de la fiche : quand celle-ci est ouverte, Radix met `body` en `pointer-events: none` ⇒ la modale s'affichait mais ne recevait aucun clic ; la fiche rendait `<MinimapGridView>` (grille 5×3 de tuiles worldmap) en pleine largeur (~300 px de haut).
+> **Fait** : `DjCloseModal` converti en Dialog Radix (`Dialog`/`DialogContent`/`DialogTitle`, `aria-describedby={undefined}`, `DA_DASHBOARD_SCOPE`, voile `da-modal-scrim`, `da-modal da-portal`, en-tête/corps/pied DA) — empilement des couches, pointer-events et focus gérés par Radix ; `questLaunchMapUrl` (règle pure) : image interne de la base (`GameQuest.imageUrl`) prioritaire, sinon carte HD `/game-data/hd_maps/{mapId}.webp` via `questMinimap.mapId` (ajouté à `QuestMinimap`, même résolution worldmap que `/api/rush/map-at`) ; la fiche rend la carte en vignette bornée 128×64 (`QuestThumbnail`, clé de remontage, lien vers la carte interactive), la grille géante est retirée.
+> **Preuves** : `tests/unit/dj-detail-cloture-et-carte.test.ts` (6 cas) + règle pure (`dungeon-finder-utils`) + mises à jour `quest-minimap`/`dj-quest-map-post` ; `npm run test:run` **9 412 tests / 940 fichiers verts** ; `npx tsc --noEmit` 0 ; `npm run lint` 0 erreur ; ROADMAP 61 433 o < 61 440 o.
+> **Reste / ops** : contrôle visuel bêta : fiche d'un post Quête → « Terminer le post » ouvre bien la modale de clôture, clic dedans sans fermer la fiche, « Confirmer » ferme le groupe ; vignette de la carte quête compacte (clic → carte interactive).
+> **Rotation** : bloc « suite 115 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
+
 ## 📝 Session 21/12/2026 (suite 120) — **Module Services & Artisans en DA Gouache (lot 2 des modales de post du dashboard)** — branche `feat/ui-services-gouache`
 
 > **Demandes user** : reprendre la suite du chantier DA Gouache des modales de post du dashboard ; après Donjons & Quêtes, passer le module Services.
@@ -50,11 +59,4 @@
 > **Preuves** : `npx tsc --noEmit` 0 ; `npx eslint` (fichiers touchés) 0 erreur ; `npx vitest run --testTimeout=30000` **9 355 tests / 934 fichiers verts** ; 2 fichiers de tests neufs (`rush-account-characters`, `rush-member-identity`) + verrous adaptés ; revue : slug public principal traité comme principal (classe du profil), `ownerName` dérivé du personnage principal (pas du pseudo de compte), listes dépliées par défaut.
 > **Reste / ops** : vérifier visuellement sur la bêta le popover Donjons (avatars bornés, classe), la fiche Dofus et l'alignement public connecté ; déployer la bêta après CI verte (pas de migration).
 
-## 📝 Session 21/12/2026 (suite 115) — **Cycle de vie Lot 2 bis : aperçu des fichiers des dossiers orphelins de guildes supprimées** — branche `feat/guild-orphan-preview`
-
-> **Demandes user** : « pas de preview des fichiers ? » devant la section God Stockage « Guildes supprimées — orphelins ».
-> **Fait** : ① `guild-orphan-cleanup.ts` : `listOrphanGuildStorageFiles` (récursif, URL `/api/god/orphan-storage?scope=&name=&file=`), `readOrphanGuildStorageFile` (MIME webp/png/jpeg/gif, privé + legacy public), `deleteOrphanGuildStorageFile` (allowlist scope/segment + résolution anti-traversée) ; ② route God `GET /api/god/orphan-storage` : super-admin fail-closed, `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff` ; ③ actions `getOrphanGuildStorageFiles` (super-admin) et `deleteOrphanGuildStorageFileAction` (super-admin + rate-limit 30/min, invalide les caches) ; ④ UI God Stockage : colonne « Aperçu » + bouton « Voir » par dossier non vide → `FileExplorerDialog` en grille de vignettes + lightbox, suppression d'un fichier unitaire via `onDeleteFile` dédié (les autres usages du dialogue restent sur `godDeleteFile`).
-> **Preuves** : `tests/unit/guild-orphan-cleanup.test.ts` **19 cas** (dont liste récursive + URL encodée, lecture privée/legacy, traversée refusée, guilde vivante refusée, suppression ciblée, gardes actions/route Zod) ; `npx tsc --noEmit` 0 ; lint 0 erreur ; `npm run test:run` **9 352 tests / 932 fichiers verts** (0 échec, ROADMAP LF 61 136 o < 61 440 o).
-> **Reste / ops** : déployer la bêta ; ouvrir God → Stockage → Fichiers orphelins → bouton « Voir » d'un dossier pour contrôler les vignettes puis nettoyer ; Lots 3 et 4.
-> **Rotation** : bloc « suite 109 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
 

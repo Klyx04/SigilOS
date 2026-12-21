@@ -4,6 +4,7 @@ import { useState, useTransition, useEffect, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { CheckCircle2, Circle, Trophy, X, Loader2, Star, ShieldCheck, UserPlus, Search, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { closeDjPostWithContributions, closeDjPost, closeDjDungeon, getDjGuildMembersForClose } from "@/server/actions/dungeon-finder-actions";
 import { toast } from "sonner";
@@ -225,41 +226,23 @@ export function DjCloseModal({ isOpen, post, guildId, onClose, onClosed, adminMo
     const totalListCount = acceptedParticipants.length + extraMembers.length;
 
     return (
-        <AnimatePresence>
-            {isOpen && (
-                <motion.div
-                    {...DA_DASHBOARD_SCOPE}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="da-portal fixed inset-0 z-[130] flex items-center justify-center p-4"
-                    onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
-                >
-                    {/* Backdrop */}
-                    <div className="da-modal-scrim absolute inset-0" />
-
-                    <motion.div
-                        initial={{ opacity: 0, scale: 0.97, y: 8 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.97, y: 8 }}
-                        transition={{ duration: 0.16 }}
-                        className="da-modal relative w-[min(28rem,calc(100vw-2rem))] max-h-[90dvh]"
-                    >
+        <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
+            <DialogContent
+                {...DA_DASHBOARD_SCOPE}
+                aria-describedby={undefined}
+                overlayClassName="da-modal-scrim"
+                className="da-modal da-portal w-[min(28rem,calc(100vw-2rem))] max-w-md max-h-[90dvh] gap-0 p-0"
+            >
                         {/* Header */}
-                        <div className="da-modal-head">
-                            <div className="flex items-start justify-between gap-3">
-                                <div className="flex items-center gap-3">
-                                    <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-border bg-background">
-                                        <ShieldCheck className="w-5 h-5 text-info" />
-                                    </div>
-                                    <div>
-                                        <h2 className="da-modal-title text-foreground">Clôturer le groupe</h2>
-                                        <p className="da-modal-sub mt-0.5 truncate max-w-[240px] normal-case">{title}</p>
-                                    </div>
+                        <div className="da-modal-head pr-10">
+                            <div className="flex items-center gap-3">
+                                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-border bg-background">
+                                    <ShieldCheck className="w-5 h-5 text-info" />
                                 </div>
-                                <button onClick={onClose} aria-label="Fermer" className="mt-0.5 text-muted-foreground transition-colors hover:text-foreground">
-                                    <X className="w-4 h-4" />
-                                </button>
+                                <div>
+                                    <DialogTitle className="da-modal-title text-foreground">Clôturer le groupe</DialogTitle>
+                                    <p className="da-modal-sub mt-0.5 truncate max-w-[240px] normal-case">{title}</p>
+                                </div>
                             </div>
                         </div>
 
@@ -590,9 +573,7 @@ export function DjCloseModal({ isOpen, post, guildId, onClose, onClosed, adminMo
                                 )}
                             </Button>
                         </div>
-                    </motion.div>
-                </motion.div>
-            )}
-        </AnimatePresence>
+            </DialogContent>
+        </Dialog>
     );
 }

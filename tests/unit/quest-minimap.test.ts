@@ -96,6 +96,7 @@ describe("quest-minimap — règles pures", () => {
     it("résout la capture : grille de tuiles, repère dans le cadre, monde et zone", () => {
         const minimap = resolveQuestMinimap(WORLDMAP, WORLDS, 54169887);
         expect(minimap).not.toBeNull();
+        expect(minimap!.mapId).toBe(54169887);
         expect(minimap!.x).toBe(-72);
         expect(minimap!.y).toBe(-31);
         expect(minimap!.worldId).toBe(1);
@@ -139,9 +140,13 @@ describe("quest-minimap — câblage (post DJ + embed Discord)", () => {
         expect(src).toContain("const worldsData = getWorldsData();");
     });
 
-    it("② le détail du post rend la capture avec le MÊME composant que la fiche donjon", () => {
+    it("② le détail du post rend la carte HD de lancement en vignette compacte (plus de grille géante)", () => {
         const detail = readSource("src/components/dungeon-finder/DjPostDetailModal.tsx");
-        expect(detail).toContain("<MinimapGridView");
+        // Demande user du 21/12/2026 : vignette bornée de la carte HD de lancement
+        // (image de la base, sinon carte résolue à la position = `questMinimap.mapId`).
+        expect(detail).toContain("questLaunchMapUrl({ imageUrl: post.questImageUrl, mapId: post.questMinimap?.mapId })");
+        expect(detail).toContain("<QuestThumbnail quest={{ imageUrl: questHdMapUrl }} />");
+        expect(detail).not.toContain("<MinimapGridView");
         expect(detail).toContain("post.questMinimap.grid.mapHref");
         expect(detail).toContain("post.questMinimap.x");
 

@@ -22,7 +22,7 @@ export function DjMultiBossAvatars({ dungeons, size = "md", className }: DjMulti
     if (dungeons.length === 1) {
         const d = dungeons[0];
         return d.imageUrl ? (
-            <img
+            <img loading="lazy" decoding="async"
                 src={d.imageUrl}
                 alt={d.bossName || d.name}
                 title={`${d.name} (${d.bossName})`}
@@ -49,7 +49,7 @@ export function DjMultiBossAvatars({ dungeons, size = "md", className }: DjMulti
                         <div
                             key="extra"
                             title={dungeons.slice(3).map(extra => extra.name).join(", ")}
-                            className="w-full h-full bg-surface flex items-center justify-center rounded-[3px] text-[10px] font-black text-muted-foreground border border-border"
+                            className="w-full h-full bg-surface flex items-center justify-center rounded-[3px] text-[10px] font-bold text-muted-foreground border border-border"
                         >
                             +{extraCount + 1}
                         </div>
@@ -63,13 +63,13 @@ export function DjMultiBossAvatars({ dungeons, size = "md", className }: DjMulti
                         className="w-full h-full relative rounded-[3px] overflow-hidden bg-background border border-border/50 flex items-center justify-center"
                     >
                         {d.imageUrl ? (
-                            <img
+                            <img loading="lazy" decoding="async"
                                 src={d.imageUrl}
                                 alt={d.bossName || d.name}
-                                className="w-full h-full object-cover scale-105 hover:scale-125 transition-transform duration-150"
+                                className="w-full h-full object-cover scale-105 transition-transform duration-150"
                             />
                         ) : (
-                            <span className="text-[9px] font-black text-muted-foreground uppercase truncate px-0.5">
+                            <span className="text-[9px] font-bold text-muted-foreground truncate px-0.5">
                                 {(d.name || "?").slice(0, 2)}
                             </span>
                         )}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { memo, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import {
@@ -56,7 +56,7 @@ interface DjPostCardProps {
     onRefresh: () => void;
 }
 
-export function DjPostCard({ post, guildId, currentProfileId, isAdmin, onRefresh }: DjPostCardProps) {
+export const DjPostCard = memo(function DjPostCard({ post, guildId, currentProfileId, isAdmin, onRefresh }: DjPostCardProps) {
     const [isDetailOpen, setIsDetailOpen] = useState(false);
     const [isCloseModalOpen, setIsCloseModalOpen] = useState(false);
     const [isPending, startTransition] = useTransition();
@@ -105,31 +105,33 @@ export function DjPostCard({ post, guildId, currentProfileId, isAdmin, onRefresh
 
     const isOpen = post.status === "OPEN" || post.status === "FULL";
     const isDonjon = post.mode === "DONJON";
+    const acceptedParticipants = post.participants.filter((p) => p.status === "ACCEPTED");
+    const pendingCount = post.participants.filter((p) => p.status === "PENDING").length;
 
     return (
         <>
             <div
                 className={cn(
-                    "cv-auto group relative rounded-xl border font-sans overflow-hidden transition-colors duration-150 flex flex-col justify-between p-4 space-y-3.5",
+                    "cv-auto group relative flex flex-col justify-between space-y-3.5 overflow-hidden rounded-lg border p-4 font-sans transition-colors duration-150",
                     isOpen
-                        ? "bg-surface/50 text-foreground border-border hover:border-border-strong hover:bg-surface/70"
-                        : "bg-surface/20 text-muted-foreground border-border/50 opacity-60 grayscale-[30%]"
+                        ? "border-border bg-surface/50 text-foreground hover:border-border-strong hover:bg-surface/70"
+                        : "border-border/40 bg-surface/15 text-muted-foreground"
                 )}
             >
                 {/* 1. Header du post : Boss/Quête + Titre + Badge Statut */}
                 <div className="flex items-start justify-between gap-2.5">
                     <div className="flex items-center gap-3 min-w-0 flex-1">
                         <div className={cn(
-                            "w-12 h-12 rounded-xl bg-surface/80 border border-border flex items-center justify-center overflow-hidden shrink-0 p-1 transition-colors",
+                            "w-12 h-12 rounded-lg bg-surface/80 border border-border flex items-center justify-center overflow-hidden shrink-0 p-1 transition-colors",
                             isOpen ? "group-hover:border-border-strong" : ""
                         )}>
                             {isMulti ? (
                                 <DjMultiBossAvatars dungeons={multiDungeons} />
                             ) : coverImage ? (
-                                <img
+                                <img loading="lazy" decoding="async"
                                     src={coverImage}
                                     alt={subtitle}
-                                    className="w-full h-full object-contain drop-shadow"
+                                    className="w-full h-full object-contain"
                                 />
                             ) : (
                                 <DofusUiIcon name={modeMeta.asset} size={24} className="opacity-80" />
@@ -138,13 +140,13 @@ export function DjPostCard({ post, guildId, currentProfileId, isAdmin, onRefresh
                         <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5">
                                 <h3
-                                    className="text-sm font-bold text-foreground tracking-tight leading-snug line-clamp-2"
+                                    className="text-sm font-bold text-foreground leading-snug line-clamp-2"
                                     title={title || ""}
                                 >
                                     {title}
                                 </h3>
                                 {isDonjon && post.dungeon?.isOcreQuest && (
-                                    <img
+                                    <img loading="lazy" decoding="async"
                                         src="/module-dofus/Dofus_Ocre.png"
                                         alt="Quête Ocre"
                                         title="Donjon de la Quête Ocre"
@@ -152,7 +154,7 @@ export function DjPostCard({ post, guildId, currentProfileId, isAdmin, onRefresh
                                     />
                                 )}
                             </div>
-                            <p className="text-[11px] text-muted-foreground font-mono uppercase tracking-wide truncate mt-0.5">
+                            <p className="text-[11px] text-muted-foreground font-mono truncate mt-0.5">
                                 {subtitle}
                             </p>
                         </div>
@@ -219,7 +221,7 @@ export function DjPostCard({ post, guildId, currentProfileId, isAdmin, onRefresh
                     <div className="rounded-lg border border-border/60 bg-surface/30 px-3 py-1.5 flex items-center gap-2 text-xs font-mono text-muted-foreground">
                         <DofusUiIcon name="date" size={14} className={cn("shrink-0", !isOpen && "opacity-60")} />
                         <span className={cn(
-                            "font-semibold uppercase tracking-tight truncate",
+                            "font-semibold truncate",
                             isOpen ? "text-foreground" : "text-muted-foreground"
                         )}>
                             {formatDjDateLabel(post.targetDate, { shortWeekday: true }) ?? ""}
@@ -231,7 +233,7 @@ export function DjPostCard({ post, guildId, currentProfileId, isAdmin, onRefresh
                 <div className="flex items-center justify-between gap-2 pt-0.5 flex-wrap">
                     <div className="flex items-center -space-x-2 overflow-hidden py-1">
                         {/* Leader */}
-                        <div key={post.profileId} className="relative group/avatar animate-in fade-in-0 zoom-in-95 duration-200 motion-reduce:animate-none" title={`${post.profile.pseudoDofus || post.profile.discordNickname} (LEAD)`}>
+                        <div key={post.profileId} className="relative group/avatar" title={`${post.profile.pseudoDofus || post.profile.discordNickname} (LEAD)`}>
                             <Avatar className="h-8 w-8 ring-2 ring-success/40 transition-all border-2 border-surface bg-elevated">
                                 <DiscordAvatarImage src={post.profile.user.image || undefined} />
                                 <AvatarFallback className="bg-elevated text-foreground text-[10px] font-bold">
@@ -249,9 +251,9 @@ export function DjPostCard({ post, guildId, currentProfileId, isAdmin, onRefresh
                         </div>
 
                         {/* Others ACCEPTED only */}
-                        {post.participants.filter((p) => p.status === "ACCEPTED").map((p) => (
-                            <div key={p.id} className="relative group/avatar animate-in fade-in-0 zoom-in-95 duration-200 motion-reduce:animate-none" title={p.profile.pseudoDofus || p.profile.discordNickname || "Membre"}>
-                                <Avatar className="h-8 w-8 ring-1 ring-border/70 border-2 border-surface bg-elevated shadow-md">
+                        {acceptedParticipants.map((p) => (
+                            <div key={p.id} className="relative group/avatar" title={p.profile.pseudoDofus || p.profile.discordNickname || "Membre"}>
+                                <Avatar className="h-8 w-8 ring-1 ring-border/70 border-2 border-surface bg-elevated">
                                     <DiscordAvatarImage src={p.profile.user.image || undefined} />
                                     <AvatarFallback className="bg-elevated text-muted-foreground text-[10px] font-bold">
                                         {(p.profile.pseudoDofus || p.profile.discordNickname || "??").slice(0, 2).toUpperCase()}
@@ -278,13 +280,13 @@ export function DjPostCard({ post, guildId, currentProfileId, isAdmin, onRefresh
                     </div>
 
                     {/* Waitlist pill if any pending */}
-                    {post.participants.filter((p) => p.status === "PENDING").length > 0 && (
+                    {pendingCount > 0 && (
                         <div
                             className="flex items-center gap-1.5 rounded-full border border-warning/30 px-2.5 py-0.5 text-[11px] text-warning"
                             title="Joueurs en file d'attente"
                         >
                             <DofusUiIcon name="hourglass" size={11} />
-                            <span>{post.participants.filter((p) => p.status === "PENDING").length} en attente</span>
+                            <span>{pendingCount} en attente</span>
                         </div>
                     )}
                 </div>
@@ -324,9 +326,9 @@ export function DjPostCard({ post, guildId, currentProfileId, isAdmin, onRefresh
                         {post.requiredClasses.map((c) => {
                             const cls = getClass(c);
                             return (
-                                <div key={c} title={c} className="w-6 h-6 rounded-md bg-background border border-border p-0.5 overflow-hidden shadow-inner">
+                                <div key={c} title={c} className="w-6 h-6 rounded-md bg-background border border-border p-0.5 overflow-hidden">
                                     {cls ? (
-                                        <img src={cls.icon} alt={c} className="w-full h-full object-contain" />
+                                        <img loading="lazy" decoding="async" src={cls.icon} alt={c} className="w-full h-full object-contain" />
                                     ) : (
                                         <span
                                             className="text-[10px] font-bold flex items-center justify-center h-full w-full rounded text-foreground"
@@ -347,7 +349,7 @@ export function DjPostCard({ post, guildId, currentProfileId, isAdmin, onRefresh
                         {multiDungeons.slice(0, 2).map((d: any, idx: number) => (
                             <div key={d.dungeonId ?? idx} className="flex items-center gap-2 p-2 rounded-lg bg-background/50 border border-border/80">
                                 {d.imageUrl ? (
-                                    <img src={d.imageUrl} alt="" className="w-7 h-7 rounded-md object-contain bg-background border border-border shrink-0 p-0.5" />
+                                    <img loading="lazy" decoding="async" src={d.imageUrl} alt="" className="w-7 h-7 rounded-md object-contain bg-background border border-border shrink-0 p-0.5" />
                                 ) : (
                                     <span className="w-7 h-7 rounded-md bg-background border border-border shrink-0 flex items-center justify-center">
                                         <DofusUiIcon name="dungeon" size={14} className="opacity-60" />
@@ -388,7 +390,7 @@ export function DjPostCard({ post, guildId, currentProfileId, isAdmin, onRefresh
                                     onClick={(e) => e.stopPropagation()}
                                     className="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium text-muted-foreground hover:text-success bg-surface/50 hover:bg-surface/80 border border-border/70 hover:border-success/40 rounded-lg px-2.5 py-1 transition-colors"
                                 >
-                                    <img src="/assets/ui/logo-v2.png" alt="SigilOS" className="w-3.5 h-3.5 rounded-sm object-contain" />
+                                    <img loading="lazy" decoding="async" src="/assets/ui/logo-v2.png" alt="SigilOS" className="w-3.5 h-3.5 rounded-sm object-contain" />
                                     <span>Fiche SigilOS</span>
                                 </a>
                             )}
@@ -400,7 +402,7 @@ export function DjPostCard({ post, guildId, currentProfileId, isAdmin, onRefresh
                                     onClick={(e) => e.stopPropagation()}
                                     className="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium text-muted-foreground hover:text-foreground bg-surface/50 hover:bg-surface/80 border border-border/70 hover:border-border-strong rounded-lg px-2.5 py-1 transition-all"
                                 >
-                                    <img src="https://www.google.com/s2/favicons?domain=dofuspourlesnoobs.com&sz=32" alt="DPLN" className="w-3.5 h-3.5 rounded-sm" />
+                                    <img loading="lazy" decoding="async" src="https://www.google.com/s2/favicons?domain=dofuspourlesnoobs.com&sz=32" alt="DPLN" className="w-3.5 h-3.5 rounded-sm" />
                                     <span>Guide DPLN</span>
                                 </a>
                             )}
@@ -412,7 +414,7 @@ export function DjPostCard({ post, guildId, currentProfileId, isAdmin, onRefresh
                                     onClick={(e) => e.stopPropagation()}
                                     className="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium text-muted-foreground hover:text-success bg-surface/50 hover:bg-surface/80 border border-border/70 hover:border-success/30 rounded-lg px-2.5 py-1 transition-all"
                                 >
-                                    <img src="https://www.google.com/s2/favicons?domain=dofusdb.fr&sz=32" alt="DofusDB" className="w-3.5 h-3.5 rounded-sm" />
+                                    <img loading="lazy" decoding="async" src="https://www.google.com/s2/favicons?domain=dofusdb.fr&sz=32" alt="DofusDB" className="w-3.5 h-3.5 rounded-sm" />
                                     <span>{isDonjon && post.questName ? post.questName : "DofusDB"}</span>
                                 </a>
                             ) : post.questUrl && !post.dungeon?.dofuspourlesnoobsUrl ? (
@@ -423,7 +425,7 @@ export function DjPostCard({ post, guildId, currentProfileId, isAdmin, onRefresh
                                     onClick={(e) => e.stopPropagation()}
                                     className="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium text-muted-foreground hover:text-foreground bg-surface/50 hover:bg-surface/80 border border-border/70 hover:border-border-strong rounded-lg px-2.5 py-1 transition-all"
                                 >
-                                    <img src="https://www.google.com/s2/favicons?domain=dofuspourlesnoobs.com&sz=32" alt="DPLN" className="w-3.5 h-3.5 rounded-sm" />
+                                    <img loading="lazy" decoding="async" src="https://www.google.com/s2/favicons?domain=dofuspourlesnoobs.com&sz=32" alt="DPLN" className="w-3.5 h-3.5 rounded-sm" />
                                     <span>DPLN</span>
                                 </a>
                             ) : null}
@@ -433,7 +435,7 @@ export function DjPostCard({ post, guildId, currentProfileId, isAdmin, onRefresh
 
                 {/* 5. Message du meneur de groupe */}
                 {post.message && (
-                    <div className="rounded-xl border border-border/60 bg-surface/30 p-2.5 text-xs text-muted-foreground italic leading-relaxed line-clamp-2 min-w-0 break-words [overflow-wrap:anywhere] break-all">
+                    <div className="rounded-lg border border-border/60 bg-surface/30 p-2.5 text-xs text-muted-foreground italic leading-relaxed line-clamp-2 min-w-0 break-words [overflow-wrap:anywhere] break-all">
                         &ldquo;{post.message}&rdquo;
                     </div>
                 )}
@@ -445,7 +447,7 @@ export function DjPostCard({ post, guildId, currentProfileId, isAdmin, onRefresh
                         <div className="flex items-center gap-2 text-muted-foreground min-w-0">
                             <div className="w-5 h-5 rounded-full overflow-hidden bg-elevated shrink-0 ring-1 ring-border/70">
                                 {post.profile.user.image && (
-                                    <img src={post.profile.user.image} alt="" className="w-full h-full object-cover" />
+                                    <img loading="lazy" decoding="async" src={post.profile.user.image} alt="" className="w-full h-full object-cover" />
                                 )}
                             </div>
                             <PseudoChip
@@ -469,7 +471,7 @@ export function DjPostCard({ post, guildId, currentProfileId, isAdmin, onRefresh
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 onClick={(e) => e.stopPropagation()}
-                                className="p-2 rounded-lg bg-surface/50 hover:bg-[#5865F2]/20 border border-border/70 hover:border-[#5865F2]/40 text-muted-foreground hover:text-[#5865F2] transition-colors shrink-0"
+                                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-surface/50 text-muted-foreground transition-colors hover:border-border-strong hover:bg-elevated hover:text-foreground"
                                 title="Voir sur Discord"
                             >
                                 <DiscordIcon className="w-3.5 h-3.5" />
@@ -530,7 +532,7 @@ export function DjPostCard({ post, guildId, currentProfileId, isAdmin, onRefresh
                         )}
 
                         {myParticipation?.status === "REJECTED" && (
-                            <div className="flex-1 h-8 flex items-center justify-center rounded-lg bg-danger/10 text-danger border border-danger/30 font-bold text-xs uppercase tracking-wide">
+                            <div className="flex-1 h-8 flex items-center justify-center rounded-lg bg-danger/10 text-danger border border-danger/30 font-bold text-xs">
                                 <XCircle className="w-3.5 h-3.5 mr-1" /> Refusé
                             </div>
                         )}
@@ -566,19 +568,21 @@ export function DjPostCard({ post, guildId, currentProfileId, isAdmin, onRefresh
                 </div>
             </div>
 
-            <DjPostDetailModal
-                isOpen={isDetailOpen}
-                onClose={() => setIsDetailOpen(false)}
-                post={post}
-                guildId={guildId}
-                currentProfileId={currentProfileId}
-                isAdmin={isAdmin}
-                onRefresh={onRefresh}
-            />
+            {isDetailOpen && (
+                <DjPostDetailModal
+                    isOpen
+                    onClose={() => setIsDetailOpen(false)}
+                    post={post}
+                    guildId={guildId}
+                    currentProfileId={currentProfileId}
+                    isAdmin={isAdmin}
+                    onRefresh={onRefresh}
+                />
+            )}
 
-            {(isOwner || (isAdmin && !isOwner)) && (
+            {isCloseModalOpen && (isOwner || (isAdmin && !isOwner)) && (
                 <DjCloseModal
-                    isOpen={isCloseModalOpen}
+                    isOpen
                     post={post}
                     guildId={guildId}
                     adminMode={isAdmin && !isOwner}
@@ -588,4 +592,4 @@ export function DjPostCard({ post, guildId, currentProfileId, isAdmin, onRefresh
             )}
         </>
     );
-}
+});

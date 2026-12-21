@@ -9,6 +9,7 @@ import AccessDenied from "@/components/access-denied";
 import { UnifiedModuleHeader } from "@/components/layout/unified-module-header";
 import { isModuleEnabled } from "@/server/actions/module-actions";
 import { ModuleTourReplayButton } from "@/components/tour/module-tour-replay-button";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 interface CalendarPageProps {
     params: Promise<{ guildId: string }>;
@@ -71,22 +72,23 @@ export default async function CalendarPage({ params }: CalendarPageProps) {
     };
 
     return (
-        <div className="flex flex-col h-full bg-foreground/[0.02] pb-12">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal flex h-full flex-col pb-12">
             <main className="flex-1 overflow-auto">
-                <div className="max-w-[1600px] mx-auto space-y-8">
+                <div className="mx-auto max-w-[1600px] space-y-8">
                     <div data-tour="calendar-header">
                         <UnifiedModuleHeader
                             title="Calendrier des Événements"
                             description="Ne manquez aucun rendez-vous important de la vie de guilde."
-                            imageSrc="/assets/ui/icons/calendar.png"
+                            imageSrc="/assets/illustrations/calendar/entete-calendrier.webp"
                             backHref={`/dashboard/${guildId}`}
                             actions={<ModuleTourReplayButton phase="calendar" />}
+                            gouache
                         />
                     </div>
 
                     {/* Main Dashboard */}
                     <div data-tour="calendar-board">
-                        <Suspense fallback={<div className="p-12 text-center text-muted-foreground font-medium">Chargement du calendrier...</div>}>
+                        <Suspense fallback={<div className="p-12 text-center text-sm text-muted-foreground">Chargement du calendrier...</div>}>
                             <CalendarDashboard
                                 guildId={guildId}
                                 currentUserId={session.user.id}

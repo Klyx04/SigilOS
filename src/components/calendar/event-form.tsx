@@ -590,7 +590,7 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
                                     aria-pressed={isSelected}
                                     onClick={() => handleTypeChange(type)}
                                     className={cn(
-                                        "relative flex flex-col items-center gap-2 p-3 rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info/40",
+                                        "relative flex flex-col items-center gap-2 p-3 rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info/40",
                                         isSelected
                                             ? cn(config.bg, config.border)
                                             : "bg-surface/50 border-border hover:border-border hover:bg-elevated/50"
@@ -634,12 +634,12 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
                         <div className="space-y-4 p-4 rounded-lg border border-danger/25 bg-danger/5">
                             <div className="flex items-center gap-2 mb-1">
                                 <DofusUiIcon name="dungeon" size={16} />
-                                <span className="text-xs font-black text-danger uppercase tracking-wider">Options Raid 3.6</span>
+                                <span className="text-xs font-bold text-danger">Options Raid 3.6</span>
                             </div>
 
                             {/* Raid Subtype */}
                             <div className="space-y-2">
-                                <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Type de Raid</span>
+                                <span className="text-xs font-bold text-muted-foreground">Type de Raid</span>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     {RAID_TYPES.map(rt => (
                                         <button
@@ -648,7 +648,7 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
                                             onClick={() => handleRaidTypeChange(rt.id as "jardin" | "gigalodon")}
                                             aria-pressed={raidType === rt.id}
                                             className={cn(
-                                                "group flex items-stretch gap-3 p-2.5 rounded-xl border-2 text-left transition-all",
+                                                "group flex items-stretch gap-3 p-2.5 rounded-lg border-2 text-left transition-all",
                                                 raidType === rt.id
                                                     ? "border-danger/50 bg-danger/5"
                                                     : "border-border bg-surface/50 hover:border-danger/30"
@@ -661,16 +661,8 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
                                                     <img 
                                                         src={rt.image} 
                                                         alt={rt.label}
-                                                        className={cn(
-                                                            "h-full w-full object-contain transition-transform duration-300",
-                                                            raidType === rt.id ? "scale-[1.03]" : "scale-100 group-hover:scale-[1.03]"
-                                                        )}
+                                                        className="h-full w-full object-contain"
                                                     />
-                                                    {/* Color Overlay for contrast */}
-                                                    <div className={cn(
-                                                        "pointer-events-none absolute inset-0 bg-gradient-to-t from-background/60 via-background/5 to-transparent",
-                                                        raidType === rt.id ? "opacity-0" : "opacity-100"
-                                                    )} />
                                                     
                                                     {/* Selection state */}
                                                     {raidType === rt.id && (
@@ -681,9 +673,9 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
 
                                             <div className="relative flex min-w-0 flex-col justify-center">
                                                 <DofusUiIcon name="boss" size={28} className="mb-1.5" />
-                                                <span className="text-label font-black leading-tight uppercase tracking-tight text-foreground">{rt.short}</span>
+                                                <span className="text-label font-bold leading-tight tracking-tight text-foreground">{rt.short}</span>
                                                 <span className={cn(
-                                                    "text-caption font-bold uppercase tracking-widest mt-0.5",
+                                                    "text-caption font-bold mt-0.5",
                                                     raidType === rt.id ? "text-danger" : "text-muted-foreground"
                                                 )}>{rt.min}–{rt.max} joueurs</span>
                                             </div>
@@ -694,7 +686,7 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
 
                             {/* Captain */}
                             <div className="space-y-1.5">
-                                <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                                <label className="text-xs font-bold text-muted-foreground flex items-center gap-1.5">
                                     <Crown className="h-3.5 w-3.5 text-warning" />
                                     Capitaine du Raid
                                 </label>
@@ -712,7 +704,7 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
                                 type="button"
                                 onClick={() => setOpenToExternal(v => !v)}
                                 className={cn(
-                                    "w-full flex items-center justify-between p-3 rounded-xl border-2 transition-all",
+                                    "w-full flex items-center justify-between p-3 rounded-lg border-2 transition-all",
                                     openToExternal
                                         ? "bg-success/10 border-success/40"
                                         : "bg-surface/50 border-border"
@@ -724,7 +716,7 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
                                         : <Lock className="h-4 w-4 text-muted-foreground" />}
                                     <div className="text-left">
                                         <p className={cn(
-                                            "text-xs font-black uppercase tracking-wider",
+                                            "text-xs font-bold",
                                             openToExternal ? "text-success" : "text-muted-foreground"
                                         )}>
                                             {openToExternal ? "Ouvert aux extérieurs" : "Guilde uniquement"}
@@ -739,7 +731,7 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
                                     openToExternal ? "bg-success" : "bg-muted"
                                 )}>
                                     <div className={cn(
-                                        "absolute top-0.5 w-4 h-4 rounded-full bg-background shadow transition-all",
+                                        "absolute top-0.5 w-4 h-4 rounded-full bg-background transition-all",
                                         openToExternal ? "left-5" : "left-0.5"
                                     )} />
                                 </div>
@@ -747,9 +739,9 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
 
                             {/* Role Restrict Selector when Guilde Uniquement */}
                             {!openToExternal && (
-                                <div className="space-y-2 p-3 rounded-xl bg-background/80 border border-border animate-in fade-in slide-in-from-top-1 duration-200">
+                                <div className="space-y-2 p-3 rounded-lg bg-background/80 border border-border duration-200">
                                     <div className="flex items-center justify-between">
-                                        <label className="text-caption font-black text-foreground uppercase tracking-wider flex items-center gap-1.5">
+                                        <label className="text-caption font-bold text-foreground flex items-center gap-1.5">
                                             <Shield className="h-3.5 w-3.5 text-danger" />
                                             Rôles autorisés à s'inscrire
                                         </label>
@@ -820,11 +812,11 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
 
                             {/* Creator eligibility warning box */}
                             {isCreatorKamasBlocked && (
-                                <div className="flex flex-col gap-3 p-3.5 rounded-xl border border-danger/30 bg-danger/30 text-danger animate-in fade-in slide-in-from-top-1 duration-200">
+                                <div className="flex flex-col gap-3 p-3.5 rounded-lg border border-danger/30 bg-danger/30 text-danger duration-200">
                                     <div className="flex items-start gap-2.5">
                                         <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-danger" />
                                         <div className="text-xs leading-relaxed">
-                                            <span className="font-black uppercase tracking-wide">Création de raid bloquée</span>
+                                            <span className="font-bold">Création de raid bloquée</span>
                                             <br />
                                             <span className="text-danger/90">
                                                 Pour créer et vous inscrire à un raid, vous devez posséder au moins <strong>30 🟣 (30 000 k)</strong> dans votre bourse de Kamas Violets.
@@ -834,7 +826,7 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
                                     </div>
                                     <Link
                                         href={`/dashboard/${guildId}/missions#don-kamas`}
-                                        className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-danger hover:bg-danger text-danger-foreground text-xs font-black uppercase tracking-wide transition-all w-full sm:w-fit"
+                                        className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-danger hover:bg-danger text-danger-foreground text-xs font-bold transition-all w-full sm:w-fit"
                                     >
                                         <Coins className="h-4 w-4" />
                                         Faire mon don de kamas
@@ -913,7 +905,7 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
                                 <FormItem>
                                     <FormControl>
                                         <div className="relative">
-                                            <Clock className="absolute left-3 top-3.5 h-4 w-4 text-green-500" />
+                                            <Clock className="absolute left-3 top-3.5 h-4 w-4 text-success" />
                                             <Input
                                                 type="time"
                                                 {...field}
@@ -969,8 +961,8 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
                                     // Locked for raids — value is fixed per raid type
                                     <div className="flex items-center gap-3 h-11 pl-4 pr-5 rounded-lg border border-warning/20 bg-warning/5 w-fit">
                                         <Users className="h-4 w-4 text-warning/70 shrink-0" />
-                                        <span className="text-warning font-black text-lg tabular-nums">{field.value}</span>
-                                        <span className="text-caption font-bold text-warning/50 uppercase tracking-widest ml-1">places (fixe)</span>
+                                        <span className="text-warning font-bold text-lg tabular-nums">{field.value}</span>
+                                        <span className="text-caption font-bold text-warning/50 ml-1">places (fixe)</span>
                                     </div>
                                 ) : (
                                     <div className="relative w-48">
@@ -1021,7 +1013,7 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
 
                 {/* ============ MISSION PICKER (Conditional) ============ */}
                 {selectedType === "SESSION_MISSIONS" && (
-                    <div className="pt-2 animate-in fade-in slide-in-from-top-4 duration-300">
+                    <div className="pt-2 duration-300">
                         <MissionPicker
                             guildId={guildId}
                             selectedIds={selectedMissions}
@@ -1057,16 +1049,16 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
         {step === 2 && (
             <div className="space-y-6">
                 {/* Header Recap */}
-                <div className="flex items-center gap-4 bg-surface rounded-3xl p-5 border border-border relative overflow-hidden">
-                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 border relative z-10 bg-background border-border">
+                <div className="flex items-center gap-4 bg-surface rounded-lg p-5 border border-border relative overflow-hidden">
+                    <div className="w-14 h-14 rounded-lg flex items-center justify-center shrink-0 border relative z-10 bg-background border-border">
                         {currentConfig && <DofusUiIcon name={calendarEventTheme(selectedType).picto} size={24} />}
                     </div>
                     <div className="flex-1 min-w-0 relative z-10">
-                        <p className="font-black text-foreground text-lg tracking-tight truncate leading-tight">
+                        <p className="font-bold text-foreground text-lg tracking-tight truncate leading-tight">
                             {form.watch("title") || currentConfig.shortLabel}
                         </p>
                         <div className="flex items-center gap-2 mt-1">
-                            <span className="text-caption font-black bg-warning/10 text-warning px-1.5 py-0.5 rounded border border-warning/20">
+                            <span className="text-caption font-bold bg-warning/10 text-warning px-1.5 py-0.5 rounded border border-warning/20">
                                 {format(form.watch("date"), "d MMM", { locale: fr })}
                             </span>
                             <span className="text-caption font-medium text-muted-foreground truncate">
@@ -1074,7 +1066,7 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
                             </span>
                         </div>
                     </div>
-                    <Button type="button" variant="ghost" size="sm" onClick={() => setStep(1)} className="h-9 px-4 rounded-xl text-xs font-black text-muted-foreground hover:text-foreground bg-surface hover:bg-surface shrink-0 relative z-10">
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setStep(1)} className="h-9 px-4 rounded-lg text-xs font-bold text-muted-foreground hover:text-foreground bg-surface hover:bg-surface shrink-0 relative z-10">
                         RETOUR
                     </Button>
                 </div>
@@ -1094,9 +1086,9 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
                                         Envoie l'annonce sur le serveur.
                                     </div>
                                     {field.value && canPublishForType && (
-                                        <div className="flex items-center gap-1 mt-2 animate-in fade-in">
+                                        <div className="flex items-center gap-1 mt-2">
                                             <Hash className="w-3.5 h-3.5 text-info/80" />
-                                            <span className="text-caption text-info/90 font-bold uppercase tracking-widest">
+                                            <span className="text-caption text-info/90 font-bold">
                                                 Sera posté dans #{targetChannelName}
                                             </span>
                                         </div>
@@ -1113,7 +1105,7 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
                                 </FormControl>
                             </div>
                             {!canPublishForType && (
-                                <p className="text-caption text-warning/80 font-bold uppercase tracking-tight italic px-2">
+                                <p className="text-caption text-warning/80 font-bold tracking-tight italic px-2">
                                     {isRaid
                                         ? "⚠️ Salon Discord raid non configuré par l'admin. Publication impossible."
                                         : "⚠️ Salon Discord calendrier non configuré par l'admin. Publication impossible."}
@@ -1129,8 +1121,8 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
                         control={form.control}
                         name="mentionRoleIds"
                         render={({ field }) => (
-                            <FormItem className="space-y-3 animate-in fade-in slide-in-from-top-2">
-                                <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-xl bg-warning/8 border border-warning/20">
+                            <FormItem className="space-y-3">
+                                <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-lg bg-warning/8 border border-warning/20">
                                     <AlertTriangle className="h-3.5 w-3.5 text-warning shrink-0 mt-0.5" />
                                     <p className="text-caption text-warning/80 font-medium leading-relaxed">
                                         <span className="font-bold text-warning">Aucun ping par défaut.</span> Sans sélection, personne ne sera notifié. Choisissez un ou plusieurs rôles pour que ton événement soit visible.
@@ -1138,7 +1130,7 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
                                 </div>
                                 <div className="flex items-center gap-2 mb-1 ml-1">
                                     <Hash className="h-3.5 w-3.5 text-info" />
-                                    <span className="text-caption font-black text-info/80 uppercase tracking-widest">Mentionner un rôle (Ping)</span>
+                                    <span className="text-caption font-bold text-info/80">Mentionner un rôle (Ping)</span>
                                 </div>
                                 <Popover open={roleOpen} onOpenChange={setRoleOpen}>
                                     <PopoverTrigger asChild>
@@ -1147,7 +1139,7 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
                                                 variant="outline"
                                                 role="combobox"
                                                 aria-expanded={roleOpen}
-                                                className="h-14 bg-background/50 border-border text-sm font-bold rounded-2xl justify-between group/role w-full hover:bg-background px-4"
+                                                className="h-14 bg-background/50 border-border text-sm font-bold rounded-lg justify-between group/role w-full hover:bg-background px-4"
                                             >
                                                 <div className="flex items-center gap-3 truncate">
                                                     {field.value && field.value.length > 0 ? (
@@ -1170,7 +1162,7 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
                                                                             className="w-1.5 h-1.5 rounded-full shrink-0 " 
                                                                             style={{ backgroundColor: roleColor }} 
                                                                         />
-                                                                        <span className="text-caption font-bold uppercase truncate max-w-[80px]">{role.name}</span>
+                                                                        <span className="text-caption font-bold truncate max-w-[80px]">{role.name}</span>
                                                                         <button
                                                                             type="button"
                                                                             onClick={(e) => {
@@ -1185,7 +1177,7 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
                                                                 );
                                                             })}
                                                             {field.value.length > 3 && (
-                                                                <span className="text-caption font-bold text-muted-foreground uppercase tracking-wide px-1.5">
+                                                                <span className="text-caption font-bold text-muted-foreground px-1.5">
                                                                     +{field.value.length - 3} rôles
                                                                 </span>
                                                             )}
@@ -1198,7 +1190,7 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
                                             </Button>
                                         </FormControl>
                                     </PopoverTrigger>
-                                    <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0 bg-background border border-border rounded-2xl overflow-hidden" align="center" sideOffset={8}>
+                                    <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0 bg-background border border-border rounded-lg overflow-hidden" align="center" sideOffset={8}>
                                         <Command className="bg-transparent text-foreground">
                                             <CommandInput placeholder="Rechercher un rôle..." className="h-12 border-none focus:ring-0 text-sm" />
                                             <CommandList className="max-h-[320px] premium-scrollbar p-2">
@@ -1208,7 +1200,7 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
                                                         onSelect={() => {
                                                             field.onChange([]);
                                                         }}
-                                                        className="text-muted-foreground italic focus:bg-surface cursor-pointer text-xs py-3 px-3 rounded-xl flex items-center justify-between group"
+                                                        className="text-muted-foreground italic focus:bg-surface cursor-pointer text-xs py-3 px-3 rounded-lg flex items-center justify-between group"
                                                     >
                                                         <span>Aucun ping</span>
                                                         {(!field.value || field.value.length === 0) && <Check className="h-4 w-4 text-warning" />}
@@ -1224,14 +1216,14 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
                                                                     : [...current, role.id];
                                                                 field.onChange(next);
                                                             }}
-                                                            className="focus:bg-surface cursor-pointer text-xs py-3 px-3 rounded-xl flex items-center justify-between group"
+                                                            className="focus:bg-surface cursor-pointer text-xs py-3 px-3 rounded-lg flex items-center justify-between group"
                                                         >
                                                             <div className="flex items-center gap-3">
                                                                 <div 
                                                                     className="w-3 h-3 rounded-full shrink-0" 
                                                                     style={{ backgroundColor: role.color === "#000000" ? "#9ca3af" : (role.color || "#9ca3af") }} 
                                                                 />
-                                                                <span className="font-bold text-foreground group-hover:text-foreground transition-colors uppercase tracking-tight">{role.name}</span>
+                                                                <span className="font-bold text-foreground group-hover:text-foreground transition-colors tracking-tight">{role.name}</span>
                                                             </div>
                                                             {field.value?.includes(role.id) && <Check className="h-4 w-4 text-warning" />}
                                                         </CommandItem>

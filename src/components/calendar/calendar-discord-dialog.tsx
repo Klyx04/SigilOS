@@ -4,7 +4,6 @@ import { useState, useTransition } from "react";
 import {
     Dialog,
     DialogContent,
-    DialogHeader,
     DialogTitle,
     DialogDescription,
 } from "@/components/ui/dialog";
@@ -12,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Loader2, Send, Share2, Bell, BellOff, AtSign, Check, Users } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 interface DiscordRole {
     id: string;
@@ -73,36 +73,38 @@ export function CalendarDiscordDialog({
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-xs sm:max-w-sm bg-background border-border shadow-2xl rounded-2xl p-0 overflow-hidden outline-none">
+            <DialogContent
+                {...DA_DASHBOARD_SCOPE}
+                overlayClassName="da-modal-scrim"
+                className="da-modal da-portal w-[min(95vw,24rem)] max-w-sm gap-0 overflow-hidden p-0"
+            >
                 {/* Header */}
-                <div className="px-5 pt-5 pb-4 border-b border-border">
-                    <DialogHeader>
-                        <DialogTitle className="text-base font-black text-foreground flex items-center gap-2.5">
-                            <div className={cn(
-                                "p-1.5 rounded-xl",
-                                isReminder ? "bg-warning/20 text-warning" : "bg-info/20 text-info"
-                            )}>
-                                {isReminder ? <Bell className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
-                            </div>
-                            {isReminder ? "Envoyer un rappel" : "Partager sur Discord"}
-                        </DialogTitle>
-                        <DialogDescription className="text-muted-foreground text-xs mt-1">
-                            {isReminder
-                                ? "Notifiez les participants avec un ping optionnel. Seuls les absents du vocal sont pingés (le capitaine donne le salon de référence)."
-                                : "Qui mentionner pour cette annonce d'événement ?"
-                            }
-                        </DialogDescription>
-                    </DialogHeader>
+                <div className="da-modal-head pr-10">
+                    <DialogTitle className="da-modal-title flex items-center gap-2.5">
+                        <div className={cn(
+                            "rounded-lg border border-border p-1.5",
+                            isReminder ? "bg-warning/20 text-warning" : "bg-info/20 text-info"
+                        )}>
+                            {isReminder ? <Bell className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
+                        </div>
+                        {isReminder ? "Envoyer un rappel" : "Partager sur Discord"}
+                    </DialogTitle>
+                    <DialogDescription className="da-modal-sub mt-1">
+                        {isReminder
+                            ? "Notifiez les participants avec un ping optionnel. Seuls les absents du vocal sont pingés (le capitaine donne le salon de référence)."
+                            : "Qui mentionner pour cette annonce d'événement ?"
+                        }
+                    </DialogDescription>
                 </div>
 
-                <div className="px-5 py-4 space-y-4">
+                <div className="da-modal-body space-y-4">
                     {/* Mode: 2 compact buttons */}
                     <div className={cn("grid gap-2", everyoneAllowed ? "grid-cols-2" : "grid-cols-1")}>
                         {/* Option 1: Sans ping / Participants seulement */}
                         <button
                             onClick={() => { setPingType("NONE"); setSelectedRoleId(null); }}
                             className={cn(
-                                "flex items-center gap-2.5 p-3 rounded-xl border transition-all text-left",
+                                "flex items-center gap-2.5 p-3 rounded-lg border transition-all text-left",
                                 pingType === "NONE"
                                     ? isReminder
                                         ? "bg-warning/10 border-warning/40 text-warning"
@@ -112,7 +114,7 @@ export function CalendarDiscordDialog({
                         >
                             {isReminder ? <Users className="w-4 h-4 shrink-0" /> : <BellOff className="w-4 h-4 shrink-0" />}
                             <div>
-                                <div className="text-xs font-black">{isReminder ? "Participants" : "Sans ping"}</div>
+                                <div className="text-xs font-bold">{isReminder ? "Participants" : "Sans ping"}</div>
                                 <div className="text-caption text-muted-foreground font-medium">{isReminder ? "App seulement" : "Discret"}</div>
                             </div>
                             {pingType === "NONE" && <Check className={cn("w-3.5 h-3.5 ml-auto", isReminder ? "text-warning" : "text-info")} />}
@@ -123,7 +125,7 @@ export function CalendarDiscordDialog({
                             <button
                                 onClick={() => { setPingType("EVERYONE"); setSelectedRoleId(null); }}
                                 className={cn(
-                                    "flex items-center gap-2.5 p-3 rounded-xl border transition-all text-left",
+                                    "flex items-center gap-2.5 p-3 rounded-lg border transition-all text-left",
                                     pingType === "EVERYONE"
                                         ? "bg-danger/10 border-danger/40 text-danger"
                                         : "bg-surface border-border text-muted-foreground hover:border-border-strong hover:text-foreground"
@@ -131,7 +133,7 @@ export function CalendarDiscordDialog({
                             >
                                 <AtSign className="w-4 h-4 shrink-0" />
                                 <div>
-                                    <div className="text-xs font-black">@everyone</div>
+                                    <div className="text-xs font-bold">@everyone</div>
                                     <div className="text-caption text-muted-foreground font-medium">{isReminder ? "App + Discord" : "Toute la guilde"}</div>
                                 </div>
                                 {pingType === "EVERYONE" && <Check className="w-3.5 h-3.5 ml-auto text-danger" />}
@@ -142,7 +144,7 @@ export function CalendarDiscordDialog({
                     {/* Role list */}
                     <div>
                         <div className="flex items-center justify-between mb-2">
-                            <span className="text-caption font-black uppercase tracking-wider text-muted-foreground">Ou un rôle spécifique</span>
+                            <span className="text-caption font-bold text-muted-foreground">Ou un rôle spécifique</span>
                             {selectedRoleId && (
                                 <button
                                     onClick={() => { setSelectedRoleId(null); if (pingType === "ROLE") setPingType("NONE"); }}
@@ -156,7 +158,7 @@ export function CalendarDiscordDialog({
                             )}
                         </div>
 
-                        <div className="bg-surface/80 border border-border rounded-xl overflow-hidden max-h-40 overflow-y-auto custom-scrollbar">
+                        <div className="bg-surface/80 border border-border rounded-lg overflow-hidden max-h-40 overflow-y-auto custom-scrollbar">
                             {roles.length === 0 ? (
                                 <div className="py-6 text-center text-xs text-muted-foreground">Aucun rôle trouvé</div>
                             ) : (
@@ -192,12 +194,12 @@ export function CalendarDiscordDialog({
                 </div>
 
                 {/* Footer */}
-                <div className="px-5 pb-5">
+                <div className="da-modal-foot">
                     <Button
                         onClick={handleConfirm}
                         disabled={isPending}
                         className={cn(
-                            "w-full h-10 font-black text-sm transition-all",
+                            "w-full h-10 font-bold text-sm transition-all",
                             pingType === "EVERYONE"
                                 ? "bg-danger hover:bg-danger"
                                 : isReminder

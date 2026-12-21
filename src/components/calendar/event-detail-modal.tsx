@@ -46,8 +46,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import {
     Tooltip,
     TooltipContent,
@@ -489,11 +489,17 @@ export function EventDetailModal({
         if (!mirrorDjPost) {
             return (
                 <Dialog open={open} onOpenChange={(o) => !o && onOpenChange(false)}>
-                    <DialogContent className="max-w-md p-8 bg-surface border-border flex flex-col items-center justify-center gap-3">
+                    <DialogContent
+                        {...DA_DASHBOARD_SCOPE}
+                        overlayClassName="da-modal-scrim"
+                        className="da-modal da-portal w-[min(95vw,28rem)] max-w-md gap-0 p-8"
+                    >
                         <DialogTitle className="sr-only">Chargement de l'événement</DialogTitle>
                         <DialogDescription className="sr-only">Chargement des détails du groupe de donjon</DialogDescription>
-                        <Loader2 className="w-8 h-8 animate-spin text-warning" />
-                        <p className="text-sm text-muted-foreground font-medium">Chargement du groupe...</p>
+                        <div className="flex flex-col items-center justify-center gap-3">
+                            <Loader2 className="w-8 h-8 animate-spin text-warning" />
+                            <p className="text-sm text-muted-foreground font-medium">Chargement du groupe...</p>
+                        </div>
                     </DialogContent>
                 </Dialog>
             );
@@ -515,11 +521,17 @@ export function EventDetailModal({
         if (!mirrorDreamRun) {
             return (
                 <Dialog open={open} onOpenChange={(o) => !o && onOpenChange(false)}>
-                    <DialogContent className="max-w-md p-8 bg-surface border-border flex flex-col items-center justify-center gap-3">
+                    <DialogContent
+                        {...DA_DASHBOARD_SCOPE}
+                        overlayClassName="da-modal-scrim"
+                        className="da-modal da-portal w-[min(95vw,28rem)] max-w-md gap-0 p-8"
+                    >
                         <DialogTitle className="sr-only">Chargement de l'événement</DialogTitle>
                         <DialogDescription className="sr-only">Chargement des détails de la run Songes</DialogDescription>
-                        <Loader2 className="w-8 h-8 animate-spin text-warning" />
-                        <p className="text-sm text-muted-foreground font-medium">Chargement de la run...</p>
+                        <div className="flex flex-col items-center justify-center gap-3">
+                            <Loader2 className="w-8 h-8 animate-spin text-warning" />
+                            <p className="text-sm text-muted-foreground font-medium">Chargement de la run...</p>
+                        </div>
                     </DialogContent>
                 </Dialog>
             );
@@ -668,13 +680,15 @@ export function EventDetailModal({
         <>
             <Dialog open={open} onOpenChange={onOpenChange}>
                 <DialogContent
-                    draggable
-                    className="w-[95vw] sm:max-w-2xl bg-surface border border-border p-0 overflow-hidden max-h-[90vh] flex flex-col fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+                    {...DA_DASHBOARD_SCOPE}
+                    aria-describedby={undefined}
+                    overlayClassName="da-modal-scrim"
+                    className="da-modal da-portal w-[95vw] sm:max-w-2xl gap-0 flex-col overflow-hidden max-h-[90dvh] p-0"
                 >
-                    {/* Header — aplat de la couleur du type (aucun dégradé, aucun blur).
+                    {/* Header — en-tête DA de la fiche.
                         ⚠️ Responsive : la rangée d'actions PASSE À LA LIGNE sous le titre sur
                         mobile (elle ne peut ni rétrécir ni déborder à droite). */}
-                    <div className={cn("relative px-4 pt-10 pb-6 border-b border-border/50 sm:px-8 sm:pt-12 sm:pb-8", typeConfig.bg, typeConfig.border)}>
+                    <div className="da-modal-head relative pr-10">
 
                         {/* Decorative Kralamoure Insert (Top Right) */}
                         {event.type === "KRALAMOURE" && (
@@ -725,14 +739,14 @@ export function EventDetailModal({
 
                                 <div className="min-w-0 flex-1 space-y-2">
                                     <div className="flex flex-wrap items-center gap-2">
-                                        <Badge variant="outline" className={cn("text-caption font-bold uppercase tracking-wider", typeConfig.color, "border-current/30 bg-current/5 px-2 py-0")}>
+                                        <Badge variant="outline" className={cn("text-caption font-bold", typeConfig.color, "border-current/30 bg-current/5 px-2 py-0")}>
                                             {typeConfig.label}
                                         </Badge>
-                                        <Badge className={cn("text-caption font-bold uppercase tracking-wider px-2 py-0", statusConfig.bg)}>
+                                        <Badge className={cn("text-caption font-bold px-2 py-0", statusConfig.bg)}>
                                             {statusConfig.label}
                                         </Badge>
                                         {awaitsClosure && (
-                                            <Badge className="text-caption font-bold uppercase tracking-wider px-2 py-0 border border-warning/40 bg-warning/10 text-warning">
+                                            <Badge className="text-caption font-bold px-2 py-0 border border-warning/40 bg-warning/10 text-warning">
                                                 À clôturer
                                             </Badge>
                                         )}
@@ -741,7 +755,7 @@ export function EventDetailModal({
                                         <DialogTitle
                                             title={event.title}
                                             className={cn(
-                                                "font-bold tracking-tight text-foreground uppercase leading-tight break-words line-clamp-2",
+                                                "font-bold tracking-tight text-foreground leading-tight break-words line-clamp-2",
                                                 event.title.length > 40 ? "text-lg sm:text-xl" : "text-xl sm:text-2xl"
                                             )}
                                         >
@@ -904,7 +918,7 @@ export function EventDetailModal({
                                                     Annuler la clôture
                                                 </Button>
                                             )}
-                                            <Badge variant="secondary" className="bg-background/50 text-muted-foreground border-border px-3 py-1.5 text-xs font-semibold uppercase tracking-wider">
+                                            <Badge variant="secondary" className="bg-background/50 text-muted-foreground border-border px-3 py-1.5 text-xs font-semibold">
                                                 {systemClosed ? "Clôturé d'office — à compléter" : isRaid ? "Raid terminé" : "Event terminé"}
                                             </Badge>
                                         </div>
@@ -914,13 +928,13 @@ export function EventDetailModal({
                         </div>
                     </div>
 
-                    <ScrollArea className="flex-1 overflow-y-auto">
-                        <div className="p-4 space-y-4 sm:p-6 sm:space-y-5">
+                    <div className="da-modal-body">
+                        <div className="space-y-4 sm:space-y-5">
                             {canManage && !hasDiscordForType && !isExternal && (
                                 <div className="p-3 rounded-lg bg-warning/10 border border-warning/20 flex items-start gap-3">
                                     <Bell className="h-5 w-5 text-warning shrink-0 mt-0.5" />
                                     <div className="space-y-1">
-                                        <p className="text-xs font-bold text-warning uppercase tracking-wide">Discord non configuré</p>
+                                        <p className="text-xs font-bold text-warning">Discord non configuré</p>
                                         <p className="text-caption text-warning/80 leading-relaxed">
                                             Le salon Discord pour les événements n'est pas défini. Les notifications et la publication automatique sont désactivées.
                                         </p>
@@ -997,11 +1011,11 @@ export function EventDetailModal({
                                     <div className="flex items-center justify-between gap-2">
                                         <div className="flex items-center gap-2">
                                             <DofusUiIcon name={event.type === "SONGES_RUN" ? "hourglass" : "dungeon"} size={16} />
-                                            <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                                            <span className="text-xs font-bold text-muted-foreground">
                                                 {mirrorDetail.label || "Groupe"} · {mirrorDetail.memberCount ?? 0}{mirrorDetail.maxMembers ? ` / ${mirrorDetail.maxMembers}` : ""} joueurs
                                             </span>
                                         </div>
-                                        <Badge variant="outline" className="bg-info/10 text-info border-info/30 text-caption font-bold uppercase tracking-wider">
+                                        <Badge variant="outline" className="bg-info/10 text-info border-info/30 text-caption font-bold">
                                             Miroir
                                         </Badge>
                                     </div>
@@ -1048,7 +1062,7 @@ export function EventDetailModal({
                                     {(mirrorDetail.objectives ?? []).length > 0 && (
                                         <div className="flex flex-wrap items-center gap-1.5 border-t border-border pt-2">
                                             {mirrorDetail.objectives!.map((objective) => (
-                                                <Badge key={objective} variant="outline" className="bg-elevated text-muted-foreground border-border text-caption font-bold uppercase tracking-wider">
+                                                <Badge key={objective} variant="outline" className="bg-elevated text-muted-foreground border-border text-caption font-bold">
                                                     {objective.replace(/_/g, " ")}
                                                 </Badge>
                                             ))}
@@ -1062,22 +1076,22 @@ export function EventDetailModal({
                                 <div className="space-y-3 rounded-lg border border-border bg-elevated/30 p-4">
                                     <div className="flex items-center gap-2 mb-2">
                                         <DofusUiIcon name="dungeon" size={16} />
-                                        <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Détails du Raid</span>
+                                        <span className="text-xs font-bold text-muted-foreground">Détails du Raid</span>
                                     </div>
 
                                     {/* Raid type + badges */}
                                     <div className="flex flex-wrap items-center gap-2">
                                         {raidMeta.raidLabel && (
-                                            <span className="px-2.5 py-1 rounded-lg bg-elevated border border-border text-foreground text-xs font-bold uppercase tracking-wider">
+                                            <span className="px-2.5 py-1 rounded-lg bg-elevated border border-border text-foreground text-xs font-bold">
                                                 {raidMeta.raidLabel}
                                             </span>
                                         )}
                                         {raidMeta.openToExternal ? (
-                                            <span className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-success/10 border border-success/20 text-success text-caption font-bold uppercase tracking-wider">
+                                            <span className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-success/10 border border-success/20 text-success text-caption font-bold">
                                                 <DofusUiIcon name="world" size={12} /> Ouvert aux extérieurs
                                             </span>
                                         ) : (
-                                            <span className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-elevated border border-border text-muted-foreground text-caption font-bold uppercase tracking-wider">
+                                            <span className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-elevated border border-border text-muted-foreground text-caption font-bold">
                                                 <DofusUiIcon name="guild" size={12} /> Guilde uniquement
                                             </span>
                                         )}
@@ -1087,7 +1101,7 @@ export function EventDetailModal({
                                     {raidMeta.raidCaptain && (
                                         <div className="flex items-center gap-2 text-sm">
                                             <DofusUiIcon name="leader" size={16} />
-                                            <span className="text-muted-foreground text-xs uppercase tracking-wider">Capitaine :</span>
+                                            <span className="text-muted-foreground text-xs">Capitaine :</span>
                                             <span className="font-bold text-warning tracking-tight">{raidMeta.raidCaptain}</span>
                                         </div>
                                     )}
@@ -1107,7 +1121,7 @@ export function EventDetailModal({
                                                 <button
                                                     type="button"
                                                     onClick={() => openRaidOverlay({ raidSlug: RAID_GUIDE_LINKS[raidMeta.raidType].overlaySlug, eventId: event.id, guildId })}
-                                                    className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-1.5 text-xs font-bold text-cyan-300 transition-colors hover:bg-cyan-500/20"
+                                                    className="inline-flex items-center gap-1.5 rounded-lg border border-info/30 bg-info/10 px-2.5 py-1.5 text-xs font-bold text-info transition-colors hover:bg-info/20"
                                                 >
                                                     <Tv2 className="h-3.5 w-3.5" aria-hidden="true" />
                                                     Ouvrir l'overlay
@@ -1116,15 +1130,15 @@ export function EventDetailModal({
 
                                             {/* Bannière d'incitation à l'overlay pour le Capitaine */}
                                             {isLead && (
-                                                <div className="rounded-lg border border-cyan-500/30 bg-cyan-500/[0.08] p-3 space-y-2">
+                                                <div className="space-y-2 rounded-lg border border-info/30 bg-info/5 p-3">
                                                     <div className="flex items-center justify-between gap-2">
                                                         <div className="flex items-center gap-2">
-                                                            <Tv2 className="h-4 w-4 text-cyan-400" />
-                                                            <span className="text-xs font-bold text-cyan-200 uppercase tracking-wider">
+                                                            <Tv2 className="h-4 w-4 text-info" />
+                                                            <span className="text-xs font-bold text-info">
                                                                 Assistant de Raid en Direct (Overlay)
                                                             </span>
                                                         </div>
-                                                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                                                        <span className="rounded border border-info/30 bg-info/20 px-1.5 py-0.5 text-[10px] font-bold text-info">
                                                             Capitaine
                                                         </span>
                                                     </div>
@@ -1141,7 +1155,7 @@ export function EventDetailModal({
                                                                 openRaidOverlay({ raidSlug: RAID_GUIDE_LINKS[raidMeta.raidType].overlaySlug, eventId: event.id, guildId });
                                                             }}
                                                             disabled={liveLoading || isLoading}
-                                                            className="bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs"
+                                                            className="bg-info text-xs font-bold text-info-foreground hover:bg-info/90"
                                                         >
                                                             {liveLoading ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Play className="h-3.5 w-3.5 mr-1.5" />}
                                                             {liveSession?.status === "LIVE" ? "Rejoindre l'overlay en direct" : "Lancer le raid & Ouvrir l'overlay"}
@@ -1156,13 +1170,13 @@ export function EventDetailModal({
                                                     <div className="flex items-center justify-between gap-2">
                                                         <div className="flex items-center gap-2">
                                                             <Tv2 className="h-4 w-4 text-primary" />
-                                                            <span className="text-xs font-bold text-foreground uppercase tracking-wider">
+                                                            <span className="text-xs font-bold text-foreground">
                                                                 Overlay d'assistance en jeu disponible
                                                             </span>
                                                         </div>
                                                         {liveSession?.status === "LIVE" && (
-                                                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 animate-pulse">
-                                                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                                                            <span className="inline-flex items-center gap-1 rounded border border-success/30 bg-success/20 px-1.5 py-0.5 text-[10px] font-bold text-success">
+                                                                <span className="h-1.5 w-1.5 rounded-full bg-success" />
                                                                 En Direct
                                                             </span>
                                                         )}
@@ -1178,7 +1192,7 @@ export function EventDetailModal({
                                                         className={cn(
                                                             "text-xs font-bold",
                                                             liveSession?.status === "LIVE"
-                                                                ? "bg-emerald-600 hover:bg-emerald-500 text-white"
+                                                                ? "bg-success text-success-foreground hover:bg-success/90"
                                                                 : "bg-primary text-primary-foreground hover:bg-primary/90"
                                                         )}
                                                     >
@@ -1194,7 +1208,7 @@ export function EventDetailModal({
                                     {raidMeta.raidMin && raidMeta.raidMax && (
                                         <div className="space-y-1.5">
                                             <div className="flex items-center justify-between text-xs">
-                                                <span className="text-muted-foreground font-bold uppercase tracking-wider">Inscrits</span>
+                                                <span className="text-muted-foreground font-bold">Inscrits</span>
                                                 <span className={cn(
                                                     "flex items-center gap-1.5 font-bold",
                                                     registeredCount >= raidMeta.raidMin ? "text-success" : "text-warning"
@@ -1240,7 +1254,7 @@ export function EventDetailModal({
                                     <div className="flex items-center justify-between gap-2">
                                         <div className="flex items-center gap-2">
                                             <DofusUiIcon name="hourglass" size={16} />
-                                            <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                                            <span className="text-xs font-bold text-muted-foreground">
                                                 Session live
                                             </span>
                                         </div>
@@ -1374,13 +1388,13 @@ export function EventDetailModal({
                                 <div className="space-y-4">
                                     <div className="flex items-center gap-2">
                                         <Target className="h-4 w-4 text-warning" />
-                                        <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Objectifs de la session</h3>
+                                        <h3 className="text-xs font-bold text-muted-foreground">Objectifs de la session</h3>
                                     </div>
 
                                     {loadingMissions ? (
                                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                                             {[1, 2].map(i => (
-                                                <div key={i} className="aspect-[16/9] rounded-xl bg-elevated/50 animate-pulse border border-border" />
+                                                <div key={i} className="aspect-[16/9] rounded-lg bg-elevated/50 border border-border" />
                                             ))}
                                         </div>
                                     ) : (
@@ -1406,7 +1420,7 @@ export function EventDetailModal({
                                                             <TooltipTrigger asChild>
                                                                 <Link
                                                                     href={`/dashboard/${guildId}/missions`}
-                                                                    className="group relative aspect-[16/9] rounded-xl border border-border overflow-hidden bg-background shadow-lg block hover:border-warning/50 transition-all hover:scale-[1.02]"
+                                                                    className="group relative block aspect-[16/9] overflow-hidden rounded-lg border border-border bg-background transition-colors hover:border-warning/50"
                                                                 >
                                                                     <Image
                                                                         src={imageUrl}
@@ -1415,33 +1429,33 @@ export function EventDetailModal({
                                                                         className="object-contain p-2 opacity-60 group-hover:opacity-100 transition-opacity duration-300"
                                                                         unoptimized
                                                                     />
-                                                                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+                                                                    <div className="absolute inset-0 bg-surface/60" />
 
                                                                     {/* Picto de catégorie (Dofus) */}
-                                                                    <div className="absolute top-2 left-2 z-10 flex h-6 w-6 items-center justify-center rounded-[3px] border border-border bg-black/60">
+                                                                    <div className="absolute top-2 left-2 z-10 flex h-6 w-6 items-center justify-center rounded-[3px] border border-border bg-surface/80">
                                                                         <DofusUiIcon name={config.picto} size={14} />
                                                                     </div>
 
                                                                     <div className="absolute inset-x-0 bottom-0 p-2">
                                                                         <div className="flex items-center gap-1">
-                                                                            <p className="min-w-0 flex-1 truncate text-caption font-bold uppercase tracking-tighter text-foreground leading-none mb-1">
+                                                                            <p className="min-w-0 flex-1 truncate text-caption font-bold tracking-tighter text-foreground leading-none mb-1">
                                                                                 {mTitle}
                                                                             </p>
                                                                             {modeLabel && (
-                                                                                <span className="shrink-0 rounded border border-warning/40 bg-black/60 px-1 text-[9px] font-bold uppercase text-warning">
+                                                                                <span className="shrink-0 rounded border border-warning/40 bg-surface/80 px-1 text-[9px] font-bold text-warning">
                                                                                     {modeLabel}
                                                                                 </span>
                                                                             )}
                                                                         </div>
                                                                         {payload.objectives && (
-                                                                            <p className="text-caption font-bold text-muted-foreground uppercase tracking-widest line-clamp-1">
+                                                                            <p className="text-caption font-bold text-muted-foreground line-clamp-1">
                                                                                 {payload.objectives}
                                                                             </p>
                                                                         )}
                                                                     </div>
                                                                 </Link>
                                                             </TooltipTrigger>
-                                                            <TooltipContent side="bottom" className="bg-warning text-warning-foreground font-bold uppercase text-caption tracking-widest border-none">
+                                                            <TooltipContent side="bottom" className="bg-warning text-warning-foreground font-bold text-caption border-none">
                                                                 Aller voir les missions ?
                                                             </TooltipContent>
                                                         </Tooltip>
@@ -1459,7 +1473,7 @@ export function EventDetailModal({
                             {(() => {
                                 return (
                                     <div>
-                                        <h3 className="text-sm font-bold text-muted-foreground mb-4 flex items-center justify-between uppercase tracking-wider">
+                                        <h3 className="text-sm font-bold text-muted-foreground mb-4 flex items-center justify-between">
                                             <div className="flex items-center gap-2">
                                                 <DofusUiIcon name="player" size={15} />
                                                 Participants{isKrala ? " Metamob" : ""}
@@ -1560,21 +1574,21 @@ export function EventDetailModal({
                                              {/* Metamob Metadata Participants Fallback */}
                                             {isKrala && event.participants.length === 0 && (eventMetadata?.metamobParticipants || []).length > 0 && (
                                                 (eventMetadata.metamobParticipants as any[]).map((p, i) => (
-                                                    <div key={`meta-${i}`} className="group relative flex items-center justify-between p-3 rounded-xl bg-surface/40 border border-border/50 hover:bg-elevated/60 transition-all">
+                                                    <div key={`meta-${i}`} className="group relative flex items-center justify-between p-3 rounded-lg bg-surface/40 border border-border/50 hover:bg-elevated/60 transition-all">
                                                         <div className="flex items-center gap-4 min-w-0">
                                                             <div className="h-8 w-8 rounded-full bg-elevated border border-border flex items-center justify-center text-caption font-bold text-muted-foreground shrink-0 group-hover:border-border group-hover:text-foreground transition-colors">
                                                                 #{i + 1}
                                                             </div>
-                                                            <Avatar className="h-10 w-10 border border-border shadow-xl transition-transform">
-                                                                <AvatarFallback className="bg-gradient-to-br from-elevated to-surface text-muted-foreground text-xs font-bold">
+                                                            <Avatar className="h-10 w-10 border border-border transition-transform">
+                                                                <AvatarFallback className="bg-elevated text-xs font-bold text-muted-foreground">
                                                                     {p.username?.[0] || "?"}
                                                                 </AvatarFallback>
                                                             </Avatar>
                                                             <div className="flex flex-col min-w-0">
-                                                                <span className="text-sm font-bold text-foreground truncate group-hover:text-foreground transition-colors uppercase tracking-tight">
+                                                                <span className="text-sm font-bold text-foreground truncate group-hover:text-foreground transition-colors tracking-tight">
                                                                     {(p.username || "Anonyme").replace(/\s\(\d+\)$/, "")}
                                                                 </span>
-                                                                <span className="text-caption font-bold text-muted-foreground uppercase tracking-widest mt-0.5">
+                                                                <span className="text-caption font-bold text-muted-foreground mt-0.5">
                                                                     {p.character_count || 1} { (p.character_count || 1) > 1 ? 'Personnages' : 'Personnage'}
                                                                 </span>
                                                             </div>
@@ -1626,7 +1640,7 @@ export function EventDetailModal({
                                             )}
 
                                             {event.participants.length === 0 && (!isKrala || (eventMetadata?.metamobParticipants || []).length === 0) && (
-                                                <div className="text-center py-12 rounded-xl border-2 border-dashed border-border/50 bg-surface/20">
+                                                <div className="text-center py-12 rounded-lg border-2 border-dashed border-border/50 bg-surface/20">
                                                     <User className="h-10 w-10 mx-auto mb-3 text-muted-foreground opacity-50" />
                                                     <p className="text-muted-foreground font-medium">
                                                         {isKrala
@@ -1648,12 +1662,12 @@ export function EventDetailModal({
                                 );
                             })()}
                         </div>
-                    </ScrollArea>
+                    </div>
 
 
 
                     {/* Footer */}
-                    <div className="px-6 py-4 bg-background/50 border-t border-border/50 space-y-3">
+                    <div className="da-modal-foot flex-col items-stretch gap-3">
                         {/* User Actions — miroirs R1 : seul CTA « Ouvrir le post d'origine »,
                             même admin (aucune inscription ni action depuis le calendrier). */}
                         <div className="flex items-center gap-2 flex-wrap">
@@ -1662,7 +1676,7 @@ export function EventDetailModal({
                                     <Button
                                         asChild
                                         size="lg"
-                                        className="h-12 rounded-xl font-bold text-sm uppercase tracking-wider px-8 bg-info hover:bg-info text-info-foreground"
+                                        className="h-12 rounded-lg font-bold text-sm px-8 bg-info hover:bg-info text-info-foreground"
                                     >
                                         <Link
                                             href={mirrorDetail?.href ?? `/dashboard/${guildId}/donjons-et-quetes`}
@@ -1727,15 +1741,15 @@ export function EventDetailModal({
                                                         <Button
                                                             size="lg"
                                                             disabled
-                                                            className="h-12 rounded-xl font-bold text-sm uppercase tracking-wider transition-all duration-300 relative group overflow-hidden border border-border/50 bg-elevated/50 text-muted-foreground cursor-not-allowed px-8"
+                                                            className="h-12 rounded-lg font-bold text-sm transition-all duration-300 relative group overflow-hidden border border-border/50 bg-elevated/50 text-muted-foreground cursor-not-allowed px-8"
                                                         >
                                                             <Lock className="h-4 w-4 mr-2.5" />
                                                             Inscription verrouillée
                                                         </Button>
-                                                        <div className="flex items-start gap-2.5 p-3 rounded-xl bg-warning/5 border border-warning/20 text-warning">
+                                                        <div className="flex items-start gap-2.5 p-3 rounded-lg bg-warning/5 border border-warning/20 text-warning">
                                                             <Coins className="h-4 w-4 shrink-0 mt-0.5" />
                                                             <div className="text-xs leading-relaxed">
-                                                                <span className="font-bold uppercase tracking-wide">
+                                                                <span className="font-bold">
                                                                     Don requis : {typeof raidEligibility?.requiredKamas === "number"
                                                                         ? raidEligibility.requiredKamas.toLocaleString("fr-FR")
                                                                         : "—"} kamas
@@ -1767,13 +1781,12 @@ export function EventDetailModal({
                                                     onClick={() => setShowRegistration(true)}
                                                     disabled={isLoading}
                                                     className={cn(
-                                                        "h-12 rounded-xl font-bold text-sm uppercase tracking-wider transition-all duration-300 shadow-lg relative group overflow-hidden border-t border-border px-8",
+                                                        "h-12 rounded-lg font-bold text-sm transition-all duration-300 relative group overflow-hidden border-t border-border px-8",
                                                         isFull
                                                             ? "bg-warning hover:bg-warning text-warning-foreground"
                                                             : "bg-info hover:bg-info text-info-foreground"
                                                     )}
                                                 >
-                                                    <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                                                     {isFull ? <Users className="h-4 w-4 mr-2.5" /> : <Check className="h-4 w-4 mr-2.5" />}
                                                     {isFull ? "Rejoindre la file d'attente" : "S'inscrire à l'événement"}
                                                 </Button>
@@ -1787,7 +1800,7 @@ export function EventDetailModal({
                                             variant="outline"
                                             onClick={() => handleAction(onUnregister)}
                                             disabled={isLoading}
-                                            className="h-12 rounded-xl font-bold text-sm border-border bg-elevated/50 text-muted-foreground hover:bg-danger/10 hover:text-danger hover:border-danger/30 transition-all duration-300 px-6"
+                                            className="h-12 rounded-lg font-bold text-sm border-border bg-elevated/50 text-muted-foreground hover:bg-danger/10 hover:text-danger hover:border-danger/30 transition-all duration-300 px-6"
                                         >
                                             <X className="h-4 w-4 mr-2" />
                                             Se désinscrire
@@ -1826,23 +1839,27 @@ export function EventDetailModal({
             {/* ========== RAID COMPLETION MODAL ========== */}
             {isRaid && showRaidCompletion && (
                 <Dialog open={showRaidCompletion} onOpenChange={setShowRaidCompletion}>
-                    <DialogContent className="w-[95vw] sm:max-w-lg bg-surface border border-danger/25 p-0 overflow-hidden">
-                        <div className="relative p-6 border-b border-danger/10 bg-danger/5">
+                    <DialogContent
+                        {...DA_DASHBOARD_SCOPE}
+                        overlayClassName="da-modal-scrim"
+                        className="da-modal da-portal w-[95vw] sm:max-w-lg gap-0 overflow-hidden max-h-[90dvh] p-0"
+                    >
+                        <div className="da-modal-head pr-10">
                             <div className="flex items-center gap-3">
                                 <div className="flex h-10 w-10 items-center justify-center rounded-[4px] border border-danger/20 bg-danger/10">
                                     <DofusUiIcon name="trophy" size={20} />
                                 </div>
                                 <div>
-                                    <DialogTitle className="text-foreground font-bold uppercase tracking-tight">Clôturer le Raid</DialogTitle>
-                                    <p className="text-caption text-muted-foreground uppercase tracking-wider">Distribution des points & score</p>
+                                    <DialogTitle className="da-modal-title">Clôturer le Raid</DialogTitle>
+                                    <DialogDescription className="da-modal-sub mt-0.5">Distribution des points & score</DialogDescription>
                                 </div>
                             </div>
                         </div>
 
-                        <div className="p-6 space-y-5">
+                        <div className="da-modal-body space-y-5">
                             {/* Score */}
                             <div className="space-y-1.5">
-                                <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                                <label className="text-xs font-bold text-muted-foreground flex items-center gap-1.5">
                                     <DofusUiIcon name="success" size={14} />
                                     Score du Raid
                                 </label>
@@ -1851,7 +1868,7 @@ export function EventDetailModal({
                                     placeholder="Ex: 84 500 pts"
                                     value={raidScore}
                                     onChange={e => setRaidScore(e.target.value)}
-                                    className="w-full h-11 px-4 rounded-xl bg-background/80 border border-border text-foreground font-bold text-base placeholder:text-muted-foreground focus:outline-none focus:border-danger/50"
+                                    className="w-full h-11 px-4 rounded-lg bg-background/80 border border-border text-foreground font-bold text-base placeholder:text-muted-foreground focus:outline-none focus:border-danger/50"
                                 />
                                 <p className="text-caption text-muted-foreground">Score visible dans le module de raid en jeu.</p>
                             </div>
@@ -1859,7 +1876,7 @@ export function EventDetailModal({
                             {/* Participants présents */}
                             <div className="space-y-2">
                                 <div className="flex items-center justify-between">
-                                    <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest flex items-center gap-1.5">
+                                    <label className="text-xs font-bold text-muted-foreground flex items-center gap-1.5">
                                         <Users className="h-3.5 w-3.5 text-muted-foreground" />
                                         Présents au Raid
                                     </label>
@@ -1911,13 +1928,13 @@ export function EventDetailModal({
                                                         <AvatarFallback className="bg-elevated text-caption">{p.user.name?.[0] || "?"}</AvatarFallback>
                                                     </Avatar>
                                                     <span className={cn(
-                                                        "text-sm font-bold uppercase tracking-tight",
+                                                        "text-sm font-bold tracking-tight",
                                                         isPresent ? "text-foreground" : "text-muted-foreground"
                                                     )}>
                                                         {p.user.profiles?.[0]?.discordNickname || p.user.name || "Anonyme"}
                                                     </span>
                                                     {isPresent && (
-                                                        <span className="ml-auto text-caption font-bold text-success uppercase">+50 pts</span>
+                                                        <span className="ml-auto text-caption font-bold text-success">+50 pts</span>
                                                     )}
                                                 </button>
                                                 {!isPresent && (
@@ -1941,7 +1958,7 @@ export function EventDetailModal({
                             </div>
 
                             {/* Confirmation checkbox */}
-                            <div className="flex items-start gap-3 p-3 rounded-xl border border-danger/15 bg-danger/5">
+                            <div className="flex items-start gap-3 p-3 rounded-lg border border-danger/15 bg-danger/5">
                                 <input
                                     type="checkbox"
                                     id="confirm-raid-complete"
@@ -1967,9 +1984,11 @@ export function EventDetailModal({
                                     </strong>
                                 </label>
                             </div>
+                        </div>
 
-                            {/* Actions */}
-                            <div className="flex gap-3 pt-2">
+                        {/* Actions */}
+                        <div className="da-modal-foot">
+                            <div className="flex w-full gap-3">
                                 <Button
                                     variant="ghost"
                                     className="flex-1 border border-border text-muted-foreground"
@@ -2162,7 +2181,7 @@ function ParticipantRow({
                             </span>
                         )}
                         {participant.hasParticipatedThisWeek && (
-                            <Badge variant="outline" className="border-border bg-surface/50 text-muted-foreground text-caption font-bold uppercase py-0 px-1.5 shrink-0">
+                            <Badge variant="outline" className="border-border bg-surface/50 text-muted-foreground text-caption font-bold py-0 px-1.5 shrink-0">
                                 Déjà participé cette semaine
                             </Badge>
                         )}
@@ -2261,7 +2280,7 @@ function ParticipantRow({
                                 "shrink-0 transition-all",
                                 isTransferConfirming
                                     ? "h-8 px-3 text-xs font-medium bg-warning hover:bg-warning text-warning-foreground"
-                                    : "h-8 px-2 text-caption font-bold uppercase tracking-wider text-warning hover:text-warning hover:bg-warning/10"
+                                    : "h-8 px-2 text-caption font-bold text-warning hover:text-warning hover:bg-warning/10"
                             )}
                             title={
                                 isTransferConfirming
@@ -2326,7 +2345,7 @@ function ParticipantRow({
             <div className="rounded-lg border border-border bg-background p-3">
                 {myRoster.length > 0 && (
                     <div className="mb-3">
-                        <p className="mb-1.5 text-caption font-bold uppercase tracking-wider text-muted-foreground">
+                        <p className="mb-1.5 text-caption font-bold text-muted-foreground">
                             Mes personnages
                         </p>
                         <div className="flex flex-wrap gap-1.5">
@@ -2353,7 +2372,7 @@ function ParticipantRow({
                         </div>
                     </div>
                 )}
-                <p className="mb-1.5 text-caption font-bold uppercase tracking-wider text-muted-foreground">
+                <p className="mb-1.5 text-caption font-bold text-muted-foreground">
                     {myRoster.length > 0 ? "Toutes les classes" : "Choisir ma classe"}
                 </p>
                 <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6">

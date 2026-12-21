@@ -53,7 +53,11 @@ import { db } from "@/lib/prisma";
 import {
     cleanupGuildOrphans,
     deleteOrphanGuildStorageDirs,
+    deleteOrphanGuildStorageFile,
+    isOrphanStorageScope,
     listOrphanGuildStorageDirs,
+    listOrphanGuildStorageFiles,
+    readOrphanGuildStorageFile,
     scanGuildOrphans,
 } from "@/server/guild-orphan-cleanup";
 
@@ -275,6 +279,68 @@ describe("rapport et nettoyage complets (stockage + base)", () => {
     });
 });
 
+describe("aperçu des fichiers d'un dossier orphelin", () => {
+    it("liste récursivement les fichiers avec une URL d'aperçu God encodée", async () => {
+        await createFixture();
+        await mkdir(path.join(privateRoot, "guilds", ORPHAN_CUID, "proofs"), { recursive: true });
+        await writeFile(path.join(privateRoot, "guilds", ORPHAN_CUID, "proofs", "kama.webp"), Buffer.alloc(7));
+
+        const files = await listOrphanGuildStorageFiles("guilds", ORPHAN_CUID, { privateRoot, publicRoot });
+
+        expect(files).toHaveLength(2);
+        const banner = files.find((f) => f.filename === "old-banner.webp");
+        const nested = files.find((f) => f.filename === "proofs/kama.webp");
+        expect(banner).toMatchObject({ sizeBytes: 11 });
+        expect(nested).toMatchObject({ sizeBytes: 7 });
+        expect(banner?.modifiedAt).toBeInstanceOf(Date);
+        expect(banner?.url).toContain("/api/god/orphan-storage?");
+        expect(banner?.url).toContain(`scope=guilds`);
+        expect(nested?.url).toContain("file=proofs%2Fkama.webp");
+        expect(isOrphanStorageScope("guilds")).toBe(true);
+        expect(isOrphanStorageScope("public-proofs")).toBe(true);
+        expect(isOrphanStorageScope("assets")).toBe(false);
+    });
+
+    it("lit un fichier en aperçu (privé et legacy public) avec le bon type MIME", async () => {
+        await createFixture();
+
+        const privateFile = await readOrphanGuildStorageFile("guilds", ORPHAN_CUID, "old-banner.webp", { privateRoot, publicRoot });
+        expect(privateFile?.mimeType).toBe("image/webp");
+        expect(privateFile?.buffer.length).toBe(11);
+
+        const legacy = await readOrphanGuildStorageFile("public-proofs", OTHER_ORPHAN_SNOWFLAKE, "legacy.webp", { privateRoot, publicRoot });
+        expect(legacy?.mimeType).toBe("image/webp");
+        expect(legacy?.buffer.length).toBe(23);
+    });
+
+    it("refuse toute traversée de chemin en lecture comme en suppression", async () => {
+        await createFixture();
+        await mkdir(privateRoot, { recursive: true });
+        const outside = path.join(privateRoot, "outside.webp");
+        await writeFile(outside, Buffer.from("keep"));
+
+        expect(await readOrphanGuildStorageFile("guilds", ORPHAN_CUID, "../outside.webp", { privateRoot, publicRoot })).toBeNull();
+        expect(await readOrphanGuildStorageFile("guilds", "../evil", "outside.webp", { privateRoot, publicRoot })).toBeNull();
+        await expect(
+            deleteOrphanGuildStorageFile("guilds", ORPHAN_CUID, "../outside.webp", { privateRoot, publicRoot }),
+        ).resolves.toMatchObject({ success: false });
+        expect(await exists(outside)).toBe(true);
+        expect(await exists(path.join(privateRoot, "guilds", ORPHAN_CUID, "old-banner.webp"))).toBe(true);
+    });
+
+    it("supprime un fichier précis d'un dossier orphelin sans toucher aux autres", async () => {
+        await createFixture();
+        await mkdir(path.join(privateRoot, "guilds", ORPHAN_CUID, "proofs"), { recursive: true });
+        await writeFile(path.join(privateRoot, "guilds", ORPHAN_CUID, "proofs", "kama.webp"), Buffer.alloc(7));
+
+        const result = await deleteOrphanGuildStorageFile("guilds", ORPHAN_CUID, "proofs/kama.webp", { privateRoot, publicRoot });
+
+        expect(result.success).toBe(true);
+        expect(await exists(path.join(privateRoot, "guilds", ORPHAN_CUID, "proofs", "kama.webp"))).toBe(false);
+        expect(await exists(path.join(privateRoot, "guilds", ORPHAN_CUID, "old-banner.webp"))).toBe(true);
+    });
+});
+
 describe("actions God et comptage du stockage Succès", () => {
     const STORAGE_ACTIONS = readFileSync("src/server/actions/storage-actions.ts", "utf8");
     const PROFILE_ACTIONS = readFileSync("src/server/actions/profile-actions.ts", "utf8");
@@ -318,5 +384,32 @@ describe("actions God et comptage du stockage Succès", () => {
         );
         expect(bloc).toContain("const uploadRelativeDir = `guilds/${guildConfig.id}/achievements`;");
         expect(bloc).not.toContain("proofs/${guildConfig.discordGuildId}");
+    });
+
+    it("l'aperçu d'un dossier orphelin exige super-admin (liste + suppression d'un fichier rate-limitée)", () => {
+        const readFn = actionBlock("getOrphanGuildStorageFiles");
+        expect(readFn).not.toBe("");
+        expect(readFn.indexOf("isSuperAdmin()")).toBeGreaterThan(-1);
+        expect(readFn.indexOf("isSuperAdmin()")).toBeLessThan(readFn.indexOf("listOrphanGuildStorageFiles"));
+        expect(readFn.indexOf("isOrphanStorageScope")).toBeGreaterThan(-1);
+
+        const deleteFn = actionBlock("deleteOrphanGuildStorageFileAction");
+        expect(deleteFn).not.toBe("");
+        const guard = deleteFn.indexOf("isSuperAdmin()");
+        const rl = deleteFn.indexOf("rateLimit(");
+        const core = deleteFn.indexOf("deleteOrphanGuildStorageFileCore");
+        expect(guard).toBeGreaterThan(-1);
+        expect(rl).toBeGreaterThan(guard);
+        expect(core).toBeGreaterThan(rl);
+        expect(deleteFn).toContain("orphanReportCache = null");
+    });
+
+    it("la route d'aperçu God est gardée super-admin, allowlistée et non cachée", () => {
+        const route = readFileSync("src/app/api/god/orphan-storage/route.ts", "utf8");
+        expect(route).toContain("isSuperAdmin()");
+        expect(route).toContain("isOrphanStorageScope(scope)");
+        expect(route).toContain("readOrphanGuildStorageFile(scope, name, file)");
+        expect(route).toContain("private, no-store");
+        expect(route).toContain("X-Content-Type-Options");
     });
 });

@@ -6,6 +6,14 @@
 > consultables via `git log -p -- docs/agents/activeContext.md` (l'historique git n'est pas concerné).
 > En fin de session : ajouter le nouveau bloc EN HAUT, et **sortir le 7ᵉ** (récupérable via `git log`).
 
+## 📝 Session 21/12/2026 (suite 115) — **Cycle de vie Lot 2 bis : aperçu des fichiers des dossiers orphelins de guildes supprimées** — branche `feat/guild-orphan-preview`
+
+> **Demandes user** : « pas de preview des fichiers ? » devant la section God Stockage « Guildes supprimées — orphelins ».
+> **Fait** : ① `guild-orphan-cleanup.ts` : `listOrphanGuildStorageFiles` (récursif, URL `/api/god/orphan-storage?scope=&name=&file=`), `readOrphanGuildStorageFile` (MIME webp/png/jpeg/gif, privé + legacy public), `deleteOrphanGuildStorageFile` (allowlist scope/segment + résolution anti-traversée) ; ② route God `GET /api/god/orphan-storage` : super-admin fail-closed, `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff` ; ③ actions `getOrphanGuildStorageFiles` (super-admin) et `deleteOrphanGuildStorageFileAction` (super-admin + rate-limit 30/min, invalide les caches) ; ④ UI God Stockage : colonne « Aperçu » + bouton « Voir » par dossier non vide → `FileExplorerDialog` en grille de vignettes + lightbox, suppression d'un fichier unitaire via `onDeleteFile` dédié (les autres usages du dialogue restent sur `godDeleteFile`).
+> **Preuves** : `tests/unit/guild-orphan-cleanup.test.ts` **18 cas** (dont liste récursive + URL encodée, lecture privée/legacy, traversée refusée, suppression ciblée, gardes actions/route) ; `npx tsc --noEmit` 0 ; lint 0 erreur ; `npm run test:run` **9 351 tests / 932 fichiers verts** (0 échec, ROADMAP LF 61 136 o < 61 440 o).
+> **Reste / ops** : déployer la bêta ; ouvrir God → Stockage → Fichiers orphelins → bouton « Voir » d'un dossier pour contrôler les vignettes puis nettoyer ; Lots 3 et 4.
+> **Rotation** : bloc « suite 109 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
+
 ## 📝 Session 21/12/2026 (suite 114) — **Cycle de vie Lot 2 : orphelins de guildes supprimées (stockage VPS + lignes en base) et comptage Succès** — branche `fix/guild-orphan-cleanup`
 
 > **Demandes user** : « lot 2 » après le lot 1 de purge (mesurer et nettoyer ce qui reste déjà des anciennes guildes supprimées).
@@ -44,13 +52,4 @@
 > **Preuves** : `tsc` 0 ; lint 0 erreur ; verrous neufs `dashboard-guild-stats`, `dashboard-active-polls`, `dashboard-focus-slim`, `dashboard-streaming`, `dashboard-rbac` ; `stats-page-removal` adapté (section stats) ; `npm run test:run` **9 210 tests / 917 fichiers** (9 209 verts ; 1 échec préexistant `harness-config` en CRLF Windows, blob ROADMAP LF 61 322 < 61 440).
 > **Reste** : Lots 2 (Bento + frictions widgets) et 3 (DA Gouache + illustrations) ; mesure Sentry p95 avant/après déploiement bêta.
 > **Rotation** : bloc « suite 104 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
-
-## 📝 Session 21/12/2026 (suite 109) — **Game Data — lot 0 : socle providers, Ressources 100 % locales, rattrapage items/panoplies** — PR **#1657**
-
-> **Demandes user** : valider et lancer le **Lot 0** de la feuille de route données de jeu (maps/placements hors périmètre).
-> **Fait** : `src/lib/game-data-providers.ts` (registre pur : curation God > client primaire > DofusDB > Dofensive, capacités, kill-switch `GAME_DATA_PROVIDER_*`, `assertGameDataProviderEnabled` ; garde branchée dans siphons items/panoplies/recettes + repli recherche) ; routes `/api/dofusdb/{search,items,recipes}` **100 % locales dès que la base répond** avec `recipe`/`itemSet`/`updatedAt`/`conditions`/`isSaleable` (sélection étendue dans `game-item-actions`) ; `GameItemSet` journalisé (`item_set`, diff name/itemCount/itemsIds/tiers) ; rattrapage panoplies complet (40 pages, sans filigrane) quand `total` distant > local ; `data-watch` met en file une passe **complète** ITEMS sur vraie hausse distante ; un item `isDeprecated` à hash inchangé est ressuscité et journalisé.
-> **Preuves** : `tsc` 0 ; lint 0 erreur ; `npm run test:run` 9 190 passed / 1 échec préexistant `harness-config` (taille ROADMAP en CRLF Windows, blob LF 61 269 < 61 440) ; 4 fichiers de tests neufs + cas ajoutés `item-sets-refresh`/`data-watch`.
-> **Correctif 21/12** : passe complète ITEMS — plus de téléchargement d'icônes fire-and-forget dans le catalogue (il volait les slots du limiteur partagé `api.dofusdb.fr` ⇒ arrêt vers 1 500 items) ; la passe s'arrête proprement en `deferred` avec `nextSkip`, le worker attend la fenêtre puis **reprend automatiquement au même lot** (statut OK, jamais Échec rouge) ; un relancement manuel reprend aussi au `skip` mémorisé (test `game-items-full-pass`).
-> **Reste / ops** : après merge lancer une passe **complète** ITEMS (Tableau God) pour rattraper #34720 + vérifier les 23 panoplies au prochain `data-watch` (ou `GET /api/cron/siphon-item-sets?apply=1`) ; déployer la bêta ; suite = Lot 1 `tools/client-siphon/`.
-> **Rotation** : bloc « suite 103 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
 

@@ -14,8 +14,12 @@ import { LOG_RETENTION_DAYS } from "@/lib/telemetry-retention-policy";
 import {
     scanGuildOrphans,
     cleanupGuildOrphans as cleanupGuildOrphansCore,
+    listOrphanGuildStorageFiles,
+    deleteOrphanGuildStorageFile as deleteOrphanGuildStorageFileCore,
+    isOrphanStorageScope,
     type GuildOrphansReport,
     type GuildOrphansCleanupResult,
+    type OrphanGuildStorageFile,
 } from "@/server/guild-orphan-cleanup";
 
 const kamaDb = db as unknown as PrismaClient;
@@ -118,7 +122,7 @@ export type StorageOverview = {
     totalTranscriptsBytes: number;
 };
 
-export type { GuildOrphansReport, GuildOrphansCleanupResult };
+export type { GuildOrphansReport, GuildOrphansCleanupResult, OrphanGuildStorageFile };
 
 export type GodTranscriptEntry = {
     id: string;
@@ -657,6 +661,59 @@ export async function cleanupGuildOrphans(): Promise<{
     } catch (error) {
         logger.error("[cleanupGuildOrphans]", { error: String(error) });
         return { success: false, error: "Erreur lors du nettoyage des orphelins" };
+    }
+}
+
+/**
+ * Aperçu God d'un dossier orphelin : liste récursive des fichiers avec URL d'aperçu
+ * (`/api/god/orphan-storage`, gardée super-admin). Lecture seule.
+ */
+export async function getOrphanGuildStorageFiles(
+    scope: string,
+    name: string,
+): Promise<{ success: boolean; data?: OrphanGuildStorageFile[]; error?: string }> {
+    if (!(await isSuperAdmin())) return { success: false, error: "Super admin requis" };
+    if (!isOrphanStorageScope(scope) || typeof name !== "string" || !name || name.length > 64) {
+        return { success: false, error: "Dossier invalide" };
+    }
+    try {
+        return { success: true, data: await listOrphanGuildStorageFiles(scope, name) };
+    } catch (error) {
+        logger.error("[getOrphanGuildStorageFiles]", { error: String(error) });
+        return { success: false, error: "Erreur lors de la lecture du dossier" };
+    }
+}
+
+/** Supprime un fichier précis d'un dossier orphelin (God, rate-limité). */
+export async function deleteOrphanGuildStorageFileAction(
+    scope: string,
+    name: string,
+    file: string,
+): Promise<{ success: boolean; error?: string }> {
+    if (!(await isSuperAdmin())) return { success: false, error: "Super admin requis" };
+    if (
+        !isOrphanStorageScope(scope) ||
+        typeof name !== "string" ||
+        typeof file !== "string" ||
+        !name ||
+        !file ||
+        name.length > 64 ||
+        file.length > 512
+    ) {
+        return { success: false, error: "Chemin invalide" };
+    }
+    try {
+        const rl = await rateLimit("god:storage:delete-orphan-file", 30, 60_000);
+        if (!rl.success) return { success: false, error: "Trop de suppressions. Réessayez dans une minute." };
+        const result = await deleteOrphanGuildStorageFileCore(scope, name, file);
+        if (result.success) {
+            orphanReportCache = null;
+            storageScanCache = null;
+        }
+        return result;
+    } catch (error) {
+        logger.error("[deleteOrphanGuildStorageFileAction]", { error: String(error) });
+        return { success: false, error: "Erreur lors de la suppression" };
     }
 }
 

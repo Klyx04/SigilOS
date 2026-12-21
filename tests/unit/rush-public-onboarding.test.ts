@@ -35,8 +35,10 @@ describe("Guide public — accueil de première arrivée", () => {
 
     it("il est rejouable depuis Options", () => {
         const client = read(CLIENT);
-        expect(client).toContain("setOnboardingStep(1)");
-        expect(client).toContain("Revoir l accueil");
+        expect(client).toContain("onReplayOnboarding={() => setOnboardingStep(1)}");
+        const options = read("src/components/dofus-quests/rush/RushOptionsModal.tsx");
+        expect(options).toContain("Revoir l'accueil");
+        expect(options).toContain("onReplayOnboarding");
     });
 
     it("il enchaîne les sélecteurs existants, sans second formulaire", () => {

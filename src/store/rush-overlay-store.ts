@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import type { RushMilestone } from "@/types/rush-guide-types";
-import type { GuideProgressRow } from "@/lib/guide-progress-helpers";
+import type { RushOverlayCommunity } from "@/lib/guide-progress-helpers";
 import type { OcrePanelData } from "@/lib/ocre-soul-stones";
 
 /**
@@ -16,13 +16,19 @@ export interface RushOverlayPayload {
   canViewSucces?: boolean;
   guide: { id: string; name: string; slug: string; description?: string; imageUrl?: string };
   milestones: RushMilestone[];
-  allProgress: GuideProgressRow[];
+  /** Progression de guilde projetée (alignement, repères, présence) — jamais tout `allProgress`. */
+  community: RushOverlayCommunity;
   altPseudo: string | null;
   /** Cité / Ordre du personnage actif : pré-remplissent la modale d'alignement du PiP. */
   selfAlignment?: string | null;
   selfOrder?: string | null;
   /** Personnage courant (principal ou mule) pour l'affichage dans l'overlay. */
   character: { pseudo: string; classe: string | null; isMain: boolean };
+  /** Rush multi-compte actif : personnages sélectionnés pour le sélecteur de la PiP. */
+  multi?: {
+    characters: Array<{ slot: string; name: string; classe: string | null; isMain: boolean }>;
+    activeSlot: string;
+  } | null;
   /**
    * Vrai si la fenêtre est une vraie Document PiP (toujours-au-dessus).
    * Faux si on est tombé sur la popup `about:blank` de secours (navigateur sans

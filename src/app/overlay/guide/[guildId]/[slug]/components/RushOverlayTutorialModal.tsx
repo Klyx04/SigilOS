@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { X, HelpCircle, MousePointerClick, MousePointer2, Flag, Users, Package, ChevronsRight, Info, Handshake } from "lucide-react";
+import { X, HelpCircle, MousePointerClick, MousePointer2, Flag, Users, Package, ChevronsRight, Info, Shield } from "lucide-react";
 
 interface RushOverlayTutorialModalProps {
   onClose: () => void;
@@ -11,7 +11,8 @@ const items = [
   { icon: MousePointerClick, c: "text-warning", title: "Cocher une quête", text: "Clique sur le cercle à gauche pour la valider. Le chapitre se valide tout seul quand tu as tout coché (et on passe au suivant)." },
   { icon: MousePointer2, c: "text-accent", title: "Ouvrir la page de la quête", text: "Clique sur le TEXTE du titre → ouvre DofusPourLesNoobs (sinon DofusDB) dans un onglet." },
   { icon: Flag, c: "text-warning", title: "« Je suis ici »", text: "Le drapeau pose un repère pour dire aux membres où tu en es. Leur avatar Discord apparaît et disparaît une fois la quête validée." },
-  { icon: Handshake, c: "text-accent", title: "Qui peut t'aider", text: "La poignée de main signale les membres de la guilde capables de t'aider sur cette quête (métiers/donjons requis). Survole pour la liste ; c'est un simple indicateur, pas une obligation." },
+  { icon: Users, c: "text-accent", title: "Rush multi-compte", text: "Quand un rush multi est actif (2 à 8 personnages déclarés), la barre Multi sous l'en-tête permet de basculer de personnage sans fermer l'overlay : routes, coches et ressources suivent le personnage choisi." },
+  { icon: Shield, c: "text-accent", title: "Alignement & progression", text: "Le panneau Alignement déduit ta position (Ali N, prochaine quête) de tes quêtes validées ; chaque personnage garde sa cité, son Ordre et sa progression." },
   { icon: Info, c: "text-accent", title: "Détails d'une quête", text: "Le bouton « i » ouvre la modale : position de lancement, donjons, ressources, métiers et conseils, tout trié." },
   { icon: Users, c: "text-accent", title: "Sur ce chapitre", text: "Les avatars montrent qui est sur ce chapitre. Clique dessus pour la liste complète." },
   { icon: Package, c: "text-warning", title: "Ressources globales", text: "Le bouton Ressources du haut liste TOUTES les ressources du guide, dédupliquées, avec quantité et fiche DofusDB." },

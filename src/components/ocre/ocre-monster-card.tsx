@@ -259,7 +259,8 @@ export const OcreMonsterCard = memo(function OcreMonsterCard({
                                             type="button"
                                             onClick={async (e) => {
                                                 e.stopPropagation();
-                                                const nextQty = currentQuantity + 1;
+                                                if (currentQuantity >= 99) return;
+                                                const nextQty = Math.min(99, currentQuantity + 1);
                                                 setCurrentQuantity(nextQty);
                                                 try {
                                                     const res = await updateUserMonsterQuantityAction({ guildId, monsterId: monster.id, quantity: nextQty });
@@ -273,7 +274,8 @@ export const OcreMonsterCard = memo(function OcreMonsterCard({
                                                     setCurrentQuantity(currentQuantity);
                                                 }
                                             }}
-                                            className="w-5 h-5 flex items-center justify-center rounded-md bg-surface border border-border text-muted-foreground hover:text-foreground hover:bg-elevated transition-all text-xs font-bold"
+                                            disabled={currentQuantity >= 99}
+                                            className="w-5 h-5 flex items-center justify-center rounded-md bg-surface border border-border text-muted-foreground hover:text-foreground hover:bg-elevated disabled:opacity-30 transition-all text-xs font-bold"
                                             title="Augmenter la quantité sur Metamob (+1)"
                                         >
                                             +
@@ -299,18 +301,22 @@ export const OcreMonsterCard = memo(function OcreMonsterCard({
                                                         <Label className="text-caption font-bold">Offrir</Label>
                                                         <Input 
                                                             type="number" 
+                                                            min={0}
+                                                            max={99}
                                                             className="h-7 w-12 text-caption text-center font-bold px-1"
                                                             value={tradeParams.offer}
-                                                            onChange={(e) => setTradeParams(s => ({ ...s, offer: parseInt(e.target.value) || 0 }))}
+                                                            onChange={(e) => setTradeParams(s => ({ ...s, offer: Math.min(99, Math.max(0, parseInt(e.target.value) || 0)) }))}
                                                         />
                                                     </div>
                                                     <div className="flex items-center justify-between gap-2">
                                                         <Label className="text-caption font-bold">Chercher</Label>
                                                         <Input 
                                                             type="number" 
+                                                            min={0}
+                                                            max={99}
                                                             className="h-7 w-12 text-caption text-center font-bold px-1"
                                                             value={tradeParams.want}
-                                                            onChange={(e) => setTradeParams(s => ({ ...s, want: parseInt(e.target.value) || 0 }))}
+                                                            onChange={(e) => setTradeParams(s => ({ ...s, want: Math.min(99, Math.max(0, parseInt(e.target.value) || 0)) }))}
                                                         />
                                                     </div>
                                                 </div>

@@ -7,6 +7,7 @@ import { logger } from "@/lib/logger";
 import { toOcrePanelData, type OcrePanelData } from "@/lib/ocre-soul-stones";
 import { resolveRushRoute } from "@/lib/rush-route";
 import { resolveDofusClassId } from "@/lib/dofus-assets";
+import { buildRushOverlayCommunity } from "@/lib/guide-progress-helpers";
 import GuideOverlayClient from "./GuideOverlayClient";
 
 export const dynamic = "force-dynamic";
@@ -112,6 +113,13 @@ export default async function GuideOverlayPage({ params, searchParams }: Props) 
     order: routeOrder,
     playerClass: routeClass,
   });
+  // Projection compacte : la page n'envoie plus tout `allProgress` au client.
+  const validSeqIds = new Set<string>();
+  for (const ms of routeMilestones as any[]) {
+    for (const seq of ms.sequences ?? []) validSeqIds.add(seq.id);
+  }
+  const validMilestoneIds = new Set((routeMilestones as any[]).map((ms) => ms.id));
+  const community = buildRushOverlayCommunity(allProgress, { validSeqIds, validMilestoneIds });
 
   const overlayChar = isMainChar
     ? {
@@ -158,7 +166,7 @@ export default async function GuideOverlayPage({ params, searchParams }: Props) 
         imageUrl: guide.imageUrl || "/module-dofus/Dofus_Sylvestre.png",
       }}
       milestones={routeMilestones as any[]}
-      allProgress={allProgress}
+      community={community}
       altPseudo={altPseudo || null}
       character={overlayChar}
       selfAlignment={routeCamp}

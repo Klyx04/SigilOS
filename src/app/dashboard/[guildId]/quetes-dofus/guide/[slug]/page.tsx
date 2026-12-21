@@ -81,6 +81,7 @@ export default async function OptimizedGuideUserPage({ params, searchParams }: P
         metamobPseudo?: string | null;
         metiers?: any[];
         pseudoDofus?: string | null;
+        rushMulti?: unknown;
     } = {};
     try {
         const profileRes = await profilePromise;
@@ -95,6 +96,7 @@ export default async function OptimizedGuideUserPage({ params, searchParams }: P
                 metamobPseudo: p.metamobPseudo,
                 metiers: p.metiers,
                 pseudoDofus: p.pseudoDofus,
+                rushMulti: p.rushMulti ?? null,
             };
         }
     } catch (e) {
@@ -184,10 +186,15 @@ export default async function OptimizedGuideUserPage({ params, searchParams }: P
             subGuideName: sequence.subGuideName ?? null,
             stepFrom: sequence.stepFrom ?? null,
             stepTo: sequence.stepTo ?? null,
+            order: sequence.order ?? 0,
             questDbIds: sequence.questDbIds ?? [],
             isSuccess: sequence.isSuccess ?? false,
             activityTags: sequence.activityTags,
             icon: sequence.icon ?? null,
+            alignReq: sequence.alignReq ?? null,
+            alignOrderCode: sequence.alignOrderCode ?? null,
+            alignLevelReq: sequence.alignLevelReq ?? null,
+            classReq: sequence.classReq ?? null,
         })),
     }));
 
@@ -235,6 +242,7 @@ export default async function OptimizedGuideUserPage({ params, searchParams }: P
                             metamobPseudo: userProfile.metamobPseudo,
                             metiers: userProfile.metiers,
                             pseudoDofus: userProfile.pseudoDofus,
+                            rushMulti: userProfile.rushMulti ?? null,
                         }}
                         ocreStats={ocreStats}
                         capturedOcreMonsterIds={Array.from(capturedOcreMonsterIds)}

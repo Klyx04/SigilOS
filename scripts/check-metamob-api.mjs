@@ -87,6 +87,24 @@ async function main() {
     await check("/v1/me", async () => {
         const json = await get("/v1/me", { auth: true });
         if (typeof json.data?.username !== "string") throw new Error("username absent");
+        if (json.data?.features !== undefined) {
+            if (typeof json.data.features !== "object" || json.data.features === null) {
+                throw new Error("features n'est pas un objet");
+            }
+            for (const key of ["messages_send", "trade_proposals_create"]) {
+                if (
+                    json.data.features[key] !== undefined &&
+                    typeof json.data.features[key] !== "boolean"
+                ) {
+                    throw new Error(`features.${key} non booléen`);
+                }
+            }
+        }
+        if (json.data?.avatar?.official_id !== undefined && json.data.avatar.official_id !== null) {
+            if (typeof json.data.avatar.official_id !== "number") {
+                throw new Error("avatar.official_id non numérique");
+            }
+        }
         me = json.data.username;
         return "compte identifié";
     });
@@ -104,6 +122,45 @@ async function main() {
             quest.quest_template?.quest_type?.slug === "ocre" ||
             (quest.quest_template?.monster_count ?? 0) > 200
     );
+    const settingsTarget = ocre || quests[0] || null;
+    if (settingsTarget) {
+        await check(`/v1/quests/{slug} (${settingsTarget.slug})`, async () => {
+            const json = await get(
+                `/v1/quests/${encodeURIComponent(settingsTarget.slug)}`,
+                { auth: true }
+            );
+            const quest = json.data || json;
+            if (typeof quest.slug !== "string" || !quest.slug) {
+                throw new Error("slug absent");
+            }
+            if (quest.parallel_quests !== undefined) {
+                if (
+                    !Number.isInteger(quest.parallel_quests) ||
+                    quest.parallel_quests < 1
+                ) {
+                    throw new Error("parallel_quests invalide (entier ≥ 1 attendu)");
+                }
+            }
+            for (const key of ["trade_offer_threshold", "trade_want_threshold"]) {
+                const value = quest[key];
+                if (value === undefined || value === null) continue;
+                if (!Number.isInteger(value) || value < 0 || value > 99) {
+                    throw new Error(`${key} hors bornes 0–99`);
+                }
+            }
+            if (quest.trade_mode !== undefined && ![0, 1].includes(quest.trade_mode)) {
+                throw new Error("trade_mode doit valoir 0 ou 1");
+            }
+            if (
+                quest.type_filters !== undefined &&
+                (typeof quest.type_filters !== "object" || quest.type_filters === null)
+            ) {
+                throw new Error("type_filters n'est pas un objet");
+            }
+            return `réglages lus (parallel_quests=${quest.parallel_quests ?? "?"})`;
+        });
+    }
+
     if (!ocre) {
         console.log("• aucune quête Ocre détectée : contrôle des matches ignoré.");
     } else {
@@ -120,6 +177,13 @@ async function main() {
             if (first) {
                 if (typeof first.user?.username !== "string") {
                     throw new Error("user.username absent");
+                }
+                if (
+                    first.quest?.parallel_quests !== undefined &&
+                    (!Number.isInteger(first.quest.parallel_quests) ||
+                        first.quest.parallel_quests < 1)
+                ) {
+                    throw new Error("quest.parallel_quests invalide");
                 }
                 if (
                     !first.matches ||

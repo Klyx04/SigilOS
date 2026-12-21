@@ -18,7 +18,6 @@ import {
   Info,
   Lightbulb,
   Layers,
-  HelpCircle,
   Copy,
   CheckCheck,
   UserRound,
@@ -28,27 +27,12 @@ import {
   ClipboardList,
   RotateCcw,
   Settings2,
-  Download,
-  Upload,
   Compass,
   Eye,
   ChevronRight,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { useI18n } from "@/lib/i18n/client";
 import type { RushMilestone, RushSequence, RushDungeonRef } from "@/types/rush-guide-types";
 import { getAlignment, getClass } from "@/lib/dofus-assets";
@@ -131,6 +115,27 @@ import {
 import { RushQuestDungeonsPanel } from "@/components/dofus-quests/rush/RushQuestDungeonsPanel";
 import { resolveRushRoute } from "@/lib/rush-route";
 import { PublicDofusProgressPanel } from "./PublicDofusProgressPanel";
+import { PublicAlignmentSection } from "./PublicAlignmentSection";
+import type { AlignmentOverviewCharacter } from "@/components/dofus-quests/rush/RushAlignmentOverviewPanel";
+import { RushMultiControl } from "@/components/dofus-quests/rush/RushMultiControl";
+import { RushOptionsModal } from "@/components/dofus-quests/rush/RushOptionsModal";
+import {
+  aggregateRushMultiResources,
+  buildRushMultiDeclared,
+  pruneRushMulti,
+  readRushMulti,
+  type RushMultiProgressCharacter,
+  type RushMultiState,
+} from "@/lib/rush-multi";
+import {
+  buildRushAlignmentIndex,
+  resolveAlignmentRouteForProgress,
+} from "@/lib/rush-alignment-progress";
+import {
+  clearMyRushMulti,
+  saveMyRushMulti,
+  switchMyRushMultiActive,
+} from "../_actions/public-rush-multi";
 import { applyQuestResourceChecks, resourceKeysForTags } from "@/lib/rush-resource-checks";
 import { PUBLIC_SLOT_PRINCIPAL } from "@/lib/public-rush-progress";
 import { metamobState, type PublicGuideVisitor } from "@/lib/public-guide-visitor";
@@ -182,6 +187,7 @@ import { RushBlockDoneSeal } from "@/components/dofus-quests/rush/RushBlockDoneS
 import { RushChapterNav } from "@/components/dofus-quests/rush/RushChapterNav";
 import { resolveRushDaTheme } from "@/lib/rush-da-theme";
 import { buildRushResumeChoices } from "@/lib/rush-resume";
+import { RushResumeModal } from "@/components/dofus-quests/rush/RushResumeModal";
 import {
   alignmentSectionFor,
   buildAlignmentSeries,
@@ -502,6 +508,35 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
   const routeOrderKey = guestRouteOrderStorageKey(guide.slug);
   const [routeCamp, setRouteCamp] = useState<"bontarien" | "brakmarien" | null>(null);
   const [routeOrder, setRouteOrder] = useState<string | null>(null);
+  // ── Rush multi-compte du visiteur connecté (2 à 8 personnages déclarés) ──
+  const [publicRushMulti, setPublicRushMulti] = useState<RushMultiState | null>(() =>
+    readRushMulti(visitor?.rushMulti)
+  );
+  useEffect(() => {
+    setPublicRushMulti(readRushMulti(visitor?.rushMulti));
+  }, [visitor?.rushMulti]);
+  const declaredPublicMulti = useMemo(
+    () =>
+      buildRushMultiDeclared({
+        main: { pseudo: visitor?.pseudo, classe: visitor?.classe },
+        mules: visitor?.mules ?? [],
+      }),
+    [visitor?.pseudo, visitor?.classe, visitor?.mules]
+  );
+  const publicMultiState = useMemo(
+    () => pruneRushMulti(publicRushMulti, declaredPublicMulti),
+    [publicRushMulti, declaredPublicMulti]
+  );
+  const localCharacterSlot =
+    character?.pseudo &&
+    declaredPublicMulti.some((entry) => !entry.isMain && entry.slot === character.pseudo)
+      ? character.pseudo
+      : "PRINCIPAL";
+  // Le personnage actif persisté côté serveur sert de repli (autre appareil / reprise).
+  const publicMultiActiveSlot =
+    publicMultiState?.characterSlots.includes(localCharacterSlot)
+      ? localCharacterSlot
+      : publicMultiState?.activeSlot ?? localCharacterSlot;
   const handleRouteChange = useCallback(
     (value: "bontarien" | "brakmarien" | null) => {
       setRouteCamp(value);
@@ -686,6 +721,7 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
 
   // ── Pense-bête (mêmes sections que le guide interne) ─────────────────────────
   const [penseBeteOpen, setPenseBeteOpen] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const penseBeteSections = useMemo(
     () => resolveRushUIConfig(guide.rushUIConfig)?.penseBete,
     [guide.rushUIConfig]
@@ -885,7 +921,36 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
   // neutres ci-dessus, puis sont relues ici — plus de mismatch d'hydratation (Sentry 33).
   useEffect(() => {
     const storedCharacter = readGuestCharacter(guide.slug);
-    setCharacter(storedCharacter);
+    // Le personnage actif du multi persisté en base fait foi lors d'une reprise
+    // (autre appareil / rechargement) si aucun personnage local ne le contredit.
+    const storedMulti = visitor
+      ? pruneRushMulti(
+          readRushMulti(visitor.rushMulti),
+          buildRushMultiDeclared({
+            main: { pseudo: visitor.pseudo, classe: visitor.classe },
+            mules: visitor.mules ?? [],
+          })
+        )
+      : null;
+    let effectiveCharacter = storedCharacter;
+    if (storedMulti) {
+      if (storedMulti.activeSlot === "PRINCIPAL") {
+        effectiveCharacter = null;
+      } else {
+        const activeMule = (visitor?.mules ?? []).find(
+          (mule) => mule.pseudo === storedMulti.activeSlot
+        );
+        effectiveCharacter = activeMule
+          ? {
+              classId: activeMule.classe ?? null,
+              pseudo: activeMule.pseudo,
+              serverId: visitor?.serverId ?? null,
+            }
+          : null;
+      }
+      writeGuestCharacter(guide.slug, effectiveCharacter);
+    }
+    setCharacter(effectiveCharacter);
     try {
       const storedCamp = localStorage.getItem(routeStorageKey);
       setRouteCamp(storedCamp === "bontarien" || storedCamp === "brakmarien" ? storedCamp : null);
@@ -894,11 +959,11 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
       setRouteCamp(null);
       setRouteOrder(null);
     }
-    const snapshot = readGuestProgress(guide.slug, storedCharacter);
+    const snapshot = readGuestProgress(guide.slug, effectiveCharacter);
     setCompletedIds(snapshot.completedIds);
     setCompletedStepsByMs(snapshot.completedStepsByMs);
     setBookmarksByMs(snapshot.bookmarksByMs);
-    const storedPrefix = guestProgressPrefix(guide.slug, storedCharacter);
+    const storedPrefix = guestProgressPrefix(guide.slug, effectiveCharacter);
     setDungeonStates(readDungeonStates(storedPrefix));
     try {
       const storedResources = localStorage.getItem(`${storedPrefix}resources`);
@@ -907,7 +972,16 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
       setResourceChecks(new Set());
     }
     setHydrated(true);
-  }, [guide.slug, routeStorageKey, routeOrderKey]);
+  }, [
+    guide.slug,
+    routeStorageKey,
+    routeOrderKey,
+    visitor?.rushMulti,
+    visitor?.mules,
+    visitor?.pseudo,
+    visitor?.classe,
+    visitor?.serverId,
+  ]);
   // Quelle quête a SON panneau donjon ouvert (`null` = aucun). Aucune fenêtre globale.
   const [openDungeonPanel, setOpenDungeonPanel] = useState<string | null>(null);
   // ─── Bloc I — succès de donjon (modale pleine + mini PiP) ──────────────────
@@ -1162,17 +1236,22 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
         milestones: milestones.map((ms) => ({
           id: ms.id,
           title: ms.title,
+          chapter: ms.chapter,
+          chapterLabel: ms.chapterLabel,
+          order: ms.order,
+          blockNumber: blockNumbers.get(ms.id),
           sequences: (ms.sequences ?? []).map((seq) => ({
             id: seq.id,
             name: seq.subGuideName || seq.subGuideRef || "Quête",
             isInfo: isInfoSequence(seq),
+            alignmentLabel: alignmentSeries.get(seq.id)?.label ?? null,
           })),
         })),
         bookmarks: bookmarksByMs,
         isDone: (milestoneId, seqId) =>
           completedStepsByMs.get(milestoneId)?.has(seqId) ?? false,
       }),
-    [milestones, bookmarksByMs, completedStepsByMs]
+    [milestones, bookmarksByMs, completedStepsByMs, blockNumbers, alignmentSeries]
   );
 
   // Cross-window sync (broadcast channel between page and floating overlay)
@@ -1387,6 +1466,92 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
     () => aggregateRushResources(milestones, completedSeqIds),
     [milestones, completedSeqIds]
   );
+
+  // ── Rush multi-compte : besoins restants réels par personnage (localStorage) ──
+  const publicAlignmentIndex = useMemo(
+    () => buildRushAlignmentIndex(rawMilestones as any),
+    [rawMilestones]
+  );
+  const publicMultiResourceCharacters = useMemo<RushMultiProgressCharacter[]>(() => {
+    // Lecture localStorage uniquement APRÈS hydratation (SSR identique au 1er rendu).
+    if (!hydrated || !publicMultiState) return [];
+    const seqIdsByMs = new Map<string, string[]>();
+    for (const ms of rawMilestones) {
+      seqIdsByMs.set(ms.id, (ms.sequences ?? []).map((seq) => seq.id));
+    }
+    return publicMultiState.characterSlots.map((slot) => {
+      const declared = declaredPublicMulti.find((entry) => entry.slot === slot);
+      const active = slot === publicMultiActiveSlot;
+      const completed = new Set<string>();
+      if (active) {
+        for (const id of completedSeqIds) completed.add(id);
+      } else {
+        const guestChar: GuestCharacter | null =
+          slot === "PRINCIPAL"
+            ? null
+            : {
+                classId: declared?.classe ?? null,
+                pseudo: slot,
+                serverId: visitor?.serverId ?? null,
+              };
+        const snapshot = readGuestProgress(guide.slug, guestChar);
+        for (const msId of snapshot.completedIds) {
+          for (const seqId of seqIdsByMs.get(msId) ?? []) completed.add(seqId);
+        }
+        for (const steps of snapshot.completedStepsByMs.values()) {
+          for (const id of steps) completed.add(id);
+        }
+      }
+      const fallbackCamp = routeCamp ?? visitor?.alignment ?? null;
+      const fallbackOrder = routeOrder ?? visitor?.alignmentOrder ?? null;
+      const resolvedRoute = resolveAlignmentRouteForProgress(publicAlignmentIndex, {
+        completedSequenceIds: completed,
+        declaredCamp: active ? fallbackCamp : null,
+        declaredOrder: active ? fallbackOrder : null,
+      });
+      const camp = resolvedRoute.camp ?? fallbackCamp;
+      const order =
+        resolvedRoute.order ?? (camp === fallbackCamp ? fallbackOrder : null);
+      return {
+        slot,
+        name: declared?.name ?? slot,
+        classe: declared?.classe ?? null,
+        isMain: slot === "PRINCIPAL",
+        alignment: camp,
+        alignmentOrder: order,
+        completedSequenceIds: completed,
+      };
+    });
+  }, [
+    hydrated,
+    publicMultiState,
+    declaredPublicMulti,
+    publicMultiActiveSlot,
+    completedSeqIds,
+    rawMilestones,
+    publicAlignmentIndex,
+    guide.slug,
+    visitor?.serverId,
+    visitor?.alignment,
+    visitor?.alignmentOrder,
+    routeCamp,
+    routeOrder,
+  ]);
+  const publicMultiResourcesRemaining = useMemo(() => {
+    if (!publicMultiState || publicMultiResourceCharacters.length < 2) return null;
+    return aggregateRushMultiResources(rawMilestones, publicMultiResourceCharacters).map(
+      (line) => ({ ...line, count: line.total })
+    );
+  }, [publicMultiState, publicMultiResourceCharacters, rawMilestones]);
+  const publicMultiResourcesAll = useMemo(() => {
+    if (!publicMultiState || publicMultiResourceCharacters.length < 2) return null;
+    return aggregateRushMultiResources(rawMilestones, publicMultiResourceCharacters, {
+      includeCompleted: true,
+    }).map((line) => ({ ...line, count: line.total }));
+  }, [publicMultiState, publicMultiResourceCharacters, rawMilestones]);
+  const displayedPublicResourcesRemaining =
+    publicMultiResourcesRemaining ?? remainingResources;
+  const displayedPublicResourcesAll = publicMultiResourcesAll ?? allResources;
 
   // Bookmark / Repère personnel ("Je suis ici")
   const handleToggleBookmark = useCallback(
@@ -1689,6 +1854,53 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
   const activeServerId =
     hasGuestCharacter(character) && character?.serverId ? character.serverId : visitor?.serverId ?? null;
   const activeName = hasGuestCharacter(character) ? characterLabel : visitor?.pseudo ?? null;
+  // Panneau Alignement public — « soi » toujours visible : personnage actif ou tous les
+  // personnages du multi actif (jamais conditionnés au consentement communautaire).
+  const displayName = activeName ?? characterLabel ?? (locale === "en" ? "My character" : "Mon personnage");
+  const publicSelfAlignmentCharacters = useMemo<AlignmentOverviewCharacter[]>(() => {
+    if (publicMultiState && publicMultiResourceCharacters.length >= 2) {
+      return publicMultiResourceCharacters.map((entry) => ({
+        key: `self::${entry.slot}`,
+        ownerKey: "__self__",
+        ownerLabel: displayName,
+        name: entry.name,
+        characterSlot: entry.slot,
+        isMule: !entry.isMain,
+        isViewer: entry.slot === publicMultiActiveSlot,
+        classe: entry.classe,
+        alignment: entry.alignment ?? null,
+        alignmentOrder: entry.alignmentOrder ?? null,
+        completedSequenceIds: entry.completedSequenceIds,
+      }));
+    }
+    return [
+      {
+        key: `self::${publicMultiActiveSlot}`,
+        ownerKey: "__self__",
+        ownerLabel: displayName,
+        name: displayName,
+        characterSlot: publicMultiActiveSlot,
+        isMule: publicMultiActiveSlot !== "PRINCIPAL",
+        isViewer: true,
+        classe: character?.classId ?? visitor?.classe ?? null,
+        alignment: routeCamp ?? visitor?.alignment ?? null,
+        alignmentOrder: routeOrder ?? visitor?.alignmentOrder ?? null,
+        completedSequenceIds: completedSeqIds,
+      },
+    ];
+  }, [
+    publicMultiState,
+    publicMultiResourceCharacters,
+    publicMultiActiveSlot,
+    displayName,
+    character?.classId,
+    visitor?.classe,
+    visitor?.alignment,
+    visitor?.alignmentOrder,
+    routeCamp,
+    routeOrder,
+    completedSeqIds,
+  ]);
   /**
    * Demande user du 08/11/2026 — « si je n'ai que mon main sans mule à ajouter, le pseudo doit
    * pas être cliquable ; sinon il doit proposer une modale pour changer de personnage ».
@@ -1843,6 +2055,55 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
     },
     [guide.slug, milestones]
   );
+
+  const selectPublicMultiSlot = useCallback(
+    (slot: string) => {
+      if (slot === "PRINCIPAL") {
+        applyGuestCharacter(null);
+        return;
+      }
+      const mule = (visitor?.mules ?? []).find((entry) => entry.pseudo === slot);
+      if (mule) {
+        applyGuestCharacter({
+          classId: mule.classe ?? null,
+          pseudo: mule.pseudo,
+          serverId: visitor?.serverId ?? null,
+        });
+      }
+    },
+    [applyGuestCharacter, visitor?.mules, visitor?.serverId]
+  );
+  const handlePublicSaveMulti = useCallback(
+    async (slots: string[]) => {
+      const res = await saveMyRushMulti({
+        characterSlots: slots,
+        activeSlot: publicMultiActiveSlot,
+      });
+      if (res.success) {
+        setPublicRushMulti(res.rushMulti ?? null);
+        const nextActive = res.rushMulti?.activeSlot;
+        if (nextActive && nextActive !== publicMultiActiveSlot) selectPublicMultiSlot(nextActive);
+      }
+      return res;
+    },
+    [publicMultiActiveSlot, selectPublicMultiSlot]
+  );
+  const handlePublicSwitchMulti = useCallback(
+    async (slot: string) => {
+      const res = await switchMyRushMultiActive({ slot });
+      if (res.success) {
+        setPublicRushMulti(res.rushMulti ?? null);
+        selectPublicMultiSlot(slot);
+      }
+      return res;
+    },
+    [selectPublicMultiSlot]
+  );
+  const handlePublicClearMulti = useCallback(async () => {
+    const res = await clearMyRushMulti();
+    if (res.success) setPublicRushMulti(null);
+    return res;
+  }, []);
 
   // Ouvrir la modale : elle repart du personnage déclaré (aucun état à préparer ici).
   /**
@@ -2388,6 +2649,20 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
           ) : null}
           {/* V2a-4 — l'alignement se règle pour TOUT LE MONDE : écrit sur le profil quand
               un compte est connecté, conservé localement (et appliqué à la route) sinon. */}
+          <RushOptionsModal
+            open={optionsOpen}
+            onOpenChange={setOptionsOpen}
+            locale={locale}
+            hideDone={{
+              enabled: hideDone,
+              onToggle: () => setHideDone((value) => !value),
+            }}
+            onReplayOnboarding={() => setOnboardingStep(1)}
+            onStartTour={() => startTour("rushPublic")}
+            onOpenAlignment={() => setAlignmentOpen(true)}
+            onExport={!visitor ? handleExportProgress : undefined}
+            onImport={!visitor ? () => importInputRef.current?.click() : undefined}
+          />
           <PublicAlignmentModal
             open={alignmentOpen}
             onClose={closeAlignmentModal}
@@ -2728,135 +3003,16 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
           locale={locale}
         />
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              data-tour="rush-public-options"
-              aria-label={locale === "en" ? "Guide options" : "Options du guide"}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-[4px] border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground"
-            >
-              <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Options</span>
-            </button>
-          </DropdownMenuTrigger>
-          {/* Radix porte le menu dans `document.body` : `da-portal` lui rend le thème
-              de la DA (même mécanisme que les modales du guide). */}
-          <DropdownMenuContent
-            {...daScope}
-            align="end"
-            className="da-portal min-w-[15rem] rounded-[4px] border border-border bg-background p-1.5"
-          >
-            <DropdownMenuLabel className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-              {locale === "en" ? "Display" : "Affichage"}
-            </DropdownMenuLabel>
-
-            {/* V2a-4 — l accueil est REJOUABLE : même modale, même drapeau, aucune donnée
-                perdue. Il ne s ouvre plus tout seul une fois le drapeau posé. */}
-            <DropdownMenuItem
-              onSelect={() => setOnboardingStep(1)}
-              className="flex cursor-pointer items-center gap-2.5 rounded-[4px] px-2.5 py-2"
-            >
-              <HelpCircle className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-              <span className="text-xs font-semibold">
-                {locale === "en" ? "Replay the welcome tour" : "Revoir l accueil"}
-              </span>
-            </DropdownMenuItem>
-
-            {/* Visite complète du guide : la même phase `rushPublic` que le bouton
-                de la barre d outils, donc un seul jeu d étapes à maintenir. */}
-            <DropdownMenuItem
-              onSelect={() => startTour("rushPublic")}
-              className="flex cursor-pointer items-center gap-2.5 rounded-[4px] px-2.5 py-2"
-            >
-              <Compass className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-              <span className="text-xs font-semibold">
-                {locale === "en" ? "Guided tour of the guide" : "Visite guidée du guide"}
-              </span>
-            </DropdownMenuItem>
-
-            {/* F2 — la sauvegarde d'un visiteur SANS compte. Connecté : la base s'en charge,
-                donc l'entrée n'existe pas (aucune action sans objet). */}
-            {!visitor ? (
-              <>
-                <DropdownMenuItem
-                  onSelect={() => handleExportProgress()}
-                  className="flex cursor-pointer items-center gap-2.5 rounded-[4px] px-2.5 py-2"
-                >
-                  <Download className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                  <span className="text-xs font-semibold">
-                    {locale === "en" ? "Export my progress" : "Exporter ma progression"}
-                  </span>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onSelect={() => importInputRef.current?.click()}
-                  className="flex cursor-pointer items-center gap-2.5 rounded-[4px] px-2.5 py-2"
-                >
-                  <Upload className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                  <span className="flex flex-col">
-                    <span className="text-xs font-semibold">
-                      {locale === "en" ? "Import a backup" : "Importer une sauvegarde"}
-                    </span>
-                    <span className="text-[10px] font-normal text-muted-foreground">
-                      {locale === "en"
-                        ? "replaces this character's progress"
-                        : "remplace la progression de ce personnage"}
-                    </span>
-                  </span>
-                </DropdownMenuItem>
-              </>
-            ) : null}
-
-            <DropdownMenuSeparator className="my-1 h-px bg-border" />
-
-            {/* « Ma cité » — sortie du bandeau en V2a-5 (demande user : « le bandeau avec
-                les trois alignements doit disparaître »). Le choix pilote TOUJOURS la
-                route (`resolveRushRoute`) : il ne disparaît pas, il descend d'un cran.
-                Sous-menu radio : clavier et `aria-checked` gérés par Radix. */}
-            <DropdownMenuSub>
-              <DropdownMenuSubTrigger className="flex cursor-pointer items-center justify-between gap-2.5 rounded-[4px] px-2.5 py-2 text-xs font-semibold">
-                <span className="flex items-center gap-2.5">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={ROUTE_CAMPS.find((c) => c.value === routeCamp)?.icon ?? "/ordres/neutre.png"}
-                    alt=""
-                    aria-hidden="true"
-                    className="h-4 w-4 object-contain"
-                  />
-                  {locale === "en" ? "My city" : "Ma cité"}
-                </span>
-              </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent
-                {...daScope}
-                className="da-portal min-w-[12rem] rounded-[4px] border border-border bg-background p-1.5"
-              >
-                <DropdownMenuLabel className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  {locale === "en" ? "My city" : "Ma cité"}
-                </DropdownMenuLabel>
-                <DropdownMenuRadioGroup
-                  value={routeCamp ?? "neutre"}
-                  onValueChange={(value) =>
-                    handleRouteChange(
-                      (value === "neutre" ? null : value) as "bontarien" | "brakmarien" | null
-                    )
-                  }
-                >
-                  {ROUTE_CAMPS.map((camp) => (
-                    <DropdownMenuRadioItem
-                      key={camp.value ?? "neutre"}
-                      value={camp.value ?? "neutre"}
-                      className="cursor-pointer gap-2 rounded-[4px] px-2.5 py-1.5 text-xs font-semibold"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={camp.icon} alt="" aria-hidden="true" className="h-3.5 w-3.5 object-contain" />
-                      {camp.label}
-                    </DropdownMenuRadioItem>
-                  ))}
-                </DropdownMenuRadioGroup>
-              </DropdownMenuSubContent>
-            </DropdownMenuSub>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <button
+          type="button"
+          data-tour="rush-public-options"
+          onClick={() => setOptionsOpen(true)}
+          aria-label={locale === "en" ? "Guide options" : "Options du guide"}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-[4px] border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground"
+        >
+          <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Options</span>
+        </button>
 
         {/* F2 — l'entrée « Importer » ouvre ce champ ; il reste hors du flux et du clavier
             (le geste est le menu, accessible). */}
@@ -2906,6 +3062,49 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
       {/* ── PROGRESSION PAR DOFUS — une seule carte (chantier 4) : vue « Moi » pour tout le
           monde, vue « Communauté » pour un compte connecté (chargée à la demande). Chaque
           Dofus ouvre sa fiche ; l'Ocre y montre deux mesures séparées (blocs / captures). */}
+      <div className="px-4 pb-3 sm:px-5" data-tour="rush-public-multi">
+        {visitor ? (
+          <RushMultiControl
+            declared={declaredPublicMulti}
+            state={publicMultiState}
+            activeSlot={publicMultiActiveSlot}
+            onSave={handlePublicSaveMulti}
+            onSwitch={handlePublicSwitchMulti}
+            onClear={handlePublicClearMulti}
+            profileHref="/espace-visiteur/mules"
+            locale={locale}
+          />
+        ) : (
+          <div className="flex flex-wrap items-center gap-2.5 rounded-[6px] border border-border bg-surface px-3 py-2.5 text-[11px] text-muted-foreground">
+            <Users className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              {locale === "en"
+                ? "Account required to sync your progress and play a multi-account rush (2 to 8 declared characters with a class)."
+                : "Compte requis pour synchroniser ta progression et jouer en multi-compte (2 à 8 personnages déclarés avec une classe)."}
+            </span>
+            <Link
+              href="/espace-visiteur/general"
+              className="shrink-0 font-semibold text-accent underline-offset-2 hover:underline"
+            >
+              {locale === "en" ? "Create my visitor profile" : "Créer mon profil visiteur"}
+            </Link>
+          </div>
+        )}
+      </div>
+      <div className="px-4 pb-4 sm:px-5" data-tour="rush-public-alignment-overview">
+        <PublicAlignmentSection
+          milestones={rawMilestones}
+          completedSeqIds={completedSeqIds}
+          meName={displayName}
+          meAlignment={routeCamp ?? visitor?.alignment ?? null}
+          meAlignmentOrder={routeOrder ?? visitor?.alignmentOrder ?? null}
+          canSeeCommunity={isConnected}
+          selfCharacters={publicSelfAlignmentCharacters}
+          onChangeAlignment={() => setAlignmentOpen(true)}
+          onGoToSequence={scrollToStep}
+          locale={locale}
+        />
+      </div>
       <div className="px-4 pb-4 sm:px-5 lg:px-6" data-tour="rush-public-dofus-progress">
         <PublicDofusProgressPanel
           milestones={rawMilestones}
@@ -4201,9 +4400,9 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
       {/* ── MODALE RESSOURCES GLOBALES ── */}
       {showResources && (
         <RushOverlayResourcesModal
-          resources={remainingResources}
-          allResources={allResources}
-          totalCount={allResources.length}
+          resources={displayedPublicResourcesRemaining}
+          allResources={displayedPublicResourcesAll}
+          totalCount={displayedPublicResourcesAll.length}
           theme="site"
           checkedKeys={resourceChecks}
           onToggleCheck={handleToggleResourceCheck}
@@ -4220,79 +4419,16 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
       />
 
       {/* ── POPUP « REPRENDRE ? » (retour avec repère local) ── */}
-      {continueModalOpen &&
-        resumeBookmarkChoices.length > 0 &&
-        (() => {
-          const single = resumeBookmarkChoices[0];
-          const multi = resumeBookmarkChoices.length > 1;
-          return (
-            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60" onClick={() => setContinueModalOpen(false)}>
-              <div className="reg-panel-strong bg-background p-5 max-w-sm w-full mx-4" onClick={(e) => e.stopPropagation()}>
-                <div className="flex items-center gap-3 mb-3">
-                  <Flag className="w-5 h-5 text-success" aria-hidden="true" />
-                  <h3 className="text-sm font-semibold text-foreground">{multi ? "Reprendre où ?" : "Reprendre ?"}</h3>
-                </div>
-                {multi ? (
-                  <ul className="max-h-[240px] space-y-0.5 overflow-y-auto">
-                    {resumeBookmarkChoices.map((choice) => (
-                      <li key={`${choice.milestoneId}::${choice.seqId}`}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            scrollToStep(choice.seqId);
-                            setContinueModalOpen(false);
-                          }}
-                          aria-label={`Reprendre ${choice.name} — ${choice.blockTitle}`}
-                          className="flex w-full items-center gap-2 rounded-[4px] px-2 py-1.5 text-left transition-colors hover:bg-surface"
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src="/assets/icons/icone-quete.png"
-                            alt=""
-                            aria-hidden="true"
-                            className="h-3.5 w-3.5 shrink-0 object-contain"
-                          />
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-xs font-semibold text-foreground">
-                              {choice.name}
-                            </span>
-                            <span className="block truncate text-[10px] text-muted-foreground">
-                              {choice.blockTitle}
-                            </span>
-                          </span>
-                          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-xs text-muted-foreground mb-4">
-                    Tu étais à <strong className="text-foreground">{single.blockTitle}</strong>.
-                  </p>
-                )}
-                <div className="flex gap-2 mt-4">
-                  {!multi && (
-                    <button
-                      onClick={() => {
-                        scrollToStep(single.seqId);
-                        setContinueModalOpen(false);
-                      }}
-                      className="reg-btn reg-btn-primary flex-1 text-sm"
-                    >
-                      Reprendre
-                    </button>
-                  )}
-                  <button
-                    onClick={() => setContinueModalOpen(false)}
-                    className="reg-btn reg-btn-secondary text-sm"
-                  >
-                    Plus tard
-                  </button>
-                </div>
-              </div>
-            </div>
-          );
-        })()}
+      {continueModalOpen && resumeBookmarkChoices.length > 0 ? (
+        <RushResumeModal
+          choices={resumeBookmarkChoices}
+          onResume={(choice) => {
+            scrollToStep(choice.seqId);
+            setContinueModalOpen(false);
+          }}
+          onClose={() => setContinueModalOpen(false)}
+        />
+      ) : null}
 
       {/* V2c — un toast par bloc validé / Dofus obtenu chez les visiteurs du même serveur.
           Il vit dans la page tant que la PiP est fermée ; sinon il est porté DANS la PiP. */}
@@ -4375,6 +4511,23 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
             // du personnage déclaré), et affiche son icône de classe dans son en-tête.
             guestStoragePrefix={storagePrefix}
             bountyCharacterSlot={rushAvisSlot}
+            multiCharacters={
+              publicMultiState
+                ? publicMultiState.characterSlots.map((slot) => {
+                    const declared = declaredPublicMulti.find((entry) => entry.slot === slot);
+                    return {
+                      slot,
+                      name: declared?.name ?? slot,
+                      classe: declared?.classe ?? null,
+                      isMain: slot === "PRINCIPAL",
+                    };
+                  })
+                : null
+            }
+            multiActiveSlot={publicMultiActiveSlot}
+            onSwitchMultiCharacter={async (slot) => {
+              await handlePublicSwitchMulti(slot);
+            }}
             characterReady={startState.hasCharacter}
             character={{
               pseudo: character?.pseudo || characterClass?.name || "Invité",

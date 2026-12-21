@@ -23,6 +23,7 @@ import { readFileSync, existsSync } from "node:fs";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { RushOverlayMemberBubbles } from "@/app/overlay/guide/[guildId]/[slug]/components/RushOverlayMemberBubbles";
+import { buildRushOverlayCommunity } from "@/lib/guide-progress-helpers";
 
 /** Retire les commentaires : on verrouille le code, pas la prose. */
 const codeOf = (p: string) =>
@@ -97,8 +98,40 @@ describe("overlay — bulles profil sur CHAQUE quête (pas seulement le chapitre
 
   it("un membre présent deux fois (principal + mule) ne produit qu'UNE bulle", () => {
     const overlay = codeOf(OVERLAY);
-    expect(overlay).toMatch(/const memberKey = row\.profileId \|\| row\.userName;/);
-    expect(overlay).toMatch(/if \(seenForSeq\.has\(memberKey\)\) continue;/);
+    // La projection compacte (serveur) déduplique par membre et par séquence.
+    expect(overlay).toContain("buildRushOverlayCommunity");
+    expect(overlay).toMatch(/overlayCommunity\.bookmarkersBySeq/);
+    const community = buildRushOverlayCommunity([
+      {
+        profileId: "p1",
+        milestoneId: "m1",
+        characterSlot: "PRINCIPAL",
+        isCompleted: false,
+        completedSteps: [],
+        currentStep: "seq:s1",
+        userName: "Arakne",
+        profileSlug: "Arakne",
+        alignment: "bontarien",
+        alignmentOrder: null,
+        alignmentLevel: 0,
+      },
+      {
+        profileId: "p1",
+        milestoneId: "m1",
+        characterSlot: "Mule",
+        isCompleted: false,
+        completedSteps: [],
+        currentStep: "s1",
+        userName: "Arakne",
+        profileSlug: "Arakne",
+        alignment: "bontarien",
+        alignmentOrder: null,
+        alignmentLevel: 0,
+      },
+    ] as any);
+    expect(community.members).toHaveLength(1);
+    expect(community.bookmarkersBySeq.s1).toHaveLength(1);
+    expect(community.membersByMilestone.m1).toHaveLength(1);
   });
 
   it("les bulles viennent d'une brique unique, partagée par la ligne de quête", () => {

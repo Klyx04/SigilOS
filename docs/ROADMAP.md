@@ -10,36 +10,25 @@
 
 ## 0. Reprise immédiate
 
-- 🎯 **Rush (mesuré 22/11)** : 536 séquences · 527 `pos_tags` (0 sans monde) · 527 prérequis (0 orphelin) · 518/536 cartographiables · 3 succès 3/3 · bêta 8d7528ff, dev 2275227c.
-- 📌 **Gestes Rush** : `RUSH-DEVELOPPEMENT-SUITE.md` « ⚡ Restes — fiche unique » ; prod `main` = `508d04d3`.
-- ⚡ **Perf web / sécurité (21/11)** : P0→B-3 et #1485-#1487 livrés ; P2/P3 : `docs/plans/PERF-WEB.md` ; détails : `docs/MAINTENANCE.md`.
-- 🧭 **Audit 360° (17/12/2026)** : rapport local non versionné `docs/audits/` (findings + plans A→E) ; rang **4i** `audit360-p1` vague 1 livrée 18/12 (#1630/#1631), vagues 2+ avant l'ouverture prod.
-- 🧭 **Bloc vs quête (20/11/2026)** : valider un **bloc** ne consulte plus le verrou donjon/prérequis (confort) ; la validation **quête par quête** le garde, fail-closed. Le toast affiche le message serveur exact.
-- 📌 **Prod** : `main` = release du 13/11/2026 (`508d04d3`) ; **standby — ouverture prochains mois** (26/11). **Migrations** au deploy ; **ops** (ws, bot, intent, cAdvisor, crontabs, Node `24.22.1`) et **réglages** : `docs/MAINTENANCE.md`.
-
-- **Rétention** : lot A **livré** (bêta purgée le 17/11) ; **reste prod** (§2 bis D8) — détail : `docs/plans/PLAN-RETENTION-TELEMETRIE-JOURNAUX.md`.
-- **Décisions bloquantes** : `D-R1`, `D1`/`D2`, `D8`, **`D-GUARD`** (`requireGuildOwner` doit-il vérifier `isGuildAllowed` ?). `D7` **tranché** : `sigilos.fr` servira la landing React de la bêta ; refonte non cadrée.
-- **Ops à confirmer** : `live-watch` · 4 crontabs · redéploiement bêta (Node `24.22.1`) — détail : `docs/MAINTENANCE.md`.
-- **Dépend de toi** : captures G7/G9/O15 · nom de `33380` · 2×100 + 30 quêtes · contrôle visuel bêta · `sync-assets beta` (tuiles 3.8 + `hd_maps`).
+- 🎯 **Rush** : **544 séquences / 37 blocs** local+bêta ; #1661 alignement par personnage + multi 2–8, #1668 vue membre unifiée compte → personnages ; reste : `RUSH-DEVELOPPEMENT-SUITE.md` « ⚡ Restes — fiche unique ».
+- 📌 **Données jeu** : Lot 0 providers (#1657) + passe ITEMS (#1660) ; reste pipeline client, fiches encyclopédie, refonte des 6 onglets Ressources et preuve d'éjection → `PLAN-DONNEES-JEU-CLIENT.md` (rang 70).
+- 🧭 **Guides autonomes / DofusPlanet** : cadrés, aucun code produit → `PLAN-GUIDES-AUTONOMES.md` (rang 71) ; DofusDex v2 → `PLAN-REFONTE-OBJECTIF-DOFUS.md` §6 bis.
+- 📊 **Stats membre / présences-no-show / vocal / entraide / essai** : cadrés, aucun code → `PLAN-STATS-MEMBRE.md` (rang 72).
+- ⚡ **Perf web / audit 360°** : P0→B-3, #1485-#1487, #1630/#1631 livrés ; P2/P3 : `PERF-WEB.md` ; vagues 2+ : rang **4i**.
+- 🛠️ **Prod** : `main` = release 13/11 (`508d04d3`), **standby**. Ops, migrations, crons et fenêtre VPS en attente : `docs/MAINTENANCE.md`.
+- **Décisions bloquantes** : `D-R1`, `D1`/`D2`, `D8`, `D-GUARD`, `D6`, `D-GUIDES1`, `D-STATS1`, `D-CV2` ; `D7` tranché (landing React).
+- **Dépend de toi** : captures G7/G9/O15 · `sync-assets beta` (tuiles 3.8 + `hd_maps`) · contrôle visuel bêta · décisions des nouveaux plans.
 
 ## 1. P0 — Bloquants prod / ops / sécurité (ordre strict)
 
 | Rang | ID | Chantier | État mesuré | Prochain lot | Plan | Bloqué par |
 |---|---|---|---|---|---|---|
-| 3 | `ouverture-prod` (#57) | **D7 tranché (16/11)** : la prod servira la landing React. **Mesuré le 16/11** : `robots.txt` (statique) et `sitemap.xml` (404 franc) sont déjà gérés par Caddy ; restent `/llms.txt` (avalé par le rewrite), le `noindex` (Caddy + `maintenance.html`), et surtout **le bloc Caddy `sigilos.fr` ne sait pas proxifier l'app** (ni `/game-data/*` worldmap, ni `/socket.io/*`) | réécrire le bloc `sigilos.fr` à partir du bloc bêta + checklist Jour J | `docs/ops/GUIDE-DEPLOIEMENT-PROD-JOUR-J.md` · `docs/plans/SEO_REPRISE.md` | — (D7 levé) |
-| 4 | `actions-god-auth` (audit 13/11) | Actions God sans garde, `/api/storage` inter-guildes | ✅ **livré 13/11** — PR **#1361** (AUD-01/02/03) | — (rien) | `docs/SECURITY.md` | — |
-| 4b | `durcissements-audit` (audit 13/11) | AUD-04/05/07/09/10/11 + SEC-02/03 : jeton legacy, SVG, `execFile`, limiteur, endpoint maintenance, clé stricte, kill-switch WS | ✅ **livré 13/11** — PR **#1362** | — (rien) | `docs/SECURITY.md` | — |
-| 4c | `ladder-messages` (RGPD) | Métrique « caractères » → messages ; intent `MessageContent` retiré | ✅ **livré 13/11** — PR **#1363** | **ops** : couper l'intent dans le portail Discord | `docs/MAINTENANCE.md` | — |
-| 4d | `monitoring-sans-cadvisor` (SEC-04) | cAdvisor montait le socket Docker ; carte God « Conteneurs » vide | ✅ **livré 13/11** — PR **#1364** | **ops** : retirer le conteneur au déploiement | `docs/MAINTENANCE.md` | — |
-| 4e | `audit-passe2` (audit 13/11) | `/api/uploads`, DoS `/api/og/build`, IPv6 SSRF, chemin machine `cron-status`, rate-limit god-images | ✅ **livré 13/11** — inclus dans **#1362** | — (rien) | — | — |
-| 4f | `ws-revocation-membres` (audit 13/11) | Un membre exclu/banni gardait son WebSocket de guilde | ✅ **livré 13/11** — PR **#1367** | **ops** : rebuild `ws-beta`/`ws-prod` | — | — |
-| 4g | `bot-prisma-chiffrement` (audit 13/11) | Le bot utilise un `PrismaClient` brut | ✅ verrouillé 13/11 (`bot-prisma-safety`, 3 cas) | partager l'extension si le bot écrit Account/API keys | — | — |
-| 4h | `durcissements-21-11` | CSP prod sans wildcard, base dev loopback, guards hors `use server`, secrets Caddy | **#1485/#1486/#1487 mergés** : guards déplacés, Caddy sans `.env.prod`, `game-data` **RW assumé** (l'app écrit), icônes `achievements` **non restaurées** au deploy (21/11) | **redéployer la bêta** + smoke test | `PERF-WEB.md` §2 · `docs/agents/deploy-vps.md` | — |
-| 4i | `audit360-p1` | Durcissements audit 360° : surface actions/config, route God/CSP, IPv6, logs, prod/bêta, CI/CD | **vague 1 livrée 18/12** (#1630 DTO/actions/minimap/execFile ; #1631 route God/CSP/IPv6/CSP prod) — rapport `docs/audits/` | vagues 2+ : logs/PII, CI/gouvernance, INF-01, plans B/C/D | `docs/SECURITY.md` | — |
-| 5 | `migrations-ops` | 2 migrations additives + bot + crontabs non déployés | `20270112000000` (GodNotification.details), `20270113000000` (DiscordMemberActivity) | jouer bêta puis prod ; redéployer le bot ; poser les 4 crontabs | `docs/MAINTENANCE.md` | — |
-| 6 | `caddy-post-503` | Pendant une maintenance, un POST reçoit du HTML au lieu d'un `503 text/plain` | ✅ **code en place** dans `Caddyfile` (gardes 503 vitrine + bêta, POST/PUT/PATCH/DELETE) | vérifier le déploiement VPS / smoke test | `docs/MAINTENANCE.md` | — |
-| 7 | `csp-enforce` (F10) | CSP en Report-Only : la protection XSS ne bloque rien | ✅ **livré 18/12 (#1631)** : `CSP_ENFORCE=true` bloquant en prod, `wss://localhost:*` et `report-to` retirés | — (vérifier en-têtes bêta) | `docs/SECURITY.md` | — |
-| 8 | `presentation-access` | `presentation:view` existe mais n'est pas ouverte au rôle Membre ; l'ancienne page `/presentation` rend encore le règlement | 1 occurrence dans `src/` | ouvrir la permission + trancher la page | — | **D-P1** |
+| 3 | `ouverture-prod` (#57) | Bascule prod | D7 tranché (landing React) ; reste `/llms.txt`, `noindex` Caddy/maintenance, bloc Caddy `sigilos.fr` sans proxy app (`/game-data/*`, `/socket.io/*`) | réécrire le bloc `sigilos.fr` depuis le bloc bêta + checklist Jour J | `docs/ops/GUIDE-DEPLOIEMENT-PROD-JOUR-J.md` · `docs/plans/SEO_REPRISE.md` | — |
+| 4h | `durcissements-21-11` | CSP prod, base dev, guards, secrets Caddy | #1485-#1487 mergés ; vérifier restauration icônes `achievements` + smoke test bêta | smoke test | `PERF-WEB.md` §2 · `docs/agents/deploy-vps.md` | — |
+| 4i | `audit360-p1` | Surface actions/config, route God/CSP, IPv6, logs, prod/bêta, CI/CD | **vague 1 livrée** (#1630/#1631) — rapport `docs/audits/` | vagues 2+ : logs/PII, CI/gouvernance, INF-01, plans B/C/D | `docs/SECURITY.md` | — |
+| 5 | `migrations-ops · ops-vps` | Migrations/bot/crons + VPS sain | 2 migrations additives (20270112/20270113) + VPS à 37 % ; **reste** : apt upgrade + reboot (~29 paquets, prod+bêta ~1–2 min), `ss -tulpn`, test restauration, 99 alertes God, warning 404 guide Rush, bruit `MaxListeners` | jouer migrations bêta/prod, redéployer bot, crons, fenêtre VPS | `docs/MAINTENANCE.md` | — |
+| 6 | `caddy-post-503` | POST de maintenance reçoit du HTML au lieu d'un `503 text/plain` | code en place dans `Caddyfile` | vérifier le déploiement VPS / smoke test | `docs/MAINTENANCE.md` | — |
+| 8 | `presentation-access` | `presentation:view` absent du rôle Membre ; `/presentation` rend encore le règlement | 1 occurrence dans `src/` | ouvrir la permission + trancher la page | — | **D-P1** |
 ### 1bis. Reste de l'audit sécurité (13/11/2026)
 
 - **Audit 13/11** : soldé (CSP bêta, jeton legacy coupé 13/12, intent OFF, cAdvisor absent, migrations notifications 15/11). **Branche legacy retirée le 16/12/2026** : `src/lib/storage-utils.ts` ne garde que `<expiry>.<hmac>`, `STORAGE_LEGACY_TOKENS_UNTIL` supprimé, `tests/unit/storage-token-legacy.test.ts` verrouille « ancien format refusé ».
@@ -47,11 +36,11 @@
 
 | Rang | ID | Chantier | État mesuré | Prochain lot | Plan | Bloqué par |
 |---|---|---|---|---|---|---|
-| 9 | `rush-refonte` (T) | Rush : ergonomie, perf | **T-1 → T-4, G8/O15/G9, O10/O12/G2/T1/T5 livrés (22/11)** · **alignement + multi 2–8 + options/overlay + membre unifié (21/12)** | #1525-#1529, #1531, #1533-#1540, #1542, #1544-#1564 · succès #1611 · Rush Live #1619 · Avis #1620 ; puis **T-6** | `docs/plans/RUSH-DEVELOPPEMENT-SUITE.md` | G7/G9 |
-| 9c | `classes-dofusdb` | Bellaphone (breed 21, preview bêta) + veille classes prod/bêta | **PR #1563** : source unique, listes, grimoire 44 sorts, `class-watch` (cron quotidien) · dry-run bêta 16/12 : prod 20 / bêta 20, 0 changement | crons beta/prod ; `class-watch --apply` ; `CLASS_SPELLS` (grimoire 20) ; quête Bellaphone | `docs/MAINTENANCE.md` | — |
-| 10 | `rush-donnees` (V) | Rush Sylvestre : ressources, ids/icônes, alignement, ocre, Metamob | **V-A/V-B/V-G/V-F partiel/V-H livrés** · conseils **50 (bêta) / 29 (local)** · **V-D2** | **V-D2 livré** · **Temple Céleste 22/11** · **positions** (514 proposées) · **⑭ #1531** (391 local ; bêta 392, 719 combats, 1 352 monstres au 16/12) · **zaap iso DPLN** (37 zaaps) · **Phase 3** (⑯/⑰/⑱ clos, ⑮ hors dev) · V-C · **Noobs directs #1603** · **#1636/#1638/#1640** (bêta faite) | `docs/plans/RUSH-DEVELOPPEMENT-SUITE.md` | V-C : ops |
-| 10b | `rush-guide` | Rush : prérequis, succès, ordre, overlay | **#1431-#1473** · guide **536** · **T-2c clos par mesure (0 orphelin / 527)** · 3 succès **3/3** · **compteur 515 clos** | **Fiche unique** : #1525-#1529, **⑩ #1531/#1533-#1537**, **⑪ #1539**, **#1544-#1562, #1564**, **Noobs #1603**, **clarté Dofus/succès #1606**, **batch validation succès #1611** ; restent **ops bêta/prod** ; ⑯/⑰/⑱ clos · **itérations 5/6 supprimées** | `docs/plans/RUSH-DEVELOPPEMENT-SUITE.md` | — |
-| 11 | `tickets-v2` (C) | Module Tickets : finir la v2 (SLA, auto-fermeture, i18n, doublons) | 5 chantiers UX (20/10) ; **commandes slash (21/10)** ; **UX embed, CSAT, {staff}/{moderateur}, RBAC commandes (22/10)** · **renommage salon suivi (cron `sync-members`) + temps réel bot (25/10)** · **audit + stand-by 20/12** (transcripts, sécu, perf, VPS — plan) | C-1 → C-4 | `docs/plans/PLAN-REFONTE-TICKETS-V2.md` | — |
+| 9 | `rush-refonte` (T) | Rush : ergonomie, perf | T-1→T-4, G8/O15/G9, O10/O12/G2/T1/T5 ; alignement + multi 2–8 #1661 ; membre unifié #1668 | fiche unique : T-6, graphe succès, raccourcis overlay, V-C, captures G7/G9, sync-assets, phases 4/5, restes multi | `docs/plans/RUSH-DEVELOPPEMENT-SUITE.md` | G7/G9 |
+| 9c | `classes-dofusdb` | Bellaphone + veille classes | PR #1563 : source unique, grimoire 44 sorts, `class-watch` | crons beta/prod ; `class-watch --apply` ; `CLASS_SPELLS` ; quête Bellaphone | `docs/MAINTENANCE.md` | — |
+| 10 | `rush-donnees` (V) | Rush : ressources, ids/icônes, alignement, ocre, Metamob | V-A/V-B/V-G/V-F partiel/V-H ; positions/zaap DPLN ; #1531, #1603, #1636/#1638/#1640 (bêta faite) | fiche unique ; 98 conseils Brâkmarien (mainteneur) ; prod apply | `docs/plans/RUSH-DEVELOPPEMENT-SUITE.md` | V-C : ops |
+| 10b | `rush-guide` | Rush : prérequis, succès, ordre, overlay | #1431-#1473 ; guide 544 séq. / 37 blocs ; T-2c clos ; 3 succès 3/3 ; #1525-#1529, #1531/#1533-#1537, #1539, #1544-#1564, #1603, #1606, #1611 | fiche unique ; ops bêta/prod ; restes multi/alignement | `docs/plans/RUSH-DEVELOPPEMENT-SUITE.md` | — |
+| 11 | `tickets-v2` (C) | Module Tickets v2 | refonte v2 ; audit #1650 ; stand-by #1651 ; migration bêta | reste plan : emoji ⏸️, rétention par guilde sans exécutant, §4.2-4.8 (APPROVAL/THREAD_PRIVATE, formulaires, équipe, permissions, SLA/quota, archives, finitions) | `docs/plans/PLAN-REFONTE-TICKETS-V2.md` | — |
 | 12 | `roles-multi` (Y+) | Moteur unique de rôles : ancienneté (projection) + vocal + contribution | cadré le 18/10, **aucun code** | R-1 (évaluateur + stockage) → R-2 (cron + annonces) → R-3 (onglet) | `docs/plans/PLAN-MOTEUR-ROLES-MULTI-SOURCES.md` | **D-R1** |
 | 13 | `commandes-slash` (Z) | Commandes slash personnalisées (catalogue ∪ guilde, payloads dérivés) | **Z-1/Z-2 livrés le 24/10** (sync réelle rôles + salons, payloads dérivés du catalogue, scope God par guilde) · **25/10 : `/valider-recrue` fix pérenne anti-timeout** (résolution 0 ms à l'ouverture, deferred reply type 5 à la soumission) ; reste Z-3/Z-4 | Z-3 → Z-4 | `docs/plans/PLAN-COMMANDES-SLASH.md` | — |
 | 14 | `roles-succes` (S) | Rôles par points de succès ladder (même moteur que Y) | migrations **accordées** le 15/10 | S-1 → S-3 | `docs/plans/PLAN-ROLES-SUCCES.md` | — |
@@ -66,24 +55,24 @@
 | 23 | `guildes-admin` (M) | Guildes & admin : calendrier, profil, stuff, édition staff, logs | volet `membres` livré (05/10) · **inventaire des mules** et **pseudo vérifié au ladder + embed « fin d'essai »** livrés le 25/10 | M-1 reste (calendrier/profil/stuff) → M-2 → M-3 | `docs/plans/PLAN-DESLOP-ANNUAIRE.md` | — |
 | 24 | `god-refonte` (O) | Refonte God « Guildes & Users » ; tickets d'exploitation : signalements fusionnés le 14/11, **G4 livré le 15/11** (panneau dédié, catégories libres, runtime, CSAT) | plan vivant ; **tickets clos** | G1 → G12 | `docs/plans/PLAN-REFONTE-GOD-GUILDES.md` · `docs/plans/PLAN-TICKETS-GOD.md` | — |
 | 25 | `acquisition` (E) | SEO / contenu : autorité avant volume — **les outils publics sont déjà en ligne** (landing « Outils ouverts » : Rush Sylvestre, Encyclopédie Boss, Almanax, Carte du Monde HD) | dossier mesuré le 30/09 | E-1 → E-2 → E-3 ; **prérequis** backfill `MonsterStat` (~5 135 fiches) | `docs/plans/SEO_REPRISE.md` | **D6** |
-| 26 | `demo-publique` (S) | Démo publique en lecture seule | ⛔ **retirée le 20/12/2026** (décision user) : routes, source, télémétrie et i18n supprimées | — | `docs/plans/PLAN-DEMO-PUBLIQUE.md` (trace) | — |
 | 27 | `salons-vocaux` (Q) | Module « salons vocaux temporaires » (cahier V2.1) | idée neuve, **à cadrer** | cadrage → lots | `docs/plans/PLAN-SALONS-VOCAUX.md` | **D4** |
 | 28 | `onboarding` (ONB) | Onboarding & acquisition (prospect → guilde) | proposition du 06/09 | valider la proposition + migration | `docs/plans/PLAN-REFONTE-ONBOARDING.md` | **D5** |
 | 29 | `reseau` (NET) | Durcissement réseau : Cloudflare/WAF devant `sigilos.fr` ? | à décider | décision + DPA + pages RGPD | — | **D8** |
 | 30 | `observabilite` (W) | Sentry : couverture bot/workers, 25 crons, alertes | W-1/W-2 livrés le 11/10 | W-3 → W-6 | `docs/agents/journal-sessions-2026.md` (bloc 11/10) | — |
-| 31 | `dofusdb-zero` (U) | Zéro dépendance DofusDB à l'exécution (5 points de contact mesurés) | cadré 08/10 · **lot 0 providers + Ressources locales + journal panoplies livré (#1657)** | U-1 → U-5 | `docs/agents/archive/FILE-EXECUTION-2026-10-15.md` (cadrage § U) | — |
+| 31 | `dofusdb-zero` (U) | Zéro dépendance DofusDB à l'exécution | cadré 08/10 ; Lot 0 providers + Ressources locales + journal panoplies #1657 ; **DofusDude encore présent** (conditions, Services, recherche) | suite = rang 70 (`PLAN-DONNEES-JEU-CLIENT.md`) | `docs/plans/PLAN-DONNEES-JEU-CLIENT.md` | — |
 | 32 | `solveurs` | Solveurs tactiques (Kalisthe, Minogolem, Harebourg) : données de combat, pas de décompilation | prototypes dans `src/temp/` | cadrer → POC | `docs/plans/PLAN-SOLVEURS-TACTIQUES.md` | — |
-| 57 | `espace-visiteur` (PV) | Compte Discord **sans guilde** : espace perso (8 segments), progression en base, communauté par serveur, annuaire privé, God | V1a→V1i, V2a/V2c/V2e/V2f, hub Communauté, échanges Metamob, Ocre ISO, Oméga, tour guidé, entrée guidée, accueil Rush adapté, V3 God visiteurs — **livrés** | — (livré) · **V2d abandonné** | `docs/plans/PLAN-ESPACE-VISITEUR.md` | — |
-| 62 | `da-wakfu` | DA « Gouache Wakfu » : habillage du Rush, puis passation dashboard | **E0→E3e livrés** 05/11 : overlay · guides · 12 modales · bandeau+panneau unifiés ; panneau public aligné 07/11 · **hero plafonné** en fenêtre courte 09/11 | **E4 reporté** (chantier dédié) | skill | — |
-| 63 | `profil-refonte` | Profil dashboard : déslop, un accent, 8 onglets | **P1→P4 + P3-bis livrés** 08/11 | P2-ter : 5 fichiers (palette 30, slop 65) | `docs/plans/PLAN-REFONTE-PROFIL-DASHBOARD.md` | — |
-| 64 | `rush-contraintes` | Conditions de quête en **infos** (jamais blocage) : joueurs, métier, horaire, sort, note, combat, donjon au choix, monstres | **V3 12/11** — colonne `constraints`, Zod borné, éditeur + 3 surfaces · **⑭ #1531** : 391 séq. (161 multi) en local ; **bêta 392 appliquée le 25/11** (161 multi-combats, 719 combats) | **Prod standby** ; 4 donjons Maïmane **0 à ajouter** (mesuré) | `docs/plans/RUSH-DEVELOPPEMENT-SUITE.md` §H | — |
-| 65 | `notifications` | Centre de notifications du compte (visiteur connecté) : réponses aux signalements, changelog, news | **N1→N4 + N2-bis livrés 15/11** (page compte, hub signalements, changelog, opt-out) | Rush v2 reporté (toasts live) | — | — |
-| 66 | `perf-web` | Performance web | **P0 (#1476)** · **P1-1 (#1479)** · **P1-2 (#1482)** · **B-1/B-2 (#1483/#1484)** · **B-3** · **DASH-SOCLE** · **DASH-BENTO** | **P2/P3 cadrés** (`PERF-WEB.md` §6) : P2 à exécuter · P3 CDN **D8** ; dashboard : Lot 3 Gouache | `docs/plans/PERF-WEB.md` | — |
-
-| 61 | `souverainete-images` (SO) | Souveraineté **100 %** des visuels : aucun appel réseau pour servir une image | **S1 + S1b + S2 livrés** · 2 294 apparences (`remaining: 0`) · hybride `ASSETS_REMOTE_FETCH` (défaut `false`) | **S3** (couverture) → **S4** (cron + alerte) | `docs/plans/PLAN-SOUVERAINETE-IMAGES.md` | — |
-| 67 | `inscriptions-createur` | **Inscriptions par le créateur** : auteur/admin inscrit d'autres membres d'office (donjons, quêtes, songes, raids, événements) | ✅ **livré 16/12/2026** — PR **#1613** + création : `QuickAddMember`/`MemberMultiPicker`, admin partout, `memberProfileIds` (DJ/calendrier/songes) ; capacité/file, RBAC, isolation, Zod, rate limit, notifications, miroirs ; **43 tests** | — (livré) | `docs/plans/PLAN-INSCRIPTIONS-CREATEUR.md` | — |
-| 68 | `harnais-restes` | Harnais après #1601 | QW4 protocole de dérive et reprise (OpenCode V2) ; M1 confinement système / modèle de menace (risque accepté ou WSL2/conteneur) ; kit portable multi-projets plus tard | QW4 → décision M1 → kit portable | `docs/agents/harnais.md` | — |
-| 69 | `landing-gouache` | Landing Gouache | L1-2 : landing, retrait `/demo` ; L-C : landing V2, overlays, Communauté | A/B : `/boss`, `/bestiaire` ; L-D : `/guilds` ; L-E : finitions | `docs/plans/PLAN-PUBLIC-V2.md` | — |
+| 62 | `da-wakfu` | DA « Gouache Wakfu » : Rush puis dashboard | E0→E3e, panneau public, hero plafonné ; reste E4 dashboard (rang 66), cycle de vie (73), Bonus (74) | E4 + annexes via plans dédiés | skill `sigilos-da-wakfu` | — |
+| 63 | `profil-refonte` | Profil dashboard : déslop, un accent, 8 onglets | P1→P4 + P3-bis livrés | P2-ter : 5 fichiers (palette 30, slop 65) | `docs/plans/PLAN-REFONTE-PROFIL-DASHBOARD.md` | — |
+| 64 | `rush-contraintes` | Conditions de quête en infos (jamais blocage) | V3 + #1531 : 391 séq. locales / bêta 392 (161 multi-combats, 719 combats) | prod standby ; 4 donjons Maïmane 0 à ajouter | `docs/plans/RUSH-DEVELOPPEMENT-SUITE.md` §H | — |
+| 66 | `perf-web` | Performance web + dashboard | P0 #1476, P1-1 #1479, P1-2 #1482, B-1/B-2 #1483/#1484, B-3, DASH-SOCLE/BENTO | P2/P3 cadrés (`PERF-WEB.md` §6) : P2 à exécuter, P3 CDN **D8** ; **dashboard Lot 3 Gouache** + contrôles/p95 | `docs/plans/PERF-WEB.md` | — |
+| 61 | `souverainete-images` (SO) | Souveraineté 100 % des visuels | S1 + S1b + S2 livrés ; 2 294 apparences (`remaining: 0`) ; hybride `ASSETS_REMOTE_FETCH` désactivé | S3 (couverture) → S4 (cron + alerte) | `docs/plans/PLAN-SOUVERAINETE-IMAGES.md` | — |
+| 68 | `harnais-restes` | Harnais après #1601 | QW4 protocole de dérive/reprise (OpenCode V2) ; M1 confinement/modèle de menace ; kit portable multi-projets | QW4 → décision M1 → kit portable | `docs/agents/harnais.md` | — |
+| 69 | `landing-gouache` | Landing + pages publiques Gouache | L1-2 landing + retrait `/demo` ; L-C landing V2, overlays, Communauté (#1648/#1645/#1649) | lots A `/boss`, B `/bestiaire`, D `/guilds` (visibilité défaut, fiches minimales, opt-out), E finitions + illustrations | `docs/plans/PLAN-PUBLIC-V2.md` | — |
+| 70 | `donnees-jeu-client` | Pipeline client Dofus, fiches encyclopédie, 6 onglets Ressources, éjection | Lot 0 #1657 + passe ITEMS #1660 ; Sceau #34720 + 23 panoplies non confirmés ; DofusDude/DofusDB encore présents ; tools/client-siphon absent ; 6 onglets non commencés | vérifier Lot 0 ; Lot 1 tools/client-siphon ; Lot 2 snapshots/alertes ; Lot 3 fiches ; Lot 4 Gouache ; Lot 5 éjection ; placements §5 parking | `docs/plans/PLAN-DONNEES-JEU-CLIENT.md` | — |
+| 71 | `guides-autonomes` | Guides autonomes DofusPlanet + DofusDex v2 | cadrés 20/12, aucun code produit ; dump dans `src/temp/dofusplanet` non versionné | trancher D6/progression/moteur ; normaliser dataset ; POC Bonta/Brâkmar ; zones/dimensions ; DofusDex v2 §6 bis ; public A/B/D/E, réfugiés avant févr. 2027 | `docs/plans/PLAN-GUIDES-AUTONOMES.md` · `PLAN-REFONTE-OBJECTIF-DOFUS.md` §6 bis | **D6**, **D-GUIDES1** |
+| 72 | `stats-membre` | Stats membre, présences/no-show, vocal/co-présence, entraide, essai | cadré 20/12, aucun code ; `HelpCredit` dormant ; bot vocal incomplet | Lot 1 agrégateur + onglets Statistiques/Bilan ; Lot 2 no-show ; Lot 3 collecte + bot ; Lot 4 co-présence ; entraide E1→E3 reconnaissance seule ; essai à cadrer | `docs/plans/PLAN-STATS-MEMBRE.md` | **D-STATS1**, **D-ENTRAIDE1** |
+| 73 | `guildes-ux` | Cycle de vie : lots 3 (simplification UX Staff/Pilotage/Onboarding/God) et 4 (Gouache) | Lots 1/2/2 bis #1659/#1663/#1667 livrés ; reste nettoyage orphelins à lancer, lots 3/4 ; plan à jour | lancer God Stockage orphelins ; un onboarding/menu admin, D5, écrans honnêtes, God Guildes ; Gouache + contrôles ; D-C/D-D/D-E, 4.1-4.3 | `docs/plans/PLAN-GUILDES-CYCLE-DE-VIE.md` | **D5**, **D-CV2** |
+| 74 | `bonus-ui` | Module Bonus + sélecteur de rôles DA Gouache | demande 20/12 ; sélecteur de rôles sans recherche, styles hors DA | sélecteur partagé avec recherche + refonte du module Bonus | `docs/plans/PLAN-REFONTE-BONUS.md` | — |
 
 
 ## 2 bis. God — rétention, télémétrie, vue d'ensemble (cadré le 16/11/2026 — lots A, B et C livrés)
@@ -129,7 +118,7 @@
 |---|---|---|---|---|---|
 | B1 | `boss-fiche-simu-responsive` | Fiche boss : simulation vide + responsive des fiches avis/boss | **livré le 16/11/2026** : `knownSpellIdsForMerge` (garde vide ⇒ sorts Dofensive conservés), vues Succès empilées avant `2xl`, verrou `boss-simulation-spells`. **Complété le 17/11/2026 (#1415)** : `SpellRangeGrid` à seuil **conteneur** (`@container` + `@5xl` = 64 rem) au lieu de la fenêtre (`2xl`), prop `embedded` (plus de seconde carte sur la fiche avis/monstre) | — | `docs/CONTEXT.md` |
 
-## 2 sexies. Objectif Dofus — refonte : `PLAN-REFONTE-OBJECTIF-DOFUS.md` ; H1 #1580, L1 #1583, DofusDex 3.8 #1584, accès RO/ops #1586–#1588, L0/L3 #1590, L4 #1591, L2 #1592, PiP #1593, L5 #1594, L6 #1595, God #1596, retours UI/Ganymède #1597, Mapmonde La Source 3.8 + zones + SigilGuesser #1598, **Titan Zuhul + fiche carte + mode Aventure 3.8** #1600, **L7 suppression complète Ganymède** #1602, **God Zones (DofusDB/client + événements)** #1607 faits ; reste sync-assets bêta, finitions/audit, **DofusDex v2** (plan).
+## 2 sexies. Objectif Dofus — refonte : `PLAN-REFONTE-OBJECTIF-DOFUS.md` ; H1 #1580, L1 #1583, DofusDex 3.8 #1584, accès RO/ops #1586–#1588, L0/L3 #1590, L4 #1591, L2 #1592, PiP #1593, L5 #1594, L6 #1595, God #1596, retours UI/Ganymède #1597, Mapmonde La Source 3.8 + zones + SigilGuesser #1598, **Titan Zuhul + fiche carte + mode Aventure 3.8** #1600, **L7 suppression complète Ganymède** #1602, **God Zones (DofusDB/client + événements)** #1607 faits ; reste sync-assets bêta, finitions/audit, **DofusDex v2** (plan) et **guides autonomes/DofusPlanet** (`PLAN-GUIDES-AUTONOMES.md`, rang 71).
 
 ## 3. P2 — Dette, hygiène, documentation (ordre souple)
 
@@ -186,7 +175,13 @@
 | **D3** | ~~Orphelins : fermer ou laisser vivre un raid sans capitaine ?~~ **Tranché le 25/10/2026** : clôture d'office à **+48 h** (après le rappel de +24 h), **traçable** (`closedBySystem`) et **rattrapable** (présents + score possibles ensuite, annulation 24 h) | — (soldé) |
 | **D4** | `PLAN-SALONS-VOCAUX` : retenir et cadrer, ou archiver ? | rang 27 |
 | **D5** | Onboarding 06/09 : proposition validée ? (migration à appliquer) | rang 28 |
-| **D6** | Acquisition : ordre des lots + une page n'entre au sitemap que si elle porte de la donnée réelle | rang 25 |
+| **D6** | Acquisition : ordre des lots + une page n'entre au sitemap que si elle porte de la donnée réelle | rangs 25, 71 |
+| **D-GUIDES1** | Guides autonomes : progression indépendante par guide ou partagée ? moteur Rush réutilisé ou moteur léger dédié ? | rang 71 |
+| **D-STATS1** | Stats membre : rétention 180 j paires / 365 j membre ? noms des partenaires visibles par le membre ? ordre de démarrage ? | rang 72 |
+| **D-ENTRAIDE1** | Entraide : barème par défaut par catégorie, seuil de confirmation, catégories activées par défaut | rang 72 |
+| **D-ANNUAIRE1** | Annuaire `/guilds` : nb de membres actifs sur fiche minimale ? tag Guilde visiteur par défaut ou opt-in ? opt-out admin/migration validé ? | rang 69 |
+| **D-GOUACHE1** | Dashboard Lot 3 : habiller le contenu seul ou aussi sidebar/topbar ? | rang 66 |
+| **D-CV2** | Cycle de vie : plafond 2 guildes pendant la grâce, restauration libre-service, `purgeHold`, export des données, préavis e-mail | rang 73 |
 | **D7** | ~~Landing : `maintenance.html` vs `page.tsx`~~ **Tranché le 16/11/2026** : à l'ouverture, `sigilos.fr` sert la **landing React** (même page que la bêta) ; refonte ultérieure de la landing **sans cadrage** pour l'instant | — (soldé) |
 | **D8** | Cloudflare devant `sigilos.fr` : oui (DPA + cookie `__cf_bm`) ou non (Caddy seul) ? | rang 29 |
 | **D-R1** | Moteur de rôles : voie A (vocal **total** universel, recommandée) ou voie B (fenêtres + reset bot, 1 migration) ? | rang 12 |
@@ -217,6 +212,11 @@
 | `RUSH-PREREQ-JUMP` | Overlay — saut vers un prérequis : cible par `milestoneId` + `seqId` (fail-closed), changement de bloc, focus dans le document PiP, toast « Revenir » (10 s), action de toast aux tokens DA — verrou `rush-overlay-jump` **11** | 22/11/2026 |
 
 | `VISITEUR-NIVEAU` | Annuaire des visiteurs — filtre **métier + niveau minimum** (`?niveau=`, `level: { gte }`, bornes 1..200), 3ᵉ menu rendu **seulement** avec un métier, URL qui retire le niveau avec le métier · **UX** : option active marquée (fond `elevated`, coche, `aria-current`), menu refermé au clic — verrou `visitor-directory` **27** | 10/11/2026 |
+| `AUDIT-13/11 · CSP · DURCISSEMENTS` | #1361 (actions God/storage), #1362 (AUD/SEC), #1363 (ladder messages), #1364 (sans cAdvisor), #1367 (WS révocation), #1485-#1487 (guards/Caddy/game-data), #1631 (CSP enforce prod) — détails `SECURITY.md` / journal | 13/11–18/12/2026 |
+| `ESPACE-VISITEUR` (PV) | V1a→V1i, V2a/V2c/V2e/V2f, hub Communauté, échanges Metamob, Ocre ISO, Oméga, tour guidé, accueil Rush, V3 God visiteurs ; V2d abandonné | 15–18/12/2026 |
+| `NOTIFICATIONS` | Centre de notifications du compte (signalements, changelog, news), N1→N4 + N2-bis | 15/11/2026 |
+| `INSCRIPTIONS-CREATEUR` | Inscriptions par le créateur (#1613) : `QuickAddMember`/`MemberMultiPicker`, `memberProfileIds`, RBAC/Zod/rate-limit/notifications — 43 tests | 16/12/2026 |
+| `DEMO-PUBLIQUE` | Démo `/demo` retirée le 20/12/2026 (routes, source, télémétrie, i18n) ; trace `PLAN-DEMO-PUBLIQUE.md` | 02/10 → 20/12/2026 |
 
 | `VISITEUR-OMEGA` | Niveaux Dofus — le ladder renvoie le **niveau Oméga** (128), pas le total : `src/lib/dofus-level.ts` convertit avec l'XP cumulée (> 4 716 600 000), stocke **200 + Oméga** (`dofusLevel` total, plafond 400) et affiche **« Ω 128 »** partout (annuaire, fiche, bandeau, ladder, alertes, mules, guide public) ; les lignes existantes (128 + `totalXp` déjà stocké) s'affichent juste sans resynchro — verrou `dofus-level` **8** + `ladder-snapshot` **8** | 11/11/2026 |
 
@@ -252,7 +252,7 @@
 | `DOFUSBOOK-2` | Stats Dofusbook : initiative et socles secondaires (détail dans `journal-sessions-2026.md`) | 25/10/2026 |
 | `CAL-1` | Calendrier : statut décidé à un seul endroit + messages Discord | 25/10/2026 |
 | `SLASH-1` | Commandes slash alignées sur Discord (2 PR) | 24/10/2026 |
-| `DEMO S-0/S-1` | Démo publique — mesure + route `/demo` | 02/10/2026 |
+| `DEMO S-0/S-1` | Démo publique — mesure + route `/demo` (retirée le 20/12/2026) | 02/10/2026 |
 | `M-1 membres` | Deslop de l'annuaire (volet membres) | 05/10/2026 |
 | `menage A/B-1` | 7 dépendances mortes + 24 fichiers morts | 19/10/2026 |
 | `supply-chain` | Garde-fou des scripts d'installation npm | 19/10/2026 |

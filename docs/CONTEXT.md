@@ -1,6 +1,6 @@
 # 🧠 CONTEXT — SigilOS (Contexte global à fournir à chaque prompt)
 
-> **Point d’entrée du contexte projet — VERSION CONDENSÉE (mise à jour 2026-12-17, après audit 360° ; rapport détaillé local non versionné dans `docs/audits/`).**
+> **Point d’entrée du contexte projet — VERSION CONDENSÉE (mise à jour 2026-12-21, après audit 360° et refonte des plans ; rapport détaillé local non versionné dans `docs/audits/`).**
 > ⚠️ L’historique détaillé des sessions (avant le 21/08/2026) était archivé **hors dépôt** : ces archives
 > ont été **supprimées le 20/09/2026**, en clôture de la purge d'historique (constat et inventaire des
 > lots : `docs/arbo/ARCHIVES-TEMP-2026-09.md`). NON relu par les prompts.
@@ -77,7 +77,13 @@ Voir `docs/agents/activeContext.md` (6 dernières sessions) et `docs/agents/jour
 | **`docs/CONTEXT.md`** | Ce fichier — point d’entrée (condensé) |
 | [`RULES.md`](./RULES.md) | Conventions + règles sécu non-négociables + patterns copy-paste |
 | [`SECURITY.md`](./SECURITY.md) | Politique de sécurité **publique** : signalement privé, périmètre, garanties |
-| [`MAINTENANCE.md`](./MAINTENANCE.md) | Infra VPS : backups, monitoring, déploiement, urgence |
+| [`MAINTENANCE.md`](./MAINTENANCE.md) | Infra VPS : backups, monitoring, déploiement, urgence ; ops en attente (fenêtre VPS, tickets) |
+| [`ROADMAP.md`](./ROADMAP.md) | Feuille de route unique : backlog, ordre, décisions en attente |
+| [`plans/PLAN-DONNEES-JEU-CLIENT.md`](./plans/PLAN-DONNEES-JEU-CLIENT.md) | Données de jeu : client Dofus primaire, fiches encyclopédie, 6 onglets Ressources, éjection providers, placements §5 |
+| [`plans/PLAN-GUIDES-AUTONOMES.md`](./plans/PLAN-GUIDES-AUTONOMES.md) | Guides autonomes DofusPlanet, zones/Dofus, parcours, réfugiés |
+| [`plans/PLAN-STATS-MEMBRE.md`](./plans/PLAN-STATS-MEMBRE.md) | Stats membre, présences/no-show, vocal/co-présence, entraide, checklist essai |
+| [`plans/PLAN-PUBLIC-V2.md`](./plans/PLAN-PUBLIC-V2.md) | Landing V2, `/boss`, `/bestiaire`, annuaire `/guilds`, illustrations |
+| [`plans/PLAN-REFONTE-BONUS.md`](./plans/PLAN-REFONTE-BONUS.md) | Module Bonus + sélecteur de rôles (DA Gouache) |
 | [`DEVELOPPEMENT.md`](./DEVELOPPEMENT.md) | **Mise en route locale** : prérequis, les 3 fichiers `.env`, démarrage, commandes npm, tests, déploiement, dépannage (le `README.md` racine est une **vitrine publique**, sans détail technique) |
 | [`DECISION-OUVERTURE-LANDING.md`](./plans/DECISION-OUVERTURE-LANDING.md) | **Décision ouverture prod & landing immersive** : vitrine `maintenance.html` vs `page.tsx`, checklist ouverture, statut CTA contrasté |
 | [`prisma/schema.prisma`](../prisma/schema.prisma) | Schéma BDD (source de vérité) |

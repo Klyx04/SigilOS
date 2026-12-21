@@ -63,12 +63,18 @@ docs/
 │   ├── PLAN-MOTEUR-ROLES-MULTI-SOURCES.md  chantier Y+ : moteur unique ancienneté + vocal + contribution (garde-fous, 1 migration)
 │   ├── PLAN-COMMANDES-SLASH.md     chantier Z : commandes slash personnalisées (catalogue ∪ guilde, payloads dérivés)
 │   ├── PLAN-ACTIVITE-GUILDE.md     chantier N : activité de guilde enrichie & notifications (aucune migration)
-│   ├── PLAN-DEMO-PUBLIQUE.md       chantier S : démo publique en lecture seule
+│   ├── PLAN-DEMO-PUBLIQUE.md       chantier S : démo publique en lecture seule (trace ; /demo retirée le 20/12/2026)
 │   ├── PLAN-GUILDES-CYCLE-DE-VIE.md  cycle de vie d'une guilde : décisions D-A→D-E, preuves, glossaire
 │   ├── PLAN-SOUVERAINETE-IMAGES.md  souveraineté des visuels : S1→S4, critères vérifiables
 │   ├── PLAN-DESLOP-ANNUAIRE.md     deslop de l'annuaire (volet membres de M-1)
 │   ├── PLAN-RACCORD-DOFUSDB.md     raccord DofusDB (données de combat + visuels)
 │   ├── PLAN-REFONTE-OBJECTIF-DOFUS.md  Objectif Dofus : hub, fiches, DofusDex ISO, entraide, Ganymède, sûreté de progression
+│   ├── PLAN-GUIDES-AUTONOMES.md     guides autonomes DofusPlanet, zones/Dofus, parcours, réfugiés (rang 71)
+│   ├── PLAN-DONNEES-JEU-CLIENT.md   pipeline client Dofus, fiches encyclopédie, 6 onglets Ressources, éjection providers (rangs 31/70)
+│   ├── PLAN-STATS-MEMBRE.md         stats membre, présences/no-show, vocal/co-présence, entraide, essai (rang 72)
+│   ├── PLAN-REFONTE-BONUS.md        module Bonus + sélecteur de rôles DA Gouache (rang 74)
+│   ├── PLAN-PUBLIC-V2.md            landing V2, /boss, /bestiaire, annuaire /guilds, illustrations (rang 69)
+│   ├── PLAN-REFONTE-PROFIL-DASHBOARD.md profil dashboard : déslop, accent, onglets (reste P2-ter)
 │   ├── PLAN-REFONTE-RUSH-SYLVESTRE.md  refonte du rush Sylvestre (T-1 → T-6)
 │   ├── ARCHITECTURE-ALIGNEMENT-RUSH-SYLVESTRE.md  rush : architecture d'alignement
 │   ├── MAPPING-RUSH-SYLVESTRE.md  rush : mapping des données
@@ -100,7 +106,7 @@ docs/
 │   ├── OCR_STRATEGY_2026.md
 │   ├── METAMOB-API.md             API Metamob mesurée (routes, matches, veille)
 │   ├── TOUGLI-API.md              API Tougli mesurée (guides, objectives, `choice`/`condition`)
-│   ├── DOFUSDEX.md                 DofusDex officiel du client (30 progressions, 783 objectifs)
+│   ├── DOFUSDEX.md                 DofusDex officiel du client (31 progressions, 116 étapes, 793 objectifs)
 │   ├── QUEST-PREREQUISITES.md      prérequis entre quêtes (Tougli 430/530, client 990/1 984)
 │   └── REDIS-OCR-SETUP.md
 │

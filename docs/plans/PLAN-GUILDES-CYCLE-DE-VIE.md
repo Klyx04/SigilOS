@@ -4,7 +4,23 @@
 > dans `docs/ROADMAP.md` ; les décisions non prises sont listées ici **et** dans `ROADMAP` §4.
 > **Public** : le mainteneur — ce texte est volontairement **vulgarisé** ; l'annexe A donne la
 > preuve de chaque affirmation (fichier:ligne), pour qu'aucune ligne ne repose sur un souvenir.
-> **Dernière mesure** : 01/11/2026, `dev` `8131eafe`.
+> **Dernière mesure** : 21/12/2026, `dev` `5cee8e2e0` (lots 1, 2 et 2 bis livrés ; lots 3-4 restants).
+
+---
+
+## 0 bis. État au 21/12/2026 — livrés et restants
+
+**Livré (PR #1659, #1663, #1667)** :
+- **Lot 1** : une seule porte de purge (`guild-purge-core.ts` ; le janitor ne supprime plus de `GuildConfig`) ; `guild-purge-storage.ts` supprime les 4 racines de stockage (`private_uploads/guilds/{id|discordId}`, `private_uploads/proofs/{discordId}`, `public/uploads/proofs/{discordId}`) après la suppression DB, résultats tracés dans la preuve ; 18 tables cloisonnées sans cascade purgées sur `guildId IN (id interne, snowflake)` via `guild-scoped-tables.ts` (échec → preuve + alerte God `GUILD_PURGE_CLEANUP_FAILED`) ; `onboardGuild` refuse de réactiver une guilde supprimée/gelée et le portail ne la propose plus ; remplacement de bannière supprime l'ancien fichier.
+- **Lot 2** : `guild-orphan-cleanup.ts` — analyse lecture seule + nettoyage des dossiers/lignes orphelins déjà présents (God → Stockage → Fichiers orphelins), garde anti-course et fail-closed si aucune guilde ; preuves de succès écrites dans `guilds/{id}/achievements` (comptage « Succès » corrigé ; les anciennes preuves restent comptées « Missions » jusqu'à purge).
+- **Lot 2 bis** : aperçu des fichiers orphelins (`GET /api/god/orphan-storage`, `FileExplorerDialog` : grille de vignettes, lightbox, suppression d'un fichier avec confirmation ; super-admin, anti-traversée, 15 Mo max).
+
+**Restant à faire / vérifier** :
+- **Lancer le nettoyage des orphelins** dans God → Stockage (10 dossiers / 4,1 Mo / 511 lignes vus sur la capture bêta) ; pas de sauvegarde automatique prévue → sauvegarde VPS si trace souhaitée ; même contrôle en prod à l'ouverture ; contrôle visuel réel de l'aperçu (grille/lightbox/suppression) non fait ; preuve d'exécution du cron de purge non vérifiée.
+- **Règles laissées telles quelles** : plafond de 2 guildes bloquant pendant les 30 jours de grâce ; restauration God/support seulement ; titre « Console propriétaire » trompeur pour les admins et aucune explication quand « Zone sensible » est absent ; comptes membres conservés (rétention séparée).
+- **Lot 3 — simplification UX** : un seul parcours d'onboarding (aujourd'hui 5 portes), un seul menu admin/Pilotage (doublon Accès & Rôles, vieux liens Modules, bandeau inutilisé), décision produit **D5** (guilde active immédiatement ou validation staff), écrans trompeurs (succès redirigeant après 5 s, « Bot autorisé » trop tôt, texte anglais, modales anciennes), God Guildes allégé + modales à la place des `confirm()` natifs.
+- **Lot 4 — Gouache** : Staff, Pilotage, Onboarding, God Guildes (3 styles cohabitent), vérifications 390/768/1024/1440 clair/sombre/contrastes/a11y, maquettes.
+- **Décisions / lots du plan encore ouverts** : D-C (`purgeHold`), D-D (export des données de guilde), D-E (préavis e-mail), lot 4.1 guildes dormantes, lot 4.2 restauration libre-service, lot 4.3 purge des caches sur `GuildDelete`.
 
 ---
 

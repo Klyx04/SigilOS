@@ -43,6 +43,16 @@ Logs: /home/sigiladmin/SigilOS/logs/maintenance.log
 
 > **Tickets (passe d'audit 20/12/2026)** : le janitor purge aussi les `TicketDraft` expirés (TTL 30 min côté applicatif, aucune purge n'existait auparavant), en plus des transcripts expirés, notes des tickets fermés et logs d'audit des tickets. Les réglages de rétention par guilde (`transcriptRetentionDays`, `noteRetentionDays`, `auditRetentionDays`) restent **inutilisés** : seuls les plafonds plateforme God pilotent la purge.
 
+### ⏳ Ops en attente (mesurées le 20–21/12/2026)
+
+- **Fenêtre mises à jour + redémarrage** : ~29 paquets en attente (Docker/containerd, systemd, nftables, snapd, gnupg) et `reboot-required`. Coupe prod + bêta ~1–2 min, à planifier au calme ; après reconnexion vérifier `uname -r`, `docker ps`, `/api/health` bêta et prod.
+- **Ports internes** : lancer `sudo ss -tulpn | grep LISTEN` (Docker écrit ses propres règles iptables et peut contourner UFW ; vérifier qu'aucun PostgreSQL/Redis/Prometheus n'écoute publiquement).
+- **Restauration** : le cron trimestriel `restore-drill` existe (1er janvier/avril/juillet/octobre) ; vérifier son premier passage ou faire un test manuel.
+- **God Système** : 99 alertes système à acquitter/purger ; bruit `MaxListenersExceededWarning` (filtré Sentry) et warning 404 parasite sur `/guides/rush-sylvestre` (la page répond 200) à traiter si gênant.
+- **Déjà livré à vérifier en conditions réelles** : rechargement automatique des onglets au prochain déploiement (`deploymentId`), premier passage de la rotation des images GHCR (`IMAGE_KEEP=3`) la nuit suivante. Plafond journald 500 Mo jugé inutile (12 Mo utilisés) ; ~6 Go d'images conservés pour le rollback ; anciens tags GHCR non purgés (sans impact VPS).
+- **Tickets** : confirmer sur un salon de test bêta que Discord accepte l'emoji `⏸️` dans le nom (sinon repli `standby-{num}` dans les réglages).
+- **Prod (standby)** : à l'ouverture, `fix-rush-added --apply`, ajouter `DOFUSBOOK_CF_WORKER_URL=https://dofusbook-relay.sigilos.workers.dev` dans `.env.prod`, déployer/migrer, contrôle des orphelins de stockage et `sync-assets` (tuiles 3.8 + `hd_maps`).
+
 **Première passe de rétention (D8) — contrôle manuel.** Le janitor de 04h00 tourne avec
 `--execute` ; pour la première passe, on vérifie d'abord **à blanc** (aucune suppression) :
 

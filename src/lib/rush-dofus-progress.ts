@@ -67,6 +67,8 @@ export type DofusQuestMemberStatus = {
     isViewer?: boolean;
     /** Mule d'un personnage principal : pseudo du principal (étiquette « mule de X »). */
     muleOf?: string | null;
+    /** Pseudo du compte propriétaire (regroupement principal + mules). */
+    ownerName?: string | null;
     done: boolean;
     /** La personne est sur cette quête (repère « Je suis ici »). */
     current: boolean;
@@ -206,6 +208,8 @@ export function questStatusForMembers(
         isViewer?: boolean;
         /** Mule d'un principal : pseudo du principal. */
         muleOf?: string | null;
+        /** Pseudo du compte propriétaire. */
+        ownerName?: string | null;
     }>
 ): DofusQuestStatus[] {
     return quests.map((quest) => {
@@ -231,6 +235,7 @@ export function questStatusForMembers(
                 dofusClass: member.dofusClass ?? null,
                 isViewer: member.isViewer === true,
                 ...(member.muleOf ? { muleOf: member.muleOf } : {}),
+                ...(member.ownerName ? { ownerName: member.ownerName } : {}),
                 done,
                 current,
             });
@@ -262,12 +267,12 @@ export function questStatusForMembers(
  * Le propriétaire est `muleOf` quand il existe, sinon `name`. L'ordre de première
  * apparition est conservé ; une mule peut précéder son principal dans la liste.
  */
-export function groupDofusMembersByOwner<T extends { name: string; muleOf?: string | null }>(
-    members: ReadonlyArray<T>
-): Array<{ owner: string; members: T[] }> {
+export function groupDofusMembersByOwner<
+    T extends { name: string; muleOf?: string | null; ownerName?: string | null },
+>(members: ReadonlyArray<T>): Array<{ owner: string; members: T[] }> {
     const groups = new Map<string, T[]>();
     for (const member of members) {
-        const owner = (member.muleOf?.trim() || member.name).trim();
+        const owner = (member.ownerName?.trim() || member.muleOf?.trim() || member.name).trim();
         if (!owner) continue;
         const list = groups.get(owner) ?? [];
         list.push(member);
@@ -280,9 +285,9 @@ export function groupDofusMembersByOwner<T extends { name: string; muleOf?: stri
 }
 
 /** Personnage principal d'un groupe (celui qui n'est pas une mule), sinon le premier. */
-export function primaryDofusMember<T extends { name: string; muleOf?: string | null }>(
-    members: ReadonlyArray<T>
-): T | null {
+export function primaryDofusMember<
+    T extends { name: string; muleOf?: string | null; ownerName?: string | null },
+>(members: ReadonlyArray<T>): T | null {
     return members.find((member) => !member.muleOf) ?? members[0] ?? null;
 }
 

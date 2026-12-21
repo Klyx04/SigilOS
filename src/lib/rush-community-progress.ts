@@ -24,6 +24,12 @@ export const COMMUNITY_MAX_PER_DOFUS = 8;
 export type CommunityMember = {
     /** Nom affichable : `characterName` du personnage, jamais le pseudo du compte. */
     name: string;
+    /** Classe déclarée du personnage (id/libellé résolu à l'affichage). */
+    dofusClass?: string | null;
+    /** Pseudo du compte propriétaire (pour regrouper principal + mules). */
+    ownerName?: string | null;
+    /** Mule d'un principal : pseudo du principal (`null` pour le principal). */
+    muleOf?: string | null;
     /** Blocs terminés (ids de `GuideMilestone`). */
     completedMilestones: string[];
     /** Étapes cochées, tous blocs confondus (clés `<subGuideRef>-<n>` / `-all`). */
@@ -39,6 +45,8 @@ export type CommunityMember = {
 /** Ligne brute telle que lue en base — les `Json` sont `unknown` par construction. */
 export type CommunityRow = {
     characterName: string | null;
+    characterSlot?: string | null;
+    dofusClass?: string | null;
     completedMilestones: unknown;
     completedSteps: unknown;
     currentStep: string | null;
@@ -86,8 +94,17 @@ export function readCommunityDungeons(raw: unknown): string[] {
 export function toCommunityMember(row: CommunityRow): CommunityMember | null {
     const name = normalizeCommunityName(row.characterName) ?? normalizeCommunityName(row.pseudoDofus);
     if (!name) return null;
+    const ownerName = normalizeCommunityName(row.pseudoDofus);
+    const isMule = !!row.characterSlot && row.characterSlot !== "PRINCIPAL";
+    const dofusClass =
+        typeof row.dofusClass === "string" && row.dofusClass.trim()
+            ? row.dofusClass.trim().slice(0, 40)
+            : null;
     return {
         name,
+        dofusClass,
+        ownerName,
+        muleOf: isMule ? ownerName : null,
         completedMilestones: readCommunityKeys(row.completedMilestones, COMMUNITY_MAX_MILESTONES),
         completedSteps: readCommunitySteps(row.completedSteps),
         currentStep: typeof row.currentStep === "string" ? row.currentStep.slice(0, 200) : null,
@@ -147,6 +164,9 @@ export type CommunityMilestoneLike = {
 
 export type CommunityDofusMember = {
     name: string;
+    dofusClass?: string | null;
+    ownerName?: string | null;
+    muleOf?: string | null;
     done: number;
     total: number;
     pct: number;
@@ -202,6 +222,9 @@ export function communityDofusStats(
                 );
                 return {
                     name: member.name,
+                    dofusClass: member.dofusClass ?? null,
+                    ownerName: member.ownerName ?? null,
+                    muleOf: member.muleOf ?? null,
                     done: progress.done,
                     total: progress.total,
                     pct: progress.pct,

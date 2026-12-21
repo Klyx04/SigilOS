@@ -137,18 +137,22 @@ describe("les trois surfaces utilisent la modale partagée", () => {
 describe("Progression Donjons — détail par personnage au clic", () => {
   const MODAL = "src/components/dofus-quests/rush/RushDungeonsOverviewModal.tsx";
 
-  it("la pile de membres devient un bouton qui ouvre le détail par compte et personnage", () => {
+  it("la pile de membres ouvre le détail unifié compte → personnages (classe + état)", () => {
     const src = read(MODAL);
     expect(src).toContain("aria-expanded={open}");
     expect(src).toContain('role="dialog"');
     expect(src).toContain('aria-label="Détail des personnages"');
     expect(src).toContain("const stateOfMember = (member: RushOverviewMember) =>");
     expect(src).toContain('done.has(member.key) ? "done" : flagged.has(member.key) ? "flag" : "todo"');
-    expect(src).toContain("Personnages ({members.length})");
-    expect(src).toContain("principal");
-    expect(src).toContain("mule");
-    expect(src).toContain('state === "done" ? "fait" : state === "flag" ? "repère" : "pas fait"');
+    expect(src).toContain("Comptes ({groups.length}) · personnages ({members.length})");
+    expect(src).toContain("<RushAccountCharacters");
+    expect(src).toContain("classe: member.classe ?? null");
+    expect(src).toContain("defaultExpanded");
+    expect(src).toContain("const stateLabel =");
     expect(src).toContain("Fermer le détail des personnages");
+    // Un avatar de membre est toujours dans la pastille dimensionnée du composant partagé
+    // (l'ancien panneau rendait un avatar Discord sans taille → image géante).
+    expect(src).not.toMatch(/<MemberAvatar\s+src=\{member\.avatar\}/);
   });
 
   it("garde les comptes groupés (mules sous leur propriétaire) et les avatars", () => {

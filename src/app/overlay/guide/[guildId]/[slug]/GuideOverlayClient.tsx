@@ -1023,6 +1023,7 @@ export default function GuideOverlayClient({
       profileId: member.profileId,
       userName: member.userName || "Voyageur",
       userAvatar: member.userAvatar,
+      classe: member.dofusClass ?? null,
       alignment: member.alignment ?? null,
       alignmentOrder: member.alignmentOrder ?? null,
       alignmentLevel: member.alignmentLevel ?? 0,

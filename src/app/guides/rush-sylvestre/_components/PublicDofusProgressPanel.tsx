@@ -270,6 +270,9 @@ export function PublicDofusProgressPanel({
         view === "community" && openCommunity
             ? openCommunity.members.map((member) => ({
                   name: member.name,
+                  dofusClass: member.dofusClass ?? null,
+                  ownerName: member.ownerName ?? null,
+                  muleOf: member.muleOf ?? null,
                   current: typeof member.current === "string" ? member.current : null,
                   done: member.done,
                   total: member.total,

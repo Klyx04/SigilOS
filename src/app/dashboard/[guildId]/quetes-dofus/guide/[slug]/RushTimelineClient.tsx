@@ -2785,6 +2785,7 @@ const timelineItems=useMemo(()=>{
       ownerKey: acc.profileId,
       ownerLabel: acc.ownerLabel,
       name: acc.userName,
+      avatar: acc.avatar ?? null,
       characterSlot: acc.slot,
       isMule: acc.isMule,
       isViewer:
@@ -2823,6 +2824,7 @@ const timelineItems=useMemo(()=>{
         profileId: character.key.split("::")[0] ?? character.key,
         userName: character.name,
         userAvatar: row?.userAvatar,
+        classe: character.classe ?? null,
         alignment: character.alignment,
         alignmentOrder: character.alignmentOrder,
         alignmentLevel: summary.lastDoneRank ?? 0,
@@ -4199,6 +4201,7 @@ const timelineItems=useMemo(()=>{
       index={rushAlignmentIndex}
       me={{
         name: effectiveAltPseudo ?? currentUserProfile?.pseudoDofus ?? "Mon personnage",
+        classe: alignmentCharacters.find((character) => character.isViewer)?.classe ?? null,
         alignment: resolvedCharacterInfo.alignment,
         alignmentOrder: resolvedCharacterInfo.alignmentOrder,
         completedSequenceIds: allCompletedSeqIds,

@@ -4,6 +4,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Check, ChevronDown, ChevronRight, Flag, Plus, Search } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MemberAvatar } from "@/components/shared/member-avatar";
+import { RushAccountCharacters } from "@/components/dofus-quests/rush/RushAccountCharacters";
+import { getClass } from "@/lib/dofus-assets";
 import { cn } from "@/lib/utils";
 import {
   EMPTY_OVERVIEW_FILTER,
@@ -133,6 +135,8 @@ function MemberStatusStack({
   const rest = groups.length - shown.length;
   const stateOfMember = (member: RushOverviewMember) =>
     done.has(member.key) ? "done" : flagged.has(member.key) ? "flag" : "todo";
+  const stateLabel = (state: "done" | "flag" | "todo") =>
+    state === "done" ? "fait" : state === "flag" ? "repère" : "pas fait";
   const stateOf = (group: { members: RushOverviewMember[] }) =>
     group.members.some((member) => done.has(member.key))
       ? "done"
@@ -141,11 +145,14 @@ function MemberStatusStack({
         : "todo";
   const summary = groups
     .map((group) => {
-      const characters = group.members.length > 1 ? ` (${group.members.length} persos)` : "";
-      const state = stateOf(group);
-      return `${group.owner}${characters} — ${
-        state === "done" ? "fait" : state === "flag" ? "repère" : "pas fait"
-      }`;
+      const characters = group.members
+        .map((member) => {
+          const klass = member.classe ? getClass(member.classe) : null;
+          const role = member.isMain ? "principal" : "mule";
+          return `${member.name} (${role}${klass ? `, ${klass.name}` : ""}) : ${stateLabel(stateOfMember(member))}`;
+        })
+        .join(", ");
+      return `${group.owner}${group.members.length > 1 ? ` (${group.members.length} persos)` : ""} — ${characters}`;
     })
     .join(" · ");
   return (
@@ -219,52 +226,30 @@ function MemberStatusStack({
             className="absolute right-0 top-full z-50 mt-1 w-[min(320px,calc(100vw-2rem))] rounded-[6px] border border-border-strong bg-elevated p-2 shadow-lg"
           >
             <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-              Personnages ({members.length})
+              Comptes ({groups.length}) · personnages ({members.length})
             </p>
-            <ul className="max-h-56 space-y-1 overflow-y-auto">
-              {groups.map((group) => (
-                <li key={group.owner}>
-                  <p className="px-1 text-[10px] font-semibold text-foreground">{group.owner}</p>
-                  <ul className="mt-0.5 space-y-0.5">
-                    {group.members.map((member) => {
-                      const state = stateOfMember(member);
-                      return (
-                        <li
-                          key={member.key}
-                          className="flex items-center gap-2 rounded-[4px] px-1 py-0.5"
-                        >
-                          <MemberAvatar
-                            src={member.avatar}
-                            name={member.name}
-                            fallbackClassName="text-[8px] font-semibold text-muted-foreground"
-                          />
-                          <span className="min-w-0 flex-1 truncate text-[11px] text-foreground">
-                            {member.name}
-                            {member.isMain ? (
-                              <span className="ml-1 text-[9px] text-muted-foreground">principal</span>
-                            ) : member.ownerName ? (
-                              <span className="ml-1 text-[9px] text-muted-foreground">mule</span>
-                            ) : null}
-                          </span>
-                          <span
-                            className={cn(
-                              "shrink-0 rounded-[3px] border px-1 py-0.5 text-[9px] font-semibold",
-                              state === "done"
-                                ? "border-success/40 bg-success/10 text-success"
-                                : state === "flag"
-                                  ? "border-warning/40 bg-warning/10 text-warning"
-                                  : "border-border text-muted-foreground"
-                            )}
-                          >
-                            {state === "done" ? "fait" : state === "flag" ? "repère" : "pas fait"}
-                          </span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </li>
-              ))}
-            </ul>
+            <RushAccountCharacters
+              groups={groups.map((group) => ({
+                ownerKey: group.owner,
+                ownerLabel: group.owner,
+                characters: group.members.map((member) => {
+                  const state = stateOfMember(member);
+                  return {
+                    key: member.key,
+                    name: member.name,
+                    avatar: member.avatar,
+                    classe: member.classe ?? null,
+                    isMain: member.isMain,
+                    badge: {
+                      label: stateLabel(state),
+                      tone: state === "done" ? "done" : state === "flag" ? "flag" : "todo",
+                    },
+                  };
+                }),
+              }))}
+              defaultExpanded
+              className="max-h-64 overflow-y-auto pr-0.5"
+            />
           </div>
         </>
       ) : null}

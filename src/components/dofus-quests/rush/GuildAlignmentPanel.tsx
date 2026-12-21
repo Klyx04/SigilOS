@@ -2,7 +2,7 @@
 
 import React from "react";
 import { cn } from "@/lib/utils";
-import { getAlignment, ORDERS } from "@/lib/dofus-assets";
+import { getAlignment, getClass, ORDERS } from "@/lib/dofus-assets";
 import { normalizeAlignmentCamp } from "@/lib/rush-route";
 
 /**
@@ -19,6 +19,8 @@ export type AlignmentMember = {
   alignmentLevel?: number | null;
   /** Personnage : `PRINCIPAL` ou pseudo de mule (une ligne par personnage). */
   characterSlot?: string;
+  /** Classe déclarée du personnage (icône à côté du pseudo). */
+  classe?: string | null;
   /** Propriétaire du compte (pseudo du personnage principal) pour une mule. */
   ownerName?: string | null;
   isMule?: boolean;
@@ -117,6 +119,7 @@ function SelfBadge() {
 
 function MemberRow({ member }: { member: AlignmentMember }) {
   const summary = member.alignmentSummary;
+  const klass = member.classe ? getClass(member.classe) : null;
   const rankText = summary
     ? summary.cityDone
       ? "Cité terminée"
@@ -129,6 +132,18 @@ function MemberRow({ member }: { member: AlignmentMember }) {
       <Avatar member={member} />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5">
+          {klass ? (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element -- icône de classe locale (asset Dofus) */}
+              <img
+                src={klass.icon}
+                alt=""
+                title={klass.name}
+                className="h-3.5 w-3.5 shrink-0 object-contain"
+              />
+              <span className="shrink-0 text-[9px] text-muted-foreground">{klass.name}</span>
+            </>
+          ) : null}
           <span className="truncate text-[12px] font-semibold text-foreground">{member.userName}</span>
           {member.isMule && member.ownerName ? (
             <span className="shrink-0 rounded-[3px] border border-info/30 bg-info/10 px-1 text-[9px] font-semibold text-info">

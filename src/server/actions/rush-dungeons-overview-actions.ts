@@ -21,6 +21,7 @@ import { getUserContext } from "./user-actions";
 import { getPublicAccount } from "@/server/public-account";
 import { COMMUNITY_MAX_MEMBERS } from "@/lib/rush-community-progress";
 import { publicRushSlotSchema, PUBLIC_RUSH_GUIDE_ID } from "@/lib/public-rush-progress";
+import { resolveCharacterClass } from "@/lib/rush-member-identity";
 import type { RushOverviewMember } from "@/lib/rush-dungeons-overview";
 
 const InternalSchema = z.object({
@@ -121,7 +122,14 @@ export async function getRushDungeonsCommunity(
           dungeonKey: true,
           profileId: true,
           characterSlot: true,
-          profile: { select: { pseudoDofus: true, user: { select: { name: true, image: true } } } },
+          profile: {
+            select: {
+              pseudoDofus: true,
+              classe: true,
+              altPseudos: true,
+              user: { select: { name: true, image: true } },
+            },
+          },
         },
         take: 6_000,
       }),
@@ -135,7 +143,14 @@ export async function getRushDungeonsCommunity(
           currentStep: true,
           profileId: true,
           characterSlot: true,
-          profile: { select: { pseudoDofus: true, user: { select: { name: true, image: true } } } },
+          profile: {
+            select: {
+              pseudoDofus: true,
+              classe: true,
+              altPseudos: true,
+              user: { select: { name: true, image: true } },
+            },
+          },
         },
         take: 3_000,
       }),
@@ -147,6 +162,7 @@ export async function getRushDungeonsCommunity(
       avatar: string | null;
       slot: string;
       isMain: boolean;
+      classe: string | null;
       ownerName: string | null;
       done: Set<string>;
       flags: Set<string>;
@@ -157,7 +173,8 @@ export async function getRushDungeonsCommunity(
       slot: string,
       name: string | null | undefined,
       pseudo: string | null | undefined,
-      avatar: string | null | undefined
+      avatar: string | null | undefined,
+      classe: string | null | undefined
     ): MemberAcc => {
       const key = `${profileId}::${slot}`;
       const existing = members.get(key);
@@ -172,6 +189,7 @@ export async function getRushDungeonsCommunity(
         avatar: avatar ?? null,
         slot,
         isMain: slot === "PRINCIPAL",
+        classe: classe ?? null,
         ownerName: slot === "PRINCIPAL" ? null : owner,
         done: new Set<string>(),
         flags: new Set<string>(),
@@ -181,7 +199,18 @@ export async function getRushDungeonsCommunity(
     };
 
     // Le lecteur est un membre comme les autres (même compteur).
-    const me = ensure(ctx.profileId, characterSlot, ctx.name, ctx.pseudoDofus ?? null, ctx.image);
+    const me = ensure(
+      ctx.profileId,
+      characterSlot,
+      ctx.name,
+      ctx.pseudoDofus ?? null,
+      ctx.image,
+      resolveCharacterClass(
+        { classe: ctx.classe, altPseudos: ctx.altPseudos },
+        characterSlot,
+        characterSlot
+      )
+    );
     for (const row of myStates) me.done.add(`${row.sequenceId}::${row.dungeonKey}`);
     for (const row of myProgress) if (row.currentStep) me.flags.add(row.currentStep.slice(0, 200));
 
@@ -191,7 +220,8 @@ export async function getRushDungeonsCommunity(
         row.characterSlot,
         row.profile?.user?.name,
         row.profile?.pseudoDofus,
-        row.profile?.user?.image
+        row.profile?.user?.image,
+        resolveCharacterClass(row.profile, row.characterSlot, row.characterSlot)
       );
       member.done.add(`${row.sequenceId}::${row.dungeonKey}`);
     }
@@ -202,7 +232,8 @@ export async function getRushDungeonsCommunity(
         row.characterSlot,
         row.profile?.user?.name,
         row.profile?.pseudoDofus,
-        row.profile?.user?.image
+        row.profile?.user?.image,
+        resolveCharacterClass(row.profile, row.characterSlot, row.characterSlot)
       );
       member.flags.add(row.currentStep.slice(0, 200));
     }
@@ -216,6 +247,7 @@ export async function getRushDungeonsCommunity(
         avatar: member.avatar,
         slot: member.slot,
         isMain: member.isMain,
+        classe: member.classe,
         ownerName: member.ownerName,
         doneKeys: [...member.done],
         flags: [...member.flags],
@@ -260,7 +292,7 @@ export async function getPublicRushDungeonsCommunity(
         characterSlot: true,
         dungeonChecks: true,
         bookmarks: true,
-        profile: { select: { pseudoDofus: true } },
+        profile: { select: { pseudoDofus: true, classe: true, altPseudos: true } },
       },
       orderBy: { updatedAt: "desc" },
       take: COMMUNITY_MAX_MEMBERS,
@@ -276,6 +308,11 @@ export async function getPublicRushDungeonsCommunity(
       avatar: null,
       slot: row.characterSlot,
       isMain: row.characterSlot === "PRINCIPAL",
+      classe: resolveCharacterClass(
+        row.profile,
+        row.characterSlot,
+        row.characterName
+      ),
       ownerName:
         row.characterSlot === "PRINCIPAL"
           ? null

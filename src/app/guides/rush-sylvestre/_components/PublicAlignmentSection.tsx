@@ -20,6 +20,7 @@ export function PublicAlignmentSection({
   milestones,
   completedSeqIds,
   meName,
+  meClasse,
   meAlignment,
   meAlignmentOrder,
   canSeeCommunity,
@@ -31,6 +32,7 @@ export function PublicAlignmentSection({
   milestones: readonly RushMilestone[];
   completedSeqIds: ReadonlySet<string>;
   meName: string;
+  meClasse?: string | null;
   meAlignment?: string | null;
   meAlignmentOrder?: string | null;
   canSeeCommunity: boolean;
@@ -72,12 +74,13 @@ export function PublicAlignmentSection({
         characterSlot: "PRINCIPAL",
         isMule: false,
         isViewer: true,
+        classe: meClasse ?? null,
         alignment: meAlignment ?? null,
         alignmentOrder: meAlignmentOrder ?? null,
         completedSequenceIds: completedSeqIds,
       },
     ];
-  }, [selfCharacters, meName, meAlignment, meAlignmentOrder, completedSeqIds]);
+  }, [selfCharacters, meName, meClasse, meAlignment, meAlignmentOrder, completedSeqIds]);
 
   const members = useMemo<AlignmentOverviewCharacter[]>(() => {
     if (!communityMembers) return selfRows;
@@ -108,15 +111,17 @@ export function PublicAlignmentSection({
               completed.add(seqId);
             }
           }
-          const key = `${member.name}::${i}`;
+          const owner = member.ownerName ?? member.muleOf ?? member.name;
+          const key = `${owner}::${member.name}::${i}`;
           return {
             key,
-            ownerKey: member.name,
-            ownerLabel: member.name,
+            ownerKey: owner,
+            ownerLabel: owner,
             name: member.name,
-            characterSlot: member.name,
-            isMule: false,
+            characterSlot: member.muleOf ? member.name : "PRINCIPAL",
+            isMule: !!member.muleOf,
             isViewer: member.name === meName,
+            classe: member.dofusClass ?? null,
             alignment: null,
             alignmentOrder: null,
             completedSequenceIds: completed,
@@ -141,6 +146,7 @@ export function PublicAlignmentSection({
       index={index}
       me={{
         name: meName,
+        classe: meClasse ?? null,
         alignment: meAlignment,
         alignmentOrder: meAlignmentOrder,
         completedSequenceIds: completedSeqIds,

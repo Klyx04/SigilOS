@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { ChevronDown, ChevronRight, Shield, UserRound, Users } from "lucide-react";
+import { Shield } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { getAlignment } from "@/lib/dofus-assets";
+import { getAlignment, getClass } from "@/lib/dofus-assets";
+import { RushAccountCharacters } from "@/components/dofus-quests/rush/RushAccountCharacters";
 import {
   summarizeAlignmentProgress,
   type RushAlignmentIndex,
@@ -17,6 +18,7 @@ export type AlignmentOverviewCharacter = {
   ownerKey: string;
   ownerLabel: string;
   name: string;
+  avatar?: string | null;
   characterSlot: string;
   isMule: boolean;
   isViewer: boolean;
@@ -62,6 +64,7 @@ export function RushAlignmentOverviewPanel({
   index: RushAlignmentIndex;
   me: {
     name: string;
+    classe?: string | null;
     alignment?: string | null;
     alignmentOrder?: string | null;
     completedSequenceIds: Iterable<string>;
@@ -80,7 +83,6 @@ export function RushAlignmentOverviewPanel({
 }) {
   const en = locale === "en";
   const [scope, setScope] = useState<"me" | "members">(defaultScope);
-  const [expandedOwners, setExpandedOwners] = useState<Set<string>>(new Set());
 
   const membersList = useMemo(() => members ?? [], [members]);
   const showMembersTab = canSeeMembers ?? membersList.length > 0;
@@ -134,15 +136,52 @@ export function RushAlignmentOverviewPanel({
     });
   }, [index, membersList]);
 
-  const toggleOwner = (ownerKey: string) => {
-    setExpandedOwners((prev) => {
-      const next = new Set(prev);
-      if (next.has(ownerKey)) next.delete(ownerKey);
-      else next.add(ownerKey);
-      return next;
-    });
-  };
+  const rosterGroups = useMemo(
+    () =>
+      memberRows.map((group) => ({
+        ownerKey: group.ownerKey,
+        ownerLabel: group.ownerLabel,
+        characters: group.characters.map(({ character, summary }) => {
+          const detail = [
+            alignmentSummaryText(summary),
+            summary.lastDoneRank != null
+              ? `${en ? "up to" : "jusqu'à"} Ali ${summary.lastDoneRank}/${summary.target}`
+              : null,
+            summary.gaps.length > 0
+              ? `${en ? "gap" : "trou"} Ali ${summary.gaps.join(", ")}`
+              : null,
+            summary.order
+              ? `${summary.order.orderName} ${summary.order.doneRanks.length}/5`
+              : null,
+          ]
+            .filter(Boolean)
+            .join(" · ");
+          return {
+            key: character.key,
+            name: character.name,
+            avatar: character.avatar,
+            classe: character.classe ?? null,
+            isMain: !character.isMule,
+            isViewer: character.isViewer,
+            detail,
+            trailing:
+              summary.current && onGoToSequence ? (
+                <button
+                  type="button"
+                  onClick={() => onGoToSequence(summary.current!.primarySequenceId)}
+                  className="rounded-[3px] border border-border px-1.5 py-0.5 text-[9px] font-semibold text-muted-foreground transition-colors hover:text-foreground"
+                  aria-label={`${en ? "Go to" : "Aller à"} ${summary.current.name}`}
+                >
+                  →
+                </button>
+              ) : null,
+          };
+        }),
+      })),
+    [memberRows, onGoToSequence, en]
+  );
 
+  const meClass = me.classe ? getClass(me.classe) : null;
   const progressValue = Math.min(viewerSummary.lastDoneRank ?? 0, viewerSummary.target || 100);
   const progressPct =
     viewerSummary.target > 0 ? Math.round((progressValue / viewerSummary.target) * 100) : 0;
@@ -212,6 +251,20 @@ export function RushAlignmentOverviewPanel({
               />
               <div className="min-w-0">
                 <p className="flex flex-wrap items-center gap-1.5">
+                  {meClass ? (
+                    <>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- icône de classe locale (asset Dofus) */}
+                      <img
+                        src={meClass.icon}
+                        alt=""
+                        title={meClass.name}
+                        className="h-4 w-4 shrink-0 object-contain"
+                      />
+                      <span className="shrink-0 text-[10px] font-medium text-muted-foreground">
+                        {meClass.name}
+                      </span>
+                    </>
+                  ) : null}
                   <span className="text-sm font-semibold text-foreground">
                     {viewerSummary.campLabel ?? (en ? "Neutral / unset" : "Neutre / non défini")}
                   </span>
@@ -329,121 +382,21 @@ export function RushAlignmentOverviewPanel({
           ) : null}
         </div>
       ) : (
-        <div className="space-y-1.5">
-          {memberRows.map((group) => {
-            const multi = group.characters.length > 1;
-            const expanded = expandedOwners.has(group.ownerKey) || group.characters.length === 1;
-            const visible = expanded ? group.characters : group.characters.slice(0, 1);
-            return (
-              <div
-                key={group.ownerKey}
-                className="overflow-hidden rounded-[6px] border border-border bg-background/30"
-              >
-                <button
-                  type="button"
-                  onClick={() => multi && toggleOwner(group.ownerKey)}
-                  aria-expanded={expanded}
-                  className={cn(
-                    "flex w-full items-center gap-2 px-2.5 py-2 text-left transition-colors",
-                    multi && "hover:bg-elevated"
-                  )}
-                >
-                  {multi ? (
-                    expanded ? (
-                      <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                    ) : (
-                      <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                    )
-                  ) : (
-                    <UserRound className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                  )}
-                  <span className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground">
-                    {group.ownerLabel}
-                  </span>
-                  {multi ? (
-                    <span className="shrink-0 text-[10px] text-muted-foreground">
-                      {group.characters.length} {en ? "characters" : "personnages"}
-                    </span>
-                  ) : null}
-                </button>
-                <ul className={cn("border-t border-border/70 p-1", expanded ? "" : "hidden")}>
-                  {(multi ? visible : group.characters).map(({ character, summary }) => (
-                    <li
-                      key={character.key}
-                      className="flex items-start gap-2 rounded-[4px] px-1.5 py-1.5"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element -- blason local de la DA */}
-                      <img
-                        src={crestFor(summary.camp)}
-                        alt=""
-                        aria-hidden="true"
-                        className="mt-0.5 h-5 w-5 shrink-0 object-contain"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="flex flex-wrap items-center gap-1.5">
-                          <span className="truncate text-[11px] font-semibold text-foreground">
-                            {character.name}
-                          </span>
-                          {character.isMule ? (
-                            <span className="rounded-[3px] border border-info/30 bg-info/10 px-1 text-[9px] font-semibold text-info">
-                              {en ? "mule" : "mule"}
-                            </span>
-                          ) : null}
-                          {character.isViewer ? (
-                            <span className="rounded-[3px] border border-accent/40 bg-accent/10 px-1 text-[9px] font-semibold text-accent">
-                              {en ? "you" : "toi"}
-                            </span>
-                          ) : null}
-                        </p>
-                        <p className="break-words text-[10px] text-muted-foreground">
-                          {alignmentSummaryText(summary)}
-                          {summary.lastDoneRank != null
-                            ? ` · ${en ? "up to" : "jusqu'à"} Ali ${summary.lastDoneRank}/${summary.target}`
-                            : ""}
-                          {summary.gaps.length > 0
-                            ? ` · ${en ? "gap" : "trou"} Ali ${summary.gaps.join(", ")}`
-                            : ""}
-                          {summary.order
-                            ? ` · ${summary.order.orderName} ${summary.order.doneRanks.length}/5`
-                            : ""}
-                        </p>
-                      </div>
-                      {summary.current && onGoToSequence ? (
-                        <button
-                          type="button"
-                          onClick={() => onGoToSequence(summary.current!.primarySequenceId)}
-                          className="shrink-0 rounded-[3px] border border-border px-1.5 py-0.5 text-[9px] font-semibold text-muted-foreground transition-colors hover:text-foreground"
-                          aria-label={`${en ? "Go to" : "Aller à"} ${summary.current.name}`}
-                        >
-                          →
-                        </button>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-                {!expanded && multi ? (
-                  <p className="px-2.5 pb-1.5 text-[10px] text-muted-foreground">
-                    +{group.characters.length - 1} {en ? "other character(s)" : "autre(s) personnage(s)"}
-                  </p>
-                ) : null}
-              </div>
-            );
-          })}
-          {memberRows.length === 0 ? (
-            <p className="flex items-center gap-2 text-[11px] text-muted-foreground">
-              <Users className="h-3.5 w-3.5" aria-hidden="true" />
-              {membersLoading
-                ? en
-                  ? "Loading community alignment…"
-                  : "Chargement de l'alignement communautaire…"
-                : membersError
-                  ? membersError
-                  : en
-                    ? "No member alignment to display."
-                    : "Aucun alignement de membre à afficher."}
-            </p>
-          ) : null}
-        </div>
+        <RushAccountCharacters
+          locale={locale}
+          groups={rosterGroups}
+          emptyLabel={
+            membersLoading
+              ? en
+                ? "Loading community alignment…"
+                : "Chargement de l'alignement communautaire…"
+              : membersError
+                ? membersError
+                : en
+                  ? "No member alignment to display."
+                  : "Aucun alignement de membre à afficher."
+          }
+        />
       )}
     </section>
   );

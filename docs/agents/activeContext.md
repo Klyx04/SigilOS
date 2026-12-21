@@ -6,6 +6,15 @@
 > consultables via `git log -p -- docs/agents/activeContext.md` (l'historique git n'est pas concerné).
 > En fin de session : ajouter le nouveau bloc EN HAUT, et **sortir le 7ᵉ** (récupérable via `git log`).
 
+## 📝 Session 21/12/2026 (suite 115) — **Rush — vue membre unifiée compte → personnages (classe, rôle, état) sur Donjons, fiche Dofus et Alignement, interne + public connecté** — branche `fix/rush-membres-personnages`
+
+> **Demandes user** : « uniformiser partout le fait de voir pour tel user (interne ou public connecté) si il a plusieurs personnages sur un rush, l'avancement de chacun avec classe etc ; là pour la partie donjon c'est n'importe quoi » (capture : popover « PERSONNAGES (7) » avec un avatar Discord géant sans taille, mules cachées derrière +N, classes absentes).
+> **Mesures** : `MemberAvatar` sans `className` dans le popover Donjons hérite de `h-full w-full` dans un flex sans hauteur ⇒ image à sa taille naturelle ; `RushDofusDetailModal` repliait les mules en `+{extra}` ; `RushAlignmentOverviewPanel`/`GuildAlignmentPanel` n'affichaient pas la classe ; `getRushDungeonsCommunity`, `getPublicRushDungeonsCommunity` et `loadPublicCommunity` ne sélectionnaient pas `classe`/`altPseudos`.
+> **Fait** : composant partagé `RushAccountCharacters` (groupe compte → personnages : avatar borné h-6 w-6, icône+nom de classe via `getClass`, rôle principal/mule, badge toi, état, détail, compteur) utilisé par Progression Donjons (popover dépliée + tooltip détaillé), `RushDofusDetailModal` (membres engagés + membres par quête), `RushAlignmentOverviewPanel` ; `RushOverviewMember.classe` + `resolveCharacterClass` (helper pur `rush-member-identity`, gère libellés/slugs publics) branché dans les agrégats donjons interne/public et `rush-community.ts` ; `CommunityMember.dofusClass/ownerName/muleOf` + regroupement `groupDofusMembersByOwner` par `ownerName` ; classes affichées dans `GuildAlignmentPanel`, fiche Dofus publique (`PublicDofusProgressPanel`) et bloc « Mon personnage » de l'alignement ; tests neufs `rush-account-characters` + `rush-member-identity` + champs communauté ; anciens verrous `+N`/popover adaptés au nouveau contrat.
+> **Preuves** : `npx tsc --noEmit` 0 ; `npm run lint` 0 erreur (fichiers touchés) ; `npx vitest run --testTimeout=30000` **9 354 tests / 934 fichiers verts** ; 2 fichiers de tests neufs (`rush-account-characters`, `rush-member-identity`) + verrous adaptés.
+> **Reste / ops** : vérifier visuellement sur la bêta le popover Donjons (avatars bornés, classe), la fiche Dofus et l'alignement public connecté ; déployer la bêta après CI verte (pas de migration).
+> **Rotation** : bloc « suite 109 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
+
 ## 📝 Session 21/12/2026 (suite 114) — **Cycle de vie Lot 2 : orphelins de guildes supprimées (stockage VPS + lignes en base) et comptage Succès** — branche `fix/guild-orphan-cleanup`
 
 > **Demandes user** : « lot 2 » après le lot 1 de purge (mesurer et nettoyer ce qui reste déjà des anciennes guildes supprimées).
@@ -44,13 +53,3 @@
 > **Preuves** : `tsc` 0 ; lint 0 erreur ; verrous neufs `dashboard-guild-stats`, `dashboard-active-polls`, `dashboard-focus-slim`, `dashboard-streaming`, `dashboard-rbac` ; `stats-page-removal` adapté (section stats) ; `npm run test:run` **9 210 tests / 917 fichiers** (9 209 verts ; 1 échec préexistant `harness-config` en CRLF Windows, blob ROADMAP LF 61 322 < 61 440).
 > **Reste** : Lots 2 (Bento + frictions widgets) et 3 (DA Gouache + illustrations) ; mesure Sentry p95 avant/après déploiement bêta.
 > **Rotation** : bloc « suite 104 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
-
-## 📝 Session 21/12/2026 (suite 109) — **Game Data — lot 0 : socle providers, Ressources 100 % locales, rattrapage items/panoplies** — PR **#1657**
-
-> **Demandes user** : valider et lancer le **Lot 0** de la feuille de route données de jeu (maps/placements hors périmètre).
-> **Fait** : `src/lib/game-data-providers.ts` (registre pur : curation God > client primaire > DofusDB > Dofensive, capacités, kill-switch `GAME_DATA_PROVIDER_*`, `assertGameDataProviderEnabled` ; garde branchée dans siphons items/panoplies/recettes + repli recherche) ; routes `/api/dofusdb/{search,items,recipes}` **100 % locales dès que la base répond** avec `recipe`/`itemSet`/`updatedAt`/`conditions`/`isSaleable` (sélection étendue dans `game-item-actions`) ; `GameItemSet` journalisé (`item_set`, diff name/itemCount/itemsIds/tiers) ; rattrapage panoplies complet (40 pages, sans filigrane) quand `total` distant > local ; `data-watch` met en file une passe **complète** ITEMS sur vraie hausse distante ; un item `isDeprecated` à hash inchangé est ressuscité et journalisé.
-> **Preuves** : `tsc` 0 ; lint 0 erreur ; `npm run test:run` 9 190 passed / 1 échec préexistant `harness-config` (taille ROADMAP en CRLF Windows, blob LF 61 269 < 61 440) ; 4 fichiers de tests neufs + cas ajoutés `item-sets-refresh`/`data-watch`.
-> **Correctif 21/12** : passe complète ITEMS — plus de téléchargement d'icônes fire-and-forget dans le catalogue (il volait les slots du limiteur partagé `api.dofusdb.fr` ⇒ arrêt vers 1 500 items) ; la passe s'arrête proprement en `deferred` avec `nextSkip`, le worker attend la fenêtre puis **reprend automatiquement au même lot** (statut OK, jamais Échec rouge) ; un relancement manuel reprend aussi au `skip` mémorisé (test `game-items-full-pass`).
-> **Reste / ops** : après merge lancer une passe **complète** ITEMS (Tableau God) pour rattraper #34720 + vérifier les 23 panoplies au prochain `data-watch` (ou `GET /api/cron/siphon-item-sets?apply=1`) ; déployer la bêta ; suite = Lot 1 `tools/client-siphon/`.
-> **Rotation** : bloc « suite 103 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
-

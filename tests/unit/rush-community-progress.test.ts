@@ -104,6 +104,32 @@ describe("Progression Communautaire — lignes défensives", () => {
             COMMUNITY_MAX_MILESTONES
         );
     });
+
+    it("porte la classe et le compte propriétaire pour regrouper principal + mules", () => {
+        const principal = toCommunityMember(
+            row({ characterSlot: "PRINCIPAL", dofusClass: "iop", characterName: "Main" })
+        );
+        expect(principal).toMatchObject({
+            name: "Main",
+            dofusClass: "iop",
+            ownerName: "Compte",
+            muleOf: null,
+        });
+        const mule = toCommunityMember(
+            row({
+                characterSlot: "mule-slug-295",
+                dofusClass: "cra",
+                characterName: "MuleA",
+                pseudoDofus: "Compte",
+            })
+        );
+        expect(mule).toMatchObject({
+            name: "MuleA",
+            dofusClass: "cra",
+            ownerName: "Compte",
+            muleOf: "Compte",
+        });
+    });
 });
 
 describe("Progression Communautaire — affichage", () => {

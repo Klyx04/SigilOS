@@ -16,6 +16,7 @@ import { db } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { getPublicAccount } from "@/server/public-account";
 import { PUBLIC_RUSH_GUIDE_ID } from "@/lib/public-rush-progress";
+import { resolveCharacterClass } from "@/lib/rush-member-identity";
 import {
     COMMUNITY_MAX_MEMBERS,
     toCommunityMember,
@@ -47,12 +48,13 @@ export async function loadPublicCommunity(): Promise<CommunityResult> {
             },
             select: {
                 characterName: true,
+                characterSlot: true,
                 completedMilestones: true,
                 completedSteps: true,
                 currentStep: true,
                 dungeonChecks: true,
                 updatedAt: true,
-                profile: { select: { pseudoDofus: true } },
+                profile: { select: { pseudoDofus: true, classe: true, altPseudos: true } },
             },
             orderBy: { updatedAt: "desc" },
             take: COMMUNITY_MAX_MEMBERS,
@@ -62,6 +64,12 @@ export async function loadPublicCommunity(): Promise<CommunityResult> {
         for (const row of rows) {
             const member = toCommunityMember({
                 characterName: row.characterName,
+                characterSlot: row.characterSlot,
+                dofusClass: resolveCharacterClass(
+                    row.profile,
+                    row.characterSlot,
+                    row.characterName
+                ),
                 completedMilestones: row.completedMilestones,
                 completedSteps: row.completedSteps,
                 currentStep: row.currentStep,

@@ -32,6 +32,8 @@ export type RushOverviewMember = {
   avatar?: string | null;
   slot: string;
   isMain: boolean;
+  /** Classe déclarée du personnage (id ou libellé résolu par `getClass`). */
+  classe?: string | null;
   /** Pseudo du compte propriétaire (null pour le personnage principal). */
   ownerName?: string | null;
   /** Occurrences cochées « fait » (`sequenceId::dungeonKey`). */

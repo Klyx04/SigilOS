@@ -111,9 +111,9 @@ describe("assistant de parcours — modèle de nom de salon", () => {
     });
 
     it("montre le nom de salon réel du 1ᵉʳ ticket", () => {
-        expect(previewTicketChannelName("ticket-{num}", "Candidature")).toBe("ticket-0001");
+        expect(previewTicketChannelName("ticket-{num}", "Candidature")).toBe("🎫-ticket-0001");
         expect(previewTicketChannelName("ticket-{journey}", "Réclamation Urgente")).toBe(
-            "ticket-reclamation-urgente"
+            "🎫-ticket-reclamation-urgente"
         );
     });
 });

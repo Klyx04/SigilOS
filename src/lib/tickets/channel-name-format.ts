@@ -13,6 +13,12 @@ export const DISCORD_CHANNEL_NAME_MAX = 100;
 /** Motif par défaut une fois le ticket fermé (`ticket-clos`). */
 export const DEFAULT_CLOSED_CHANNEL_PATTERN = "ticket-clos";
 
+/** Icône par défaut d'un ticket **ouvert** (préfixe emoji, jamais dupliqué). */
+export const DEFAULT_OPEN_CHANNEL_ICON = "🎫";
+
+/** Icône par défaut d'un ticket **fermé**. */
+export const DEFAULT_CLOSED_CHANNEL_ICON = "🔒";
+
 /** Motif par défaut d'un ticket mis en stand-by (emoji + texte lisible). */
 export const DEFAULT_STANDBY_CHANNEL_PATTERN = "⏸️-standby-{num}";
 
@@ -83,12 +89,34 @@ export function formatTicketChannelName(pattern: string, vars: TicketChannelName
     return truncateGraphemes(`${prefix}${body}`, DISCORD_CHANNEL_NAME_MAX);
 }
 
-/** Nom du salon **une fois le ticket fermé** (`closedChannelPattern`, défaut `ticket-clos`). */
+/**
+ * Garantit l'**icône d'état** en tête d'un motif : si le staff a déjà mis un emoji
+ * de tête, il est conservé tel quel ; sinon l'icône par défaut est préfixée.
+ */
+export function ensureTicketStateIcon(pattern: string, icon: string): string {
+    const trimmed = pattern.trim();
+    if (!trimmed) return icon;
+    return LEADING_EMOJI.test(trimmed) ? trimmed : `${icon}-${trimmed}`;
+}
+
+/** Nom d'ouverture : motif du parcours, précédé de 🎫 s'il n'a pas déjà un emoji de tête. */
+export function formatOpeningTicketChannelName(
+    pattern: string | null | undefined,
+    vars: TicketChannelNameVars
+): string {
+    const safe = (pattern ?? "").trim() || "ticket-{num}";
+    return formatTicketChannelName(ensureTicketStateIcon(safe, DEFAULT_OPEN_CHANNEL_ICON), vars);
+}
+
+/** Nom du salon **une fois le ticket fermé** (`closedChannelPattern`, défaut `🔒-ticket-clos`). */
 export function formatClosedTicketChannelName(
     pattern: string | null | undefined,
     vars: TicketChannelNameVars
 ): string {
-    const safe = (pattern ?? "").trim() || DEFAULT_CLOSED_CHANNEL_PATTERN;
+    const safe = ensureTicketStateIcon(
+        (pattern ?? "").trim() || DEFAULT_CLOSED_CHANNEL_PATTERN,
+        DEFAULT_CLOSED_CHANNEL_ICON
+    );
     return formatTicketChannelName(safe, vars);
 }
 

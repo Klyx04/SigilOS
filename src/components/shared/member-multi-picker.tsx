@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { Loader2, Users, X } from "lucide-react";
 import { ClassIcon } from "@/components/shared/class-icon";
+import { MemberCombobox, type MemberComboboxOption } from "@/components/shared/member-combobox";
 import { cn } from "@/lib/utils";
 
 export type MultiMemberOption = {
@@ -16,9 +17,9 @@ export type MultiMemberOption = {
 
 /**
  * Sélecteur de membres pour les **modales de création** (donjons/quêtes, calendrier,
- * songes) : un menu déroulant (sans recherche par pseudo) ajoute les membres à inscrire
- * d'office dès la publication. Si un membre possède plusieurs classes, la sienne se
- * choisit sur place avec son icône (le serveur revalide contre son roster).
+ * songes) : un combobox recherchable (pseudo, insensible aux accents) ajoute les membres
+ * à inscrire d'office dès la publication. Si un membre possède plusieurs classes, la
+ * sienne se choisit sur place avec son icône (le serveur revalide contre son roster).
  */
 export function MemberMultiPicker({
   loadMembers,
@@ -45,7 +46,6 @@ export function MemberMultiPicker({
   const [members, setMembers] = useState<MultiMemberOption[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [pickId, setPickId] = useState("");
   const [classOverrides, setClassOverrides] = useState<Record<string, string>>({});
 
   useEffect(() => {
@@ -98,7 +98,6 @@ export function MemberMultiPicker({
   };
 
   const addMember = (id: string) => {
-    setPickId("");
     if (!id || selectedIds.includes(id) || selectedIds.length >= maxSelected) return;
     if (!byId.has(id)) return;
     emit([...selectedIds, id]);
@@ -154,27 +153,22 @@ export function MemberMultiPicker({
             >
               Ajouter un membre
             </label>
-            <select
+            <MemberCombobox
               id={selectId}
-              value={pickId}
-              onChange={(event) => addMember(event.target.value)}
+              options={available as MemberComboboxOption[]}
+              onSelect={(member) => addMember(member.id)}
               disabled={atLimit || available.length === 0}
-              className="min-h-11 w-full min-w-0 rounded-lg border border-border bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <option value="">
-                {available.length === 0
+              loading={loading}
+              placeholder={
+                available.length === 0
                   ? "Aucun membre disponible"
                   : atLimit
                     ? `Maximum ${maxSelected} membres atteint`
-                    : "Choisir un membre…"}
-              </option>
-              {available.map((member) => (
-                <option key={member.id} value={member.id}>
-                  {member.name}
-                  {member.detail ? ` — ${member.detail}` : ""}
-                </option>
-              ))}
-            </select>
+                    : "Ajouter un membre…"
+              }
+              searchPlaceholder="Rechercher un pseudo…"
+              emptyText="Aucun membre trouvé."
+            />
           </div>
 
           {selectedMembers.length > 0 && (

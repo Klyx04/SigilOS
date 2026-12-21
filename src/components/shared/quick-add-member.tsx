@@ -4,6 +4,7 @@ import { useId, useState, useTransition, type ReactNode } from "react";
 import { Loader2, UserPlus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ClassIcon } from "@/components/shared/class-icon";
+import { MemberCombobox, type MemberComboboxOption } from "@/components/shared/member-combobox";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -152,27 +153,21 @@ export function QuickAddMember({
               >
                 Membre à inscrire
               </label>
-              <select
+              <MemberCombobox
                 id={selectId}
-                value={selectedId}
-                onChange={(event) => {
-                  const nextId = event.target.value;
-                  const nextMember = members?.find((member) => member.id === nextId) ?? null;
-                  setSelectedId(nextId);
-                  setSelectedClass(nextMember?.classes?.[0] ?? null);
+                options={(members ?? []) as MemberComboboxOption[]}
+                selectedId={selectedId}
+                onSelect={(member) => {
+                  setSelectedId(member.id);
+                  setSelectedClass(member.classes?.[0] ?? null);
                   setError(null);
                 }}
                 disabled={busy}
-                className="min-h-11 w-full min-w-0 rounded-lg border border-border bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
-              >
-                <option value="">Choisir un membre…</option>
-                {(members ?? []).map((member) => (
-                  <option key={member.id} value={member.id}>
-                    {member.name}
-                    {member.detail ? ` — ${member.detail}` : ""}
-                  </option>
-                ))}
-              </select>
+                loading={loadingMembers}
+                placeholder="Choisir un membre…"
+                searchPlaceholder="Rechercher un pseudo…"
+                emptyText="Aucun membre disponible à inscrire."
+              />
             </div>
           )}
 

@@ -16,7 +16,7 @@
  * propose pas, le dit s'il en rencontre un, et écrit un salon texte.
  */
 
-import { formatTicketChannelName } from "./embeds";
+import { formatOpeningTicketChannelName } from "./embeds";
 import { TICKET_NOTIFY_ROLES_MAX, sanitizeTicketNotifyRoleIds } from "./notifications";
 
 export const TICKET_JOURNEY_NAME_MAX = 80;
@@ -294,7 +294,7 @@ export function validateTicketNamingPattern(pattern: string): string | null {
 
 /** Nom de salon réellement créé pour le 1ᵉʳ ticket (ce que le membre verra). */
 export function previewTicketChannelName(pattern: string, journeyName: string, userName = "membre"): string {
-    return formatTicketChannelName(pattern, { number: 1, user: userName, journey: journeyName });
+    return formatOpeningTicketChannelName(pattern, { number: 1, user: userName, journey: journeyName });
 }
 
 /**

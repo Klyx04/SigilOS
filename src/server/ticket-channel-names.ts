@@ -1,9 +1,9 @@
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 import { fetchChannel, listGuildMembers, renameChannel } from "@/server/discord";
-import { formatTicketChannelName, ticketNameUsesCreator } from "@/lib/tickets/channel-name-format";
+import { ticketNameUsesCreator } from "@/lib/tickets/channel-name-format";
 import { isTicketStandByActive } from "@/lib/tickets/standby";
-import { ticketStandbyChannelName } from "@/lib/tickets/channel-naming";
+import { ticketOpeningChannelName, ticketStandbyChannelName } from "@/lib/tickets/channel-naming";
 
 /**
  * 🏷️ **Renommage des salons de tickets** quand le demandeur change de pseudo Discord.
@@ -76,56 +76,67 @@ export async function syncTicketChannelNamesForGuild(
         // Pseudo inchangé ⇒ on ne fait rien (préserve un renommage manuel du staff).
         if (freshName === ticket.creatorDiscordName) continue;
 
+        const naming = {
+            ticketNumber: ticket.ticketNumber,
+            creatorDiscordName: freshName,
+            journey: ticket.journey
+                ? { name: ticket.journey.name, namingPattern: ticket.journey.namingPattern }
+                : null,
+            category: ticket.category ? { name: ticket.category.name } : null,
+        };
+        let renameFailed = false;
+
+        // Un ticket en stand-by garde son motif stand-by (sinon le nom d'ouverture
+        // écraserait la pause au moindre changement de pseudo).
+        if (isTicketStandByActive(ticket.standBy)) {
+            if (ticket.discordChannelId) {
+                const standbyName = ticketStandbyChannelName(naming, ticketConfig?.settingsJson);
+                try {
+                    const channel = await fetchChannel(ticket.discordChannelId);
+                    if (channel && channel.name !== standbyName) {
+                        const renamed = await renameChannel(
+                            ticket.discordChannelId,
+                            standbyName,
+                            "SigilOS · pseudo Discord du demandeur mis à jour"
+                        );
+                        if (renamed) result.renamed += 1;
+                        else renameFailed = true;
+                    }
+                } catch (error) {
+                    renameFailed = true;
+                    logger.warn("[ticket-channel-names] renommage stand-by impossible", { err: String(error) });
+                }
+            }
+        } else {
+            const pattern = ticket.journey?.namingPattern || "ticket-{num}";
+            if (ticket.discordChannelId && ticketNameUsesCreator(pattern)) {
+                const nextName = ticketOpeningChannelName(naming);
+                try {
+                    const channel = await fetchChannel(ticket.discordChannelId);
+                    if (channel && channel.name !== nextName) {
+                        const renamed = await renameChannel(
+                            ticket.discordChannelId,
+                            nextName,
+                            "SigilOS · pseudo Discord du demandeur mis à jour"
+                        );
+                        if (renamed) result.renamed += 1;
+                        else renameFailed = true;
+                    }
+                } catch (error) {
+                    renameFailed = true;
+                    logger.warn("[ticket-channel-names] renommage impossible", { err: String(error) });
+                }
+            }
+        }
+
+        // ⚠️ On n'avance le nom mémorisé qu'une fois le salon à jour : si Discord a
+        // refusé (ou échoué) le renommage, la passe suivante voit encore l'écart et
+        // réessaie — indispensable quand le pseudo change plusieurs fois de suite.
+        if (renameFailed) continue;
         await db.ticketRecord
             .update({ where: { id: ticket.id }, data: { creatorDiscordName: freshName } })
             .catch(() => null);
         result.updated += 1;
-
-        const pattern = ticket.journey?.namingPattern || "ticket-{num}";
-        // Un ticket en stand-by garde son motif stand-by (sinon le nom d'ouverture
-        // écraserait la pause au moindre changement de pseudo).
-        if (isTicketStandByActive(ticket.standBy)) {
-            if (!ticket.discordChannelId) continue;
-            const standbyName = ticketStandbyChannelName(
-                {
-                    ticketNumber: ticket.ticketNumber,
-                    creatorDiscordName: freshName,
-                    journey: ticket.journey
-                        ? { name: ticket.journey.name, namingPattern: ticket.journey.namingPattern }
-                        : null,
-                    category: ticket.category ? { name: ticket.category.name } : null,
-                },
-                ticketConfig?.settingsJson
-            );
-            try {
-                const channel = await fetchChannel(ticket.discordChannelId);
-                if (!channel || channel.name === standbyName) continue;
-                if (await renameChannel(ticket.discordChannelId, standbyName, "SigilOS · pseudo Discord du demandeur mis à jour")) {
-                    result.renamed += 1;
-                }
-            } catch (error) {
-                logger.warn("[ticket-channel-names] renommage stand-by impossible", { err: String(error) });
-            }
-            continue;
-        }
-        if (!ticket.discordChannelId || !ticketNameUsesCreator(pattern)) continue;
-
-        const nextName = formatTicketChannelName(pattern, {
-            number: ticket.ticketNumber,
-            user: freshName,
-            journey: ticket.journey?.name || ticket.category?.name || "Support",
-        });
-
-        try {
-            const channel = await fetchChannel(ticket.discordChannelId);
-            if (!channel || channel.name === nextName) continue;
-
-            if (await renameChannel(ticket.discordChannelId, nextName, "SigilOS · pseudo Discord du demandeur mis à jour")) {
-                result.renamed += 1;
-            }
-        } catch (error) {
-            logger.warn("[ticket-channel-names] renommage impossible", { err: String(error) });
-        }
     }
 
     return result;

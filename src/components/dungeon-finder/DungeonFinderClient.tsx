@@ -11,6 +11,7 @@ import { DjPostCreateModal } from "./DjPostCreateModal";
 import { DjFiltersBar, type DjFiltersState } from "./DjFiltersBar";
 import type { DjPostWithDetails } from "@/server/actions/dungeon-finder-actions";
 import { getDjDungeonStats, getMultiDungeons, summarizeDjDungeons } from "@/lib/dungeon-finder-utils";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 const DEFAULT_FILTERS: DjFiltersState = {
     search: "",
@@ -168,10 +169,10 @@ export function DungeonFinderClient({
     const canCreate = myActivePosts.length < 3;
 
     return (
-        <div className="space-y-8">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal space-y-8">
             <div className="space-y-5">
                 {/* Toolbar — sticky sous la navbar : dissociée du scroll des résultats */}
-                <div className="flex flex-col xl:flex-row xl:items-start gap-3 sticky top-14 z-20 bg-background/85 backdrop-blur-md pb-3 border-b border-border/40">
+                <div className="sticky top-14 z-20 flex flex-col gap-3 border-b border-border/40 bg-background/95 pb-3 xl:flex-row xl:items-start">
                     <div className="flex-1">
                         <DjFiltersBar
                             filters={filters}
@@ -188,28 +189,28 @@ export function DungeonFinderClient({
                             size="icon"
                             onClick={handleRefresh}
                             disabled={isRefreshing}
-                            className="w-10 h-10 rounded-xl border border-border/70 bg-surface/40 hover:bg-surface/80 text-muted-foreground hover:text-foreground transition-all"
+                            className="h-10 w-10 rounded-lg border border-border/70 bg-surface/40 text-muted-foreground transition-all hover:bg-surface/80 hover:text-foreground"
                             title="Rafraîchir"
                         >
-                            <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin text-emerald-400" : ""}`} />
+                            <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin text-success" : ""}`} />
                         </Button>
                         <Button
                             onClick={() => setIsCreateOpen(true)}
                             disabled={!canCreate}
                             title={canCreate ? "Créer un post" : "Tu as atteint la limite de 3 posts actifs"}
-                            className={`font-bold h-10 px-4 rounded-xl gap-2 transition-all cursor-pointer ${canCreate
-                                ? "bg-emerald-500 hover:bg-emerald-400 text-black shadow-md shadow-emerald-950/20 border border-emerald-400/40"
-                                : "bg-surface/40 text-muted-foreground border border-border/60 cursor-not-allowed opacity-60"
+                            className={`h-10 cursor-pointer gap-2 rounded-lg px-4 font-bold transition-all ${canCreate
+                                ? "border border-accent/40 bg-accent text-accent-foreground hover:bg-accent/90"
+                                : "cursor-not-allowed border border-border/60 bg-surface/40 text-muted-foreground opacity-60"
                                 }`}
                         >
                             {canCreate ? (
-                                <Plus className="w-4 h-4 text-black stroke-[2.5]" />
+                                <Plus className="w-4 h-4 stroke-[2.5]" />
                             ) : (
-                                <AlertTriangle className="w-4 h-4 text-amber-400" />
+                                <AlertTriangle className="w-4 h-4 text-warning" />
                             )}
                             Nouveau post
                             {!canCreate && (
-                                <span className="ml-1 font-mono text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 px-1.5 py-0.5 rounded-md">
+                                <span className="ml-1 rounded-md border border-warning/30 bg-warning/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-warning">
                                     {myActivePosts.length}/3
                                 </span>
                             )}
@@ -219,16 +220,16 @@ export function DungeonFinderClient({
 
                 {/* Anti-spam hint — sobre et anti-slop */}
                 {!canCreate && (
-                    <div className="flex items-center justify-between gap-3 text-xs bg-surface/40 border border-border/70 rounded-xl px-4 py-2.5 text-muted-foreground backdrop-blur-sm">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                            <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0 shadow-[0_0_6px_rgba(251,191,36,0.6)]" />
+                    <div className="flex items-center justify-between gap-3 rounded-lg border border-border/70 bg-surface/40 px-4 py-2.5 text-xs text-muted-foreground">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                            <span className="h-2 w-2 shrink-0 rounded-full bg-warning" />
                             <span className="truncate">
                                 Limite atteinte : <strong className="text-foreground">{myActivePosts.length}/3 posts actifs</strong>. Termine un post pour en ouvrir un nouveau.
                             </span>
                         </div>
                         <button
                             onClick={() => setFilters({ ...DEFAULT_FILTERS, search: "" })}
-                            className="text-emerald-400 hover:text-emerald-300 font-semibold underline underline-offset-2 shrink-0 transition-colors"
+                            className="shrink-0 font-semibold text-success underline underline-offset-2 transition-colors hover:text-success/80"
                         >
                             Mes posts
                         </button>
@@ -237,8 +238,8 @@ export function DungeonFinderClient({
 
                 {/* Posts grid */}
                 {filteredPosts.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center min-h-[340px] border border-dashed border-border/70 rounded-2xl bg-surface/20 backdrop-blur-sm p-8">
-                        <div className="w-14 h-14 rounded-2xl bg-surface/80 border border-border/80 flex items-center justify-center mb-4 shadow-inner">
+                    <div className="flex min-h-[340px] flex-col items-center justify-center rounded-lg border border-dashed border-border/70 bg-surface/20 p-8">
+                        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-lg border border-border/80 bg-surface/80">
                             <Search className="w-6 h-6 text-muted-foreground/60" />
                         </div>
                         <h3 className="text-base font-bold text-foreground mb-1">Aucun post actif</h3>
@@ -250,10 +251,10 @@ export function DungeonFinderClient({
                         {canCreate && (
                             <Button
                                 data-tour="donjons-create"
-                                className="mt-5 bg-emerald-500 hover:bg-emerald-400 text-black font-bold h-10 px-5 rounded-xl shadow-md shadow-emerald-950/20"
+                                className="mt-5 h-10 rounded-lg bg-accent px-5 font-bold text-accent-foreground hover:bg-accent/90"
                                 onClick={() => setIsCreateOpen(true)}
                             >
-                                <Plus className="w-4 h-4 mr-2 stroke-[2.5]" /> Créer un post
+                                <Plus className="mr-2 h-4 w-4 stroke-[2.5]" /> Créer un post
                             </Button>
                         )}
                     </div>

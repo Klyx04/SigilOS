@@ -11,6 +11,7 @@ import { AchievementIcon } from "@/components/ui/achievement-icon";
 import { DOFUS_CLASSES } from "@/lib/dofus-assets";
 import { MemberMultiPicker } from "@/components/shared/member-multi-picker";
 import { getDjGuildMembersForClose } from "@/server/actions/dungeon-finder-actions";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 type Dungeon = {
     id: string;
@@ -122,21 +123,25 @@ export function DjMultiDungeonModal({ isOpen, guildId, onClose, initial, onConfi
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
-            <DialogContent className="!z-[140] w-[min(95vw,42rem)] max-w-[42rem] sm:min-w-[34rem] bg-background border border-border rounded-2xl text-foreground max-h-[90vh] overflow-y-auto premium-scrollbar">
-                <DialogHeader className="border-b border-border p-5">
-                    <DialogTitle className="flex items-center gap-3 text-lg font-black">
-                        <div className="w-9 h-9 rounded-xl bg-warning/10 border border-warning/20 flex items-center justify-center">
+            <DialogContent
+                {...DA_DASHBOARD_SCOPE}
+                overlayClassName="da-modal-scrim"
+                className="da-modal da-portal !z-[140] w-[min(95vw,42rem)] max-w-[42rem] p-0 gap-0 sm:min-w-[min(34rem,calc(100vw-2rem))] max-h-[90dvh]"
+            >
+                <DialogHeader className="da-modal-head pr-10">
+                    <DialogTitle className="da-modal-title flex items-center gap-3">
+                        <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-background">
                             <Plus className="w-4 h-4 text-warning" />
                         </div>
                         <div>
                             <span className="block">Multi-donjons</span>
-                            <span className="block text-caption text-muted-foreground font-bold uppercase tracking-widest mt-0.5">
+                            <span className="da-modal-sub mt-0.5 block normal-case">
                                 {MIN_DUNGEONS} à {MAX_DUNGEONS} donjons — un seul message Discord, un seul ping
                             </span>
                         </div>
                     </DialogTitle>
                 </DialogHeader>
-                <div className="p-5 space-y-5">
+                <div className="da-modal-body space-y-5">
                     {/* Recherche */}
                     <div className="relative">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -145,18 +150,18 @@ export function DjMultiDungeonModal({ isOpen, guildId, onClose, initial, onConfi
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Rechercher un donjon ou un boss…"
-                            className="w-full h-11 bg-surface/60 border border-border rounded-xl pl-10 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-warning/40"
+                            className="w-full h-11 bg-surface/60 border border-border rounded-lg pl-10 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-warning/40"
                         />
                     </div>
 
                     {/* Grille des donjons (multi-sélection) */}
                     <div>
                         <div className="flex items-center justify-between mb-2">
-                            <p className="text-caption font-black text-muted-foreground uppercase tracking-widest">Choisis tes donjons</p>
-                            <span className="text-caption font-black text-muted-foreground tabular-nums">{selections.length}/{MAX_DUNGEONS}</span>
+                            <p className="text-caption font-bold text-muted-foreground ">Choisis tes donjons</p>
+                            <span className="text-caption font-bold text-muted-foreground tabular-nums">{selections.length}/{MAX_DUNGEONS}</span>
                         </div>
                         {loading ? (
-                            <div className="py-12 text-center text-muted-foreground bg-surface/30 rounded-2xl border border-border">Consultation du bestiaire…</div>
+                            <div className="py-12 text-center text-muted-foreground bg-surface/30 rounded-lg border border-border">Consultation du bestiaire…</div>
                         ) : (
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-[280px] overflow-y-auto custom-scrollbar pr-1">
                                 {filtered.map((d) => {
@@ -168,7 +173,7 @@ export function DjMultiDungeonModal({ isOpen, guildId, onClose, initial, onConfi
                                             type="button"
                                             disabled={atLimit}
                                             onClick={() => toggleDungeon(d)}
-                                            className={`w-full text-left flex items-center gap-2 p-2.5 rounded-xl border transition-colors ${
+                                            className={`w-full text-left flex items-center gap-2 p-2.5 rounded-lg border transition-colors ${
                                                 isSelected
                                                     ? "bg-warning/10 border-warning/40"
                                                     : "bg-surface/40 border-border hover:border-border-strong " + (atLimit ? "opacity-40 cursor-not-allowed" : "")
@@ -200,9 +205,9 @@ export function DjMultiDungeonModal({ isOpen, guildId, onClose, initial, onConfi
                     {/* Configuration par donjon sélectionné */}
                     {selections.length > 0 && (
                         <div className="space-y-3">
-                            <p className="text-caption font-black text-muted-foreground uppercase tracking-widest">Succès, date & note par donjon</p>
+                            <p className="text-caption font-bold text-muted-foreground ">Succès, date & note par donjon</p>
                             {selections.map((s) => (
-                                <div key={s.dungeon.id} className="rounded-2xl border border-border bg-surface/30 overflow-hidden">
+                                <div key={s.dungeon.id} className="rounded-lg border border-border bg-surface/30 overflow-hidden">
                                     <button
                                         type="button"
                                         onClick={() => setExpandedId(expandedId === s.dungeon.id ? null : s.dungeon.id)}
@@ -239,7 +244,7 @@ export function DjMultiDungeonModal({ isOpen, guildId, onClose, initial, onConfi
                                         <div className="px-3 pb-3 pt-1 space-y-3 border-t border-border">
                                             {/* Succès */}
                                             <div>
-                                                <p className="text-caption font-black text-muted-foreground uppercase tracking-widest mb-1.5 flex items-center gap-1">
+                                                <p className="text-caption font-bold text-muted-foreground mb-1.5 flex items-center gap-1">
                                                     <Trophy className="w-3 h-3" /> Succès visés
                                                 </p>
                                                 {s.dungeon.achievements.length === 0 ? (
@@ -271,7 +276,7 @@ export function DjMultiDungeonModal({ isOpen, guildId, onClose, initial, onConfi
 
                                             {/* #203 — Taille du groupe PAR donjon (2-8) */}
                                             <div className="space-y-1.5">
-                                                <p className="text-caption font-black text-muted-foreground uppercase tracking-widest flex items-center gap-1">
+                                                <p className="text-caption font-bold text-muted-foreground flex items-center gap-1">
                                                     <Users className="w-3 h-3" /> Taille du groupe <span className="text-muted-foreground normal-case font-medium">(2 à 8)</span>
                                                 </p>
                                                 <div className="flex items-center gap-1.5 flex-wrap">
@@ -280,7 +285,7 @@ export function DjMultiDungeonModal({ isOpen, guildId, onClose, initial, onConfi
                                                             key={n}
                                                             type="button"
                                                             onClick={() => updateSelection(s.dungeon.id, { maxMembers: n })}
-                                                            className={`w-9 h-9 rounded-xl text-xs font-black transition-all ${s.maxMembers === n ? "bg-warning/15 border border-warning/40 text-warning" : "bg-surface border border-border text-muted-foreground hover:text-foreground hover:bg-elevated"}`}
+                                                            className={`w-9 h-9 rounded-lg text-xs font-bold transition-all ${s.maxMembers === n ? "bg-warning/15 border border-warning/40 text-warning" : "bg-surface border border-border text-muted-foreground hover:text-foreground hover:bg-elevated"}`}
                                                         >
                                                             {n}
                                                         </button>
@@ -290,7 +295,7 @@ export function DjMultiDungeonModal({ isOpen, guildId, onClose, initial, onConfi
 
                                             {/* #26 — Classes recherchées PAR donjon (vide = toutes acceptées) */}
                                             <div className="space-y-1.5">
-                                                <p className="text-caption font-black text-muted-foreground uppercase tracking-widest flex items-center gap-1">
+                                                <p className="text-caption font-bold text-muted-foreground flex items-center gap-1">
                                                     <Users className="w-3 h-3" /> Classes recherchées
                                                     <span className="text-muted-foreground normal-case font-medium">
                                                         {s.requiredClasses.length > 0
@@ -350,7 +355,7 @@ export function DjMultiDungeonModal({ isOpen, guildId, onClose, initial, onConfi
 
                                             {/* Date — OPTIONNELLE (heure facultative) */}
                                             <div className="space-y-1.5">
-                                                <p className="text-caption font-black text-muted-foreground uppercase tracking-widest flex items-center gap-1">
+                                                <p className="text-caption font-bold text-muted-foreground flex items-center gap-1">
                                                     <CalendarClock className="w-3 h-3" /> Date prévue <span className="text-muted-foreground normal-case font-medium">(optionnelle — heure facultative)</span>
                                                 </p>
                                                 <DateTimePicker
@@ -367,7 +372,7 @@ export function DjMultiDungeonModal({ isOpen, guildId, onClose, initial, onConfi
                                                 onChange={(e) => updateSelection(s.dungeon.id, { message: e.target.value })}
                                                 placeholder="Note pour ce donjon (ex: succès précis, stuff requis…)"
                                                 maxLength={500}
-                                                className="w-full bg-surface/60 border border-border rounded-xl px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-warning/30"
+                                                className="w-full bg-surface/60 border border-border rounded-lg px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-warning/30"
                                                 rows={2}
                                             />
                                         </div>
@@ -379,21 +384,23 @@ export function DjMultiDungeonModal({ isOpen, guildId, onClose, initial, onConfi
                 </div>
 
                 {/* Footer */}
-                <div className="border-t border-border p-4 flex items-center justify-between gap-3">
-                    <span className="text-caption text-muted-foreground font-bold">
-                        {selections.length} donjon{selections.length > 1 ? "s" : ""} sélectionné{selections.length > 1 ? "s" : ""} — minimum {MIN_DUNGEONS}
-                    </span>
-                    <div className="flex items-center gap-2">
-                        <Button variant="ghost" onClick={onClose} className="h-10 px-4 rounded-xl text-xs font-black text-muted-foreground hover:text-foreground">
-                            Annuler
-                        </Button>
-                        <Button
-                            onClick={handleConfirm}
-                            disabled={selections.length < MIN_DUNGEONS}
-                            className="h-10 px-5 rounded-xl text-xs font-black bg-warning hover:bg-warning text-warning-foreground uppercase tracking-wider"
-                        >
-                            Confirmer ({selections.length})
-                        </Button>
+                <div className="da-modal-foot">
+                    <div className="flex w-full items-center justify-between gap-3">
+                        <span className="text-caption font-bold text-muted-foreground">
+                            {selections.length} donjon{selections.length > 1 ? "s" : ""} sélectionné{selections.length > 1 ? "s" : ""} — minimum {MIN_DUNGEONS}
+                        </span>
+                        <div className="flex items-center gap-2">
+                            <Button variant="ghost" onClick={onClose} className="h-10 rounded-lg px-4 text-xs font-bold text-muted-foreground hover:text-foreground">
+                                Annuler
+                            </Button>
+                            <Button
+                                onClick={handleConfirm}
+                                disabled={selections.length < MIN_DUNGEONS}
+                                className="h-10 rounded-lg bg-accent px-5 text-xs font-bold text-accent-foreground hover:bg-accent/90 disabled:opacity-50"
+                            >
+                                Confirmer ({selections.length})
+                            </Button>
+                        </div>
                     </div>
                 </div>
             </DialogContent>

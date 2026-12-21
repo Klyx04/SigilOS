@@ -72,6 +72,8 @@ export function subAreaLabel(worldmap: WorldmapData | null | undefined, subAreaI
 }
 
 export interface QuestMinimap {
+    /** `mapId` de la map de lancement (= entrée worldmap, sert `/game-data/hd_maps/{mapId}.webp`). */
+    mapId: number;
     /** Grille prête à rendre (tuiles + position du repère en %). */
     grid: MinimapGrid;
     /** Coordonnées de jeu de la map de lancement. */
@@ -111,6 +113,7 @@ export function resolveQuestMinimap(
 
     const name = (world as { name?: unknown }).name as { fr?: unknown } | undefined;
     return {
+        mapId: entry.id,
         grid,
         x: entry.x,
         y: entry.y,

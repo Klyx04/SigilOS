@@ -37,6 +37,7 @@ import {
     questStartMapId,
     questMapImageUrl,
     questThumbnail,
+    questLaunchMapUrl,
 } from "@/lib/dungeon-finder-utils";
 import { toLocalDateTimeInput } from "@/lib/date-utils";
 
@@ -374,6 +375,25 @@ describe("dungeon-finder — visuel d'une quête (liste de recherche)", () => {
         expect(questThumbnail({ startPosition: [{ mapId: 101450251 }] })).toBe(
             questMapImageUrl(101450251)
         );
+    });
+
+    // 🗺️ Carte HD de lancement du détail DJ : l'image interne de la base prime, sinon la
+    // carte résolue à la position de lancement (même `hd_maps/{mapId}.webp` que le Rush).
+    it("carte HD de lancement : image interne de la base d'abord, sinon carte de la position", () => {
+        expect(questLaunchMapUrl({ imageUrl: "/game-data/hd_maps/54169887.webp" })).toBe(
+            "/game-data/hd_maps/54169887.webp"
+        );
+        // URL brute refusée (garde de forme) → repli sur la carte HD de la position.
+        expect(questLaunchMapUrl({ imageUrl: "https://exemple.fr/x.png", mapId: 160695296 })).toBe(
+            "/game-data/hd_maps/160695296.webp"
+        );
+        expect(questLaunchMapUrl({ imageUrl: "//exemple.fr/x.png", mapId: "101450251" })).toBe(
+            "/game-data/hd_maps/101450251.webp"
+        );
+        expect(questLaunchMapUrl({ mapId: 54169887 })).toBe("/game-data/hd_maps/54169887.webp");
+        // Ni image exploitable ni position : `null` (l'appelant garde l'icône de quête).
+        expect(questLaunchMapUrl({ imageUrl: "   ", mapId: 0 })).toBeNull();
+        expect(questLaunchMapUrl(null)).toBeNull();
     });
 });
 

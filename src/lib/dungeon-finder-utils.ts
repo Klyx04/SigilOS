@@ -58,6 +58,23 @@ export function questThumbnail(
     return questMapImageUrl(questStartMapId(quest?.startPosition)) ?? QUEST_ICON_FALLBACK;
 }
 
+/**
+ * Carte **HD de lancement** d'une quête pour le détail d'un post DJ :
+ *  · l'image interne portée par la base (`GameQuest.imageUrl` →
+ *    `/game-data/hd_maps/{mapId}.webp`) si elle est exploitable ;
+ *  · sinon la carte HD résolue à la **position de lancement** (`questMinimap.mapId`,
+ *    même résolution `worldmap.json` que `/api/rush/map-at` côté Rush) ;
+ *  · `null` si aucune n'existe — `QuestThumbnail` retombe alors sur l'icône de quête.
+ * Garde de forme identique à `questThumbnail` : seule une URL interne part dans le `<img>`.
+ */
+export function questLaunchMapUrl(
+    quest: { imageUrl?: string | null; mapId?: unknown } | null | undefined
+): string | null {
+    const image = typeof quest?.imageUrl === "string" ? quest.imageUrl.trim() : "";
+    if (image.startsWith("/") && !image.startsWith("//")) return image;
+    return questMapImageUrl(quest?.mapId);
+}
+
 export interface MultiDungeonItem {
     dungeonId: string;
     name: string;

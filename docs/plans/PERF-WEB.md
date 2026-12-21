@@ -240,6 +240,15 @@ Reste B-3 : `EXPLAIN ANALYZE` sur les requêtes à **600–1 000 ms** de la trac
 `pg-pool.connect` est 82 ms ; la trace à 1,96 s était peut-être un démarrage à froid), puis index
 composites si la mesure le confirme.
 
+### 3.5 bis Dashboard — synthèse allégée, compteurs ciblés et sections streamées (21/12/2026)
+
+- `getGuildStats` ne garde que ce que l'accueil consomme : **6 lectures parallèles + la config** (7 appels Prisma) au lieu de 47 appels en 4 vagues ; `retention.growth` est calculé sur le mois courant (arrivées `createdAt` − départs `archivedAt`), le badge « stable » n'est plus permanent. La forme `quests`/`records`/`retention.growth` reste compatible avec l'ancien cache Redis (TTL 180 s).
+- `getActivePollsCount` compte les sondages `ACTIVE` (même garde et clôture paresseuse que `getPolls`, sans options ni votes).
+- `getDashboardFocus` lit les runs `RECRUITING` avec un `select` + `_count.members` (plus `getDreamRuns` ni ses includes lourds).
+- `getUpcomingAlmanax` est borné à 5 s (`AbortSignal.timeout`).
+- `page.tsx` ne bloque plus que l'auth/RBAC et la synthèse de profil ; les sections (`ContextLine`, `StatsSection`, `TodaySection`, `PrioritySection`, `AgendaSection`, `GroupsSection`, `ActivitySection`) streament sous `<Suspense>` ; `src/server/dashboard-data.ts` mémoïse le calendrier et les lectures partagées via `React.cache` ; `loading.tsx` reprend la silhouette réelle.
+- Spans ajoutés : `dashboard.page.get*` / `resolveEventDungeonImage` (noms constants). Mesure p95 à confirmer après déploiement bêta.
+
 ### 3.6 P3 — pré-requis avant un CDN (décision **D8**, rien n'est déployé)
 
 1. **Origine réelle des clients** : Caddy `trusted_proxies` + `CF-Connecting-IP`, puis `{client_ip}`

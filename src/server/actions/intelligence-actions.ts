@@ -1,7 +1,6 @@
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 import { getMyOcreProgress, OcreProgressData } from "./ocre-actions";
-import { getDreamRuns } from "./songes/dream-run-actions";
 import { UserContext } from "./user-actions";
 
 export type FocusCardType = "OCRE_STEP" | "SONGES_RECRUIT" | "MISSION_URGENT" | "WELCOME";
@@ -33,14 +32,16 @@ type DashboardFocusEvent = {
 export async function getDashboardFocus(
     guildId: string, 
     user: UserContext,
-    prefetchedOcre?: OcreProgressData,
+    prefetchedOcre?: OcreProgressData | null,
     prefetchedEvent?: DashboardFocusEvent | null,
 ): Promise<FocusCardData> {
     const cards: FocusCardData[] = [];
 
     try {
         // 1. Check Ocre Progress (Use prefetched data if available to save DB connections)
-        if (user.canViewOcre) {
+        // `null` = déjà tenté par l'appelant et indisponible : on ne relance pas
+        // l'action (qui consomme un rate-limit) ; `undefined` = non préchargé.
+        if (user.canViewOcre && prefetchedOcre !== null) {
             let ocreData = prefetchedOcre;
             
             if (!ocreData) {
@@ -64,38 +65,45 @@ export async function getDashboardFocus(
             }
         }
 
-        // 2. Check Songes Runs in recruitment
+        // 2. Check Songes Runs in recruitment — requête légère : seuls l'id, la
+        // difficulté et le nombre de membres sont nécessaires pour compter les
+        // places libres (pas les membres, la waitlist, les demandes ni les étages).
         if (user.canViewSonges) {
-            const songes = await getDreamRuns(guildId, ["RECRUITING"]);
-            if (songes.success && songes.runs && songes.runs.length > 0) {
-                const recruitingRuns = songes.runs.filter((run: any) => run.status === "RECRUITING" && run.members.length < 4);
+            const recruitingRuns = await db.dreamRun.findMany({
+                where: { guildId, status: "RECRUITING" },
+                select: {
+                    id: true,
+                    difficulty: true,
+                    _count: { select: { members: true } },
+                },
+                orderBy: { createdAt: "desc" },
+                take: 50,
+            });
+            const openRuns = recruitingRuns.filter((run) => run._count.members < 4);
 
-                if (recruitingRuns.length > 0) {
-                    if (recruitingRuns.length === 1) {
-                        const run = recruitingRuns[0];
-                        const missing = 4 - run.members.length;
-                        cards.push({
-                            type: "SONGES_RECRUIT",
-                            title: "Recrutement Songes",
-                            description: `Un groupe pour une run ${run.difficulty} cherche ${missing} ${missing > 1 ? 'joueurs' : 'joueur'}.`,
-                            actionLabel: "Consulter la run",
-                            actionHref: `/dashboard/${guildId}/songes`,
-                            priority: 85,
-                            asset: "/assets/dofus/modules/songes_run.png"
-                        });
-                    } else {
-                        const totalMissing = recruitingRuns.reduce((acc: number, run: any) => acc + (4 - run.members.length), 0);
-                        cards.push({
-                            type: "SONGES_RECRUIT",
-                            title: "Recrutements Songes",
-                            description: `${recruitingRuns.length} groupes de runs cherchent actuellement un total de ${totalMissing} joueurs.`,
-                            actionLabel: "Voir les runs",
-                            actionHref: `/dashboard/${guildId}/songes`,
-                            priority: 88,
-                            asset: "/assets/dofus/modules/songes_run.png"
-                        });
-                    }
-                }
+            if (openRuns.length === 1) {
+                const run = openRuns[0];
+                const missing = 4 - run._count.members;
+                cards.push({
+                    type: "SONGES_RECRUIT",
+                    title: "Recrutement Songes",
+                    description: `Un groupe pour une run ${run.difficulty} cherche ${missing} ${missing > 1 ? 'joueurs' : 'joueur'}.`,
+                    actionLabel: "Consulter la run",
+                    actionHref: `/dashboard/${guildId}/songes`,
+                    priority: 85,
+                    asset: "/assets/dofus/modules/songes_run.png"
+                });
+            } else if (openRuns.length > 1) {
+                const totalMissing = openRuns.reduce((acc, run) => acc + (4 - run._count.members), 0);
+                cards.push({
+                    type: "SONGES_RECRUIT",
+                    title: "Recrutements Songes",
+                    description: `${openRuns.length} groupes de runs cherchent actuellement un total de ${totalMissing} joueurs.`,
+                    actionLabel: "Voir les runs",
+                    actionHref: `/dashboard/${guildId}/songes`,
+                    priority: 88,
+                    asset: "/assets/dofus/modules/songes_run.png"
+                });
             }
         }
 

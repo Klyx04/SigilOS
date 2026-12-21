@@ -123,6 +123,7 @@ function MemberStatusStack({
   members: RushOverviewMember[];
   occurrence: RushOverviewOccurrence;
 }) {
+  const [open, setOpen] = useState(false);
   if (members.length === 0) return null;
   const done = new Set(occurrence.doneBy);
   const flagged = new Set(occurrence.flaggedBy);
@@ -130,64 +131,142 @@ function MemberStatusStack({
   const groups = groupRushOverviewMembersByOwner(members);
   const shown = groups.slice(0, 6);
   const rest = groups.length - shown.length;
+  const stateOfMember = (member: RushOverviewMember) =>
+    done.has(member.key) ? "done" : flagged.has(member.key) ? "flag" : "todo";
   const stateOf = (group: { members: RushOverviewMember[] }) =>
     group.members.some((member) => done.has(member.key))
       ? "done"
       : group.members.some((member) => flagged.has(member.key))
         ? "flag"
         : "todo";
+  const summary = groups
+    .map((group) => {
+      const characters = group.members.length > 1 ? ` (${group.members.length} persos)` : "";
+      const state = stateOf(group);
+      return `${group.owner}${characters} — ${
+        state === "done" ? "fait" : state === "flag" ? "repère" : "pas fait"
+      }`;
+    })
+    .join(" · ");
   return (
-    <span
-      className="flex items-center gap-0.5"
-      title={groups
-        .map((group) => {
-          const characters = group.members.length > 1 ? ` (${group.members.length} persos)` : "";
+    <span className="relative inline-flex items-center">
+      <button
+        type="button"
+        onClick={(event) => {
+          event.stopPropagation();
+          setOpen((value) => !value);
+        }}
+        aria-expanded={open}
+        aria-label={`Voir le détail des personnages — ${summary}`}
+        title={summary}
+        className="flex cursor-pointer items-center gap-0.5 rounded-[4px] px-0.5 py-0.5 transition-colors hover:bg-elevated focus-visible:outline-2 focus-visible:outline-success/50"
+      >
+        {shown.map((group, index) => {
+          const primary = group.members.find((member) => member.isMain) ?? group.members[0];
           const state = stateOf(group);
-          return `${group.owner}${characters} — ${
-            state === "done" ? "fait" : state === "flag" ? "repère" : "pas fait"
-          }`;
-        })
-        .join(" · ")}
-    >
-      {shown.map((group, index) => {
-        const primary = group.members.find((member) => member.isMain) ?? group.members[0];
-        const state = stateOf(group);
-        return (
-          <span
-            key={`${group.owner}-${index}`}
-            className={cn(
-              "relative grid h-4 w-4 place-items-center overflow-hidden rounded-full border bg-elevated",
-              state === "done"
-                ? "border-success/60"
-                : state === "flag"
-                  ? "border-warning/60"
-                  : "border-border opacity-60"
-            )}
+          return (
+            <span
+              key={`${group.owner}-${index}`}
+              className={cn(
+                "relative grid h-4 w-4 place-items-center overflow-hidden rounded-full border bg-elevated",
+                state === "done"
+                  ? "border-success/60"
+                  : state === "flag"
+                    ? "border-warning/60"
+                    : "border-border opacity-60"
+              )}
+            >
+              <MemberAvatar
+                src={primary.avatar}
+                name={primary.name}
+                fallbackClassName="text-[8px] font-semibold text-muted-foreground"
+              />
+              {state !== "todo" ? (
+                <span
+                  className={cn(
+                    "absolute -bottom-1 -right-1 grid h-2.5 w-2.5 place-items-center rounded-full text-background",
+                    state === "done" ? "bg-success" : "bg-warning"
+                  )}
+                >
+                  {state === "done" ? (
+                    <Check className="h-1.5 w-1.5" aria-hidden="true" />
+                  ) : (
+                    <Flag className="h-1.5 w-1.5" aria-hidden="true" />
+                  )}
+                </span>
+              ) : null}
+            </span>
+          );
+        })}
+        {rest > 0 ? (
+          <span className="ml-1 text-[10px] tabular-nums text-muted-foreground">+{rest}</span>
+        ) : null}
+      </button>
+      {open ? (
+        <>
+          <button
+            type="button"
+            aria-label="Fermer le détail des personnages"
+            className="fixed inset-0 z-40 cursor-default"
+            onClick={(event) => {
+              event.stopPropagation();
+              setOpen(false);
+            }}
+          />
+          <div
+            role="dialog"
+            aria-label="Détail des personnages"
+            className="absolute right-0 top-full z-50 mt-1 w-[min(320px,calc(100vw-2rem))] rounded-[6px] border border-border-strong bg-elevated p-2 shadow-lg"
           >
-            <MemberAvatar
-              src={primary.avatar}
-              name={primary.name}
-              fallbackClassName="text-[8px] font-semibold text-muted-foreground"
-            />
-            {state !== "todo" ? (
-              <span
-                className={cn(
-                  "absolute -bottom-1 -right-1 grid h-2.5 w-2.5 place-items-center rounded-full text-background",
-                  state === "done" ? "bg-success" : "bg-warning"
-                )}
-              >
-                {state === "done" ? (
-                  <Check className="h-1.5 w-1.5" aria-hidden="true" />
-                ) : (
-                  <Flag className="h-1.5 w-1.5" aria-hidden="true" />
-                )}
-              </span>
-            ) : null}
-          </span>
-        );
-      })}
-      {rest > 0 ? (
-        <span className="ml-1 text-[10px] tabular-nums text-muted-foreground">+{rest}</span>
+            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+              Personnages ({members.length})
+            </p>
+            <ul className="max-h-56 space-y-1 overflow-y-auto">
+              {groups.map((group) => (
+                <li key={group.owner}>
+                  <p className="px-1 text-[10px] font-semibold text-foreground">{group.owner}</p>
+                  <ul className="mt-0.5 space-y-0.5">
+                    {group.members.map((member) => {
+                      const state = stateOfMember(member);
+                      return (
+                        <li
+                          key={member.key}
+                          className="flex items-center gap-2 rounded-[4px] px-1 py-0.5"
+                        >
+                          <MemberAvatar
+                            src={member.avatar}
+                            name={member.name}
+                            fallbackClassName="text-[8px] font-semibold text-muted-foreground"
+                          />
+                          <span className="min-w-0 flex-1 truncate text-[11px] text-foreground">
+                            {member.name}
+                            {member.isMain ? (
+                              <span className="ml-1 text-[9px] text-muted-foreground">principal</span>
+                            ) : member.ownerName ? (
+                              <span className="ml-1 text-[9px] text-muted-foreground">mule</span>
+                            ) : null}
+                          </span>
+                          <span
+                            className={cn(
+                              "shrink-0 rounded-[3px] border px-1 py-0.5 text-[9px] font-semibold",
+                              state === "done"
+                                ? "border-success/40 bg-success/10 text-success"
+                                : state === "flag"
+                                  ? "border-warning/40 bg-warning/10 text-warning"
+                                  : "border-border text-muted-foreground"
+                            )}
+                          >
+                            {state === "done" ? "fait" : state === "flag" ? "repère" : "pas fait"}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </>
       ) : null}
     </span>
   );

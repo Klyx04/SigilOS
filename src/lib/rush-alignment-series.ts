@@ -14,7 +14,7 @@
  * (ordre du guide = bloc puis ordre interne, Ordres exclus de la série de cité).
  */
 
-import { buildRushBranches, RUSH_ORDER_LEVELS, type RushBranchSequence } from "@/lib/rush-branches";
+import { buildRushAlignmentIndex } from "@/lib/rush-alignment-progress";
 import { normalizeAlignmentCamp, type RushAlignmentCamp } from "@/lib/rush-route";
 import type { RushMilestone } from "@/types/rush-guide-types";
 
@@ -58,61 +58,34 @@ function shortOrderName(name: string): string {
 export function buildAlignmentSeries(
   milestones: readonly RushMilestone[]
 ): RushAlignmentSeriesMap {
-  const flat: RushBranchSequence[] = [];
-  for (const milestone of milestones) {
-    for (const seq of milestone.sequences ?? []) {
-      flat.push({
-        id: seq.id,
-        order: seq.order,
-        blockOrder: milestone.order,
-        subGuideName: seq.subGuideName ?? "",
-        alignReq: seq.alignReq ?? null,
-        alignOrderCode: seq.alignOrderCode ?? null,
-        alignLevelReq: seq.alignLevelReq ?? null,
-        classReq: seq.classReq ?? null,
-        activityTags: seq.activityTags,
-      });
-    }
-  }
-
-  const view = buildRushBranches(flat);
+  const index = buildRushAlignmentIndex(milestones);
   const series: RushAlignmentSeriesMap = new Map();
 
-  // Étage 1 — cités : le rang EST la position dans la série appariée.
-  for (const pair of view.pairs) {
-    if (pair.bontarien) {
-      series.set(pair.bontarien.id, {
-        kind: "cite",
-        camp: "bontarien",
-        rank: pair.position,
-        label: `Ali ${pair.position}`,
-        orderName: null,
-      });
+  for (const camp of ["bontarien", "brakmarien"] as const) {
+    const campIndex = index.camps[camp];
+    // Étage 1 — cités : une étape = un rang ; une étape à choix regroupe ses variantes.
+    for (const step of campIndex.steps) {
+      for (const seqId of step.sequenceIds) {
+        series.set(seqId, {
+          kind: "cite",
+          camp,
+          rank: step.rank,
+          label: step.label,
+          orderName: null,
+        });
+      }
     }
-    if (pair.brakmarien) {
-      series.set(pair.brakmarien.id, {
-        kind: "cite",
-        camp: "brakmarien",
-        rank: pair.position,
-        label: `Ali ${pair.position}`,
-        orderName: null,
-      });
-    }
-  }
 
-  // Étage 2 — Ordres : rang = palier (20 → 1 … 100 → 5), jamais la position.
-  for (const camp of view.camps) {
-    for (const order of camp.orders) {
-      for (const slot of order.slots) {
-        const rank = (RUSH_ORDER_LEVELS as readonly number[]).indexOf(slot.level) + 1;
-        if (rank <= 0) continue;
-        for (const seq of slot.sequences) {
-          series.set(seq.id, {
+    // Étage 2 — Ordres : rang = palier (20 → 1 … 100 → 5), jamais la position.
+    for (const order of campIndex.orders) {
+      for (const step of order.steps) {
+        for (const seqId of step.sequenceIds) {
+          series.set(seqId, {
             kind: "ordre",
-            camp: camp.camp,
-            rank,
-            label: `Rang ${rank}`,
-            orderName: order.name,
+            camp,
+            rank: step.rank,
+            label: step.label,
+            orderName: order.orderName,
           });
         }
       }

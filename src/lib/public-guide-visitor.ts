@@ -12,6 +12,8 @@
  * recopie des champs **nommés**, il ne fait jamais `...profile`.
  */
 
+import { readRushMulti, type RushMultiState } from "@/lib/rush-multi";
+
 export type PublicGuideVisitor = {
     pseudo: string | null;
     /** Id de classe (`iop`, `feca`) — jamais un libellé : l'icône se résout par `getClass`. */
@@ -35,6 +37,8 @@ export type PublicGuideVisitor = {
      * pas pour publier qui que ce soit sans geste.
      */
     showPresence: boolean;
+    /** Sélection du rush multi-compte du visiteur (2–8 personnages déclarés). */
+    rushMulti: RushMultiState | null;
     /**
      * Mules **déclarées** par le visiteur. Elles sont déjà publiques (fiche `/visiteurs/<id>`)
      * et servent à lancer le rush sur un autre personnage : la progression en base est clé
@@ -62,6 +66,7 @@ export function toPublicGuideVisitor(profile: {
     /** V2c — consentement de présence du visiteur lui-même (fermé par défaut). */
     showPresence: boolean;
     altPseudos: ReadonlyArray<{ pseudo: string; classe?: string | null }>;
+    rushMulti?: unknown;
 }): PublicGuideVisitor {
     return {
         pseudo: profile.pseudoDofus,
@@ -74,6 +79,7 @@ export function toPublicGuideVisitor(profile: {
         alignment: profile.alignment,
         alignmentOrder: profile.alignmentOrder,
         showPresence: profile.showPresence,
+        rushMulti: readRushMulti(profile.rushMulti),
         mules: profile.altPseudos
             .filter((mule) => typeof mule?.pseudo === "string" && mule.pseudo.length > 0)
             .map((mule) => ({ pseudo: mule.pseudo, classe: mule.classe ?? null })),

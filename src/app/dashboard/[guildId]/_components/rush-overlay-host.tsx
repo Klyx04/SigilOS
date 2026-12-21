@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { useRushOverlayStore } from "@/store/rush-overlay-store";
 import GuideOverlayClient from "@/app/overlay/guide/[guildId]/[slug]/GuideOverlayClient";
 import { OverlayToastProvider } from "@/components/rush/overlay-toast";
+import { buildRushOverlayPayload } from "@/server/actions/rush-overlay-actions";
 
 /**
  * Héberge l'overlay Rush dans la fenêtre Document PiP (ou la popup de secours).
@@ -29,13 +30,27 @@ export function RushOverlayHost() {
         canViewSucces={payload.canViewSucces ?? false}
         guide={payload.guide}
         milestones={payload.milestones}
-        allProgress={payload.allProgress}
+        community={payload.community}
         altPseudo={payload.altPseudo}
         selfAlignment={payload.selfAlignment ?? null}
         selfOrder={payload.selfOrder ?? null}
         character={payload.character}
         pinned={payload.pinned}
         ocre={payload.ocre ?? null}
+        multiCharacters={payload.multi?.characters}
+        multiActiveSlot={payload.multi?.activeSlot}
+        onSwitchMultiCharacter={async (slot) => {
+          const res = await buildRushOverlayPayload(
+            payload.guildId,
+            slot === "PRINCIPAL" ? "PRINCIPAL" : slot
+          );
+          if (res.success && res.payload) {
+            useRushOverlayStore.getState().sync({
+              ...res.payload,
+              pinned: payload.pinned,
+            });
+          }
+        }}
       />
       {/* Le Toaster vit désormais DANS `GuideOverlayClient`, sous la portée `data-da` :
           il hérite ainsi des jetons de la DA (thème clair compris). */}

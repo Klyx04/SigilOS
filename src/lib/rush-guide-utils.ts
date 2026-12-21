@@ -756,6 +756,9 @@ export function alignmentCountForCamp(
   const wanted = normalizeAlignmentCamp(camp);
   if (!wanted) return 0;
   let count = 0;
+  // Une étape à choix (variantes exclusives) compte UNE fois même si plusieurs
+  // variantes ont été cochées dans d'anciennes données.
+  const seenChoiceGroups = new Set<string>();
   for (const ms of allMilestones) {
     for (const seq of ms.sequences || []) {
       if (!completedSeqIds.has(seq.id)) continue;
@@ -767,7 +770,14 @@ export function alignmentCountForCamp(
       // Variante d'alignement hors série (La destinée / La fatalité) : filtrée par la
       // route, jamais comptée dans les 100/102 quêtes de cité.
       if (hasRushAlignmentVariantTag(seq)) continue;
-      if (normalizeAlignmentCamp(alignmentCampOf(seq)) === wanted) count += 1;
+      if (normalizeAlignmentCamp(alignmentCampOf(seq)) !== wanted) continue;
+      const group = getChoiceGroup(seq);
+      if (group) {
+        const key = `${ms.id}::${group}`;
+        if (seenChoiceGroups.has(key)) continue;
+        seenChoiceGroups.add(key);
+      }
+      count += 1;
     }
   }
   return count;

@@ -100,8 +100,8 @@ describe("Persistance — module (serveur, par personnage) ↔ page publique (na
     expect(dash).toMatch(/setRushResourceChecks\(/);
     expect(dash).toMatch(/setRushResourceChecks\(guildId, guide\.slug, \[\.\.\.next\], effectiveAltPseudo\)/);
     expect(dash).toMatch(/initialResourceChecks/);
-    // Le compteur du bouton suit les quêtes validées ET les coches.
-    expect(dash).toMatch(/rushResourcesRemaining\.filter\(\(r\) => !resourceChecks\.has\(r\.key\)\)/);
+    // Le compteur du bouton suit les quêtes validées ET les coches (et le multi actif).
+    expect(dash).toMatch(/displayedResourcesRemaining\.filter\(\(r\) => !resourceChecks\.has\(r\.key\)\)/);
   });
 
   it("la page publique écrit dans le navigateur, par personnage", () => {

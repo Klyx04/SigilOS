@@ -342,6 +342,19 @@ export function RushOverlayResourcesModal({
                       Chapitre{r.chapters!.length > 1 ? "s" : ""} {Array.from(new Set(r.chapters!.map((c) => c + 1))).join(", ")}
                     </p>
                   )}
+                  {(r.perCharacter?.filter((entry) => entry.count > 0).length ?? 0) > 1 && (
+                    <p
+                      className={cn(
+                        "break-words text-[9px] font-medium",
+                        pick("text-accent", "text-gold")
+                      )}
+                    >
+                      {r
+                        .perCharacter!.filter((entry) => entry.count > 0)
+                        .map((entry) => `${entry.name} ×${entry.count}`)
+                        .join(" · ")}
+                    </p>
+                  )}
                 </div>
 
                 {/* Quantité — donnée de jeu : l'ocre du registre sur le site */}

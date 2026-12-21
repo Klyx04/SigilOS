@@ -289,3 +289,123 @@ export function buildPresenceMap(members: GuideProgressMember[]): GuidePresenceM
   }
   return map;
 }
+
+// ─── Overlay — projection compacte de la progression de guilde ─────────────────
+// L'overlay n'a besoin que de trois vues : l'alignement par membre, les repères par
+// séquence et les membres présents par bloc. Envoyer `allProgress` complet (une ligne
+// par membre × personnage × bloc, avec `completedSteps`) transportait tout le guide
+// pour chaque changement de personnage du multi. On projette côté serveur.
+
+export type RushOverlayCommunityMember = {
+  profileId: string;
+  userName: string;
+  userAvatar?: string;
+  alignment?: string | null;
+  alignmentOrder?: string | null;
+  alignmentLevel?: number | null;
+};
+
+export type RushOverlayCommunityRef = {
+  name: string;
+  avatar?: string;
+};
+
+export type RushOverlayCommunityMilestoneMember = {
+  name: string;
+  avatar?: string;
+  stepId?: string;
+};
+
+export type RushOverlayCommunity = {
+  /** Un profil par membre (alignement de guilde + présence). */
+  members: RushOverlayCommunityMember[];
+  /** Repères indexés par id de séquence, dédupliqués par membre. */
+  bookmarkersBySeq: Record<string, RushOverlayCommunityRef[]>;
+  /** Membres présents par bloc (identités + repère éventuel), dédupliqués par membre. */
+  membersByMilestone: Record<string, RushOverlayCommunityMilestoneMember[]>;
+};
+
+/** Forme minimale lue par la projection (compatible `GuideProgressRow` et DTO dashboard). */
+export type RushOverlayCommunityRow = {
+  profileId?: string | null;
+  milestoneId?: string | null;
+  userName?: string | null;
+  userAvatar?: string;
+  currentStep?: string | null;
+  alignment?: string | null;
+  alignmentOrder?: string | null;
+  alignmentLevel?: number | null;
+};
+
+function normalizeBookmarkSeqId(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const value = String(raw);
+  return value.startsWith("seq:") ? value.slice(4) : value;
+}
+
+/**
+ * Projette les lignes de progression de la guilde vers le payload compact de l'overlay.
+ * Les paramètres de visibilité (`validSeqIds`, `validMilestoneIds`) permettent de ne
+ * garder que la route affichée du personnage actif (comme le faisait l'overlay).
+ */
+export function buildRushOverlayCommunity(
+  rows: readonly RushOverlayCommunityRow[],
+  options: {
+    validSeqIds?: ReadonlySet<string>;
+    validMilestoneIds?: ReadonlySet<string>;
+  } = {}
+): RushOverlayCommunity {
+  const members: RushOverlayCommunityMember[] = [];
+  const seenProfiles = new Set<string>();
+  const bookmarkersBySeq: Record<string, RushOverlayCommunityRef[]> = {};
+  const seenBookmarkers = new Map<string, Set<string>>();
+  const membersByMilestone: Record<string, RushOverlayCommunityMilestoneMember[]> = {};
+  const seenMilestoneProfiles = new Map<string, Set<string>>();
+
+  for (const row of rows) {
+    if (!row?.profileId && !row?.userName) continue;
+    const profileId = row.profileId ?? "";
+    const userName = row.userName || "Voyageur";
+    const profileKey = profileId || userName;
+
+    if (!seenProfiles.has(profileKey)) {
+      seenProfiles.add(profileKey);
+      members.push({
+        profileId,
+        userName,
+        userAvatar: row.userAvatar,
+        alignment: row.alignment ?? null,
+        alignmentOrder: row.alignmentOrder ?? null,
+        alignmentLevel: row.alignmentLevel ?? 0,
+      });
+    }
+
+    const seqId = normalizeBookmarkSeqId(row.currentStep);
+    if (seqId && (!options.validSeqIds || options.validSeqIds.has(seqId))) {
+      const seenForSeq = seenBookmarkers.get(seqId) ?? new Set<string>();
+      if (!seenForSeq.has(profileKey)) {
+        seenForSeq.add(profileKey);
+        seenBookmarkers.set(seqId, seenForSeq);
+        const list = bookmarkersBySeq[seqId] ?? [];
+        list.push({ name: userName, avatar: row.userAvatar });
+        bookmarkersBySeq[seqId] = list;
+      }
+    }
+
+    if (!row.milestoneId) continue;
+    if (options.validMilestoneIds && !options.validMilestoneIds.has(row.milestoneId)) continue;
+    const seenForMilestone = seenMilestoneProfiles.get(row.milestoneId) ?? new Set<string>();
+    if (seenForMilestone.has(profileKey)) continue;
+    seenForMilestone.add(profileKey);
+    seenMilestoneProfiles.set(row.milestoneId, seenForMilestone);
+    const milestoneList = membersByMilestone[row.milestoneId] ?? [];
+    milestoneList.push({
+      name: userName,
+      avatar: row.userAvatar,
+      stepId: seqId ?? undefined,
+    });
+    membersByMilestone[row.milestoneId] = milestoneList;
+  }
+
+  return { members, bookmarkersBySeq, membersByMilestone };
+}

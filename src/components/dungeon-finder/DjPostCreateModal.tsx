@@ -1030,7 +1030,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                                         key={a.id}
                                                         onClick={() => toggleAchievement(a.id)}
                                                         className={`flex items-center gap-3 px-3 py-2.5 rounded-lg border text-caption font-bold transition-all ${selected
-                                                            ? "border-warning/40 bg-warning/10 text-warning -900/5"
+                                                            ? "border-warning/40 bg-warning/10 text-warning"
                                                             : "border-border bg-surface/50 hover:bg-elevated text-muted-foreground hover:text-foreground"
                                                             }`}
                                                     >

@@ -197,7 +197,7 @@
 
 | ID | Chantier | Livré |
 |---|---|---|
-| `UI-DJ` | Donjons & Quêtes — DA Gouache : modales création/édition (dont multi-donjons), filtres et client ; portée `DA_DASHBOARD_SCOPE`, `da-modal`/`da-portal`, zéro palette en dur/`font-black`/rayon > 8 px/ombre/flou — verrou `dj-da-gouache` (5 cas) | 21/12/2026 |
+| `UI-DJ` | Donjons & Quêtes — DA Gouache : modales création/édition (dont multi-donjons), filtres et client ; portée `DA_DASHBOARD_SCOPE`, `da-modal`/`da-portal`, zéro palette en dur/`font-black`/rayon > 8 px/ombre molle/flou — verrou `dj-da-gouache` (5 cas) | 21/12/2026 |
 | `DASH-SOCLE · DASH-BENTO` | Dashboard — données allégées (stats 47→7, croissance réelle, sondages/focus légers, Almanax borné, sections streamées) · Bento (stats/Aujourd'hui, Agenda+Groupes / Activité, grille adaptative, flux libellé/regroupé, vitrine, validation staff, composant mort retiré) — verrous `dashboard-*` (9) | 21/12/2026 |
 | `ACCUEIL-GOUACHE` | Vitrine `sigilos.fr` en DA Gouache (hero + 3 illustrations, clair/sombre, verrou `vitrine-accueil-gouache`) | 21/12/2026 |
 | `GAME-DATA-LISIBILITE` | Avis `isBounty` + curation protégée, icône succès « Donjon validé », crons silencieux sans neuf, data-watch vs passage précédent, journal Ladder par guilde, veille Discord jour J unique | 20/12/2026 |

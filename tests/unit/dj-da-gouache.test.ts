@@ -42,15 +42,16 @@ const ALL = [
 ] as const;
 
 const FORBIDDEN = [
-    ["palette en dur", /\b(?:bg|text|border|from|to|via|ring|shadow)-(?:zinc|slate|emerald|amber|indigo|blue|purple|red|rose)-[0-9]{2,3}\b/],
+    ["palette en dur", /\b(?:bg|text|border|from|to|via|ring|shadow|divide|fill|stroke|outline|decoration|accent|caret)-(?:[a-z]+-)?(?:zinc|slate|emerald|amber|indigo|blue|purple|red|rose)-[0-9]{2,3}\b/],
     ["noir/blanc en dur", /\b(?:bg|text|border)-(?:black|white)\b/],
     ["font-black", /\bfont-black\b/],
     ["majuscules décoratives", /\buppercase\b/],
     ["rayon > 8 px", /\brounded-(?:xl|2xl|3xl)\b/],
     ["flou d'arrière-plan", /\bbackdrop-blur(?:-\w+)?\b/],
     ["dégradé décoratif", /\bbg-gradient-to-/],
-    ["ombre molle", /\bshadow-(?!sm\b)[a-z0-9[]/],
+    ["ombre molle", /\bshadow-(?!sm\b)/],
     ["interlettrage décoratif", /\btracking-(?:widest|wider|\[0\.2em\])/],
+    ["classe négative orpheline", /\s-\d+\/\d+/],
 ] as const;
 
 describe("DA Gouache — portée dashboard partagée", () => {
@@ -72,6 +73,10 @@ describe("DA Gouache — modales de création/édition DJ", () => {
             expect(src, `${name} : corps scrollable DA`).toContain("da-modal-body");
         }
     });
+
+    it("le popover des rôles (portail Radix hors DialogContent) reprend la portée DA", () => {
+        expect(read(CREATE)).toMatch(/<PopoverContent\s+\{\.\.\.DA_DASHBOARD_SCOPE\}[\s\S]{0,120}da-portal/);
+    });
 });
 
 describe("DA Gouache — barre de filtres et client DJ", () => {
@@ -87,15 +92,11 @@ describe("DA Gouache — barre de filtres et client DJ", () => {
 });
 
 describe("DA Gouache — aucun motif hors DA mesuré ne subsiste", () => {
-    it("dans les quatre surfaces du lot", () => {
+    it("dans les cinq surfaces du lot", () => {
         for (const [name, src] of ALL) {
             for (const [label, pattern] of FORBIDDEN) {
                 expect(src, `${name} : ${label}`).not.toMatch(pattern);
             }
         }
-    });
-
-    it("la barre garde l'état actif neutre verrouillé par le test existant", () => {
-        expect(read(BAR)).toMatch(/bg-elevated border-border-strong text-foreground shadow-sm/);
     });
 });

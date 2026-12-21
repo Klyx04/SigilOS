@@ -2,7 +2,7 @@
 
 > **À lire à chaque session, en entier.** Ce fichier est le **point d'entrée unique** des assistants
 > (Cline, OpenCode, Cursor, Copilot, Codex, Gemini CLI…) : il dit **quoi lire, quand, et ce qui n'est jamais
-> négociable** : ≈168 lignes, ~3 300 tokens — le minimum vital, tout le reste se lit à la demande.
+> négociable** : ≈195 lignes, ~4 000 tokens — le minimum vital, tout le reste se lit à la demande.
 > Format ouvert [AGENTS.md](https://agents.md), lu automatiquement : **il n'y a plus de « bloc à coller »**.
 >
 > **Il ne duplique aucune documentation.** Une information qui vit dans `docs/` est **pointée**, jamais
@@ -25,6 +25,10 @@ poste de travail, ni empreinte machine (chemin local, ID Discord, métadonnée d
 | Besoin | Source de vérité |
 |---|---|
 | **Quoi faire / dans quel ordre** | `docs/ROADMAP.md` — **backlog et ordre uniques** (à lire en premier en mode plan) |
+| **Données de jeu (client Dofus, fiches, 6 onglets Ressources)** | `docs/plans/PLAN-DONNEES-JEU-CLIENT.md` (rangs 31/70 ; placements §5) |
+| **Guides autonomes / DofusPlanet / DofusDex v2** | `docs/plans/PLAN-GUIDES-AUTONOMES.md` + `docs/plans/PLAN-REFONTE-OBJECTIF-DOFUS.md` §6 bis |
+| **Stats membre, présences/no-show, vocal, entraide, essai** | `docs/plans/PLAN-STATS-MEMBRE.md` |
+| **Module Bonus + sélecteur de rôles** | `docs/plans/PLAN-REFONTE-BONUS.md` |
 | **Ce qui reste sur le Rush Sylvestre** | `docs/plans/RUSH-DEVELOPPEMENT-SUITE.md` — section **⚡ Restes — fiche unique** (seule source du reste ; les autres docs pointent) |
 | État réel entre 2 sessions | `docs/agents/activeContext.md` — **en-tête + bloc du sujet uniquement** (jamais en entier) |
 | Historique des sessions (171 blocs) | `docs/agents/journal-sessions-2026.md` — **à la demande uniquement** |

@@ -63,6 +63,15 @@
 > **Preuves** : filet neuf `tests/unit/tickets-audit-pass.test.ts` (23 cas) ; suite complète
 > verte ; `tsc` 0 ; `lint` 0 erreur. Aucune migration.
 
+## 0-quinquies. Reste après la passe d'audit et le Stand-by (21/12/2026)
+
+> **Vérifié dans le code** : les points de sécurité/perf de la passe #1650 (notes cloisonnées, gardes d'état, rate-limits, commandes fail-closed, `settingsJson`, `createSupportTicket`, transcripts sans HTML, pagination, `TicketDraft` purgé) et la feature Stand-by #1651 sont livrés ; la migration `20270210000000_ticket_record_standby` est appliquée en bêta.
+>
+> **Reste** :
+> - vérifier sur un salon de test bêta que Discord accepte l'emoji `⏸️` dans le nom (sinon repli `standby-{num}` dans les réglages, sans redéploiement) ;
+> - **réglages de rétention par guilde toujours sans exécutant** (`transcriptRetentionDays`, `noteRetentionDays`, `auditRetentionDays` — seuls les plafonds God pilotent la purge) ;
+> - le reste de fond du plan vivant : §4.2 (`APPROVAL`, `THREAD_PRIVATE`, préflight permissions), §4.3 (onglet Formulaires T2), §4.4 (onglet Équipe T3), §4.5 (participants `$add/$remove`, préflight, échec silencieux de suppression du salon), §4.6 (SLA/auto-fermeture/quota + rétention dans un worker, ou retirer les réglages), §4.7 (écran Archives : partage/révocation/compteur), §4.8 (finitions : `enableDmNotifications`, `publishedById`, onglet legacy, écran `TicketAuditLog`, borne `custom_id`).
+
 ## 0. Session 16/10/2026 — **retours utilisateur** : 4 lots livrés (branche `fix/tickets-lot1-bugs`)
 
 > **Demande user (verbatim)** : 13 questions sur le module ticket (« il n'y a aucun endroit où on

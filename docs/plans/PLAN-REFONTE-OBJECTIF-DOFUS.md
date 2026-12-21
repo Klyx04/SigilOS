@@ -909,6 +909,7 @@ dry-run + `--apply` local, puis bêta après accord.
 
 ## 6 bis. Restes parcours DofusDex v2 — retours user du 18/12/2026
 
+> **Liens (21/12/2026)** : guides autonomes, DofusPlanet, pages publiques par zone/Dofus et réfugiés → `docs/plans/PLAN-GUIDES-AUTONOMES.md` ; stats membre, présences/no-show, vocal, entraide → `docs/plans/PLAN-STATS-MEMBRE.md`. L'item 6 ci-dessous (DofusDex visiteur public connecté) est le **Lot A fusionné** du plan guides.
 > **Statut** : backlog de la prochaine session, aucun code commencé. Ordre indicatif :
 > navigation croisée + overlay → données donjons → position/zaap → ressources → espace visiteur public.
 

@@ -5,6 +5,7 @@ description: Refonte publique V2 — landing (hiérarchie visuelle, overlays, Di
 # 🛠️ Refonte publique V2 — landing, `/boss`, `/bestiaire`, annuaire & Discord
 
 > **Statut : Lot C livré le 20/12/2026** (landing V2, 7 visuels originaux, overlays, Communauté) — lots A/B/D/E à venir.
+> **Hors périmètre (plans dédiés, 21/12/2026)** : guides autonomes / DofusPlanet → `PLAN-GUIDES-AUTONOMES.md` ; stats membre / vocal / entraide / essai → `PLAN-STATS-MEMBRE.md` ; dashboard Gouache → `docs/plans/PERF-WEB.md` + rang 66.
 > Mesures prises sur la bêta `00c0ca0`, Chrome 1440×900, 20/12/2026.
 > Décisions user : `/boss` et `/bestiaire` trop lourds et mal câblés (Duffus plus propre) ; pas de mise en
 > avant des overlays sur la landing ; landing actuelle « effet IA » à revoir ; popover Discord mal compris

@@ -185,17 +185,44 @@ const FindMonsterOwnersSchema = z.object({
     monsterId: z.number().int().positive(),
 });
 
+/**
+ * Bornes officielles API Metamob (doc `help/api` mesurée le 21/12/2026) :
+ * `parallel_quests` ≥ 1, `trade_offer_threshold` / `trade_want_threshold` 0..99,
+ * `quantity` 0..99 (200 monstres max par lot), `trade_offer` / `trade_want` 0..99.
+ */
+const OcreQuestSettingsInputSchema = z.object({
+    character_name: z.string().max(50).optional(),
+    parallel_quests: z.number().int().min(1).max(20).optional(),
+    current_step: z.number().int().min(1).max(40).optional(),
+    show_trades: z.boolean().optional(),
+    trade_mode: z.number().int().min(0).max(1).optional(),
+    trade_offer_threshold: z.number().int().min(0).max(99).nullable().optional(),
+    trade_want_threshold: z.number().int().min(0).max(99).nullable().optional(),
+    never_offer_normal: z.boolean().optional(),
+    never_want_normal: z.boolean().optional(),
+    never_offer_boss: z.boolean().optional(),
+    never_want_boss: z.boolean().optional(),
+    never_offer_arch: z.boolean().optional(),
+    never_want_arch: z.boolean().optional(),
+    type_filters: z
+        .record(
+            z.string(),
+            z.object({ never_offer: z.boolean().optional(), never_want: z.boolean().optional() })
+        )
+        .optional(),
+});
+
 const UpdateSettingsSchema = z.object({
     guildId: z.string().min(1),
-    settings: z.any(),
+    settings: OcreQuestSettingsInputSchema,
 });
 
 const UpdateTradeParamsSchema = z.object({
     guildId: z.string().min(1),
     monsterId: z.number().int().positive(),
     params: z.object({
-        trade_offer: z.number().int().min(0).nullable().optional(),
-        trade_want: z.number().int().min(0).nullable().optional(),
+        trade_offer: z.number().int().min(0).max(99).nullable().optional(),
+        trade_want: z.number().int().min(0).max(99).nullable().optional(),
     }),
 });
 
@@ -203,7 +230,7 @@ const BulkUpdateQuantitiesSchema = z.object({
     guildId: z.string().min(1),
     monsters: z.array(z.object({
         monster_id: z.number().int().positive(),
-        quantity: z.number().int().min(0).max(30),
+        quantity: z.number().int().min(0).max(99),
     })).max(200),
 });
 
@@ -2270,8 +2297,14 @@ export async function updateUserMonsterQuantityAction(rawData: {
         if (!session?.user?.id) return { success: false, error: "Non authentifié" };
 
         const { guildId, monsterId, quantity } = rawData;
-        if (typeof monsterId !== "number" || typeof quantity !== "number" || quantity < 0) {
-            return { success: false, error: "Quantité invalide" };
+        if (
+            typeof monsterId !== "number" ||
+            typeof quantity !== "number" ||
+            !Number.isInteger(quantity) ||
+            quantity < 0 ||
+            quantity > 99
+        ) {
+            return { success: false, error: "Quantité invalide (0 à 99)" };
         }
 
         // [RateLimit] Chaque pas part en PATCH vers Metamob : on borne les rafales

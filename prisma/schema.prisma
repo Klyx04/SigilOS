@@ -810,6 +810,8 @@ model UserProfile {
   alignmentLevel             Int?                       @default(0)
   /// Alignement « manuel » mémorisé avant que le rush ne l'écrase (restauré au décochage).
   alignmentBefore            Json?
+  /// Rush multi-compte (2 à 8 personnages déclarés) : `{ guideSlug, characterSlots, activeSlot, launchedAt }`.
+  rushMulti                  Json?
   ankamaId                   String?
   discordMessageCountWeekly  Int                        @default(0)
   discordVoiceTimeWeekly     Int                        @default(0)
@@ -946,6 +948,8 @@ model PublicProfile {
   alignment            String?
   alignmentOrder       String?
   alignmentLevel       Int      @default(0)
+  /// Rush multi-compte (2 à 8 personnages déclarés) : `{ guideSlug, characterSlots, activeSlot, launchedAt }`.
+  rushMulti            Json?
   /// Ladder Ankama — mêmes métriques que `UserProfile`, alimentées par le worker.
   dofusLevel           Int?
   totalXp              BigInt?  @default(0)

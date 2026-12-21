@@ -94,10 +94,14 @@ describe("câblage du Lot 1 — le clic n'ouvre plus le profil", () => {
     expect(code).not.toMatch(/onClick=\{\(\)=>router\.push\(`\/dashboard\/\$\{guildId\}\/profile`\)\}/);
   });
 
-  it("les membres sont dédupliqués depuis guildProgress (aucune requête en plus)", () => {
+  it("les membres sont construits depuis guildProgress par personnage (aucune requête en plus)", () => {
     const code = read(CLIENT);
-    expect(code).toMatch(/const alignmentMembers=useMemo<AlignmentMember\[\]>\(\(\)=>\{/);
-    expect(code).toContain("byProfile.has(row.profileId)");
+    expect(code).toContain("const alignmentMembers = useMemo<AlignmentMember[]>");
+    expect(code).toContain("guildProgressForDofusPanel");
+    // Une ligne par personnage (principal + mules), plus de déduplication par profileId.
+    expect(code).toContain("characterSlot");
+    expect(code).toContain("alignmentCharacters");
+    expect(code).not.toContain("byProfile.has(row.profileId)");
   });
 
   it("le choix cité / Ordre / tranche se fait dans le rush (Lot 2)", () => {

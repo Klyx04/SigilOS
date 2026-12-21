@@ -183,6 +183,8 @@ export type RushResourceAgg = {
   count: number;
   levels?: number[];
   chapters?: number[];
+  /** Rush multi-compte : besoin restant par personnage (absent hors multi). */
+  perCharacter?: Array<{ slot: string; name: string; count: number }>;
 };
 
 const normResourceName = (name = "") => name.trim().toLowerCase().replace(/\s+/g, " ");

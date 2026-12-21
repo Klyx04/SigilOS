@@ -29,7 +29,7 @@ const payload = (overrides: Partial<RushOverlayPayload> = {}): RushOverlayPayloa
   guildId: "g1",
   guide: { id: "guide", name: "Rush", slug: "rush-sylvestre" },
   milestones: [milestone],
-  allProgress: [],
+  community: { members: [], bookmarkersBySeq: {}, membersByMilestone: {} },
   altPseudo: null,
   character: { pseudo: "Main", classe: "cra", isMain: true },
   pinned: true,

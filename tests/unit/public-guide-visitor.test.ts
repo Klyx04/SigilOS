@@ -68,6 +68,7 @@ describe("Tuile du guide — un DTO étanche, rien d'autre", () => {
             alignment: "bontarien",
             alignmentOrder: "vaillant",
             showPresence: false,
+            rushMulti: null,
             mules: [{ pseudo: "MaMule", classe: "cra" }],
         });
         expect(Object.keys(visitor).sort()).toEqual([
@@ -79,6 +80,7 @@ describe("Tuile du guide — un DTO étanche, rien d'autre", () => {
             "metamobVerified",
             "mules",
             "pseudo",
+            "rushMulti",
             "serverId",
             "showPresence",
             "successPoints",

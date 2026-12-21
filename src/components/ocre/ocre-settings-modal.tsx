@@ -125,7 +125,7 @@ export function OcreSettingsModal({ data, guildId, trigger }: OcreSettingsModalP
                                             <SelectValue placeholder="Nombre de quêtes" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            {[1, 2, 3, 4, 5, 10].map(n => (
+                                            {Array.from({ length: 10 }, (_, index) => index + 1).map(n => (
                                                 <SelectItem key={n} value={n.toString()}>{n}</SelectItem>
                                             ))}
                                         </SelectContent>
@@ -171,6 +171,8 @@ export function OcreSettingsModal({ data, guildId, trigger }: OcreSettingsModalP
                                     </div>
                                     <Input 
                                         type="number" 
+                                        min={0}
+                                        max={99}
                                         className="w-20 h-9 rounded-lg text-center font-bold"
                                         value={settings.trade_offer_threshold ?? 0}
                                         onChange={(e) => setSettings(s => ({ ...s, trade_offer_threshold: parseInt(e.target.value) || 0 }))}
@@ -184,6 +186,8 @@ export function OcreSettingsModal({ data, guildId, trigger }: OcreSettingsModalP
                                     </div>
                                     <Input 
                                         type="number" 
+                                        min={0}
+                                        max={99}
                                         className="w-20 h-9 rounded-lg text-center font-bold"
                                         value={settings.trade_want_threshold ?? 0}
                                         onChange={(e) => setSettings(s => ({ ...s, trade_want_threshold: parseInt(e.target.value) || 0 }))}

@@ -56,6 +56,7 @@ const ServerSchema = z.object({
 
 const AvatarSchema = z.object({
     id: z.number(),
+    official_id: z.number().nullable().optional(),
     name: LocalizedNameSchema,
     image: z.string(),
 });
@@ -67,6 +68,7 @@ const MonsterTypeSchema = z.object({
 
 const MonsterSchema = z.object({
     id: z.number(),
+    official_id: z.number().nullable().optional(),
     name: LocalizedNameSchema,
     image: z.string(),
     level_min: z.number(),
@@ -88,6 +90,7 @@ const MonsterSchema = z.object({
 
 const QuestMonsterSchema = z.object({
     id: z.coerce.number(),
+    official_id: z.coerce.number().nullable().optional(),
     monster_id: z.coerce.number().optional(),
     name: LocalizedNameSchema,
     image: z.string().optional().nullable(),
@@ -227,6 +230,12 @@ const MeSchema = z.object({
     bio: z.string().nullable().optional(),
     avatar: AvatarSchema.nullable().optional(),
     last_active: z.string().optional(),
+    features: z
+        .object({
+            messages_send: z.boolean().optional(),
+            trade_proposals_create: z.boolean().optional(),
+        })
+        .optional(),
 });
 
 // GET /v1/conversations — un fil par interlocuteur (pseudo nullable : compte supprimé)
@@ -245,20 +254,35 @@ const ConversationMessageSchema = z.object({
     sender: z.string().nullable(),
     created_at: z.string(),
     read_at: z.string().nullable().optional(),
+    is_priority: z.boolean().optional(),
 });
 
+const TradeProposalQuestRefSchema = z.object({
+    slug: z.string(),
+    character_name: z.string().nullable().optional(),
+});
 const TradeProposalSchema = z.object({
     kind: z.literal("proposal"),
     id: z.number(),
     sender: z.string().nullable(),
     recipient: z.string().nullable(),
     status: z.enum(["pending", "half_applied", "completed", "cancelled"]),
+    /** Champs dépréciés (conservés le temps de la transition officielle). */
     server_id: z.number().nullable().optional(),
     quest_type: z.object({ id: z.number(), slug: z.string() }).nullable().optional(),
+    /** Forme actuelle (doc 21/12/2026). */
+    server: ServerSchema.nullable().optional(),
+    quest_template: QuestTemplateSchema.nullable().optional(),
+    sender_quest: TradeProposalQuestRefSchema.nullable().optional(),
+    recipient_quest: TradeProposalQuestRefSchema.nullable().optional(),
     monsters_given: z.array(z.object({ monster_id: z.number(), quantity: z.number() })),
     monsters_received: z.array(z.object({ monster_id: z.number(), quantity: z.number() })),
     applications: z.array(z.object({ username: z.string(), created_at: z.string() })).optional(),
     cancelled_at: z.string().nullable().optional(),
+    cancelled_by: z.string().nullable().optional(),
+    updated_at: z.string().optional(),
+    expires_at: z.string().nullable().optional(),
+    read_at: z.string().nullable().optional(),
     created_at: z.string(),
 });
 
@@ -298,13 +322,21 @@ const KralamoureEventDetailsSchema = KralamoureEventSchema.extend({
 });
 
 const QuestSettingsSchema = z.object({
-    character_name: z.string().max(200).optional(),
+    slug: z.string().optional(),
+    is_favorite: z.boolean().optional(),
+    type_filters: z
+        .record(
+            z.string(),
+            z.object({ never_offer: z.boolean().optional(), never_want: z.boolean().optional() })
+        )
+        .optional(),
+    character_name: z.string().max(50).optional(),
     parallel_quests: z.number().min(1).max(20).optional(),
-    current_step: z.number().min(1).max(34).optional(),
+    current_step: z.number().min(1).max(40).optional(),
     show_trades: z.boolean().optional(),
     trade_mode: z.number().min(0).max(1).optional(),
-    trade_offer_threshold: z.number().min(0).max(30).nullable().optional(),
-    trade_want_threshold: z.number().min(0).max(30).nullable().optional(),
+    trade_offer_threshold: z.number().min(0).max(99).nullable().optional(),
+    trade_want_threshold: z.number().min(0).max(99).nullable().optional(),
     never_offer_normal: z.boolean().optional(),
     never_want_normal: z.boolean().optional(),
     never_offer_boss: z.boolean().optional(),
@@ -1217,16 +1249,16 @@ export async function updateMonsterTradeParams(
         "Authorization": `Bearer ${options.guildApiKey}`
     };
 
-    // #180 — Toujours envoyer le couple (trade_offer + trade_want) COMPLET et borné :
-    // un body partiel pouvait être interprété côté API comme un patch global
-    // (« un trade patch TOUS les archis »). Ici le patch reste scopé au monsterId
-    // ET contient toujours les deux clés (0 par défaut).
-    const clamp = (v: number | null | undefined, fallback: number) => {
-        if (v === null || v === undefined || Number.isNaN(v)) return fallback;
-        return Math.min(30, Math.max(0, Math.trunc(v)));
+    // Doc officielle 21/12/2026 : `trade_offer` 0..owned, `trade_want` 0..99 ;
+    // `null` = calcul automatique (NE PAS envoyer 0, qui verrouille un override manuel).
+    const clamp = (v: number | null | undefined, max: number): number | null => {
+        if (v === null || v === undefined) return null;
+        if (Number.isNaN(v)) return null;
+        return Math.min(max, Math.max(0, Math.trunc(v)));
     };
-    const trade_offer = clamp(params.trade_offer, 0);
-    const trade_want = clamp(params.trade_want, 0);
+    // `trade_offer` est borné par `owned` côté API ; `owned` vaut au plus 99 (quantité max).
+    const trade_offer = clamp(params.trade_offer, 99);
+    const trade_want = clamp(params.trade_want, 99);
     // CodeQL js/request-forgery (#134) : le slug vient d'une action. On n'accepte qu'un
     // identifiant ASCII borné, et l'URL est construite sur l'origine fixe de l'API.
     if (!isSafeMetamobQuestSlug(slug)) {
@@ -1235,10 +1267,7 @@ export async function updateMonsterTradeParams(
     if (!Number.isSafeInteger(monsterId) || monsterId <= 0) {
         throw new MetamobApiError("API_ERROR", "Identifiant de monstre invalide.");
     }
-    // Trade réciproque : un archi ne peut pas être à la fois offert ET voulu par le même joueur.
-    const body = trade_offer > 0 && trade_want > 0
-        ? { trade_offer, trade_want: 0 }
-        : { trade_offer, trade_want };
+    const body = { trade_offer, trade_want };
 
     // Assainissement **inline** (CodeQL TaintedPath) : ne garde que [a-z0-9-], borné.
     const pathSlug = slug.replace(/[^a-z0-9-]/g, "").slice(0, 100);
@@ -1286,7 +1315,13 @@ export async function bulkUpdateMonsters(
         throw new MetamobApiError("UNAUTHORIZED", "Une clé API personnelle est requise pour modifier les quantités.");
     }
     
-    const payload = { monsters };
+    // Doc officielle 21/12/2026 : quantité 0..99, 200 monstres max par lot.
+    const payload = {
+        monsters: monsters.slice(0, 200).map((monster) => ({
+            monster_id: monster.monster_id,
+            quantity: Math.min(99, Math.max(0, Math.trunc(monster.quantity))),
+        })),
+    };
 
     const headers: Record<string, string> = {
         "Accept": "application/json",

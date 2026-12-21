@@ -49,7 +49,7 @@ import { DofusObtainedBanner } from "@/components/dofus-quests/rush/DofusObtaine
 import type { RushMilestone } from "@/types/rush-guide-types";
 import type { RushMilestoneChild } from "@/types/rush-guide-types";
 import type { RushQuestConstraints } from "@/types/rush-constraints";
-import type { GuideProgressRow } from "@/lib/guide-progress-helpers";
+import { buildRushOverlayCommunity } from "@/lib/guide-progress-helpers";
 import "./guide-styles.css";
 import { linkOcreAccount } from "@/server/actions/ocre-actions";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -82,6 +82,7 @@ import { useDaTheme } from "@/components/da/da-theme";
 import { daScopeProps } from "@/lib/da-scope";
 import { resolveRushDaTheme } from "@/lib/rush-da-theme";
 import { buildRushResumeChoices } from "@/lib/rush-resume";
+import { RushResumeModal } from "@/components/dofus-quests/rush/RushResumeModal";
 import { RushOverlayQuestDetailModal } from "@/app/overlay/guide/[guildId]/[slug]/components/RushOverlayQuestDetailModal";
 // Modale « Ressources à prévoir » + agrégation : SOURCE UNIQUE partagée avec
 // l'overlay et la page publique (mêmes clés de coche des deux côtés).
@@ -117,6 +118,22 @@ import {
 import { normalizeAlignmentCamp } from "@/lib/rush-route";
 import { normalizeOrderCode } from "@/lib/rush-order-codes";
 import { RushAlignmentBadge } from "@/components/dofus-quests/rush/RushAlignmentBadge";
+import { buildRushAlignmentIndex, summarizeAlignmentProgress } from "@/lib/rush-alignment-progress";
+import { RushAlignmentOverviewPanel, type AlignmentOverviewCharacter } from "@/components/dofus-quests/rush/RushAlignmentOverviewPanel";
+import { RushMultiControl } from "@/components/dofus-quests/rush/RushMultiControl";
+import { RushOptionsModal } from "@/components/dofus-quests/rush/RushOptionsModal";
+import {
+  aggregateRushMultiResources,
+  buildRushMultiDeclared,
+  pruneRushMulti,
+  type RushMultiProgressCharacter,
+  type RushMultiState,
+} from "@/lib/rush-multi";
+import {
+  clearMyRushMulti,
+  saveMyRushMulti,
+  switchMyRushMultiActive,
+} from "@/server/actions/rush-multi-actions";
 import { RushPrereqChoiceHint } from "@/components/dofus-quests/rush/RushPrereqChoiceHint";
 import { RushChoiceGroupCard } from "@/components/dofus-quests/rush/RushChoiceGroupCard";
 import { RushHideDoneToggle } from "@/components/dofus-quests/rush/RushHideDoneToggle";
@@ -196,7 +213,7 @@ const RETURN_TOAST_ID: { current: string | number | null } = { current: null };
 type Sequence = { id: string; subGuideRef: string; subGuideName: string; stepFrom?: number|null; stepTo?: number|null; note?: string|null; isOptional: boolean; order: number; dungeon?: DungeonRef|null; dungeons?: DungeonRef[]; dofusdbUrl?: string|null; dofuspourlesnoobsUrl?: string|null; tips?: string|null; constraints?: RushQuestConstraints|null; alignReq?: string|null; alignOrderCode?: string|null; alignLevelReq?: number|null; isSuccess?: boolean; icon?: string | null; metamobMonsterId?: number|null; activityTags?: ActivityTag[]; };
 type Milestone = { id:string; title:string; subtitle?:string|null; description?:string|null; type:string; accentColor?:string|null; imageUrl?:string|null; chapter:number; chapterLabel:string; order:number; isOptional:boolean; tips?:string|null; dofusId?:string|null; sequences:Sequence[]; children?:RushMilestoneChild[]; playerProgress?:{isCompleted:boolean;completedSteps?:any;currentStep?:string|null}[]; };
 type GuildMemberProgress = { profileId:string; milestoneId:string; characterSlot?:string; userId?:string|null; isCompleted:boolean; userName:string; userAvatar?:string; dofusClass?:string|null; currentStep?:string|null };
-type RushTimelineClientProps = { guide:{id:string;name:string;slug:string;description?:string|null;isUnderConstruction?:boolean;imageUrl?:string|null;isDiscordConfigured?:boolean}; milestones:Milestone[]; guildProgress:GuildMemberProgress[]; guildId:string; selectedCharacter?:string; currentProfileId?:string; currentUserId?:string; mules?:any[]; rushUIConfig?: RushUIConfig; currentUserProfile:{alignment?:string|null;alignmentOrder?:string|null;alignmentLevel?:number;altPseudos?:any[];dofusClass?:string|null;metamobPseudo?:string|null;metiers?:any[];pseudoDofus?:string|null;}; ocreStats?:{bosses?:{total:number;gathered:number};archis?:{total:number;gathered:number};progressPercent?:number;currentStep?:number;serverName?:string;parallelQuests?:number}|null; capturedOcreMonsterIds?:number[]; capturedMonsterNames?:string[]; ocreMonsters?:OcreMonsterLite[]; initialResourceChecks?:string[]; canViewSucces?:boolean; coverageMilestones:Milestone[]; dofusIndex:DofusCoverageIndex; };
+type RushTimelineClientProps = { guide:{id:string;name:string;slug:string;description?:string|null;isUnderConstruction?:boolean;imageUrl?:string|null;isDiscordConfigured?:boolean}; milestones:Milestone[]; guildProgress:GuildMemberProgress[]; guildId:string; selectedCharacter?:string; currentProfileId?:string; currentUserId?:string; mules?:any[]; rushUIConfig?: RushUIConfig; currentUserProfile:{alignment?:string|null;alignmentOrder?:string|null;alignmentLevel?:number;altPseudos?:any[];dofusClass?:string|null;metamobPseudo?:string|null;metiers?:any[];pseudoDofus?:string|null;rushMulti?:unknown;}; ocreStats?:{bosses?:{total:number;gathered:number};archis?:{total:number;gathered:number};progressPercent?:number;currentStep?:number;serverName?:string;parallelQuests?:number}|null; capturedOcreMonsterIds?:number[]; capturedMonsterNames?:string[]; ocreMonsters?:OcreMonsterLite[]; initialResourceChecks?:string[]; canViewSucces?:boolean; coverageMilestones:Milestone[]; dofusIndex:DofusCoverageIndex; };
 // Dofus du jeu — SOURCE UNIQUE (`src/lib/rush-dofus-meta.ts`), partagée avec le
 // studio God, le guide public et l'overlay (cinq copies divergentes avant le
 // 08/10/2026 — cf. l'en-tête du module).
@@ -1992,7 +2009,34 @@ const capturedMonsterSet=useMemo(()=>new Set(capturedOcreMonsterIds||[]),[captur
    * sinon un alignement enregistré ou un changement de personnage restait invisible
    * à l'écran (cause mesurée le 18/11/2026 : payload figé à l'ouverture).
    */
-  const overlayData = useMemo<Omit<RushOverlayPayload, "pinned">>(() => ({
+  const overlayData = useMemo<Omit<RushOverlayPayload, "pinned">>(() => {
+    const overlayDeclaredMulti = buildRushMultiDeclared({
+      main: { pseudo: currentUserProfile?.pseudoDofus, classe: currentUserProfile?.dofusClass },
+      mules: (mules as Array<{ pseudo?: string | null; classe?: string | null }>) ?? [],
+    });
+    const overlayMultiState = pruneRushMulti(currentUserProfile?.rushMulti, overlayDeclaredMulti);
+    const overlayMulti = overlayMultiState
+      ? {
+          characters: overlayMultiState.characterSlots.map((slot) => {
+            const declared = overlayDeclaredMulti.find((entry) => entry.slot === slot);
+            return {
+              slot,
+              name: declared?.name ?? slot,
+              classe: declared?.classe ?? null,
+              isMain: slot === "PRINCIPAL",
+            };
+          }),
+          activeSlot: overlayMultiState.characterSlots.includes(selectedCharacter)
+            ? selectedCharacter
+            : overlayMultiState.activeSlot,
+        }
+      : null;
+    const overlaySeqIds = new Set<string>();
+    for (const ms of milestones as RushMilestone[]) {
+      for (const seq of ms.sequences ?? []) overlaySeqIds.add(seq.id);
+    }
+    const overlayMilestoneIds = new Set((milestones as RushMilestone[]).map((ms) => ms.id));
+    return {
     guildId,
     canViewSucces,
     guide: {
@@ -2003,7 +2047,10 @@ const capturedMonsterSet=useMemo(()=>new Set(capturedOcreMonsterIds||[]),[captur
       imageUrl: guide.imageUrl ?? undefined,
     },
     milestones: milestones as RushMilestone[],
-    allProgress: guildProgress as GuideProgressRow[],
+    community: buildRushOverlayCommunity(guildProgress, {
+      validSeqIds: overlaySeqIds,
+      validMilestoneIds: overlayMilestoneIds,
+    }),
     altPseudo: altPseudo ?? null,
     // Cité / Ordre du personnage actif : la modale d'alignement du PiP les pré-remplit,
     // et la resynchronisation les met à jour après un enregistrement.
@@ -2016,6 +2063,7 @@ const capturedMonsterSet=useMemo(()=>new Set(capturedOcreMonsterIds||[]),[captur
     character: selectedCharacter === "PRINCIPAL"
       ? { pseudo: currentUserProfile?.pseudoDofus || "Principal", classe: currentUserProfile?.dofusClass || null, isMain: true }
       : { pseudo: selectedCharacter, classe: selectedMuleSlot?.classe || null, isMain: false },
+    multi: overlayMulti,
     // Quête Ocre : figée avec le reste du payload (aucun fetch dans la fenêtre PiP).
     ocre: toOcrePanelData(
       ocreStats
@@ -2033,7 +2081,8 @@ const capturedMonsterSet=useMemo(()=>new Set(capturedOcreMonsterIds||[]),[captur
           }
         : null
     ),
-  }), [guildId, canViewSucces, guide, milestones, guildProgress, altPseudo, selectedCharacter, mules, currentUserProfile, ocreStats, ocreMonsters]);
+    };
+  }, [guildId, canViewSucces, guide, milestones, guildProgress, altPseudo, selectedCharacter, mules, currentUserProfile, ocreStats, ocreMonsters]);
 
   const handleOverlayClick = useCallback(async () => {
     // Déjà ouvert → on le referme.
@@ -2183,6 +2232,7 @@ const capturedMonsterSet=useMemo(()=>new Set(capturedOcreMonsterIds||[]),[captur
   const openOcre=useCallback(()=>setOcreModalOpen(true),[]);
   const [rushLiveModalOpen,setRushLiveModalOpen]=useState(false);
   const [penseBeteOpen,setPenseBeteOpen]=useState(false);
+  const [optionsOpen,setOptionsOpen]=useState(false);
   // ── Ressources à prévoir (bouton du module) + coches MANUELLES « déjà préparé » ──
   // Les coches sont par MEMBRE et par PERSONNAGE (principale/mule) : elles viennent du
   // serveur (`initialResourceChecks`) et y repartent à chaque geste.
@@ -2343,30 +2393,70 @@ const capturedMonsterSet=useMemo(()=>new Set(capturedOcreMonsterIds||[]),[captur
   },[dungeonsState.setState,dungeonsState.states,milestones,completedIds,completedStepsByMs]);
   // Une seule valeur pour toute la timeline : pastilles ET panneaux de quête lisent ici.
   const dungeonActionsValue=useMemo(()=>({states:dungeonsState.states,busyKey:dungeonsState.busyKey,others:dungeonsState.others,onSet:handleSetDungeon,refresh:dungeonsState.refresh}),[dungeonsState.states,dungeonsState.busyKey,dungeonsState.others,handleSetDungeon,dungeonsState.refresh]);
-  // Alignement de la guilde : `guildProgress` porte DÉJÀ alignment / ordre / tranche
-  // (shape `GuideProgressRow`) — une ligne par jalon, donc on déduplique par membre.
-  const alignmentMembers=useMemo<AlignmentMember[]>(()=>{
-    const byProfile=new Map<string,AlignmentMember>();
-    for(const row of (guildProgress as any[])||[]){
-      if(!row?.profileId||byProfile.has(row.profileId))continue;
-      byProfile.set(row.profileId,{
-        profileId:row.profileId,
-        userName:row.userName||"Voyageur",
-        userAvatar:row.userAvatar,
-        alignment:row.alignment??null,
-        alignmentOrder:row.alignmentOrder??null,
-        alignmentLevel:row.alignmentLevel??0,
-        isSelf:!!currentUserProfile?.pseudoDofus&&row.userName===currentUserProfile.pseudoDofus,
-      });
-    }
-    return [...byProfile.values()];
-  },[guildProgress,currentUserProfile?.pseudoDofus]);
-
   const resolvedCharacterInfo=useMemo(()=>{if(!effectiveAltPseudo)return{alignment:localProfile?.alignment,alignmentOrder:localProfile?.alignmentOrder,alignmentLevel:localProfile?.alignmentLevel??0};const m=localProfile?.altPseudos?.find((m:any)=>m.pseudo===effectiveAltPseudo);return{alignment:m?.alignment,alignmentOrder:m?.alignmentOrder,alignmentLevel:m?.alignmentLevel??0};},[effectiveAltPseudo,localProfile]);
   // Défaut 7 (L3) : le personnage SÉLECTIONNÉ a-t-il une classe ? Sans elle, la route masque
   // les 19 quêtes de classe (fail-closed) : la modale d'accueil doit le dire, sinon le joueur
   // voit un guide amputé sans explication. Mule incluse (sa classe vit dans `altPseudos`).
   const selectedClassDeclared=useMemo(()=>{if(!effectiveAltPseudo)return Boolean(localProfile?.dofusClass);const m=localProfile?.altPseudos?.find((m:any)=>m.pseudo===effectiveAltPseudo);return Boolean(m?.classe);},[effectiveAltPseudo,localProfile]);
+  // ── Rush multi-compte (2 à 8 personnages déclarés avec classe) ─────────────
+  const declaredMulti = useMemo(
+    () =>
+      buildRushMultiDeclared({
+        main: { pseudo: localProfile?.pseudoDofus, classe: localProfile?.dofusClass },
+        mules: (mules as Array<{ pseudo?: string | null; classe?: string | null }>) ?? [],
+      }),
+    [localProfile?.pseudoDofus, localProfile?.dofusClass, mules]
+  );
+  const multiState = useMemo<RushMultiState | null>(
+    () => pruneRushMulti(localProfile?.rushMulti, declaredMulti),
+    [localProfile?.rushMulti, declaredMulti]
+  );
+  const goToCharacterSlot = useCallback(
+    (slot: string) => {
+      const query = slot === "PRINCIPAL" ? "" : `?character=${encodeURIComponent(slot)}`;
+      router.push(`/dashboard/${guildId}/quetes-dofus/guide/${guide.slug}${query}`);
+    },
+    [guildId, guide.slug, router]
+  );
+  const handleSaveMulti = useCallback(
+    async (slots: string[]) => {
+      const res = await saveMyRushMulti({
+        guildId,
+        characterSlots: slots,
+        activeSlot: effectiveAltPseudo ?? "PRINCIPAL",
+      });
+      if (res.success) {
+        setLocalProfile((prev) => ({ ...prev, rushMulti: res.rushMulti }));
+        const nextActive = res.rushMulti?.activeSlot ?? "PRINCIPAL";
+        if (nextActive === (effectiveAltPseudo ?? "PRINCIPAL")) router.refresh();
+        else goToCharacterSlot(nextActive);
+      }
+      return res;
+    },
+    [guildId, effectiveAltPseudo, router, goToCharacterSlot]
+  );
+  const handleSwitchMulti = useCallback(
+    async (slot: string) => {
+      const res = await switchMyRushMultiActive({ guildId, slot });
+      if (!res.success) {
+        toast.error(res.error ?? "Changement de personnage impossible");
+        return res;
+      }
+      setLocalProfile((prev) => ({ ...prev, rushMulti: res.rushMulti }));
+      if (slot === (effectiveAltPseudo ?? "PRINCIPAL")) router.refresh();
+      else goToCharacterSlot(slot);
+      return res;
+    },
+    [guildId, effectiveAltPseudo, router, goToCharacterSlot]
+  );
+  const handleClearMulti = useCallback(async () => {
+    const res = await clearMyRushMulti({ guildId });
+    if (res.success) {
+      setLocalProfile((prev) => ({ ...prev, rushMulti: null }));
+      router.refresh();
+    }
+    return res;
+  }, [guildId, router]);
   const handleFocusSequence=useCallback((seqId:string)=>setFocusedSeqId(seqId),[]);
   const handleDungeonClick=useCallback((dungeonId:string,questName:string)=>setDjModal({open:true,dungeonId,questName}),[]);
   // Bloc J — même modale que la pastille de quête, préremplie avec le donjon ET la quête
@@ -2614,6 +2704,207 @@ const timelineItems=useMemo(()=>{
     }
     return all;
   }, [milestones, completedIds, completedStepsByMs]);
+  // ── Alignement (index complet + personnages, un rang par personnage) ────────
+  const rushAlignmentIndex = useMemo(
+    () => buildRushAlignmentIndex(coverageMilestones as any),
+    [coverageMilestones]
+  );
+  const alignmentSeqIdsByMs = useMemo(() => {
+    const map = new Map<string, string[]>();
+    for (const ms of coverageMilestones as any[]) {
+      map.set(ms.id, (ms.sequences ?? []).map((sequence: any) => sequence.id));
+    }
+    return map;
+  }, [coverageMilestones]);
+  // Table inverse sur le guide COMPLET (toutes routes) : le multi agrège des personnages
+  // de cités/classes différentes, dont les étapes ne sont pas dans la route affichée.
+  const allStepKeysBySequenceId = useMemo(
+    () => rushStepKeysBySequenceId(coverageMilestones as any),
+    [coverageMilestones]
+  );
+  const stepKeyToSeqId = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const [sequenceId, keys] of allStepKeysBySequenceId) {
+      for (const key of keys) if (!map.has(key)) map.set(key, sequenceId);
+    }
+    return map;
+  }, [allStepKeysBySequenceId]);
+  const alignmentCharacters = useMemo<AlignmentOverviewCharacter[]>(() => {
+    type Acc = {
+      key: string;
+      profileId: string;
+      slot: string;
+      userName: string;
+      ownerLabel: string;
+      isMule: boolean;
+      avatar?: string;
+      dofusClass?: string | null;
+      alignment: string | null;
+      alignmentOrder: string | null;
+      completed: Set<string>;
+    };
+    const byKey = new Map<string, Acc>();
+    for (const raw of (guildProgressForDofusPanel as any[]) ?? []) {
+      if (!raw?.profileId || !raw?.milestoneId) continue;
+      const slot = raw.characterSlot || "PRINCIPAL";
+      const key = `${raw.profileId}::${slot}`;
+      const ownerLabel = raw.userName || "Voyageur";
+      let acc = byKey.get(key);
+      if (!acc) {
+        acc = {
+          key,
+          profileId: raw.profileId,
+          slot,
+          userName: slot === "PRINCIPAL" ? ownerLabel : slot,
+          ownerLabel,
+          isMule: slot !== "PRINCIPAL",
+          avatar: raw.userAvatar,
+          dofusClass: raw.dofusClass ?? null,
+          alignment: raw.alignment ?? null,
+          alignmentOrder: raw.alignmentOrder ?? null,
+          completed: new Set<string>(),
+        };
+        byKey.set(key, acc);
+      }
+      if (!acc.alignment && raw.alignment) acc.alignment = raw.alignment;
+      if (!acc.alignmentOrder && raw.alignmentOrder) acc.alignmentOrder = raw.alignmentOrder;
+      if (Array.isArray(raw.completedSteps)) {
+        for (const step of raw.completedSteps as unknown[]) {
+          if (typeof step !== "string") continue;
+          acc.completed.add(stepKeyToSeqId.get(step) ?? step);
+        }
+      }
+      if (raw.isCompleted) {
+        for (const seqId of alignmentSeqIdsByMs.get(raw.milestoneId) ?? []) {
+          acc.completed.add(seqId);
+        }
+      }
+    }
+    return [...byKey.values()].map((acc) => ({
+      key: acc.key,
+      ownerKey: acc.profileId,
+      ownerLabel: acc.ownerLabel,
+      name: acc.userName,
+      characterSlot: acc.slot,
+      isMule: acc.isMule,
+      isViewer:
+        !!currentProfileId &&
+        acc.profileId === currentProfileId &&
+        acc.slot === (effectiveAltPseudo ?? "PRINCIPAL"),
+      classe: acc.dofusClass ?? null,
+      alignment: acc.alignment,
+      alignmentOrder: acc.alignmentOrder,
+      completedSequenceIds: acc.completed,
+    }));
+  }, [
+    guildProgressForDofusPanel,
+    alignmentSeqIdsByMs,
+    stepKeyToSeqId,
+    currentProfileId,
+    effectiveAltPseudo,
+  ]);
+  // Alignement de la guilde (modale) : une ligne par personnage, avec le résumé déduit
+  // des quêtes validées (plus de déduplication par profileId qui masquait les mules).
+  const alignmentMembers = useMemo<AlignmentMember[]>(() => {
+    const rowsById = new Map(
+      ((guildProgressForDofusPanel as any[]) ?? []).map((row: any) => [
+        `${row.profileId}::${row.characterSlot || "PRINCIPAL"}`,
+        row,
+      ])
+    );
+    return alignmentCharacters.map((character) => {
+      const row = rowsById.get(character.key) as any;
+      const summary = summarizeAlignmentProgress(rushAlignmentIndex, {
+        completedSequenceIds: character.completedSequenceIds,
+        declaredCamp: character.alignment,
+        declaredOrder: character.alignmentOrder,
+      });
+      return {
+        profileId: character.key.split("::")[0] ?? character.key,
+        userName: character.name,
+        userAvatar: row?.userAvatar,
+        alignment: character.alignment,
+        alignmentOrder: character.alignmentOrder,
+        alignmentLevel: summary.lastDoneRank ?? 0,
+        characterSlot: character.characterSlot,
+        ownerName: character.isMule ? character.ownerLabel : null,
+        isMule: character.isMule,
+        alignmentSummary: {
+          campLabel: summary.campLabel,
+          lastDoneRank: summary.lastDoneRank,
+          current: summary.current
+            ? {
+                rank: summary.current.rank,
+                name: summary.current.name,
+                label: summary.current.label,
+              }
+            : null,
+          gaps: summary.gaps,
+          cityDone: summary.cityDone,
+        },
+        isSelf: character.isViewer,
+      } satisfies AlignmentMember;
+    });
+  }, [alignmentCharacters, guildProgressForDofusPanel, rushAlignmentIndex]);
+  // ── Multi-compte : besoins restants réels par personnage sélectionné ─────────
+  const multiResourceCharacters = useMemo<RushMultiProgressCharacter[]>(() => {
+    if (!multiState) return [];
+    return multiState.characterSlots.map((slot) => {
+      const declared = declaredMulti.find((entry) => entry.slot === slot);
+      const isActive = slot === (effectiveAltPseudo ?? "PRINCIPAL");
+      const info = isActive
+        ? resolvedCharacterInfo
+        : (() => {
+            const mule = (localProfile?.altPseudos as any[] | undefined)?.find(
+              (entry: any) => entry?.pseudo === slot
+            );
+            return {
+              alignment: mule?.alignment ?? null,
+              alignmentOrder: mule?.alignmentOrder ?? null,
+            };
+          })();
+      const row = alignmentCharacters.find(
+        (entry) =>
+          entry.characterSlot === slot &&
+          (!currentProfileId || entry.ownerKey === currentProfileId)
+      );
+      return {
+        slot,
+        name: declared?.name ?? slot,
+        classe: declared?.classe ?? null,
+        isMain: slot === "PRINCIPAL",
+        alignment: info.alignment ?? null,
+        alignmentOrder: info.alignmentOrder ?? null,
+        completedSequenceIds: row?.completedSequenceIds ?? new Set<string>(),
+      };
+    });
+  }, [
+    multiState,
+    declaredMulti,
+    effectiveAltPseudo,
+    resolvedCharacterInfo,
+    localProfile?.altPseudos,
+    alignmentCharacters,
+    currentProfileId,
+  ]);
+  const multiResourcesRemaining = useMemo(() => {
+    if (!multiState || multiResourceCharacters.length < 2) return null;
+    return aggregateRushMultiResources(coverageMilestones as any, multiResourceCharacters).map(
+      (line) => ({
+        ...line,
+        count: line.total,
+      })
+    );
+  }, [multiState, multiResourceCharacters, coverageMilestones]);
+  const multiResourcesAll = useMemo(() => {
+    if (!multiState || multiResourceCharacters.length < 2) return null;
+    return aggregateRushMultiResources(coverageMilestones as any, multiResourceCharacters, {
+      includeCompleted: true,
+    }).map((line) => ({
+      ...line,
+      count: line.total,
+    }));
+  }, [multiState, multiResourceCharacters, coverageMilestones]);
   // ── Ressources à prévoir (bouton du module) ──────────────────────────────────
   // `remaining` = recalculé à chaque coche de quête (temps réel), `all` = total statique
   // du guide. Même agrégation que l'overlay et la page publique.
@@ -2622,6 +2913,8 @@ const timelineItems=useMemo(()=>{
     () => aggregateRushResources(milestones as any, allCompletedSeqIds),
     [milestones, allCompletedSeqIds]
   );
+  const displayedResourcesRemaining = multiResourcesRemaining ?? rushResourcesRemaining;
+  const displayedResourcesAll = multiResourcesAll ?? rushResourcesAll;
   // Coche/décoche une ressource « déjà préparée » : optimiste, puis persistée côté
   // serveur (par membre ET par personnage). Rollback si l'écriture échoue.
   const handleToggleResourceCheck = useCallback(async (key: string) => {
@@ -3039,6 +3332,8 @@ const timelineItems=useMemo(()=>{
   }, [bookmarksByMs, activeMsId, milestones]);
   const effectiveBookmarkSeqId = primaryBookmark?.seqId || null;
   const bookmarkedMsId = primaryBookmark?.msId || null;
+  // Séries d'alignement (« Ali 12 », « Rang 2 ») : un seul calcul pour toute la page.
+  const alignmentSeries = React.useMemo(() => buildAlignmentSeries(milestones), [milestones]);
   // Tous les repères encore valides : avec 2+, « Reprendre » ouvre le sélecteur
   // au lieu de choisir arbitrairement le repère du bloc actif / le premier.
   const resumeBookmarkChoices = useMemo(
@@ -3047,17 +3342,22 @@ const timelineItems=useMemo(()=>{
         milestones: milestones.map((ms) => ({
           id: ms.id,
           title: ms.title,
+          chapter: ms.chapter,
+          chapterLabel: ms.chapterLabel,
+          order: ms.order,
+          blockNumber: blockNumbers.get(ms.id),
           sequences: (ms.sequences ?? []).map((seq) => ({
             id: seq.id,
             name: seq.subGuideName || seq.subGuideRef || "Quête",
             isInfo: isInfoSequence(seq),
+            alignmentLabel: alignmentSeries.get(seq.id)?.label ?? null,
           })),
         })),
         bookmarks: bookmarksByMs,
         isDone: (milestoneId, seqId) =>
           completedStepsByMs.get(milestoneId)?.has(seqId) ?? false,
       }),
-    [milestones, bookmarksByMs, completedStepsByMs]
+    [milestones, bookmarksByMs, completedStepsByMs, blockNumbers, alignmentSeries]
   );
 
   // ─── Temps réel (Phase 1) : useGuidePresence (même hook que Ganymède) ───────
@@ -3461,8 +3761,6 @@ const timelineItems=useMemo(()=>{
   };
 
 
-  // Séries d'alignement (« Ali 12 », « Rang 2 ») : un seul calcul pour toute la page.
-  const alignmentSeries = React.useMemo(() => buildAlignmentSeries(milestones), [milestones]);
   const profileAlignment = React.useMemo(
     () => ({ camp: normalizeAlignmentCamp(resolvedCharacterInfo.alignment), orderId: resolvedCharacterInfo.alignmentOrder ?? null }),
     [resolvedCharacterInfo.alignment, resolvedCharacterInfo.alignmentOrder]
@@ -3531,7 +3829,7 @@ const timelineItems=useMemo(()=>{
               <img src={RUSH_RESOURCES_PICTO} alt="" loading="lazy" className="w-3.5 h-3.5 object-contain" />
               Ressources à prévoir
               <span className="font-mono tabular-nums text-[11px] text-muted-foreground">
-                {rushResourcesRemaining.filter((r) => !resourceChecks.has(r.key)).length}
+                {displayedResourcesRemaining.filter((r) => !resourceChecks.has(r.key)).length}
               </span>
             </button>
 
@@ -3589,6 +3887,17 @@ const timelineItems=useMemo(()=>{
                 </div>
               </div>
             </div>
+          </div>
+          <div className="min-w-0">
+            <RushMultiControl
+              declared={declaredMulti}
+              state={multiState}
+              activeSlot={effectiveAltPseudo ?? "PRINCIPAL"}
+              onSave={handleSaveMulti}
+              onSwitch={handleSwitchMulti}
+              onClear={handleClearMulti}
+              profileHref={`/dashboard/${guildId}/profile`}
+            />
           </div>
           <span aria-hidden="true" className="hidden md:block w-px self-stretch bg-border" />
           <button type="button" onClick={()=>setGuildAlignmentOpen(true)} aria-label="Voir les alignements de la guilde" title="Voir qui est bontarien ou brâkmarien, par Ordre et par tranche" className="-mx-1.5 flex items-center gap-2.5 min-w-0 rounded-[4px] px-1.5 py-1 text-left cursor-pointer transition-colors hover:bg-elevated focus-visible:outline-2 focus-visible:outline-success/50">{(()=>{const{alignment,alignmentOrder}=resolvedCharacterInfo;if(!alignment||alignment==="neutre")return<><img src="/ordres/neutre.png" alt="" className="w-7 h-7 object-contain shrink-0 opacity-50"/><div className="text-left min-w-0 flex-1"><p className="text-[11px] text-muted-foreground">Alignement</p><p className="text-xs font-bold text-muted-foreground mt-0.5">{!alignment?"Non défini":"Neutre"}</p></div></>;const ad=getAlignment(alignment);const ords=(ORDERS as unknown as Record<string,any[]>)[alignment.toLowerCase()]||[];const od=alignmentOrder?ords.find((o:any)=>o.id===alignmentOrder):null;if(od){const ib=alignment==="bontarien";return<><img src={od.icon} alt="" className="w-7 h-7 object-contain shrink-0"/><div className="text-left min-w-0 flex-1"><p className="text-[11px] text-muted-foreground">Ordre</p><p className={`text-xs font-semibold mt-0.5 ${ib?"text-info":"text-danger"}`}>{od.name}</p></div></>;}return<>{ad&&<img src={ad.icon} alt="" className="w-7 h-7 object-contain shrink-0"/>}<div className="text-left min-w-0 flex-1"><p className="text-[11px] text-muted-foreground">Alignement</p><div className="flex items-center gap-1.5 mt-0.5"><span className="text-xs font-bold text-foreground">{ad?.name||alignment}</span></div></div></>;})()}</button>
@@ -3833,51 +4142,15 @@ const timelineItems=useMemo(()=>{
           </button>
         );
       })() : null}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button type="button" className="flex items-center gap-1.5 px-3 py-2.5 rounded-[4px] border border-border text-muted-foreground hover:text-foreground hover:border-foreground/20 transition-colors text-xs font-medium shrink-0" aria-label="Options du guide">
-            <Settings2 className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">Options</span>
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="bg-background/95 border-border text-foreground min-w-[220px] rounded-[4px] p-1.5 z-[var(--z-dropdown)]">
-          <DropdownMenuItem onClick={toggleRushParticles} className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg cursor-pointer">
-            <Sparkles className={`w-4 h-4 ${rushParticlesEnabled ? "text-success" : "text-muted-foreground"}`} />
-            <span className="text-xs font-bold">{rushParticlesEnabled ? "Ambiance : active" : "Ambiance : coupée"}</span>
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => {
-            toggleContextualHelp();
-            if (contextualHelpEnabled) toast("Aide désactivée", { duration: 1500 });
-            else toast("💡 Aide activée : des bulles d'aide apparaissent sur les éléments clés", { duration: 3000, icon: "❓" });
-          }} className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg cursor-pointer">
-            <CircleHelp className="w-4 h-4 text-muted-foreground" />
-            <span className="text-xs font-bold">{contextualHelpEnabled ? "Désactiver l'aide" : "Activer l'aide"}</span>
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => setResetModalOpen(true)} className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg cursor-pointer text-danger">
-            <RotateCcw className="w-4 h-4" />
-            <span className="text-xs font-bold">Réinitialiser ce personnage</span>
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={async () => {
-              try {
-                const res = await resetRushAlignment(guildId, effectiveAltPseudo);
-                if ((res as any).success) {
-                  toast.success("Alignement réinitialisé à 0");
-                  router.refresh();
-                } else {
-                  toast.error((res as any).error || "Erreur");
-                }
-              } catch {
-                toast.error("Erreur réseau");
-              }
-            }}
-            className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg cursor-pointer text-warning"
-          >
-            <RotateCcw className="w-4 h-4" />
-            <span className="text-xs font-bold">Réinitialiser l'alignement (0)</span>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <button
+        type="button"
+        onClick={() => setOptionsOpen(true)}
+        className="flex items-center gap-1.5 px-3 py-2.5 rounded-[4px] border border-border text-muted-foreground hover:text-foreground hover:border-foreground/20 transition-colors text-xs font-medium shrink-0"
+        aria-label="Options du guide"
+      >
+        <Settings2 className="w-3.5 h-3.5" />
+        <span className="hidden md:inline">Options</span>
+      </button>
     </div>
     {/* ── Résultats de recherche ─────────────────────────────────────────── */}
     {searchResults !== null && (
@@ -3911,6 +4184,18 @@ const timelineItems=useMemo(()=>{
       {celebrate && <MilestoneCelebrationBurst title={celebrate.title} tint={celebrate.tint ?? undefined} />}
     </AnimatePresence>
     <RushAlignmentPanel onChooseAlignment={() => setAlignmentEditOpen(true)} />
+    <RushAlignmentOverviewPanel
+      index={rushAlignmentIndex}
+      me={{
+        name: effectiveAltPseudo ?? currentUserProfile?.pseudoDofus ?? "Mon personnage",
+        alignment: resolvedCharacterInfo.alignment,
+        alignmentOrder: resolvedCharacterInfo.alignmentOrder,
+        completedSequenceIds: allCompletedSeqIds,
+      }}
+      members={alignmentCharacters}
+      onGoToSequence={scrollToSequence}
+      onChangeAlignment={() => setAlignmentEditOpen(true)}
+    />
     <GuildStatusPanel coverageMilestones={coverageMilestones} dofusIndex={dofusIndex} coverageCards={coveragePresence.cards} coveragePartial={coveragePresence.partial} questsByDofus={dofusQuestsByDofus} guildProgress={guildProgressForDofusPanel} stepKeysBySequenceId={stepKeysBySequenceId} activeFilter={dofusFilter} onFilterChange={handleDofusFilterChange} viewerProfileId={currentProfileId} viewerUserId={currentUserId} activeCharacterSlot={effectiveAltPseudo ?? "PRINCIPAL"} onOpenQuest={scrollToSequence}/>
     {/* Prendre par la main SANS reproposer le tour : personnage → cité (optionnelle) → première quête. */}
     <RushStartHerePanel
@@ -4058,50 +4343,16 @@ const timelineItems=useMemo(()=>{
     )}
     {djModal.open&&<DjPostCreateModal isOpen={true} onClose={()=>setDjModal({open:false})} onCreated={()=>{}} guildId={guildId} initialDungeonId={djModal.dungeonId} initialQuestName={djModal.questName}/>}
     {wizardOpen&&<RushOnboardingWizardModal isOpen={true} guildId={guildId} onClose={handleWizardClose} onDismiss={handleWizardDismiss} initialStep={wizardStep} onStepChange={handleWizardStep} hasNoClassDeclared={!selectedClassDeclared} characters={(()=>{const mainChar={id:"PRINCIPAL",name:currentUserProfile?.pseudoDofus||"Principal",isMule:false,dofusClass:currentUserProfile?.dofusClass,level:200};const mappedMules=(mules||[]).map((m:any)=>({id:m.pseudo||m.id,name:m.pseudo||m.id,isMule:true,dofusClass:m.classe||null,level:m.level||200}));return[mainChar,...mappedMules];})()} selectedCharacter={selectedCharacter} onSelectCharacter={handleWizardSelectCharacter} metamobPseudo={currentUserProfile?.metamobPseudo} onOpenMetamobLink={() => setMetamobLinkOpen(true)} currentAlignment={resolvedCharacterInfo.alignment} currentAlignmentOrder={resolvedCharacterInfo.alignmentOrder} onResetAlignment={handleResetAlignment} launchConfig={rushUIConfig?.launch} onResetCharacter={handleResetCharacter} resettingId={resettingCharId}/>}
-    {continueModalOpen&&resumeBookmarkChoices.length>0&&(()=>{
-      const single=resumeBookmarkChoices[0];
-      const multi=resumeBookmarkChoices.length>1;
-      return<div className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-black/60" onClick={()=>setContinueModalOpen(false)}>
-        <div {...daScope} className="da-modal da-portal max-w-sm mx-4" onClick={e=>e.stopPropagation()}>
-          <div className="da-modal-head">
-            <div className="flex items-center gap-3">
-              <Flag className="w-5 h-5 text-success" aria-hidden="true"/>
-              <h3 className="da-modal-title">{multi?"Reprendre où ?":"Reprendre ?"}</h3>
-            </div>
-          </div>
-          {multi?(
-            <div className="da-modal-body space-y-1">
-              <p className="text-xs text-muted-foreground">Tu as plusieurs repères « je suis ici ».</p>
-              <ul className="max-h-[240px] space-y-0.5 overflow-y-auto">
-                {resumeBookmarkChoices.map((choice)=>(
-                  <li key={`${choice.milestoneId}::${choice.seqId}`}>
-                    <button
-                      type="button"
-                      onClick={()=>{scrollToSequence(choice.seqId);setContinueModalOpen(false);}}
-                      aria-label={`Reprendre ${choice.name} — ${choice.blockTitle}`}
-                      className="flex w-full items-center gap-2 rounded-[4px] px-2 py-1.5 text-left transition-colors hover:bg-elevated"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src="/assets/icons/icone-quete.png" alt="" aria-hidden="true" className="h-3.5 w-3.5 shrink-0 object-contain" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-xs font-semibold text-foreground">{choice.name}</span>
-                        <span className="block truncate text-[10px] text-muted-foreground">{choice.blockTitle}</span>
-                      </span>
-                      <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ):(
-            <p className="da-modal-body text-xs text-muted-foreground">Tu étais à <strong className="text-foreground">{single.blockTitle}</strong>.</p>
-          )}
-          <div className="da-modal-foot">
-            {!multi&&<button onClick={()=>{scrollToSequence(single.seqId);setContinueModalOpen(false);}} className="flex-1 px-4 py-2.5 rounded-[4px] bg-success text-success-foreground text-caption font-medium">Reprendre</button>}
-            <button onClick={()=>setContinueModalOpen(false)} className="px-4 py-2.5 rounded-[4px] bg-elevated hover:bg-muted text-muted-foreground text-caption font-medium">Plus tard</button>
-          </div>
-        </div>
-      </div>;})()}
+    {continueModalOpen && resumeBookmarkChoices.length > 0 ? (
+      <RushResumeModal
+        choices={resumeBookmarkChoices}
+        onResume={(choice) => {
+          scrollToSequence(choice.seqId);
+          setContinueModalOpen(false);
+        }}
+        onClose={() => setContinueModalOpen(false)}
+      />
+    ) : null}
     {resetModalOpen&&<ResetConfirmModal
       isOpen={resetModalOpen}
       onClose={()=>setResetModalOpen(false)}
@@ -4178,9 +4429,9 @@ const timelineItems=useMemo(()=>{
         manuelles « déjà préparé », par membre et par personnage. ── */}
     {resourcesModalOpen && (
       <RushOverlayResourcesModal
-        resources={rushResourcesRemaining}
-        allResources={rushResourcesAll}
-        totalCount={rushResourcesAll.length}
+        resources={displayedResourcesRemaining}
+        allResources={displayedResourcesAll}
+        totalCount={displayedResourcesAll.length}
         theme="site"
         checkedKeys={resourceChecks}
         onToggleCheck={handleToggleResourceCheck}
@@ -4192,7 +4443,11 @@ const timelineItems=useMemo(()=>{
       open={guildAlignmentOpen}
       onOpenChange={setGuildAlignmentOpen}
       members={alignmentMembers}
-      onChangeAlignment={()=>{setGuildAlignmentOpen(false);setAlignmentEditOpen(true);}}
+      guildId={guildId}
+      mulePseudo={selectedCharacter !== "PRINCIPAL" ? selectedCharacter : undefined}
+      selfAlignment={resolvedCharacterInfo.alignment}
+      selfOrder={resolvedCharacterInfo.alignmentOrder}
+      activeCharacterName={effectiveAltPseudo ?? currentUserProfile?.pseudoDofus ?? "Mon personnage"}
     />
 
     <AlignmentModal
@@ -4286,6 +4541,24 @@ const timelineItems=useMemo(()=>{
       />
     )}
 
+    <RushOptionsModal
+      open={optionsOpen}
+      onOpenChange={setOptionsOpen}
+      particles={{ enabled: rushParticlesEnabled, onToggle: toggleRushParticles }}
+      contextualHelp={{
+        enabled: contextualHelpEnabled,
+        onToggle: () => {
+          toggleContextualHelp();
+          if (contextualHelpEnabled) toast("Aide désactivée", { duration: 1500 });
+          else toast("💡 Aide activée : des bulles d'aide apparaissent sur les éléments clés", { duration: 3000, icon: "❓" });
+        },
+      }}
+      onReplayOnboarding={() => {
+        setWizardStep(1);
+        setWizardOpen(true);
+      }}
+      onOpenAlignment={() => setAlignmentEditOpen(true)}
+    />
     <RushPenseBeteModal
       open={penseBeteOpen}
       onClose={() => setPenseBeteOpen(false)}

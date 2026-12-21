@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Star, MessageSquareHeart, Send, Loader2 } from "lucide-react";
@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { submitServiceFeedback } from "@/server/actions/service-feedback-actions";
 import { ServiceCategory } from "@prisma/client";
 import { cn } from "@/lib/utils";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 interface FeedbackModalProps {
     isOpen: boolean;
@@ -73,27 +74,31 @@ export function FeedbackModal({
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="max-w-md bg-background border border-border text-foreground">
-                <DialogHeader>
+            <DialogContent
+                {...DA_DASHBOARD_SCOPE}
+                overlayClassName="da-modal-scrim"
+                className="da-modal da-portal w-[min(95vw,28rem)] max-w-md gap-0 p-0"
+            >
+                <div className="da-modal-head pr-10">
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-warning/15 border border-warning/30 flex items-center justify-center text-warning shrink-0">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-warning/30 bg-warning/15 text-warning">
                             <MessageSquareHeart className="w-5 h-5" />
                         </div>
                         <div>
-                            <DialogTitle className="text-base font-black">
+                            <DialogTitle className="da-modal-title">
                                 Laisser un avis sur le service
                             </DialogTitle>
-                            <DialogDescription className="text-xs text-muted-foreground mt-0.5">
+                            <DialogDescription className="da-modal-sub mt-0.5">
                                 Évaluez la prestation de <strong className="text-foreground">{providerName}</strong> ({serviceTitle})
                             </DialogDescription>
                         </div>
                     </div>
-                </DialogHeader>
+                </div>
 
-                <div className="space-y-5 pt-2">
+                <div className="da-modal-body space-y-5">
                     {/* Étoiles de notation */}
-                    <div className="bg-surface/50 border border-border rounded-xl p-4 flex flex-col items-center gap-2">
-                        <span className="text-caption font-bold text-muted-foreground uppercase tracking-wider">
+                    <div className="bg-surface/50 border border-border rounded-lg p-4 flex flex-col items-center gap-2">
+                        <span className="text-caption font-bold text-muted-foreground">
                             Note de satisfaction
                         </span>
                         <div className="flex items-center gap-2">
@@ -106,13 +111,13 @@ export function FeedbackModal({
                                         onMouseEnter={() => setHoverRating(star)}
                                         onMouseLeave={() => setHoverRating(0)}
                                         onClick={() => setRating(star)}
-                                        className="p-1.5 transition-transform hover:scale-125 focus:outline-none"
+                                        className="p-1.5 transition-transform focus:outline-none"
                                     >
                                         <Star
                                             className={cn(
                                                 "w-8 h-8 transition-colors",
                                                 active
-                                                    ? "text-warning fill-warning drop-shadow-[0_0_8px_rgba(245,158,11,0.5)]"
+                                                    ? "text-warning fill-warning"
                                                     : "text-muted-foreground/30"
                                             )}
                                         />
@@ -132,7 +137,7 @@ export function FeedbackModal({
                     {/* Message court */}
                     <div className="space-y-2">
                         <div className="flex items-center justify-between">
-                            <label className="text-caption font-bold text-muted-foreground uppercase tracking-wider">
+                            <label className="text-caption font-bold text-muted-foreground">
                                 Message d'appréciation (optionnel)
                             </label>
                             <span className="text-caption text-muted-foreground tabular-nums">
@@ -148,34 +153,35 @@ export function FeedbackModal({
                         />
                     </div>
 
-                    {/* Actions */}
-                    <div className="flex gap-2.5 pt-2">
-                        <Button
-                            variant="outline"
-                            onClick={onClose}
-                            disabled={isPending}
-                            className="flex-1 border-border bg-surface text-muted-foreground hover:text-foreground"
-                        >
-                            Annuler
-                        </Button>
-                        <Button
-                            onClick={handleSubmit}
-                            disabled={isPending}
-                            className="flex-1 bg-warning hover:bg-warning/90 text-warning-foreground font-black shadow-lg shadow-warning/20"
-                        >
-                            {isPending ? (
-                                <>
-                                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                                    Envoi...
-                                </>
-                            ) : (
-                                <>
-                                    <Send className="w-4 h-4 mr-2" />
-                                    Envoyer mon avis
-                                </>
-                            )}
-                        </Button>
-                    </div>
+                </div>
+
+                {/* Actions */}
+                <div className="da-modal-foot">
+                    <Button
+                        variant="outline"
+                        onClick={onClose}
+                        disabled={isPending}
+                        className="flex-1 border-border bg-surface text-muted-foreground hover:text-foreground"
+                    >
+                        Annuler
+                    </Button>
+                    <Button
+                        onClick={handleSubmit}
+                        disabled={isPending}
+                        className="flex-1 bg-accent font-bold text-accent-foreground hover:bg-accent/90"
+                    >
+                        {isPending ? (
+                            <>
+                                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                Envoi...
+                            </>
+                        ) : (
+                            <>
+                                <Send className="w-4 h-4 mr-2" />
+                                Envoyer mon avis
+                            </>
+                        )}
+                    </Button>
                 </div>
             </DialogContent>
         </Dialog>

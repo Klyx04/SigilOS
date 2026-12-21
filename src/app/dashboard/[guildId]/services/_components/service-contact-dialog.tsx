@@ -4,7 +4,6 @@ import { useState, useTransition } from "react";
 import {
     Dialog,
     DialogContent,
-    DialogHeader,
     DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog";
@@ -21,6 +20,7 @@ import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { FM_JOBS } from "./service-form";
 import { getJob } from "@/lib/dofus-assets";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 interface ServiceContactDialogProps {
     listing: ServiceListingWithProfile;
@@ -124,50 +124,54 @@ export function ServiceContactDialog({ listing, guildId, isDiscordConfigured = f
                     onClick={isDiscordConfigured ? handleOpen : undefined}
                     disabled={!isDiscordConfigured}
                     className={cn(
-                        "font-black uppercase tracking-wider text-caption sm:text-xs rounded-xl h-9 px-4 sm:px-5 transition-all shrink-0 w-fit",
+                        "h-9 w-fit shrink-0 rounded-lg px-4 text-caption font-bold transition-all sm:px-5 sm:text-xs",
                         isDiscordConfigured 
-                            ? "bg-info hover:bg-info text-info-foreground shadow-lg shadow-cyan-900/20" 
-                            : "bg-elevated text-muted-foreground border border-border/50 cursor-not-allowed opacity-60"
+                            ? "bg-accent text-accent-foreground hover:bg-accent/90" 
+                            : "cursor-not-allowed border border-border/50 bg-elevated text-muted-foreground opacity-60"
                     )}
                 >
                     <MessageSquare className="h-4 w-4 mr-2" />
                     {isDiscordConfigured ? "Contacter" : "Non configuré"}
                 </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-lg bg-background border border-border shadow-2xl rounded-3xl text-foreground p-0 gap-0 overflow-hidden backdrop-blur-xl">
-                <div className="p-5 pb-4 border-b border-border bg-surface/30">
-                    <DialogTitle className="text-base font-black flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-xl bg-info/20 border border-info/30 flex items-center justify-center shrink-0 shadow-inner">
-                            <MessageSquare className="w-4 h-4 text-info" strokeWidth={2.5} />
+            <DialogContent
+                {...DA_DASHBOARD_SCOPE}
+                overlayClassName="da-modal-scrim"
+                className="da-modal da-portal w-[min(95vw,32rem)] max-w-lg gap-0 overflow-hidden p-0"
+            >
+                <div className="da-modal-head">
+                    <DialogTitle className="da-modal-title flex items-center gap-3 pr-8">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-background">
+                            <MessageSquare className="w-4 h-4 text-info" strokeWidth={2} />
                         </div>
                         Contacter {name}
                     </DialogTitle>
                 </div>
 
-                <div className="p-6 space-y-6">
+                <div className="da-modal-body space-y-6">
                     {/* Readonly Context Box */}
-                    <div className="rounded-2xl border border-white/8 bg-surface p-4 space-y-3">
+                    <div className="space-y-3 rounded-lg border border-border bg-surface p-4">
                         <div className="flex items-center gap-3">
                             {listing.category === "PASSAGE_DONJON" && listing.dungeonImageUrl ? (
-                                <div className="relative h-10 w-10 rounded-xl shrink-0 overflow-hidden border border-info/20 shadow-inner">
+                                <div className="relative h-10 w-10 rounded-lg shrink-0 overflow-hidden border border-info/20">
                                     <Image src={listing.dungeonImageUrl} alt={listing.dungeonName || ""} fill className="object-cover" />
                                 </div>
                             ) : listing.category === "PASSAGE_DONJON" ? (
-                                <div className="h-10 w-10 rounded-xl shrink-0 bg-info/10 flex items-center justify-center border border-info/20 shadow-inner">
+                                <div className="h-10 w-10 rounded-lg shrink-0 bg-info/10 flex items-center justify-center border border-info/20">
                                     <Swords className="h-5 w-5 text-info" />
                                 </div>
                             ) : singleProfessionIcon ? (
-                                <div className="relative h-10 w-10 rounded-xl shrink-0 bg-surface border border-border p-1.5 flex items-center justify-center shadow-inner overflow-hidden">
+                                <div className="relative h-10 w-10 rounded-lg shrink-0 bg-surface border border-border p-1.5 flex items-center justify-center overflow-hidden">
                                     <Image src={singleProfessionIcon} alt={professionsList[0]} fill className="object-contain p-1" />
                                 </div>
                             ) : (
-                                <div className="h-10 w-10 rounded-xl shrink-0 bg-violet-500/10 flex items-center justify-center border border-violet-500/20 shadow-inner">
-                                    <ScrollText className="h-5 w-5 text-violet-400" />
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-surface">
+                                    <ScrollText className="h-5 w-5 text-info" />
                                 </div>
                             )}
                             <div>
-                                <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider leading-none">Service demandé</p>
-                                <p className="text-sm font-black text-foreground mt-1 leading-tight">{listing.title}</p>
+                                <p className="text-xs text-muted-foreground font-bold leading-none">Service demandé</p>
+                                <p className="text-sm font-bold text-foreground mt-1 leading-tight">{listing.title}</p>
                             </div>
                         </div>
                     </div>
@@ -175,7 +179,7 @@ export function ServiceContactDialog({ listing, guildId, isDiscordConfigured = f
                     {/* Options Selection */}
                     {options.length > 0 && (
                         <div className="space-y-3">
-                            <Label className="text-muted-foreground text-xs font-black uppercase tracking-widest">Options du service (Sélectionnez)</Label>
+                            <Label className="text-muted-foreground text-xs font-bold">Options du service (Sélectionnez)</Label>
                             <div className="grid grid-cols-1 gap-2.5">
                                 {options.map((option) => {
                                     const isChecked = selectedOptions.includes(option);
@@ -206,7 +210,7 @@ export function ServiceContactDialog({ listing, guildId, isDiscordConfigured = f
                                             type="button"
                                             onClick={() => handleOptionToggle(option)}
                                             className={cn(
-                                                "flex items-center gap-3 justify-between rounded-xl border p-3.5 text-left transition-all duration-300",
+                                                "flex items-center gap-3 justify-between rounded-lg border p-3.5 text-left transition-all duration-300",
                                                 isChecked
                                                     ? "border-info/40 bg-info/5 text-info-foreground"
                                                     : "border-border bg-surface text-muted-foreground hover:border-border hover:text-foreground"
@@ -230,7 +234,7 @@ export function ServiceContactDialog({ listing, guildId, isDiscordConfigured = f
                                                 "h-5 w-5 rounded-lg border flex items-center justify-center transition-all shrink-0",
                                                 isChecked
                                                     ? "border-info bg-info text-info-foreground"
-                                                    : "border-border-strong bg-black/20"
+                                                    : "border-border-strong bg-surface"
                                             )}>
                                                 {isChecked && <CheckCircle2 className="h-3.5 w-3.5 text-foreground" strokeWidth={3} />}
                                             </div>
@@ -243,29 +247,29 @@ export function ServiceContactDialog({ listing, guildId, isDiscordConfigured = f
 
                     {/* Custom Message */}
                     <div className="space-y-2">
-                        <Label className="text-muted-foreground text-xs font-black uppercase tracking-widest">Votre message (Optionnel)</Label>
+                        <Label className="text-muted-foreground text-xs font-bold">Votre message (Optionnel)</Label>
                         <Textarea
                             value={message}
                             onChange={(e) => setMessage(e.target.value)}
                             placeholder="Ex: Salut ! Je suis dispo ce soir à 21h, j'ai mes clés. Merci !"
-                            className="bg-muted/30 border-border text-foreground rounded-xl placeholder:text-muted-foreground focus:border-info/50 resize-none h-24 text-xs leading-relaxed"
+                            className="bg-muted/30 border-border text-foreground rounded-lg placeholder:text-muted-foreground focus:border-info/50 resize-none h-24 text-xs leading-relaxed"
                             maxLength={1000}
                         />
                     </div>
                 </div>
 
-                <div className="px-6 pb-6 flex gap-3 border-t border-border pt-5 bg-surface/30">
+                <div className="da-modal-foot">
                     <Button
                         variant="ghost"
                         onClick={() => setOpen(false)}
-                        className="flex-1 border border-border bg-surface text-foreground hover:text-foreground hover:bg-surface font-bold h-12 transition-all rounded-xl"
+                        className="h-12 flex-1 rounded-lg border border-border bg-surface font-bold text-foreground transition-all hover:bg-surface hover:text-foreground"
                     >
                         Annuler
                     </Button>
                     <Button
                         onClick={handleSubmit}
                         disabled={isPending}
-                        className="flex-1 bg-info hover:bg-info text-info-foreground font-black h-12 shadow-lg shadow-cyan-900/20 rounded-xl transition-all"
+                        className="h-12 flex-1 rounded-lg bg-accent font-bold text-accent-foreground transition-all hover:bg-accent/90"
                     >
                         {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Envoyer la demande"}
                     </Button>

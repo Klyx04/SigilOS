@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Plus, Search, Key, Handshake, Vault, Lock, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
@@ -29,7 +29,7 @@ import { FeedbacksView } from "./feedbacks-view";
 import { FeedbackModal } from "./feedback-modal";
 import { ServiceRequestsView } from "./service-requests-view";
 import { ServiceCategory } from "@prisma/client";
-import { Star, MessageSquareHeart, Sparkles, Clock } from "lucide-react";
+import { Star, Clock } from "lucide-react";
 
 type Tab = "services" | "demandes" | "feedbacks" | "prets" | "coffre";
 
@@ -150,22 +150,21 @@ export function PassagesClient({
     const discordBlocked = !isCurrentDiscordConfigured && !isAdmin;
 
     const MaintenanceView = ({ message, label }: { message?: string | null, label: string }) => (
-        <div className="flex flex-col items-center justify-center min-h-[400px] border border-border rounded-2xl bg-surface/40 relative overflow-hidden group p-8 text-center animate-in fade-in zoom-in-95 duration-300">
-            <div className="absolute inset-0 bg-gradient-to-b from-warning/5 to-transparent opacity-50" />
-            <div className="relative z-10 space-y-4 max-w-md">
-                <div className="w-20 h-20 rounded-2xl bg-warning/10 border border-warning/20 flex items-center justify-center mx-auto ">
+        <div className="flex min-h-[400px] flex-col items-center justify-center rounded-lg border border-border bg-surface/40 p-8 text-center">
+            <div className="max-w-md space-y-4">
+                <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-lg border border-warning/20 bg-warning/10">
                     <Lock className="w-10 h-10 text-warning" />
                 </div>
                 <div>
-                    <h3 className="text-xl font-black text-foreground uppercase tracking-tight">Espace en maintenance</h3>
-                    <p className="text-warning/80 text-xs font-black uppercase tracking-[0.2em] mt-1">{label}</p>
+                    <h3 className="text-xl font-bold text-foreground">Espace en maintenance</h3>
+                    <p className="mt-1 text-caption font-bold text-warning">{label}</p>
                 </div>
-                <div className="p-4 rounded-xl bg-black/40 border border-border backdrop-blur-sm">
-                    <p className="text-foreground text-sm leading-relaxed italic">
+                <div className="rounded-lg border border-border bg-surface p-4">
+                    <p className="text-sm leading-relaxed text-foreground italic">
                         "{message || "Cet onglet est temporairement désactivé par un administrateur. Revenez plus tard !"}"
                     </p>
                 </div>
-                <p className="text-caption text-muted-foreground uppercase tracking-widest font-bold">SigilOS Safety Protocol</p>
+                <p className="text-caption text-muted-foreground font-bold">SigilOS Safety Protocol</p>
             </div>
         </div>
     );
@@ -217,18 +216,24 @@ export function PassagesClient({
     const showLoansCta = tab === "prets" && canCreate && !isLoansDisabled;
     const showVaultCta = tab === "coffre" && canCreate && !isVaultDisabled;
 
+    /** Retour « Avis » d'une carte : stable pour la mémoïsation de `ServiceCard`. */
+    const handleFeedbackClick = useCallback((providerName: string) => {
+        setGlobalSearch(providerName);
+        setTab("feedbacks");
+    }, []);
+
     return (
-        <div className="space-y-5">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal space-y-5">
             {/* Navigation unifiée & Actions — barre à dimensions fixes (anti-CLS au switch d'onglet) */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pb-1">
                 {/* Tabs bar */}
-                <div ref={tabsRef} data-tour="services-tabs" className="flex items-center gap-1 p-1 bg-surface/80 rounded-xl border border-border overflow-x-auto no-scrollbar min-h-[40px] sm:max-w-[60%]">
+                <div ref={tabsRef} data-tour="services-tabs" className="flex items-center gap-1 p-1 bg-surface/80 rounded-lg border border-border overflow-x-auto no-scrollbar min-h-[40px] sm:max-w-[60%]">
                     <button
                         onClick={() => handleTabChange("services")}
                         className={cn(
                             "flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shrink-0",
                             tab === "services"
-                                ? "bg-primary text-primary-foreground shadow-xs"
+                                ? "bg-primary text-primary-foreground"
                                 : "text-muted-foreground hover:text-foreground hover:bg-surface"
                         )}
                     >
@@ -247,7 +252,7 @@ export function PassagesClient({
                         className={cn(
                             "flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shrink-0",
                             tab === "demandes"
-                                ? "bg-primary text-primary-foreground shadow-xs"
+                                ? "bg-primary text-primary-foreground"
                                 : "text-muted-foreground hover:text-foreground hover:bg-surface"
                         )}
                     >
@@ -256,7 +261,7 @@ export function PassagesClient({
                         <span
                             aria-hidden={pendingRequestCount === 0}
                             className={cn(
-                                "h-4 min-w-[20px] px-1 rounded-full text-[10px] font-black inline-flex items-center justify-center tabular-nums",
+                                "h-4 min-w-[20px] px-1 rounded-full text-[10px] font-bold inline-flex items-center justify-center tabular-nums",
                                 pendingRequestCount > 0
                                     ? "bg-warning text-warning-foreground"
                                     : "invisible"
@@ -271,7 +276,7 @@ export function PassagesClient({
                         className={cn(
                             "flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shrink-0",
                             tab === "feedbacks"
-                                ? "bg-primary text-primary-foreground shadow-xs"
+                                ? "bg-primary text-primary-foreground"
                                 : "text-muted-foreground hover:text-foreground hover:bg-surface"
                         )}
                     >
@@ -292,7 +297,7 @@ export function PassagesClient({
                         className={cn(
                             "flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shrink-0",
                             tab === "prets"
-                                ? "bg-primary text-primary-foreground shadow-xs"
+                                ? "bg-primary text-primary-foreground"
                                 : "text-muted-foreground hover:text-foreground hover:bg-surface"
                         )}
                     >
@@ -301,7 +306,7 @@ export function PassagesClient({
                         <span
                             aria-hidden={activeLoanCount === 0}
                             className={cn(
-                                "h-4 min-w-[20px] px-1 rounded-full text-[10px] font-black inline-flex items-center justify-center tabular-nums",
+                                "h-4 min-w-[20px] px-1 rounded-full text-[10px] font-bold inline-flex items-center justify-center tabular-nums",
                                 activeLoanCount > 0
                                     ? "bg-warning text-warning-foreground"
                                     : "invisible"
@@ -316,7 +321,7 @@ export function PassagesClient({
                         className={cn(
                             "flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shrink-0",
                             tab === "coffre"
-                                ? "bg-primary text-primary-foreground shadow-xs"
+                                ? "bg-primary text-primary-foreground"
                                 : "text-muted-foreground hover:text-foreground hover:bg-surface"
                         )}
                     >
@@ -339,7 +344,7 @@ export function PassagesClient({
                                 tab === "coffre" ? "Rechercher un item..." :
                                 "Rechercher..."
                             }
-                            className="pl-9 h-9 w-full bg-surface/80 border-border text-xs rounded-xl focus:border-primary"
+                            className="pl-9 h-9 w-full bg-surface/80 border-border text-xs rounded-lg focus:border-primary"
                         />
                     </div>
 
@@ -350,7 +355,7 @@ export function PassagesClient({
                                 disabled={discordBlocked}
                                 onClick={() => setShowServiceForm(true)}
                                 size="sm"
-                                className="h-9 px-3.5 text-xs font-bold rounded-xl shadow-xs whitespace-nowrap"
+                                className="h-9 px-3.5 text-xs font-bold rounded-lg whitespace-nowrap"
                             >
                                 <Plus className="h-3.5 w-3.5 mr-1.5" /> Publier une offre
                             </Button>
@@ -359,7 +364,7 @@ export function PassagesClient({
                                 disabled={discordBlocked}
                                 onClick={() => setShowLoanForm(true)}
                                 size="sm"
-                                className="h-9 px-3.5 text-xs font-bold rounded-xl shadow-xs whitespace-nowrap"
+                                className="h-9 px-3.5 text-xs font-bold rounded-lg whitespace-nowrap"
                             >
                                 <Plus className="h-3.5 w-3.5 mr-1.5" /> Nouveau prêt
                             </Button>
@@ -368,7 +373,7 @@ export function PassagesClient({
                                 disabled={discordBlocked}
                                 onClick={() => setShowVaultForm(true)}
                                 size="sm"
-                                className="h-9 px-3.5 text-xs font-bold rounded-xl shadow-xs whitespace-nowrap"
+                                className="h-9 px-3.5 text-xs font-bold rounded-lg whitespace-nowrap"
                             >
                                 <Plus className="h-3.5 w-3.5 mr-1.5" /> Enregistrer un item
                             </Button>
@@ -380,7 +385,7 @@ export function PassagesClient({
             </div>
 
             {!isCurrentDiscordConfigured && (
-                <div className="flex items-center gap-3 p-3.5 rounded-xl bg-warning/10 border border-warning/20 text-warning text-xs font-medium">
+                <div className="flex items-center gap-3 p-3.5 rounded-lg bg-warning/10 border border-warning/20 text-warning text-xs font-medium">
                     <AlertTriangle className="w-4 h-4 shrink-0" />
                     <div>
                         <p className="font-bold">Salon Discord non configuré</p>
@@ -420,10 +425,10 @@ export function PassagesClient({
                             <div className="flex items-center gap-2.5">
                                 <span className="text-xs font-bold text-muted-foreground">Catégorie :</span>
                                 <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                                    <SelectTrigger className="w-[190px] bg-surface/80 border-border h-9 text-xs rounded-xl">
+                                    <SelectTrigger className="w-[190px] bg-surface/80 border-border h-9 text-xs rounded-lg">
                                         <SelectValue />
                                     </SelectTrigger>
-                                    <SelectContent className="bg-background border-border">
+                                    <SelectContent {...DA_DASHBOARD_SCOPE} className="da-portal border-border bg-background">
                                         <SelectItem value="ALL">Toutes les offres</SelectItem>
                                         {(Object.entries(CATEGORY_LABELS) as [ServiceCategory, string][]).map(([key, label]) => (
                                             <SelectItem key={key} value={key}>{label}</SelectItem>
@@ -438,7 +443,7 @@ export function PassagesClient({
                         </div>
 
                         {filteredListings.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center min-h-[300px] border border-dashed border-border rounded-xl bg-surface">
+                            <div className="flex flex-col items-center justify-center min-h-[300px] border border-dashed border-border rounded-lg bg-surface">
                                 <Key className="h-8 w-8 text-muted-foreground mb-3" />
                                 <p className="text-muted-foreground text-sm font-bold">Aucun service publié</p>
                                 <p className="text-muted-foreground text-xs mt-1">
@@ -455,11 +460,7 @@ export function PassagesClient({
                                         currentProfileId={profileId}
                                         isAdmin={isAdmin}
                                         servicesDiscordConfigured={servicesDiscordConfigured}
-                                        onFeedbackClick={() => {
-                                            const providerName = listing.profile.pseudoDofus || listing.profile.discordNickname || listing.profile.user?.name || listing.title;
-                                            setGlobalSearch(providerName);
-                                            setTab("feedbacks");
-                                        }}
+                                        onFeedbackClick={handleFeedbackClick}
                                     />
                                 ))}
                             </div>
@@ -544,7 +545,7 @@ export function PassagesClient({
                             ))}
                         </div>
                         {filteredLoans.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center min-h-[300px] border border-dashed border-border rounded-xl bg-surface">
+                            <div className="flex flex-col items-center justify-center min-h-[300px] border border-dashed border-border rounded-lg bg-surface">
                                 <Handshake className="h-8 w-8 text-muted-foreground mb-3" />
                                 <p className="text-muted-foreground text-sm font-bold">Aucun prêt enregistré</p>
                                 <p className="text-muted-foreground text-xs mt-1">
@@ -569,7 +570,7 @@ export function PassagesClient({
                 ) : (
                     <div className="space-y-4 min-h-[420px]">
                         {maintenance && !maintenance.serviceVaultEnabled && isAdmin && (
-                            <div className="flex items-center gap-2 p-2 rounded-lg bg-warning/10 border border-warning/20 text-warning text-caption font-black uppercase tracking-widest mb-4">
+                            <div className="flex items-center gap-2 p-2 rounded-lg bg-warning/10 border border-warning/20 text-warning text-caption font-bold mb-4">
                                 <AlertTriangle className="w-3 h-3" /> Sous maintenance (Visible uniquement par l'admin)
                             </div>
                         )}

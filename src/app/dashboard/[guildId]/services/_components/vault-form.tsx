@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import Image from "next/image";
 import { DofusItemSearch } from "./dofus-item-search";
 import type { DofusItem } from "@/lib/dofusdude-client";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 interface VaultFormProps {
     open: boolean;
@@ -173,28 +174,29 @@ export function VaultForm({ open, onOpenChange, guildId, isDiscordConfigured = f
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             {/* Backdrop */}
             <div
-                className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+                className="da-modal-scrim absolute inset-0"
                 onClick={() => onOpenChange(false)}
             />
 
             {/* Panel */}
-            <div className="relative z-10 w-full max-w-lg bg-background rounded-2xl border border-border overflow-hidden">
+            <div {...DA_DASHBOARD_SCOPE} className="da-modal da-portal relative z-10 flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden">
 
-                {/* Header coloré selon l'action */}
-                <div className={`px-6 pt-6 pb-4 border-b border-border ${isDeposit ? "bg-success/10" : "bg-warning/10"}`}>
-                    <div className="flex items-center justify-between">
+                {/* Header */}
+                <div className="da-modal-head">
+                    <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
-                            <div className={`p-2.5 rounded-xl border ${isDeposit ? "border-success/40 bg-success/15 text-success" : "border-warning/40 bg-warning/15 text-warning"}`}>
+                            <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border ${isDeposit ? "border-success/40 bg-success/15 text-success" : "border-warning/40 bg-warning/15 text-warning"}`}>
                                 {isDeposit ? <TrendingDown className="h-5 w-5" /> : <TrendingUp className="h-5 w-5" />}
                             </div>
                             <div>
-                                <h2 className="text-lg font-black text-foreground">Coffre de guilde</h2>
-                                <p className="text-xs text-muted-foreground">Enregistrer un mouvement</p>
+                                <h2 className="da-modal-title text-lg">Coffre de guilde</h2>
+                                <p className="da-modal-sub mt-0.5 text-xs">Enregistrer un mouvement</p>
                             </div>
                         </div>
                         <button
                             onClick={() => onOpenChange(false)}
-                            className="text-muted-foreground hover:text-foreground transition-colors p-1"
+                            className="p-1 text-muted-foreground transition-colors hover:text-foreground"
+                            aria-label="Fermer"
                         >
                             <X className="h-5 w-5" />
                         </button>
@@ -207,7 +209,7 @@ export function VaultForm({ open, onOpenChange, guildId, isDiscordConfigured = f
                                 key={a}
                                 type="button"
                                 onClick={() => setAction(a)}
-                                className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider border transition-all ${action === a
+                                className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-xs font-bold border transition-all ${action === a
                                     ? a === "DEPOSIT"
                                         ? "border-success/60 bg-success/20 text-success"
                                         : "border-warning/60 bg-warning/20 text-warning"
@@ -221,10 +223,10 @@ export function VaultForm({ open, onOpenChange, guildId, isDiscordConfigured = f
                     </div>
                 </div>
 
-                <div className="space-y-4 px-6 py-5">
+                <div className="da-modal-body space-y-4">
                     {/* Objet */}
                     <div className="space-y-2">
-                        <Label className="text-muted-foreground text-xs font-bold uppercase tracking-wider">
+                        <Label className="text-muted-foreground text-xs font-bold">
                             Objet * <span className="text-muted-foreground font-normal">via Dofusdude ou saisie libre</span>
                         </Label>
                         <DofusItemSearch
@@ -248,14 +250,14 @@ export function VaultForm({ open, onOpenChange, guildId, isDiscordConfigured = f
                             />
                         )}
                         {selectedItem && (
-                            <div className="flex items-center gap-3 rounded-xl border border-border bg-surface px-3 py-2">
+                            <div className="flex items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2">
                                 {selectedItem.iconUrl && (
                                     <div className="relative h-10 w-10 shrink-0">
                                         <Image src={selectedItem.iconUrl} alt={selectedItem.name} fill className="object-contain" />
                                     </div>
                                 )}
                                 <div>
-                                    <p className="text-sm font-black text-foreground">{selectedItem.name}</p>
+                                    <p className="text-sm font-bold text-foreground">{selectedItem.name}</p>
                                     <p className="text-caption text-muted-foreground">Item Dofus sélectionné</p>
                                 </div>
                             </div>
@@ -264,7 +266,7 @@ export function VaultForm({ open, onOpenChange, guildId, isDiscordConfigured = f
 
                     {/* Quantité */}
                     <div className="space-y-2">
-                        <Label className="text-muted-foreground text-xs font-bold uppercase tracking-wider">
+                        <Label className="text-muted-foreground text-xs font-bold">
                             Quantité <span className="text-muted-foreground font-normal">(max 200 millions)</span>
                         </Label>
                         <Input
@@ -279,7 +281,7 @@ export function VaultForm({ open, onOpenChange, guildId, isDiscordConfigured = f
 
                     {/* Note */}
                     <div className="space-y-2">
-                        <Label className="text-muted-foreground text-xs font-bold uppercase tracking-wider">Note <span className="text-muted-foreground font-normal">(optionnel)</span></Label>
+                        <Label className="text-muted-foreground text-xs font-bold">Note <span className="text-muted-foreground font-normal">(optionnel)</span></Label>
                         <Input
                             value={description}
                             onChange={(e) => setDescription(e.target.value)}
@@ -291,14 +293,14 @@ export function VaultForm({ open, onOpenChange, guildId, isDiscordConfigured = f
 
                     {/* Proof Upload */}
                     <div className="space-y-2">
-                        <Label className="text-muted-foreground text-xs font-bold uppercase tracking-wider">Screenshot preuve</Label>
+                        <Label className="text-muted-foreground text-xs font-bold">Screenshot preuve</Label>
                         {proofPreview ? (
-                            <div className="relative h-48 rounded-xl overflow-hidden border border-border">
+                            <div className="relative h-48 rounded-lg overflow-hidden border border-border">
                                 <Image src={proofPreview} alt="Preuve" fill className="object-cover" />
                                 {nsfwChecking && (
-                                    <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] flex flex-col items-center justify-center gap-2">
+                                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-foreground/60">
                                         <Loader2 className="w-5 h-5 animate-spin text-warning" />
-                                        <span className="text-caption font-black text-foreground uppercase tracking-widest">Analyse sécurité…</span>
+                                        <span className="text-caption font-bold text-foreground">Analyse sécurité…</span>
                                     </div>
                                 )}
                                 <Button size="icon" variant="ghost" onClick={() => { setProofFile(null); setProofPreview(null); }} className="absolute top-2 right-2 h-7 w-7 bg-muted/60 hover:bg-muted/80 text-foreground">
@@ -310,13 +312,13 @@ export function VaultForm({ open, onOpenChange, guildId, isDiscordConfigured = f
                                 onDrop={handleDrop}
                                 onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
                                 onDragLeave={() => setIsDragging(false)}
-                                className={`w-full h-32 border-2 border-dashed rounded-xl flex flex-col items-center justify-center gap-2 transition-all duration-200 ${isDragging ? "border-success/60 bg-success/5 text-success" : "border-border hover:border-success/30 hover:text-success text-muted-foreground"}`}
+                                className={`w-full h-32 border-2 border-dashed rounded-lg flex flex-col items-center justify-center gap-2 transition-all duration-200 ${isDragging ? "border-success/60 bg-success/5 text-success" : "border-border hover:border-success/30 hover:text-success text-muted-foreground"}`}
                             >
                                 <Upload className="h-5 w-5" />
                                 <p className="text-xs font-medium">
                                     {isDragging ? "Relâcher pour ajouter" : (
                                         <>
-                                            Glisser-déposer, coller ou <button type="button" onClick={() => fileInputRef.current?.click()} className="text-success hover:text-success underline font-black">cliquer</button>
+                                            Glisser-déposer, coller ou <button type="button" onClick={() => fileInputRef.current?.click()} className="text-success hover:text-success underline font-bold">cliquer</button>
                                         </>
                                     )}
                                 </p>
@@ -327,7 +329,7 @@ export function VaultForm({ open, onOpenChange, guildId, isDiscordConfigured = f
                     </div>
 
                     {/* Notif Discord */}
-                    <div className={`p-4 rounded-xl border transition-all duration-300 ${notifyDiscord && isDiscordConfigured ? 'bg-info/10 border-info/30' : 'bg-surface border-border'}`}>
+                    <div className={`p-4 rounded-lg border transition-all duration-300 ${notifyDiscord && isDiscordConfigured ? 'bg-info/10 border-info/30' : 'bg-surface border-border'}`}>
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2.5">
                                 <Send className={`h-4 w-4 ${notifyDiscord && isDiscordConfigured ? 'text-info' : 'text-muted-foreground'}`} />
@@ -342,14 +344,14 @@ export function VaultForm({ open, onOpenChange, guildId, isDiscordConfigured = f
                                 onClick={() => setNotifyDiscord(v => !v)}
                                 className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${notifyDiscord && isDiscordConfigured ? "bg-info" : "bg-muted"} ${!isDiscordConfigured ? "opacity-50 cursor-not-allowed" : ""}`}
                             >
-                                <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-background shadow transition-transform ${notifyDiscord && isDiscordConfigured ? "translate-x-4" : "translate-x-1"}`} />
+                                <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-background transition-transform ${notifyDiscord && isDiscordConfigured ? "translate-x-4" : "translate-x-1"}`} />
                             </button>
                         </div>
 
                         {!isDiscordConfigured && (
-                            <div className="mt-3 p-3 rounded-xl bg-warning/10 border border-warning/20 flex items-center gap-2">
+                            <div className="mt-3 p-3 rounded-lg bg-warning/10 border border-warning/20 flex items-center gap-2">
                                 <AlertTriangle className="w-3.5 h-3.5 text-warning shrink-0" />
-                                <p className="text-caption text-warning/70 font-bold uppercase tracking-wider">
+                                <p className="text-caption text-warning/70 font-bold">
                                     Le salon Discord n&apos;est pas configuré. Les notifications sont désactivées.
                                 </p>
                             </div>
@@ -358,17 +360,19 @@ export function VaultForm({ open, onOpenChange, guildId, isDiscordConfigured = f
                 </div>
 
                 {/* Footer */}
-                <div className="flex items-center justify-between px-6 pb-5 pt-0 border-t border-border">
-                    <button onClick={() => onOpenChange(false)} className="text-sm text-muted-foreground hover:text-foreground transition-colors font-medium">
-                        Annuler
-                    </button>
-                    <Button
-                        onClick={handleSubmit}
-                        disabled={loading || (!selectedItem && !itemName.trim())}
-                        className={`font-black text-warning-foreground px-6 ${isDeposit ? "bg-success hover:bg-success" : "bg-warning hover:bg-warning"}`}
-                    >
-                        {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : (isDeposit ? "📥 Déposer" : "📤 Retirer")}
-                    </Button>
+                <div className="da-modal-foot">
+                    <div className="flex w-full items-center justify-between">
+                        <button onClick={() => onOpenChange(false)} className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+                            Annuler
+                        </button>
+                        <Button
+                            onClick={handleSubmit}
+                            disabled={loading || (!selectedItem && !itemName.trim())}
+                            className={`px-6 font-bold ${isDeposit ? "bg-success text-success-foreground hover:bg-success/90" : "bg-warning text-warning-foreground hover:bg-warning/90"}`}
+                        >
+                            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : (isDeposit ? "📥 Déposer" : "📤 Retirer")}
+                        </Button>
+                    </div>
                 </div>
             </div>
         </div>

@@ -75,51 +75,51 @@ export function FeedbacksView({
         <div className="space-y-6">
             {/* Header & Stats Banner */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <Card className="bg-surface/60 border-border/80 relative overflow-hidden">
+                <Card className="relative overflow-hidden rounded-lg border-border/80 bg-surface/60">
                     <CardContent className="p-5 flex items-center gap-4">
-                        <div className="w-12 h-12 rounded-2xl bg-warning/15 border border-warning/30 flex items-center justify-center text-warning shrink-0">
+                        <div className="w-12 h-12 rounded-lg bg-warning/15 border border-warning/30 flex items-center justify-center text-warning shrink-0">
                             <Star className="w-6 h-6 fill-warning" />
                         </div>
                         <div>
-                            <p className="text-caption font-bold text-muted-foreground uppercase tracking-widest">
+                            <p className="text-caption font-bold text-muted-foreground">
                                 Note moyenne
                             </p>
                             <div className="flex items-baseline gap-2 mt-0.5">
-                                <span className="text-2xl font-black text-foreground">{globalAvg}</span>
+                                <span className="text-2xl font-bold text-foreground">{globalAvg}</span>
                                 <span className="text-sm font-bold text-muted-foreground">/ 5</span>
                             </div>
                         </div>
                     </CardContent>
                 </Card>
 
-                <Card className="bg-surface/60 border-border/80 relative overflow-hidden">
+                <Card className="relative overflow-hidden rounded-lg border-border/80 bg-surface/60">
                     <CardContent className="p-5 flex items-center gap-4">
-                        <div className="w-12 h-12 rounded-2xl bg-info/15 border border-info/30 flex items-center justify-center text-info shrink-0">
+                        <div className="w-12 h-12 rounded-lg bg-info/15 border border-info/30 flex items-center justify-center text-info shrink-0">
                             <MessageSquareHeart className="w-6 h-6" />
                         </div>
                         <div>
-                            <p className="text-caption font-bold text-muted-foreground uppercase tracking-widest">
+                            <p className="text-caption font-bold text-muted-foreground">
                                 Avis reçus
                             </p>
                             <div className="flex items-baseline gap-2 mt-0.5">
-                                <span className="text-2xl font-black text-foreground">{totalFeedbacks}</span>
+                                <span className="text-2xl font-bold text-foreground">{totalFeedbacks}</span>
                                 <span className="text-sm font-bold text-muted-foreground">retours</span>
                             </div>
                         </div>
                     </CardContent>
                 </Card>
 
-                <Card className="bg-surface/60 border-border/80 relative overflow-hidden">
+                <Card className="relative overflow-hidden rounded-lg border-border/80 bg-surface/60">
                     <CardContent className="p-5 flex items-center gap-4">
-                        <div className="w-12 h-12 rounded-2xl bg-success/15 border border-success/30 flex items-center justify-center text-success shrink-0">
+                        <div className="w-12 h-12 rounded-lg bg-success/15 border border-success/30 flex items-center justify-center text-success shrink-0">
                             <Trophy className="w-6 h-6" />
                         </div>
                         <div>
-                            <p className="text-caption font-bold text-muted-foreground uppercase tracking-widest">
+                            <p className="text-caption font-bold text-muted-foreground">
                                 Passeurs & Artisans
                             </p>
                             <div className="flex items-baseline gap-2 mt-0.5">
-                                <span className="text-2xl font-black text-foreground">{rankings.length}</span>
+                                <span className="text-2xl font-bold text-foreground">{rankings.length}</span>
                                 <span className="text-sm font-bold text-muted-foreground">notés</span>
                             </div>
                         </div>
@@ -133,13 +133,13 @@ export function FeedbacksView({
             <div className="space-y-3">
                 <div className="flex items-center gap-2">
                     <Award className="w-4 h-4 text-warning" />
-                    <h3 className="text-sm font-black uppercase tracking-wider text-foreground">
+                    <h3 className="text-sm font-bold text-foreground">
                         Classement de satisfaction des prestataires
                     </h3>
                 </div>
 
                 {filteredRankings.length === 0 ? (
-                    <Card className="bg-surface/40 border-border/60 p-8 text-center">
+                    <Card className="rounded-lg border-border/60 bg-surface/40 p-8 text-center">
                         <p className="text-sm text-muted-foreground">
                             Aucun prestataire noté pour le moment. Les avis apparaîtront dès la clôture des premiers services !
                         </p>
@@ -147,27 +147,27 @@ export function FeedbacksView({
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                         {filteredRankings.map((p, idx) => (
-                            <Card key={p.profileId} className="bg-surface/60 border-border/80 hover:border-warning/40 transition-colors">
+                            <Card key={p.profileId} className="rounded-lg border-border/80 bg-surface/60 transition-colors hover:border-warning/40">
                                 <CardContent className="p-4 flex items-center gap-3.5">
                                     <div className="relative">
-                                        <Avatar className="w-12 h-12 border-2 border-border rounded-xl">
+                                        <Avatar className="w-12 h-12 border-2 border-border rounded-lg">
                                             <AvatarImage src={p.avatar || undefined} />
-                                            <AvatarFallback className="bg-elevated text-sm font-black">
+                                            <AvatarFallback className="bg-elevated text-sm font-bold">
                                                 {p.name.charAt(0)}
                                             </AvatarFallback>
                                         </Avatar>
                                         {idx === 0 && (
-                                            <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-warning text-warning-foreground text-[10px] font-black flex items-center justify-center shadow-md">
+                                            <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-warning text-warning-foreground text-[10px] font-bold flex items-center justify-center">
                                                 🥇
                                             </span>
                                         )}
                                         {idx === 1 && (
-                                            <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-slate-400 text-slate-950 text-[10px] font-black flex items-center justify-center shadow-md">
+                                            <span className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-border bg-muted text-[10px] font-bold text-muted-foreground">
                                                 🥈
                                             </span>
                                         )}
                                         {idx === 2 && (
-                                            <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-amber-700 text-white text-[10px] font-black flex items-center justify-center shadow-md">
+                                            <span className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-border bg-elevated text-[10px] font-bold text-foreground">
                                                 🥉
                                             </span>
                                         )}
@@ -175,13 +175,13 @@ export function FeedbacksView({
 
                                     <div className="flex-1 min-w-0">
                                         <div className="flex items-center gap-1.5">
-                                            <p className="text-sm font-black text-foreground truncate">{p.name}</p>
+                                            <p className="text-sm font-bold text-foreground truncate">{p.name}</p>
                                             {p.classe && (
                                                 <ClassIcon classId={p.classe} size={14} />
                                             )}
                                         </div>
                                         <div className="flex items-center gap-2 mt-1">
-                                            <div className="flex items-center text-warning font-black text-xs">
+                                            <div className="flex items-center text-warning font-bold text-xs">
                                                 <Star className="w-3.5 h-3.5 fill-warning mr-1" />
                                                 {p.averageRating}
                                             </div>
@@ -201,13 +201,13 @@ export function FeedbacksView({
             <div className="space-y-3 pt-2">
                 <div className="flex items-center gap-2">
                     <ThumbsUp className="w-4 h-4 text-info" />
-                    <h3 className="text-sm font-black uppercase tracking-wider text-foreground">
+                    <h3 className="text-sm font-bold text-foreground">
                         Derniers avis et retours d'expérience
                     </h3>
                 </div>
 
                 {filteredFeedbacks.length === 0 ? (
-                    <Card className="bg-surface/40 border-border/60 p-8 text-center">
+                    <Card className="rounded-lg border-border/60 bg-surface/40 p-8 text-center">
                         <p className="text-sm text-muted-foreground">
                             Aucun commentaire correspondant.
                         </p>
@@ -217,10 +217,10 @@ export function FeedbacksView({
                         {filteredFeedbacks.map((f) => {
                             const providerName = f.providerProfile?.pseudoDofus || f.providerProfile?.discordNickname || f.providerProfile?.user?.name || "Prestataire";
                             return (
-                                <Card key={f.id} className={`bg-surface/60 border-border/80 hover:bg-surface/80 transition-colors ${f.isModerated ? "opacity-60 border-destructive/40 bg-destructive/5" : ""}`}>
+                                <Card key={f.id} className={`rounded-lg border-border/80 bg-surface/60 transition-colors hover:bg-surface/80 ${f.isModerated ? "border-destructive/40 bg-destructive/5 opacity-60" : ""}`}>
                                     <CardHeader className="p-4 pb-2 flex flex-row items-start justify-between gap-2">
                                         <div className="flex items-center gap-3 min-w-0">
-                                            <Avatar className="w-9 h-9 border border-border rounded-xl shrink-0">
+                                            <Avatar className="w-9 h-9 border border-border rounded-lg shrink-0">
                                                 <AvatarImage src={f.clientAvatar || undefined} />
                                                 <AvatarFallback className="text-caption font-bold bg-elevated">
                                                     {f.clientName.charAt(0)}

@@ -5,9 +5,7 @@ import { useRouter } from "next/navigation";
 import {
     Dialog,
     DialogContent,
-    DialogHeader,
     DialogTitle,
-    DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +17,7 @@ import { type ServiceListingWithProfile } from "@/server/actions/service-actions
 import { toast } from "sonner";
 import Image from "next/image";
 import { getAchievementIconUrl } from "@/lib/achievement-icon";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 interface ServiceEditDialogProps {
     listing: ServiceListingWithProfile;
@@ -101,29 +100,33 @@ export function ServiceEditDialog({ listing, guildId }: ServiceEditDialogProps) 
             </Button>
 
             <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="max-w-lg bg-background border border-border shadow-2xl rounded-2xl text-foreground p-0 gap-0">
-                    <div className="p-5 pb-4 border-b border-border bg-surface/30">
-                        <DialogTitle className="text-base font-black flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-xl bg-info/20 border border-info/30 flex items-center justify-center shrink-0 shadow-inner">
-                                <Pencil className="w-4 h-4 text-info" strokeWidth={2.5} />
+                <DialogContent
+                    {...DA_DASHBOARD_SCOPE}
+                    overlayClassName="da-modal-scrim"
+                    className="da-modal da-portal w-[min(95vw,32rem)] max-w-lg gap-0 p-0"
+                >
+                    <div className="da-modal-head">
+                        <DialogTitle className="da-modal-title flex items-center gap-3 pr-8">
+                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-background">
+                                <Pencil className="w-4 h-4 text-info" strokeWidth={2} />
                             </div>
                             Modifier l'annonce
                         </DialogTitle>
                     </div>
 
-                    <div className="p-6 space-y-5">
+                    <div className="da-modal-body space-y-5">
 
                         {/* Contexte en lecture seule — donjon / succès / quête (uniquement pour les catégories concernées) */}
                         {((listing.category === "PASSAGE_DONJON" && listing.dungeonName) || (listing.category === "QUETE" && listing.questName)) && (
-                            <div className="rounded-lg border border-white/8 bg-surface p-3 space-y-2">
+                            <div className="space-y-2 rounded-lg border border-border bg-surface p-3">
                                 {listing.dungeonName && (
                                     <div className="flex items-center gap-2">
                                         {listing.dungeonImageUrl ? (
-                                            <div className="relative h-8 w-8 rounded-lg shrink-0 overflow-hidden border border-info/20 shadow-inner">
+                                            <div className="relative h-8 w-8 rounded-lg shrink-0 overflow-hidden border border-info/20">
                                                 <Image src={listing.dungeonImageUrl} alt={listing.dungeonName} fill className="object-cover" />
                                             </div>
                                         ) : (
-                                            <div className="h-8 w-8 rounded-lg shrink-0 bg-info/10 flex items-center justify-center border border-info/20 shadow-inner">
+                                            <div className="h-8 w-8 rounded-lg shrink-0 bg-info/10 flex items-center justify-center border border-info/20">
                                                 <Swords className="h-4 w-4 text-info" />
                                             </div>
                                         )}
@@ -161,11 +164,11 @@ export function ServiceEditDialog({ listing, guildId }: ServiceEditDialogProps) 
                                 )}
                                 {listing.category === "QUETE" && listing.questName && (
                                     <div className="flex items-center gap-2">
-                                        <div className="h-8 w-8 rounded shrink-0 bg-violet-500/10 flex items-center justify-center border border-violet-500/20">
-                                            <ScrollText className="h-4 w-4 text-violet-400" />
+                                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface">
+                                            <ScrollText className="h-4 w-4 text-info" />
                                         </div>
                                         <div>
-                                            <p className="text-xs font-bold text-violet-300">{listing.questName}</p>
+                                            <p className="text-xs font-bold text-info">{listing.questName}</p>
                                             <p className="text-caption text-muted-foreground">Quête sélectionnée</p>
                                         </div>
                                     </div>
@@ -174,7 +177,7 @@ export function ServiceEditDialog({ listing, guildId }: ServiceEditDialogProps) 
                         )}
                         {listing.category !== "PASSAGE_DONJON" && (
                             <div className="space-y-2">
-                                <Label className="text-muted-foreground text-xs font-bold uppercase tracking-wider">Titre *</Label>
+                                <Label className="text-muted-foreground text-xs font-bold">Titre *</Label>
                                 <Input
                                     value={title}
                                     onChange={(e) => setTitle(e.target.value)}
@@ -188,7 +191,7 @@ export function ServiceEditDialog({ listing, guildId }: ServiceEditDialogProps) 
 
                         <div className="grid grid-cols-2 gap-3">
                             <div className="space-y-2">
-                                <Label className="text-muted-foreground text-xs font-bold uppercase tracking-wider">Tarif</Label>
+                                <Label className="text-muted-foreground text-xs font-bold">Tarif</Label>
                                 <Input
                                     value={price}
                                     onChange={(e) => setPrice(e.target.value)}
@@ -198,7 +201,7 @@ export function ServiceEditDialog({ listing, guildId }: ServiceEditDialogProps) 
                                 />
                             </div>
                             <div className="space-y-2">
-                                <Label className="text-muted-foreground text-xs font-bold uppercase tracking-wider">Disponibilité</Label>
+                                <Label className="text-muted-foreground text-xs font-bold">Disponibilité</Label>
                                 <Input
                                     value={availability}
                                     onChange={(e) => setAvailability(e.target.value)}
@@ -210,7 +213,7 @@ export function ServiceEditDialog({ listing, guildId }: ServiceEditDialogProps) 
                         </div>
 
                         <div className="space-y-2">
-                            <Label className="text-muted-foreground text-xs font-bold uppercase tracking-wider">Remarque / Détails</Label>
+                            <Label className="text-muted-foreground text-xs font-bold">Remarque / Détails</Label>
                             <Textarea
                                 value={description}
                                 onChange={(e) => setDescription(e.target.value)}
@@ -222,12 +225,12 @@ export function ServiceEditDialog({ listing, guildId }: ServiceEditDialogProps) 
 
                         {/* Contact — checkboxes */}
                         <div className="space-y-2">
-                            <Label className="text-muted-foreground text-xs font-bold uppercase tracking-wider">Contact préféré</Label>
+                            <Label className="text-muted-foreground text-xs font-bold">Contact préféré</Label>
                             <div className="flex gap-3">
                                 <button
                                     type="button"
                                     onClick={() => setContactDiscord(v => !v)}
-                                    className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-bold transition-all ${contactDiscord
+                                    className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-bold transition-all ${contactDiscord
                                         ? "border-info/60 bg-info/15 text-info"
                                         : "border-border bg-surface text-muted-foreground hover:border-border-strong"
                                         }`}
@@ -238,7 +241,7 @@ export function ServiceEditDialog({ listing, guildId }: ServiceEditDialogProps) 
                                 <button
                                     type="button"
                                     onClick={() => setContactIngame(v => !v)}
-                                    className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-bold transition-all ${contactIngame
+                                    className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-bold transition-all ${contactIngame
                                         ? "border-info/60 bg-info/15 text-info"
                                         : "border-border bg-surface text-muted-foreground hover:border-border-strong"
                                         }`}
@@ -250,18 +253,18 @@ export function ServiceEditDialog({ listing, guildId }: ServiceEditDialogProps) 
                         </div>
                     </div>
 
-                    <div className="px-6 pb-6 flex gap-3 border-t border-border pt-5 bg-surface/30">
+                    <div className="da-modal-foot">
                         <Button
                             variant="ghost"
                             onClick={() => setOpen(false)}
-                            className="flex-1 border border-border bg-surface text-foreground hover:text-foreground hover:bg-surface font-bold h-12 transition-all"
+                            className="h-12 flex-1 border border-border bg-surface font-bold text-foreground transition-all hover:bg-surface hover:text-foreground"
                         >
                             Annuler
                         </Button>
                         <Button
                             onClick={handleSave}
                             disabled={loading || !title.trim()}
-                            className="flex-1 bg-info hover:bg-info text-info-foreground font-black h-12 shadow-md shadow-cyan-900/20"
+                            className="h-12 flex-1 bg-accent font-bold text-accent-foreground hover:bg-accent/90"
                         >
                             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Enregistrer"}
                         </Button>

@@ -104,39 +104,39 @@ export function ServiceRequestsView({
         <div className="space-y-5">
             {/* Stats summary */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                <Card className="bg-surface/60 border-border/80 p-4 flex items-center gap-3.5">
-                    <div className="w-10 h-10 rounded-xl bg-info/15 border border-info/30 flex items-center justify-center text-info shrink-0">
+                <Card className="flex items-center gap-3.5 rounded-lg border-border/80 bg-surface/60 p-4">
+                    <div className="w-10 h-10 rounded-lg bg-info/15 border border-info/30 flex items-center justify-center text-info shrink-0">
                         <Clock className="w-5 h-5" />
                     </div>
                     <div>
-                        <p className="text-caption font-bold text-muted-foreground uppercase tracking-wider">
+                        <p className="text-caption font-bold text-muted-foreground">
                             Total demandes
                         </p>
-                        <p className="text-xl font-black text-foreground">{requests.length}</p>
+                        <p className="text-xl font-bold text-foreground">{requests.length}</p>
                     </div>
                 </Card>
 
-                <Card className="bg-surface/60 border-border/80 p-4 flex items-center gap-3.5">
-                    <div className="w-10 h-10 rounded-xl bg-warning/15 border border-warning/30 flex items-center justify-center text-warning shrink-0">
+                <Card className="flex items-center gap-3.5 rounded-lg border-border/80 bg-surface/60 p-4">
+                    <div className="w-10 h-10 rounded-lg bg-warning/15 border border-warning/30 flex items-center justify-center text-warning shrink-0">
                         <MessageSquare className="w-5 h-5" />
                     </div>
                     <div>
-                        <p className="text-caption font-bold text-muted-foreground uppercase tracking-wider">
+                        <p className="text-caption font-bold text-muted-foreground">
                             En cours
                         </p>
-                        <p className="text-xl font-black text-warning">{pendingCount}</p>
+                        <p className="text-xl font-bold text-warning">{pendingCount}</p>
                     </div>
                 </Card>
 
-                <Card className="bg-surface/60 border-border/80 p-4 flex items-center gap-3.5">
-                    <div className="w-10 h-10 rounded-xl bg-success/15 border border-success/30 flex items-center justify-center text-success shrink-0">
+                <Card className="flex items-center gap-3.5 rounded-lg border-border/80 bg-surface/60 p-4">
+                    <div className="w-10 h-10 rounded-lg bg-success/15 border border-success/30 flex items-center justify-center text-success shrink-0">
                         <CheckCircle2 className="w-5 h-5" />
                     </div>
                     <div>
-                        <p className="text-caption font-bold text-muted-foreground uppercase tracking-wider">
+                        <p className="text-caption font-bold text-muted-foreground">
                             Clôturées
                         </p>
-                        <p className="text-xl font-black text-success">{closedCount}</p>
+                        <p className="text-xl font-bold text-success">{closedCount}</p>
                     </div>
                 </Card>
             </div>
@@ -146,7 +146,7 @@ export function ServiceRequestsView({
             <div className="flex items-center gap-2 flex-wrap pt-1 min-h-[36px]">
                 <div className="flex items-center gap-2 flex-wrap">
                     {/* Role Filter */}
-                    <div className="bg-surface/80 border border-border p-1 rounded-xl flex items-center gap-1 text-xs">
+                    <div className="bg-surface/80 border border-border p-1 rounded-lg flex items-center gap-1 text-xs">
                         <button
                             type="button"
                             onClick={() => setRoleFilter("ALL")}
@@ -180,7 +180,7 @@ export function ServiceRequestsView({
                     </div>
 
                     {/* Status Filter */}
-                    <div className="bg-surface/80 border border-border p-1 rounded-xl flex items-center gap-1 text-xs">
+                    <div className="bg-surface/80 border border-border p-1 rounded-lg flex items-center gap-1 text-xs">
                         <button
                             type="button"
                             onClick={() => setStatusFilter("ALL")}
@@ -217,7 +217,7 @@ export function ServiceRequestsView({
 
             {/* List of Requests — même gabarit min-h que les autres onglets (anti-CLS) */}
             {filteredRequests.length === 0 ? (
-                <Card className="bg-surface/40 border-border/60 min-h-[300px] flex items-center justify-center p-12 text-center">
+                <Card className="flex min-h-[300px] items-center justify-center rounded-lg border-border/60 bg-surface/40 p-12 text-center">
                     <p className="text-sm text-muted-foreground">
                         Aucune demande trouvée avec ces critères.
                     </p>
@@ -231,7 +231,7 @@ export function ServiceRequestsView({
                         const isClient = r.clientProfileId === currentProfileId || (!!currentUserId && r.clientUserId === currentUserId);
 
                         return (
-                            <Card key={r.id} className="bg-surface/60 border-border/80 hover:bg-surface/80 transition-colors">
+                            <Card key={r.id} className="rounded-lg border-border/80 bg-surface/60 transition-colors hover:bg-surface/80">
                                 <CardContent className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
                                     {/* Left: Service info & parties */}
                                     <div className="space-y-2.5 flex-1 min-w-0">
@@ -239,7 +239,7 @@ export function ServiceRequestsView({
                                             <Badge variant="outline" className="text-caption font-bold border-border text-muted-foreground">
                                                 {CATEGORY_LABELS[r.listing.category] || r.listing.category}
                                             </Badge>
-                                            <span className="text-sm font-black text-foreground truncate">
+                                            <span className="text-sm font-bold text-foreground truncate">
                                                 {r.listing.title}
                                             </span>
 
@@ -341,7 +341,7 @@ export function ServiceRequestsView({
                                                     size="sm"
                                                     disabled={isPending}
                                                     onClick={() => onLeaveFeedback?.(r)}
-                                                    className="bg-warning text-warning-foreground hover:bg-warning/90 h-8 text-xs font-bold shadow-sm"
+                                                    className="bg-warning text-warning-foreground hover:bg-warning/90 h-8 text-xs font-bold"
                                                 >
                                                     <Star className="w-3.5 h-3.5 mr-1.5 fill-warning-foreground" />
                                                     Laisser un avis

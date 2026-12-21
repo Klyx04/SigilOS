@@ -1,14 +1,14 @@
 # 🎮 Données de jeu — client Dofus primaire, fiches & Ressources
 
 > **Statut** : référence du chantier (mesures, décisions, lots). L'ordre et les rangs vivent dans `docs/ROADMAP.md` (rangs 31 et 70).
-> **Dernière mesure** : 21/12/2026, `dev` `5cee8e2e0`, client stable local `3.8.4.9`.
-> **Périmètre** : pipeline de données de jeu, fiches encyclopédie, refonte des 6 onglets Ressources, preuve d'éjection des providers. Les **placements de donjons** sont cadrés en §5 (hors lots 0–5).
+> **Dernière mesure** : 21/12/2026, `dev` `57d39cb73`, client stable local `3.8.4.9` (beta `3.8.8.17`).
+> **Périmètre** : pipeline de données de jeu, fiches encyclopédie, refonte des 6 onglets Ressources, preuve d'éjection des providers. Les **placements de donjons** sont cadrés en §5 (hors lots 0–5). L'extraction du client est **privée et hors dépôt** (jamais commitée).
 
 ---
 
 ## 1. Objectif et principes
 
-1. **Client Dofus local = source primaire** (objets, panoplies, recettes, effets, monstres, sorts, donjons, quêtes, succès, icônes), lu par une tâche locale planifiée sur le PC. **Le VPS n'accède jamais au client.**
+1. **Client Dofus local = source primaire** (objets, panoplies, recettes, effets, monstres, sorts, donjons, quêtes, succès, icônes), lu par une tâche locale planifiée sur le PC ; le code d'extraction reste **privé et hors dépôt**. **Le VPS n'accède jamais au client.**
 2. **Curation God toujours en tête, jamais écrasée** par un import automatique.
 3. **DofusDB et Dofensive conservés mais amovibles** : enrichissement et secours, chacun désactivable (`GAME_DATA_PROVIDER_*`), sans casser l'application.
 4. **Aucune dépendance à DofusDude** (code, binaire, donnée ou licence GPL) : inspiration d'architecture uniquement (client → snapshot versionné → diff).
@@ -22,14 +22,15 @@
 ### Livré
 - **Lot 0** (#1657) : `src/lib/game-data-providers.ts` (registre pur, capacités, kill-switch `GAME_DATA_PROVIDER_*`, `assertGameDataProviderEnabled`) ; routes `/api/dofusdb/{search,items,recipes}` locales avec `recipe`, `itemSet`, `updatedAt`, `conditions`, `isSaleable` ; diffs `GameItemSet` journalisés ; items dépréciés ressuscités ; rattrapage panoplies complet (40 pages) quand local < distant ; `data-watch` déclenche une passe complète ITEMS sur vraie hausse distante.
 - **Correctif passe ITEMS** (#1660) : plus de téléchargement d'icônes concurrent dans le catalogue ; arrêt propre avec reprise automatique au même lot (`nextSkip`, statut OK).
+- **Lot 1a (21/12/2026, hors dépôt, non versionné)** : extraction locale privée opérationnelle sur le client stable `3.8.4.9` — objets (21 881), panoplies (961), recettes (4 768), types (238), effets (899), caractéristiques (123) ; snapshots hashés, diff `NEW / MODIFIED / REMOVED`, sondes + sentinelles.
 
 ### Constats
-- **Sceau des Charbosaures #34720** et les **23 panoplies manquantes** : mécanismes de rattrapage livrés, **résultat non confirmé en base bêta** (passe complète ITEMS à relancer / vérifier). La cause exacte de l'objet manquant n'est pas mesurée en base.
+- **Lot 0 bis (vérifié le 21/12/2026)** : en **bêta**, `Sceau des Charbosaures` #34720 est servi en local (`updatedAt` 2026-12-21T11:11:57Z) avec ses pièces 34719/34721 (passe ITEMS passée). En **local**, `GameItem` (21 886) et `GameItemSet` (938) sont gelés au 26/10 ; face aux 961 panoplies DofusDB, **23 manquent** : ids 370, 507, 1106, 1107, 1114–1124, 1128–1135 (dont `Panoplie des Charbosaures` 1107). Le client stable `3.8.4.9` porte 961 panoplies et #34720. **Reste** : confirmer `GameItemSet` 1107 et les 23 panoplies en base bêta (pas d'endpoint public) ; cause exacte du manque de #34720 en local non mesurée en base.
 - **Recherche/fiche Ressources** : `/api/dofusdb/search` est local d'abord (aucun repli réseau si la base répond) ; `ItemSearchPanel` affiche déjà recette/panoplie/conditions/vendabilité et appelle `/api/dofusdb/recipes/[id]`. Il manque l'**obtention** (monstres, taux, zones, quêtes, succès), l'**utilisation**, les **paliers de panoplie**, les liens vers monstres/quêtes ; le texte « Voir la fiche DofusDB pour l'obtention » subsiste. `src/lib/ressources/encyclopedia-display.ts` n'est branché que partiellement.
 - **Recherche de variantes** (`src/server/actions/dofus-variants-actions.ts`) : déjà 100 % locale sur `GameItem`, mais dépend d'un catalogue à jour (d'où l'invisibilité des nouveautés tant que la passe complète n'est pas rattrapée).
 - **Refonte des 6 onglets Ressources** (Almanax, Actualités, Encyclopédie, Créateurs, Liens & Outils, Guides) en DA Gouache : **pas commencée**.
-- **Outillage** : `tools/` absent ; `scripts/siphon-tactical-maps.py` est **périmé** pour `3.8.4.9` (il cherche `mapData.cellsData` et `mappositionroot` alors que `cellsData` est à la racine et les positions dans `mapsinformationdataroot`).
-- **8 scripts Python utilisent encore UnityPy** : `siphon-achievements.py`, `siphon-dofusdex.py`, `siphon-guild-missions.py`, `siphon-mapmonde-client.py`, `siphon-npcs-client.py`, `siphon-quest-prerequisites.py`, `siphon-tactical-maps.py`, `siphon-unity-bestiary.py`. La réserve initiale n'en citait que 5 : les migrer tous vers l'outil unique.
+- **Extraction locale** : **privée et hors dépôt** (non versionnée, aucun code ni chemin dans le dépôt) ; `scripts/siphon-tactical-maps.py` est **périmé** pour `3.8.4.9` (il cherche `mapData.cellsData` et `mappositionroot` alors que `cellsData` est à la racine et les positions dans `mapsinformationdataroot`).
+- **8 scripts Python utilisent encore UnityPy** : `siphon-achievements.py`, `siphon-dofusdex.py`, `siphon-guild-missions.py`, `siphon-mapmonde-client.py`, `siphon-npcs-client.py`, `siphon-quest-prerequisites.py`, `siphon-tactical-maps.py`, `siphon-unity-bestiary.py` ; leur périmètre est repris progressivement hors dépôt, sans ajout de code au dépôt.
 - **DofusDude encore très présent** : `src/lib/dofusdude-client.ts` (API items + quêtes), `/api/dofusdude/search`, repli de `/api/dofusdb/search`, pickers Services (`dofus-item-search`, `quest-picker`, `loan-form`, `service-form`, `vault-form`, `service-card`), `src/lib/item-conditions-siphon.ts` + cron mensuel `siphon-item-conditions` (conditions déjà en base), `scripts/siphon-item-conditions.ts`, proxy/CSP, actions almanax/resources, marché. Le « zéro DofusDude » est un chantier complet.
 - **DofusDB** : encore cité dans ~53 fichiers `src/` (siphons, routes, seed, fallbacks). Le « 100 % local » n'est vrai que pour la recherche et la fiche Ressources.
 - **Curation God jamais écrasée** : écrit dans le contrat, pas outillé ni vérifié sur tous les imports.
@@ -39,23 +40,27 @@
 
 ## 3. Lots
 
-### Lot 0 bis — vérification du rattrapage
-- Relancer une passe **complète** ITEMS (Tableau God) puis confirmer `Sceau des Charbosaures` #34720 en bêta.
-- Vérifier les 23 panoplies au prochain `data-watch` (ou `GET /api/cron/siphon-item-sets?apply=1`).
-- Mesurer en base la cause de l'objet manquant (documenter la preuve, pas une hypothèse).
+### Lot 0 bis — vérification du rattrapage (fait le 21/12/2026)
+- **Bêta** : `Sceau des Charbosaures` #34720 servi en local (21/12) — pas la peine de relancer la passe ITEMS côté bêta.
+- **Local** : 23 panoplies manquantes identifiées (liste §2) ; `GameItemSet` 1107 non vérifiable via endpoint public — à confirmer via God/DB bêta.
+- **Reste** : cause exacte du manque de #34720 en local (preuve, pas hypothèse).
 
-### Lot 1 — `tools/client-siphon/`
-- Outil unique versionné (UnityPy + `Content/I18n/fr.bin`), CLI `status`, `extract`, `diff`, `publish`.
-- Sorties normalisées + hash + snapshots versionnés + diff `NEW / MODIFIED / REMOVED`.
-- Extractions : items, panoplies, recettes, types/effets, monstres (grades, sorts, résistances, initiative, drops), sorts, donjons/boss, quêtes/succès, sous-zones/maps (si retenu), icônes.
-- Remplacer `scripts/siphon-tactical-maps.py` et migrer progressivement les 7 autres scripts UnityPy listés en §2.
+### Lot 1 — extraction locale (privée, hors dépôt, non versionnée)
+- **1a — fait le 21/12/2026 (hors dépôt, non versionné)** : objets (21 881), panoplies (961), recettes (4 768), types (238), effets (899), caractéristiques (123) sur le client stable `3.8.4.9` ; lecture `fr.bin`, snapshots hashés, diff `NEW / MODIFIED / REMOVED`, seuils d'anomalie, sondes de format + sentinelles (`Sceau des Charbosaures` #34720, `Panoplie des Charbosaures` #1107, recette 34738), extraction incrémentale.
+- **1b — prochain lot (hors dépôt)** : monstres (grades, sorts, résistances, initiative, drops), sorts, donjons/boss, quêtes/succès, sous-zones/cartes, icônes ; `scripts/siphon-tactical-maps.py` remplacé côté privé ; les 7 autres scripts UnityPy restent dans le dépôt tant qu'utiles, migration progressive hors dépôt.
+- Adaptable aux mises à jour Ankama : version client détectée, sondes par famille, sentinelles réelles, aucune suppression automatique ; outil **privé** hors dépôt, jamais commité ni copié dans le dépôt.
 - Tests/fixtures de non-régression : `Puits des Ombrâmes` (donjon 210, carte de combat `246415364`, 12 `red` / 16 `blue`, `m_flags 69262589` = carte de combat dédiée) ; lecture `fr.bin` ; diff stable.
-- Ne pas embarquer de code/donnée GPL.
+- Aucun code/donnée GPL, aucune donnée client redistribuée.
 
 ### Lot 2 — ingestion, snapshots & alertes
 - Tâche locale planifiée sur le PC → snapshot/diff poussé vers la bêta (secret dédié, Zod, taille bornée, rate-limit ; aucun accès client depuis le VPS).
 - Réutiliser `GameDataChangeLog`, la file BullMQ et `data-watch` ; aucune alerte sur un passage sans changement.
 - Alertes Discord God ciblées sur les vrais changements ; page God par version/patch + badge « version client » ; rétention bornée des snapshots/diffs.
+
+### Lot 2 bis — audit d'obsolescence et réalignement de la base
+- Inventaire par dataset (source, fraîcheur, hash, volume) : `GameItem`/`GameItemSet` (26/10), `GameQuest` (08/10), `GameEffect`/`GameCharacteristic`, `ClassSpellbook`, `MonsterStat`/`Dungeon` (16/12), `DofusItem`/`DofusQuest*`, `src/data/*.json`.
+- Rapport d'écarts **lecture seule** base vs snapshot client (manquants, divergents, obsolètes, orphelins) ; **aucune écriture avant ce rapport**.
+- Réconciliation contrôlée dataset par dataset (objets/panoplies/recettes/effets → monstres/boss/donjons → quêtes/succès → ressources/encyclopédie) : curation God prioritaire jamais écrasée, `GameDataChangeLog` avant/après, DofusDB/Dofensive/DofusDude en replis désactivables, aucune suppression automatique.
 
 ### Lot 3 — fiches encyclopédie
 - Recherche 100 % locale (variantes comprises) branchée sur le catalogue à jour.
@@ -80,7 +85,7 @@
 - **Curation God** : outiller un verrou « ne jamais écraser une ligne curée » et le vérifier sur tous les imports.
 - **Images** : rester dans la chaîne locale existante (`/api/assets-dofus`, `ASSETS_WEBP`, souveraineté images S1→S2).
 - **Périmètre placements** : voir §5 ; ne pas mélanger avec les lots 0–5.
-- **Décisions ouvertes** : aucun blocage pour les lots 0 bis à 2 ; trancher le remplacement DofusDude (client vs snapshot) avant le lot 5.
+- **Décisions ouvertes** : aucun blocage pour les lots 0 bis à 2 bis ; trancher le remplacement DofusDude (client vs snapshot) avant le lot 5.
 
 ---
 

@@ -4,14 +4,21 @@ export const guide = {
     description:
         "Formule du focus, coefficients du brisage, calcul du seuil d'équilibre et méthode pas à pas pour rentabiliser vos runes sur Dofus Unity.",
     publishedAt: "2026-08-17",
-    updatedAt: "2026-10-29",
+    updatedAt: "2026-12-22",
     draft: false,
     badgeColor: "purple",
     body: `
         <div class="callout callout-tip">
-            <strong>Règles Officielles &amp; Réalités Économiques (Dofus Unity 2026)</strong>
+            <strong>Règles Officielles &amp; Réalités Économiques (Dofus Unity — MàJ 3.8)</strong>
             <p>
-                Le concasseur d'atelier de forgemagie est la <strong>source quasi-exclusive de création de runes</strong> dans Dofus. Son rôle économique fondamental (documenté dès les devblogs 2.27 et 2.31) est de détruire des équipements pour réguler l'offre d'objets en jeu. Ce guide s'appuie sur les mécaniques officielles, les modèles communautaires vérifiés et les réalités de marché en Hôtel des Ventes.
+                Le concasseur d'atelier de forgemagie est la <strong>source quasi-exclusive de création de runes</strong> dans Dofus. Ce guide intègre les règles historiques des devblogs 2.27/2.31 ainsi que les changements majeurs de la <strong>mise à jour 3.8 (8 décembre 2026)</strong>. Pour connaître chaque poids unitaire utilisé dans vos calculs, consultez aussi le <a href="/guides/poids-runes-forgemagie-dofus">tableau complet du poids des runes</a>.
+            </p>
+        </div>
+
+        <div class="callout callout-warning">
+            <strong>Nouveauté MàJ 3.8 — Fin du brisage des montures &amp; nouvelle taxe HDV</strong>
+            <p>
+                Depuis le <strong>8 décembre 2026 (MàJ 3.8)</strong>, Ankama a <strong>supprimé le brisage des montures, familiers et montiliers</strong> au concasseur (seule exception : le <em>Chacha</em>) afin de freiner la surgénération de runes PA/PM. Les éleveurs se tournent désormais vers la revente, le clonage ou l'extraction (voir le <a href="/guides/guide-elevage-enclos-guilde-dofus">guide d'élevage Dofus</a>). Par ailleurs, la <strong>taxe de modification d'un prix en HDV est passée de 1 % à 2 %</strong> en contrepartie de la gratuité des zaaps, zaapis et banques : ajuster vos prix en boucle pèse désormais deux fois plus lourd sur votre marge nette.
             </p>
         </div>
 
@@ -52,17 +59,17 @@ export const guide = {
                     <strong class="text-foreground block mb-1">Fusion exclusive en atelier (3 pour 1) :</strong>
                     <div class="flex items-center gap-2 mt-2 font-mono text-xs text-foreground flex-wrap">
                         <span class="inline-flex items-center gap-1.5 bg-surface px-2.5 py-1 rounded border border-border font-semibold">
-                            <img src="/assets/dofus/game-icons/rune.png" alt="" class="w-3.5 h-3.5 object-contain" />
+                            <img src="/assets/dofus/game-icons/rune.png" alt="Rune simple" class="w-3.5 h-3.5 object-contain" />
                             3× Ine
                         </span>
                         <span class="text-muted-foreground">➔</span>
                         <span class="inline-flex items-center gap-1.5 bg-surface px-2.5 py-1 rounded border border-border font-semibold text-sky-400">
-                            <img src="/assets/dofus/game-icons/rune.png" alt="" class="w-3.5 h-3.5 object-contain" />
+                            <img src="/assets/dofus/game-icons/rune.png" alt="Rune Pa" class="w-3.5 h-3.5 object-contain" />
                             1× Pa Ine
                         </span>
                         <span class="text-muted-foreground">➔</span>
                         <span class="inline-flex items-center gap-1.5 bg-surface px-2.5 py-1 rounded border border-border font-semibold text-amber-400">
-                            <img src="/assets/dofus/game-icons/rune.png" alt="" class="w-3.5 h-3.5 object-contain" />
+                            <img src="/assets/dofus/game-icons/rune.png" alt="Rune Ra" class="w-3.5 h-3.5 object-contain" />
                             1× Ra Ine
                         </span>
                     </div>
@@ -285,7 +292,7 @@ export const guide = {
                 <tr>
                     <td><strong>Coût de fabrication</strong></td>
                     <td class="font-mono">
-                        <img src="/assets/dofus/game-icons/kamas.png" alt="" class="class-icon inline-block align-middle mr-1" />
+                        <img src="/assets/dofus/game-icons/kamas.png" alt="Kamas" class="class-icon inline-block align-middle mr-1" />
                         40 000 kamas
                     </td>
                     <td>Dépense d'achat des ingrédients en HDV.</td>
@@ -293,7 +300,7 @@ export const guide = {
                 <tr>
                     <td><strong>Valeur estimée à 100%</strong></td>
                     <td class="font-mono">
-                        <img src="/assets/dofus/game-icons/kamas.png" alt="" class="class-icon inline-block align-middle mr-1" />
+                        <img src="/assets/dofus/game-icons/kamas.png" alt="Kamas" class="class-icon inline-block align-middle mr-1" />
                         16 000 kamas
                     </td>
                     <td>Rendement théorique à taux neutre.</td>
@@ -301,7 +308,7 @@ export const guide = {
                 <tr>
                     <td><strong>Taxe de mise en vente HDV</strong></td>
                     <td class="font-mono">2% (0.02)</td>
-                    <td>Frais de commercialisation.</td>
+                    <td>Frais de commercialisation (attention : depuis la 3.8, chaque modification de prix coûte aussi 2%).</td>
                 </tr>
                 <tr>
                     <td><strong>Seuil d'équilibre (c_min)</strong></td>

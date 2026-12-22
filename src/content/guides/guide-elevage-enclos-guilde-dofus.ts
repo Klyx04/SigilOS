@@ -4,16 +4,16 @@ export const guide = {
     description:
         "Capturer sa monture, monter éleveur, enclos, sérénité, accouplements, croisements, clonage et génétons : le guide complet à jour de la MàJ 3.7.",
     publishedAt: "2026-08-17",
-    updatedAt: "2026-10-29",
+    updatedAt: "2026-12-22",
     draft: false,
     badgeColor: "amber",
     body: `
         <div class="callout callout-tip">
-            <strong>Mise à Jour 3.7 — Confort de Jeu & Ajustements Économiques</strong>
-            <p>Ce guide intègre l'ensemble des correctifs et équilibrages de la <strong>MàJ 3.7</strong> :
-            <strong>Animakina</strong> (choix du sexe garanti à 100%), <strong>Optimakina</strong> renforcée à <strong>+20%</strong>,
-            <strong>conservation de la sérénité lors du clonage</strong>, étables étendues à <strong>500 places</strong>,
-            jauges d'enclos et efficacité des carburants doublées (6 000 pts / 200 000 max), et nouveau barème des <strong>Génétons jusqu'à 500</strong>.</p>
+            <strong>Mises à Jour 3.7 &amp; 3.8 — Élevage, Clonage &amp; Fin du Brisage des Montures</strong>
+            <p>Ce guide intègre les équilibrages de la <strong>MàJ 3.7</strong> (<strong>Animakina</strong> à 100%, <strong>Optimakina</strong> à <strong>+20%</strong>,
+            <strong>conservation de la sérénité et option pour garder le nom au clonage</strong>, étables de <strong>500 places</strong>,
+            carburants renommés par statistique, jauge d'enclos max <strong>20 000</strong> par cycle) ainsi que la <strong>MàJ 3.8 (8 déc. 2026)</strong> :
+            <strong>suppression du brisage des montures, familiers et montiliers</strong> (hors <em>Chacha</em>).</p>
         </div>
 
         <!-- ── COCKPIT BANNER STUDIO ÉLEVAGE ──────────────────────────────── -->
@@ -34,8 +34,8 @@ export const guide = {
                     </div>
                 </div>
                 <a href="/elevage" class="shrink-0 inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-amber-500 text-zinc-950 font-bold text-xs hover:bg-amber-400 transition-all shadow-lg hover:shadow-amber-500/20 hover:scale-[1.02]">
-                    <img src="/images/guides/elevage/dragodindes.png" alt="" class="no-zoom w-4 h-4 object-contain" />
-                    <span>Lancer le Studio Élevage 3.7 →</span>
+                    <img src="/images/guides/elevage/dragodindes.png" alt="Icône Dragodinde" class="no-zoom w-4 h-4 object-contain" />
+                    <span>Lancer le Studio Élevage →</span>
                 </a>
             </div>
         </div>
@@ -212,8 +212,9 @@ export const guide = {
                 </div>
 
                 <div class="callout callout-info">
-                    <strong>🏠 Étable étendue à 500 places</strong>
-                    <p>Depuis la 3.7, la capacité de stockage de l'étable a été portée à <strong>500 montures</strong> par joueur. Vous pouvez ainsi héberger d'immenses pools génétiques sans saturer vos inventaires.</p>
+                    <strong>🏠 Étable (500 places) &amp; Enclos (10 montures, 2 jauges actives)</strong>
+                    <p>Depuis la 3.7, l'étable stocke jusqu'à <strong>500 montures</strong> par joueur. Chaque enclos public accueille jusqu'à <strong>10 montures</strong> simultanément, avec <strong>2 jauges actives maximum</strong> en parallèle (plafond de jauge : <strong>20 000</strong> par jauge d'enclos).</p>
+                    <p class="mt-1">Les filets de capture dédiés par espèce (Dragodinde, Muldo, Volkorne) restent utilisables en complément du filet universel selon votre niveau d'Éleveur.</p>
                 </div>
             </div>
 
@@ -400,6 +401,7 @@ export const guide = {
                     <p>• Les parents ont le poids prépondérant dans la couleur du bébé, et les grands-parents exercent une influence secondaire.</p>
                     <p>• Une <strong>lignée pure</strong> est une monture dont les parents et grands-parents appartiennent à la même race exacte.</p>
                     <p>• Deux parents de lignée pure croisés ensemble sécurisent la transmission de leur couleur sans risque de régression vers une génération antérieure issue d'un ancêtre hétérogène.</p>
+                    <p>• <strong>Repère MàJ 3.7 :</strong> une <strong>icône de trophée</strong> apparaît désormais dans le tableau génétique pour repérer en un clin d'œil les croisements validant un succès d'élevage.</p>
                 </div>
 
                 <h2>IV. Les 6 Capacités Génétiques Majeures</h2>
@@ -499,13 +501,13 @@ export const guide = {
                 </table>
 
                 <div class="callout callout-info">
-                    <strong>Capacité Sage : Vitesse Doublée !</strong>
-                    <p>Une monture dotée de la capacité génétique <strong>Sage</strong> double tous ses gains d'XP en mangeoire. Le niveau 200 est alors atteint en <strong>~30 heures chrono</strong> en Tier 4 !</p>
+                    <strong>Capacité Sage &amp; Nommage des Carburants (MàJ 3.7)</strong>
+                    <p>Une monture dotée de la capacité génétique <strong>Sage</strong> double tous ses gains d'XP en mangeoire. Le niveau 200 est alors atteint en <strong>~30 heures chrono</strong> en Tier 4 ! Notez que la 3.7 a renommé les carburants par statistique (ex. <em>Élixir d'endurance</em>, <em>d'amour</em>, <em>d'expérience</em>) pour une lecture immédiate en HDV.</p>
                 </div>
 
                 <h2>II. Le Clonage & Recyclage Rentable</h2>
                 <p>
-                    L'interface de <strong>Clonage</strong> permet de fusionner <strong>deux montures stériles de même type et même génération</strong> pour en récupérer une <strong>fertile</strong>.
+                    L'interface de <strong>Clonage</strong> permet de fusionner <strong>deux montures stériles de même type et même génération</strong> (hors montures <em>séniles</em>) pour en récupérer une <strong>fertile</strong>.
                 </p>
 
                 <div class="my-6 text-center">
@@ -514,95 +516,102 @@ export const guide = {
                 </div>
 
                 <div class="callout callout-tip">
-                    <strong>🔥 L'Avantage Décisif du Clonage 3.7</strong>
+                    <strong>🔥 Règles Exactes du Clonage (MàJ 3.7)</strong>
                     <p>
-                        Contrairement aux anciennes versions où les jauges dérivaient aléatoirement, <strong>la monture issue du clonage conserve désormais la sérénité exacte de la monture modèle</strong> !
-                        Si vous clonez une monture calée en zone neutre ([-2000, 0]), votre nouvelle monture fertile peut être placée directement en foudroyeur/abreuvoir sans aucun détour par un caresseur.
+                        Le clonage fonctionne en <strong>50/50 aléatoire</strong> entre les deux montures sources (espèce/robe). Le clone <strong>conserve désormais la sérénité exacte</strong> de la monture modèle — et depuis la 3.7 une option permet aussi de <strong>conserver son nom</strong> — mais attention aux contreparties :
                     </p>
+                    <ul class="text-xs text-zinc-300 mt-2 space-y-1">
+                        <li>• Le clone <strong>perd sa capacité génétique</strong> (ex. Sage, Reproductrice, Caméléone).</li>
+                        <li>• Ses <strong>3 jauges (Endurance, Maturité, Amour) sont remises à zéro</strong>.</li>
+                        <li>• Les montures <strong>séniles</strong> (pré-3.5) sont exclues du clonage.</li>
+                    </ul>
                 </div>
 
-                <h2>III. Barème des Génétons 3.7 & Extraction</h2>
+                <h2>III. Barème des Génétons 3.7, Extraction &amp; MàJ 3.8</h2>
                 <div class="my-6 p-4 rounded-xl border border-border bg-surface/50 flex flex-col sm:flex-row items-center gap-4">
                     <img src="/images/guides/elevage/geneton.png" alt="Généton Dofus 3.7" class="no-zoom w-14 h-14 object-contain shrink-0" />
                     <div>
                         <strong class="text-xs text-foreground uppercase tracking-wider block">Le Généton — Monnaie d'Échange d'Élevage 3.7</strong>
                         <p class="text-xs text-muted-foreground mt-1 leading-relaxed">
-                            Introduit avec la refonte, le <strong>Généton</strong> récompense le perfectionnement génétique. Il s'obtient automatiquement lors d'un accouplement si le bébé dépasse <strong>toutes</strong> les montures des deux arbres généalogiques. Échangeables au Village des Éleveurs en <strong>[-18, 1]</strong> auprès du PNJ <strong>Eugène Éton</strong> contre des parchemins de caractéristiques et des tourmalines.
+                            Introduit avec la refonte, le <strong>Généton</strong> récompense le perfectionnement génétique. Son calcul est <strong>additif par parent</strong> lorsque le bébé dépasse la génération de ses ancêtres dans les deux arbres généalogiques. Échangeables au Village des Éleveurs en <strong>[-18, 1]</strong> auprès du PNJ <strong>Eugène Éton</strong> contre des parchemins de caractéristiques et des tourmalines.
                         </p>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 my-4 text-center font-mono text-xs">
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 my-4 text-center font-mono text-xs">
                     <div class="p-2.5 rounded-lg bg-surface/50 border border-border flex items-center justify-between px-3">
                         <span class="text-muted-foreground">Gen 1</span>
                         <span class="inline-flex items-center gap-1 font-bold text-foreground">
-                            <img src="/images/guides/elevage/geneton.png" alt="" class="no-zoom w-3.5 h-3.5 object-contain" />
+                            <img src="/images/guides/elevage/geneton.png" alt="Généton" class="no-zoom w-3.5 h-3.5 object-contain" />
                             +2
                         </span>
                     </div>
                     <div class="p-2.5 rounded-lg bg-surface/50 border border-border flex items-center justify-between px-3">
                         <span class="text-muted-foreground">Gen 2</span>
                         <span class="inline-flex items-center gap-1 font-bold text-foreground">
-                            <img src="/images/guides/elevage/geneton.png" alt="" class="no-zoom w-3.5 h-3.5 object-contain" />
+                            <img src="/images/guides/elevage/geneton.png" alt="Généton" class="no-zoom w-3.5 h-3.5 object-contain" />
                             +4
                         </span>
                     </div>
                     <div class="p-2.5 rounded-lg bg-surface/50 border border-border flex items-center justify-between px-3">
                         <span class="text-muted-foreground">Gen 3</span>
                         <span class="inline-flex items-center gap-1 font-bold text-foreground">
-                            <img src="/images/guides/elevage/geneton.png" alt="" class="no-zoom w-3.5 h-3.5 object-contain" />
+                            <img src="/images/guides/elevage/geneton.png" alt="Généton" class="no-zoom w-3.5 h-3.5 object-contain" />
                             +8
                         </span>
                     </div>
                     <div class="p-2.5 rounded-lg bg-surface/50 border border-border flex items-center justify-between px-3">
                         <span class="text-muted-foreground">Gen 4</span>
                         <span class="inline-flex items-center gap-1 font-bold text-foreground">
-                            <img src="/images/guides/elevage/geneton.png" alt="" class="no-zoom w-3.5 h-3.5 object-contain" />
+                            <img src="/images/guides/elevage/geneton.png" alt="Généton" class="no-zoom w-3.5 h-3.5 object-contain" />
                             +16
                         </span>
                     </div>
                     <div class="p-2.5 rounded-lg bg-surface/50 border border-border flex items-center justify-between px-3">
                         <span class="text-muted-foreground">Gen 5</span>
                         <span class="inline-flex items-center gap-1 font-bold text-foreground">
-                            <img src="/images/guides/elevage/geneton.png" alt="" class="no-zoom w-3.5 h-3.5 object-contain" />
+                            <img src="/images/guides/elevage/geneton.png" alt="Généton" class="no-zoom w-3.5 h-3.5 object-contain" />
                             +30
                         </span>
                     </div>
                     <div class="p-2.5 rounded-lg bg-surface/50 border border-border flex items-center justify-between px-3">
                         <span class="text-muted-foreground">Gen 6</span>
                         <span class="inline-flex items-center gap-1 font-bold text-foreground">
-                            <img src="/images/guides/elevage/geneton.png" alt="" class="no-zoom w-3.5 h-3.5 object-contain" />
+                            <img src="/images/guides/elevage/geneton.png" alt="Généton" class="no-zoom w-3.5 h-3.5 object-contain" />
                             +60
                         </span>
                     </div>
                     <div class="p-2.5 rounded-lg bg-surface/50 border border-border flex items-center justify-between px-3">
                         <span class="text-muted-foreground">Gen 7</span>
                         <span class="inline-flex items-center gap-1 font-bold text-foreground">
-                            <img src="/images/guides/elevage/geneton.png" alt="" class="no-zoom w-3.5 h-3.5 object-contain" />
+                            <img src="/images/guides/elevage/geneton.png" alt="Généton" class="no-zoom w-3.5 h-3.5 object-contain" />
                             +120
                         </span>
                     </div>
                     <div class="p-2.5 rounded-lg bg-surface/50 border border-border flex items-center justify-between px-3">
                         <span class="text-muted-foreground">Gen 8</span>
                         <span class="inline-flex items-center gap-1 font-bold text-foreground">
-                            <img src="/images/guides/elevage/geneton.png" alt="" class="no-zoom w-3.5 h-3.5 object-contain" />
+                            <img src="/images/guides/elevage/geneton.png" alt="Généton" class="no-zoom w-3.5 h-3.5 object-contain" />
                             +240
                         </span>
                     </div>
                     <div class="p-2.5 rounded-lg bg-surface/50 border border-border flex items-center justify-between px-3">
                         <span class="text-muted-foreground">Gen 9</span>
                         <span class="inline-flex items-center gap-1 font-bold text-foreground">
-                            <img src="/images/guides/elevage/geneton.png" alt="" class="no-zoom w-3.5 h-3.5 object-contain" />
+                            <img src="/images/guides/elevage/geneton.png" alt="Généton" class="no-zoom w-3.5 h-3.5 object-contain" />
                             +500
                         </span>
                     </div>
-                    <div class="p-2.5 rounded-lg bg-surface/50 border border-border flex items-center justify-between px-3">
-                        <span class="text-muted-foreground">Gen 10</span>
-                        <span class="inline-flex items-center gap-1 font-bold text-foreground">
-                            <img src="/images/guides/elevage/geneton.png" alt="" class="no-zoom w-3.5 h-3.5 object-contain" />
-                            +500
-                        </span>
-                    </div>
+                </div>
+
+                <div class="callout callout-info">
+                    <strong>ℹ️ Pourquoi la Gen 10 rapporte 0 Généton ?</strong>
+                    <p>Il n'existe aucune génération 11 dans Dofus 3 : les montures <strong>Gen 10</strong> ne peuvent donc pas générer de gain de génération supplémentaire et donnent <strong>0 Généton</strong>. Pour farmer des Génétons en continu, la boucle stratégique consiste à accoupler et cycler des <strong>lignées Gen 9</strong>.</p>
+                </div>
+
+                <div class="callout callout-warning">
+                    <strong>⚠️ MàJ 3.8 (8 déc. 2026) — Suppression du brisage des montures</strong>
+                    <p>Depuis la <strong>MàJ 3.8</strong>, <strong>les montures, familiers et montiliers ne peuvent plus être brisés</strong> au concasseur (hors <em>Chacha</em>). Il ne reste que 3 débouchés pour vos montures stériles : l'<strong>extraction</strong> (Neurones, Ambres, Cornes), le <strong>clonage</strong> ou l'<strong>équipement / vente HDV</strong>. Voir aussi notre <a href="/guides/guide-brisage-rentabilite-runes">guide du brisage de runes</a>.</p>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 my-6">
@@ -821,7 +830,7 @@ export const guide = {
                 </table>
 
                 <h2>II. Planification Stratégique des Stocks d'Offrandes</h2>
-                <p>Les éleveurs expérimentés préparent leurs stocks plusieurs semaines à l'avance. À l'approche de Takeza (11 Octobre) ou des journées de double craft (10 Août), le prix des offrandes (ex : Parmentier à l'Oignon) flambe en Hôtel des Ventes. Stocker les ressources ou les cuisiner en amont génère des marges colossales.</p>
+                <p>Les éleveurs expérimentés préparent leurs stocks plusieurs semaines à l'avance. À l'approche de Takeza (11 Octobre) ou des journées de double craft (10 Août), le prix des offrandes (ex : Parmentier à l'Oignon) flambe en Hôtel des Ventes. Stocker les ressources ou les cuisiner en amont génère des marges colossales. Consultez aussi le <a href="/almanax">calendrier Almanax interactif de SigilOS</a> pour ne manquer aucune date.</p>
             </div>
             <!-- FIN PANE 5 : ALMANAX -->
 
@@ -860,7 +869,7 @@ export const guide = {
                 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3 my-4">
                     <div class="p-3.5 rounded-xl border border-border bg-surface/40 flex items-center gap-3">
-                        <img src="/images/guides/elevage/achievements/naissance-1.png" alt="" class="no-zoom w-10 h-10 object-contain shrink-0" />
+                        <img src="/images/guides/elevage/achievements/naissance-1.png" alt="Succès 1 naissance" class="no-zoom w-10 h-10 object-contain shrink-0" />
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center justify-between">
                                 <strong class="text-xs text-foreground">Elle a peut-être trop mangé ?</strong>
@@ -870,7 +879,7 @@ export const guide = {
                         </div>
                     </div>
                     <div class="p-3.5 rounded-xl border border-border bg-surface/40 flex items-center gap-3">
-                        <img src="/images/guides/elevage/achievements/naissance-10.png" alt="" class="no-zoom w-10 h-10 object-contain shrink-0" />
+                        <img src="/images/guides/elevage/achievements/naissance-10.png" alt="Succès Matrone (10 naissances)" class="no-zoom w-10 h-10 object-contain shrink-0" />
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center justify-between">
                                 <strong class="text-xs text-foreground">Matrone</strong>
@@ -880,7 +889,7 @@ export const guide = {
                         </div>
                     </div>
                     <div class="p-3.5 rounded-xl border border-border bg-surface/40 flex items-center gap-3">
-                        <img src="/images/guides/elevage/achievements/naissance-100.png" alt="" class="no-zoom w-10 h-10 object-contain shrink-0" />
+                        <img src="/images/guides/elevage/achievements/naissance-100.png" alt="Succès Sage-femme (100 naissances)" class="no-zoom w-10 h-10 object-contain shrink-0" />
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center justify-between">
                                 <strong class="text-xs text-foreground">Sage-femme</strong>
@@ -890,7 +899,7 @@ export const guide = {
                         </div>
                     </div>
                     <div class="p-3.5 rounded-xl border border-border bg-surface/40 flex items-center gap-3">
-                        <img src="/images/guides/elevage/achievements/naissance-1000.png" alt="" class="no-zoom w-10 h-10 object-contain shrink-0" />
+                        <img src="/images/guides/elevage/achievements/naissance-1000.png" alt="Succès Allez on pousse (1 000 naissances)" class="no-zoom w-10 h-10 object-contain shrink-0" />
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center justify-between">
                                 <strong class="text-xs text-foreground">Allez on pousse !</strong>
@@ -900,7 +909,7 @@ export const guide = {
                         </div>
                     </div>
                     <div class="p-3.5 rounded-xl border border-amber-500/40 bg-amber-500/5 flex items-center gap-3 md:col-span-2">
-                        <img src="/images/guides/elevage/achievements/trophee-or.png" alt="" class="no-zoom w-12 h-12 object-contain shrink-0" />
+                        <img src="/images/guides/elevage/achievements/trophee-or.png" alt="Trophée or méta-succès L'éleveur c'est moi" class="no-zoom w-12 h-12 object-contain shrink-0" />
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center justify-between">
                                 <strong class="text-xs text-foreground font-bold">L'éleveur c'est moi (Méta-Succès)</strong>
@@ -917,11 +926,11 @@ export const guide = {
 
                 <div class="space-y-2.5 my-4">
                     <div class="p-3 rounded-xl border border-border bg-surface/40 flex items-center gap-3">
-                        <img src="/images/guides/elevage/achievements/capture-dragodinde.png" alt="" class="no-zoom w-8 h-8 object-contain shrink-0" />
+                        <img src="/images/guides/elevage/achievements/capture-dragodinde.png" alt="Succès capture Dragodindes sauvages" class="no-zoom w-8 h-8 object-contain shrink-0" />
                         <div class="min-w-0 flex-1 flex items-center justify-between">
                             <div>
                                 <strong class="text-xs text-foreground block">Ce n'est qu'un prélèvement</strong>
-                                <span class="text-[11px] text-muted-foreground">Capturer les Dragodindes sauvages (Amande, Rousse, Dorée) avec le sort Apprivoisement de monture.</span>
+                                <span class="text-[11px] text-muted-foreground">Capturer les Dragodindes sauvages (Amande, Rousse, Dorée) à l'aide d'un filet de capture équipé en consommable.</span>
                             </div>
                             <span class="text-[10px] font-mono font-bold text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded">10 pts</span>
                         </div>
@@ -929,63 +938,63 @@ export const guide = {
                     
                     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
                         <div class="p-2.5 rounded-lg border border-border bg-surface/30 flex items-center gap-2.5">
-                            <img src="/images/guides/elevage/achievements/generation-2.png" alt="" class="no-zoom w-7 h-7 object-contain shrink-0" />
+                            <img src="/images/guides/elevage/achievements/generation-2.png" alt="Succès Deuxième génération" class="no-zoom w-7 h-7 object-contain shrink-0" />
                             <div class="min-w-0 flex-1">
                                 <span class="text-xs font-semibold text-foreground block">Deuxième génération</span>
                                 <span class="text-[10px] text-muted-foreground">Toutes les Gen 2 (10 pts)</span>
                             </div>
                         </div>
                         <div class="p-2.5 rounded-lg border border-border bg-surface/30 flex items-center gap-2.5">
-                            <img src="/images/guides/elevage/achievements/generation-3.png" alt="" class="no-zoom w-7 h-7 object-contain shrink-0" />
+                            <img src="/images/guides/elevage/achievements/generation-3.png" alt="Succès Troisième génération" class="no-zoom w-7 h-7 object-contain shrink-0" />
                             <div class="min-w-0 flex-1">
                                 <span class="text-xs font-semibold text-foreground block">Troisième génération</span>
                                 <span class="text-[10px] text-muted-foreground">Toutes les Gen 3 (20 pts)</span>
                             </div>
                         </div>
                         <div class="p-2.5 rounded-lg border border-border bg-surface/30 flex items-center gap-2.5">
-                            <img src="/images/guides/elevage/achievements/generation-4.png" alt="" class="no-zoom w-7 h-7 object-contain shrink-0" />
+                            <img src="/images/guides/elevage/achievements/generation-4.png" alt="Succès Quatrième génération" class="no-zoom w-7 h-7 object-contain shrink-0" />
                             <div class="min-w-0 flex-1">
                                 <span class="text-xs font-semibold text-foreground block">Quatrième génération</span>
                                 <span class="text-[10px] text-muted-foreground">Toutes les Gen 4 (20 pts)</span>
                             </div>
                         </div>
                         <div class="p-2.5 rounded-lg border border-border bg-surface/30 flex items-center gap-2.5">
-                            <img src="/images/guides/elevage/achievements/generation-5.png" alt="" class="no-zoom w-7 h-7 object-contain shrink-0" />
+                            <img src="/images/guides/elevage/achievements/generation-5.png" alt="Succès Cinquième génération" class="no-zoom w-7 h-7 object-contain shrink-0" />
                             <div class="min-w-0 flex-1">
                                 <span class="text-xs font-semibold text-foreground block">Cinquième génération</span>
                                 <span class="text-[10px] text-muted-foreground">Toutes les Gen 5 (30 pts)</span>
                             </div>
                         </div>
                         <div class="p-2.5 rounded-lg border border-border bg-surface/30 flex items-center gap-2.5">
-                            <img src="/images/guides/elevage/achievements/generation-6.png" alt="" class="no-zoom w-7 h-7 object-contain shrink-0" />
+                            <img src="/images/guides/elevage/achievements/generation-6.png" alt="Succès Sixième génération" class="no-zoom w-7 h-7 object-contain shrink-0" />
                             <div class="min-w-0 flex-1">
                                 <span class="text-xs font-semibold text-foreground block">Sixième génération</span>
                                 <span class="text-[10px] text-muted-foreground">Toutes les Gen 6 (30 pts)</span>
                             </div>
                         </div>
                         <div class="p-2.5 rounded-lg border border-border bg-surface/30 flex items-center gap-2.5">
-                            <img src="/images/guides/elevage/achievements/generation-7.png" alt="" class="no-zoom w-7 h-7 object-contain shrink-0" />
+                            <img src="/images/guides/elevage/achievements/generation-7.png" alt="Succès Septième génération" class="no-zoom w-7 h-7 object-contain shrink-0" />
                             <div class="min-w-0 flex-1">
                                 <span class="text-xs font-semibold text-foreground block">Septième génération</span>
                                 <span class="text-[10px] text-muted-foreground">Toutes les Gen 7 (40 pts)</span>
                             </div>
                         </div>
                         <div class="p-2.5 rounded-lg border border-border bg-surface/30 flex items-center gap-2.5">
-                            <img src="/images/guides/elevage/achievements/generation-8.png" alt="" class="no-zoom w-7 h-7 object-contain shrink-0" />
+                            <img src="/images/guides/elevage/achievements/generation-8.png" alt="Succès Huitième génération" class="no-zoom w-7 h-7 object-contain shrink-0" />
                             <div class="min-w-0 flex-1">
                                 <span class="text-xs font-semibold text-foreground block">Huitième génération</span>
                                 <span class="text-[10px] text-muted-foreground">Toutes les Gen 8 (40 pts)</span>
                             </div>
                         </div>
                         <div class="p-2.5 rounded-lg border border-border bg-surface/30 flex items-center gap-2.5">
-                            <img src="/images/guides/elevage/achievements/generation-9.png" alt="" class="no-zoom w-7 h-7 object-contain shrink-0" />
+                            <img src="/images/guides/elevage/achievements/generation-9.png" alt="Succès Neuvième génération" class="no-zoom w-7 h-7 object-contain shrink-0" />
                             <div class="min-w-0 flex-1">
                                 <span class="text-xs font-semibold text-foreground block">Neuvième génération</span>
                                 <span class="text-[10px] text-muted-foreground">Toutes les Gen 9 (50 pts)</span>
                             </div>
                         </div>
                         <div class="p-2.5 rounded-lg border border-border bg-surface/30 flex items-center gap-2.5">
-                            <img src="/images/guides/elevage/achievements/generation-10.png" alt="" class="no-zoom w-7 h-7 object-contain shrink-0" />
+                            <img src="/images/guides/elevage/achievements/generation-10.png" alt="Succès Dixième génération" class="no-zoom w-7 h-7 object-contain shrink-0" />
                             <div class="min-w-0 flex-1">
                                 <span class="text-xs font-semibold text-foreground block">Dixième génération</span>
                                 <span class="text-[10px] text-muted-foreground">Toutes les Gen 10 (50 pts)</span>
@@ -995,7 +1004,7 @@ export const guide = {
 
                     <div class="p-3 rounded-xl border border-amber-500/30 bg-amber-500/5 flex items-center justify-between">
                         <div class="flex items-center gap-3">
-                            <img src="/images/guides/elevage/achievements/trophee-or.png" alt="" class="no-zoom w-8 h-8 object-contain shrink-0" />
+                            <img src="/images/guides/elevage/achievements/trophee-or.png" alt="Trophée or méta-succès Dragodindes" class="no-zoom w-8 h-8 object-contain shrink-0" />
                             <div>
                                 <strong class="text-xs text-foreground block">De génération en génération (Méta Dragodindes)</strong>
                                 <span class="text-[11px] text-muted-foreground">Obtenir la naissance de toutes les générations de Dragodindes.</span>
@@ -1011,11 +1020,11 @@ export const guide = {
 
                 <div class="space-y-2.5 my-4">
                     <div class="p-3 rounded-xl border border-border bg-surface/40 flex items-center gap-3">
-                        <img src="/images/guides/elevage/achievements/capture-muldo.png" alt="" class="no-zoom w-8 h-8 object-contain shrink-0" />
+                        <img src="/images/guides/elevage/achievements/capture-muldo.png" alt="Succès capture Muldos sauvages" class="no-zoom w-8 h-8 object-contain shrink-0" />
                         <div class="min-w-0 flex-1 flex items-center justify-between">
                             <div>
                                 <strong class="text-xs text-foreground block">Prélèvement marin</strong>
-                                <span class="text-[11px] text-muted-foreground">Capturer les 4 Muldos sauvages (Doré, Ébène, Indigo, Pourpre) en zone Abysses.</span>
+                                <span class="text-[11px] text-muted-foreground">Capturer les 5 Muldos sauvages (Doré, Ébène, Indigo, Pourpre et Orchidée) en zone Abysses.</span>
                             </div>
                             <span class="text-[10px] font-mono font-bold text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded">10 pts</span>
                         </div>
@@ -1023,7 +1032,7 @@ export const guide = {
                     
                     <div class="p-3 rounded-xl border border-amber-500/30 bg-amber-500/5 flex items-center justify-between">
                         <div class="flex items-center gap-3">
-                            <img src="/images/guides/elevage/achievements/trophee-or.png" alt="" class="no-zoom w-8 h-8 object-contain shrink-0" />
+                            <img src="/images/guides/elevage/achievements/trophee-or.png" alt="Trophée or méta-succès Muldos" class="no-zoom w-8 h-8 object-contain shrink-0" />
                             <div>
                                 <strong class="text-xs text-foreground block">Générations aquatiques (Méta Muldos)</strong>
                                 <span class="text-[11px] text-muted-foreground">Valider les naissances des Générations 2 à 10 de Muldos (290 pts cumulés).</span>
@@ -1035,15 +1044,15 @@ export const guide = {
 
                 <!-- 4. VOLKORNES -->
                 <h2>V. Succès Volkornes : Les Crêtes Sauvages (350 Points)</h2>
-                <p>Débusquer les Volkornes sauvages rares sur les plateaux montagneux et débloquer les 10 générations (80 races) :</p>
+                <p>Débusquer les Volkornes sauvages rares (Dimensions divines, Frigost, Otomaï, Pandala) et débloquer les 10 générations (80 races) :</p>
 
                 <div class="space-y-2.5 my-4">
                     <div class="p-3 rounded-xl border border-border bg-surface/40 flex items-center gap-3">
-                        <img src="/images/guides/elevage/achievements/capture-volkorne.png" alt="" class="no-zoom w-8 h-8 object-contain shrink-0" />
+                        <img src="/images/guides/elevage/achievements/capture-volkorne.png" alt="Succès capture Volkornes sauvages" class="no-zoom w-8 h-8 object-contain shrink-0" />
                         <div class="min-w-0 flex-1 flex items-center justify-between">
                             <div>
                                 <strong class="text-xs text-foreground block">Prélèvement cornu</strong>
-                                <span class="text-[11px] text-muted-foreground">Capturer les 4 Volkornes sauvages (Amande, Doré, Ébène, Indigo).</span>
+                                <span class="text-[11px] text-muted-foreground">Capturer les 4 Volkornes sauvages (Ébène, Indigo, Pourpre et Orchidée) entre les Dimensions, Frigost, Otomaï et Pandala.</span>
                             </div>
                             <span class="text-[10px] font-mono font-bold text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded">10 pts</span>
                         </div>
@@ -1051,7 +1060,7 @@ export const guide = {
                     
                     <div class="p-3 rounded-xl border border-amber-500/30 bg-amber-500/5 flex items-center justify-between">
                         <div class="flex items-center gap-3">
-                            <img src="/images/guides/elevage/achievements/trophee-or.png" alt="" class="no-zoom w-8 h-8 object-contain shrink-0" />
+                            <img src="/images/guides/elevage/achievements/trophee-or.png" alt="Trophée or méta-succès Volkornes" class="no-zoom w-8 h-8 object-contain shrink-0" />
                             <div>
                                 <strong class="text-xs text-foreground block">Génération V (Méta Volkornes)</strong>
                                 <span class="text-[11px] text-muted-foreground">Valider les naissances des Générations 2 à 10 de Volkornes (290 pts cumulés).</span>
@@ -1074,8 +1083,8 @@ export const guide = {
                     <h3 class="text-base font-bold text-foreground mb-1.5">Prêt à optimiser vos portées ?</h3>
                     <p class="text-xs text-muted-foreground max-w-lg mx-auto mb-4">Accédez à notre simulateur interactif pour tester vos probabilités de croisement, calculer vos fenêtres de sérénité et suivre vos 10 générations.</p>
                     <a href="/elevage" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-foreground text-background font-semibold text-xs hover:opacity-90 transition-opacity">
-                        <img src="/images/guides/elevage/dragodindes.png" alt="" class="no-zoom w-4 h-4 object-contain" />
-                        <span>Lancer le Studio Élevage 3.7</span>
+                        <img src="/images/guides/elevage/dragodindes.png" alt="Icône Dragodinde" class="no-zoom w-4 h-4 object-contain" />
+                        <span>Lancer le Studio Élevage</span>
                     </a>
                 </div>
             </div>

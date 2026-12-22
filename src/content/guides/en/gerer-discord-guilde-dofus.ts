@@ -4,7 +4,7 @@ export const guide = {
     description:
         "The definitive field guide to structuring a high-performing Dofus guild Discord: clean channels, fail-closed permissions, anti-phishing defense, managing 3.6 raids, and native SigilOS integration.",
     publishedAt: "2026-08-23",
-    updatedAt: "2026-10-02",
+    updatedAt: "2026-12-22",
     draft: false,
     body: `
         <div class="callout callout-tip">
@@ -173,8 +173,8 @@ export const guide = {
 
 Registration: React below with your class and intended combat role.</code></pre>
 
-        <h3>2. Managing 3.6 Guild Raids (Gigalodon, Eternal Gardens)</h3>
-        <p>With the 8-to-16-player guild raids introduced in Update 3.6, coordinating larger teams on Discord demands military discipline:</p>
+        <h3>2. Managing Guild Raids (Gigalodon, Eternal Gardens)</h3>
+        <p>To coordinate 8 to 16 players on Discord for the <a href="/guides/raid-gigalodon-dofus-guide">Gigalodon's Chasm raid</a> and the <a href="/guides/raid-sanctuaire-jardins-eternels-dofus-guide">Eternal Gardens Sanctuary</a> (complementing the group finder and Zaap autopilot added in 3.8), simple discipline goes a long way:</p>
         <ul>
             <li><strong>Announce 48h in advance</strong>: Always register <strong>2 reserve players</strong> on a waitlist. A last-minute cancellation at 8:55 PM should not jeopardize an entire 12-person raid.</li>
             <li><strong>10-Minute Pre-Raid Briefing</strong>: Clarify designated tactical roles (who handles summons, who debuffs, who carries keys).</li>
@@ -287,7 +287,7 @@ Registration: React below with your class and intended combat role.</code></pre>
 
         <div class="callout callout-tip">
             <strong>Conclusion: Simplicity Breeds Longevity</strong>
-            <p>A Dofus guild thrives on its victories, shared memories, and lively voice calls—not on an impenetrable maze of text channels. By pairing a clean, secure Discord setup with the automated organizational power of SigilOS, you give your members the ultimate playground to conquer the World of Twelve together.</p>
+            <p>A Dofus guild thrives on its victories, shared memories, and lively voice calls—not on an impenetrable maze of text channels. To calibrate ranks, weekly missions and in-game guild halls, check our <a href="/guides/creer-gerer-guilde-dofus-2026">Dofus 3 guild creation and management guide</a>.</p>
         </div>
     `,
 } as const;

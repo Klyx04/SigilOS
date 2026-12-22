@@ -4,16 +4,16 @@ export const guide = {
     description:
         "Where to start: catching a first mount, leveling the breeder profession, paddocks, serenity and mating, up to crosses, cloning and genetons. Up to date for Update 3.7.",
     publishedAt: "2026-08-17",
-    updatedAt: "2026-10-29",
+    updatedAt: "2026-12-22",
     draft: false,
     badgeColor: "amber",
     body: `
         <div class="callout callout-tip">
-            <strong>Update 3.7 — Quality of Life & Economic Adjustments</strong>
-            <p>This guide incorporates all fixes and balancing from <strong>Update 3.7</strong>:
-            <strong>Animakina</strong> (guaranteed 100% sex selection), <strong>Optimakina</strong> boosted to <strong>+20%</strong>,
-            <strong>serenity preservation upon cloning</strong>, stable expanded to <strong>500 slots</strong>,
-            paddock gauges and catalyst efficiency doubled (6,000 pts / 200,000 max), and new <strong>Geneton rewards up to 500</strong>.</p>
+            <strong>Updates 3.7 &amp; 3.8 — Breeding, Cloning &amp; End of Mount Crushing</strong>
+            <p>This guide integrates <strong>Update 3.7</strong> (<strong>Animakina</strong> 100% sex choice, <strong>Optimakina</strong> boosted to <strong>+20%</strong>,
+            <strong>serenity preservation and optional name keeping on cloning</strong>, stable expanded to <strong>500 slots</strong>,
+            fuels renamed by stat, paddock gauge cap <strong>20,000</strong>) as well as <strong>Update 3.8 (Dec. 8, 2026)</strong>:
+            <strong>mounts, pets and petsmounts can no longer be crushed</strong> (except <em>Bow Meow</em>).</p>
         </div>
 
         <!-- ── COCKPIT BANNER BREEDING STUDIO ─────────────────────────────── -->
@@ -212,8 +212,9 @@ export const guide = {
                 </div>
 
                 <div class="callout callout-info">
-                    <strong>🏠 Stables expanded to 500 slots</strong>
-                    <p>In 3.7, player stable capacity was expanded to <strong>500 mount slots</strong>. You can comfortably maintain large genetic lineages without cluttering personal bags.</p>
+                    <strong>🏠 Stables (500 slots) &amp; Paddocks (10 mounts, 2 active gauges)</strong>
+                    <p>Since 3.7, player stables hold up to <strong>500 mounts</strong>. Each public paddock hosts up to <strong>10 mounts</strong> at once with up to <strong>2 active gauges</strong> in parallel (gauge cap: <strong>20,000</strong> per paddock gauge).</p>
+                    <p class="mt-1">Species-specific capture nets (Dragoturkey, Seemyool, Rhineetle) remain usable alongside the universal net depending on your Breeder level.</p>
                 </div>
             </div>
 
@@ -400,6 +401,7 @@ export const guide = {
                     <p>• Parents hold the primary weight in newborn coat determination, while grandparents exert a secondary influence.</p>
                     <p>• A <strong>pure lineage</strong> mount has parents and grandparents belonging to the exact same breed.</p>
                     <p>• Crossing two pure lineage parents secures color transmission without risk of regressing to an earlier unwanted breed from a mixed ancestor.</p>
+                    <p>• <strong>Update 3.7 cue:</strong> a <strong>trophy icon</strong> now appears in the genetics table to spot crosses that unlock a breeding achievement at a glance.</p>
                 </div>
 
                 <h2>IV. The 6 Major Genetic Capacities</h2>
@@ -499,13 +501,13 @@ export const guide = {
                 </table>
 
                 <div class="callout callout-info">
-                    <strong>Wise Trait: Doubled Speed!</strong>
-                    <p>Mounts bearing the <strong>Wise</strong> genetic trait double all manger XP gains. Level 200 is reached in <strong>~30 hours flat</strong> with Tier 4!</p>
+                    <strong>Wise Trait &amp; Fuel Naming (Update 3.7)</strong>
+                    <p>Mounts bearing the <strong>Wise</strong> genetic trait double all manger XP gains. Level 200 is reached in <strong>~30 hours flat</strong> with Tier 4! Note that 3.7 renamed breeding fuels by stat (e.g. <em>Stamina Elixir</em>, <em>Love Elixir</em>, <em>Experience Elixir</em>) for instant Marketplace readability.</p>
                 </div>
 
                 <h2>II. Profitable Mount Cloning & Recycling</h2>
                 <p>
-                    The <strong>Cloning</strong> panel fuses <strong>two sterile mounts of the same species and generation</strong> to recreate one <strong>breedable</strong> mount.
+                    The <strong>Cloning</strong> panel fuses <strong>two sterile mounts of the same species and generation</strong> (excluding <em>senile</em> mounts) to recreate one <strong>breedable</strong> mount.
                 </p>
 
                 <div class="my-6 text-center">
@@ -514,95 +516,102 @@ export const guide = {
                 </div>
 
                 <div class="callout callout-tip">
-                    <strong>🔥 Crucial Cloning Advantage in 3.7</strong>
+                    <strong>🔥 Exact Cloning Rules (Update 3.7)</strong>
                     <p>
-                        Unlike legacy versions, <strong>cloned mounts preserve the exact serenity value of the model mount</strong>!
-                        Cloning a mount calibrated in neutral range ([-2,000, 0]) allows direct placement into lightning rods and troughs without stroker detours.
+                        Cloning picks <strong>50/50 at random</strong> between the two source mounts. The clone <strong>preserves the exact serenity</strong> of the model mount — and since 3.7 you can optionally <strong>keep its name</strong> — with the following trade-offs:
                     </p>
+                    <ul class="text-xs text-zinc-300 mt-2 space-y-1">
+                        <li>• The clone <strong>loses its special ability</strong> (e.g., Wise, Reproductive, Chameleon).</li>
+                        <li>• Its <strong>3 gauges (Stamina, Maturity, Love) reset to zero</strong>.</li>
+                        <li>• <strong>Senile mounts</strong> (pre-3.5) cannot be cloned.</li>
+                    </ul>
                 </div>
 
-                <h2>III. Geneton Rewards 3.7 & Extraction</h2>
+                <h2>III. Geneton Rewards 3.7, Extraction &amp; Update 3.8</h2>
                 <div class="my-6 p-4 rounded-xl border border-border bg-surface/50 flex flex-col sm:flex-row items-center gap-4">
                     <img src="/images/guides/elevage/geneton.png" alt="Geneton Dofus 3.7" class="no-zoom w-14 h-14 object-contain shrink-0" />
                     <div>
                         <strong class="text-xs text-foreground uppercase tracking-wider block">The Geneton — 3.7 Breeding Currency</strong>
                         <p class="text-xs text-muted-foreground mt-1 leading-relaxed">
-                            Introduced in Update 3.7, <strong>Genetons</strong> reward genetic progress. They are automatically awarded upon mating whenever the newborn surpasses <strong>all ancestors</strong> in both lineages. Exchange them at the Breeder Village at <strong>[-18, 1]</strong> with NPC <strong>Eugene Eton</strong> for stat scrolls and tourmalines.
+                            Introduced with the overhaul, <strong>Genetons</strong> reward genetic progress. The scale is <strong>additive per parent</strong> whenever the newborn surpasses the generation of all ancestors in both lineages. Exchange them at the Breeder Village at <strong>[-18, 1]</strong> with NPC <strong>Eugene Eton</strong> for stat scrolls and tourmalines.
                         </p>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 my-4 text-center font-mono text-xs">
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 my-4 text-center font-mono text-xs">
                     <div class="p-2.5 rounded-lg bg-surface/50 border border-border flex items-center justify-between px-3">
                         <span class="text-muted-foreground">Gen 1</span>
                         <span class="inline-flex items-center gap-1 font-bold text-foreground">
-                            <img src="/images/guides/elevage/geneton.png" alt="" class="no-zoom w-3.5 h-3.5 object-contain" />
+                            <img src="/images/guides/elevage/geneton.png" alt="Geneton" class="no-zoom w-3.5 h-3.5 object-contain" />
                             +2
                         </span>
                     </div>
                     <div class="p-2.5 rounded-lg bg-surface/50 border border-border flex items-center justify-between px-3">
                         <span class="text-muted-foreground">Gen 2</span>
                         <span class="inline-flex items-center gap-1 font-bold text-foreground">
-                            <img src="/images/guides/elevage/geneton.png" alt="" class="no-zoom w-3.5 h-3.5 object-contain" />
+                            <img src="/images/guides/elevage/geneton.png" alt="Geneton" class="no-zoom w-3.5 h-3.5 object-contain" />
                             +4
                         </span>
                     </div>
                     <div class="p-2.5 rounded-lg bg-surface/50 border border-border flex items-center justify-between px-3">
                         <span class="text-muted-foreground">Gen 3</span>
                         <span class="inline-flex items-center gap-1 font-bold text-foreground">
-                            <img src="/images/guides/elevage/geneton.png" alt="" class="no-zoom w-3.5 h-3.5 object-contain" />
+                            <img src="/images/guides/elevage/geneton.png" alt="Geneton" class="no-zoom w-3.5 h-3.5 object-contain" />
                             +8
                         </span>
                     </div>
                     <div class="p-2.5 rounded-lg bg-surface/50 border border-border flex items-center justify-between px-3">
                         <span class="text-muted-foreground">Gen 4</span>
                         <span class="inline-flex items-center gap-1 font-bold text-foreground">
-                            <img src="/images/guides/elevage/geneton.png" alt="" class="no-zoom w-3.5 h-3.5 object-contain" />
+                            <img src="/images/guides/elevage/geneton.png" alt="Geneton" class="no-zoom w-3.5 h-3.5 object-contain" />
                             +16
                         </span>
                     </div>
                     <div class="p-2.5 rounded-lg bg-surface/50 border border-border flex items-center justify-between px-3">
                         <span class="text-muted-foreground">Gen 5</span>
                         <span class="inline-flex items-center gap-1 font-bold text-foreground">
-                            <img src="/images/guides/elevage/geneton.png" alt="" class="no-zoom w-3.5 h-3.5 object-contain" />
+                            <img src="/images/guides/elevage/geneton.png" alt="Geneton" class="no-zoom w-3.5 h-3.5 object-contain" />
                             +30
                         </span>
                     </div>
                     <div class="p-2.5 rounded-lg bg-surface/50 border border-border flex items-center justify-between px-3">
                         <span class="text-muted-foreground">Gen 6</span>
                         <span class="inline-flex items-center gap-1 font-bold text-foreground">
-                            <img src="/images/guides/elevage/geneton.png" alt="" class="no-zoom w-3.5 h-3.5 object-contain" />
+                            <img src="/images/guides/elevage/geneton.png" alt="Geneton" class="no-zoom w-3.5 h-3.5 object-contain" />
                             +60
                         </span>
                     </div>
                     <div class="p-2.5 rounded-lg bg-surface/50 border border-border flex items-center justify-between px-3">
                         <span class="text-muted-foreground">Gen 7</span>
                         <span class="inline-flex items-center gap-1 font-bold text-foreground">
-                            <img src="/images/guides/elevage/geneton.png" alt="" class="no-zoom w-3.5 h-3.5 object-contain" />
+                            <img src="/images/guides/elevage/geneton.png" alt="Geneton" class="no-zoom w-3.5 h-3.5 object-contain" />
                             +120
                         </span>
                     </div>
                     <div class="p-2.5 rounded-lg bg-surface/50 border border-border flex items-center justify-between px-3">
                         <span class="text-muted-foreground">Gen 8</span>
                         <span class="inline-flex items-center gap-1 font-bold text-foreground">
-                            <img src="/images/guides/elevage/geneton.png" alt="" class="no-zoom w-3.5 h-3.5 object-contain" />
+                            <img src="/images/guides/elevage/geneton.png" alt="Geneton" class="no-zoom w-3.5 h-3.5 object-contain" />
                             +240
                         </span>
                     </div>
                     <div class="p-2.5 rounded-lg bg-surface/50 border border-border flex items-center justify-between px-3">
                         <span class="text-muted-foreground">Gen 9</span>
                         <span class="inline-flex items-center gap-1 font-bold text-foreground">
-                            <img src="/images/guides/elevage/geneton.png" alt="" class="no-zoom w-3.5 h-3.5 object-contain" />
+                            <img src="/images/guides/elevage/geneton.png" alt="Geneton" class="no-zoom w-3.5 h-3.5 object-contain" />
                             +500
                         </span>
                     </div>
-                    <div class="p-2.5 rounded-lg bg-surface/50 border border-border flex items-center justify-between px-3">
-                        <span class="text-muted-foreground">Gen 10</span>
-                        <span class="inline-flex items-center gap-1 font-bold text-foreground">
-                            <img src="/images/guides/elevage/geneton.png" alt="" class="no-zoom w-3.5 h-3.5 object-contain" />
-                            +500
-                        </span>
-                    </div>
+                </div>
+
+                <div class="callout callout-info">
+                    <strong>ℹ️ Why Gen 10 gives 0 Genetons</strong>
+                    <p>There is no Generation 11 in Dofus 3, so <strong>Gen 10</strong> mounts cannot grant a higher-generation bonus and yield <strong>0 Genetons</strong>. The optimal Geneton loop stays on <strong>Gen 9 lineages</strong>.</p>
+                </div>
+
+                <div class="callout callout-warning">
+                    <strong>⚠️ Update 3.8 (Dec. 8, 2026) — Mount Crushing Removed</strong>
+                    <p>Since <strong>Update 3.8</strong>, <strong>mounts, pets and petsmounts can no longer be crushed</strong> (except <em>Bow Meow</em>). Sterile mounts now have 3 outlets: <strong>extraction</strong> (Neurons, Amber, Horns), <strong>cloning</strong>, or <strong>equipping / selling on the Marketplace</strong>. See our <a href="/guides/guide-brisage-rentabilite-runes">rune crushing guide</a>.</p>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 my-6">
@@ -821,7 +830,7 @@ export const guide = {
                 </table>
 
                 <h2>II. Strategic Tribute Stockpiling</h2>
-                <p>Experienced breeders build their stocks weeks in advance. Nearing Takeza (October 11) or duplicate crafting days (August 10), tribute market prices (e.g., Onion Shepherd's Pie) skyrocket on the marketplace. Crafting and storing ingredients early unlocks massive profit margins.</p>
+                <p>Experienced breeders build their stocks weeks in advance. Nearing Takeza (October 11) or duplicate crafting days (August 10), tribute market prices (e.g., Onion Shepherd's Pie) skyrocket on the marketplace. Crafting and storing ingredients early unlocks massive profit margins. Check our <a href="/almanax">interactive SigilOS Almanax calendar</a> so you never miss a key date.</p>
             </div>
             <!-- END PANE 5 : ALMANAX -->
 
@@ -921,7 +930,7 @@ export const guide = {
                         <div class="min-w-0 flex-1 flex items-center justify-between">
                             <div>
                                 <strong class="text-xs text-foreground block">Just a Sample</strong>
-                                <span class="text-[11px] text-muted-foreground">Capture wild Dragoturkeys (Almond, Ginger, Golden) using the Mount Taming spell.</span>
+                                <span class="text-[11px] text-muted-foreground">Capture wild Dragoturkeys (Almond, Ginger, Golden) using a capture net equipped in consumables.</span>
                             </div>
                             <span class="text-[10px] font-mono font-bold text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded">10 pts</span>
                         </div>
@@ -1015,7 +1024,7 @@ export const guide = {
                         <div class="min-w-0 flex-1 flex items-center justify-between">
                             <div>
                                 <strong class="text-xs text-foreground block">Marine Sampling</strong>
-                                <span class="text-[11px] text-muted-foreground">Capture all 4 wild Seemyools (Golden, Ebony, Indigo, Crimson) in Abyssal zones.</span>
+                                <span class="text-[11px] text-muted-foreground">Capture all 5 wild Seemyools (Golden, Ebony, Indigo, Crimson, Orchid) in Abyssal zones.</span>
                             </div>
                             <span class="text-[10px] font-mono font-bold text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded">10 pts</span>
                         </div>
@@ -1043,7 +1052,7 @@ export const guide = {
                         <div class="min-w-0 flex-1 flex items-center justify-between">
                             <div>
                                 <strong class="text-xs text-foreground block">Horned Sampling</strong>
-                                <span class="text-[11px] text-muted-foreground">Capture all 4 wild Rhineetles (Almond, Golden, Ebony, Indigo).</span>
+                                <span class="text-[11px] text-muted-foreground">Capture all 4 wild Rhineetles (Ebony, Indigo, Crimson, Orchid) across Dimensions, Frigost, Otomai and Pandala.</span>
                             </div>
                             <span class="text-[10px] font-mono font-bold text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded">10 pts</span>
                         </div>

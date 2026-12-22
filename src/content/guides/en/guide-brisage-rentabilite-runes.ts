@@ -4,14 +4,21 @@ export const guide = {
     description:
         "Focus formula, crusher rates, break-even threshold calculations, debunking Pa/Ra myths, and batch crushing methods on Dofus Unity.",
     publishedAt: "2026-08-17",
-    updatedAt: "2026-10-29",
+    updatedAt: "2026-12-22",
     draft: false,
     badgeColor: "purple",
     body: `
         <div class="callout callout-tip">
-            <strong>Official Rules &amp; Market Realities (Dofus Unity 2026)</strong>
+            <strong>Official Rules &amp; Market Realities (Dofus Unity — Update 3.8)</strong>
             <p>
-                The smithmagic workshop crusher is the <strong>near-exclusive source of rune creation</strong> in Dofus. Its fundamental economic function (documented since devblogs 2.27 and 2.31) is to destroy items to regulate equipment supply in the game. This guide relies on official mechanics, verified community models, and Marketplace realities.
+                The smithmagic workshop crusher is the <strong>near-exclusive source of rune creation</strong> in Dofus. This guide combines official rules from devblogs 2.27/2.31 with the major changes from <strong>Update 3.8 (December 8, 2026)</strong>. For every unit weight used in your calculations, see our <a href="/guides/poids-runes-forgemagie-dofus">complete rune weight table</a>.
+            </p>
+        </div>
+
+        <div class="callout callout-warning">
+            <strong>Update 3.8 — End of mount crushing &amp; new Marketplace fee</strong>
+            <p>
+                Since <strong>December 8, 2026 (Update 3.8)</strong>, Ankama <strong>removed crushing for mounts, pets and petsmounts</strong> at the crusher (only exception: the <em>Bow Meow</em>) to curb AP/MP rune oversupply. Breeders now rely on resale, cloning or extraction (see the <a href="/guides/guide-elevage-enclos-guilde-dofus">Dofus breeding guide</a>). In addition, the <strong>Marketplace price modification tax doubled from 1% to 2%</strong> alongside free zaaps, zaapis and banks: repeatedly undercutting prices now hits your net margin twice as hard.
             </p>
         </div>
 

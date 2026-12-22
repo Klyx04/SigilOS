@@ -4,7 +4,7 @@ export const guide = {
     description:
         "Official reference table for rune weights (PWR), sink rules (reliquat), calculating overmaging, 1% SC exo mages, and transcendence runes on Dofus Unity.",
     publishedAt: "2026-08-17",
-    updatedAt: "2026-10-29",
+    updatedAt: "2026-12-22",
     draft: false,
     badgeColor: "amber",
     body: `
@@ -466,7 +466,7 @@ export const guide = {
         <div class="callout callout-important">
             <strong>Requirements for Transcendence Runes</strong>
             <p>
-                To attach a Transcendence Rune, the item <strong>must carry zero prior over and zero exotic lines</strong> (at most a perfect natural roll). Additionally, the transcendence bonus must not cause the characteristic's total over to exceed the 100 density limit.
+                To attach a Transcendence Rune, the item <strong>must carry zero prior over and zero exotic lines</strong>. A perfect natural roll on every line is not required, but the final result on the targeted stat must stay within the allowed density cap (101 PWR of theoretical over): with heavy runes (e.g. <em>Ra Ta Vi</em>), an already near-max line can therefore block application.
             </p>
         </div>
 
@@ -511,7 +511,20 @@ export const guide = {
             Profession XP = Item Level × Rune Unit Weight (PWR)
         </p>
         <p class="text-xs text-muted-foreground">
-            To progress cost-effectively to level 200: focus on runes with density between 3 and 5 (Wisdom, Dodge, Lock, Elemental Damage) and upgrade your training item every 15 to 20 profession levels.
+            To progress cost-effectively to level 200: focus on runes with density between 3 and 5 (Wisdom, Dodge, Lock, Elemental Damage) and upgrade your training item every 15 to 20 profession levels. See also our <a href="/guides/guide-brisage-rentabilite-runes">rune crushing profitability guide</a>.
         </p>
+
+        <h2>7. Frequently Asked Questions</h2>
+        <h3>What is the chance of landing an exotic Ga PA rune?</h3>
+        <p>On an item without native AP, the Critical Success rate of a Ga PA rune is fixed at <strong>1%</strong> per attempt (100 attempts on average, with high variance). Profession level does not boost this rate.</p>
+
+        <h3>How do I level a smithmagic profession to 200?</h3>
+        <p>Rotate items close to your profession level using cheap runes rated 3 to 5 PWR (Wisdom, Dodge, Lock, Elemental Damage). Because XP scales with <em>Level × Weight</em>, expensive heavy runes are unnecessary.</p>
+
+        <h3>When should I use a Pa Vi or Ra Vi rune?</h3>
+        <p>A <strong>Vi</strong> rune (+5 Vitality, 1 PWR) polishes rolls or spends tiny sink. <strong>Pa Vi</strong> (+15, 3 PWR) and <strong>Ra Vi</strong> (+50, 10 PWR) rebuild Vitality quickly when you have comfortable sink or at the start of a mage.</p>
+
+        <h3>Is the rune weight table identical between Dofus Retro and Dofus 3?</h3>
+        <p>No: several modern stats (Elemental Damage, AP/MP Reduction &amp; Parry, % Spell/Melee/Range Damage, Transcendence) do not exist or carry different weights in Dofus Retro. This guide targets <strong>Dofus 3 (Unity)</strong>.</p>
     `,
 };

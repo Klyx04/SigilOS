@@ -4,7 +4,7 @@ export const guide = {
     description:
         "Le raid Sanctuaire des Jardins Éternels : les 4 énigmes, les 4 gardiens, le corridor aux 60 monstres et les compos contre la Reine Écarlate.",
     publishedAt: "2026-09-22",
-    updatedAt: "2026-09-30",
+    updatedAt: "2026-12-22",
     draft: false,
     body: `
         <div class="callout callout-tip">
@@ -143,7 +143,7 @@ export const guide = {
 
         <h3>3. Énigme 3 : L'Ouvrage Monochrome & Piédestaux (2 000 pts)</h3>
         <p>
-            <strong>Zones impliquées :</strong> Clos des Protecteurs [11,21] / [12,20] + Ouvrage Monochrome [11,21].<br />
+            <strong>Zones impliquées :</strong> Les 4 cartes en croix du <em>Clos des Protecteurs</em> (Nord <strong>[11,19]</strong>, Ouest <strong>[10,20]</strong>, Est <strong>[12,20]</strong>, Sud <strong>[11,21]</strong>) + l'entrée de l'<em>Ouvrage Monochrome</em> (carte distincte en [11,21]).<br />
             <strong>Rôle Équipe :</strong> Examinez les piédestaux stèles I à IV dans le Clos des Protecteurs. Notez les 2 objets par piédestal (8 objets au total : <em>Crayons, Bobine, Lanterne, Kamas, Arakne, Bougie, Bague, Règle</em>).
         </p>
         <pre><code>/travel 11,21</code></pre>
@@ -180,11 +180,15 @@ export const guide = {
             Une fois les 4 énigmes résolues, les 4 gardiens de zone s'éveillent. Chaque victoire rapporte <strong>5 000 points</strong> (20 000 pts au total) :
         </p>
         <ul>
-            <li><strong>Veilleur de l'Ouvrage :</strong> Gardien Air/Terre avec répulsion en zone.</li>
-            <li><strong>Gardien du Clos :</strong> Protecteur robuste avec glyphes d'armure.</li>
-            <li><strong>Défenseur de la Réserve :</strong> Spécialiste du vol de vie et du retrait PM.</li>
-            <li><strong>Sentinelle de la Cour :</strong> Attaques à longue portée sans ligne de vue.</li>
+            <li><strong>Veilleur de l'Ouvrage (Ouvrage Monochrome) :</strong> Gardien orienté Air/Terre avec répulsion en zone et gros burst dès le T1. Privilégiez des boucliers/réductions avant d'ouvrir le combat afin de ne pas gaspiller de PV de raid.</li>
+            <li><strong>Gardien du Clos (Clos des Protecteurs) :</strong> Protecteur robuste posant des glyphes d'armure. Évitez de vous regrouper sur ses zones de protection et neutralisez-le à distance ou via débuff.</li>
+            <li><strong>Défenseur de la Réserve (Réserve de Belladone) :</strong> Spécialiste du vol de vie et du retrait PM. Équipez un minimum d'esquive PM et concentrez vos frappes pour éviter qu'il ne remonte ses PV.</li>
+            <li><strong>Sentinelle de la Cour (Cour d'Éphèdre) :</strong> Attaques à longue portée sans ligne de vue. Utilisez les protections d'équipe et engagez à effectif complet : chaque défaite dans un combat à plusieurs coûte <strong>1 PV par personnage engagé</strong>.</li>
         </ul>
+        <div class="callout callout-tip">
+            <strong>Astuce rentabilité : un bon score même sans les 2 boss finaux</strong>
+            <p>Les 4 énigmes (8 000 pts), les 4 gardiens (20 000 pts) et le corridor (jusqu'à 30 000 pts cumulés) suffisent déjà à débloquer une large partie des coffres de la frise hebdomadaire pour une guilde en découverte, avant de tenter la Reine Écarlate et la Princesse Maudite.</p>
+        </div>
 
         <h3>Le Corridor du Château (10 Salles / 60 Combats Solo)</h3>
         <p>
@@ -342,7 +346,7 @@ export const guide = {
             <li><strong>Persistance en Phase 2 :</strong> Le retrait PM s'étendant sur un tour de table entier, la Princesse reste bloquée à 0 PM lors de ses 2 tours de jeu consécutifs en phase 2.</li>
         </ul>
 
-        <h2>VII. Compositions &amp; Synergies Recommandées (16 Joueurs)</h2>
+        <h2>VII. Compositions et Synergies Recommandées (16 Joueurs)</h2>
         <p>
             Une bonne répartition des classes garantit la victoire sur les 4 ailes et le double boss final :
         </p>
@@ -537,7 +541,7 @@ export const guide = {
 
         <div class="callout callout-info">
             <strong>Planifier votre prochain raid de guilde</strong>
-            <p>Retrouvez vos fiches de composition, l'organisation des rôles et l'inscription des membres directement dans l'outil de gestion de raids de votre espace de guilde SigilOS.</p>
+            <p>Retrouvez vos fiches de composition, l'organisation des rôles et l'inscription des membres directement dans l'outil de gestion de raids de votre espace de guilde SigilOS. Pour varier les sorties hebdomadaires, consultez aussi le <a href="/guides/raid-gigalodon-dofus-guide">guide du Gouffre du Gigalodon</a> et notre <a href="/guides/creer-gerer-guilde-dofus-2026">guide pour créer et gérer sa guilde Dofus 3</a>.</p>
         </div>
     `,
 };

@@ -1814,8 +1814,10 @@ export async function getGuildMembers(
 
         // 3. Parallelize Discord correlation for Admin rights
         const { listGuildMembers, fetchGuildRoles } = await import("@/server/discord");
+        // `fresh: true` : l'annuaire affiche le pseudo et le rôle Discord courants après un
+        // renommage / changement de rôle (le cache 10 min gardait l'état précédent).
         const [discordMembers, allRoles] = await Promise.all([
-            listGuildMembers(guildId).catch(() => [] as any[]),
+            listGuildMembers(guildId, 1000, { fresh: true }).catch(() => [] as any[]),
             fetchGuildRoles(guildId, { excludeManaged: false }).catch(() => [] as any[])
         ]);
 
@@ -1851,6 +1853,28 @@ export async function getGuildMembers(
                 ? (discordMember as any).roles.some((rid: string) => adminRoleIds.has(rid))
                 : false) || (discordId && usersMapping[discordId]?.includes("admin:access"));
 
+            // Pseudo serveur et rôle principal Discord courants (mêmes règles que la fiche
+            // profil : surnom serveur → nom global → username ; rôle le plus haut).
+            const liveDisplayName = discordMember
+                ? String(
+                      (discordMember as any).nick ||
+                          (discordMember as any).user?.global_name ||
+                          (discordMember as any).user?.username ||
+                          ""
+                  ).trim()
+                : "";
+            const liveRoleIds = new Set<string>(
+                Array.isArray((discordMember as any)?.roles)
+                    ? ((discordMember as any).roles as string[]).map(String)
+                    : []
+            );
+            const livePrimaryRole = discordMember
+                ? allRoles
+                      .filter((role: any) => liveRoleIds.has(String(role.id)) && String(role.id) !== guildId)
+                      .sort((a: any, b: any) => (b.position ?? 0) - (a.position ?? 0))[0] ?? null
+                : null;
+            const resolvedDisplayName = liveDisplayName || getDisplayName(p);
+
             return {
                 ...p,
                 createdAt: p.createdAt.toISOString(),
@@ -1866,7 +1890,7 @@ export async function getGuildMembers(
                 totalXp: p.totalXp != null ? p.totalXp.toString() : null,
                 user: {
                     id: p.user.id,
-                    name: getDisplayName(p),
+                    name: resolvedDisplayName,
                     // Avatar — `user.image` est le hash Discord figé au login OAuth. S'il est
                     // absent (membre jamais connecté, hash purgé, Discord injoignable), on sert
                     // l'avatar **par défaut officiel** de Discord (`embed/avatars/{n}.png`, jamais
@@ -1875,9 +1899,9 @@ export async function getGuildMembers(
                     // exactement la même chose. `null` reste possible → repli initiales côté UI.
                     image: p.user.image ?? getDefaultDiscordAvatar(discordId as string | undefined),
                 },
-                displayName: getDisplayName(p),
-                roleColor: p.discordRoleColor || 0,
-                roleName: p.discordRoleName || "Membre",
+                displayName: resolvedDisplayName,
+                roleColor: livePrimaryRole?.color ?? (p.discordRoleColor || 0),
+                roleName: livePrimaryRole?.name ?? (p.discordRoleName || "Membre"),
                 isAdmin,
                 alignment: p.alignment,
                 alignmentOrder: p.alignmentOrder,

@@ -1374,6 +1374,31 @@ client.on(Events.GuildMemberUpdate, async (oldMember, newMember) => {
 
             console.log(`[Discord Bot] 🛡️ Roles changed for ${newNick} (${newMember.user.tag}): ${changeDetail}`);
 
+            // Miroir immédiat du rôle principal dans UserProfile (ladder, profil, kamas,
+            // guildaton lisent ces champs en base) : sans ça, un changement de rôle restait
+            // figé jusqu'à une resynchro manuelle.
+            const topRole = newMember.roles.cache
+                .filter((role) => role.id !== newMember.guild.id)
+                .sort((a, b) => b.position - a.position)
+                .first();
+            await db.userProfile.updateMany({
+                where: {
+                    guildId: guildConfig.id,
+                    user: {
+                        accounts: {
+                            some: {
+                                provider: 'discord',
+                                providerAccountId: newMember.user.id,
+                            },
+                        },
+                    },
+                },
+                data: {
+                    discordRoleName: topRole?.name ?? null,
+                    discordRoleColor: topRole?.color ?? null,
+                },
+            });
+
             const rolesEx = await findGuildExecutor(newMember.guild, AuditLogEvent.MemberRoleUpdate, newMember.user.id).catch(() => null);
             await db.auditLog.create({
                 data: {

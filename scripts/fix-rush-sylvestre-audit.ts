@@ -320,6 +320,17 @@ async function main(): Promise<void> {
         });
         createdIds.set(create.questDbId, created.id);
       }
+      for (const create of plan.creates) {
+        const createdId = createdIds.get(create.questDbId);
+        if (!createdId) continue;
+        const resolvedTags = resolvePendingSequenceIds(create.data.activityTags, createdIds) as RushAuditTag[];
+        if (JSON.stringify(resolvedTags) !== JSON.stringify(create.data.activityTags)) {
+          await tx.guideSequence.update({
+            where: { id: createdId },
+            data: { activityTags: resolvedTags as Prisma.InputJsonValue },
+          });
+        }
+      }
       for (const update of plan.updates) {
         const data: Prisma.GuideSequenceUncheckedUpdateInput = {};
         if (update.data.order !== undefined) data.order = update.data.order;

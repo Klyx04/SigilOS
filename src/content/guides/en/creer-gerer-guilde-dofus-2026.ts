@@ -74,7 +74,7 @@ export const guide = {
 
         <h2>IV. The Guild Hall</h2>
 
-        <div class="my-6 rounded-2xl overflow-hidden border border-white/10">
+        <div class="my-6 rounded-2xl overflow-hidden border border-border">
             <img src="/images/guides/guilde/guild_hall.jpg" alt="Dofus guild hall" class="w-full max-h-64 object-cover" />
         </div>
 
@@ -106,13 +106,13 @@ export const guide = {
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 my-6">
-            <div class="rounded-xl overflow-hidden border border-white/10">
+            <div class="rounded-xl overflow-hidden border border-border">
                 <img src="/images/guides/guilde/guild_hall_int.png" alt="Guild hall interior appearances" class="w-full h-40 object-cover" />
-                <p class="text-xs text-zinc-400 p-3">5 interior appearances available per hall — the façade evolves automatically with the guild level.</p>
+                <p class="text-xs text-muted-foreground p-3">5 interior appearances available per hall — the façade evolves automatically with the guild level.</p>
             </div>
-            <div class="rounded-xl overflow-hidden border border-white/10">
+            <div class="rounded-xl overflow-hidden border border-border">
                 <img src="/images/guides/guilde/guild_niveaux.jpg" alt="Guild levels and bonuses" class="w-full h-40 object-cover" />
-                <p class="text-xs text-zinc-400 p-3">Each guild level (max 20) unlocks bonuses for every member.</p>
+                <p class="text-xs text-muted-foreground p-3">Each guild level (max 20) unlocks bonuses for every member.</p>
             </div>
         </div>
 
@@ -210,7 +210,7 @@ export const guide = {
         </div>
         <h2>VI. Guild Missions</h2>
 
-        <div class="my-4 rounded-xl overflow-hidden border border-white/10">
+        <div class="my-4 rounded-xl overflow-hidden border border-border">
             <img src="/images/guides/guilde/guild_missions.png" alt="Mission selection interface" class="w-full object-cover max-h-56" />
         </div>
 
@@ -229,13 +229,13 @@ export const guide = {
         <h2>VII. Guildokens and Guild Kamas</h2>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 my-6">
-            <div class="p-5 rounded-xl bg-zinc-900/70 border border-amber-500/20">
+            <div class="p-5 rounded-xl bg-surface border border-amber-500/20">
                 <strong class="text-amber-300 text-sm block mb-2">🪙 Guildokens</strong>
-                <p class="text-xs text-zinc-400">Earned by completing missions. Can be traded for cosmetic rewards (ornaments, titles, hall decoration…) with the Guildoken Lover in the hall.</p>
+                <p class="text-xs text-muted-foreground">Earned by completing missions. Can be traded for cosmetic rewards (ornaments, titles, hall decoration…) with the Guildoken Lover in the hall.</p>
             </div>
-            <div class="p-5 rounded-xl bg-zinc-900/70 border border-purple-500/20">
+            <div class="p-5 rounded-xl bg-surface border border-purple-500/20">
                 <strong class="text-purple-300 text-sm block mb-2">💰 Guild Kamas</strong>
-                <p class="text-xs text-zinc-400">Donations: <strong>10,000-kama</strong> increments, max 50,000/week/account (after 24h of membership). 10,000 kamas = 10 Guild Kamas. Used to reroll missions and buy bonuses and raids.</p>
+                <p class="text-xs text-muted-foreground">Donations: <strong>10,000-kama</strong> increments, max 50,000/week/account (after 24h of membership). 10,000 kamas = 10 Guild Kamas. Used to reroll missions and buy bonuses and raids.</p>
             </div>
         </div>
 

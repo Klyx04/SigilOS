@@ -74,7 +74,7 @@ export const guide = {
 
         <h2>IV. Le Hall de Guilde</h2>
 
-        <div class="my-6 rounded-2xl overflow-hidden border border-white/10">
+        <div class="my-6 rounded-2xl overflow-hidden border border-border">
             <img src="/images/guides/guilde/guild_hall.jpg" alt="Hall de guilde Dofus" class="w-full max-h-64 object-cover" />
         </div>
 
@@ -106,13 +106,13 @@ export const guide = {
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 my-6">
-            <div class="rounded-xl overflow-hidden border border-white/10">
+            <div class="rounded-xl overflow-hidden border border-border">
                 <img src="/images/guides/guilde/guild_hall_int.png" alt="Apparences du hall de guilde" class="w-full h-40 object-cover" />
-                <p class="text-xs text-zinc-400 p-3">5 apparences intérieures disponibles par hall — la façade évolue automatiquement avec le niveau de la guilde.</p>
+                <p class="text-xs text-muted-foreground p-3">5 apparences intérieures disponibles par hall — la façade évolue automatiquement avec le niveau de la guilde.</p>
             </div>
-            <div class="rounded-xl overflow-hidden border border-white/10">
+            <div class="rounded-xl overflow-hidden border border-border">
                 <img src="/images/guides/guilde/guild_niveaux.jpg" alt="Niveaux de guilde et bonus" class="w-full h-40 object-cover" />
-                <p class="text-xs text-zinc-400 p-3">Chaque niveau de guilde (max 20) débloque des bonus pour tous les membres.</p>
+                <p class="text-xs text-muted-foreground p-3">Chaque niveau de guilde (max 20) débloque des bonus pour tous les membres.</p>
             </div>
         </div>
 
@@ -211,7 +211,7 @@ export const guide = {
 
         <h2>VI. Les Missions de Guilde</h2>
 
-        <div class="my-4 rounded-xl overflow-hidden border border-white/10">
+        <div class="my-4 rounded-xl overflow-hidden border border-border">
             <img src="/images/guides/guilde/guild_missions.png" alt="Interface de sélection des missions" class="w-full object-cover max-h-56" />
         </div>
 
@@ -230,13 +230,13 @@ export const guide = {
         <h2>VII. Guildatons et Kamas de Guilde</h2>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 my-6">
-            <div class="p-5 rounded-xl bg-zinc-900/70 border border-amber-500/20">
+            <div class="p-5 rounded-xl bg-surface border border-amber-500/20">
                 <strong class="text-amber-300 text-sm block mb-2">🪙 Guildatons</strong>
-                <p class="text-xs text-zinc-400">Gagnés en réalisant des missions. Échangeables contre des récompenses cosmétiques (ornements, titres, décoration du hall…) auprès de l'Amateur de Guildaton dans le hall.</p>
+                <p class="text-xs text-muted-foreground">Gagnés en réalisant des missions. Échangeables contre des récompenses cosmétiques (ornements, titres, décoration du hall…) auprès de l'Amateur de Guildaton dans le hall.</p>
             </div>
-            <div class="p-5 rounded-xl bg-zinc-900/70 border border-purple-500/20">
+            <div class="p-5 rounded-xl bg-surface border border-purple-500/20">
                 <strong class="text-purple-300 text-sm block mb-2">💰 Kamas de Guilde</strong>
-                <p class="text-xs text-zinc-400">Don : tranches de <strong>10 000 kamas</strong>, max 50 000/semaine/compte (après 24h de membership). 10 000 kamas = 10 kamas de guilde. Servent à changer des missions, acheter des bonus et des raids.</p>
+                <p class="text-xs text-muted-foreground">Don : tranches de <strong>10 000 kamas</strong>, max 50 000/semaine/compte (après 24h de membership). 10 000 kamas = 10 kamas de guilde. Servent à changer des missions, acheter des bonus et des raids.</p>
             </div>
         </div>
 

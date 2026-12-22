@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { logNotFound } from "@/server/not-found-log";
+import { NotFoundLogBeacon } from "@/components/shared/not-found-log-beacon";
 
 export const metadata: Metadata = {
     title: "Page introuvable",
@@ -17,10 +17,9 @@ export const metadata: Metadata = {
  * d'une session.
  */
 export default async function VisitorNotFound() {
-    await logNotFound();
-
     return (
         <section className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6">
+            <NotFoundLogBeacon />
             <p className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">Erreur 404</p>
             <h1 className="mt-3 text-2xl font-semibold tracking-tight text-foreground">
                 Cette page n&apos;existe pas

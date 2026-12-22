@@ -14,6 +14,7 @@ import { getUserContext } from "@/server/actions/user-actions";
 import { getServerI18n } from "@/lib/i18n/server";
 import { getAppBaseUrl } from "@/lib/utils";
 import { slugifyBossName } from "@/lib/boss-slug";
+import { clampSerpDescription, composeSerpTitle } from "@/lib/seo";
 
 /**
  * Fiche publique d'un **monstre** (`/bestiaire/<slug>`) — l'onglet « Monstres » des fiches
@@ -50,11 +51,14 @@ async function loadFiche(slug: string) {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
     const { slug } = await params;
     const fiche = await loadFiche(slug);
-    if (!fiche) return { title: "Monstre introuvable — SigilOS" };
-    if (fiche.officialSegment) return { title: `${fiche.name} — SigilOS` };
+    if (!fiche) return { title: { absolute: "Monstre introuvable — SigilOS" } };
+    if (fiche.officialSegment) return { title: { absolute: composeSerpTitle(fiche.name, "", "SigilOS") } };
+    const cleanName = String(fiche.name).replace(/\s+/g, " ").trim();
     return {
-        title: `${fiche.name} — fiche monstre — SigilOS`,
-        description: `Caractéristiques, paliers, sorts et butin de ${fiche.name} (monstre normal), issus du bestiaire local du client de jeu Dofus.`,
+        title: { absolute: composeSerpTitle(cleanName, "", "fiche monstre Dofus") },
+        description: clampSerpDescription(
+            `Caractéristiques, paliers, sorts et butin de ${cleanName} (monstre Dofus).`,
+        ),
         alternates: { canonical: `${getAppBaseUrl()}/bestiaire/${slugifyBossName(fiche.name)}` },
         /**
          * 🔎 Indexation : on n'injecte pas **5 129 pages auto-générées** dans l'index. Une fiche

@@ -25,11 +25,6 @@ const RAID_OVERLAY_CONFIG: Record<string, { raidSlug: "gigalodon" | "jardin-eter
     raidName: "Sanctuaire des Jardins Éternels",
     themeColor: "#10b981",
   },
-  "guide-sanctuaire-jardins-eternels": {
-    raidSlug: "jardin-eternel",
-    raidName: "Sanctuaire des Jardins Éternels",
-    themeColor: "#10b981",
-  },
 };
 
 export const dynamic = "force-dynamic";

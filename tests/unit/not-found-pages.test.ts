@@ -30,7 +30,7 @@ describe("pages 404 personnalisées", () => {
         expect(src).toContain("PublicHeader");
         expect(src).toContain("GalacticFooter");
         expect(src).toMatch(/robots:\s*\{\s*index:\s*false/);
-        expect(src).toContain("logNotFound");
+        expect(src).toContain("NotFoundLogBeacon");
         expect(src).toContain("<h1");
     });
 
@@ -45,13 +45,13 @@ describe("pages 404 personnalisées", () => {
         expect(src).toContain("/^\\/dashboard\\/(\\d{17,20})(?:\\/|$)/");
         expect(src).toContain("x-pathname");
         expect(src).not.toMatch(/\{pathname\}/);
-        expect(src).toContain("logNotFound");
+        expect(src).toContain("NotFoundLogBeacon");
     });
 
     it("la 404 visiteur reste dans l'espace (retour utile) et journalise", () => {
         const src = read(VISITOR);
         expect(src).toContain("/espace-visiteur/general");
-        expect(src).toContain("logNotFound");
+        expect(src).toContain("NotFoundLogBeacon");
     });
 
     it("aucun écran 404 n'est ajouté dans /god (le proxy garde le 404 vide)", () => {

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { Button } from "@/components/ui/button";
-import { logNotFound } from "@/server/not-found-log";
+import { NotFoundLogBeacon } from "@/components/shared/not-found-log-beacon";
 
 export const metadata: Metadata = {
     title: "Page introuvable",
@@ -33,12 +33,12 @@ function readGuildId(pathname: string | null): string | null {
 export default async function DashboardNotFound() {
     const requestHeaders = await headers();
     const guildId = readGuildId(requestHeaders.get("x-pathname"));
-    await logNotFound();
 
     const homeHref = guildId ? `/dashboard/${guildId}` : "/dashboard";
 
     return (
         <div className="mx-auto flex w-full max-w-3xl flex-col justify-center px-4 py-16 sm:px-6">
+            <NotFoundLogBeacon />
             <p className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">Erreur 404</p>
             <h1 className="mt-3 text-2xl font-semibold tracking-tight text-foreground">
                 Cette page n&apos;existe pas dans ce serveur

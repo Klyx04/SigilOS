@@ -163,6 +163,7 @@ export default auth(async (req) => {
         nextUrl.pathname.startsWith("/api/webhooks/") ||
         nextUrl.pathname.startsWith("/api/storage") || 
         nextUrl.pathname.startsWith("/api/csp-report") || 
+        nextUrl.pathname.startsWith("/api/not-found-log") ||
         // Géométrie des zones de la carte du monde (encarts « Localisation ») :
         // donnée publique, déjà servie telle quelle par `/game-data/worldmap.json`.
         nextUrl.pathname.startsWith("/api/worldmap") ||

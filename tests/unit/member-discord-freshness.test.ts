@@ -40,4 +40,11 @@ describe("fraîcheur pseudo / rôle Discord (admin/members + annuaire)", () => {
     expect(actions).toContain("livePrimaryRole");
     expect(actions).toContain("resolvedDisplayName");
   });
+
+  it("le bot répercute immédiatement un changement de rôle dans UserProfile", () => {
+    const bot = read("services/discord-bot/index.ts");
+    expect(bot).toContain("discordRoleName: topRole?.name ?? null");
+    expect(bot).toContain("discordRoleColor: topRole?.color ?? null");
+    expect(bot).toContain("providerAccountId: newMember.user.id");
+  });
 });

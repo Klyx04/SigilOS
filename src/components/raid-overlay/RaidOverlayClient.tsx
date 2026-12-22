@@ -631,8 +631,8 @@ export function RaidOverlayClient({
     {
       title: isEn ? "Live Session & Objectives" : "Session Live & Objectifs",
       desc: isEn
-        ? "When started by the captain, the server timer (60 min Gigalodon / 120 min Sanctuary) and step progress sync in real time. The captain checks objectives, updates the shared board (HP, Claw, forms) and triggers notifications for everyone."
-        : "Quand le raid est lancé par le capitaine, le compte à rebours serveur (60 min Gigalodon / 120 min Sanctuaire), l'étape suivie et le tableau noir (PV, Pince, formes) sont synchronisés en direct. Le capitaine valide les objectifs avec calcul du score et alertes instantanées.",
+        ? "When started by the captain, the server timer (60 min Gigalodon / 120 min Sanctuary) and step progress sync in real time. The captain checks objectives; the shared tools (HP, Claw, forms, puzzle solvers) sync for everyone."
+        : "Quand le raid est lancé par le capitaine, le compte à rebours serveur (60 min Gigalodon / 120 min Sanctuaire), l'étape suivie et les outils partagés (PV, Pince, formes, solveurs d'énigmes) sont synchronisés en direct. Le capitaine valide les objectifs avec calcul du score et alertes instantanées.",
       icon: "⚡",
     },
     {
@@ -869,7 +869,7 @@ export function RaidOverlayClient({
       data-theme="dark"
       data-block={raidBlock}
       data-quality="low"
-      className="rush-overlay w-full h-full min-h-screen bg-background text-foreground flex flex-col font-sans select-none overflow-hidden isolate text-[12px]"
+      className="rush-overlay w-full h-full min-h-dvh bg-background text-foreground flex flex-col font-sans select-none overflow-hidden isolate text-[12px]"
     >
       {/* ── 1. HEADER HUD DISCRET (Pas de double bouton fermer avec le PiP) ── */}
       <header className="h-9 shrink-0 px-3 bg-surface border-b border-border-strong flex items-center justify-between z-30 relative">
@@ -1230,12 +1230,12 @@ export function RaidOverlayClient({
 
       {/* ── 4. CONTENU PRINCIPAL EN LISTE CONTINUE ── */}
       <main className="flex-1 overflow-y-auto min-h-0 scrollbar-thin bg-background">
-        <div className="p-3 space-y-3 min-h-full flex flex-col [&>*]:shrink-0 [&>*:only-child]:flex-1">
+        <div className="p-3 space-y-3 min-h-full flex flex-col [&>*]:shrink-0 [&>*:last-child]:flex-1">
         {/* ════════════════════════════════════════════════════════════════════ */}
         {/* VUE 1 : STRATÉGIE SALLE (LISTE CONTINUE, PAS DE CARTES MULTIPLES)   */}
         {/* ════════════════════════════════════════════════════════════════════ */}
         {mainView === "step" && currentStep && (
-          <div className="rounded-md border border-border-strong bg-surface p-3 space-y-3">
+          <div className="rounded-md border border-border-strong bg-surface p-3 flex flex-col gap-3">
             {/* En-tête : Titre & /travel */}
             <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-border">
               <div className="flex min-w-0 flex-1 items-start gap-2">
@@ -1389,6 +1389,14 @@ export function RaidOverlayClient({
                 <JardinsEnigmaTracker
                   compact
                   defaultTab={inlineEnigmaTab}
+                  syncedState={liveEventId && coopState ? coopState.jardinEnigma : null}
+                  onSyncedStateChange={
+                    liveEventId && coopState
+                      ? (next) => {
+                          void patchCoopState({ jardinEnigma: next });
+                        }
+                      : undefined
+                  }
                   onCopyTravel={(cmd) => handleCopy(cmd, `enigma-${cmd}`)}
                 />
               </div>
@@ -1616,7 +1624,7 @@ export function RaidOverlayClient({
                 </div>
               )}
             </div>
-            <div className="pt-2 border-t border-border flex items-center justify-between gap-2 flex-wrap">
+            <div className="pt-2 mt-auto border-t border-border flex items-center justify-between gap-2 flex-wrap">
               <button
                 type="button"
                 aria-pressed={doneStepSet.has(activeStepIdx)}

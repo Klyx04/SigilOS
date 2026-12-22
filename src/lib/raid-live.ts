@@ -8,6 +8,7 @@
  */
 
 import { z } from "zod";
+import { sanitizeJardinsEnigmaState, type JardinsEnigmaState } from "@/lib/raid-overlay-ui";
 
 /** Fenêtre de lancement du combat final (chrono jeu : 60 min Gigalodon, 120 min Jardin). */
 export const RAID_LIVE_DURATION_MS = 60 * 60 * 1000;
@@ -29,12 +30,39 @@ export function raidCoopKey(guildConfigId: string, eventId: string): string {
     return `raid-live:coop:${guildConfigId}:${eventId}`;
 }
 
+function boundedRecord<T extends z.ZodTypeAny>(valueSchema: T, maxKeys: number) {
+    return z
+        .record(z.string().max(24), valueSchema)
+        .refine((obj) => Object.keys(obj).length <= maxKeys, { message: "Trop de clés" });
+}
+
+/** Patch borné d'un ou plusieurs solveurs d'énigmes du Jardin Éternel (fusion champ par champ). */
+export const jardinsEnigmaPatchSchema = z
+    .object({
+        piecesPos: boundedRecord(z.string().max(8), 8).optional(),
+        objetsSlots: boundedRecord(
+            z.tuple([z.string().max(16).nullable(), z.string().max(16).nullable()]),
+            8
+        ).optional(),
+        fleursPerRomain: boundedRecord(z.number().int().min(0).max(1).nullable(), 8).optional(),
+        selectedColor: z.string().max(12).nullable().optional(),
+        boatsMap1: boundedRecord(z.boolean(), 64).optional(),
+        boatsMap2: boundedRecord(z.boolean(), 64).optional(),
+        statueSelected: z.string().max(16).nullable().optional(),
+        activeDirection: z.enum(["haut", "bas", "gauche", "droite"]).optional(),
+    })
+    .strict();
+
+export type JardinsEnigmaPatch = z.infer<typeof jardinsEnigmaPatchSchema>;
+
 export interface RaidCoopState {
     jardinHp: number;
     execrabeShapes: [string, string, string, string];
     pinceHolder: string;
     lightStartedAtMs: number | null;
     squads: Array<{ name: string; note: string }>;
+    /** État partagé des 4 solveurs d'énigmes du Jardin Éternel (session live). */
+    jardinEnigma: JardinsEnigmaState;
     updatedAtMs: number;
 }
 
@@ -48,6 +76,7 @@ export const raidCoopPatchSchema = z.object({
         .array(z.object({ name: z.string().max(40), note: z.string().max(120) }))
         .max(4)
         .optional(),
+    jardinEnigma: jardinsEnigmaPatchSchema.optional(),
 });
 
 export type RaidCoopPatch = Omit<z.infer<typeof raidCoopPatchSchema>, "eventId">;
@@ -59,11 +88,13 @@ export function defaultRaidCoopState(): RaidCoopState {
         pinceHolder: "",
         lightStartedAtMs: null,
         squads: [],
+        jardinEnigma: sanitizeJardinsEnigmaState(null),
         updatedAtMs: 0,
     };
 }
 
 export function mergeRaidCoopState(current: RaidCoopState, patch: RaidCoopPatch, nowMs: number = Date.now()): RaidCoopState {
+    const currentEnigma = sanitizeJardinsEnigmaState(current.jardinEnigma);
     return {
         jardinHp: patch.jardinHp ?? current.jardinHp,
         execrabeShapes: patch.execrabeShapes
@@ -72,6 +103,9 @@ export function mergeRaidCoopState(current: RaidCoopState, patch: RaidCoopPatch,
         pinceHolder: patch.pinceHolder !== undefined ? patch.pinceHolder : current.pinceHolder,
         lightStartedAtMs: patch.lightStartedAtMs !== undefined ? patch.lightStartedAtMs : current.lightStartedAtMs,
         squads: patch.squads ?? current.squads,
+        jardinEnigma: sanitizeJardinsEnigmaState(
+            patch.jardinEnigma ? { ...currentEnigma, ...patch.jardinEnigma } : currentEnigma
+        ),
         updatedAtMs: nowMs,
     };
 }

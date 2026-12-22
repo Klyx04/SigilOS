@@ -7,8 +7,74 @@
  * 5k/7k/10k) : cocher = compteur de score, sans lire le coffre en jeu.
  */
 
-/** Fenêtre de lancement du combat final (chrono jeu : 60 min). */
+import { z } from "zod";
+
+/** Fenêtre de lancement du combat final (chrono jeu : 60 min Gigalodon, 120 min Jardin). */
 export const RAID_LIVE_DURATION_MS = 60 * 60 * 1000;
+export const RAID_LIVE_JARDIN_DURATION_MS = 120 * 60 * 1000;
+
+/** TTL du state coopératif éphémère en Redis (6h, zéro migration Prisma). */
+export const RAID_COOP_TTL_SECONDS = 6 * 60 * 60;
+
+/** Durée officielle de l'instance selon le type de raid. */
+export function raidLiveDurationMs(raidType: string): number {
+    if (raidType === "jardin-eternel" || raidType === "jardin") {
+        return RAID_LIVE_JARDIN_DURATION_MS;
+    }
+    return RAID_LIVE_DURATION_MS;
+}
+
+/** Clé Redis du state coopératif (isolée par guildConfigId et eventId). */
+export function raidCoopKey(guildConfigId: string, eventId: string): string {
+    return `raid-live:coop:${guildConfigId}:${eventId}`;
+}
+
+export interface RaidCoopState {
+    jardinHp: number;
+    execrabeShapes: [string, string, string, string];
+    pinceHolder: string;
+    lightStartedAtMs: number | null;
+    squads: Array<{ name: string; note: string }>;
+    updatedAtMs: number;
+}
+
+export const raidCoopPatchSchema = z.object({
+    eventId: z.string().min(6).max(40),
+    jardinHp: z.number().int().min(0).max(20).optional(),
+    execrabeShapes: z.array(z.string().max(24)).length(4).optional(),
+    pinceHolder: z.string().max(40).optional(),
+    lightStartedAtMs: z.number().int().min(0).nullable().optional(),
+    squads: z
+        .array(z.object({ name: z.string().max(40), note: z.string().max(120) }))
+        .max(4)
+        .optional(),
+});
+
+export type RaidCoopPatch = Omit<z.infer<typeof raidCoopPatchSchema>, "eventId">;
+
+export function defaultRaidCoopState(): RaidCoopState {
+    return {
+        jardinHp: 20,
+        execrabeShapes: ["", "", "", ""],
+        pinceHolder: "",
+        lightStartedAtMs: null,
+        squads: [],
+        updatedAtMs: 0,
+    };
+}
+
+export function mergeRaidCoopState(current: RaidCoopState, patch: RaidCoopPatch, nowMs: number = Date.now()): RaidCoopState {
+    return {
+        jardinHp: patch.jardinHp ?? current.jardinHp,
+        execrabeShapes: patch.execrabeShapes
+            ? [patch.execrabeShapes[0], patch.execrabeShapes[1], patch.execrabeShapes[2], patch.execrabeShapes[3]]
+            : current.execrabeShapes,
+        pinceHolder: patch.pinceHolder !== undefined ? patch.pinceHolder : current.pinceHolder,
+        lightStartedAtMs: patch.lightStartedAtMs !== undefined ? patch.lightStartedAtMs : current.lightStartedAtMs,
+        squads: patch.squads ?? current.squads,
+        updatedAtMs: nowMs,
+    };
+}
 
 /**
  * Canal Redis d'une session live : `raid-live:<eventId>`.
@@ -41,7 +107,7 @@ export function defaultGigalodonObjectives(): RaidLiveObjective[] {
         ["execrabe", "Exécrabe vaincu (relique +5 000)", 5000],
         ["statues", "Statues sous le lac (ordre exact)", 0],
         ["raccourci", "Raccourci pince ouvert [6,10]", 0],
-        ["depot-10k", "Dépôt coffre ≥ 10 000 pts (drop 20 %)", 10000],
+        ["depot-10k", "Dépôt coffre ≥ 10 000 pts (jalon drop 20 %)", 0],
         ["fragment-4", "Fragment 4 (Krak'Haine -5)", 0],
         ["willorque", "Willorque vaincu (relique +10 000)", 10000],
         ["depot-final", "Dépôt final avant Gigalodon", 0],
@@ -50,18 +116,41 @@ export function defaultGigalodonObjectives(): RaidLiveObjective[] {
     return items.map(([id, label, points]) => ({ id, label, points, done: false }));
 }
 
+/** Objectifs chiffrés du Sanctuaire des Jardins Éternels (cap 50 000 pts). */
+export function defaultJardinObjectives(): RaidLiveObjective[] {
+    const items: Array<[string, string, number]> = [
+        ["aile-1", "Aile 1 : 6 Bateaux (+2 000)", 2000],
+        ["aile-2", "Aile 2 : Échiquier (+2 000)", 2000],
+        ["aile-3", "Aile 3 : Fleurs & Piédestaux (+2 000)", 2000],
+        ["aile-4", "Aile 4 : Statues du Clos (+2 000)", 2000],
+        ["gardien-ouvrage", "Veilleur de l'Ouvrage (+5 000)", 5000],
+        ["gardien-clos", "Gardien du Clos (+5 000)", 5000],
+        ["gardien-reserve", "Défenseur de la Réserve (+5 000)", 5000],
+        ["gardien-cour", "Sentinelle de la Cour (+5 000)", 5000],
+        ["corridor-60", "Corridor : 60 combats solo (+2 000)", 2000],
+        ["reine-ecarlate", "Reine Écarlate vaincue (+10 000)", 10000],
+        ["princesse-maudite", "Princesse Maudite vaincue (+10 000)", 10000],
+    ];
+    return items.map(([id, label, points]) => ({ id, label, points, done: false }));
+}
+
 /**
- * Objectifs par type de raid. Jardin : dérivés des titres d'étapes (points
- * inconnus = 0, jamais inventés) — à chiffrer quand le siphon suivra.
+ * Objectifs par type de raid.
+ * Si `stepTitles` est fourni, conserve la dérivation par titres (tests historiques).
+ * Sinon, retourne la grille chiffrée officielle (Gigalodon ou Jardin Éternel).
  */
 export function defaultObjectivesForRaid(raidType: string, stepTitles: string[] = []): RaidLiveObjective[] {
     if (raidType === "gigalodon") return defaultGigalodonObjectives();
-    return stepTitles.slice(0, 16).map((title, i) => ({
-        id: `etape-${i + 1}`,
-        label: String(title).slice(0, 120),
-        points: 0,
-        done: false,
-    }));
+    if (stepTitles.length > 0) {
+        return stepTitles.slice(0, 16).map((title, i) => ({
+            id: `etape-${i + 1}`,
+            label: String(title).slice(0, 120),
+            points: 0,
+            done: false,
+        }));
+    }
+    if (raidType === "jardin-eternel" || raidType === "jardin") return defaultJardinObjectives();
+    return [];
 }
 
 /** Score théorique = somme des points des objectifs cochés. */
@@ -76,11 +165,21 @@ export type RaidLiveAlertLevel = "ok" | "warn15" | "warn30" | "alert45" | "ended
  * `nowMs` injectable (tests).
  */
 export function liveAlertLevel(startedAtMs: number, nowMs: number = Date.now()): RaidLiveAlertLevel {
-    const elapsed = nowMs - startedAtMs;
-    if (elapsed >= RAID_LIVE_DURATION_MS) return "ended";
-    if (elapsed >= 45 * 60 * 1000) return "alert45";
-    if (elapsed >= 30 * 60 * 1000) return "warn30";
-    if (elapsed >= 15 * 60 * 1000) return "warn15";
+    return liveAlertLevelForRaid(startedAtMs, "gigalodon", nowMs);
+}
+
+/** Palier d'alerte proportionnel à la durée officielle du raid (60 min / 120 min). */
+export function liveAlertLevelForRaid(
+    startedAtMs: number,
+    raidType: string,
+    nowMs: number = Date.now()
+): RaidLiveAlertLevel {
+    const duration = raidLiveDurationMs(raidType);
+    const ratio = (nowMs - startedAtMs) / duration;
+    if (ratio >= 1) return "ended";
+    if (ratio >= 0.75) return "alert45";
+    if (ratio >= 0.5) return "warn30";
+    if (ratio >= 0.25) return "warn15";
     return "ok";
 }
 

@@ -19,11 +19,17 @@ import { redis } from "@/lib/redis";
 import { rateLimit } from "@/lib/ratelimit";
 import { getUserContext } from "@/server/actions/user-actions";
 import {
-    RAID_LIVE_DURATION_MS,
+    RAID_COOP_TTL_SECONDS,
     defaultObjectivesForRaid,
+    defaultRaidCoopState,
     liveScoreOf,
     isValidObjective,
+    mergeRaidCoopState,
+    raidCoopKey,
+    raidCoopPatchSchema,
     raidLiveChannel,
+    raidLiveDurationMs,
+    type RaidCoopState,
 } from "@/lib/raid-live";
 
 type ActionResponse<T = void> = { success: boolean; data?: T; error?: string };
@@ -147,6 +153,7 @@ export async function startRaidLiveSession(
             return { success: true, data: serializeSession(existing, true) };
         }
         const now = new Date();
+        const durationMs = raidLiveDurationMs(raidType);
         const row = await db.raidLiveSession.upsert({
             where: { eventId },
             create: {
@@ -155,7 +162,7 @@ export async function startRaidLiveSession(
                 raidType,
                 createdByUserId: ctx.userId,
                 startedAt: now,
-                endsAt: new Date(now.getTime() + RAID_LIVE_DURATION_MS),
+                endsAt: new Date(now.getTime() + durationMs),
                 status: "LIVE",
                 currentStepIndex: 0,
                 objectives: defaultObjectivesForRaid(raidType) as unknown as object,
@@ -164,7 +171,7 @@ export async function startRaidLiveSession(
                 // Relance après clôture : nouveau chrono, objectifs remis à zéro.
                 status: "LIVE",
                 startedAt: now,
-                endsAt: new Date(now.getTime() + RAID_LIVE_DURATION_MS),
+                endsAt: new Date(now.getTime() + durationMs),
                 currentStepIndex: 0,
                 objectives: defaultObjectivesForRaid(raidType) as unknown as object,
                 endedAt: null,
@@ -292,5 +299,74 @@ export async function setRaidLiveObjective(
     } catch (error) {
         logger.error("[raid-live] objectif impossible", { error: String(error) });
         return { success: false, error: "Mise à jour impossible" };
+    }
+}
+
+const eventIdSchema = z.string().min(6).max(40).regex(/^[a-z0-9]+$/i);
+
+/** Lecture du state coopératif partagé en Redis (TTL 6h, zéro migration Prisma). */
+export async function getRaidCoopState(
+    discordGuildId: string,
+    eventId: string
+): Promise<ActionResponse<RaidCoopState>> {
+    const parsedId = eventIdSchema.safeParse(eventId);
+    if (!parsedId.success) return { success: false, error: "Identifiant de raid invalide" };
+    const ctx = await resolveCtx(discordGuildId);
+    if ("error" in ctx) return { success: false, error: ctx.error };
+
+    try {
+        const event = await db.guildEvent.findFirst({
+            where: { id: parsedId.data, guildId: ctx.guildConfigId, type: "RAID_OFFICIAL" },
+            select: { id: true },
+        });
+        if (!event) return { success: false, error: "Raid introuvable" };
+
+        const raw = await redis.get(raidCoopKey(ctx.guildConfigId, parsedId.data));
+        if (!raw) return { success: true, data: defaultRaidCoopState() };
+        const parsed = JSON.parse(raw) as Partial<RaidCoopState>;
+        return { success: true, data: mergeRaidCoopState(defaultRaidCoopState(), parsed, parsed.updatedAtMs ?? 0) };
+    } catch (error) {
+        logger.warn("[raid-live] lecture état coop impossible", { error: String(error) });
+        return { success: false, error: "État coopératif indisponible" };
+    }
+}
+
+/**
+ * Mise à jour collaborative (PV partagés Jardin, porte-pince Gigalodon,
+ * formes Exécrabe, timer lumière, escouades). Ouverte aux membres actifs de la guilde.
+ */
+export async function updateRaidCoopState(
+    discordGuildId: string,
+    input: z.infer<typeof raidCoopPatchSchema>
+): Promise<ActionResponse<RaidCoopState>> {
+    const parsed = raidCoopPatchSchema.safeParse(input);
+    if (!parsed.success) return { success: false, error: "Données coopératives invalides" };
+    const ctx = await resolveCtx(discordGuildId);
+    if ("error" in ctx) return { success: false, error: ctx.error };
+
+    const rl = await rateLimit(`raid-coop:${ctx.userId}:${parsed.data.eventId}`, 30, 60_000);
+    if (!rl.success) return { success: false, error: "Trop de modifications, réessaie dans un instant" };
+
+    try {
+        const event = await db.guildEvent.findFirst({
+            where: { id: parsed.data.eventId, guildId: ctx.guildConfigId, type: "RAID_OFFICIAL" },
+            select: { id: true },
+        });
+        if (!event) return { success: false, error: "Raid introuvable" };
+
+        const key = raidCoopKey(ctx.guildConfigId, parsed.data.eventId);
+        const raw = await redis.get(key);
+        const current = raw
+            ? mergeRaidCoopState(defaultRaidCoopState(), JSON.parse(raw) as Partial<RaidCoopState>, 0)
+            : defaultRaidCoopState();
+
+        const { eventId, ...patch } = parsed.data;
+        const next = mergeRaidCoopState(current, patch);
+        await redis.set(key, JSON.stringify(next), "EX", RAID_COOP_TTL_SECONDS);
+        await publishLiveUpdate(eventId, "coop", discordGuildId);
+        return { success: true, data: next };
+    } catch (error) {
+        logger.error("[raid-live] mise à jour coop impossible", { error: String(error) });
+        return { success: false, error: "Mise à jour coopérative impossible" };
     }
 }

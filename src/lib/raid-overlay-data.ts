@@ -500,9 +500,9 @@ export const RAIDS_DATA: Record<string, RaidData> = {
           }
         ],
         strategy: [
-          "T1 : Placement en diagonales, pose des buffs PA/Puissance/Vulné (Brassage, Massacre, Thanathena).",
-          "T2 : Burst maximal monocible (Nébuleux, gros sorts).",
-          "T3 : Dernier round de frappes avant Gigalodoom au début du T4."
+          "T1 : Placement en diagonales, Nébuleux actif (+20% impair), pose des vulnés/boosts (Pandawa Vulné/Brassage, Iop Massacre/Puissance, Thanathena).",
+          "T2 : Préparation des combos/portails et maintien des 3 cases d'écart.",
+          "T3 : Burst maximal monocible avec Nébuleux (+20% impair, Colère/gros sorts) avant Gigalodoom au T4."
         ],
         proTips: [
           "Le boss joue 2 fois par tour : en début de tour et au milieu du groupe.",
@@ -802,7 +802,7 @@ export const RAIDS_DATA: Record<string, RaidData> = {
         {
           classId: "enutrof",
           category: "Amplificateurs & Boosts",
-          keySpells: "Corruption (skip tour), Décadence (+puissance/PA), Maladresse (-PM), Retraite Anticipée"
+          keySpells: "Décadence (+puissance/PA), Maladresse (-PM), Retraite Anticipée (Corruption à réserver en ultime recours)"
         },
         {
           classId: "sram",
@@ -928,7 +928,8 @@ export const RAIDS_DATA: Record<string, RaidData> = {
         primaryImage: "/images/guides/sanctuaire/153-123fleurcamp.jpg",
         summary: "Relever les 2 objets sur chaque stèle I à IV dans le Clos, puis activer les 4 fleurs associées dans l'Ouvrage pour débloquer la couleur.",
         bullets: [
-          "Examiner les piédestaux I à IV en [11, 21] et [12, 20] dans le Clos",
+          "Examiner les piédestaux I à IV sur la croix du Clos : [11,19] (N), [10,20] (O), [12,20] (E) et [11,21] (S)",
+          "Ouvrage Monochrome : carte distincte en [11,21] (ne pas confondre avec la dalle Sud du Clos)",
           "Noter les 2 objets par piédestal (8 objets au total)",
           "Dans l'Ouvrage, activer les fleurs associées aux objets clés",
           "Renseigner la couleur finale obtenue (Orange, Bleu, Rouge, Vert)",
@@ -985,6 +986,41 @@ export const RAIDS_DATA: Record<string, RaidData> = {
         ],
         proTips: [
           "Une fois les 4 énigmes résolues, éliminez les 4 gardiens pour accumuler 20 000 points."
+        ]
+      },
+      {
+        id: "sanctuaire-guardians",
+        floor: "Gardiens",
+        title: "Les 4 Gardiens de Zone (20 000 pts)",
+        bossName: "4 Gardiens éveillés",
+        coords: "[10, 15]",
+        travelCommand: "/travel 10,15",
+        primaryImage: "/images/guides/sanctuaire/157-133statues.jpg",
+        summary: "Après les 4 énigmes (8 000 pts), les 4 gardiens s'éveillent. Chaque victoire rapporte 5 000 pts (20 000 pts au total) et ouvre le Corridor du Château.",
+        bullets: [
+          "4 combats à 5 000 pts chacun = 20 000 points (total 28 000 pts avec les énigmes)",
+          "Veilleur de l'Ouvrage : Air/Terre, répulsion de zone et gros burst T1 — prévoir boucliers",
+          "Gardien du Clos : glyphes d'armure — éviter de se regrouper, neutraliser à distance ou débuff",
+          "Défenseur de la Réserve : vol de vie & retrait PM — équiper de l'esquive PM et focus rapide",
+          "Sentinelle de la Cour : longue portée sans LdV — engager à effectif complet (défaite = 1 PV perdu/perso)"
+        ],
+        alert: {
+          label: "Défaite = −1 PV par personnage engagé",
+          desc: "Assurez vos boucliers et engagez avec un groupe prêt : chaque KO d'équipe consomme la jauge de 20 PV.",
+          danger: true
+        },
+        keyMechanics: [
+          {
+            label: "Score rentable sans les boss finaux",
+            desc: "Énigmes (8 000) + 4 Gardiens (20 000) + Corridor sécurisent déjà la majorité de la frise pour une guilde en découverte."
+          }
+        ],
+        strategy: [
+          "Éliminer les 4 gardiens en parallèle si vous êtes 16, ou à la chaîne en groupe solide.",
+          "Rejoindre ensuite la porte du Corridor en [14, 18]."
+        ],
+        proTips: [
+          "Vérifiez votre compteur de 20 PV avant chaque gardien et désignez le joueur débuff sur le Gardien du Clos."
         ]
       },
       {
@@ -1094,7 +1130,9 @@ export const RAIDS_DATA: Record<string, RaidData> = {
           "Un joueur avec grande mobilité (Crâ, Eliotrope, Huppermage) prend les glyphes pour debuff."
         ],
         proTips: [
-          "Tempête Florale se déclenche après 6 incréments de Floraison : préparez vos protections et réductions de soins."
+          "Tempête Florale se déclenche après 6 incréments de Floraison : préparez vos protections et réductions de soins.",
+          "Ordre d'initiative conseillé : Enu → Sadi → Élio → DPS → Panda (en dernier pour replacer l'équipe hors LdV).",
+          "Allié statufié : placez un personnage au CaC pour libérer l'allié avant le tour mortel suivant."
         ]
       }
     ],
@@ -1669,9 +1707,9 @@ export const RAIDS_DATA_EN: Record<string, RaidData> = {
           danger: true,
         },
         strategy: [
-          "Turn 1: Set up portals, place bombs, buff team damage.",
-          "Turn 2: Apply Vulnerabilities, position away from boss breath cones.",
-          "Turn 3: Unleash all heavy damage cooldowns (Wrath, Bomb detonation, Volcano).",
+          "Turn 1: Diagonal spacing, Nebulous active (+20% odd turn), portals/vulnerability setup (Brewing/Slaughter/Thanathena).",
+          "Turn 2: Prepare portal lines and cooldowns while keeping 3-cell spacing.",
+          "Turn 3: Unleash maximum single-target burst with Nebulous (+20% odd turn: Wrath, Volcano, heavy cooldowns).",
           "Turn 4: Gigalodoom triggers automatic victory.",
         ],
         proTips: [
@@ -1711,7 +1749,7 @@ export const RAIDS_DATA_EN: Record<string, RaidData> = {
         { classId: "ecaflip", category: "Top Single-Target DPS", keySpells: "Fate of Ecaflip, Playful Claw, Misfortune, high critical burst on Turn 3" },
         { classId: "sacrieur", category: "Top Single-Target DPS", keySpells: "Torment, Punishment under Suffering 10, Outburst, single-target finisher" },
         { classId: "cra", category: "Top Single-Target DPS", keySpells: "Tactical beacon, Destructive & Loaded Arrow" },
-        { classId: "enutrof", category: "Amplifiers & MP Red", keySpells: "Corruption, Decadence (+power/AP), Clumsiness (-MP), Pull Out" },
+        { classId: "enutrof", category: "Amplifiers & MP Red", keySpells: "Decadence (+power/AP), Clumsiness (-MP), Pull Out (keep Corruption as last resort)" },
         { classId: "sram", category: "Amplifiers", keySpells: "Death Mark (+20% damage taken), Cut-Throat" },
         { classId: "zobal", category: "Amplifiers", keySpells: "Transfiguration, Psychopath Mask, Furia" },
         { classId: "ouginak", category: "Amplifiers", keySpells: "Quarry, Relentlessness, Prey" },
@@ -1867,7 +1905,8 @@ export const RAIDS_DATA_EN: Record<string, RaidData> = {
         bossName: "Paper Flowers Puzzle",
         summary: "Check the 2 objects on each stela I to IV in the Enclosure, then activate the 4 associated flowers in the Work to unlock the key color.",
         bullets: [
-          "Inspect pedestals I to IV at [11, 21] and [12, 20] in the Enclosure",
+          "Inspect pedestals I to IV on the Enclosure cross: [11,19] (N), [10,20] (W), [12,20] (E) and [11,21] (S)",
+          "Monochrome Work: separate map at [11,21] (do not confuse with the South tile of the Enclosure)",
           "Note the 2 objects per pedestal (8 objects total)",
           "In the Work, activate the flowers corresponding to the key objects",
           "Note the final color obtained (Orange, Blue, Red, Green)",
@@ -1913,6 +1952,38 @@ export const RAIDS_DATA_EN: Record<string, RaidData> = {
       },
       {
         ...RAIDS_DATA["jardin-eternel"].steps[4],
+        floor: "Guardians",
+        title: "The 4 Zone Guardians (20,000 pts)",
+        bossName: "4 Awakened Guardians",
+        summary: "After the 4 puzzles (8,000 pts), the 4 guardians awaken. Each kill grants 5,000 pts (20,000 pts total) and opens the Castle Corridor.",
+        bullets: [
+          "4 fights worth 5,000 pts each = 20,000 points (28,000 pts total with puzzles)",
+          "Work Watcher: Air/Earth, AoE pushback and heavy T1 burst — prepare shields",
+          "Enclosure Guardian: shield glyphs — avoid stacking, take down at range or debuff",
+          "Reserve Defender: life steal & MP drain — bring MP parry and focus fire",
+          "Courtyard Sentry: long-range non-LoS — commit a full roster (wipe = 1 HP lost per player)",
+        ],
+        alert: {
+          label: "Defeat = -1 HP per engaged player",
+          desc: "Prepare shields and engage ready squads: every group wipe drains the shared 20 HP gauge.",
+          danger: true,
+        },
+        keyMechanics: [
+          {
+            label: "Solid score without final bosses",
+            desc: "Puzzles (8,000) + 4 Guardians (20,000) + Corridor already unlock most reward chests for learning guilds.",
+          },
+        ],
+        strategy: [
+          "Clear all 4 guardians in parallel with 16 players, or sequentially with a solid team.",
+          "Head to the Corridor entrance at [14, 18] next.",
+        ],
+        proTips: [
+          "Check your shared 20 HP counter before each guardian and assign a debuffer on the Enclosure Guardian.",
+        ],
+      },
+      {
+        ...RAIDS_DATA["jardin-eternel"].steps[5],
         floor: "Castle",
         title: "Castle Corridor (60 Fights)",
         bossName: "Protectors Trial",
@@ -1939,7 +2010,7 @@ export const RAIDS_DATA_EN: Record<string, RaidData> = {
         ],
       },
       {
-        ...RAIDS_DATA["jardin-eternel"].steps[5],
+        ...RAIDS_DATA["jardin-eternel"].steps[6],
         floor: "Crypts",
         title: "Boss 1: The Scarlet Queen",
         bossName: "Scarlet Queen (50,000 HP)",
@@ -1967,7 +2038,7 @@ export const RAIDS_DATA_EN: Record<string, RaidData> = {
         ],
       },
       {
-        ...RAIDS_DATA["jardin-eternel"].steps[6],
+        ...RAIDS_DATA["jardin-eternel"].steps[7],
         floor: "Summit",
         title: "Boss 2: The Cursed Princess",
         bossName: "Cursed Princess (50,000 HP)",
@@ -1992,6 +2063,8 @@ export const RAIDS_DATA_EN: Record<string, RaidData> = {
         ],
         proTips: [
           "Floral Storm triggers after 6 Bloom increments: prepare shields and healing reduction.",
+          "Recommended initiative order: Enu → Sadi → Elio → DPS → Panda (last to reposition squad out of LoS).",
+          "Petrified ally: stand in melee (CaC) to free them before the next lethal turn.",
         ],
       },
     ],

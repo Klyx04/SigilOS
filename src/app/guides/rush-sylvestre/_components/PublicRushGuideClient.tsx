@@ -866,6 +866,9 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
   // helpers de scroll doivent pouvoir OUVRIR le chapitre d'une étape ciblée avant de
   // chercher son nœud (sinon il n'est pas dans le DOM en mode paginé).
   const [pageChapterId, setPageChapterId] = useState<string | null>(null);
+  // Filtres d'affichage déclarés tôt : un saut ciblé doit toujours rendre sa cible visible.
+  const [searchQuery, setSearchQuery] = useState("");
+  const [hideDone, setHideDone] = useState(false);
   const seqToChapterId = useMemo(() => {
     const m = new Map<string, string>();
     for (const ms of milestones) for (const s of ms.sequences || []) m.set(s.id, ms.id);
@@ -874,7 +877,19 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
 
   const scrollToStep = useCallback((seqId: string) => {
     const targetMsId = seqToChapterId.get(seqId);
-    if (targetMsId) setPageChapterId(targetMsId);
+    if (targetMsId) {
+      setPageChapterId(targetMsId);
+      // Le hash du sommaire ne doit pas ramener l'effet `hashchange` sur l'ancienne page :
+      // sans cette mise à jour, tout saut inter-chapitres était annulé après une navigation.
+      if (typeof window !== "undefined") {
+        const nextHash = `#bloc-${targetMsId}`;
+        if (window.location.hash !== nextHash) {
+          window.history.replaceState(null, "", nextHash);
+        }
+      }
+    }
+    setSearchQuery("");
+    setHideDone(false);
     const targetSeq = milestones
       .flatMap((ms) => ms.sequences ?? [])
       .find((seq) => seq.id === seqId);
@@ -1265,14 +1280,12 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
   );
 
   // Filters & UI State
-  const [searchQuery, setSearchQuery] = useState("");
   /**
    * La frappe reste immédiate dans le champ ; le filtrage lit une valeur différée.
    * Même correction que le dashboard et l'overlay (26/11/2026) : chaque touche
    * re-filtrait tous les blocs de quête du guide visible.
    */
   const deferredSearchQuery = useDeferredValue(searchQuery);
-  const [hideDone, setHideDone] = useState(false);
   const [showResources, setShowResources] = useState(false);
   const [expandedMs, setExpandedMs] = useState<Set<string>>(() => new Set(milestones.map((ms) => ms.id)));
 
@@ -2897,23 +2910,32 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
           type="button"
           data-tour="rush-public-overlay"
           onClick={handleLaunchOverlay}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-[4px] bg-success px-3 py-1.5 text-xs font-medium text-success-foreground transition-colors hover:bg-success/90"
+          className="group inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-[6px] border border-success/60 bg-success px-3 py-1.5 text-left text-success-foreground shadow-sm transition-colors hover:bg-success/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-success/60"
           title={
             locale === "en"
-              ? "Displays a floating mini-window always on top over Dofus"
-              : "Affiche une mini-fenêtre flottante toujours au premier plan par-dessus Dofus"
+              ? "Opens the guide in a floating mini-window, always on top over Dofus (no install)"
+              : "Ouvre le guide dans une mini-fenêtre flottante, toujours au-dessus de Dofus (sans rien installer)"
           }
           aria-label={locale === "en" ? "Open the overlay" : "Ouvrir l'overlay"}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/assets/dofus/modules/guide.png"
-            alt=""
-            aria-hidden="true"
-            loading="lazy"
-            className="h-3.5 w-3.5 shrink-0 object-contain"
-          />
-          <span>{locale === "en" ? "Open Overlay" : "Ouvrir Overlay"}</span>
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-[4px] bg-background/20">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/assets/dofus/modules/guide.png"
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              className="h-4 w-4 shrink-0 object-contain"
+            />
+          </span>
+          <span className="flex min-w-0 flex-col">
+            <span className="text-xs font-semibold leading-tight">
+              {locale === "en" ? "Open Overlay" : "Ouvrir Overlay"}
+            </span>
+            <span className="text-[10px] font-medium leading-tight text-success-foreground/85">
+              {locale === "en" ? "In-game, above Dofus" : "En jeu, par-dessus Dofus"}
+            </span>
+          </span>
         </button>
 
         {/* F5 (chantier 4) — l'espace libre de la rangée anonyme dit ce qu'un profil
@@ -3118,6 +3140,7 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
           canSeeCommunity={isConnected}
           metamobVerified={!!visitor?.metamobVerified}
           selfName={character?.pseudo ?? visitor?.pseudo ?? null}
+          onGoToSequence={scrollToStep}
           locale={locale}
         />
       </div>

@@ -361,15 +361,32 @@ function DungeonRow({
 
       <ul className="mt-1 space-y-0.5 pl-10">
         {row.occurrences.map((occurrence) => (
-          <li key={occurrence.occurrenceKey} className="flex items-center gap-1.5 py-0.5">
+          <li key={occurrence.occurrenceKey} className="flex items-center gap-1.5 rounded-[4px] py-0.5 transition-colors hover:bg-elevated/40">
             <button
               type="button"
               onClick={() => onGoToStep?.(occurrence.sequenceId)}
               disabled={!onGoToStep}
               title={`${labels.goTo} : ${occurrence.sequenceName}`}
-              className="min-w-0 flex-1 truncate text-left text-[10px] text-muted-foreground transition-colors hover:text-foreground disabled:hover:text-muted-foreground"
+              aria-label={`${labels.goTo} : ${occurrence.sequenceName}`}
+              className="group flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-[3px] px-1 py-0.5 text-left text-[10px] text-muted-foreground transition-colors hover:bg-success/10 hover:text-foreground disabled:cursor-default disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
             >
-              <span className="text-foreground/80">{occurrence.sequenceName}</span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/assets/icons/icone-quete.png"
+                alt=""
+                aria-hidden="true"
+                loading="lazy"
+                className="h-3.5 w-3.5 shrink-0 object-contain"
+              />
+              <span className="min-w-0 flex-1 truncate font-medium text-foreground/90 group-hover:text-foreground">
+                {occurrence.sequenceName}
+              </span>
+              {onGoToStep ? (
+                <ChevronRight
+                  className="h-3 w-3 shrink-0 text-muted-foreground opacity-60 transition-opacity group-hover:opacity-100"
+                  aria-hidden="true"
+                />
+              ) : null}
             </button>
             {occurrence.choiceGroup ? (
               <span

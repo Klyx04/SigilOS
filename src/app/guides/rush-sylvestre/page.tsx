@@ -17,6 +17,7 @@ import { DOFUSDEX_COVERAGE_INDEX } from "@/lib/dofusdex-index";
 import { DaWakfuFilters } from "@/components/da/DaWakfuFilters";
 import { TourProvider } from "@/components/tour/tour-provider";
 import { getServerI18n } from "@/lib/i18n/server";
+import { compactPublicRushGuide } from "@/lib/rush-public-payload";
 
 export const revalidate = 3600; // Cache ISR 1h pour indexation Google rapide
 
@@ -79,7 +80,7 @@ export default async function PublicRushSylvestrePage() {
     notFound();
   }
 
-  const guide = guideRes.guide as any;
+  const guide = compactPublicRushGuide(guideRes.guide as Record<string, unknown>) as any;
 
   /**
    * V2a — identité du visiteur connecté, lue **une seule fois** et **jamais** pour un anonyme
@@ -95,6 +96,53 @@ export default async function PublicRushSylvestrePage() {
    */
   const isUnderConstruction = !!guide.isPublicUnderConstruction;
   const milestones = guide.milestones as any[];
+
+  const rushFaqItems =
+    locale === "en"
+      ? [
+          {
+            question: "How does the In-Game Overlay work?",
+            answer:
+              "The In-Game Overlay opens a compact always-on-top window directly over your Dofus game. You can check off steps, view objectives, and copy /travel coordinates in 1 click without ever alt-tabbing.",
+          },
+          {
+            question: "Is my progress saved without an account?",
+            answer:
+              "Yes. All your completed steps and markers are automatically saved in your browser's local storage. If you later connect your Discord account, you can synchronize your progress with your guild.",
+          },
+          {
+            question: "What are the prerequisites for the Sylvan Dofus?",
+            answer:
+              "The Sylvan Dofus requires completing a long quest series spanning Amakna, Frigost, Divine Dimensions, and the Pandala archipelago, as well as several profession crafting levels.",
+          },
+          {
+            question: "How do I use this guide with my guild?",
+            answer:
+              "By creating a free guild space on SigilOS, you unlock the collective view: you can see each member's current step in real-time and coordinate dungeon groups and crafting requests.",
+          },
+        ]
+      : [
+          {
+            question: "Comment fonctionne la mini-fenêtre Overlay en jeu ?",
+            answer:
+              "L'Overlay en jeu ouvre une petite fenêtre toujours au premier plan directement par-dessus votre jeu Dofus. Vous pouvez cocher vos étapes, voir vos objectifs et copier les coordonnées /travel en 1 clic sans jamais alt-tab.",
+          },
+          {
+            question: "Ma progression est-elle sauvegardée sans compte ?",
+            answer:
+              "Oui. Toutes vos étapes cochées et vos repères sont automatiquement mémorisés dans le stockage local de votre navigateur. Si vous connectez plus tard votre compte Discord, vous pourrez synchroniser vos données avec votre guilde.",
+          },
+          {
+            question: "Quels sont les prérequis pour le Dofus Sylvestre ?",
+            answer:
+              "Le Dofus Sylvestre nécessite d'accomplir une vaste série de quêtes sur le continent d'Amakna, Frigost, les dimensions divines et l'archipel de Pandala, ainsi que certains niveaux de métiers pour confectionner des objets de quête.",
+          },
+          {
+            question: "Comment jouer ce guide avec ma guilde ?",
+            answer:
+              "En créant un espace de guilde gratuit sur SigilOS, vous débloquez la vue collective : vous voyez en temps réel sur quelle étape se trouve chaque membre et pouvez lancer des alertes d'entraide pour les donjons et crafts.",
+          },
+        ];
 
   /**
    * V2a-5 (07/11/2026) — le bandeau du guide **n'a plus d'image de fond** : demande
@@ -141,6 +189,18 @@ export default async function PublicRushSylvestrePage() {
               position: idx + 1,
               name: ms.title,
               text: `Accomplir les quêtes et étapes du chapitre : ${ms.title}`,
+            })),
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: rushFaqItems.map((item) => ({
+              "@type": "Question",
+              name: item.question,
+              acceptedAnswer: {
+                "@type": "Answer",
+                text: item.answer,
+              },
             })),
           },
         ]),
@@ -239,57 +299,12 @@ export default async function PublicRushSylvestrePage() {
             </h2>
 
             <div className="reg-faq mt-4">
-              <details>
-                <summary>
-                  {locale === "en"
-                    ? "How does the In-Game Overlay work?"
-                    : "Comment fonctionne la mini-fenêtre Overlay en jeu ?"}
-                </summary>
-                <p>
-                  {locale === "en"
-                    ? "The In-Game Overlay opens a compact always-on-top window directly over your Dofus game. You can check off steps, view objectives, and copy /travel coordinates in 1 click without ever alt-tabbing."
-                    : "L'Overlay en jeu ouvre une petite fenêtre toujours au premier plan directement par-dessus votre jeu Dofus. Vous pouvez cocher vos étapes, voir vos objectifs et copier les coordonnées /travel en 1 clic sans jamais alt-tab."}
-                </p>
-              </details>
-
-              <details>
-                <summary>
-                  {locale === "en"
-                    ? "Is my progress saved without an account?"
-                    : "Ma progression est-elle sauvegardée sans compte ?"}
-                </summary>
-                <p>
-                  {locale === "en"
-                    ? "Yes. All your completed steps and markers are automatically saved in your browser's local storage. If you later connect your Discord account, you can synchronize your progress with your guild."
-                    : "Oui. Toutes vos étapes cochées et vos repères sont automatiquement mémorisés dans le stockage local de votre navigateur. Si vous connectez plus tard votre compte Discord, vous pourrez synchroniser vos données avec votre guilde."}
-                </p>
-              </details>
-
-              <details>
-                <summary>
-                  {locale === "en"
-                    ? "What are the prerequisites for the Sylvan Dofus?"
-                    : "Quels sont les prérequis pour le Dofus Sylvestre ?"}
-                </summary>
-                <p>
-                  {locale === "en"
-                    ? "The Sylvan Dofus requires completing a long quest series spanning Amakna, Frigost, Divine Dimensions, and the Pandala archipelago, as well as several profession crafting levels."
-                    : "Le Dofus Sylvestre nécessite d'accomplir une vaste série de quêtes sur le continent d'Amakna, Frigost, les dimensions divines et l'archipel de Pandala, ainsi que certains niveaux de métiers pour confectionner des objets de quête."}
-                </p>
-              </details>
-
-              <details>
-                <summary>
-                  {locale === "en"
-                    ? "How do I use this guide with my guild?"
-                    : "Comment jouer ce guide avec ma guilde ?"}
-                </summary>
-                <p>
-                  {locale === "en"
-                    ? "By creating a free guild space on SigilOS, you unlock the collective view: you can see each member's current step in real-time and coordinate dungeon groups and crafting requests."
-                    : "En créant un espace de guilde gratuit sur SigilOS, vous débloquez la vue collective : vous voyez en temps réel sur quelle étape se trouve chaque membre et pouvez lancer des alertes d'entraide pour les donjons et crafts."}
-                </p>
-              </details>
+              {rushFaqItems.map((item) => (
+                <details key={item.question}>
+                  <summary>{item.question}</summary>
+                  <p>{item.answer}</p>
+                </details>
+              ))}
             </div>
           </section>
           )}

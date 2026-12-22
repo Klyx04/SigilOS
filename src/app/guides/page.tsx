@@ -9,6 +9,8 @@ import { getPublishedGuides } from "@/content/guides";
 import { headers } from "next/headers";
 import { JsonLd } from "@/components/shared/json-ld";
 import { getServerI18n } from "@/lib/i18n/server";
+import { db } from "@/lib/prisma";
+import { logger } from "@/lib/logger";
 
 /**
  * Index des guides — registre.
@@ -39,6 +41,22 @@ export default async function GuidesPage() {
     const userContext = await getUserContext();
     const { t, locale } = await getServerI18n();
     const guides = getPublishedGuides(locale);
+
+    // Carte vedette Rush Sylvestre : fail-closed si absent ou en construction publique.
+    let showRushFeatured = false;
+    let rushImageUrl = "/module-dofus/Dofus_Sylvestre.png";
+    try {
+        const rushMeta = await db.optimizedGuide.findUnique({
+            where: { slug: "rush-sylvestre" },
+            select: { isPublicUnderConstruction: true, imageUrl: true },
+        });
+        if (rushMeta && !rushMeta.isPublicUnderConstruction) {
+            showRushFeatured = true;
+            if (rushMeta.imageUrl) rushImageUrl = rushMeta.imageUrl;
+        }
+    } catch (error) {
+        logger.warn("[guides] Lecture état public rush-sylvestre impossible (masqué)", { error: String(error) });
+    }
 
     // [AUDIT 2026] Retrieve nonce for inline scripts
     const headersList = await headers();
@@ -72,6 +90,45 @@ export default async function GuidesPage() {
                             {t.guidesPage.subtitle}
                         </p>
                     </header>
+
+                    {showRushFeatured && (
+                        <div className="mt-8">
+                            <Link
+                                href="/guides/rush-sylvestre"
+                                className="group flex flex-col sm:flex-row items-start sm:items-center gap-4 rounded-xl border border-border bg-surface p-5 transition-colors hover:border-accent/50"
+                            >
+                                <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-border bg-elevated p-1.5 flex items-center justify-center">
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img
+                                        src={rushImageUrl}
+                                        alt="Dofus Sylvestre"
+                                        className="h-full w-full object-contain"
+                                        width={56}
+                                        height={56}
+                                    />
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                    <p className="reg-mono text-[0.6875rem] uppercase tracking-wider text-accent">
+                                        {locale === "en" ? "Featured · Interactive Guide + Overlay" : "À la une · Guide interactif + Overlay"}
+                                    </p>
+                                    <h2 className="mt-1 text-base font-bold text-foreground group-hover:text-accent">
+                                        {locale === "en"
+                                            ? "Sylvan Dofus Rush: Ordered Quests, /travel & In-Game Overlay"
+                                            : "Rush Dofus Sylvestre : quêtes ordonnées, /travel et overlay en jeu"}
+                                    </h2>
+                                    <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
+                                        {locale === "en"
+                                            ? "All chapters in exact order, copyable coordinates, resource checklists and free always-on-top overlay."
+                                            : "Tous les chapitres dans l'ordre exact, coordonnées copiables, ressources à prévoir et fenêtre overlay gratuite."}
+                                    </p>
+                                </div>
+                                <ChevronRight
+                                    className="h-5 w-5 shrink-0 text-muted-foreground self-center"
+                                    aria-hidden="true"
+                                />
+                            </Link>
+                        </div>
+                    )}
 
                     <div className="mt-8 border-t border-border">
 

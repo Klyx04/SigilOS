@@ -4,6 +4,7 @@
  * compteurs/arêtes clés, puis on rejoue le plan sur le résultat pour prouver
  * l'idempotence (aucune écriture au second passage).
  */
+import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import auditRaw from "@/data/rush-sylvestre-audit-fix.json";
 import {
@@ -317,5 +318,38 @@ describe("planRushSylvestreAuditFix — audit exhaustif du guide Rush Sylvestre"
     expect(next.some((b) => b.sequences.some((s) => s.questDbIds.includes(2051)))).toBe(false);
     const six = next.find((b) => b.title === "Six sur six")!;
     expect(six.sequences.map((s) => s.questDbIds[0])).toEqual([2050]);
+  });
+
+  it("re-résout les ids de prérequis périmés ou temporaires (pending:) vers les séquences réelles", () => {
+    const blocks = buildFixture();
+    const all = blocks.flatMap((block) => block.sequences);
+    const seq1317 = all.find((s) => s.questDbIds.includes(1317))!;
+    const target589 = all.find((s) => s.questDbIds.includes(589))!;
+    const target650 = all.find((s) => s.questDbIds.includes(650))!;
+    seq1317.activityTags = [
+      ...(Array.isArray(seq1317.activityTags) ? seq1317.activityTags : []),
+      { type: "prereq_text", id: "id-perime", name: "Bricole Girl" },
+      { type: "prereq_text", id: "pending:650", name: "L'essentiel est dans Lac Gelé" },
+    ];
+    const plan = planRushSylvestreAuditFix({ blocks });
+    expect(plan.issues).toEqual([]);
+    const update = plan.updates.find((entry) => entry.id === seq1317.id);
+    expect(update?.data.activityTags).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ type: "prereq_text", id: target589.id, name: "Bricole Girl" }),
+        expect.objectContaining({
+          type: "prereq_text",
+          id: target650.id,
+          name: "L'essentiel est dans Lac Gelé",
+        }),
+      ])
+    );
+    const next = applyPlan(blocks, plan);
+    expect(planRushSylvestreAuditFix({ blocks: next }).noop).toBe(true);
+  });
+
+  it("le script d'application résout les ids pending des séquences créées", () => {
+    const script = readFileSync("scripts/fix-rush-sylvestre-audit.ts", "utf8");
+    expect(script).toMatch(/resolvePendingSequenceIds\(create\.data\.activityTags,\s*createdIds\)/);
   });
 });

@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
  * exigée avant `deploy-beta`, journalisation, et Docker sans `sudo` quand le groupe est là.
  */
 const GATEWAY = readFileSync("scripts/ops/agent-gateway.sh", "utf8");
+const VPS = readFileSync("scripts/ops/vps.sh", "utf8");
 const DEPLOY = readFileSync("scripts/deploy-cd.sh", "utf8");
 
 describe("passerelle ops bêta — surface fermée", () => {
@@ -19,7 +20,7 @@ describe("passerelle ops bêta — surface fermée", () => {
     });
 
     it("n'accepte que les verbes bêta listés et refuse le reste (prod incluse)", () => {
-        for (const verb of ["status", "list-beta", "deploy-beta", "dump", "verify", "class-watch", "rush-fix-added"]) {
+        for (const verb of ["status", "list-beta", "deploy-beta", "dump", "verify", "class-watch", "rush-fix-added", "rush-audit"]) {
             expect(GATEWAY).toMatch(new RegExp(`^\\s*${verb}\\)`, "m"));
         }
         expect(GATEWAY).not.toMatch(/^\s*prod\)/m);
@@ -37,6 +38,22 @@ describe("passerelle ops bêta — surface fermée", () => {
         );
         expect(body).toContain('[[ -z "$ARG2" ]]');
         expect(body).not.toContain("prod");
+    });
+
+    it("expose rush-audit en dry-run par défaut et --apply seulement, sur la bêta", () => {
+        expect(GATEWAY).toContain('run_logged "rush-audit beta" ./scripts/ops/vps.sh rush-audit beta');
+        expect(GATEWAY).toContain('run_logged "rush-audit beta --apply" ./scripts/ops/vps.sh rush-audit beta --apply');
+        expect(GATEWAY).toContain('die "option inconnue pour rush-audit');
+        const body = GATEWAY.slice(
+            GATEWAY.indexOf("rush-audit)"),
+            GATEWAY.indexOf("help|--help|-h)")
+        );
+        expect(body).toContain('[[ -z "$ARG2" ]]');
+        expect(body).not.toContain("prod");
+        expect(VPS).toMatch(/^\s*rush-audit\)/m);
+        expect(VPS).toContain("npx -y tsx scripts/fix-rush-sylvestre-audit.ts --apply");
+        expect(VPS).toMatch(/npx -y tsx scripts\/fix-rush-sylvestre-audit\.ts\s/);
+        expect(VPS).toContain('trace "rush-audit $env $mode"');
     });
 
     it("rejette les métacaractères et borne les arguments", () => {

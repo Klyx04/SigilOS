@@ -176,6 +176,9 @@
     "mysql2": "^3.22.0",
     "source-map-js": "^1.2.2",
     "postcss-selector-parser": "^6.1.5",
+    "parse5": "8.1.1",
+    "parse5-htmlparser2-tree-adapter": "8.0.2",
+    "parse5-parser-stream": "8.1.1",
     "@typescript-eslint/typescript-estree": {
       "minimatch": "^11.0.1"
     },

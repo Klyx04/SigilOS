@@ -15,6 +15,7 @@
 #   verify                         compteurs Rush + combats en bêta (lecture)
 #   class-watch [--apply]          veille classes bêta (dry-run par défaut)
 #   rush-fix-added [--apply]       corrige les données des quêtes ajoutées (dry-run par défaut)
+#   rush-audit [--apply]           audit + restructuration du guide Rush (dry-run par défaut)
 #
 # Aucun verbe prod, aucune suppression, aucun shell libre.
 # =============================================================================
@@ -37,6 +38,7 @@ Verbes autorisés (bêta uniquement) :
   verify
   class-watch [--apply]
   rush-fix-added [--apply]
+  rush-audit [--apply]
 EOF
 }
 
@@ -199,6 +201,17 @@ case "$VERB" in
             run_logged "rush-fix-added beta --apply" ./scripts/ops/vps.sh rush-fix-added beta --apply
         else
             run_logged "rush-fix-added beta" ./scripts/ops/vps.sh rush-fix-added beta
+        fi
+        ;;
+    rush-audit)
+        [[ -z "$ARG2" ]] || die "trop d'arguments pour rush-audit"
+        if [[ -n "$ARG1" && "$ARG1" != "--apply" ]]; then
+            die "option inconnue pour rush-audit : $ARG1"
+        fi
+        if [[ "$ARG1" == "--apply" ]]; then
+            run_logged "rush-audit beta --apply" ./scripts/ops/vps.sh rush-audit beta --apply
+        else
+            run_logged "rush-audit beta" ./scripts/ops/vps.sh rush-audit beta
         fi
         ;;
     help|--help|-h)

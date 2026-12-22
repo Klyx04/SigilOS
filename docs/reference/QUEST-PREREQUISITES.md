@@ -24,9 +24,9 @@
   quêtes, **492 arêtes**, **max 19**. Répartition : 405 quêtes à 1 prérequis, 14 à 2,
   8 à 3, 1 à 5, 1 à 11, 1 à 19.
 - **Aucun opérateur** : la liste est plate. Le cas `1960` « Ça sent le gaz » porte les
-  **19 quêtes de classe** : c'est un **OU** (la sienne), pas un ET. Le client le prouve
+  **20 quêtes de classe** (dont `2566 Patt patrouille` Bellaphone depuis le 3.8) : c'est un **OU** (la sienne), pas un ET. Le client le prouve
   (voir §4) ; l'import en ET bloquerait la quête à vie. C'est déjà la raison pour
-  laquelle le mapping du dépôt **écarte** ces 19 liens et laisse `classReq` +
+  laquelle le mapping du dépôt **écarte** ces 20 liens et laisse `classReq` +
   `resolveRushRoute` faire le travail.
 
 ## 3. DofusDex — 109 prérequis de **Dofus**, pas le graphe de quêtes
@@ -62,8 +62,8 @@ Mesure sur les **1 984 quêtes** de `QuestsDataRoot` :
 Exemples mesurés :
 
 - `1971` « C'est pour ta pomme » : `Qf=2009&PG=9` → **ET** (Conseil de classe + classe 9).
-- `1960` « Ça sent le gaz » : **19 groupes `(Qf=…&PG=…)` séparés par `|`** → **OU** des
-  19 classes. Un import en ET est impossible ; `classReq` + `resolveRushRoute` le règlent.
+- `1960` « Ça sent le gaz » : **20 groupes `(Qf=…&PG=…)` séparés par `|`** → **OU** des
+  20 classes (Bellaphone inclus depuis le 3.8). Un import en ET est impossible ; `classReq` + `resolveRushRoute` le règlent.
 - `747` « Une enquête alambiquée - Investigation » : `(Qf=720|…|723)&Qf=724&…` → **ET
   contenant un OU** : ni un simple ET, ni un simple OU.
 - `1329` « Le Dofus des Glaces » : 35 `Qf=` dont un groupe `(Qf=710|Qf=711|Qf=1316)`

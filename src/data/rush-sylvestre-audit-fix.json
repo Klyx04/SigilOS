@@ -1,0 +1,755 @@
+{
+ "removedQuestDbIds": [
+  158,
+  597,
+  611,
+  703,
+  1530,
+  1531,
+  1532,
+  1571,
+  1572,
+  1573,
+  1608,
+  1609,
+  1610,
+  1611,
+  1612,
+  1613,
+  1858,
+  1859,
+  1939,
+  2014,
+  2538
+ ],
+ "duplicateKeepBlocks": [
+  {
+   "questDbId": 1962,
+   "keepBlockTitle": "Astrub",
+   "keepBlockTitles": [
+    "Astrub"
+   ]
+  },
+  {
+   "questDbId": 2424,
+   "keepBlockTitle": "Ravageurs",
+   "keepBlockTitles": [
+    "Ravageurs",
+    "Zone Ravageurs - Cauchemar"
+   ]
+  },
+  {
+   "questDbId": 2122,
+   "keepBlockTitle": "Les quatres cavaliers",
+   "keepBlockTitles": [
+    "Les quatres cavaliers",
+    "Prérequis des 4 Séries Eliocalypse"
+   ]
+  }
+ ],
+ "prereqRemovals": [
+  [
+   1781,
+   1423
+  ],
+  [
+   231,
+   1462
+  ]
+ ],
+ "prereqAdditions": [
+  [
+   1846,
+   1845
+  ],
+  [
+   318,
+   333
+  ],
+  [
+   319,
+   317
+  ],
+  [
+   109,
+   94
+  ],
+  [
+   120,
+   291
+  ],
+  [
+   110,
+   94
+  ],
+  [
+   122,
+   291
+  ],
+  [
+   111,
+   94
+  ],
+  [
+   121,
+   291
+  ],
+  [
+   1912,
+   1736
+  ],
+  [
+   1787,
+   1786
+  ],
+  [
+   1788,
+   1786
+  ],
+  [
+   1789,
+   1786
+  ],
+  [
+   1791,
+   1786
+  ],
+  [
+   678,
+   596
+  ],
+  [
+   1318,
+   678
+  ],
+  [
+   1318,
+   593
+  ],
+  [
+   1327,
+   1286
+  ],
+  [
+   2179,
+   2195
+  ],
+  [
+   2409,
+   2050
+  ],
+  [
+   2411,
+   2409
+  ],
+  [
+   2420,
+   2050
+  ],
+  [
+   2488,
+   2132
+  ],
+  [
+   2488,
+   1327
+  ]
+ ],
+ "insertions": [
+  {
+   "block": "Astrub",
+   "anchor": 2470,
+   "questIds": [
+    2566
+   ]
+  },
+  {
+   "block": "Prérequis Ivoire & Ébène",
+   "blockAliases": [
+    "Route Dofus des Veilleurs",
+    "Dofus des Veilleurs"
+   ],
+   "anchor": 613,
+   "questIds": [
+    614
+   ]
+  },
+  {
+   "block": "Prérequis Ivoire & Ébène",
+   "blockAliases": [
+    "Route Dofus des Veilleurs",
+    "Dofus des Veilleurs"
+   ],
+   "anchor": 650,
+   "questIds": [
+    577,
+    578,
+    628,
+    629,
+    579
+   ]
+  },
+  {
+   "block": "Frigost — prérequis",
+   "blockAliases": [
+    "Quêtes nécessaires Frigost",
+    "Frigost"
+   ],
+   "anchor": 595,
+   "questIds": [
+    651
+   ]
+  }
+ ],
+ "additions": [
+  {
+   "questDbId": 2566,
+   "name": "Patt patrouille",
+   "block": "Astrub",
+   "prereqs": [
+    2009
+   ],
+   "success": {
+    "id": "1678",
+    "name": "Un citoyen modèle",
+    "iconId": 458
+   },
+   "classReq": "bellaphone",
+   "position": {
+    "x": 5,
+    "y": -19,
+    "zone": "Cité d'Astrub",
+    "worldId": 1
+   },
+   "dofusdbUrl": "https://dofusdb.fr/fr/database/quest/2566",
+   "dplnUrl": "https://www.dofuspourlesnoobs.com/patt-patrouille.html",
+   "extraTags": [
+    {
+     "type": "combat_plusieurs",
+     "name": "groupe · Bêbête incendiaire ×1"
+    }
+   ],
+   "tips": null
+  },
+  {
+   "questDbId": 614,
+   "name": "Full contact",
+   "block": "Prérequis Ivoire & Ébène",
+   "prereqs": [
+    613
+   ],
+   "success": null,
+   "classReq": null,
+   "position": null,
+   "dofusdbUrl": "https://dofusdb.fr/fr/database/quest/614",
+   "dplnUrl": "https://www.dofuspourlesnoobs.com/full-contact.html",
+   "extraTags": [
+    {
+     "name": "[-77,-42]",
+     "type": "pos_tags",
+     "worldId": 1,
+     "allowZaap": true
+    },
+    {
+     "name": "Maire Cantile",
+     "type": "npc",
+     "npcId": 1237,
+     "imageUrl": "/uploads/guides/3801065a-8a78-4862-9c21-7841e26adcf7.webp"
+    },
+    {
+     "id": "552",
+     "name": "Fri carré",
+     "type": "succes",
+     "iconId": 459
+    }
+   ],
+   "tips": "Lance la quête auprès de la Maire Cantille à La Bourgade [-77, -42] : 23 PNJ à saluer dans la bourgade (dont le phare en [-85, -36]). Aucun combat ni donjon — idéale à faire pendant l'attente des Monologues du vaccin.",
+   "note": null,
+   "mapPositions": [
+    {
+     "x": -77,
+     "y": -42,
+     "label": "La Bourgade",
+     "worldId": 1
+    }
+   ],
+   "constraints": null
+  },
+  {
+   "questDbId": 577,
+   "name": "Pêche en eaux gelées",
+   "block": "Prérequis Ivoire & Ébène",
+   "prereqs": [],
+   "success": null,
+   "classReq": null,
+   "position": null,
+   "dofusdbUrl": "https://dofusdb.fr/fr/database/quest/577",
+   "dplnUrl": "https://www.dofuspourlesnoobs.com/pecircche-en-eaux-geleacutees.html",
+   "extraTags": [
+    {
+     "id": "11107",
+     "name": "Bois de Tremble",
+     "type": "item",
+     "quantity": 35
+    },
+    {
+     "id": "11117",
+     "name": "Laine de Boufmouth",
+     "type": "item",
+     "quantity": 30
+    },
+    {
+     "id": "11136",
+     "name": "Laine de Boufmouth légendaire",
+     "type": "item",
+     "quantity": 15
+    },
+    {
+     "id": "11221",
+     "name": "Laine du Royalmouth",
+     "type": "item",
+     "quantity": 1
+    },
+    {
+     "id": "11242",
+     "name": "Défense du Sanglacier",
+     "type": "item",
+     "quantity": 5
+    },
+    {
+     "id": "11240",
+     "name": "Dent de Smilomouth",
+     "type": "item",
+     "quantity": 5
+    },
+    {
+     "name": "Excavation du Mansot Royal (niv. 140)",
+     "type": "donjon"
+    },
+    {
+     "name": "[-67,-54]",
+     "type": "pos_tags",
+     "mapId": 54167350,
+     "zaapX": -78,
+     "zaapY": -41,
+     "worldId": 1,
+     "allowZaap": true
+    },
+    {
+     "id": "611",
+     "name": "Forage à tout va",
+     "type": "succes",
+     "iconId": 203
+    }
+   ],
+   "tips": null,
+   "note": "À prendre à l'avance.",
+   "mapPositions": [],
+   "constraints": {
+    "version": 2,
+    "jobs": [],
+    "spells": [],
+    "notes": [],
+    "bashMobs": [
+     {
+      "name": "Mansot Royal",
+      "level": 140,
+      "imageUrl": "/api/assets-dofus/monsters/2848"
+     },
+     {
+      "name": "Fu Mansot",
+      "level": 132,
+      "imageUrl": "/api/assets-dofus/monsters/2858"
+     },
+     {
+      "name": "Mamansot",
+      "level": 132,
+      "imageUrl": "/api/assets-dofus/monsters/2857"
+     },
+     {
+      "name": "Mansobèse",
+      "level": 132,
+      "imageUrl": "/api/assets-dofus/monsters/2856"
+     },
+     {
+      "name": "Shamansot",
+      "level": 132,
+      "imageUrl": "/api/assets-dofus/monsters/2855"
+     },
+     {
+      "name": "Timansot",
+      "level": 132,
+      "imageUrl": "/api/assets-dofus/monsters/2849"
+     }
+    ],
+    "combats": []
+   }
+  },
+  {
+   "questDbId": 578,
+   "name": "La pêche à Mel",
+   "block": "Prérequis Ivoire & Ébène",
+   "prereqs": [
+    577
+   ],
+   "success": null,
+   "classReq": null,
+   "position": null,
+   "dofusdbUrl": "https://dofusdb.fr/fr/database/quest/578",
+   "dplnUrl": "https://www.dofuspourlesnoobs.com/la-pecircche-agrave-mel.html",
+   "extraTags": [
+    {
+     "name": "solo · Mansobèse ×2, Timansot ×3",
+     "type": "combat_solo",
+     "monsters": [
+      {
+       "name": "Mansobèse",
+       "slug": "mansobese",
+       "gfxId": 777,
+       "monsterId": 2856
+      },
+      {
+       "name": "Timansot",
+       "slug": "timansot",
+       "gfxId": 770,
+       "monsterId": 2849
+      }
+     ]
+    },
+    {
+     "name": "[-64,-55]",
+     "type": "pos_tags",
+     "mapId": 54165815,
+     "zaapX": -78,
+     "zaapY": -41,
+     "worldId": 1,
+     "allowZaap": true
+    }
+   ],
+   "tips": null,
+   "note": "À prendre à l'avance.",
+   "mapPositions": [],
+   "constraints": {
+    "version": 2,
+    "jobs": [],
+    "spells": [],
+    "notes": [],
+    "bashMobs": [],
+    "combats": [
+     {
+      "mode": "solo",
+      "monsters": [
+       {
+        "name": "Mansobèse",
+        "count": 2,
+        "level": 132,
+        "health": 2800,
+        "imageUrl": "/api/assets-dofus/monsters/2856"
+       },
+       {
+        "name": "Timansot",
+        "count": 3,
+        "level": 132,
+        "health": 2800,
+        "imageUrl": "/api/assets-dofus/monsters/2849"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "questDbId": 628,
+   "name": "Mel odieuse",
+   "block": "Prérequis Ivoire & Ébène",
+   "prereqs": [
+    577
+   ],
+   "success": null,
+   "classReq": null,
+   "position": null,
+   "dofusdbUrl": "https://dofusdb.fr/fr/database/quest/628",
+   "dplnUrl": "https://www.dofuspourlesnoobs.com/mel-odieuse.html",
+   "extraTags": [
+    {
+     "name": "solo · Mansobèse ×2, Mamansot ×2, Shamansot ×1",
+     "type": "combat_solo",
+     "monsters": [
+      {
+       "name": "Mansobèse",
+       "slug": "mansobese",
+       "gfxId": 777,
+       "monsterId": 2856
+      },
+      {
+       "name": "Mamansot",
+       "slug": "mamansot",
+       "gfxId": 778,
+       "monsterId": 2857
+      },
+      {
+       "name": "Shamansot",
+       "slug": "shamansot",
+       "gfxId": 776,
+       "monsterId": 2855
+      }
+     ]
+    },
+    {
+     "name": "[-64,-55]",
+     "type": "pos_tags",
+     "zaapX": -78,
+     "zaapY": -41,
+     "worldId": 1,
+     "allowZaap": true
+    }
+   ],
+   "tips": null,
+   "note": "À prendre à l'avance.",
+   "mapPositions": [],
+   "constraints": {
+    "version": 2,
+    "jobs": [],
+    "spells": [],
+    "notes": [],
+    "bashMobs": [],
+    "combats": [
+     {
+      "mode": "solo",
+      "monsters": [
+       {
+        "name": "Mansobèse",
+        "count": 2,
+        "level": 132,
+        "health": 2800,
+        "imageUrl": "/api/assets-dofus/monsters/2856"
+       },
+       {
+        "name": "Mamansot",
+        "count": 2,
+        "level": 132,
+        "health": 2800,
+        "imageUrl": "/api/assets-dofus/monsters/2857"
+       },
+       {
+        "name": "Shamansot",
+        "count": 1,
+        "level": 132,
+        "health": 2800,
+        "imageUrl": "/api/assets-dofus/monsters/2855"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "questDbId": 629,
+   "name": "Mel au drame",
+   "block": "Prérequis Ivoire & Ébène",
+   "prereqs": [
+    577
+   ],
+   "success": null,
+   "classReq": null,
+   "position": null,
+   "dofusdbUrl": "https://dofusdb.fr/fr/database/quest/629",
+   "dplnUrl": "https://www.dofuspourlesnoobs.com/mel-au-drame.html",
+   "extraTags": [
+    {
+     "name": "solo · Mansobèse ×2, Shamansot ×2, Fu Mansot ×2",
+     "type": "combat_solo",
+     "monsters": [
+      {
+       "name": "Mansobèse",
+       "slug": "mansobese",
+       "gfxId": 777,
+       "monsterId": 2856
+      },
+      {
+       "name": "Shamansot",
+       "slug": "shamansot",
+       "gfxId": 776,
+       "monsterId": 2855
+      },
+      {
+       "name": "Fu Mansot",
+       "slug": "fu-mansot",
+       "gfxId": 779,
+       "monsterId": 2858
+      }
+     ]
+    },
+    {
+     "name": "[-64,-55]",
+     "type": "pos_tags",
+     "zaapX": -78,
+     "zaapY": -41,
+     "worldId": 1,
+     "allowZaap": true
+    }
+   ],
+   "tips": null,
+   "note": "À prendre à l'avance.",
+   "mapPositions": [],
+   "constraints": {
+    "version": 2,
+    "jobs": [],
+    "spells": [],
+    "notes": [],
+    "bashMobs": [],
+    "combats": [
+     {
+      "mode": "solo",
+      "monsters": [
+       {
+        "name": "Mansobèse",
+        "count": 2,
+        "level": 132,
+        "health": 2800,
+        "imageUrl": "/api/assets-dofus/monsters/2856"
+       },
+       {
+        "name": "Shamansot",
+        "count": 2,
+        "level": 132,
+        "health": 2800,
+        "imageUrl": "/api/assets-dofus/monsters/2855"
+       },
+       {
+        "name": "Fu Mansot",
+        "count": 2,
+        "level": 132,
+        "health": 2800,
+        "imageUrl": "/api/assets-dofus/monsters/2858"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "questDbId": 579,
+   "name": "Il est frais mon pichon",
+   "block": "Prérequis Ivoire & Ébène",
+   "prereqs": [
+    577
+   ],
+   "success": null,
+   "classReq": null,
+   "position": null,
+   "dofusdbUrl": "https://dofusdb.fr/fr/database/quest/579",
+   "dplnUrl": "https://www.dofuspourlesnoobs.com/il-est-frais-mon-pichon.html",
+   "extraTags": [
+    {
+     "name": "groupe · Kaniglou ×3, Smilomouth ×2",
+     "type": "combat_plusieurs",
+     "monsters": [
+      {
+       "name": "Kaniglou",
+       "slug": "kaniglou",
+       "gfxId": 768,
+       "monsterId": 2847
+      },
+      {
+       "name": "Smilomouth",
+       "slug": "smilomouth",
+       "gfxId": 781,
+       "monsterId": 2860
+      }
+     ]
+    },
+    {
+     "name": "[-64,-55]",
+     "type": "pos_tags",
+     "mapId": 54165815,
+     "zaapX": -78,
+     "zaapY": -41,
+     "worldId": 1,
+     "allowZaap": true
+    },
+    {
+     "id": "611",
+     "name": "Forage à tout va",
+     "type": "succes",
+     "iconId": 203
+    }
+   ],
+   "tips": null,
+   "note": "À prendre à l'avance.",
+   "mapPositions": [],
+   "constraints": {
+    "version": 2,
+    "jobs": [],
+    "spells": [],
+    "notes": [],
+    "bashMobs": [],
+    "combats": [
+     {
+      "mode": "group",
+      "monsters": [
+       {
+        "name": "Kaniglou",
+        "count": 3,
+        "level": 132,
+        "health": 2800,
+        "imageUrl": "/api/assets-dofus/monsters/2847"
+       },
+       {
+        "name": "Smilomouth",
+        "count": 2,
+        "level": 132,
+        "health": 2800,
+        "imageUrl": "/api/assets-dofus/monsters/2860"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "questDbId": 651,
+   "name": "Les rescapés de Frigost",
+   "block": "Frigost — prérequis",
+   "prereqs": [
+    650,
+    589,
+    590,
+    591,
+    592,
+    593,
+    594,
+    595
+   ],
+   "success": {
+    "id": "551",
+    "name": "La maire dénie",
+    "iconId": 459
+   },
+   "classReq": null,
+   "position": null,
+   "dofusdbUrl": "https://dofusdb.fr/fr/database/quest/651",
+   "dplnUrl": "https://www.dofuspourlesnoobs.com/les-rescapeacutes-de-frigost.html",
+   "extraTags": [
+    {
+     "name": "[-77,-42]",
+     "type": "pos_tags",
+     "mapId": 54535191,
+     "worldId": 1,
+     "allowZaap": true
+    }
+   ],
+   "tips": "Se prend auprès de Maire Cantille à La Bourgade [-77, -42] après « L'essentiel est dans Lac Gelé » ; se valide après les 7 quêtes d'aide aux Frigostiens.",
+   "note": null,
+   "mapPositions": [
+    {
+     "x": -77,
+     "y": -42,
+     "label": "La Bourgade",
+     "worldId": 1
+    }
+   ],
+   "constraints": null
+  }
+ ]
+}

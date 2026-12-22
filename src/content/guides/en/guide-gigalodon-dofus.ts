@@ -4,7 +4,7 @@ export const guide = {
     description:
         "Complete tactical guide to Gigalodon's Chasm: pre-raid checklist, light management, 3 boss strategies, 20% drop shortcut loop, puzzles and Gigalodon burst.",
     publishedAt: "2026-09-20",
-    updatedAt: "2026-09-27",
+    updatedAt: "2026-12-22",
     draft: false,
     body: `
         <div class="callout callout-tip">
@@ -650,11 +650,11 @@ export const guide = {
         <h2>VII. Interactive Map & SigilOS Tools</h2>
         <div class="callout callout-info">
             <strong>World 37 integrated in SigilOS Worldmap</strong>
-            <p>Explore the full Gigalodon's Chasm on our <a href="/dashboard">Interactive Dofus HD Map</a> by selecting the world <em>Gigalodon's Chasm</em> (World 37). All bosses, the claw shortcut, the Luminarium puzzle and /travel commands are directly embedded!</p>
+            <p>Explore the full Gigalodon's Chasm on our <a href="/carte-du-monde">Interactive Dofus HD Map</a> by selecting the world <em>Gigalodon's Chasm</em> (World 37). All bosses, the claw shortcut, the Luminarium puzzle and /travel commands are directly embedded!</p>
         </div>
 
         <p>
-            To expand your guild training, check our <a href="/guides/raid-sanctuaire-jardins-eternels-dofus-guide">Eternal Gardens Sanctuary Guide</a> and take advantage of SigilOS automated event calendars.
+            To expand your guild training, check our <a href="/guides/raid-sanctuaire-jardins-eternels-dofus-guide">Eternal Gardens Sanctuary Guide</a> and our <a href="/guides/creer-gerer-guilde-dofus-2026">Dofus 3 guild management guide</a>.
         </p>
 `,
 };

@@ -4,7 +4,7 @@ export const guide = {
     description:
         "Bâtir un Discord de guilde Dofus : salons, rôles, permissions, anti-phishing, raids 3.6 et intégration SigilOS.",
     publishedAt: "2026-08-23",
-    updatedAt: "2026-10-02",
+    updatedAt: "2026-12-22",
     draft: false,
     body: `
         <div class="callout callout-tip">
@@ -166,15 +166,15 @@ export const guide = {
    1. [Pseudo] - Panda Tank (Leader)
    2. [Pseudo] - Eniripsa / Soin
    3. [Libre]  - Placeur ou Entrave (Elio, Sram...)
-   4. [Libre]  - Gros DPS (Iop, Cra, Ouginiak...)
+   4. [Libre]  - Gros DPS (Iop, Cra, Ouginak...)
 ⏱️ Durée estimée : 1h15
 🎒 Pré-requis : Clef du donjon en inventaire, avoir validé la quête d'accès
 📍 Lieu : Vocal Donjon 1
 
 Inscription : Réagissez ci-dessous avec votre classe et rôle.</code></pre>
 
-        <h3>2. Spécificités des Raids 3.6 (Gigalodon, Jardins Éternels)</h3>
-        <p>Avec les Raids de guilde introduits par la mise à jour 3.6, organiser 8 à 16 joueurs sur Discord exige une rigueur militaire :</p>
+        <h3>2. Spécificités des Raids (Gigalodon, Jardins Éternels)</h3>
+        <p>Pour organiser 8 à 16 joueurs sur Discord sur les <a href="/guides/raid-gigalodon-dofus-guide">raids du Gouffre du Gigalodon</a> et du <a href="/guides/raid-sanctuaire-jardins-eternels-dofus-guide">Sanctuaire des Jardins Éternels</a> (et compléter l'outil de recherche de groupe et l'autopilote Zaaps ajoutés en 3.8), une rigueur simple suffit :</p>
         <ul>
             <li><strong>Annonce 48h à l'avance</strong> : Prévoyez systématiquement <strong>2 remplaçants</strong> inscrits sur liste d'attente. Un imprévu de dernière minute à 20h55 ne doit pas annuler la sortie de 12 joueurs.</li>
             <li><strong>Briefing vocal 10 minutes avant</strong> : Attribution des rôles spécifiques aux mécaniques de salle (qui gère l'invocation, qui débuff, qui porte les clés).</li>
@@ -275,7 +275,7 @@ Inscription : Réagissez ci-dessous avec votre classe et rôle.</code></pre>
         <p>Que vous créiez votre Discord ou que vous repreniez un serveur existant, cochez cette liste avant d'ouvrir les vannes :</p>
 
         <ol>
-            <li>[ ] <strong>Rôle @everyone verrouillé</strong> : mentions bannie, invitations désactivées, zéro intégration de liens.</li>
+            <li>[ ] <strong>Rôle @everyone verrouillé</strong> : mentions bannies, invitations désactivées, zéro intégration de liens.</li>
             <li>[ ] <strong>2FA obligatoire</strong> activée sur le compte du Meneur et de chaque Officier.</li>
             <li>[ ] <strong>Arborescence resserrée</strong> : moins de 20 salons au total, aucun canal fantôme sans message depuis plus de 30 jours.</li>
             <li>[ ] <strong>Salons vocaux calibrés</strong> : Taverne ouverte, donjons bloqués à 4 places, vocal raid calibré.</li>
@@ -287,7 +287,7 @@ Inscription : Réagissez ci-dessous avec votre classe et rôle.</code></pre>
 
         <div class="callout callout-tip">
             <strong>Conclusion : la simplicité fait la longévité</strong>
-            <p>Une guilde Dofus vit par ses combats, ses réussites communes et ses soirées en vocal, pas par la complexité de ses salons textuels. En combinant un Discord épuré et sécurisé avec la puissance d'organisation de SigilOS, vous offrez à vos membres le meilleur cadre de jeu possible.</p>
+            <p>Une guilde Dofus vit par ses combats, ses réussites communes et ses soirées en vocal, pas par la complexité de ses salons textuels. Pour calibrer vos rangs, missions hebdomadaires et halls en jeu, consultez aussi notre <a href="/guides/creer-gerer-guilde-dofus-2026">guide pour créer et gérer sa guilde Dofus 3</a>.</p>
         </div>
     `,
 } as const;

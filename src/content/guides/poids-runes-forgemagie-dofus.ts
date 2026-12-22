@@ -4,7 +4,7 @@ export const guide = {
     description:
         "Tableau officiel complet du poids des runes (PWR), règles du puits FM (reliquat), calcul des overmax, exotismes 1% SC et transcendance sur Dofus Unity.",
     publishedAt: "2026-08-17",
-    updatedAt: "2026-10-29",
+    updatedAt: "2026-12-22",
     draft: false,
     badgeColor: "amber",
     body: `
@@ -72,10 +72,10 @@ export const guide = {
         <div class="callout callout-warning">
             <strong>Règle d'or des Exotismes lourds (PA, PM, PO)</strong>
             <p>
-                Pour toute rune dont la densité unitaire est <strong>supérieure à 20 PWR</strong> tentée sur un équipement qui ne la possède pas naturellement (Exotisme PA, PM ou PO), <strong>le Succès Neutre n'existe pas</strong>.
+                Pour les grandes runes d'exotisme (notamment <strong>PA, PM, PO</strong> — et historiquement les ajouts lourds de poids élevé absents nativement de l'équipement), <strong>le Succès Neutre n'existe pas</strong>.
             </p>
             <p class="mt-2 text-xs">
-                Le taux de passage en Succès Critique est <strong>bloqué à 1% fixe</strong> par tentative, indépendamment du niveau de métier. Toute tentative qui ne passe pas en SC est un Échec Critique qui dégrade l'objet ou consomme du puits.
+                Le taux de passage en Succès Critique est <strong>bloqué à 1% fixe</strong> par tentative, indépendamment du niveau de métier. Toute tentative qui ne passe pas en SC est un Échec Critique qui dégrade l'objet ou consomme du puits. Pour comprendre l'origine de ces runes au concasseur, consultez le <a href="/guides/guide-brisage-rentabilite-runes">guide du brisage et de la rentabilité des runes</a>.
             </p>
         </div>
 
@@ -151,7 +151,7 @@ export const guide = {
                     <!-- RUNES MAJEURES -->
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_ga_pa.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_ga_pa.png" alt="Rune Ga PA" class="class-icon" />
                             <strong>Point d'Action (Ga PA)</strong>
                         </td>
                         <td>+1 PA (100)</td>
@@ -162,7 +162,7 @@ export const guide = {
                     </tr>
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_ga_pme.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_ga_pme.png" alt="Rune Ga PM" class="class-icon" />
                             <strong>Point de Mouvement (Ga PM)</strong>
                         </td>
                         <td>+1 PM (90)</td>
@@ -173,7 +173,7 @@ export const guide = {
                     </tr>
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_po.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_po.png" alt="Rune Portée (PO)" class="class-icon" />
                             <strong>Portée (PO)</strong>
                         </td>
                         <td>+1 PO (51)</td>
@@ -186,7 +186,7 @@ export const guide = {
                     <!-- INVO & DO -->
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_invo.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_invo.png" alt="Rune Invocation" class="class-icon" />
                             <strong>Invocations</strong>
                         </td>
                         <td>+1 Invo (30)</td>
@@ -197,7 +197,7 @@ export const guide = {
                     </tr>
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_do.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_do.png" alt="Rune Dommages Fixes" class="class-icon" />
                             <strong>Dommages Fixes</strong>
                         </td>
                         <td>+1 Do (20)</td>
@@ -208,7 +208,7 @@ export const guide = {
                     </tr>
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_do_per.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_do_per.png" alt="Rune % Dommages" class="class-icon" />
                             <strong>% Dommages Sorts, Armes, Distance, Mêlée</strong>
                         </td>
                         <td>+1% Do (15)</td>
@@ -219,7 +219,7 @@ export const guide = {
                     </tr>
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_re_per_di_me.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_re_per_di_me.png" alt="Rune % Résistance Distance et Mêlée" class="class-icon" />
                             <strong>% Résistance Distance, Mêlée</strong>
                         </td>
                         <td>+1% Ré (15)</td>
@@ -230,7 +230,7 @@ export const guide = {
                     </tr>
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_soin.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_soin.png" alt="Rune Soin" class="class-icon" />
                             <strong>Soins</strong>
                         </td>
                         <td>+1 Soin (10)</td>
@@ -241,7 +241,7 @@ export const guide = {
                     </tr>
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_cri.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_cri.png" alt="Rune Critique" class="class-icon" />
                             <strong>% Coup Critique</strong>
                         </td>
                         <td>+1% Cri (10)</td>
@@ -254,7 +254,7 @@ export const guide = {
                     <!-- RETRAIT & ESQUIVE -->
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_ret_pa.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_ret_pa.png" alt="Rune Retrait PA et PM" class="class-icon" />
                             <strong>Retrait PA &amp; Retrait PM</strong>
                         </td>
                         <td>+1 Ret (7)</td>
@@ -265,7 +265,7 @@ export const guide = {
                     </tr>
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_esq_pa.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_esq_pa.png" alt="Rune Esquive PA et PM" class="class-icon" />
                             <strong>Esquive PA &amp; Esquive PM</strong>
                         </td>
                         <td>+1 Esq (7)</td>
@@ -278,7 +278,7 @@ export const guide = {
                     <!-- RESISTANCES & DOMMAGES ELEMENTAIRES -->
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_prc_re.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_prc_re.png" alt="Rune % Résistances Élémentaires" class="class-icon" />
                             <strong>% Résistances Élémentaires</strong>
                         </td>
                         <td>+1% Ré (6)</td>
@@ -289,7 +289,7 @@ export const guide = {
                     </tr>
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_do_elements.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_do_elements.png" alt="Rune Dommages Élémentaires" class="class-icon" />
                             <strong>Dommages Élémentaires, Do Crit, Do Pou</strong>
                         </td>
                         <td>+1 Do (5)</td>
@@ -300,7 +300,7 @@ export const guide = {
                     </tr>
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_renv.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_renv.png" alt="Rune Renvoi de Dommages" class="class-icon" />
                             <strong>Renvoi de Dommages</strong>
                         </td>
                         <td>+1 Renv (5)</td>
@@ -311,7 +311,7 @@ export const guide = {
                     </tr>
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_chasse.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_chasse.png" alt="Rune Arme de Chasse" class="class-icon" />
                             <strong>Arme de Chasse</strong>
                         </td>
                         <td>+1 Chasse (5)</td>
@@ -324,7 +324,7 @@ export const guide = {
                     <!-- CARACTERISTIQUES MOYENNES -->
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_fui_tac.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_fui_tac.png" alt="Rune Fuite et Tacle" class="class-icon" />
                             <strong>Fuite &amp; Tacle</strong>
                         </td>
                         <td>+1 (4)</td>
@@ -335,7 +335,7 @@ export const guide = {
                     </tr>
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_sa.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_sa.png" alt="Rune Sagesse" class="class-icon" />
                             <strong>Sagesse</strong>
                         </td>
                         <td>+1 Sa (3)</td>
@@ -346,7 +346,7 @@ export const guide = {
                     </tr>
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_prospe.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_prospe.png" alt="Rune Prospection" class="class-icon" />
                             <strong>Prospection</strong>
                         </td>
                         <td>+1 PP (3)</td>
@@ -359,7 +359,7 @@ export const guide = {
                     <!-- PUISSANCE & RESISTANCES FIXES -->
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_pui.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_pui.png" alt="Rune Puissance" class="class-icon" />
                             <strong>Puissance &amp; Puissance Pièges</strong>
                         </td>
                         <td>+1 Pui (2)</td>
@@ -370,7 +370,7 @@ export const guide = {
                     </tr>
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_re.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_re.png" alt="Rune Résistances Fixes" class="class-icon" />
                             <strong>Résistances Fixes, Ré Crit, Ré Poussée</strong>
                         </td>
                         <td>+1 Ré (2)</td>
@@ -383,7 +383,7 @@ export const guide = {
                     <!-- STATS ELEMENTAIRES -->
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_elements.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_elements.png" alt="Runes Force, Intelligence, Chance, Agilité" class="class-icon" />
                             <strong>Force, Intelligence, Chance, Agilité</strong>
                         </td>
                         <td>+1 (1)</td>
@@ -396,7 +396,7 @@ export const guide = {
                     <!-- STATS SOUS-UNITAIRES -->
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_vi.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_vi.png" alt="Rune Vitalité" class="class-icon" />
                             <strong>Vitalité</strong>
                         </td>
                         <td>+5 Vi (1)</td>
@@ -407,7 +407,7 @@ export const guide = {
                     </tr>
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_pod.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_pod.png" alt="Rune Pods" class="class-icon" />
                             <strong>Pods</strong>
                         </td>
                         <td>+10 Pod (2.5)</td>
@@ -418,7 +418,7 @@ export const guide = {
                     </tr>
                     <tr>
                         <td>
-                            <img src="/images/guides/fm/rune_ini.png" alt="" class="class-icon" />
+                            <img src="/images/guides/fm/rune_ini.png" alt="Rune Initiative" class="class-icon" />
                             <strong>Initiative</strong>
                         </td>
                         <td>+10 Ini (1)</td>
@@ -466,7 +466,7 @@ export const guide = {
         <div class="callout callout-important">
             <strong>Conditions d'application de la Rune de Transcendance</strong>
             <p>
-                Pour pouvoir poser une Rune de Transcendance, l'équipement <strong>ne doit posséder aucun over et aucun exo préalable</strong> (jet naturel parfait au maximum). De plus, l'apport de la transcendance ne doit pas faire dépasser le plafond de 100 de densité totale d'over sur la caractéristique ciblée.
+                Pour pouvoir poser une Rune de Transcendance, l'équipement <strong>ne doit posséder aucun over et aucun exo préalable</strong>. Il n'est pas obligatoire d'avoir un jet naturel parfait sur toutes les lignes, mais le résultat final sur la caractéristique ciblée ne doit pas dépasser le plafond de densité autorisé (101 PWR d'over théorique) : sur certaines runes lourdes (ex. <em>Ra Ta Vi</em>), une ligne déjà très haute peut donc bloquer la pose.
             </p>
         </div>
 
@@ -513,5 +513,18 @@ export const guide = {
         <p class="text-xs text-muted-foreground">
             Pour progresser économiquement jusqu'au niveau 200 : privilégiez les runes de densité 3 à 5 (Sagesse, Fuite, Tacle, Dommages élémentaires) et changez d'équipement tous les 15 à 20 niveaux de métier.
         </p>
+
+        <h2>7. Questions fréquentes</h2>
+        <h3>Quelle est la probabilité de passer une rune Ga PA en exotisme ?</h3>
+        <p>Sur un objet ne possédant pas nativement de PA, le taux de Succès Critique d'une rune Ga PA est fixé à <strong>1 %</strong> par tentative (soit en moyenne 100 tentatives, avec une forte variance). Aucun bonus de niveau de métier n'augmente ce taux.</p>
+
+        <h3>Comment monter un métier de forgemage au niveau 200 ?</h3>
+        <p>Alternez des équipements proches de votre niveau de métier avec des runes bon marché de poids 3 à 5 (Sagesse, Fuite, Tacle, Dommages élémentaires). L'XP dépendant du produit <em>Niveau × Poids</em>, inutile de forcer des runes lourdes coûteuses.</p>
+
+        <h3>Quand utiliser une rune Pa Vi ou Ra Vi ?</h3>
+        <p>La rune <strong>Vi</strong> (+5 Vitalité, poids 1) sert à lisser finement ou consommer un petit reliquat. Les runes <strong>Pa Vi</strong> (+15, poids 3) et <strong>Ra Vi</strong> (+50, poids 10) permettent de remonter rapidement la Vitalité lorsqu'un puits confortable est actif ou en début de forgemagie.</p>
+
+        <h3>Le tableau des poids est-il identique entre Dofus Retro et Dofus 3 ?</h3>
+        <p>Non : plusieurs caractéristiques modernes (Dommages élémentaires, Retrait/Esquive PA/PM, % Dommages sorts/mêlée/distance, Transcendance) n'existent pas ou ont des valeurs différentes sur Dofus Retro. Ce guide cible <strong>Dofus 3 (Unity)</strong>.</p>
     `,
 };

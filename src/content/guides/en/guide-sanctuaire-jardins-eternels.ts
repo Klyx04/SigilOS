@@ -4,7 +4,7 @@ export const guide = {
     description:
         "Complete guide to the Eternal Gardens Sanctuary raid in Dofus: the 4 interconnected puzzles, the 4 guardians, the 60-monster corridor, optimized party setups and strategies against the Scarlet Queen and the Cursed Princess.",
     publishedAt: "2026-09-22",
-    updatedAt: "2026-09-30",
+    updatedAt: "2026-12-22",
     draft: false,
     body: `
         <div class="callout callout-tip">
@@ -143,7 +143,7 @@ export const guide = {
 
         <h3>3. Puzzle 3: The Monochrome Work & Pedestals (2,000 pts)</h3>
         <p>
-            <strong>Zones involved:</strong> Protectors' Enclosure [11,21] / [12,20] + Monochrome Work [11,21].<br />
+            <strong>Zones involved:</strong> The 4 cross-shaped maps of the <em>Protectors' Enclosure</em> (North <strong>[11,19]</strong>, West <strong>[10,20]</strong>, East <strong>[12,20]</strong>, South <strong>[11,21]</strong>) + the entrance to the <em>Monochrome Work</em> (separate map at [11,21]).<br />
             <strong>Team Role:</strong> Inspect pedestals I through IV in the Protectors' Enclosure. Note down the 2 items on each pedestal (8 items in total: <em>Pencils, Spool, Lantern, Kamas, Arachnee, Candle, Ring, Ruler</em>).
         </p>
         <pre><code>/travel 11,21</code></pre>
@@ -180,11 +180,15 @@ export const guide = {
             Once all 4 puzzles are solved, the 4 zone guardians awaken. Each victory awards <strong>5,000 points</strong> (20,000 pts in total):
         </p>
         <ul>
-            <li><strong>Work Watcher:</strong> Air/Earth guardian with AoE pushback.</li>
-            <li><strong>Enclosure Guardian:</strong> Armoured protector with shield glyphs.</li>
-            <li><strong>Reserve Defender:</strong> Life steal and MP reduction specialist.</li>
-            <li><strong>Courtyard Sentry:</strong> Long range non-LoS attacks.</li>
+            <li><strong>Work Watcher (Monochrome Work):</strong> Air/Earth guardian with AoE pushback and heavy turn-1 burst. Prepare shields or damage reduction before engaging so you do not waste raid HP.</li>
+            <li><strong>Enclosure Guardian (Protectors' Enclosure):</strong> Armoured protector placing shield glyphs. Avoid stacking on its protection zones and take it down from range or with debuffs.</li>
+            <li><strong>Reserve Defender (Belladonna Reserve):</strong> Life steal and MP reduction specialist. Equip some MP parry and focus fire so it cannot heal back up.</li>
+            <li><strong>Courtyard Sentry (Ephedra's Courtyard):</strong> Long-range non-LoS attacks. Use team protections and commit a full roster: every defeat in a group fight costs <strong>1 HP per engaged character</strong>.</li>
         </ul>
+        <div class="callout callout-tip">
+            <strong>Profitability tip: solid score even without the final bosses</strong>
+            <p>The 4 puzzles (8,000 pts), 4 guardians (20,000 pts) and corridor (up to 30,000 pts combined) already unlock a large share of weekly reward chests for a learning guild before tackling the Scarlet Queen and Cursed Princess.</p>
+        </div>
 
         <h3>The Castle Corridor (10 Rooms / 60 Solo Combats)</h3>
         <p>
@@ -537,7 +541,7 @@ export const guide = {
 
         <div class="callout callout-info">
             <strong>Plan your next guild raid</strong>
-            <p>Find your roster templates, role assignments and member registrations directly in your SigilOS guild workspace.</p>
+            <p>Find your roster templates, role assignments and member registrations directly in your SigilOS guild workspace, or compare with our <a href="/guides/raid-gigalodon-dofus-guide">Gigalodon's Chasm raid guide</a> and our <a href="/guides/creer-gerer-guilde-dofus-2026">Dofus 3 guild management guide</a>.</p>
         </div>
     `,
 };

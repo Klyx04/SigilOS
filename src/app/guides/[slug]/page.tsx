@@ -7,7 +7,7 @@ import { PublicHeader } from "@/components/layout/public-header";
 import { GalacticFooter } from "@/components/layout/galactic-footer";
 import { auth } from "@/auth";
 import { getAppBaseUrl } from "@/lib/utils";
-import { getGuideBySlug, getGuideContent } from "@/content/guides";
+import { getGuideBySlug, getGuideContent, getPublishedGuides } from "@/content/guides";
 import { DocContent } from "@/components/doc/doc-content";
 import { getServerI18n } from "@/lib/i18n/server";
 import { RaidOverlayLaunchBanner } from "@/components/raid-overlay/RaidOverlayLaunchBanner";
@@ -94,6 +94,10 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
     const nonce = headersList.get("x-nonce") ?? "";
 
     const raidConfig = RAID_OVERLAY_CONFIG[slug];
+    const allPublished = getPublishedGuides(locale);
+    const sameCategory = allPublished.filter((g) => g.slug !== slug && g.category === meta.category);
+    const otherGuides = allPublished.filter((g) => g.slug !== slug && g.category !== meta.category);
+    const relatedGuides = [...sameCategory, ...otherGuides].slice(0, 3);
 
     return (
         <div className="registre min-h-screen w-full flex flex-col bg-background text-foreground">
@@ -220,6 +224,40 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
                                 themeColor={raidConfig.themeColor}
                             />
                         </div>
+                    )}
+
+                    {/* ── GUIDES LIÉS (MAILLAGE INTERNE) ────────────────── */}
+                    {relatedGuides.length > 0 && (
+                        <section
+                            aria-labelledby="related-guides-heading"
+                            className="mt-14 pt-10 border-t border-border"
+                        >
+                            <h2
+                                id="related-guides-heading"
+                                className="text-lg font-bold tracking-tight text-foreground mb-5"
+                            >
+                                {locale === "en" ? "Related guides" : "Guides liés"}
+                            </h2>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                {relatedGuides.map((related) => (
+                                    <Link
+                                        key={related.slug}
+                                        href={`/guides/${related.slug}`}
+                                        className="reg-panel rounded-xl p-4 flex flex-col gap-2 border border-border hover:border-foreground/30 transition-colors"
+                                    >
+                                        <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                            {related.category ?? "Guide"}
+                                        </span>
+                                        <span className="text-sm font-semibold text-foreground leading-snug">
+                                            {related.title}
+                                        </span>
+                                        <span className="text-xs text-muted-foreground line-clamp-2">
+                                            {related.description}
+                                        </span>
+                                    </Link>
+                                ))}
+                            </div>
+                        </section>
                     )}
                 </div>
             </main>

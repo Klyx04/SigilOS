@@ -1,37 +1,42 @@
 export const guide = {
     slug: "creer-gerer-guilde-dofus-2026",
-    title: "Créer une guilde Dofus 3 : le guide complet",
+    title: "Créer et gérer sa guilde Dofus 3",
     description:
-        "Créer une guilde Dofus 3 : création, recrutement, rangs, hall, paliers d'activité, Guildatons et raids après les MàJ 3.4 et 3.6.",
+        "Créer et gérer une guilde Dofus 3 : création, rangs, hall, paliers × jalons, 1 890 XP, reconnaissances, Guildatons et raids (3.4–3.8).",
     publishedAt: "2026-08-02",
-    updatedAt: "2026-08-17",
+    updatedAt: "2026-12-22",
     draft: false,
     body: `
         <div class="callout callout-tip">
-            <strong>Dofus Unity 2026 — MàJ 3.6</strong>
-            <p>Ce guide s'appuie sur les mécaniques officielles après les mises à jour 3.4 et 3.6 : fin du don d'XP automatique, missions hebdomadaires, paliers d'activité, Guildatons et raids de guilde.</p>
+            <strong>Dofus Unity 2026 — MàJ 3.4 à 3.8</strong>
+            <p>Ce guide s'appuie sur les mécaniques officielles des guildes après les mises à jour 3.4, 3.6 et 3.8 : fin du don d'XP automatique, missions hebdomadaires, 5 paliers × 4 jalons, Reconnaissances, Guildatons, Hall de guilde et raids hebdomadaires.</p>
         </div>
 
         <h2>I. Créer sa guilde</h2>
 
-        <div class="flex flex-col sm:flex-row items-start gap-6 my-6 p-5 rounded-2xl bg-zinc-900/40 border border-white/10">
-            <div class="flex flex-col gap-3 text-sm text-zinc-300 leading-relaxed">
-                <p>Tout commence au <strong>Temple des guildes</strong> en <strong>[0, -8]</strong> (Montagne des Craqueleurs). Le PNJ <strong>Guilda</strong> vend la <strong>Guildalogemme pour 30 000 kamas</strong>. Si vous en avez déjà une, inutile d'en racheter. La création se fait dans la salle suivante via le livre magique.</p>
-                <ul class="text-xs text-zinc-400 space-y-1 mt-2">
+        <div class="flex flex-col sm:flex-row items-start gap-6 my-6 p-5 rounded-2xl bg-surface border border-border">
+            <div class="flex flex-col gap-3 text-sm text-foreground leading-relaxed">
+                <p>Tout commence au <strong>Temple des guildes</strong> en <strong>[0, -8]</strong> (Montagne des Craqueleurs). Le PNJ <strong>Guilda</strong> vend la <strong>Guildalogemme pour 30 000 kamas</strong>. Si vous en possédez déjà une, inutile d'en racheter. La création se finalise dans la salle suivante via le livre magique : nom, blason et couleurs.</p>
+                <ul class="text-xs text-muted-foreground space-y-1 mt-2">
                     <li>• Capacité maximale : <strong>350 membres</strong></li>
-                    <li>• Niveau maximum : <strong>20</strong></li>
-                    <li>• Plafond XP/semaine : <strong>100 points</strong></li>
+                    <li>• Niveau maximum : <strong>20</strong> (soit <strong>1 890 XP cumulée</strong>)</li>
+                    <li>• Plafond XP/semaine : <strong>100 points</strong> (reset chaque mardi à 7h)</li>
                 </ul>
             </div>
         </div>
 
+        <h3>Coûts et prérequis de départ</h3>
+        <p>Préparez 30 000 kamas pour la Guildalogemme, une identité claire (nom, blason, devise) et au moins un objectif commun (PvM, quêtes, succès, raids ou social) pour attirer vos premières recrues. Pensez à publier ensuite votre fiche sur <a href="/guilds">l'annuaire des guildes SigilOS</a>.</p>
+
         <h2>II. Recruter et accueillir</h2>
-        <p>Depuis l'onglet Membres, le meneur gère le mode de recrutement :</p>
+        <p>Depuis l'onglet Membres, le meneur définit le mode de recrutement selon la taille et l'ambiance recherchées :</p>
         <ul>
-            <li><strong>Fermé</strong> : aucune candidature, contact direct requis.</li>
-            <li><strong>Ouvert automatique</strong> : rejoindre directement via « Postuler ».</li>
-            <li><strong>Ouvert manuel</strong> : candidature envoyée, acceptée ou refusée.</li>
+            <li><strong>Fermé</strong> : aucune candidature visible, recrutement uniquement sur invitation directe.</li>
+            <li><strong>Ouvert automatique</strong> : tout joueur éligible rejoint immédiatement via « Postuler ».</li>
+            <li><strong>Ouvert manuel</strong> : candidature soumise, puis acceptée ou refusée par un membre habilité.</li>
         </ul>
+        <h3>Réussir l'intégration des 7 premiers jours</h3>
+        <p>Les 24 premières heures ne donnent pas encore accès aux missions hebdomadaires ni aux dons de kamas de guilde. Profitez-en pour présenter le hall, expliquer le palier actif, indiquer vos horaires de sortie et orienter la recrue vers votre <a href="/guides/gerer-discord-guilde-dofus">serveur Discord de guilde sécurisé</a>.</p>
 
         <h2>III. Rangs et Droits</h2>
         <p>Quatre rangs par défaut : <strong>Maître de guilde</strong>, <strong>Officier</strong>, <strong>Initié</strong> et <strong>À l'essai</strong>. Le rang « À l'essai » ne peut recevoir aucun droit. Les droits sont regroupés en <strong>5 familles</strong> :</p>
@@ -111,75 +116,97 @@ export const guide = {
             </div>
         </div>
 
-        <h2>V. Faire Progresser la Guilde — Paliers et Jauge</h2>
+        <h2>V. Faire Progresser la Guilde — Paliers, Jalons et XP</h2>
         <p>
-            L'expérience de guilde vient des <strong>missions</strong>. Il faut choisir un <strong>palier d'activité</strong>
-            qui détermine la jauge à remplir. La jauge est reset <strong>chaque mardi à 7h</strong>.
-            Le plafond est <strong>100 XP par semaine</strong>.
+            L'expérience de guilde vient exclusivement des <strong>missions hebdomadaires</strong> et des raids. Chaque guilde sélectionne un <strong>palier d'activité (1 à 5)</strong> qui fixe les seuils des <strong>4 jalons</strong> de la jauge commune. Le cycle se réinitialise <strong>chaque mardi à 7h</strong>. Le niveau maximal (<strong>20</strong>) demande <strong>1 890 XP cumulée</strong>, avec un plafond strict de <strong>100 XP par semaine</strong>.
         </p>
 
-        <div class="my-4 rounded-xl overflow-hidden border border-white/10">
-            <img src="/images/guides/guilde/guild_palier.png" alt="Choix du palier d'activité" class="w-full object-cover max-h-48" />
+        <div class="my-4 rounded-xl overflow-hidden border border-border">
+            <img src="/images/guides/guilde/guild_palier.png" alt="Choix du palier d'activité de guilde" class="w-full object-cover max-h-48" />
         </div>
 
+        <h3>Tableau complet des 5 paliers × 4 jalons</h3>
         <table>
             <thead>
                 <tr>
-                    <th></th>
-                    <th>Palier 1</th>
-                    <th>Palier 2</th>
-                    <th>Palier 3</th>
-                    <th>Palier 4</th>
-                    <th>Palier 5</th>
+                    <th>Palier</th>
+                    <th>Actifs conseillés</th>
+                    <th>Jalon 1</th>
+                    <th>Jalon 2</th>
+                    <th>Jalon 3</th>
+                    <th>Jalon 4 (max)</th>
+                    <th>XP Jalon 1 (+4/jalon)</th>
+                    <th>Reconnaissances J1 (+1/jalon)</th>
+                    <th>Coût reroll mission</th>
                 </tr>
             </thead>
             <tbody>
                 <tr>
-                    <td><strong>Membres actifs conseillés</strong></td>
-                    <td>10</td>
-                    <td>30</td>
-                    <td>50</td>
-                    <td>100</td>
-                    <td>150</td>
-                </tr>
-                <tr>
-                    <td><strong>XP/semaine (Jalon 1)</strong></td>
-                    <td>40</td>
-                    <td>52</td>
-                    <td>64</td>
-                    <td>76</td>
-                    <td>88</td>
-                </tr>
-                <tr>
-                    <td><strong>Reconnaissances (Jalon 1)</strong></td>
-                    <td>10 à 13</td>
-                    <td>13 à 16</td>
-                    <td>16 à 19</td>
-                    <td>19 à 22</td>
-                    <td>22 à 25</td>
-                </tr>
-                <tr>
-                    <td><strong>Points d'activité requis</strong></td>
+                    <td><strong>Palier 1</strong></td>
+                    <td>~10</td>
+                    <td><strong>5 000</strong></td>
+                    <td>10 000</td>
+                    <td>16 000</td>
                     <td>25 000</td>
-                    <td>75 000</td>
-                    <td>150 000</td>
-                    <td>300 000</td>
-                    <td>500 000</td>
+                    <td>40 XP</td>
+                    <td>10 (+1/jalon)</td>
+                    <td>50 k.g.</td>
                 </tr>
                 <tr>
-                    <td><strong>Coût changement de mission</strong></td>
-                    <td>50 k.g.</td>
+                    <td><strong>Palier 2</strong></td>
+                    <td>~30</td>
+                    <td><strong>25 000</strong></td>
+                    <td>38 000</td>
+                    <td>54 000</td>
+                    <td>75 000</td>
+                    <td>52 XP</td>
+                    <td>13 (+1/jalon)</td>
                     <td>150 k.g.</td>
+                </tr>
+                <tr>
+                    <td><strong>Palier 3</strong></td>
+                    <td>~50</td>
+                    <td><strong>75 000</strong></td>
+                    <td>95 000</td>
+                    <td>120 000</td>
+                    <td>150 000</td>
+                    <td>64 XP</td>
+                    <td>16 (+1/jalon)</td>
                     <td>250 k.g.</td>
+                </tr>
+                <tr>
+                    <td><strong>Palier 4</strong></td>
+                    <td>~100</td>
+                    <td><strong>150 000</strong></td>
+                    <td>190 000</td>
+                    <td>235 000</td>
+                    <td>300 000</td>
+                    <td>76 XP</td>
+                    <td>19 (+1/jalon)</td>
                     <td>500 k.g.</td>
+                </tr>
+                <tr>
+                    <td><strong>Palier 5</strong></td>
+                    <td>~150</td>
+                    <td><strong>300 000</strong></td>
+                    <td>360 000</td>
+                    <td>425 000</td>
+                    <td>500 000</td>
+                    <td>88 XP</td>
+                    <td>22 (+1/jalon)</td>
                     <td>750 k.g.</td>
                 </tr>
             </tbody>
         </table>
 
         <div class="callout callout-warning">
-            <strong>Le premier jalon est le plus important</strong>
-            <p>Il représente ~80% des récompenses (XP + reconnaissances). Les jalons 2, 3 et 4 ne rapportent chacun que <strong>4 XP supplémentaires</strong>. L'objectif minimal chaque semaine : <strong>atteindre le Jalon 1</strong>.</p>
+            <strong>Le premier jalon est le plus rentable (≈ 80 % des gains)</strong>
+            <p>Les jalons 2, 3 et 4 n'ajoutent chacun que <strong>+4 XP de guilde</strong> et <strong>+1 Reconnaissance</strong>. L'objectif prioritaire chaque semaine consiste donc à sécuriser le <strong>Jalon 1</strong> sans épuiser les membres sur un palier surdimensionné. Pour passer de 1 à 20 avec le Jalon 4 du palier 5 (100 XP/sem.), comptez environ <strong>19 semaines</strong> ; avec un rythme moyen en palier 2–3, plutôt 7 à 9 mois.</p>
+        </div>
+
+        <div class="callout callout-important">
+            <strong>Reconnaissances de guilde : à réclamer avant le reset du mardi !</strong>
+            <p>Pour toucher les Reconnaissances d'un jalon atteint, chaque joueur doit avoir validé <strong>au moins une mission</strong> durant la semaine. Surtout, les récompenses doivent être <strong>réclamées manuellement dans le coffre de l'onglet Missions avant le mardi 7h</strong> : toute Reconnaissance non retirée est définitivement perdue au changement de cycle.</p>
         </div>
 
         <h2>VI. Les Missions de Guilde</h2>
@@ -227,13 +254,13 @@ export const guide = {
             </thead>
             <tbody>
                 <tr>
-                    <td><strong>Sanctuaire des Jardins éternels</strong></td>
+                    <td><strong><a href="/guides/raid-sanctuaire-jardins-eternels-dofus-guide">Sanctuaire des Jardins éternels</a></strong></td>
                     <td>8 à 16</td>
                     <td>~2 heures</td>
                     <td>480 k.g.</td>
                 </tr>
                 <tr>
-                    <td><strong>Gouffre du Gigalodon</strong></td>
+                    <td><strong><a href="/guides/raid-gigalodon-dofus-guide">Gouffre du Gigalodon</a></strong></td>
                     <td>8 à 12</td>
                     <td>~1 heure</td>
                     <td>360 k.g.</td>
@@ -243,24 +270,30 @@ export const guide = {
 
         <div class="callout callout-info">
             <strong>Récompenses de Raid</strong>
-            <p>Dépendent du score obtenu : ressources, XP et Guildatons. Maximum <strong>un seul raid par semaine</strong> (pas les deux). Le meilleur score de la guilde est retenu pour le ladder — récompenses possibles : reconnaissances, XP de guilde, ornements temporaires.</p>
+            <p>Dépendent du score obtenu : ressources, XP et Guildatons. Vous pouvez aider vos alliés sur plusieurs sorties, mais les récompenses sont plafonnées à <strong>une seule frise de raid par semaine</strong> (choisissez entre les deux). Le meilleur score de la guilde est retenu pour le ladder hebdomadaire (reset mardi matin).</p>
         </div>
+
+        <h2>IX. Organisation humaine : faire durer sa guilde</h2>
+        <h3>Déléguer proprement sans s'épuiser</h3>
+        <p>Un meneur qui gère seul le recrutement, les missions, les raids et les conflits finit par brûler. Confiez des rôles précis à vos officiers : un responsable <strong>recrutement et accueil</strong>, un responsable <strong>missions / caisse de kamas de guilde</strong>, et un ou deux <strong>leads de sorties / raids</strong>. Structurez vos salons et vos permissions avec notre <a href="/guides/gerer-discord-guilde-dofus">guide Discord de guilde Dofus</a>.</p>
+        <h3>Fixer des règles courtes et lisibles</h3>
+        <p>Un bon règlement tient en 5 lignes : respect et anti-toxicité, règles claires de partage du coffre et des butins, politique sur les absences prolongées, transparence sur les rerolls de missions et sécurité anti-phishing (jamais de lien externe suspect ni de QR code Discord). Pour le détail des nouveaux outils communautaires et de l'autopilote Zaaps de la MàJ 3.8, adaptez vos habitudes de sortie aux fonctionnalités natives du jeu.</p>
 
         <h2>Conseils d'Organisation</h2>
 
         <div class="callout callout-tip">
             <strong>Rythme hebdomadaire</strong>
-            <p>La semaine se réinitialise le <strong>mardi à 7h</strong>. Répartissez les 12 missions dès le début du cycle pour laisser le temps de boucler les objectifs difficiles.</p>
+            <p>La semaine se réinitialise le <strong>mardi à 7h</strong>. Répartissez les 12 missions dès le début du cycle, puis envoyez un rappel le dimanche soir ou lundi pour que chaque participant pense à <strong>réclamer ses Reconnaissances</strong> avant le reset.</p>
         </div>
 
         <div class="callout callout-info">
             <strong>Coordonner les membres</strong>
-            <p>Un personnage ne peut pas valider deux fois la même mission. SigilOS gère ce suivi depuis le tableau de bord — assignez chaque mission à un groupe pour éviter les doublons et maximiser la jauge.</p>
+            <p>Un personnage ne peut pas valider deux fois la même mission. SigilOS centralise ce suivi depuis le tableau de bord — assignez chaque mission à un groupe pour éviter les doublons et sécuriser le Jalon 1 sans surcharge.</p>
         </div>
 
         <div class="callout callout-warning">
             <strong>Bien choisir son palier</strong>
-            <p>Un palier trop ambitieux crée de la pression inutile. Privilégiez un palier où vous atteignez systématiquement le <strong>Jalon 1</strong> — c'est là que se concentrent les récompenses.</p>
+            <p>Un palier trop ambitieux crée de la pression inutile et gaspille vos kamas de guilde sur les changements de mission. Privilégiez un palier où vous atteignez systématiquement le <strong>Jalon 1</strong> — c'est là que se concentrent les récompenses.</p>
         </div>
     `,
 } as const;

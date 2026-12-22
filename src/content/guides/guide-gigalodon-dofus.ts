@@ -7,7 +7,7 @@ export const guide = {
     // Vraie date d'écriture (dernier commit du fichier, 27/09) : le `2026-10-02` d'origine était
     // la date de sortie du raid — un `lastmod` **futur** publié dans le sitemap et affiché
     // « mis à jour le 2 octobre » en ligne, mesuré le 29/09/2026.
-    updatedAt: "2026-09-27",
+    updatedAt: "2026-12-22",
     draft: false,
     body: `
         <div class="callout callout-tip">
@@ -166,7 +166,7 @@ export const guide = {
                     <td>2 à 6 pts / unité</td>
                 </tr>
                 <tr>
-                    <td><strong>Aventurine / Lapiz / Jais / Onyx</strong></td>
+                    <td><strong>Aventurine / Lapis / Jais / Onyx</strong></td>
                     <td>Drop commun sur monstres abyssaux (-4 à -5)</td>
                     <td>10 à 30 pts / unité</td>
                 </tr>
@@ -713,11 +713,11 @@ export const guide = {
         <h2>VII. Carte Interactive & Outils SigilOS</h2>
         <div class="callout callout-info">
             <strong>Monde 37 intégré à la Worldmap SigilOS</strong>
-            <p>Retrouvez l'intégralité du Gouffre du Gigalodon sur notre <a href="/dashboard">Carte Interactive Dofus HD</a> en sélectionnant le monde <em>Gouffre du Gigalodon</em> (Monde 37). Tous les boss, le raccourci de la pince, l'énigme du Luminarium et les commandes /travel y sont intégrés en accès direct !</p>
+            <p>Retrouvez l'intégralité du Gouffre du Gigalodon sur notre <a href="/carte-du-monde">Carte Interactive Dofus HD</a> en sélectionnant le monde <em>Gouffre du Gigalodon</em> (Monde 37). Tous les boss, le raccourci de la pince, l'énigme du Luminarium et les commandes /travel y sont intégrés en accès direct !</p>
         </div>
 
         <p>
-            Pour compléter votre entraînement, consultez notre <a href="/guides/raid-sanctuaire-jardins-eternels-dofus-guide">Guide du Sanctuaire des Jardins Éternels</a> et profitez des calendriers d'événements automatisés de SigilOS.
+            Pour compléter votre entraînement, consultez notre <a href="/guides/raid-sanctuaire-jardins-eternels-dofus-guide">Guide du Sanctuaire des Jardins Éternels</a> et notre <a href="/guides/creer-gerer-guilde-dofus-2026">guide pour créer et gérer sa guilde Dofus 3</a>.
         </p>
 `,
 };

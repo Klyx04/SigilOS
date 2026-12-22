@@ -130,18 +130,22 @@ describe("RushAlignmentOverviewPanel — mon personnage et entre membres", () =>
     expect(html).toContain("Wylan");
     expect(html).toContain("2 personnages");
     expect(html).toContain("Arakne");
-    // Chaque personnage (principal + mule) porte sa classe et son rôle.
-    expect(html).toContain("Iop");
-    expect(html).toContain("Cra");
-    expect(html).toContain("principal");
-    expect(html).toContain("mule");
-    expect(html).toContain('src="/assets/dofus/classes/');
-    // Tous les personnages sont visibles d'emblée (accordéon ouvert par défaut).
-    expect(html).toContain('aria-expanded="true"');
-    expect(html).not.toContain('class="space-y-0.5 p-0.5 border-t border-border/70 hidden"');
+    // Le détail des personnages s'ouvre dans une modale (plus d'accordéon inline).
+    expect(html).toContain('aria-haspopup="dialog"');
+    expect(html).toContain("Wylan · MuleA");
+    const source = read("src/components/dofus-quests/rush/RushAlignmentOverviewPanel.tsx");
+    expect(source).toContain("<Dialog");
+    expect(source).toContain("<RushAccountCharacters");
+    expect(source).toContain("defaultExpanded");
+    expect(source).toContain("groups={[openGroup]}");
+    // Chaque personnage (principal + mule) garde sa classe et son rôle dans la modale.
+    expect(source).toContain("classe: character.classe ?? null");
+    expect(source).toContain("isMain: !character.isMule");
+    expect(source).toContain("detail,");
+    expect(source).toContain("trailing:");
   });
 
-  it("un seul personnage par compte : pas de repli + ligne visible", () => {
+  it("un seul personnage par compte : ligne cliquable vers la modale", () => {
     const html = renderToStaticMarkup(
       React.createElement(RushAlignmentOverviewPanel, {
         index,
@@ -157,7 +161,8 @@ describe("RushAlignmentOverviewPanel — mon personnage et entre membres", () =>
       })
     );
     expect(html).toContain("MuleA");
-    expect(html).toContain("mule");
+    expect(html).toContain("1 personnage");
+    expect(html).toContain('aria-haspopup="dialog"');
     expect(html).not.toContain("2 personnages");
   });
 

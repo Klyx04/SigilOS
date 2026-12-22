@@ -3674,6 +3674,16 @@ const timelineItems=useMemo(()=>{
    */
   const deferredSearchQuery = useDeferredValue(searchQuery);
 
+  // Un saut ciblé (fiche Dofus, Progression Donjons) doit toujours atterrir : on lève
+  // les filtres qui pourraient masquer la quête avant de changer de page et scroller.
+  const revealSequence = useCallback((seqId: string) => {
+    setSearchQuery("");
+    setHideDone(false);
+    setDofusFilter(null);
+    setDofusFilterMilestoneIds(null);
+    scrollToSequence(seqId);
+  }, [scrollToSequence]);
+
   // resumeRush priorité : plusieurs repères ⇒ sélecteur ; sinon 1) repère 2) activeSeqId 3) toast
   const resumeRush = useCallback(() => {
     if (searchQuery) setSearchQuery("");
@@ -4014,12 +4024,19 @@ const timelineItems=useMemo(()=>{
           <button
             type="button"
             onClick={() => void handleOverlayClick()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] bg-success text-success-foreground text-xs font-medium transition-colors hover:bg-success/90 shrink-0"
-            title="Ouvrir le guide en overlay — fenêtre épinglée au-dessus du jeu, sans rien installer"
+            className="group inline-flex min-h-11 items-center gap-2.5 px-3 py-1.5 rounded-[6px] border border-success/60 bg-success text-success-foreground shadow-sm transition-colors hover:bg-success/90 shrink-0 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-success/60"
+            title="Ouvre le guide dans une mini-fenêtre flottante, toujours au-dessus de Dofus (sans rien installer)"
             aria-label="Ouvrir Overlay"
           >
-            <Maximize2 className="w-3.5 h-3.5" />
-            Ouvrir Overlay
+            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-[4px] bg-background/20">
+              <Maximize2 className="w-4 h-4" />
+            </span>
+            <span className="flex min-w-0 flex-col">
+              <span className="text-xs font-semibold leading-tight">Ouvrir Overlay</span>
+              <span className="text-[10px] font-medium leading-tight text-success-foreground/85">
+                En jeu, par-dessus Dofus
+              </span>
+            </span>
           </button>
         </div>
         <div className="flex flex-wrap items-center gap-3 px-1 pt-1">
@@ -4213,7 +4230,7 @@ const timelineItems=useMemo(()=>{
       onGoToSequence={scrollToSequence}
       onChangeAlignment={() => setAlignmentEditOpen(true)}
     />
-    <GuildStatusPanel coverageMilestones={coverageMilestones} dofusIndex={dofusIndex} coverageCards={coveragePresence.cards} coveragePartial={coveragePresence.partial} questsByDofus={dofusQuestsByDofus} guildProgress={guildProgressForDofusPanel} stepKeysBySequenceId={stepKeysBySequenceId} activeFilter={dofusFilter} onFilterChange={handleDofusFilterChange} viewerProfileId={currentProfileId} viewerUserId={currentUserId} activeCharacterSlot={effectiveAltPseudo ?? "PRINCIPAL"} onOpenQuest={scrollToSequence}/>
+    <GuildStatusPanel coverageMilestones={coverageMilestones} dofusIndex={dofusIndex} coverageCards={coveragePresence.cards} coveragePartial={coveragePresence.partial} questsByDofus={dofusQuestsByDofus} guildProgress={guildProgressForDofusPanel} stepKeysBySequenceId={stepKeysBySequenceId} activeFilter={dofusFilter} onFilterChange={handleDofusFilterChange} viewerProfileId={currentProfileId} viewerUserId={currentUserId} activeCharacterSlot={effectiveAltPseudo ?? "PRINCIPAL"} onOpenQuest={revealSequence}/>
     {/* Prendre par la main SANS reproposer le tour : personnage → cité (optionnelle) → première quête. */}
     <RushStartHerePanel
       state={{
@@ -4498,7 +4515,7 @@ const timelineItems=useMemo(()=>{
       daScope={daScope}
       onGoToStep={(sequenceId) => {
         setDungeonsOverviewOpen(false);
-        handleFocusSequence(sequenceId);
+        revealSequence(sequenceId);
       }}
       onOpenAchievements={canViewSucces ? openOverviewAchievements : undefined}
       onOpenPost={openDungeonPost}

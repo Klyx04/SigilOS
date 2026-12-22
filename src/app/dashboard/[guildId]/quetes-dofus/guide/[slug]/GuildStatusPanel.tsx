@@ -626,8 +626,20 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
             <RushDofusTimeline
                 items={dofusStats.map((d) => {
                     const optional = !d.card.fullCore;
-                    return { id: d.id, optional, node: renderDofusCard(d, optional) };
+                    return {
+                        id: d.id,
+                        optional,
+                        node: renderDofusCard(d, optional),
+                        meta: {
+                            label: d.label,
+                            obtained: d.obtained,
+                            done: d.card.core.done,
+                            total: d.card.core.present,
+                            imageUrl: d.imageUrl,
+                        },
+                    };
                 })}
+                onSelect={(id) => setOpenDofusId(id)}
                 gridClassName="grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-1.5"
                 optionalHint="couverture partielle — barre = quêtes faites parmi celles présentes dans le guide"
             />

@@ -97,6 +97,7 @@ export function PublicDofusProgressPanel({
     canSeeCommunity,
     metamobVerified,
     selfName = null,
+    onGoToSequence,
     locale = "fr",
 }: {
     milestones: RushMilestone[];
@@ -116,6 +117,8 @@ export function PublicDofusProgressPanel({
     metamobVerified: boolean;
     /** Nom du personnage actif (badge « toi » dans la fiche Dofus communauté). */
     selfName?: string | null;
+    /** Saute vers une quête du guide depuis la fiche Détail d'un Dofus. */
+    onGoToSequence?: (sequenceId: string) => void;
     locale?: "fr" | "en";
 }) {
     const en = locale === "en";
@@ -248,6 +251,7 @@ export function PublicDofusProgressPanel({
 
             return {
                 id: ref.step,
+                ...(ref.sequenceId ? { sequenceId: ref.sequenceId } : {}),
                 name: ref.label,
                 category: ref.category,
                 blockTitle: ref.blockTitle,
@@ -511,13 +515,28 @@ export function PublicDofusProgressPanel({
                             id: card.id,
                             optional: false,
                             node: renderPersonalCard(card),
+                            meta: {
+                                label: card.label,
+                                obtained: card.obtained,
+                                done: card.core.done,
+                                total: card.core.total,
+                                imageUrl: card.imageUrl,
+                            },
                         })),
                         ...partial.map((card) => ({
                             id: card.id,
                             optional: true,
                             node: renderPersonalCard(card, true),
+                            meta: {
+                                label: card.label,
+                                obtained: false,
+                                done: card.core.done,
+                                total: card.core.present,
+                                imageUrl: card.imageUrl,
+                            },
                         })),
                     ]}
+                    onSelect={(id) => setOpenDofusId(id)}
                     gridClassName="grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-1.5"
                     optionalHint={
                         en
@@ -583,6 +602,15 @@ export function PublicDofusProgressPanel({
                 ocre={isOcre && ocreSnapshot ? ocreSnapshot : null}
                 metamobVerified={metamobVerified}
                 showOcreBand={isOcre}
+                onOpenQuest={
+                    onGoToSequence
+                        ? (quest) => {
+                              if (!quest.sequenceId) return;
+                              setOpenDofusId(null);
+                              onGoToSequence(quest.sequenceId);
+                          }
+                        : undefined
+                }
                 locale={locale}
             />
         </div>

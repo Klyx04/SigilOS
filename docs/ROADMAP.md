@@ -10,7 +10,7 @@
 
 ## 0. Reprise immédiate
 
-- 🎯 **Rush** : **29 blocs / 522 séq.** en local (bêta 37/543 avant `rush-audit --apply` après accord) ; frise chronologique Dofus + optionnels ; reste : `RUSH-DEVELOPPEMENT-SUITE.md` « ⚡ Restes — fiche unique ».
+- 🎯 **Rush** : **29 blocs / 522 séq.** en local et en bêta (`rush-audit --apply`, dump 22/12) ; frise chronologique Dofus + optionnels ; reste : `RUSH-DEVELOPPEMENT-SUITE.md` « ⚡ Restes — fiche unique ».
 - 📌 **Données jeu** : Lot 0 (#1657) + ITEMS (#1660) ; bêta #34720 OK, local 23 panoplies manquantes ; Lot 1a extraction privée hors dépôt fait ; reste Lot 1b, audit d'obsolescence, fiches, 6 onglets, éjection → `PLAN-DONNEES-JEU-CLIENT.md` (rang 70).
 - 🧭 **Guides autonomes / DofusPlanet** : cadrés, aucun code produit → `PLAN-GUIDES-AUTONOMES.md` (rang 71) ; DofusDex v2 → `PLAN-REFONTE-OBJECTIF-DOFUS.md` §6 bis.
 - 📊 **Stats membre / présences-no-show / vocal / entraide / essai** : cadrés, aucun code → `PLAN-STATS-MEMBRE.md` (rang 72).
@@ -39,7 +39,7 @@
 | 9 | `rush-refonte` (T) | Rush : ergonomie, perf | T-1→T-4, G8/O15/G9, O10/O12/G2/T1/T5 ; alignement + multi 2–8 #1661 ; membre unifié #1668 | fiche unique : T-6, graphe succès, raccourcis overlay, V-C, captures G7/G9, sync-assets, phases 4/5, restes multi | `docs/plans/RUSH-DEVELOPPEMENT-SUITE.md` | G7/G9 |
 | 9c | `classes-dofusdb` | Bellaphone + veille classes | PR #1563 : source unique, grimoire 44 sorts, `class-watch` | crons beta/prod ; `class-watch --apply` ; `CLASS_SPELLS` ; quête Bellaphone | `docs/MAINTENANCE.md` | — |
 | 10 | `rush-donnees` (V) | Rush : ressources, ids/icônes, alignement, ocre, Metamob | V-A/V-B/V-G/V-F partiel/V-H ; positions/zaap DPLN ; #1531, #1603, #1636/#1638/#1640 (bêta faite) | fiche unique ; 98 conseils Brâkmarien (mainteneur) ; prod apply | `docs/plans/RUSH-DEVELOPPEMENT-SUITE.md` | V-C : ops |
-| 10b | `rush-guide` | Rush : prérequis, succès, ordre, overlay | #1431-#1473 ; guide 29 blocs / 522 séq. ; T-2c clos ; 3 succès 3/3 ; #1525-#1529, #1531/#1533-#1537, #1539, #1544-#1564, #1603, #1606, #1611 | fiche unique ; apply bêta/prod (`rush-audit`) ; restes multi | `docs/plans/RUSH-DEVELOPPEMENT-SUITE.md` | — |
+| 10b | `rush-guide` | Rush : prérequis, succès, ordre, overlay | #1431-#1473 ; guide 29 blocs / 522 séq. (local + bêta) ; T-2c clos ; 3 succès 3/3 ; #1525-#1529, #1531/#1533-#1537, #1539, #1544-#1564, #1603, #1606, #1611 | fiche unique ; contrôle visuel bêta + prod standby ; restes multi | `docs/plans/RUSH-DEVELOPPEMENT-SUITE.md` | — |
 | 11 | `tickets-v2` (C) | Module Tickets v2 | refonte v2 ; audit #1650 ; stand-by #1651 ; migration bêta | reste plan : emoji ⏸️, rétention par guilde sans exécutant, §4.2-4.8 (APPROVAL/THREAD_PRIVATE, formulaires, équipe, permissions, SLA/quota, archives, finitions) | `docs/plans/PLAN-REFONTE-TICKETS-V2.md` | — |
 | 12 | `roles-multi` (Y+) | Moteur unique de rôles : ancienneté (projection) + vocal + contribution | cadré le 18/10, **aucun code** | R-1 (évaluateur + stockage) → R-2 (cron + annonces) → R-3 (onglet) | `docs/plans/PLAN-MOTEUR-ROLES-MULTI-SOURCES.md` | **D-R1** |
 | 13 | `commandes-slash` (Z) | Commandes slash personnalisées (catalogue ∪ guilde, payloads dérivés) | **Z-1/Z-2 livrés le 24/10** (sync réelle rôles + salons, payloads dérivés du catalogue, scope God par guilde) · **25/10 : `/valider-recrue` fix pérenne anti-timeout** (résolution 0 ms à l'ouverture, deferred reply type 5 à la soumission) ; reste Z-3/Z-4 | Z-3 → Z-4 | `docs/plans/PLAN-COMMANDES-SLASH.md` | — |

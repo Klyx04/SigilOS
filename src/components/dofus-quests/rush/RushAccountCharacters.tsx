@@ -74,6 +74,7 @@ export function RushAccountCharacters({
     groups,
     locale = "fr",
     defaultExpanded = false,
+    collapsible = true,
     className,
     emptyLabel,
 }: {
@@ -81,6 +82,8 @@ export function RushAccountCharacters({
     locale?: "fr" | "en";
     /** Déplier d'emblée les comptes à plusieurs personnages. */
     defaultExpanded?: boolean;
+    /** `false` : liste dépliée sans accordéon (modales de détail). */
+    collapsible?: boolean;
     className?: string;
     emptyLabel?: string;
 }) {
@@ -127,7 +130,7 @@ export function RushAccountCharacters({
                 const multi = count > 1;
                 const hasOnlyMules = !group.characters.some((character) => character.isMain);
                 const showHeader = multi || hasOnlyMules;
-                const open = !multi || expanded.has(group.ownerKey);
+                const open = !collapsible || !multi || expanded.has(group.ownerKey);
                 const listId = `${idPrefix}-${groupIndex}`;
                 return (
                     <div
@@ -136,25 +139,37 @@ export function RushAccountCharacters({
                     >
                         {showHeader ? (
                             multi ? (
-                                <button
-                                    type="button"
-                                    onClick={() => toggle(group.ownerKey)}
-                                    aria-expanded={open}
-                                    aria-controls={listId}
-                                    className="flex w-full items-center gap-1.5 px-2 py-1.5 text-left transition-colors hover:bg-elevated focus-visible:outline-2 focus-visible:outline-success/50"
-                                >
-                                    {open ? (
-                                        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                                    ) : (
-                                        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                                    )}
-                                    <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-foreground">
-                                        {group.ownerLabel}
-                                    </span>
-                                    <span className="shrink-0 rounded-[3px] border border-border bg-elevated px-1 py-0.5 text-[9px] font-semibold text-muted-foreground">
-                                        {count} {en ? (count > 1 ? "characters" : "character") : `personnage${count > 1 ? "s" : ""}`}
-                                    </span>
-                                </button>
+                                collapsible ? (
+                                    <button
+                                        type="button"
+                                        onClick={() => toggle(group.ownerKey)}
+                                        aria-expanded={open}
+                                        aria-controls={listId}
+                                        className="flex w-full items-center gap-1.5 px-2 py-1.5 text-left transition-colors hover:bg-elevated focus-visible:outline-2 focus-visible:outline-success/50"
+                                    >
+                                        {open ? (
+                                            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                                        ) : (
+                                            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                                        )}
+                                        <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-foreground">
+                                            {group.ownerLabel}
+                                        </span>
+                                        <span className="shrink-0 rounded-[3px] border border-border bg-elevated px-1 py-0.5 text-[9px] font-semibold text-muted-foreground">
+                                            {count} {en ? (count > 1 ? "characters" : "character") : `personnage${count > 1 ? "s" : ""}`}
+                                        </span>
+                                    </button>
+                                ) : (
+                                    <div className="flex w-full items-center gap-1.5 px-2 py-1.5">
+                                        <UserRound className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                                        <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-foreground">
+                                            {group.ownerLabel}
+                                        </span>
+                                        <span className="shrink-0 rounded-[3px] border border-border bg-elevated px-1 py-0.5 text-[9px] font-semibold text-muted-foreground">
+                                            {count} {en ? (count > 1 ? "characters" : "character") : `personnage${count > 1 ? "s" : ""}`}
+                                        </span>
+                                    </div>
+                                )
                             ) : (
                                 <div className="flex items-center gap-1.5 px-2 py-1.5">
                                     <UserRound className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />

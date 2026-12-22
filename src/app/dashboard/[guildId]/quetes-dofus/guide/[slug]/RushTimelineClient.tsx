@@ -99,7 +99,7 @@ import {
   rushStepKeysBySequenceId,
   mergeViewerProgressRows,
   buildRushQuestCharacters,
-  questCharactersForSequence,
+  questOwnerSummaries,
   type RushQuestCharacter,
 } from "@/lib/rush-dofus-progress";
 import { RushAccountCharacters } from "@/components/dofus-quests/rush/RushAccountCharacters";
@@ -284,24 +284,13 @@ function QuestMembersDialog({
   characters: RushQuestCharacter[];
   daScope: DaScopeProps;
 }) {
-  const { done, here, todo } = questCharactersForSequence(characters, seqId);
-  const ordered = [...done, ...here, ...todo];
+  const { owners, done, here, todo } = questOwnerSummaries(characters, seqId);
   // Regroupement par `profileId` : le pseudo du personnage peut différer entre le
   // profil actif (local) et les lignes serveur, jamais l'identité du compte.
-  const groupMap = new Map<string, { ownerKey: string; ownerLabel: string; members: RushQuestCharacter[] }>();
-  for (const character of ordered) {
-    const ownerLabel = character.ownerName ?? character.name;
-    let group = groupMap.get(character.profileId);
-    if (!group) {
-      group = { ownerKey: character.profileId, ownerLabel, members: [] };
-      groupMap.set(character.profileId, group);
-    }
-    group.members.push(character);
-  }
-  const groups = [...groupMap.values()].map((group) => ({
-    owner: group.ownerKey,
-    ownerLabel: group.ownerLabel,
-    members: group.members,
+  const groups = owners.map((owner) => ({
+    owner: owner.ownerKey,
+    ownerLabel: owner.ownerLabel,
+    members: owner.characters.map((entry) => entry.character),
   }));
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -337,6 +326,7 @@ function QuestMembersDialog({
         <div className="max-h-[min(60dvh,24rem)] overflow-y-auto px-3 py-2">
           <RushAccountCharacters
             defaultExpanded
+            collapsible={false}
             groups={groups.map((group) => ({
               ownerKey: group.owner,
               ownerLabel: group.ownerLabel,
@@ -517,9 +507,9 @@ const SequenceRow = memo(function SequenceRow({ seq, ms, isSeqCompleted, focused
   const isActive = seq.id === activeSeqId && !isSeqCompleted;
   const isNext = seq.id === nextSeqId && !isSeqCompleted && !isActive;
   const isThisBookmarked = seq.id === (bookmarksByMs.get(ms.id) ?? null);
-  /** Personnages de la guilde ayant validé (ou non) CETTE quête, mules incluses. */
+  /** Comptes de la guilde ayant validé (ou non) CETTE quête — mules regroupées. */
   const questMembers = useMemo(
-    () => questCharactersForSequence(questCharacters, seq.id),
+    () => questOwnerSummaries(questCharacters, seq.id),
     [questCharacters, seq.id]
   );
   const [membersModalOpen, setMembersModalOpen] = useState(false);
@@ -594,7 +584,12 @@ const SequenceRow = memo(function SequenceRow({ seq, ms, isSeqCompleted, focused
   // jamais devenir une étiquette « 50 » sur la ligne de quête.
   const campLabel = seq.alignReq && seq.alignReq !== "neutre" ? (getAlignment(seq.alignReq)?.name ?? null) : null;
 
-  const memberStack = [...questMembers.done, ...questMembers.here];
+  // Une seule bulle par compte (`profileId`) : les mules restent dans le détail.
+  const memberStack = questMembers.owners.filter(
+    (owner) => owner.state === "done" || owner.state === "here"
+  );
+  const doneOwners = questMembers.owners.filter((owner) => owner.state === "done").length;
+  const totalOwners = questMembers.owners.length;
   const membersButton =
     questCharacters.length > 0 ? (
       <button
@@ -604,30 +599,32 @@ const SequenceRow = memo(function SequenceRow({ seq, ms, isSeqCompleted, focused
           setMembersModalOpen(true);
         }}
         className={`flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[3px] px-1 py-0.5 transition-colors ${
-          questMembers.done.length > 0 ? "hover:bg-success/10" : "hover:bg-elevated"
+          doneOwners > 0 ? "hover:bg-success/10" : "hover:bg-elevated"
         }`}
-        title={`Membres sur cette quête : ${questMembers.done.length} validée${
-          questMembers.done.length > 1 ? "s" : ""
-        } sur ${questCharacters.length} personnage${questCharacters.length > 1 ? "s" : ""}`}
-        aria-label={`Membres sur cette quête : ${questMembers.done.length} validée${
-          questMembers.done.length > 1 ? "s" : ""
-        } sur ${questCharacters.length}`}
+        title={`Membres sur cette quête : ${doneOwners} compte${
+          doneOwners > 1 ? "s" : ""
+        } validé${doneOwners > 1 ? "s" : ""} sur ${totalOwners} · ${questCharacters.length} personnage${
+          questCharacters.length > 1 ? "s" : ""
+        } (mules incluses dans le détail)`}
+        aria-label={`Membres sur cette quête : ${doneOwners} compte${
+          doneOwners > 1 ? "s" : ""
+        } validé${doneOwners > 1 ? "s" : ""} sur ${totalOwners}`}
       >
         {memberStack.length > 0 ? (
-          <span className="flex -space-x-1">
-            {memberStack.slice(0, 5).map((character) => {
-              const isDone = character.doneSeqIds.has(seq.id);
+          <span className="flex items-center -space-x-1">
+            {memberStack.slice(0, 6).map((owner, index) => {
+              const isDone = owner.state === "done";
               return (
                 <span
-                  key={character.key}
-                  className={`flex h-4 w-4 shrink-0 overflow-hidden rounded-full border border-background bg-surface ring-1 ${
+                  key={owner.ownerKey}
+                  className={`${index >= 5 ? "hidden sm:flex" : "flex"} h-4 w-4 shrink-0 overflow-hidden rounded-full border border-background bg-surface ring-1 ${
                     isDone ? "ring-success/50" : "ring-warning/50"
                   }`}
-                  title={`${character.name} — ${isDone ? "validée" : "en cours"}`}
+                  title={`${owner.ownerLabel} — ${isDone ? "validée" : "en cours"}`}
                 >
                   <MemberAvatar
-                    src={character.avatar}
-                    name={character.name}
+                    src={owner.avatar}
+                    name={owner.ownerLabel}
                     fallbackClassName={`text-[7px] font-semibold ${
                       isDone ? "text-success" : "text-warning"
                     }`}
@@ -635,21 +632,26 @@ const SequenceRow = memo(function SequenceRow({ seq, ms, isSeqCompleted, focused
                 </span>
               );
             })}
+            {memberStack.length > 6 ? (
+              <span className="hidden pl-1 text-[9px] font-semibold tabular-nums text-muted-foreground sm:inline">
+                +{memberStack.length - 6}
+              </span>
+            ) : null}
           </span>
         ) : (
           <Users
             className={`h-3.5 w-3.5 ${
-              questMembers.done.length > 0 ? "text-success" : "text-muted-foreground"
+              doneOwners > 0 ? "text-success" : "text-muted-foreground"
             }`}
             aria-hidden="true"
           />
         )}
         <span
           className={`font-mono text-[10px] font-bold tabular-nums ${
-            questMembers.done.length > 0 ? "text-success/80" : "text-muted-foreground"
+            doneOwners > 0 ? "text-success/80" : "text-muted-foreground"
           }`}
         >
-          {questMembers.done.length}/{questCharacters.length}
+          {doneOwners}/{totalOwners}
         </span>
       </button>
     ) : null;
@@ -2040,12 +2042,10 @@ function RushAlignmentPanel({ onChooseAlignment }: { onChooseAlignment: () => vo
       : profileAlign.camp === "brakmarien"
         ? "Brâkmarien"
         : null;
+  const campIcon = profileAlign.camp ? getAlignment(profileAlign.camp)?.icon ?? null : null;
 
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-[6px] border border-border bg-surface px-3 py-2">
-      <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-        Route d'alignement
-      </span>
+    <div className="flex flex-wrap items-center gap-2 rounded-[5px] border border-border bg-background/40 px-3 py-2">
       {!profileAlign.camp ? (
         <>
           <span className="text-xs text-foreground">Choisis ta cité pour filtrer la route.</span>
@@ -2059,7 +2059,13 @@ function RushAlignmentPanel({ onChooseAlignment }: { onChooseAlignment: () => vo
         </>
       ) : (
         <>
-          <span className="text-xs font-semibold text-foreground">{campLabel}</span>
+          <span className="inline-flex shrink-0 items-center gap-1.5">
+            {campIcon ? (
+              // eslint-disable-next-line @next/next/no-img-element -- blason local de la DA
+              <img src={campIcon} alt="" className="h-4 w-4 shrink-0 object-contain" />
+            ) : null}
+            <span className="text-xs font-semibold text-foreground">{campLabel}</span>
+          </span>
           {orderDone ? (
             <span className="rounded-[4px] border border-success/30 bg-success/10 px-2 py-1 text-[11px] font-semibold text-success">
               {selectedOrder?.name} — terminé
@@ -2204,6 +2210,7 @@ const capturedMonsterSet=useMemo(()=>new Set(capturedOcreMonsterIds||[]),[captur
     community: buildRushOverlayCommunity(guildProgress, {
       validSeqIds: overlaySeqIds,
       validMilestoneIds: overlayMilestoneIds,
+      milestones: milestones as RushMilestone[],
     }),
     altPseudo: altPseudo ?? null,
     // Cité / Ordre du personnage actif : la modale d'alignement du PiP les pré-remplit,
@@ -4084,7 +4091,7 @@ const timelineItems=useMemo(()=>{
             />
           </div>
           <span aria-hidden="true" className="hidden md:block w-px self-stretch bg-border" />
-          <button type="button" onClick={()=>setGuildAlignmentOpen(true)} aria-label="Voir les alignements de la guilde" title="Voir qui est bontarien ou brâkmarien, par Ordre et par tranche" className="-mx-1.5 flex items-center gap-2.5 min-w-0 rounded-[4px] px-1.5 py-1 text-left cursor-pointer transition-colors hover:bg-elevated focus-visible:outline-2 focus-visible:outline-success/50">{(()=>{const{alignment,alignmentOrder}=resolvedCharacterInfo;if(!alignment||alignment==="neutre")return<><img src="/ordres/neutre.png" alt="" className="w-7 h-7 object-contain shrink-0 opacity-50"/><div className="text-left min-w-0 flex-1"><p className="text-[11px] text-muted-foreground">Alignement</p><p className="text-xs font-bold text-muted-foreground mt-0.5">{!alignment?"Non défini":"Neutre"}</p></div></>;const ad=getAlignment(alignment);const ords=(ORDERS as unknown as Record<string,any[]>)[alignment.toLowerCase()]||[];const od=alignmentOrder?ords.find((o:any)=>o.id===alignmentOrder):null;if(od){const ib=alignment==="bontarien";return<><img src={od.icon} alt="" className="w-7 h-7 object-contain shrink-0"/><div className="text-left min-w-0 flex-1"><p className="text-[11px] text-muted-foreground">Ordre</p><p className={`text-xs font-semibold mt-0.5 ${ib?"text-info":"text-danger"}`}>{od.name}</p></div></>;}return<>{ad&&<img src={ad.icon} alt="" className="w-7 h-7 object-contain shrink-0"/>}<div className="text-left min-w-0 flex-1"><p className="text-[11px] text-muted-foreground">Alignement</p><div className="flex items-center gap-1.5 mt-0.5"><span className="text-xs font-bold text-foreground">{ad?.name||alignment}</span></div></div></>;})()}</button>
+          <button type="button" onClick={()=>setGuildAlignmentOpen(true)} aria-label="Voir les alignements de la guilde" title="Voir qui est bontarien ou brâkmarien, par Ordre et par tranche" className="-mx-1.5 flex items-center gap-2.5 min-w-0 rounded-[4px] px-1.5 py-1 text-left cursor-pointer transition-colors hover:bg-elevated focus-visible:outline-2 focus-visible:outline-success/50">{(()=>{const{alignment,alignmentOrder}=resolvedCharacterInfo;if(!alignment||alignment==="neutre"){return<><img src="/ordres/neutre.png" alt="" className="w-7 h-7 object-contain shrink-0 opacity-50"/><div className="text-left min-w-0 flex-1"><p className="text-[11px] text-muted-foreground">Alignement</p><p className="text-xs font-bold text-muted-foreground mt-0.5">{!alignment?"Non défini":"Neutre"}</p></div></>;}const ad=getAlignment(alignment);const ords=(ORDERS as unknown as Record<string,any[]>)[alignment.toLowerCase()]||[];const od=alignmentOrder?ords.find((o:any)=>o.id===alignmentOrder):null;const ib=alignment==="bontarien";return<><img src={ad?.icon||"/ordres/neutre.png"} alt="" className="w-7 h-7 object-contain shrink-0"/><div className="text-left min-w-0 flex-1"><p className="text-[11px] text-muted-foreground">{od?"Alignement · Ordre":"Alignement"}</p><div className="flex items-center gap-1.5 mt-0.5 min-w-0"><span className="text-xs font-bold text-foreground truncate">{ad?.name||alignment}</span>{od?<><img src={od.icon} alt="" className="w-3.5 h-3.5 object-contain shrink-0"/><span className={`text-xs font-semibold truncate ${ib?"text-info":"text-danger"}`}>{od.name}</span></>:null}</div></div></>;})()}</button>
           <span aria-hidden="true" className="hidden md:block w-px self-stretch bg-border" />
           <div className="flex items-center gap-2.5 min-w-0">
             {/* Asset Ocre posé NU (plus de tuile teintée sous le picto). */}
@@ -4374,9 +4381,9 @@ const timelineItems=useMemo(()=>{
     <AnimatePresence>
       {celebrate && <MilestoneCelebrationBurst title={celebrate.title} tint={celebrate.tint ?? undefined} />}
     </AnimatePresence>
-    <RushAlignmentPanel onChooseAlignment={() => setAlignmentEditOpen(true)} />
     <RushAlignmentOverviewPanel
       index={rushAlignmentIndex}
+      routeBar={<RushAlignmentPanel onChooseAlignment={() => setAlignmentEditOpen(true)} />}
       me={{
         name: effectiveAltPseudo ?? currentUserProfile?.pseudoDofus ?? "Mon personnage",
         classe:
@@ -4493,6 +4500,7 @@ const timelineItems=useMemo(()=>{
           public, et deux `sticky` imbriqués se contredisaient (5 rem vs 1 rem). */}
       <div className="da-guide-aside pr-1">
           <RushChapterSidebar
+            guildId={guildId}
             milestones={contentMilestones as any}
             completedSeqIds={allCompletedSeqIds}
             activeMilestoneId={(() => { for (const [msId] of bookmarksByMs) { return msId; } return null; })()}
@@ -4759,6 +4767,7 @@ const timelineItems=useMemo(()=>{
       onClose={() => setPenseBeteOpen(false)}
       sections={rushUIConfig?.penseBete}
       storageKey={`rush-sylvestre-pense-bete-${guide.id}`}
+      guildId={guildId}
     />
    </div></DaThemeProvider></ScrollToPrereqCtx.Provider></AllCompletedSeqIdsCtx.Provider></ProfileAlignmentCtx.Provider></AlignmentSeriesCtx.Provider></AllMilestonesCtx.Provider></CapturedMonsterCtx.Provider></CapturedMonsterNamesCtx.Provider></QuestCharactersCtx.Provider></OnBookmarkSeqCtx.Provider></BookmarkedSeqCtx.Provider></NextSeqIdCtx.Provider></ActiveSeqIdCtx.Provider></ContextualHelpCtx.Provider></RushDungeonActionsCtx.Provider></GuildIdCtx.Provider></OnToggleResourceCheckCtx.Provider></ResourceChecksCtx.Provider></OpenOcreCtx.Provider>
 

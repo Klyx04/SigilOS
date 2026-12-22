@@ -251,7 +251,7 @@ describe("Panneau public — la MÊME anatomie que le guide interne", () => {
     // (une seule grammaire dashboard / public / overlay), monté à côté de la recherche.
     expect(PUB).toContain("<RushHideDoneToggle");
     expect(codeOf("src/components/dofus-quests/rush/RushHideDoneToggle.tsx")).toContain(
-      "Masquer les étapes faites"
+      "Masquer les blocs et étapes terminés"
     );
     // « Ma cité » : trois cités dans le sous-menu radio de « Options ».
     expect(PUB).toContain("Options du guide");
@@ -388,7 +388,7 @@ describe("Ressources — le toggle du guide les masque partout (un seul état)",
     expect(side).toMatch(/rushResources\.length > 0 && !hideProvidedResources &&/);
     // V-A : le rail n'a PLUS d'agrégation locale — il appelle LA source unique du module.
     expect(side).toMatch(
-      /import \{ aggregateRushResources \} from "@\/app\/overlay\/guide\/\[guildId\]\/\[slug\]\/components\/overlay-utils"/
+      /import \{ [^}]*aggregateRushResources[^}]*\} from "@\/app\/overlay\/guide\/\[guildId\]\/\[slug\]\/components\/overlay-utils"/
     );
     expect(side).toMatch(/const totals = aggregateRushResources\(milestones\);/);
     expect(side).toMatch(/aggregateRushResources\(milestones, completedSeqIds\)/);
@@ -436,8 +436,8 @@ describe("Guide interne — le masquage des étapes faites n'est plus enterré d
     expect(DASH).toMatch(/hidden=\{hideDone\}[\s\S]{0,120}count=\{doneStepCount\}/);
     const toggle = codeOf("src/components/dofus-quests/rush/RushHideDoneToggle.tsx");
     expect(toggle).toContain("aria-pressed={hidden}");
-    expect(toggle).toContain("Masquer les étapes faites");
-    expect(toggle).toContain("Afficher les étapes faites");
+    expect(toggle).toContain("Masquer les blocs et étapes terminés");
+    expect(toggle).toContain("Afficher les blocs et étapes terminés");
     expect(toggle).toContain("count > 0");
   });
 });

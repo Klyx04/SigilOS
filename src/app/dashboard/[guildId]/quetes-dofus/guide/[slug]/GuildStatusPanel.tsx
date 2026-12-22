@@ -646,6 +646,7 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
                     };
                 })}
                 onSelect={(id) => setOpenDofusId(id)}
+                detailOpen={!!openDofusId}
                 gridClassName="grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-1.5"
                 optionalHint="couverture partielle — barre = quêtes faites parmi celles présentes dans le guide"
             />

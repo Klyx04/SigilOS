@@ -541,6 +541,7 @@ export function PublicDofusProgressPanel({
                         })),
                     ]}
                     onSelect={(id) => setOpenDofusId(id)}
+                    detailOpen={!!openDofusId}
                     gridClassName="grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-1.5"
                     optionalHint={
                         en

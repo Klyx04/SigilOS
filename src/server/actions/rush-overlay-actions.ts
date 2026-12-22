@@ -70,7 +70,7 @@ export async function buildRushOverlayPayload(
         const validMilestoneIds = new Set(milestones.map((ms) => ms.id));
         const community = buildRushOverlayCommunity(
             progressRes?.success ? progressRes.allProgress ?? [] : [],
-            { validSeqIds, validMilestoneIds }
+            { validSeqIds, validMilestoneIds, milestones }
         );
 
         const payload: Omit<RushOverlayPayload, "pinned"> = {

@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Check, DoorOpen, ExternalLink, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DungeonStateButton } from "@/components/dofus-quests/rush/DungeonStateButton";
+import { RushBossFicheButton } from "@/components/dofus-quests/rush/RushBossFicheButton";
 import { canOpenDungeonAchievements } from "@/lib/rush-dungeon-achievements";
 import type { DungeonInfo } from "./overlay-utils";
 import { isPublicOverlay } from "./overlay-utils";
@@ -140,6 +141,7 @@ export function RushOverlayDungeonCard({
               <DungeonRow
                 dj={dj}
                 href={href}
+                guildId={guildId}
                 isPublic={isPublic}
                 layout={layout}
                 state={state}
@@ -168,6 +170,7 @@ export function RushOverlayDungeonCard({
 function DungeonRow({
   dj,
   href,
+  guildId,
   isPublic,
   layout = "inline",
   state,
@@ -182,6 +185,7 @@ function DungeonRow({
 }: {
   dj: DungeonInfo;
   href: string | null;
+  guildId?: string;
   isPublic: boolean;
   layout?: "inline" | "stacked";
   state: RushDungeonState | null;
@@ -281,14 +285,22 @@ function DungeonRow({
           </span>
         ) : null}
       </span>
-      <ExternalLink
-        className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground"
-        aria-hidden="true"
-      />
     </>
   );
   const actions = (
     <>
+      {href ? (
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={isPublic ? `Voir la fiche publique de ${bossDisplayName}` : `Ouvrir la fiche boss de ${bossDisplayName}`}
+          aria-label={isPublic ? `Voir la fiche publique de ${bossDisplayName}` : `Ouvrir la fiche boss de ${bossDisplayName}`}
+          className="grid h-6 w-6 shrink-0 place-items-center rounded-[4px] border border-border bg-surface text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
+        >
+          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+        </a>
+      ) : null}
       {/* V-H — le donjon ocre ouvre la fenêtre Ocre (Metamob). L'état est déjà dit
           dans la sous-ligne ; ce bouton compact ne porte que l'action, avec un
           `aria-label` complet (la fenêtre PiP n'a pas de place pour un libellé long). */}
@@ -371,28 +383,27 @@ function DungeonRow({
     </>
   );
 
-  const openable = href ? (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
+  // Le clic sur le boss ouvre sa modale (interne ou publique selon la surface) ;
+  // le lien externe reste disponible en action secondaire.
+  const openable = (
+    <RushBossFicheButton
+      dungeon={{
+        id: dj.id ?? null,
+        slug: dj.slug ?? null,
+        name: dj.name ?? null,
+        bossName: dj.bossName ?? null,
+        imageUrl: dj.imageUrl ?? null,
+        level: dj.level ?? null,
+      }}
+      guildId={isPublic ? "public" : guildId}
       title={isPublic ? `Voir la fiche publique de ${bossDisplayName}` : `Ouvrir la fiche boss de ${bossDisplayName}`}
       className={cn(
-        "group flex min-w-0 flex-1 gap-2.5",
+        "group flex min-w-0 flex-1 cursor-pointer gap-2.5 text-left focus-visible:outline-2 focus-visible:outline-success/50",
         layout === "stacked" ? "items-start" : "items-center"
       )}
     >
       {inner}
-    </a>
-  ) : (
-    <div
-      className={cn(
-        "group flex min-w-0 flex-1 gap-2.5",
-        layout === "stacked" ? "items-start" : "items-center"
-      )}
-    >
-      {inner}
-    </div>
+    </RushBossFicheButton>
   );
 
   if (layout === "stacked") {

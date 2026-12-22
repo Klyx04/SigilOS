@@ -119,7 +119,11 @@ export default async function GuideOverlayPage({ params, searchParams }: Props) 
     for (const seq of ms.sequences ?? []) validSeqIds.add(seq.id);
   }
   const validMilestoneIds = new Set((routeMilestones as any[]).map((ms) => ms.id));
-  const community = buildRushOverlayCommunity(allProgress, { validSeqIds, validMilestoneIds });
+  const community = buildRushOverlayCommunity(allProgress, {
+    validSeqIds,
+    validMilestoneIds,
+    milestones: routeMilestones as any[],
+  });
 
   const overlayChar = isMainChar
     ? {

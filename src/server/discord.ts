@@ -2356,6 +2356,48 @@ export async function deployTicketPanelMessage(
 }
 
 /**
+ * 🎫 Réordonne des salons dans leur catégorie (PATCH batch officiel Discord).
+ * Un seul appel pour toute la guilde ; vérifie `res.ok` (l'ancien PATCH inline de
+ * création ne le faisait pas et un refus passait inaperçu).
+ */
+export async function setGuildChannelPositions(
+    guildId: string,
+    positions: Array<{ id: string; position: number }>
+): Promise<{ success: boolean; error?: string }> {
+    const token = process.env.DISCORD_BOT_TOKEN;
+    if (!token) return { success: false, error: "Bot token manquant" };
+    if (positions.length === 0) return { success: true };
+
+    try {
+        const res = await fetchWithRetry(`/api/v10/guilds/${guildId}/channels`, {
+            method: "PATCH",
+            headers: {
+                Authorization: `Bot ${token}`,
+                "Content-Type": "application/json",
+                "User-Agent": DISCORD_USER_AGENT,
+            },
+            body: JSON.stringify(
+                positions.map((entry) => ({
+                    id: entry.id,
+                    position: Math.max(0, Math.round(entry.position)),
+                }))
+            ),
+        });
+        if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            return {
+                success: false,
+                error: data?.message || `Erreur réordonnancement Discord (${res.status})`,
+            };
+        }
+        return { success: true };
+    } catch (error: any) {
+        logDiscordFailure("[Discord] Error reordering channels", error);
+        return { success: false, error: error?.message || "Erreur réordonnancement salons" };
+    }
+}
+
+/**
  * Create a private text channel for a ticket with locked permissions
  */
 export async function createTicketChannelDiscord(

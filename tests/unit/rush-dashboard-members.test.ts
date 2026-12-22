@@ -58,9 +58,11 @@ describe("Dashboard Rush — repères de guilde visibles sur chaque quête", () 
 
   it("affiche les bulles dès qu'un membre a validé ou est sur la quête — y compris sur une carte bloquée", () => {
     expect(code).not.toMatch(/isThisBookmarked && !isSeqCompleted && seqMembers\.length > 0/);
-    expect(code).toContain("questCharactersForSequence");
+    expect(code).toContain("questOwnerSummaries");
     expect(code).toMatch(/const membersButton =\s*questCharacters\.length > 0 \?/);
-    expect(code).toMatch(/const memberStack = \[\.\.\.questMembers\.done, \.\.\.questMembers\.here\]/);
+    // Une seule bulle par compte (`profileId`) : les mules restent dans le détail.
+    expect(code).toMatch(/const memberStack = questMembers\.owners\.filter\(/);
+    expect(code).toContain("profileId");
     // Une pastille dans la carte bloquée + une dans la carte normale.
     expect(code.split("{membersButton}").length - 1).toBeGreaterThanOrEqual(2);
   });

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { syncAllGuilds } from "@/server/actions/sync-actions";
 import { notifyEndedTrialsForGuild, notifyUpcomingTrialEndsForGuild } from "@/server/actions/trial-end-actions";
 import { syncTicketChannelNamesForGuild } from "@/server/ticket-channel-names";
+import { syncTicketChannelOrderForGuild } from "@/server/tickets/channel-order";
 import { verifyCronSecret } from "@/lib/cron-auth";
 import { logger } from "@/lib/logger";
 
@@ -62,11 +63,18 @@ export async function GET(req: NextRequest) {
         // `@/lib/tickets/channel-name-format`). Le bot gateway ne peut pas le faire (image
         // sans `src/`), ce cron est donc le seul écrivain.
         let ticketsRenamed = 0;
+        let ticketsReordered = 0;
         const ticketErrors: string[] = [];
         for (const guildId of Object.keys(results)) {
             try {
                 const ticketSync = await syncTicketChannelNamesForGuild(guildId);
                 ticketsRenamed += ticketSync.renamed;
+            } catch (error) {
+                ticketErrors.push(`${guildId}: ${(error as Error).message || "?"}`);
+            }
+            try {
+                const orderSync = await syncTicketChannelOrderForGuild(guildId);
+                ticketsReordered += orderSync.moved;
             } catch (error) {
                 ticketErrors.push(`${guildId}: ${(error as Error).message || "?"}`);
             }
@@ -122,6 +130,7 @@ export async function GET(req: NextRequest) {
             trialsNotified,
             trialsSoonNotified,
             ticketsRenamed,
+            ticketsReordered,
             ticketErrors,
             ...summary,
             details: results,

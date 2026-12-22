@@ -10,7 +10,7 @@
 
 ## 0. Reprise immédiate
 
-- 🎯 **Rush** : **29 blocs / 522 séq.** en local et en bêta (`rush-audit --apply`, dump 22/12) ; frise Dofus, modales succès, membres bloquées, fil sève ; reste : `RUSH-DEVELOPPEMENT-SUITE.md` « ⚡ Restes — fiche unique ».
+- 🎯 **Rush** : **29 blocs / 522 séq.** (local + bêta) ; lot 23/12 : alignement/overlay, tri tickets, pense-bête/donjons, succès donjon filtrés, Simulation retirée ; reste : `RUSH-DEVELOPPEMENT-SUITE.md` « ⚡ Restes — fiche unique ».
 - 📌 **Données jeu** : Lot 0 (#1657) + ITEMS (#1660) ; bêta #34720 OK, local 23 panoplies manquantes ; Lot 1a extraction privée hors dépôt fait ; reste Lot 1b, audit d'obsolescence, fiches, 6 onglets, éjection → `PLAN-DONNEES-JEU-CLIENT.md` (rang 70).
 - 🧭 **Guides autonomes / DofusPlanet** : cadrés, aucun code produit → `PLAN-GUIDES-AUTONOMES.md` (rang 71) ; DofusDex v2 → `PLAN-REFONTE-OBJECTIF-DOFUS.md` §6 bis.
 - 📊 **Stats membre / présences-no-show / vocal / entraide / essai** : cadrés, aucun code → `PLAN-STATS-MEMBRE.md` (rang 72).

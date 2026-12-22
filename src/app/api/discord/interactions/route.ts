@@ -834,9 +834,11 @@ export async function POST(request: NextRequest) {
                     const { processRunLeave } = await import("@/server/songes-service");
                     result = await processRunLeave(guild_id, entityId, account!.userId);
                 }
-            } else if (action === "standby") {
+            } else if (action === "standby" && prefix !== "tb") {
                 // Stand-by (30/10/2026) : bouton visible pour tous, action réservée au
                 // créateur — Discord ne sait pas griser un bouton par personne.
+                // ⚠️ `tb:standby:<ticketId>` (tickets) passe par la branche `prefix === "tb"`
+                // plus bas : sans cette garde, il était avalé ici → « Action inconnue. ».
                 return await handleStandByButton({
                     prefix,
                     entityId,

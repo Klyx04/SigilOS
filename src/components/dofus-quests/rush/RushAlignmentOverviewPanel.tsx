@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { ChevronRight, Shield, Users } from "lucide-react";
+import { ChevronRight, Shield } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getAlignment, getClass } from "@/lib/dofus-assets";
 import { RushAccountCharacters } from "@/components/dofus-quests/rush/RushAccountCharacters";
+import { MemberAvatar } from "@/components/shared/member-avatar";
 import {
   Dialog,
   DialogContent,
@@ -69,6 +70,7 @@ export function RushAlignmentOverviewPanel({
   onLoadMembers,
   membersLoading = false,
   membersError = null,
+  routeBar,
 }: {
   index: RushAlignmentIndex;
   me: {
@@ -89,6 +91,8 @@ export function RushAlignmentOverviewPanel({
   onLoadMembers?: () => void;
   membersLoading?: boolean;
   membersError?: string | null;
+  /** Barre de route (cité / Ordre) fusionnée dans le panneau, sans second bloc. */
+  routeBar?: React.ReactNode;
 }) {
   const en = locale === "en";
   const [scope, setScope] = useState<"me" | "members">(defaultScope);
@@ -153,20 +157,38 @@ export function RushAlignmentOverviewPanel({
         ownerKey: group.ownerKey,
         ownerLabel: group.ownerLabel,
         characters: group.characters.map(({ character, summary }) => {
-          const detail = [
-            alignmentSummaryText(summary),
-            summary.lastDoneRank != null
-              ? `${en ? "up to" : "jusqu'à"} Ali ${summary.lastDoneRank}/${summary.target}`
-              : null,
-            summary.gaps.length > 0
-              ? `${en ? "gap" : "trou"} Ali ${summary.gaps.join(", ")}`
-              : null,
-            summary.order
-              ? `${summary.order.orderName} ${summary.order.doneRanks.length}/5`
-              : null,
-          ]
-            .filter(Boolean)
-            .join(" · ");
+          const nextText = alignmentSummaryText(summary);
+          const campIcon = crestFor(summary.camp);
+          const orderIcon = summary.order?.orderIcon ?? null;
+          const detail = (
+            <span className="inline-flex flex-wrap items-center gap-x-1 gap-y-0.5">
+              <span className="inline-flex items-center gap-1">
+                {/* eslint-disable-next-line @next/next/no-img-element -- blason local de la DA */}
+                <img src={campIcon} alt="" className="h-3 w-3 shrink-0 object-contain" />
+                <span>{nextText}</span>
+              </span>
+              {summary.lastDoneRank != null ? (
+                <span>
+                  · {en ? "up to" : "jusqu'à"} Ali {summary.lastDoneRank}/{summary.target}
+                </span>
+              ) : null}
+              {summary.gaps.length > 0 ? (
+                <span>
+                  · {en ? "gap" : "trou"} Ali {summary.gaps.join(", ")}
+                </span>
+              ) : null}
+              {summary.order ? (
+                <span className="inline-flex items-center gap-1">
+                  ·{" "}
+                  {orderIcon ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- icône d'Ordre locale
+                    <img src={orderIcon} alt="" className="h-3 w-3 shrink-0 object-contain" />
+                  ) : null}
+                  {summary.order.orderName} {summary.order.doneRanks.length}/5
+                </span>
+              ) : null}
+            </span>
+          );
           return {
             key: character.key,
             name: character.name,
@@ -255,6 +277,8 @@ export function RushAlignmentOverviewPanel({
         ) : null}
       </div>
 
+      {routeBar ? <div className="mb-3">{routeBar}</div> : null}
+
       {scope === "me" || !showMembersTab ? (
         <div className="rounded-[6px] border border-border bg-background/40 p-3">
           <div className="flex flex-wrap items-start gap-3">
@@ -282,20 +306,47 @@ export function RushAlignmentOverviewPanel({
                       </span>
                     </>
                   ) : null}
-                  <span className="text-sm font-semibold text-foreground">
-                    {viewerSummary.campLabel ?? (en ? "Neutral / unset" : "Neutre / non défini")}
-                  </span>
-                  {viewerSummary.campSource === "inferred" ? (
+                  {routeBar ? (
+                    <span className="text-sm font-semibold text-foreground">{me.name}</span>
+                  ) : (
+                    <>
+                      <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                        {viewerSummary.camp ? (
+                          // eslint-disable-next-line @next/next/no-img-element -- blason local de la DA
+                          <img
+                            src={crestFor(viewerSummary.camp)}
+                            alt=""
+                            className="h-4 w-4 shrink-0 object-contain"
+                          />
+                        ) : null}
+                        {viewerSummary.campLabel ?? (en ? "Neutral / unset" : "Neutre / non défini")}
+                      </span>
+                      {viewerSummary.campSource === "inferred" ? (
+                        <span className="rounded-[3px] border border-border px-1.5 py-0.5 text-[9px] text-muted-foreground">
+                          {en ? "deduced from quests" : "déduit des quêtes"}
+                        </span>
+                      ) : null}
+                      {viewerSummary.order ? (
+                        <span className="inline-flex items-center gap-1 rounded-[3px] border border-border px-1.5 py-0.5 text-[9px] text-muted-foreground">
+                          {viewerSummary.order.orderIcon ? (
+                            // eslint-disable-next-line @next/next/no-img-element -- icône d'Ordre locale
+                            <img
+                              src={viewerSummary.order.orderIcon}
+                              alt=""
+                              className="h-3 w-3 shrink-0 object-contain"
+                            />
+                          ) : null}
+                          {viewerSummary.order.orderName}
+                          {viewerSummary.order.doneRanks.length > 0
+                            ? ` · Rang ${viewerSummary.order.lastDoneRank ?? 0}/5`
+                            : ""}
+                        </span>
+                      ) : null}
+                    </>
+                  )}
+                  {routeBar && viewerSummary.campSource === "inferred" ? (
                     <span className="rounded-[3px] border border-border px-1.5 py-0.5 text-[9px] text-muted-foreground">
                       {en ? "deduced from quests" : "déduit des quêtes"}
-                    </span>
-                  ) : null}
-                  {viewerSummary.order ? (
-                    <span className="rounded-[3px] border border-border px-1.5 py-0.5 text-[9px] text-muted-foreground">
-                      {viewerSummary.order.orderName}
-                      {viewerSummary.order.doneRanks.length > 0
-                        ? ` · Rang ${viewerSummary.order.lastDoneRank ?? 0}/5`
-                        : ""}
                     </span>
                   ) : null}
                 </p>
@@ -388,13 +439,23 @@ export function RushAlignmentOverviewPanel({
             </div>
           ) : null}
           {viewerSummary.order ? (
-            <p className="mt-2 text-[10px] text-muted-foreground">
-              {en ? "Order" : "Ordre"} {viewerSummary.order.orderName} :{" "}
-              {viewerSummary.order.doneRanks.length}/5{" "}
-              {en ? "ranks validated" : "rangs validés"}
-              {viewerSummary.order.current
-                ? ` · ${en ? "next" : "prochain"} ${viewerSummary.order.current.label} — ${viewerSummary.order.current.name}`
-                : ""}
+            <p className="mt-2 flex flex-wrap items-center gap-1 text-[10px] text-muted-foreground">
+              {viewerSummary.order.orderIcon ? (
+                // eslint-disable-next-line @next/next/no-img-element -- icône d'Ordre locale
+                <img
+                  src={viewerSummary.order.orderIcon}
+                  alt=""
+                  className="h-3.5 w-3.5 shrink-0 object-contain"
+                />
+              ) : null}
+              <span>
+                {en ? "Order" : "Ordre"} {viewerSummary.order.orderName} :{" "}
+                {viewerSummary.order.doneRanks.length}/5{" "}
+                {en ? "ranks validated" : "rangs validés"}
+                {viewerSummary.order.current
+                  ? ` · ${en ? "next" : "prochain"} ${viewerSummary.order.current.label} — ${viewerSummary.order.current.name}`
+                  : ""}
+              </span>
             </p>
           ) : null}
         </div>
@@ -430,7 +491,21 @@ export function RushAlignmentOverviewPanel({
                 }
                 className="flex w-full items-center gap-2 rounded-[5px] border border-border bg-background/40 px-2.5 py-2 text-left transition-colors hover:border-success/40 hover:bg-elevated focus-visible:outline-2 focus-visible:outline-success/50"
               >
-                <Users className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <span className="flex shrink-0 items-center -space-x-1.5" aria-hidden="true">
+                  {group.characters.slice(0, 3).map((entry) => (
+                    <span
+                      key={entry.key}
+                      className="grid h-6 w-6 place-items-center overflow-hidden rounded-full border border-background bg-elevated"
+                    >
+                      <MemberAvatar
+                        src={entry.avatar}
+                        name={entry.name}
+                        className="h-full w-full"
+                        fallbackClassName="text-[8px] font-semibold text-muted-foreground"
+                      />
+                    </span>
+                  ))}
+                </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[11px] font-semibold text-foreground">
                     {group.ownerLabel}
@@ -475,6 +550,7 @@ export function RushAlignmentOverviewPanel({
                   <RushAccountCharacters
                     locale={locale}
                     defaultExpanded
+                    collapsible={false}
                     groups={[openGroup]}
                   />
                 ) : null}

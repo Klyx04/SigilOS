@@ -60,8 +60,8 @@ describe("masquer les étapes faites — un seul contrôle visible", () => {
     expect(read(DASHBOARD)).toContain("<RushHideDoneToggle");
     const toggle = read("src/components/dofus-quests/rush/RushHideDoneToggle.tsx");
     expect(toggle).toContain('locale === "en"');
-    expect(toggle).toContain("Masquer les étapes faites");
-    expect(toggle).toContain("Afficher les étapes faites");
+    expect(toggle).toContain("Masquer les blocs et étapes terminés");
+    expect(toggle).toContain("Afficher les blocs et étapes terminés");
   });
 
   it("la PiP dit ce qui est masqué et permet de rouvrir sans le menu", () => {

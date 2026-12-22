@@ -14,7 +14,7 @@ const DASH = readFileSync(
 describe("membres sur une quête — y compris une quête bloquée", () => {
   it("rend la pastille membres et la modale dans la carte verrouillée", () => {
     expect(DASH).toContain("QuestCharactersCtx");
-    expect(DASH).toContain("questCharactersForSeq");
+    expect(DASH).toContain("questOwnerSummaries");
     expect(DASH).toContain("<QuestMembersDialog");
     expect(DASH).toContain("RushAccountCharacters");
     expect(DASH).toContain("Membres sur cette quête");
@@ -32,7 +32,7 @@ describe("membres sur une quête — y compris une quête bloquée", () => {
 
   it("s'appuie sur la règle partagée (personnages + mules, progression et repères)", () => {
     expect(DASH).toContain("buildRushQuestCharacters");
-    expect(DASH).toContain("questCharactersForSequence");
+    expect(DASH).toContain("questOwnerSummaries");
     const lib = readFileSync("src/lib/rush-dofus-progress.ts", "utf8");
     expect(lib).toContain("raw.isCompleted");
     expect(lib).toContain("raw.completedSteps");

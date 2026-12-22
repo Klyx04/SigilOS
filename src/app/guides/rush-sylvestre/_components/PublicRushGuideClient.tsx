@@ -4365,6 +4365,7 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
             exactement son rendu (parité public ↔ interne). */}
         <div className="da-guide-aside" data-tour="rush-public-dungeons">
           <RushChapterSidebar
+            guildId="public"
             milestones={milestones as any}
             completedSeqIds={completedSeqIds}
             hideProvidedResources={hideDone}
@@ -4441,6 +4442,7 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
         open={penseBeteOpen}
         onClose={() => setPenseBeteOpen(false)}
         sections={penseBeteSections}
+        guildId="public"
       />
 
       {/* ── POPUP « REPRENDRE ? » (retour avec repère local) ── */}

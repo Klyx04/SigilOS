@@ -286,7 +286,7 @@ export function RushOverlayHeader({
                     className={menuItemCls}
                   >
                     {hideCompleted ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                    {hideCompleted ? "Afficher les terminées" : "Masquer les terminées"}
+                    {hideCompleted ? "Afficher les étapes faites" : "Masquer les étapes faites"}
                   </button>
 
                   {onResetChapter && (
@@ -567,13 +567,13 @@ export function RushOverlayHeader({
             </button>
           )}
 
-          {/* Masquer les quêtes terminées */}
+          {/* Masquer les étapes faites */}
           {!narrow && (
             <button
               type="button"
               onClick={onToggleHideCompleted}
-              aria-label={hideCompleted ? "Afficher les quêtes terminées" : "Masquer les quêtes terminées"}
-              title={hideCompleted ? "Afficher les quêtes terminées" : "Masquer les quêtes terminées"}
+              aria-label={hideCompleted ? "Afficher les étapes faites" : "Masquer les étapes faites"}
+              title={hideCompleted ? "Afficher les étapes faites" : "Masquer les étapes faites"}
               className={cn(actionBtn, hideCompleted && "border-success/40 bg-success/10 text-success")}
             >
               {hideCompleted ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -651,7 +651,7 @@ export function RushOverlayHeader({
                       className={menuItemCls}
                     >
                       {hideCompleted ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                      {hideCompleted ? "Afficher les terminées" : "Masquer les terminées"}
+                      {hideCompleted ? "Afficher les étapes faites" : "Masquer les étapes faites"}
                     </button>
                     <button type="button" onClick={() => { setMoreOpen(false); setConfirmReset(true); }} className={cn(menuItemCls, "hover:text-danger")}>
                       <RotateCcw className="w-3.5 h-3.5" /> Réinitialiser

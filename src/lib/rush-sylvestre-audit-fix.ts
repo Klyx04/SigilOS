@@ -4,11 +4,14 @@
  * des **données** du guide `rush-sylvestre`.
  *
  * Mesure :
- *  · **1 quête obligatoire absente** : `2566 Patt patrouille` (quête de classe
- *    Bellaphone, 20ᵉ classe ; les 19 autres sont déjà dans le guide) ;
- *  · **27 quêtes non nécessaires** (bloc « Dofus des Veilleurs » : 12 quêtes
- *    d'accès aux dimensions + 5 de pêche + `614`, `1858/1859`, `1939`, `2014` ;
- *    Frigost `597/611` ; `703` ; `2538` ; `158`) ;
+ *  · **2 ajouts** : `2566 Patt patrouille` (quête de classe Bellaphone, 20ᵉ classe ;
+ *    les 19 autres sont déjà dans le guide) et `651 Les rescapés de Frigost`
+ *    (chaîne 650 → 7 quêtes Frigost → 651, recross-check DofusNoobs) ;
+ *  · **21 quêtes non nécessaires** (bloc « Dofus des Veilleurs » : 12 quêtes
+ *    d'accès aux dimensions + `1858/1859`, `1939`, `2014` ; Frigost `597/611` ;
+ *    `703` ; `2538` ; `158`). Les 6 quêtes nécessaires à « Bienvenue à Frigost »
+ *    et « L'essentiel est dans Lac Gelé » (`614`, `577-579`, `628-629`) sont
+ *    conservées / restaurées ;
  *  · **3 doublons** de `questDbIds` (`1962`, `2424`, `2122`) ;
  *  · **2 prérequis obsolètes retirés** (`1781←1423`, `231←1462`) et **24 liens
  *    de prérequis conservés** (sur 71 liens DofusNoobs : 46 « bloque une étape »
@@ -92,6 +95,7 @@ export type RushAuditCreateData = {
   questDbIds: number[];
   mapPositions: unknown[];
   activityTags: RushAuditTag[];
+  constraints: unknown | null;
   tips: string | null;
   note: string | null;
   dofusdbUrl: string;
@@ -136,15 +140,24 @@ type AuditAddition = {
   dplnUrl: string;
   extraTags: RushAuditTag[];
   tips: string | null;
+  note?: string | null;
+  mapPositions?: unknown[];
+  constraints?: unknown | null;
 };
 type AuditInsertion = {
   block: string;
+  /** Titres équivalents (avant/après restructuration) pour retrouver le bloc. */
+  blockAliases?: string[];
   anchor: number | null;
   questIds: number[];
 };
 type AuditData = {
   removedQuestDbIds: number[];
-  duplicateKeepBlocks: Array<{ questDbId: number; keepBlockTitle: string }>;
+  duplicateKeepBlocks: Array<{
+    questDbId: number;
+    keepBlockTitle: string;
+    keepBlockTitles?: string[];
+  }>;
   prereqRemovals: Array<[number, number]>;
   prereqAdditions: Array<[number, number]>;
   insertions: AuditInsertion[];
@@ -248,11 +261,14 @@ export function planRushSylvestreAuditFix(input: {
   }
 
   for (const rule of AUDIT.duplicateKeepBlocks) {
+    const keepTitles = new Set(
+      [rule.keepBlockTitle, ...(rule.keepBlockTitles ?? [])].map(normalizeText)
+    );
     const hits = allLocated
       .filter((entry) => entry.sequence.questDbIds.map(Number).includes(rule.questDbId))
       .sort((a, b) => {
-        const prefA = a.blockTitle === rule.keepBlockTitle ? 0 : 1;
-        const prefB = b.blockTitle === rule.keepBlockTitle ? 0 : 1;
+        const prefA = keepTitles.has(normalizeText(a.blockTitle)) ? 0 : 1;
+        const prefB = keepTitles.has(normalizeText(b.blockTitle)) ? 0 : 1;
         if (prefA !== prefB) return prefA - prefB;
         if (a.sequence.order !== b.sequence.order) return a.sequence.order - b.sequence.order;
         return a.sequence.id.localeCompare(b.sequence.id);
@@ -330,12 +346,15 @@ export function planRushSylvestreAuditFix(input: {
     );
   }
   for (const insertion of AUDIT.insertions) {
-    const block = blockByTitle.get(insertion.block);
+    const candidateTitles = [insertion.block, ...(insertion.blockAliases ?? [])];
+    const block = candidateTitles
+      .map((title) => blockByTitle.get(title))
+      .find((candidate): candidate is RushAuditBlock => Boolean(candidate));
     if (!block) {
       issues.push(`Bloc d'insertion introuvable : « ${insertion.block} ».`);
       continue;
     }
-    const entries = entriesByBlock.get(insertion.block)!;
+    const entries = entriesByBlock.get(block.title)!;
     const missing = insertion.questIds.filter(
       (qid) =>
         !keptQids.has(qid) &&
@@ -571,10 +590,12 @@ export function planRushSylvestreAuditFix(input: {
           subGuideRef: addition.name,
           subGuideName: addition.name,
           questDbIds: [addition.questDbId],
-          mapPositions: [],
+          mapPositions:
+            addition.mapPositions ?? (addition.position ? [addition.position] : []),
           activityTags: tags,
+          constraints: addition.constraints ?? null,
           tips: addition.tips,
-          note: null,
+          note: addition.note ?? null,
           dofusdbUrl: addition.dofusdbUrl,
           dofuspourlesnoobsUrl: addition.dplnUrl,
           alignReq: null,

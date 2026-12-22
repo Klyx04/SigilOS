@@ -20,6 +20,7 @@ import {
 import type { DofusCoverageIndex } from "@/lib/dofusdex-index";
 import { resolveRushSeqIcon } from "@/lib/rush-guide-utils";
 import { RushDofusDetailModal, type DofusDetailQuest } from "@/components/dofus-quests/rush/RushDofusDetailModal";
+import { RushDofusTimeline } from "@/components/dofus-quests/rush/RushDofusTimeline";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -429,8 +430,6 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
         questsByDofus,
     ]);
 
-    const mainStats = dofusStats.filter((stat) => stat.card.fullCore);
-    const partialStats = dofusStats.filter((stat) => !stat.card.fullCore);
     const totalCharacters = characters.length;
     const selected = openDofusId
         ? dofusStats.find((stat) => stat.id === openDofusId) ?? null
@@ -493,12 +492,6 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
         const personal = scope === "me";
         const isActive = activeFilter === d.id;
         const isAllDone = !partial && d.obtained;
-        const linkedRemaining = partial
-            ? 0
-            : Math.max(0, d.linked.present - d.linked.done);
-        const prereqRemaining = partial
-            ? 0
-            : Math.max(0, d.prereq.present - d.prereq.done);
         const present = d.card.core.present;
         const total = d.card.core.total;
         // Dofus traversé : la barre suit les quêtes **faites** parmi celles présentes dans le
@@ -511,7 +504,7 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
         const countDone = d.done;
         const countTotal = partial ? present : d.total;
         const title = partial
-            ? `${d.label} — ${d.done}/${present} quêtes faites dans le guide (couverture ${present}/${total})`
+            ? `${d.label} — ${d.done}/${present} quêtes faites dans le guide (couverture ${present}/${total}, optionnel)`
             : `${statTitle(d)} — cliquer pour le détail par personnage`;
         const aria = partial
             ? `Voir la progression sur ${d.label} — ${d.done}/${present} quêtes faites dans le guide, ${present}/${total} couvertes (couverture partielle)`
@@ -528,7 +521,7 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
                 onClick={() => setOpenDofusId(d.id)}
                 aria-label={aria}
                 aria-pressed={isActive}
-                className={`relative flex w-full min-w-0 flex-col items-center gap-1 p-1.5 text-center cursor-pointer rounded-[4px] border transition-colors ${
+                className={`relative flex h-full w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-[4px] border px-1.5 py-1 text-left transition-colors ${
                     partial
                         ? "border-dashed border-border hover:border-muted-foreground"
                         : isActive
@@ -539,79 +532,53 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
                 }`}
                 title={title}
             >
-                {/* Dofus icon */}
+                {/* Dofus icon : asset posé nu, sans tuile */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={d.imageUrl} alt={d.label} className="w-7 h-7 object-contain" />
+                <img
+                    src={d.imageUrl}
+                    alt={d.label}
+                    className="h-6 w-6 shrink-0 object-contain"
+                />
                 {isAllDone ? (
                     <span
-                        className="absolute right-1 top-1 grid h-3.5 w-3.5 place-items-center rounded-full bg-success text-[8px] font-bold text-background"
+                        className="absolute right-1 top-1 grid h-3 w-3 place-items-center rounded-full bg-success text-[7px] font-bold text-background"
                         aria-hidden="true"
                     >
                         ✓
                     </span>
                 ) : null}
 
-                <span
-                    className={`flex min-h-[2.5em] w-full items-center justify-center break-words text-[11px] leading-tight ${
-                        isAllDone ? "text-success" : "text-muted-foreground"
-                    }`}
-                >
-                    {d.label}
-                </span>
-
-                {partial ? (
-                    <span className="text-[9px] leading-none text-muted-foreground">partiel</span>
-                ) : null}
-
-                <div className="w-full h-1 bg-elevated rounded-[2px] overflow-hidden">
-                    <div
-                        className="h-full rounded-[2px] transition-all duration-300"
-                        style={{
-                            width: `${pct}%`,
-                            background: isAllDone ? "var(--success)" : d.color,
-                        }}
-                    />
-                </div>
-
-                <span className="text-[10px] font-mono tabular-nums text-muted-foreground">
-                    {countDone}/{countTotal}
-                </span>
-                {partial ? (
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span
-                        className="whitespace-nowrap text-[8px] leading-none text-muted-foreground"
-                        title={`${present}/${total} quêtes du guide (couverture)`}
-                    >
-                        couvert {present}/{total}
-                    </span>
-                ) : null}
-                {!partial && d.linked.present > 0 ? (
-                    <span
-                        className={`whitespace-nowrap text-[9px] leading-tight ${
-                            linkedRemaining > 0 ? "text-warning" : "text-muted-foreground"
+                        className={`flex min-h-[2.5em] w-full items-center break-words text-[10px] leading-tight ${
+                            isAllDone ? "text-success" : "text-muted-foreground"
                         }`}
-                        title={
-                            linkedRemaining > 0
-                                ? `${linkedRemaining} étape(s) liée(s) restante(s)`
-                                : undefined
-                        }
                     >
-                        Étape liée {d.linked.done}/{d.linked.present}
+                        {d.label}
                     </span>
-                ) : null}
-                {!partial && d.prereq.present > 0 ? (
-                    <span
-                        className={`whitespace-nowrap text-[9px] leading-tight ${
-                            prereqRemaining > 0 ? "text-danger" : "text-muted-foreground"
-                        }`}
-                        title={
-                            prereqRemaining > 0
-                                ? `${prereqRemaining} prérequis suivi(s) incomplet(s) — quêtes à faire avant l'obtenu, comptées parmi celles présentes dans le guide`
-                                : "Quêtes prérequises présentes dans le guide (à faire avant l'obtenu)"
-                        }
-                    >
-                        Prérequis {d.prereq.done}/{d.prereq.present}
+                    <span className="flex w-full items-center gap-1">
+                        <span className="h-1 min-w-0 flex-1 overflow-hidden rounded-[2px] bg-elevated">
+                            <span
+                                className="block h-full rounded-[2px] transition-all duration-300"
+                                style={{
+                                    width: `${pct}%`,
+                                    background: isAllDone ? "var(--success)" : d.color,
+                                }}
+                            />
+                        </span>
+                        <span className="shrink-0 whitespace-nowrap font-mono text-[9px] tabular-nums leading-none text-muted-foreground">
+                            {countDone}/{countTotal}
+                        </span>
                     </span>
-                ) : null}
+                    {partial ? (
+                        <span
+                            className="whitespace-nowrap text-[8px] leading-none text-muted-foreground"
+                            title={`${present}/${total} quêtes du guide (couverture)`}
+                        >
+                            couvert {present}/{total}
+                        </span>
+                    ) : null}
+                </span>
             </button>
         );
     };
@@ -654,27 +621,16 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
                 </div>
             </div>
 
-            {/* Dofus — un asset du jeu se pose NU : pas de tuile teintée, pas de bordure,
-                pas d'échelle au survol. La couleur ne sert qu'à l'état (filtre actif / terminé). */}
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-2">
-                {mainStats.map((d) => renderDofusCard(d))}
-            </div>
-
-            {partialStats.length > 0 ? (
-                <div className="mt-3 border-t border-border pt-2">
-                    <div className="mb-1 flex flex-wrap items-baseline gap-x-2">
-                        <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                            Dofus traversés
-                        </span>
-                        <span className="text-[10px] text-muted-foreground">
-                            couverture partielle — barre = quêtes faites parmi celles présentes dans le guide
-                        </span>
-                    </div>
-                    <div className="grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-2">
-                        {partialStats.map((d) => renderDofusCard(d, true))}
-                    </div>
-                </div>
-            ) : null}
+            {/* Frise chronologique : 4 paliers de niveau ; les Dofus traversés restent
+                dans la frise comme jalons optionnels (masquables). Assets posés nus, sans tuile. */}
+            <RushDofusTimeline
+                items={dofusStats.map((d) => {
+                    const optional = !d.card.fullCore;
+                    return { id: d.id, optional, node: renderDofusCard(d, optional) };
+                })}
+                gridClassName="grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-1.5"
+                optionalHint="couverture partielle — barre = quêtes faites parmi celles présentes dans le guide"
+            />
 
             <RushDofusDetailModal
                 open={!!selected}

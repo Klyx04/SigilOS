@@ -21,7 +21,7 @@ paths:
 - **Verbes RO** : `status`, `ps`, `logs <svc>`, `migrations`, `counts`, `items`, `monsters`,
   `quests`, `crons`, `csp`, `dofusdex`, `guides`, `game`, `volumes`.
 - **Verbes ops bêta** : `status`, `list-beta [sha7]`, `deploy-beta <sha7>`, `dump`, `verify`,
-  `class-watch [--apply]`, `rush-fix-added [--apply]`. `deploy-beta` exige un SHA sur `origin/dev`,
+  `class-watch [--apply]`, `rush-fix-added [--apply]`, `rush-audit [--apply]`. `deploy-beta` exige un SHA sur `origin/dev`,
   `Verify & Build` verte et les 4 tags GHCR publiés ; chaque verbe est tracé dans
   `~/backups/agent-ops.log`.
 - **Déploiement bêta** : après merge sur `dev`, CI `Verify & Build` **et** `Build & Push` vertes,

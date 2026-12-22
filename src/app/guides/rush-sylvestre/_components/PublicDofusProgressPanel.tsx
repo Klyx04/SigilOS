@@ -43,6 +43,7 @@ import {
     RushDofusDetailModal,
     type DofusDetailQuest,
 } from "@/components/dofus-quests/rush/RushDofusDetailModal";
+import { RushDofusTimeline } from "@/components/dofus-quests/rush/RushDofusTimeline";
 import { loadCommunityProgress } from "../_actions/public-community";
 
 const DOFUS_META = dofusMetaIndex();
@@ -71,14 +72,14 @@ function cardTitle(card: DofusCoverageCard, en: boolean): string {
     const parts = [
         `${en ? "Main quests" : "Quêtes principales"} ${card.core.done}/${card.core.total}`,
         card.linked.present > 0
-            ? `${en ? "linked step" : "étape liée"} ${card.linked.done}/${card.linked.present}${
+            ? `${en ? "Linked step" : "Étape liée"} ${card.linked.done}/${card.linked.present}${
                   linkedMissing > 0
                       ? ` (${linkedMissing} ${en ? "outside the guide" : "hors guide"})`
                       : ""
               }`
             : null,
         card.prereq.present > 0
-            ? `${en ? "prereqs" : "prérequis"} ${card.prereq.done}/${card.prereq.present}`
+            ? `${en ? "Prereq." : "Prérequis"} ${card.prereq.done}/${card.prereq.present}`
             : null,
         card.obtained ? (en ? "obtained" : "obtenu") : null,
     ].filter((value): value is string => !!value);
@@ -337,16 +338,10 @@ export function PublicDofusProgressPanel({
         const total = partial ? present : officialTotal;
         const done = card.core.done;
         const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-        const linkedRemaining = partial
-            ? 0
-            : Math.max(0, card.linked.present - card.linked.done);
-        const prereqRemaining = partial
-            ? 0
-            : Math.max(0, card.prereq.present - card.prereq.done);
         const isAllDone = !partial && card.obtained;
         const countDone = done;
         const title = partial
-            ? `${label} — ${done}/${present} ${en ? "done in the guide" : "quêtes faites dans le guide"} (${en ? "coverage" : "couverture"} ${present}/${officialTotal})`
+            ? `${label} — ${done}/${present} ${en ? "done in the guide" : "quêtes faites dans le guide"} (${en ? "coverage" : "couverture"} ${present}/${officialTotal}, ${en ? "optional" : "optionnel"})`
             : cardTitle(card, en) + (card.id === "ocre" ? ` · ${ocreRowLabel}` : "");
         const aria = partial
             ? `${en ? "See progress on" : "Voir la progression sur"} ${label} — ${done}/${present} ${en ? "quests done in the guide" : "quêtes faites dans le guide"}, ${present}/${officialTotal} ${en ? "covered" : "couvertes"}`
@@ -359,7 +354,7 @@ export function PublicDofusProgressPanel({
                 onClick={() => setOpenDofusId(card.id)}
                 aria-label={aria}
                 title={title}
-                className={`relative flex w-full min-w-0 cursor-pointer flex-col items-center gap-1 rounded-[4px] border p-1.5 text-center transition-colors ${
+                className={`relative flex h-full w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-[4px] border px-1.5 py-1 text-left transition-colors ${
                     partial
                         ? "border-dashed border-border hover:border-muted-foreground"
                         : "border-transparent hover:border-border"
@@ -367,71 +362,57 @@ export function PublicDofusProgressPanel({
             >
                 {card.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={card.imageUrl} alt="" aria-hidden="true" className="h-7 w-7 object-contain" />
+                    <img
+                        src={card.imageUrl}
+                        alt=""
+                        aria-hidden="true"
+                        className="h-6 w-6 shrink-0 object-contain"
+                    />
                 ) : null}
                 {isAllDone ? (
                     <span
-                        className="absolute right-1 top-1 grid h-3.5 w-3.5 place-items-center rounded-full bg-success text-[8px] font-bold text-background"
+                        className="absolute right-1 top-1 grid h-3 w-3 place-items-center rounded-full bg-success text-[7px] font-bold text-background"
                         aria-hidden="true"
                     >
                         ✓
                     </span>
                 ) : null}
-                <span
-                    className={`flex min-h-[2.5em] w-full items-center justify-center break-words text-[11px] leading-tight ${
-                        isAllDone ? "text-success" : "text-muted-foreground"
-                    }`}
-                >
-                    {label}
-                </span>
-                {partial ? (
-                    <span className="text-[9px] leading-none text-muted-foreground">
-                        {en ? "partial" : "partiel"}
-                    </span>
-                ) : null}
-                <div className="h-1 w-full overflow-hidden rounded-[2px] bg-elevated">
-                    <div
-                        className="h-full rounded-[2px] transition-all duration-300"
-                        style={{
-                            width: `${pct}%`,
-                            background: isAllDone ? "var(--success)" : card.color,
-                        }}
-                    />
-                </div>
-                <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
-                    {countDone}/{total}
-                </span>
-                {partial ? (
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span
-                        className="whitespace-nowrap text-[8px] leading-none text-muted-foreground"
-                        title={`${present}/${officialTotal} quêtes du guide (couverture)`}
-                    >
-                        {en ? "covered" : "couvert"} {present}/{officialTotal}
-                    </span>
-                ) : null}
-                {!partial && card.linked.present > 0 ? (
-                    <span
-                        className={`whitespace-nowrap text-[9px] leading-tight ${
-                            linkedRemaining > 0 ? "text-warning" : "text-muted-foreground"
+                        className={`flex min-h-[2.5em] w-full items-center break-words text-[10px] leading-tight ${
+                            isAllDone ? "text-success" : "text-muted-foreground"
                         }`}
                     >
-                        {en ? "Linked step" : "Étape liée"} {card.linked.done}/{card.linked.present}
+                        {label}
                     </span>
-                ) : null}
-                {!partial && card.prereq.present > 0 ? (
-                    <span
-                        className={`whitespace-nowrap text-[9px] leading-tight ${
-                            prereqRemaining > 0 ? "text-danger" : "text-muted-foreground"
-                        }`}
-                    >
-                        {en ? "Prereq." : "Prérequis"} {card.prereq.done}/{card.prereq.present}
+                    <span className="flex w-full items-center gap-1">
+                        <span className="h-1 min-w-0 flex-1 overflow-hidden rounded-[2px] bg-elevated">
+                            <span
+                                className="block h-full rounded-[2px] transition-all duration-300"
+                                style={{
+                                    width: `${pct}%`,
+                                    background: isAllDone ? "var(--success)" : card.color,
+                                }}
+                            />
+                        </span>
+                        <span className="shrink-0 whitespace-nowrap font-mono text-[9px] tabular-nums leading-none text-muted-foreground">
+                            {countDone}/{total}
+                        </span>
                     </span>
-                ) : null}
-                {!partial && card.id === "ocre" ? (
-                    <span className="font-mono text-[9px] tabular-nums text-muted-foreground">
-                        {ocreRowLabel}
-                    </span>
-                ) : null}
+                    {partial ? (
+                        <span
+                            className="whitespace-nowrap text-[8px] leading-none text-muted-foreground"
+                            title={`${present}/${officialTotal} quêtes du guide (couverture)`}
+                        >
+                            {en ? "covered" : "couvert"} {present}/{officialTotal}
+                        </span>
+                    ) : null}
+                    {!partial && card.id === "ocre" ? (
+                        <span className="whitespace-nowrap font-mono text-[8px] tabular-nums leading-none text-muted-foreground">
+                            {ocreRowLabel}
+                        </span>
+                    ) : null}
+                </span>
             </button>
         );
     };
@@ -524,32 +505,31 @@ export function PublicDofusProgressPanel({
             ) : null}
 
             {view === "personal" && (cards.length > 0 || partial.length > 0) ? (
-                <>
-                    <div className="grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-2">
-                        {cards.map((card) => renderPersonalCard(card))}
-                    </div>
-                    {partial.length > 0 ? (
-                        <div className="mt-3 border-t border-border pt-2">
-                            <div className="mb-1 flex flex-wrap items-baseline gap-x-2">
-                                <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                                    {en ? "Partial Dofus" : "Dofus traversés"}
-                                </span>
-                                <span className="text-[10px] text-muted-foreground">
-                                    {en
-                                        ? "partial coverage — bar = done among quests present in the guide"
-                                        : "couverture partielle — barre = quêtes faites parmi celles présentes dans le guide"}
-                                </span>
-                            </div>
-                            <div className="grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-2">
-                                {partial.map((card) => renderPersonalCard(card, true))}
-                            </div>
-                        </div>
-                    ) : null}
-                </>
+                <RushDofusTimeline
+                    items={[
+                        ...cards.map((card) => ({
+                            id: card.id,
+                            optional: false,
+                            node: renderPersonalCard(card),
+                        })),
+                        ...partial.map((card) => ({
+                            id: card.id,
+                            optional: true,
+                            node: renderPersonalCard(card, true),
+                        })),
+                    ]}
+                    gridClassName="grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-1.5"
+                    optionalHint={
+                        en
+                            ? "partial coverage — bar = done among quests present in the guide"
+                            : "couverture partielle — barre = quêtes faites parmi celles présentes dans le guide"
+                    }
+                    en={en}
+                />
             ) : null}
 
             {view === "community" && communityStats.length > 0 ? (
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-2">
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-1.5">
                     {communityStats.map((stat) => {
                         const meta = DOFUS_META[stat.id];
                         const label = meta?.label ?? stat.id;

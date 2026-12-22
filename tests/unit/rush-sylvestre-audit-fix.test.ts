@@ -61,6 +61,14 @@ const NAMES: Record<number, string> = {
   2424: "Le poids de son regard",
   2470: "La routine anodine du chevalier citadin",
   1510: "Espionnage industriel",
+  589: "Bricole Girl",
+  590: "Promenons-nous dans les bois",
+  591: "Les chasseurs",
+  592: "Il préfère la mort en mer",
+  593: "Chauffage à moindre frais",
+  594: "À la recherche de Dan Lavy",
+  595: "À qui profite le boufmouth",
+  651: "Les rescapés de Frigost",
 };
 
 function nameOf(qid: number): string {
@@ -122,11 +130,17 @@ function buildFixture(): RushAuditBlock[] {
 
   makeBlock("Incarnam", [2502]);
   makeBlock("Astrub", [1958, 1959, 2470, 1960, 1991, 1962]);
-  makeBlock("Dofus des Veilleurs", [1317, 1849, 1510, 1530], {
-    1317: [{ type: "prereq_text", name: "Faire le mort" }],
-    1849: [{ type: "prereq_text", name: "Crise d'identité" }],
-    1510: [],
-  });
+  makeBlock(
+    "Dofus des Veilleurs",
+    [
+      1317, 1849, 1510, 1530, 612, 613, 614, 649, 589, 650, 577, 578, 628, 629, 579,
+    ],
+    {
+      1317: [{ type: "prereq_text", name: "Faire le mort" }],
+      1849: [{ type: "prereq_text", name: "Crise d'identité" }],
+      1510: [],
+    }
+  );
   makeBlock("Six sur six", [2050]);
   makeBlock("Ravageurs", [2424]);
   makeBlock("Dofus Ébène", [2424], {});
@@ -137,7 +151,7 @@ function buildFixture(): RushAuditBlock[] {
     2136: [{ type: "prereq_text", name: "Les quatre volontés" }],
   });
   blocks[blocks.length - 1].sequences[0].id = "zone-guerre-2122-dup";
-  makeBlock("Frigost", [650]);
+  makeBlock("Frigost", [590, 591, 592, 593, 594, 595]);
   blocks.push({
     id: "m-Pre",
     title: "Prérequis",
@@ -208,14 +222,30 @@ function tagsOfQid(blocks: readonly RushAuditBlock[], qid: number): RushAuditTag
 }
 
 describe("planRushSylvestreAuditFix — audit exhaustif du guide Rush Sylvestre", () => {
-  it("ajoute 1 quête (2566), retire 27 quêtes non nécessaires + 3 doublons, sans anomalie", () => {
+  it("ajoute 2 quêtes (2566 + 651), retire 21 quêtes non nécessaires + 3 doublons, sans anomalie", () => {
     const plan = planRushSylvestreAuditFix({ blocks: buildFixture() });
     expect(plan.issues).toEqual([]);
-    expect(plan.removals).toHaveLength(30);
-    expect(plan.removals.filter((r) => r.reason === "unnecessary")).toHaveLength(27);
+    expect(plan.removals).toHaveLength(24);
+    expect(plan.removals.filter((r) => r.reason === "unnecessary")).toHaveLength(21);
     expect(plan.removals.filter((r) => r.reason === "duplicate")).toHaveLength(3);
-    expect(plan.creates).toHaveLength(1);
-    expect(plan.creates.map((c) => c.questDbId)).toEqual([2566]);
+    expect(plan.removals.map((r) => r.questDbIds[0])).not.toContain(614);
+    expect(plan.removals.map((r) => r.questDbIds[0])).not.toContain(577);
+    expect(plan.creates).toHaveLength(2);
+    expect(plan.creates.map((c) => c.questDbId)).toEqual([2566, 651]);
+    const creation651 = plan.creates.find((c) => c.questDbId === 651)!;
+    expect(creation651.blockTitle).toBe("Frigost");
+    expect(creation651.data.activityTags).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ type: "succes", id: "551", name: "La maire dénie" }),
+        expect.objectContaining({ type: "prereq_text", name: "L'essentiel est dans Lac Gelé" }),
+        expect.objectContaining({ type: "prereq_text", name: "Bricole Girl" }),
+        expect.objectContaining({ type: "prereq_text", name: "À qui profite le boufmouth" }),
+        expect.objectContaining({ type: "pos_tags", name: "[-77,-42]" }),
+      ])
+    );
+    expect(creation651.data.dofuspourlesnoobsUrl).toBe(
+      "https://www.dofuspourlesnoobs.com/les-rescapeacutes-de-frigost.html"
+    );
     expect(plan.creates.find((c) => c.questDbId === 2566)?.data.classReq).toBe("bellaphone");
     expect(plan.creates.find((c) => c.questDbId === 2566)?.data.activityTags).toEqual(
       expect.arrayContaining([

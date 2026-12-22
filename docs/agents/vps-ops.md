@@ -34,6 +34,8 @@ dans `docker-compose.prod.yml` (profil `ops`, jamais démarré par `up`).
 | `class-watch <env> --apply` | oui | écrit le manifeste de CET env, télécharge les icônes hors code dans `assets-dofus`, journalise | additif uniquement, **aucune suppression** |
 | `rush-fix-added <env>` | non (dry-run) | plan de correction des quêtes ajoutées du Rush (625/626, 710/711, 1317, positions) | — |
 | `rush-fix-added <env> --apply` | oui | applique le plan `scripts/fix-rush-added-quests.ts` en une transaction | idempotent, refuse si une quête/ancre/donjon manque |
+| `rush-audit <env>` | non (dry-run) | plan d'audit + restructuration du guide Rush (29 blocs / 522 séquences) | — |
+| `rush-audit <env> --apply` | oui | applique `scripts/fix-rush-sylvestre-audit.ts` (audit + fusions + progression migrée) en une transaction | dump préalable, idempotent, refuse si le guide est inactif ou une cible manque |
 
 ## 2. Procédure (bêta puis prod)
 
@@ -45,6 +47,10 @@ cd ~/SigilOS
 # God ▸ Rush Sylvestre ▸ JSON : analyser puis appliquer le seed
 ./scripts/ops/vps.sh rush-verify beta
 ./scripts/ops/vps.sh rush-combats beta
+
+# Audit + restructuration du guide Rush (22/12/2026) — dump et accord obligatoires avant --apply
+./scripts/ops/vps.sh rush-audit beta
+./scripts/ops/vps.sh rush-audit beta --apply
 ```
 
 ## 3. Rollback

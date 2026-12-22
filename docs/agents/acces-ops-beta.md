@@ -83,6 +83,7 @@ ssh …sigilos-agent-ops "dump"                   # sauvegarde PostgreSQL bêta 
 ssh …sigilos-agent-ops "verify"                 # rush-verify + rush-combats (lecture)
 ssh …sigilos-agent-ops "class-watch"            # dry-run ; "class-watch --apply" pour appliquer
 ssh …sigilos-agent-ops "rush-fix-added"         # dry-run ; "rush-fix-added --apply" pour appliquer
+ssh …sigilos-agent-ops "rush-audit"             # dry-run ; "rush-audit --apply" pour appliquer (dump préalable)
 ```
 
 `deploy-beta <sha7>` refuse un SHA absent d'`origin/dev`, une CI non verte ou un tag non

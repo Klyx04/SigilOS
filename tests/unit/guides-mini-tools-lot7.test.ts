@@ -12,12 +12,16 @@ import {
 const ROOT = path.resolve(__dirname, "../..");
 const read = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8");
 
+const HTML_ENTITIES: Record<string, string> = {
+    "&amp;": "&",
+    "&nbsp;": " ",
+    "&#39;": "'",
+    "&quot;": '"',
+};
+
 function decodeEntities(value: string): string {
-    return value
-        .replace(/&amp;/g, "&")
-        .replace(/&nbsp;/g, " ")
-        .replace(/&#39;/g, "'")
-        .replace(/&quot;/g, '"');
+    // Passe unique : évite un double-décodage (ex. &amp;lt; → <) signalé par CodeQL.
+    return value.replace(/&(?:amp|nbsp|quot|#39);/g, (entity) => HTML_ENTITIES[entity] ?? entity);
 }
 
 function extractGuidePwrTable(rel: string): string[][] {

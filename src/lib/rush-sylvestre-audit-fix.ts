@@ -501,6 +501,24 @@ export function planRushSylvestreAuditFix(input: {
             continue;
           }
         }
+        const idKnown = Boolean(tagId && origSeqQidsById.has(tagId));
+        if (tagId && !idKnown) {
+          // Id périmé (copie inter-base) ou temporaire (`pending:<quête>`) : on le
+          // re-résout vers la séquence réelle (qid pending, sinon libellé).
+          const pendingQid = tagId.startsWith("pending:")
+            ? Number(tagId.slice("pending:".length))
+            : NaN;
+          const candidateQids =
+            Number.isInteger(pendingQid) && pendingQid > 0 ? [pendingQid] : finalTargets;
+          const resolvedTarget = candidateQids
+            .map((qid) => finalByQid.get(qid))
+            .find((target): target is FinalTarget => Boolean(target));
+          if (resolvedTarget && resolvedTarget.id !== tag.id) {
+            nextTags.push({ ...tag, id: resolvedTarget.id, name: resolvedTarget.name });
+            changes.push(`prérequis re-résolu : ${resolvedTarget.name}`);
+            continue;
+          }
+        }
         nextTags.push(tag);
       }
 

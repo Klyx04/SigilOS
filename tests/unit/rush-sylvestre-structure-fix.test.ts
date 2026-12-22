@@ -41,6 +41,7 @@ function makeBlock(
     dofusId: null,
     tips: null,
     sequences,
+    children: [],
     ...overrides,
   };
 }
@@ -69,11 +70,15 @@ function buildGuide(): RushStructureBlock[] {
     makeBlock("align4", "Alignement - Partie 4/4", 12, [4]),
     makeBlock("ordres", "Les quêtes d'Ordres", 13, [5]),
     makeBlock("ivoire", "Route Dofus Ivoire", 14, [240], { dofusId: "ivoire", type: "DOFUS" }),
-    makeBlock("ocre-obtention", "Obtention Dofus Ocre", 15, [439], { type: "DOFUS" }),
+    makeBlock("ocre-obtention", "Obtention Dofus Ocre", 15, [439], {
+      type: "DOFUS",
+      children: [{ id: "child-ocre", title: "Obtention Dofus Ocre", position: 0.5, order: 0 }],
+    }),
     makeBlock("ocre-ambre", "Ocre d'Ambre", 16, [440, 441], {
       dofusId: "ocre",
       type: "DOFUS",
       tips: "Conseil Ocre",
+      children: [{ id: "child-ambre", title: "Bannière Ocre", position: 9999, order: 0 }],
     }),
     makeBlock("quatre-six", "Succès Quatre sur six", 17, [6]),
     makeBlock("frigost", "Quêtes nécessaires Frigost", 18, [650]),
@@ -109,7 +114,11 @@ function applyStructure(
   const byId = new Map<string, RushStructureBlock>(
     blocks.map((block) => [
       block.id,
-      { ...block, sequences: block.sequences.map((sequence) => ({ ...sequence })) },
+      {
+        ...block,
+        sequences: block.sequences.map((sequence) => ({ ...sequence })),
+        children: (block.children ?? []).map((child) => ({ ...child })),
+      },
     ])
   );
   for (const update of plan.blockUpdates) {
@@ -128,6 +137,7 @@ function applyStructure(
       dofusId: create.dofusId,
       tips: create.tips,
       sequences: [],
+      children: [],
     });
   }
   const sequenceById = new Map<string, RushStructureSequence>();
@@ -145,6 +155,20 @@ function applyStructure(
     const block = byId.get(update.milestoneId)!;
     const sequence = block.sequences.find((candidate) => candidate.id === update.sequenceId)!;
     sequence.order = update.order;
+  }
+  for (const move of plan.childMoves) {
+    const source = byId.get(move.fromMilestoneId)!;
+    const target = byId.get(move.toMilestoneId)!;
+    const child = (source.children ?? []).find((candidate) => candidate.id === move.childId);
+    source.children = (source.children ?? []).filter((candidate) => candidate.id !== move.childId);
+    target.children = [
+      ...(target.children ?? []),
+      {
+        ...(child ?? { id: move.childId, title: move.childTitle }),
+        position: move.position,
+        order: move.order,
+      },
+    ];
   }
   for (const deletion of plan.blockDeletes) byId.delete(deletion.id);
   return [...byId.values()]
@@ -229,10 +253,16 @@ describe("planRushSylvestreStructureFix — restructuration du guide Rush", () =
     expect(ivoireEbene.dofusId).toBeNull();
     expect(ivoireEbene.tips).toBe("Conseil Veilleurs");
 
-    // Ocre : fusion, 439 en tête, conseils fusionnés.
+    // Ocre : fusion, 439 en tête, conseils fusionnés, sous-blocs conservés à la fin.
     const ocre = byTitle.get("Dofus Ocre — Ocre d'Ambre")!;
     expect(ocre.sequences.flatMap((sequence) => sequence.questDbIds)).toEqual([439, 440, 441]);
     expect(ocre.tips).toBe("Conseil Ocre");
+    expect(ocre.children?.map((child) => child.id)).toEqual(["child-ambre", "child-ocre"]);
+    expect(ocre.children?.find((child) => child.id === "child-ocre")).toMatchObject({
+      title: "Obtention Dofus Ocre",
+      position: 9999,
+      order: 1,
+    });
 
     // Eliocalypse : fusions complètes.
     const resonance = byTitle.get("Eliocalypse : Résonance & prérequis")!;
@@ -268,6 +298,7 @@ describe("planRushSylvestreStructureFix — restructuration du guide Rush", () =
     expect(second.blockCreates).toEqual([]);
     expect(second.sequenceMoves).toEqual([]);
     expect(second.sequenceOrderUpdates).toEqual([]);
+    expect(second.childMoves).toEqual([]);
   });
 
   it("signale un bloc inconnu et ne l'efface jamais silencieusement", () => {

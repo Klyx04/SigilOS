@@ -80,6 +80,7 @@ type FullAuditBlock = RushAuditBlock & {
   type: string;
   dofusId: string | null;
   tips: string | null;
+  children: Array<{ id: string; title: string; position: number; order: number }>;
 };
 
 async function main(): Promise<void> {
@@ -92,7 +93,10 @@ async function main(): Promise<void> {
       include: {
         milestones: {
           orderBy: { order: "asc" },
-          include: { sequences: { orderBy: { order: "asc" } } },
+          include: {
+            sequences: { orderBy: { order: "asc" } },
+            children: { orderBy: { order: "asc" } },
+          },
         },
       },
     });
@@ -109,6 +113,12 @@ async function main(): Promise<void> {
       type: milestone.type,
       dofusId: milestone.dofusId ?? null,
       tips: milestone.tips ?? null,
+      children: milestone.children.map((child) => ({
+        id: child.id,
+        title: child.title,
+        position: child.position,
+        order: child.order,
+      })),
       sequences: milestone.sequences.map((sequence) => ({
         id: sequence.id,
         milestoneId: sequence.milestoneId,
@@ -191,6 +201,7 @@ async function main(): Promise<void> {
         type: block.type,
         dofusId: block.dofusId,
         tips: block.tips,
+        children: block.children,
         sequences,
       };
     });
@@ -226,7 +237,7 @@ async function main(): Promise<void> {
     }
 
     console.log(
-      `\nRestructuration : ${structure.blockUpdates.length} bloc(s) mis à jour, ${structure.blockDeletes.length} fusionné(s)/supprimé(s), ${structure.blockCreates.length} créé(s), ${structure.sequenceMoves.length} séquence(s) déplacée(s), ${structure.sequenceOrderUpdates.length} ordre(s) ajusté(s)`
+      `\nRestructuration : ${structure.blockUpdates.length} bloc(s) mis à jour, ${structure.blockDeletes.length} fusionné(s)/supprimé(s), ${structure.blockCreates.length} créé(s), ${structure.sequenceMoves.length} séquence(s) déplacée(s), ${structure.sequenceOrderUpdates.length} ordre(s) ajusté(s), ${structure.childMoves.length} sous-bloc(s) déplacé(s)`
     );
     for (const update of structure.blockUpdates) {
       console.log(`  ${APPLY ? "~" : "[DRY]"} ~ bloc « ${update.name} » — ${update.changes.join(" ; ")}`);
@@ -246,6 +257,11 @@ async function main(): Promise<void> {
     }
     for (const [title, count] of movesByTarget) {
       console.log(`  ${APPLY ? "→" : "[DRY]"} → ${count} séquence(s) vers « ${title} »`);
+    }
+    for (const move of structure.childMoves) {
+      console.log(
+        `  ${APPLY ? "→" : "[DRY]"} → sous-bloc « ${move.childTitle} » rattaché au bloc cible (fin de bloc)`
+      );
     }
     console.log(
       `\nCible : ${finalBlockCount} blocs / ${finalSequenceCount} séquences (actuel : ${milestones.length} blocs / ${sequenceCount} séquences).`
@@ -500,12 +516,34 @@ async function main(): Promise<void> {
         });
       }
 
+      for (const move of structure.childMoves) {
+        const moved = await tx.guideMilestoneChild.updateMany({
+          where: { id: move.childId, milestoneId: move.fromMilestoneId },
+          data: {
+            milestoneId: move.toMilestoneId,
+            position: move.position,
+            order: move.order,
+          },
+        });
+        if (moved.count !== 1) {
+          throw new Error(`Sous-bloc introuvable ou déplacé : « ${move.childTitle} ».`);
+        }
+      }
+
       for (const deletion of structure.blockDeletes) {
         const remaining = await tx.guideSequence.count({
           where: { milestoneId: deletion.id },
         });
         if (remaining > 0) {
           throw new Error(`Bloc source non vide : « ${deletion.title} » (${remaining} séquences).`);
+        }
+        const remainingChildren = await tx.guideMilestoneChild.count({
+          where: { milestoneId: deletion.id },
+        });
+        if (remainingChildren > 0) {
+          throw new Error(
+            `Bloc source avec sous-blocs non déplacés : « ${deletion.title} » (${remainingChildren}).`
+          );
         }
         await tx.guideMilestone.delete({ where: { id: deletion.id } });
       }

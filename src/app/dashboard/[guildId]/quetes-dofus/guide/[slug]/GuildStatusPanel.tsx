@@ -166,7 +166,7 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
     dofusIndex: DofusCoverageIndex;
     /** Cartes principales (cœur présent dans le guide), calculées sans progression. */
     coverageCards: DofusCoverageCard[];
-    /** Dofus traversés : couverture partielle, sur une seconde ligne toujours visible. */
+    /** Dofus traversés : couverture partielle, dans la frise comme jalons optionnels masquables. */
     coveragePartial: DofusCoverageCard[];
     /** Quêtes transversales par Dofus, avec leur rôle (cœur / étape liée / prérequis). */
     questsByDofus: Record<string, DofusCoverageQuestRef[]>;

@@ -58,6 +58,7 @@ export function RushDofusTimeline({
     <div className="min-w-0 space-y-1.5">
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <div
+          role="group"
           className="flex flex-wrap items-center gap-1"
           aria-label={en ? "Dofus chronology" : "Chronologie des Dofus"}
         >
@@ -86,7 +87,11 @@ export function RushDofusTimeline({
             }`}
             title={
               optionalHint
-                ? `${optionalHint}${en ? "" : " — cliquer pour masquer ou afficher les Dofus traversés"}`
+                ? `${optionalHint} — ${
+                    en
+                      ? "click to hide or show traversed Dofus"
+                      : "cliquer pour masquer ou afficher les Dofus traversés"
+                  }`
                 : en
                   ? "Partial Dofus stay in the timeline as optional milestones"
                   : "Les Dofus traversés restent dans la frise comme jalons optionnels"

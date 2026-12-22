@@ -11,12 +11,21 @@
  * `planRushProgressMove` pour conserver les coches des membres et des visiteurs.
  */
 
+import { RUSH_CHILD_POSITION_END } from "@/lib/rush-block-children";
+
 export type RushStructureSequence = {
   id: string;
   order: number;
   questDbIds: number[];
   isSuccess?: boolean;
   activityTags?: unknown;
+};
+
+export type RushStructureChild = {
+  id: string;
+  title: string;
+  position?: number;
+  order?: number;
 };
 
 export type RushStructureBlock = {
@@ -30,6 +39,7 @@ export type RushStructureBlock = {
   dofusId: string | null;
   tips: string | null;
   sequences: readonly RushStructureSequence[];
+  children?: readonly RushStructureChild[];
 };
 
 export type RushStructureBlockUpdate = {
@@ -84,12 +94,22 @@ export type RushStructureSequenceOrderUpdate = {
   previousOrder: number;
 };
 
+export type RushStructureChildMove = {
+  childId: string;
+  childTitle: string;
+  fromMilestoneId: string;
+  toMilestoneId: string;
+  position: number;
+  order: number;
+};
+
 export type RushStructurePlan = {
   blockUpdates: RushStructureBlockUpdate[];
   blockCreates: RushStructureBlockCreate[];
   blockDeletes: RushStructureBlockDelete[];
   sequenceMoves: RushStructureSequenceMove[];
   sequenceOrderUpdates: RushStructureSequenceOrderUpdate[];
+  childMoves: RushStructureChildMove[];
   issues: string[];
   noop: boolean;
 };
@@ -569,6 +589,7 @@ export function planRushSylvestreStructureFix(input: {
   const blockDeletes: RushStructureBlockDelete[] = [];
   const sequenceMoves: RushStructureSequenceMove[] = [];
   const sequenceOrderUpdates: RushStructureSequenceOrderUpdate[] = [];
+  const childMoves: RushStructureChildMove[] = [];
 
   for (let specIndex = 0; specIndex < TARGETS.length; specIndex++) {
     const spec = TARGETS[specIndex];
@@ -671,9 +692,23 @@ export function planRushSylvestreStructureFix(input: {
       });
     }
 
+    let nextChildOrder = survivor.children?.length ?? 0;
     for (const block of matched) {
       if (block.id === survivor.id) continue;
       blockDeletes.push({ id: block.id, title: block.title });
+      // Un sous-bloc (tips, obtention Dofus, séparateur…) ne doit jamais partir en
+      // cascade avec le bloc fusionné : on le rattache à la fin du bloc survivant.
+      for (const child of block.children ?? []) {
+        childMoves.push({
+          childId: child.id,
+          childTitle: child.title,
+          fromMilestoneId: block.id,
+          toMilestoneId: survivor.id,
+          position: RUSH_CHILD_POSITION_END,
+          order: nextChildOrder,
+        });
+        nextChildOrder++;
+      }
     }
 
     specSeqs.forEach((entry, index) => {
@@ -709,7 +744,8 @@ export function planRushSylvestreStructureFix(input: {
     blockCreates.length === 0 &&
     blockDeletes.length === 0 &&
     sequenceMoves.length === 0 &&
-    sequenceOrderUpdates.length === 0;
+    sequenceOrderUpdates.length === 0 &&
+    childMoves.length === 0;
 
   return {
     blockUpdates,
@@ -717,6 +753,7 @@ export function planRushSylvestreStructureFix(input: {
     blockDeletes,
     sequenceMoves,
     sequenceOrderUpdates,
+    childMoves,
     issues,
     noop,
   };

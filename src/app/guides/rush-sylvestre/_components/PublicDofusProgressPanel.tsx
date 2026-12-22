@@ -106,7 +106,7 @@ export function PublicDofusProgressPanel({
     bookmarkedSeqId: string | null;
     /** Cartes principales : cœur entièrement présent dans le guide. */
     cards: DofusCoverageCard[];
-    /** Dofus traversés : couverture partielle, sur une seconde ligne toujours visible. */
+    /** Dofus traversés : couverture partielle, dans la frise comme jalons optionnels masquables. */
     partial: DofusCoverageCard[];
     /** Quêtes transversales par Dofus, avec leur rôle (cœur / étape liée / prérequis). */
     questsByDofus: Record<string, DofusCoverageQuestRef[]>;

@@ -11,6 +11,7 @@ import { differenceInDays } from "date-fns";
 import { revalidatePath } from "next/cache";
 import { postServiceMessage } from "@/server/discord-services";
 import { getAppBaseUrl } from "@/lib/utils";
+import { getDisplayName } from "@/lib/display-name";
 import { buildTrialExtendedNotice, isTrialExtension, resolveStaffMentions } from "@/lib/trial-end";
 import {
     ANKAMA_ID_PATTERN,
@@ -334,7 +335,13 @@ export async function getGuildLifecycleData(guildId: string): Promise<ActionResp
         // 1. Transformer les profils
         const mappedMembers: LifecycleMemberSummary[] = profiles.map(p => {
             const discordId = p.user?.accounts?.[0]?.providerAccountId || "";
-            const displayName = p.pseudoDofus || p.discordNickname || p.user?.name || "Membre";
+            // Même priorité que l'annuaire (`getDisplayName` : pseudo serveur Discord puis
+            // pseudo Dofus) : un renommage Discord ne doit pas laisser l'ancien pseudo dans
+            // la fiche admin quand l'annuaire affiche déjà le nouveau.
+            const displayName = getDisplayName({
+                pseudoDofus: p.pseudoDofus,
+                discordNickname: p.discordNickname,
+            });
             // Registre : la date d'arrivée manuelle prime, repli sur la création du profil.
             const joinedAtDate = p.guildJoinedAt ?? p.createdAt;
             const seniorityDays = differenceInDays(now, joinedAtDate);
@@ -567,7 +574,9 @@ export async function getMemberRegistryDiscordIndex(
 
         const [discordMembers, discordRoles, profiles, entries, entryComments, recruiters] = await Promise.all([
             // Panne Discord ⇒ listes vides, jamais une exception qui casse le registre.
-            listGuildMembers(guildId, 1000).catch(() => [] as Awaited<ReturnType<typeof listGuildMembers>>),
+            // `fresh: true` : les rôles/pseudos Discord doivent refléter le changement
+            // immédiatement (le cache 10 min laissait « à attribuer » et les anciens rôles).
+            listGuildMembers(guildId, 1000, { fresh: true }).catch(() => [] as Awaited<ReturnType<typeof listGuildMembers>>),
             fetchGuildRoles(guildId, { excludeManaged: false }).catch(() => []),
             db.userProfile.findMany({
                 where: { guildId: guild.id },

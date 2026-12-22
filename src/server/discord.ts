@@ -440,9 +440,15 @@ export async function fetchGuildMember(guildId: string, userId: string) {
     return data;
 }
 
-export async function listGuildMembers(guildId: string, limit = 1000) {
+export async function listGuildMembers(
+    guildId: string,
+    limit = 1000,
+    options?: { fresh?: boolean }
+) {
     const cacheKey = `members:${guildId}:${limit}`;
-    const cached = getCached<Array<{ user: { id: string; username: string; global_name?: string; bot?: boolean; avatar?: string | null }; nick?: string | null; avatar?: string | null; roles: string[]; joined_at?: string }>>(cacheKey);
+    const cached = options?.fresh
+        ? null
+        : getCached<Array<{ user: { id: string; username: string; global_name?: string; bot?: boolean; avatar?: string | null }; nick?: string | null; avatar?: string | null; roles: string[]; joined_at?: string }>>(cacheKey);
     if (cached !== null) return cached;
 
     const token = process.env.DISCORD_BOT_TOKEN;
@@ -465,7 +471,9 @@ export async function listGuildMembers(guildId: string, limit = 1000) {
         joined_at?: string;
     }>;
 
-    setCached(cacheKey, data, 10 * 60 * 1000); // TTL: 10 minutes
+    if (!options?.fresh) {
+        setCached(cacheKey, data, 10 * 60 * 1000); // TTL: 10 minutes
+    }
     return data;
 }
 

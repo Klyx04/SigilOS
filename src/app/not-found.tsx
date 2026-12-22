@@ -6,7 +6,7 @@ import { GalacticFooter } from "@/components/layout/galactic-footer";
 import { PublicHeader } from "@/components/layout/public-header";
 import { GameIcon } from "@/components/shared/game-icon";
 import { DiscordIcon } from "@/components/shared/icons";
-import { logNotFound } from "@/server/not-found-log";
+import { NotFoundLogBeacon } from "@/components/shared/not-found-log-beacon";
 
 export const metadata: Metadata = {
     title: "Page introuvable",
@@ -27,7 +27,6 @@ export const metadata: Metadata = {
  */
 export default async function NotFound() {
     const session = await auth();
-    await logNotFound();
 
     const destinations = [
         { href: "/guides", label: "Guides", detail: "Donjons, quêtes et rushs", icon: "/assets/dofus/modules/guide.png" },
@@ -40,6 +39,7 @@ export default async function NotFound() {
 
     return (
         <div className="registre landing-theme flex min-h-dvh flex-col bg-background text-foreground">
+            <NotFoundLogBeacon />
             <PublicHeader user={session?.user} />
 
             <main className="reg-shell flex flex-1 flex-col justify-center py-12 sm:py-16">

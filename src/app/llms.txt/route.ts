@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAppBaseUrl } from "@/lib/utils";
+import { publishedGuides } from "@/content/guides";
 
 /**
  * `/llms.txt` — fiche d'identité du site pour les agents qui la lisent.
@@ -25,6 +26,9 @@ export async function GET() {
   const baseUrl = getAppBaseUrl();
   // Date du fichier servi (build puis rafraîchissement toutes les 24 h) — pas une promesse.
   const updatedAt = new Date().toISOString().slice(0, 10);
+  const guideLines = publishedGuides
+    .map((guide) => `- ${guide.title} : ${baseUrl}/guides/${guide.slug}`)
+    .join("\n");
 
   const content = `# SigilOS
 
@@ -34,12 +38,17 @@ export async function GET() {
 - Site : ${baseUrl}
 - Guides publics : ${baseUrl}/guides
 - Guide Rush Sylvestre (quêtes, trajets, overlay) : ${baseUrl}/guides/rush-sylvestre
+- Studio Élevage (croisements, sérénité, XP) : ${baseUrl}/elevage
 - Fiches de boss & donjons : ${baseUrl}/boss
 - Almanax du jour : ${baseUrl}/almanax
 - Carte du monde : ${baseUrl}/carte-du-monde
 - Modules : ${baseUrl}/modules
 - FAQ : ${baseUrl}/legal/faq
 - Plan du site (toutes les URL publiques) : ${baseUrl}/sitemap.xml
+
+## Guides publiés
+
+${guideLines}
 
 ## Ce que le site propose
 

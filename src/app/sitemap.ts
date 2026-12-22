@@ -88,8 +88,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             // `clampLastModified` : deux guides du registre portaient `updatedAt: "2026-10-02"`
             // (date de sortie du raid, pas date d'écriture) ⇒ un `lastmod` **futur** publié.
             lastModified: clampLastModified(new Date(guide.updatedAt), now),
-            changeFrequency: "monthly",
-            priority: 0.5,
+            changeFrequency: "weekly",
+            priority: 0.9,
         });
     }
 
@@ -197,8 +197,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             routes.push({
                 url: `${baseUrl}/bestiaire/${monster.slug}`,
                 lastModified: clampLastModified(monster.lastSyncedAt ?? now, now),
-                changeFrequency: "monthly",
-                priority: 0.5,
+                changeFrequency: "yearly",
+                priority: 0.3,
             });
         }
     } catch (error) {

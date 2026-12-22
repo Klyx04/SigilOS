@@ -31,7 +31,7 @@ export default async function RaidOverlayPage({ params }: Props) {
   }
 
   return (
-    <div className="w-screen h-screen bg-[#07090e] overflow-hidden">
+    <div className="w-screen h-screen bg-background overflow-hidden">
       <RaidOverlayClient initialRaidSlug={validSlug} pinned={false} />
     </div>
   );

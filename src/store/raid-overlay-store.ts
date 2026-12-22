@@ -22,6 +22,7 @@ export interface RaidOverlayPayload {
 const EXECRABE_STORAGE_KEY = "sigilos:raid:execrabe-shapes";
 const PINCE_STORAGE_KEY = "sigilos:raid:pince-holder";
 const JARDIN_HP_STORAGE_KEY = "sigilos:raid:jardin-hp";
+const LIGHT_STARTED_STORAGE_KEY = "sigilos:raid:light-started-at";
 
 function safeReadJson<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
@@ -42,6 +43,30 @@ function safeWriteJson(key: string, value: unknown): void {
   }
 }
 
+const DEFAULT_EXECRABE_SHAPES = ["", "", "", ""];
+
+function readStoredShapes(): string[] {
+  const raw = safeReadJson<unknown>(EXECRABE_STORAGE_KEY, DEFAULT_EXECRABE_SHAPES);
+  if (!Array.isArray(raw) || raw.length !== 4) return [...DEFAULT_EXECRABE_SHAPES];
+  return raw.map((v) => (typeof v === "string" ? v.slice(0, 24) : ""));
+}
+
+function readStoredPinceHolder(): string {
+  const raw = safeReadJson<unknown>(PINCE_STORAGE_KEY, "");
+  return typeof raw === "string" ? raw.slice(0, 40) : "";
+}
+
+function readStoredJardinHp(): number {
+  const raw = safeReadJson<unknown>(JARDIN_HP_STORAGE_KEY, 20);
+  const n = typeof raw === "number" && Number.isFinite(raw) ? Math.floor(raw) : 20;
+  return Math.max(0, Math.min(20, n));
+}
+
+function readStoredLightStartedAtMs(): number | null {
+  const raw = safeReadJson<unknown>(LIGHT_STARTED_STORAGE_KEY, null);
+  return typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : null;
+}
+
 interface RaidOverlayState {
   win: Window | null;
   payload: RaidOverlayPayload | null;
@@ -51,6 +76,8 @@ interface RaidOverlayState {
   pinceHolder: string;
   /** Compteur de PV partagés Jardin Éternel (0..20, mode solo/public persisté localement) */
   jardinHp: number;
+  /** Départ du minuteur lumière 2 min Gigalodon (mode solo/public persisté localement) */
+  lightStartedAtMs: number | null;
   /** Mode compact activé ou non dans l'overlay */
   compact: boolean;
   open: (win: Window, payload: RaidOverlayPayload) => void;
@@ -59,10 +86,13 @@ interface RaidOverlayState {
   setActiveStep: (stepIndex: number) => void;
   /** Lot 2 — rattache l'overlay ouvert à une session live (event + guilde). */
   setLive: (eventId: string | undefined, guildId: string | undefined) => void;
+  /** Hydrate les champs persistés côté client (évite tout mismatch SSR). */
+  hydrate: () => void;
   setExecrabeShape: (index: number, shape: string) => void;
   clearExecrabeShapes: () => void;
   setPinceHolder: (holder: string) => void;
   setJardinHp: (hp: number) => void;
+  setLightStartedAtMs: (value: number | null) => void;
   setCompact: (compact: boolean | ((prev: boolean) => boolean)) => void;
   onWindowGone: () => void;
 }
@@ -70,9 +100,10 @@ interface RaidOverlayState {
 export const useRaidOverlayStore = create<RaidOverlayState>()((set, get) => ({
   win: null,
   payload: null,
-  execrabeShapes: safeReadJson<string[]>(EXECRABE_STORAGE_KEY, ["", "", "", ""]),
-  pinceHolder: safeReadJson<string>(PINCE_STORAGE_KEY, ""),
-  jardinHp: safeReadJson<number>(JARDIN_HP_STORAGE_KEY, 20),
+  execrabeShapes: [...DEFAULT_EXECRABE_SHAPES],
+  pinceHolder: "",
+  jardinHp: 20,
+  lightStartedAtMs: null,
   compact: false,
 
   open: (win, payload) => set({ win, payload }),
@@ -108,6 +139,15 @@ export const useRaidOverlayStore = create<RaidOverlayState>()((set, get) => ({
     }
   },
 
+  hydrate: () => {
+    set({
+      execrabeShapes: readStoredShapes(),
+      pinceHolder: readStoredPinceHolder(),
+      jardinHp: readStoredJardinHp(),
+      lightStartedAtMs: readStoredLightStartedAtMs(),
+    });
+  },
+
   setExecrabeShape: (index, shape) => {
     const shapes = [...get().execrabeShapes];
     shapes[index] = shape.slice(0, 24);
@@ -131,6 +171,12 @@ export const useRaidOverlayStore = create<RaidOverlayState>()((set, get) => ({
     const clamped = Math.max(0, Math.min(20, Math.floor(hp)));
     safeWriteJson(JARDIN_HP_STORAGE_KEY, clamped);
     set({ jardinHp: clamped });
+  },
+
+  setLightStartedAtMs: (value) => {
+    const clean = typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.floor(value) : null;
+    safeWriteJson(LIGHT_STARTED_STORAGE_KEY, clean);
+    set({ lightStartedAtMs: clean });
   },
 
   setCompact: (compact) => {

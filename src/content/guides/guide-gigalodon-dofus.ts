@@ -75,7 +75,7 @@ export const guide = {
             <li><strong>Entités au premier plan :</strong> Activez l'option en jeu <em>Afficher les entités au premier plan</em> dans vos paramètres d'affichage. Sans cela, cibler Willorque derrière les 10 lanternes à l'étage -6 devient un calvaire.</li>
             <li><strong>Automatisations client :</strong> Activez l'auto-suivi de groupe, l'auto-join des combats et l'auto-prêt pour économiser de précieuses minutes sur le chrono global.</li>
             <li><strong>Consommables en amont :</strong> Prévoyez vos stocks de pain, potions d'énergie et potions de rappel avant d'entrer. Aucun échange entre joueurs n'est possible dans le Gouffre.</li>
-            <li><strong>Répartition en 3 escouades de 4 :</strong> Divisez vos 12 joueurs en 3 groupes autonomes de 4 combattants. Cette configuration est indispensable pour raser en parallèle les 18 packs de l'étage -1 et farmer rapidement l'étage -5.</li>
+            <li><strong>Répartition en escouades de 3 à 6 :</strong> Par exemple 3 groupes de 4 à 12 joueurs (ou 2 groupes de 4 à 8). Une répartition conseillée pour raser en parallèle les 18 packs de l'étage -1 et farmer rapidement l'étage -5 — ce n'est pas obligatoire, adaptez selon votre effectif.</li>
             <li><strong>Arbitrage des succès :</strong> Validez les challenges classiques sur les monstres et les boss. En revanche, <em>ignorez le succès « Sel » (100 sels affichés)</em> lors d'un run de score, car 100 sels affichés = autant de sel non dépensé en lumière : thésauriser et éclairer sont incompatibles sur un run chronométré.</li>
         </ul>
 
@@ -130,7 +130,7 @@ export const guide = {
 
         <div class="callout callout-tip">
             <strong>Règle d'or de gestion du Sel</strong>
-            <p>Maintenez la lumière au <strong>Niveau 3</strong> sur les étages de nettoyage des monstres : le bonus accordé aux monstres (+20% PV / +100 Puissance) reste négligeable et cela économise vos sels communs. En revanche, montez impérativement à <strong>Niveau 4</strong> juste avant d'engager la Mureine (-2) et l'Exécrabe (-4) afin d'annuler leurs 200% de PV bonus. Notez bien que Willorque (-6) et le Gigalodon ignorent totalement la mécanique d'Idées Noires.</p>
+            <p>Maintenez la lumière au <strong>Niveau 3</strong> sur les étages de nettoyage des monstres : le bonus accordé aux monstres (+20% PV / +100 Puissance) reste négligeable et cela économise vos sels communs. En revanche, montez au <strong>Niveau 4</strong> (ou au moins Niveau 3) juste avant d'engager la Mureine (-2) et l'Exécrabe (-4) : chaque nouvel étage démarre au Niveau 1 (+100 % PV, +500 Puissance) et le Niveau 0 monte à +200 % PV, +1 000 Puissance et +2 PM. Notez bien que Willorque (-6) et le Gigalodon ignorent totalement la mécanique d'Idées Noires.</p>
             <p><strong>Coûts cumulatifs :</strong> 0→1 = 1 sel, →2 = +3 (4), →3 = +6 (10), →4 = +10 (20 sels au total depuis 0). À l'entrée du raid la lumière est déjà au Niveau 4 ; chaque nouvel étage débloqué démarre au Niveau 1 — et le compteur de baisse tourne même si personne ne s'y est rendu (0 au bout de 2 minutes).</p>
         </div>
 
@@ -257,7 +257,7 @@ export const guide = {
 
         <h3>Étage -2 : Plateau de la Mureine (Boss 1)</h3>
         <p>
-            Rejoignez directement le boss au centre de la zone. Avant d'engager, remontez impérativement la lumière au <strong>Niveau 4</strong> via la Luminomachine pour retirer ses 200% de vitalité et 1 000 de puissance.
+            Rejoignez directement le boss au centre de la zone. Avant d'engager, montez la lumière au <strong>Niveau 4</strong> via la Luminomachine : sans cela, l'étage resté au Niveau 1 applique déjà +100 % PV et +500 Puissance (Niveau 0 : +200 % PV, +1 000 Puissance, +2 PM).
         </p>
         <pre><code>/travel 4,7</code></pre>
 
@@ -303,7 +303,7 @@ export const guide = {
 
         <div class="callout callout-warning">
             <strong>Règle d'or de guilde : 1 seul joueur sur le mur</strong>
-            <p>Désignez <strong>un seul joueur</strong> pour manipuler la grille 4x4 de poissons-lanternes sur le mur (il faut cliquer dessus, ce n'est pas une dalle au sol !). Si plusieurs équipiers cliquent en simultané, les actions s'annulent et vous perdrez plusieurs minutes sur le chrono global.</p>
+            <p>Désignez <strong>un seul joueur</strong> pour manipuler la grille 4x4 de poissons-lanternes sur le mur (il faut cliquer dessus, ce n'est pas une dalle au sol !). Plusieurs joueurs qui cliquent en même temps risquent de déclencher des clics contradictoires et de vous faire perdre de précieuses minutes sur le chrono global.</p>
         </div>
 
         <p><strong>Méthode de résolution rapide (Chasse des lumières) :</strong></p>
@@ -387,7 +387,7 @@ export const guide = {
 
         <div class="callout callout-important">
             <strong>LE PIVOT STRATÉGIQUE DU RAID : La Boucle du Raccourci (Drop 20%)</strong>
-            <p><strong>Ne descendez surtout pas directement à l'étage -5 !</strong> Le taux de drop du 4e fragment sur les Krak'Haine dépend directement de votre score déjà déposé au coffre : 1% sous 5 000 pts, 5% entre 5 000 et 7 000 pts, 10% entre 7 000 et 10 000 pts, et <strong>20% au-delà de 10 000 points</strong> !<br /><strong>Rappel crucial : aucun échange n'est possible en raid.</strong> Chaque joueur transporte son propre butin : <strong>l'ensemble des 12 participants doit remonter au coffre</strong> pour déposer ses reliques de Mureine (1 000 pts), d'Exécrabe (5 000 pts) et ses minerais de sel (plus de 4 000 pts récoltés). En franchissant les 10 000 points, le 4e fragment tombe en 1 ou 2 combats au lieu de 25 minutes !</p>
+            <p><strong>Il est fortement conseillé de remonter au coffre avant de descendre à l'étage -5.</strong> Le taux de drop du 4e fragment sur les Krak'Haine dépend de votre score déjà déposé : 1% sous 5 000 pts, 5% entre 5 000 et 7 000 pts, 10% entre 7 000 et 10 000 pts, et <strong>20% au-delà de 10 000 points</strong>.<br /><strong>Rappel crucial : aucun échange n'est possible en raid.</strong> Chaque joueur dépose son propre butin : il est conseillé de remonter au moins les reliques de Mureine (1 000 pts) et d'Exécrabe (5 000 pts), les minerais (Quartz 2 → Onyx 30 ; le Sel des profondeurs ne rapporte aucun point) et le porteur de la Pince pour ouvrir le raccourci. Le 4e fragment peut tomber en quelques combats comme en vingt selon le taux — maximiser le score augmente vos chances.</p>
         </div>
 
         <h3>La Séquence de Remontée & Dépôt Express</h3>
@@ -395,7 +395,7 @@ export const guide = {
             <li>Depuis [6,10], empruntez le poisson-lanterne pour réapparaître à l'étage -2 en [4,7].</li>
             <li>Exécutez <pre><code>/travel 2,7</code></pre> puis <pre><code>/travel 3,2</code></pre></li>
             <li>Montez à l'échelle pour regagner l'Avant-poste (-1).</li>
-            <li><strong>Tous les joueurs déposent l'intégralité de leurs trésors dans le Coffre du Raid</strong> pour sécuriser plus de 10 000 points.</li>
+            <li><strong>Les porteurs de reliques et de minerais déposent leurs trésors dans le Coffre du Raid</strong> pour sécuriser un maximum de points (≥ 10 000 idéalement).</li>
             <li>Redescendez l'échelle, puis faites <pre><code>/travel 4,3</code></pre> suivi de <pre><code>/travel 4,7</code></pre></li>
             <li>Empruntez la grotte en bas à droite pour revenir instantanément à l'étage -4.</li>
             <li>Faites <pre><code>/travel 9,11</code></pre>, cliquez sur le petit lac, puis prenez la grotte en bas à droite pour basculer à l'étage -5.</li>
@@ -461,10 +461,10 @@ export const guide = {
 
         <h3>Les 3 Règles de Survie Absolues (+ sort à connaître)</h3>
         <ul>
-            <li><strong>Zone mortelle « Les Dents de l'Amer » :</strong> Ne commencez JAMAIS votre tour sur les 3 cases en mêlée directe devant la gueule du Gigalodon. Si vous y terminez un tour, il vous avale (tour passé) et pose un glyphe noir. Si un allié marche dessus, le personnage avalé meurt sur le coup !</li>
+            <li><strong>Zone mortelle « Les Dents de l'Amer » :</strong> Ne commencez JAMAIS votre tour sur les 3 cases en mêlée directe devant la gueule du Gigalodon. Si vous y terminez un tour, il vous avale (tour passé) et pose un glyphe noir : si un allié marche dessus, le personnage avalé meurt sur le coup ; sinon il est recraché avec 80 % de ses PV actuels en dégâts terre.</li>
             <li><strong>Diagonales obligatoires :</strong> Positionnez vos personnages en diagonale du monstre pour esquiver les cônes d'eau latéraux (<em>Ultrasplash</em>, 700 eau) et éloignez-vous des berges pour ne pas être repoussé de 7 cases par <em>Tournageoire</em> (700 terre, cercle T6).</li>
             <li><strong>Dispersion de 3 cases minimum :</strong> Le Gigalodon lance <em>Gigarâle</em> : 700 dégâts terre à toute cible située à 2 PO ou moins d'un allié ou d'une invocation, avec propagation en chaîne. Respectez scrupuleusement 3 cases de distance entre chaque joueur.</li>
-            <li><strong><em>Maxquale</em> :</strong> 500 dégâts air, portée infinie sans ligne de vue, jusqu'à 5 fois par tour (1 fois par cible) — intankable à ignorer, prévoyez des résistances air.</li>
+            <li><strong><em>Maxquale</em> :</strong> 500 dégâts air, portée infinie sans ligne de vue, jusqu'à 5 fois par tour (1 fois par cible) — facilement tankable, prévoyez des résistances air.</li>
             <li><strong>Double jeu :</strong> Le Gigalodon joue 2 fois par tour (début de tour + milieu, après la moitié des personnages) et ne peut pas être déplacé. Phase de préparation : 3 minutes.</li>
         </ul>
 
@@ -561,9 +561,9 @@ export const guide = {
             </tbody>
         </table>
 
-        <h3>Compositions Recommandées & Rôles des Classes (Cap 1M Dégâts)</h3>
+        <h3>Compositions Conseillées & Rôles des Classes (Cap 1M Dégâts)</h3>
         <p>
-            Pour saturer le barème et atteindre le plafond de <strong>1 000 000 de dégâts en 3 tours</strong> (+15 000 points de score), la composition du groupe doit combiner un noyau de placement et d'amplification, des cogneurs monocibles purs, et des synergies de boosts d'équipe.
+            Pour viser le plafond de <strong>1 000 000 de dégâts en 3 tours</strong> (+15 000 points de score), la composition conseillée combine un noyau de placement et d'amplification, des cogneurs monocibles purs et des synergies de boosts d'équipe. Aucune classe n'est obligatoire : adaptez ces synergies à votre effectif. DofusNoobs cite explicitement Pandawa, Iop, Huppermage, Sram, Zobal et Ouginak (avec Eliotrope en soutien) ; d'autres DPS monocibles (Roublard, Crâ, Écaflip, Sacrieur, Forgelance, Enutrof) restent viables mais ne sont pas des recommandations de référence.
         </p>
 
         <table>
@@ -582,7 +582,7 @@ export const guide = {
                             Pandawa
                         </span>
                     </td>
-                    <td><strong>Noyau Incontournable</strong> (Placement CaC)</td>
+                    <td><strong>Synergie Conseillée</strong> (Placement CaC)</td>
                     <td><em>Brassage, Vulnérabilité, Portage</em>. Place le Gigalodon en diagonale hors des 3 cases mêlée mortelles et maintient les malus de résistance élémentaire constants.</td>
                 </tr>
                 <tr>
@@ -592,7 +592,7 @@ export const guide = {
                             Iop
                         </span>
                     </td>
-                    <td><strong>Noyau Incontournable</strong> (Burst T3)</td>
+                    <td><strong>Synergie Conseillée</strong> (Burst T3)</td>
                     <td><em>Massacre, Colère de Iop T3, Puissance</em>. Synchronise la Colère chargée au Tour 3 avec le second pic du Dofus Nébuleux et les portails pour délivrer le coup de grâce.</td>
                 </tr>
                 <tr>
@@ -602,7 +602,7 @@ export const guide = {
                             Eliotrope
                         </span>
                     </td>
-                    <td><strong>Noyau Incontournable</strong> (Multiplicateur)</td>
+                    <td><strong>Synergie Conseillée</strong> (Multiplicateur)</td>
                     <td><em>Réseau de 4 portails, Entraide, Focalisation</em>. Multiplie les dégâts de tous les alliés frappant à travers le portail final redirigé sur le Gigalodon.</td>
                 </tr>
                 <tr>
@@ -612,28 +612,8 @@ export const guide = {
                             Huppermage
                         </span>
                     </td>
-                    <td><strong>Top DPS Monocible</strong></td>
+                    <td><strong>DPS Monocible</strong> (exemple)</td>
                     <td><em>Volcan Terre/Feu, Cycle Élémentaire, Traitement Spécial</em>. Maximise les dégâts bruts par PA et applique des débuffs de résistance supplémentaires.</td>
-                </tr>
-                <tr>
-                    <td>
-                        <span class="inline-flex items-center gap-2 font-bold text-foreground">
-                            <img src="/assets/dofus/classes/13.png" alt="Roublard" class="class-icon" width="20" height="20" />
-                            Roublard
-                        </span>
-                    </td>
-                    <td><strong>Top DPS Monocible</strong></td>
-                    <td><em>Mur de bombes, Poudre, Rebours T3</em>. Fait exploser un mur chargé au Tour 3 sous portails pour pulvériser les compteurs de dégâts.</td>
-                </tr>
-                <tr>
-                    <td>
-                        <span class="inline-flex items-center gap-2 font-bold text-foreground">
-                            <img src="/assets/dofus/classes/9.png" alt="Crâ" class="class-icon" width="20" height="20" />
-                            Crâ
-                        </span>
-                    </td>
-                    <td><strong>Top DPS Monocible</strong> (Distance)</td>
-                    <td><em>Balise tactique, Flèche Destructrice, Flèche Emplie</em>. Tir constant à très longue portée depuis une diagonale sécurisée, sans gêner les lignes de vue alliées.</td>
                 </tr>
                 <tr>
                     <td>
@@ -642,7 +622,7 @@ export const guide = {
                             Sram
                         </span>
                     </td>
-                    <td><strong>Amplificateur & Boost</strong></td>
+                    <td><strong>Amplificateur</strong> (optionnel)</td>
                     <td><em>Marque Mortuaire (+20% dégâts subis), Coupe-Gorge</em>. Permet d'amplifier l'ensemble des frappes de l'équipe pendant le tour de burst.</td>
                 </tr>
                 <tr>
@@ -652,7 +632,7 @@ export const guide = {
                             Zobal
                         </span>
                     </td>
-                    <td><strong>Amplificateur & Boost</strong></td>
+                    <td><strong>Amplificateur</strong> (optionnel)</td>
                     <td><em>Transfiguration, Masque Psychopathe, Furia, Plastron</em>. Boosts de dégâts de mêlée/distance et boucliers préventifs contre les rebonds de Gigarâle.</td>
                 </tr>
                 <tr>
@@ -662,7 +642,7 @@ export const guide = {
                             Ouginak
                         </span>
                     </td>
-                    <td><strong>Amplificateur & Boost</strong></td>
+                    <td><strong>Amplificateur</strong> (optionnel)</td>
                     <td><em>Gibier, Acharnement, Proie</em>. Augmente les dégâts finaux reçus par le Gigalodon pour chaque attaquant.</td>
                 </tr>
             </tbody>
@@ -670,7 +650,7 @@ export const guide = {
 
         <h3>Équipements & Synergies Indispensables</h3>
         <ul>
-            <li><strong>Dofus Nébuleux :</strong> Incontournable sur tous vos DPS principaux. Le combat durant exactement 3 tours, les tours impairs (Tour 1 et Tour 3) profitent du pic de dégâts finaux (+20%), synchronisé parfaitement avec la Colère de Iop et le mur de bombes.</li>
+            <li><strong>Dofus Nébuleux :</strong> Très rentable sur vos DPS principaux. Le combat durant exactement 3 tours, les tours impairs (Tour 1 et Tour 3) profitent du pic de dégâts finaux (+20%), synchronisé parfaitement avec la Colère de Iop et le mur de bombes.</li>
             <li><strong>Jugement de Thanathena :</strong> Arme légendaire conférant un cumul de +4% de dégâts subis à chaque coup porté. Placez les porteurs de Thanathena en début de tour pour amplifier les frappes suivantes.</li>
             <li><strong>Trophées Arcaniste / Impétueux & Dofus Vulbis :</strong> Privilégiez le mono-élément pur et la mobilité pour garantir un placement parfait à 3 cases minimum de tout allié.</li>
         </ul>

@@ -44,18 +44,18 @@ const GUIDE_THEMES: Record<string, GuideTheme> = {
   },
   "raid-gigalodon-dofus-guide": {
     block: "cauchemar",
-    banner: "/assets/landing/overlays-donjon.webp",
+    banner: "/assets/landing/guide-raid-gigalodon.webp",
     bannerAlt: {
-      fr: "Illustration gouache d'expédition pour le raid du Gigalodon",
-      en: "Gouache expedition illustration for Gigalodon's Chasm",
+      fr: "Illustration gouache originale : arche engloutie et coffre doré du gouffre du Gigalodon",
+      en: "Original gouache illustration: sunken arch and golden chest of the Gigalodon Abyss",
     },
   },
   "raid-sanctuaire-jardins-eternels-dofus-guide": {
     block: "cauchemar",
-    banner: "/assets/landing/dofusdex-sanctuaire.webp",
+    banner: "/assets/landing/guide-raid-jardins-eternels.webp",
     bannerAlt: {
-      fr: "Illustration gouache de sanctuaire pour les Jardins Éternels",
-      en: "Gouache sanctuary illustration for the Eternal Gardens",
+      fr: "Illustration gouache originale : sanctuaire nocturne, bassin lunaire et fleurs en papier des Jardins Éternels",
+      en: "Original gouache illustration: nocturnal sanctuary, moonlit pool and paper flowers of the Eternal Gardens",
     },
   },
   "creer-gerer-guilde-dofus-2026": {

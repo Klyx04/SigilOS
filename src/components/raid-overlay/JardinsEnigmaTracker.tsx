@@ -1,24 +1,32 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import {
-  Compass,
-  Ship,
-  Check,
-  RotateCcw,
-  Copy,
-  ChevronDown,
-  X,
-  Eye,
-  ExternalLink,
-} from "lucide-react";
+import React, { useState, useMemo, useEffect } from "react";
+import { Ship, Check, RotateCcw, Copy, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { copyToClipboard } from "@/lib/clipboard";
 import { useI18n } from "@/lib/i18n/client";
+import {
+  sanitizeJardinsEnigmaState,
+  type JardinsEnigmaState,
+  type JardinsEnigmaTab,
+} from "@/lib/raid-overlay-ui";
 
 export interface JardinsEnigmaTrackerProps {
   compact?: boolean;
+  defaultTab?: JardinsEnigmaTab;
   onCopyTravel?: (cmd: string) => void;
+}
+
+const ENIGMA_STORAGE_KEY = "sigilos:jardin:enigma-tracker:v1";
+
+function readPersistedEnigmaState(): JardinsEnigmaState {
+  if (typeof window === "undefined") return sanitizeJardinsEnigmaState(null);
+  try {
+    const raw = window.localStorage.getItem(ENIGMA_STORAGE_KEY);
+    return sanitizeJardinsEnigmaState(raw ? JSON.parse(raw) : null);
+  } catch {
+    return sanitizeJardinsEnigmaState(null);
+  }
 }
 
 function getPiecesEchecs(isEn: boolean) {
@@ -118,8 +126,13 @@ function getStatuesTruthTable(isEn: boolean): Record<string, { pos: string; arro
   };
 }
 
-export function JardinsEnigmaTracker({ compact = false, onCopyTravel }: JardinsEnigmaTrackerProps) {
-  const [activeTab, setActiveTab] = useState<"echecs" | "objets" | "bateaux" | "statues">("statues");
+export function JardinsEnigmaTracker({ compact = false, defaultTab = "statues", onCopyTravel }: JardinsEnigmaTrackerProps) {
+  const [activeTab, setActiveTab] = useState<JardinsEnigmaTab>(defaultTab);
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    setActiveTab(defaultTab);
+  }, [defaultTab]);
 
   // 1. Échecs State
   const [piecesPos, setPiecesPos] = useState<Record<string, string>>({});
@@ -149,6 +162,39 @@ export function JardinsEnigmaTracker({ compact = false, onCopyTravel }: JardinsE
   const [statueSelected, setStatueSelected] = useState<string | null>("statue1");
   const [activeDirection, setActiveDirection] = useState<"haut" | "bas" | "gauche" | "droite">("haut");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  // Hydratation client-only depuis localStorage (état validé, zéro mismatch SSR)
+  useEffect(() => {
+    const saved = readPersistedEnigmaState();
+    setPiecesPos(saved.piecesPos);
+    setObjetsSlots(saved.objetsSlots);
+    setFleursPerRomain(saved.fleursPerRomain);
+    setSelectedColor(saved.selectedColor);
+    setBoatsMap1(saved.boatsMap1);
+    setBoatsMap2(saved.boatsMap2);
+    setStatueSelected(saved.statueSelected);
+    setActiveDirection(saved.activeDirection);
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated || typeof window === "undefined") return;
+    try {
+      const payload: JardinsEnigmaState = {
+        piecesPos,
+        objetsSlots,
+        fleursPerRomain,
+        selectedColor,
+        boatsMap1,
+        boatsMap2,
+        statueSelected,
+        activeDirection,
+      };
+      window.localStorage.setItem(ENIGMA_STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // mode privé / quota plein — silencieux
+    }
+  }, [hydrated, piecesPos, objetsSlots, fleursPerRomain, selectedColor, boatsMap1, boatsMap2, statueSelected, activeDirection]);
 
   // Handlers
   const handleCopy = async (cmd: string, key: string, e?: React.MouseEvent) => {
@@ -216,21 +262,21 @@ export function JardinsEnigmaTracker({ compact = false, onCopyTravel }: JardinsE
   const currentDirectionData = jardinsDirections.find((d) => d.id === activeDirection) || jardinsDirections[0];
 
   return (
-    <div className={cn("rounded-xl border border-border bg-[#0e1117] text-foreground space-y-4", compact ? "p-3" : "p-5")}>
+    <div className={cn("rounded-xl border border-border bg-surface text-foreground space-y-4", compact ? "p-3" : "p-5")}>
       {/* ── HEADER / NAVIGATION SUB-TABS ── */}
       <div className="flex items-center justify-between gap-2 border-b border-border/70 pb-3 flex-wrap">
-        <div className="flex items-center gap-1.5 overflow-x-auto reg-scrollbar">
-          {[
+        <div className={cn("flex items-center gap-1.5", compact ? "flex-wrap" : "overflow-x-auto reg-scrollbar")}>
+          {([
             { id: "statues", label: "Statues", icon: "🗿" },
             { id: "echecs", label: isEn ? "Chess" : "Échecs", icon: "♟️" },
             { id: "objets", label: isEn ? "Items" : "Objets", icon: "🏺" },
             { id: "bateaux", label: isEn ? "Boats" : "Bateaux", icon: "⛵" },
-          ].map((tab) => (
+          ] as Array<{ id: JardinsEnigmaTab; label: string; icon: string }>).map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => {
-                setActiveTab(tab.id as any);
+                setActiveTab(tab.id);
                 setOpenPosPickerPieceId(null);
                 setOpenObjPicker(null);
               }}
@@ -238,7 +284,7 @@ export function JardinsEnigmaTracker({ compact = false, onCopyTravel }: JardinsE
                 "px-2.5 py-1 rounded text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer select-none",
                 activeTab === tab.id
                   ? "bg-success/15 text-success border border-success/40"
-                  : "text-muted-foreground hover:text-foreground hover:bg-white/[0.04] border border-transparent"
+                  : "text-muted-foreground hover:text-foreground hover:bg-elevated border border-transparent"
               )}
             >
               <span>{tab.icon}</span>
@@ -251,7 +297,7 @@ export function JardinsEnigmaTracker({ compact = false, onCopyTravel }: JardinsE
           type="button"
           onClick={resetAll}
           title={isEn ? "Reset all 4 puzzles" : "Réinitialiser l'ensemble des 4 énigmes"}
-          className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium text-muted-foreground hover:text-rose-300 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/30 transition-all cursor-pointer"
+          className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium text-muted-foreground hover:text-danger hover:bg-danger/10 border border-transparent hover:border-danger/30 transition-all cursor-pointer"
         >
           <RotateCcw size={11} />
           <span>{isEn ? "Reset all" : "Tout reset"}</span>
@@ -286,11 +332,11 @@ export function JardinsEnigmaTracker({ compact = false, onCopyTravel }: JardinsE
                     <button
                       key={dir.id}
                       type="button"
-                      onClick={() => setActiveDirection(dir.id as any)}
+                      onClick={() => setActiveDirection(dir.id)}
                       className={cn(
                         "w-7 h-7 rounded flex items-center justify-center font-bold text-xs border transition-all cursor-pointer",
                         activeDirection === dir.id
-                          ? "bg-success text-black border-success font-black shadow-sm"
+                          ? "bg-success text-background border-success font-bold"
                           : "bg-surface border-border text-muted-foreground hover:text-foreground"
                       )}
                       title={dir.label}
@@ -303,8 +349,8 @@ export function JardinsEnigmaTracker({ compact = false, onCopyTravel }: JardinsE
 
               {/* Photos comparatives */}
               <div className="grid grid-cols-2 gap-2">
-                <div className="rounded-lg border border-border bg-black/40 overflow-hidden">
-                  <div className="px-2 py-1 bg-white/[0.03] border-b border-border text-[10px] font-medium text-muted-foreground truncate">
+                <div className="rounded-lg border border-border bg-background/60 overflow-hidden">
+                  <div className="px-2 py-1 bg-elevated/50 border-b border-border text-[10px] font-medium text-muted-foreground truncate">
                     {isEn ? "Protectors Enclosure" : "Clos des Protecteurs"}
                   </div>
                   <img
@@ -313,8 +359,8 @@ export function JardinsEnigmaTracker({ compact = false, onCopyTravel }: JardinsE
                     className="w-full h-32 sm:h-36 object-cover"
                   />
                 </div>
-                <div className="rounded-lg border border-border bg-black/40 overflow-hidden">
-                  <div className="px-2 py-1 bg-white/[0.03] border-b border-border text-[10px] font-medium text-muted-foreground truncate">
+                <div className="rounded-lg border border-border bg-background/60 overflow-hidden">
+                  <div className="px-2 py-1 bg-elevated/50 border-b border-border text-[10px] font-medium text-muted-foreground truncate">
                     {isEn ? "Ephedra's Courtyard (Miniature)" : "Cour d'Éphèdre (Miniature)"}
                   </div>
                   <img
@@ -342,8 +388,8 @@ export function JardinsEnigmaTracker({ compact = false, onCopyTravel }: JardinsE
                       className={cn(
                         "p-1.5 rounded-lg border flex flex-col items-center justify-center gap-1 transition-all cursor-pointer",
                         statueSelected === st.id
-                          ? "bg-success/20 border-success text-success shadow-sm"
-                          : "bg-surface border-border text-muted-foreground hover:text-foreground hover:bg-white/[0.02]"
+                          ? "bg-success/20 border-success text-success"
+                          : "bg-surface border-border text-muted-foreground hover:text-foreground hover:bg-elevated/50"
                       )}
                       title={st.name}
                     >
@@ -367,8 +413,8 @@ export function JardinsEnigmaTracker({ compact = false, onCopyTravel }: JardinsE
                       onClick={() => setSelectedColor(col.id)}
                       style={{
                         backgroundColor: selectedColor === col.id ? `${col.hex}33` : "transparent",
-                        borderColor: selectedColor === col.id ? col.hex : "rgba(255,255,255,0.1)",
-                        color: selectedColor === col.id ? col.hex : "rgba(255,255,255,0.7)",
+                        borderColor: selectedColor === col.id ? col.hex : "var(--border)",
+                        color: selectedColor === col.id ? col.hex : "var(--muted-foreground)",
                       }}
                       className={cn(
                         "py-1.5 px-2 rounded-lg border text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
@@ -389,11 +435,11 @@ export function JardinsEnigmaTracker({ compact = false, onCopyTravel }: JardinsE
                 {currentStatueResult ? (
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div>
-                      <div className="text-xl font-mono font-black text-foreground">
+                      <div className="text-xl font-mono font-bold text-foreground">
                         {currentStatueResult.pos}
                       </div>
                       <span className="text-[11px] text-success font-medium">
-                        {isEn ? "Orientation:" : "Orientation :"} {currentStatueResult.arrow}
+                        {isEn ? "Map:" : "Carte :"} {currentStatueResult.arrow}
                       </span>
                     </div>
 
@@ -403,7 +449,7 @@ export function JardinsEnigmaTracker({ compact = false, onCopyTravel }: JardinsE
                       className={cn(
                         "px-2.5 py-1.5 rounded font-mono text-[11px] font-bold border transition-all cursor-pointer flex items-center gap-1",
                         copiedKey === "statue-target"
-                          ? "bg-success text-black border-success"
+                          ? "bg-success text-background border-success"
                           : "bg-success/20 hover:bg-success/30 text-success border-success/40"
                       )}
                     >
@@ -452,7 +498,7 @@ export function JardinsEnigmaTracker({ compact = false, onCopyTravel }: JardinsE
                         <button
                           type="button"
                           onClick={() => setPiecesPos((prev) => ({ ...prev, [piece.id]: "" }))}
-                          className="text-muted-foreground hover:text-white p-0.5"
+                          className="text-muted-foreground hover:text-foreground p-0.5"
                         >
                           <X size={12} />
                         </button>
@@ -470,15 +516,15 @@ export function JardinsEnigmaTracker({ compact = false, onCopyTravel }: JardinsE
 
                   {/* Popover Grid A1..K11 */}
                   {isOpen && (
-                    <div className="absolute top-full left-0 mt-1 z-30 w-72 bg-[#12161f] border border-white/20 rounded-lg p-2 shadow-2xl space-y-1 animate-in fade-in duration-100">
-                      <div className="flex items-center justify-between border-b border-white/10 pb-1 mb-1">
+                    <div className="absolute top-full left-0 mt-1 z-30 w-72 bg-elevated border border-border-strong rounded-lg p-2 space-y-1">
+                      <div className="flex items-center justify-between border-b border-border pb-1 mb-1">
                         <span className="text-[10px] font-bold text-muted-foreground uppercase">
                           {isEn ? `Grid A1..K11 (${piece.name})` : `Grille A1..K11 (${piece.name})`}
                         </span>
                         <button
                           type="button"
                           onClick={() => setOpenPosPickerPieceId(null)}
-                          className="text-muted-foreground hover:text-white"
+                          className="text-muted-foreground hover:text-foreground"
                         >
                           <X size={12} />
                         </button>
@@ -504,8 +550,8 @@ export function JardinsEnigmaTracker({ compact = false, onCopyTravel }: JardinsE
                                     className={cn(
                                       "h-5 rounded text-[9px] font-mono font-semibold transition-all cursor-pointer flex items-center justify-center",
                                       isCurrent
-                                        ? "bg-success text-black font-black"
-                                        : "bg-white/[0.04] hover:bg-success/30 text-white/80"
+                                        ? "bg-success text-background font-bold"
+                                        : "bg-elevated/60 hover:bg-success/30 text-foreground/80"
                                     )}
                                   >
                                     {row}
@@ -542,7 +588,7 @@ export function JardinsEnigmaTracker({ compact = false, onCopyTravel }: JardinsE
               return (
                 <div key={roman} className="p-3 rounded-lg border border-border bg-surface/50 space-y-2.5">
                   <div className="flex items-center justify-between border-b border-border pb-1.5">
-                    <span className="font-mono text-xs font-black text-foreground">
+                    <span className="font-mono text-xs font-bold text-foreground">
                       {isEn ? `Stele ${roman}` : `Stèle ${roman}`}
                     </span>
                     <span className="text-[10px] text-muted-foreground">
@@ -576,7 +622,7 @@ export function JardinsEnigmaTracker({ compact = false, onCopyTravel }: JardinsE
                               className={cn(
                                 "w-6 h-6 rounded flex items-center justify-center text-xs border transition-all cursor-pointer shrink-0",
                                 hasFleur
-                                  ? "bg-rose-500 text-white border-rose-400 font-bold scale-105"
+                                  ? "bg-danger text-background border-danger font-bold"
                                   : "bg-surface border-border text-muted-foreground/60 hover:text-muted-foreground"
                               )}
                             >
@@ -585,7 +631,7 @@ export function JardinsEnigmaTracker({ compact = false, onCopyTravel }: JardinsE
 
                             {/* Slot Item */}
                             {itemDef ? (
-                              <div className="flex-1 flex items-center justify-between px-2 py-1 rounded bg-white/[0.04] border border-border text-xs">
+                              <div className="flex-1 flex items-center justify-between px-2 py-1 rounded bg-elevated/60 border border-border text-xs">
                                 <div className="flex items-center gap-1.5 truncate">
                                   <img src={itemDef.icon} alt={itemDef.name} className="w-5 h-5 object-contain" />
                                   <span className="truncate font-medium">{itemDef.name}</span>
@@ -600,7 +646,7 @@ export function JardinsEnigmaTracker({ compact = false, onCopyTravel }: JardinsE
                                       setFleursPerRomain((prev) => ({ ...prev, [roman]: null }));
                                     }
                                   }}
-                                  className="text-muted-foreground hover:text-white p-0.5 ml-1"
+                                  className="text-muted-foreground hover:text-foreground p-0.5 ml-1"
                                 >
                                   <X size={11} />
                                 </button>
@@ -620,7 +666,7 @@ export function JardinsEnigmaTracker({ compact = false, onCopyTravel }: JardinsE
 
                           {/* Popover Objets */}
                           {isPickerOpen && (
-                            <div className="absolute top-full left-0 mt-1 z-30 w-56 bg-[#12161f] border border-white/20 rounded-lg p-1.5 shadow-2xl grid grid-cols-2 gap-1 animate-in fade-in duration-100">
+                            <div className="absolute top-full left-0 mt-1 z-30 w-56 bg-elevated border border-border-strong rounded-lg p-1.5 grid grid-cols-2 gap-1">
                               {belladoneItems.map((obj) => {
                                 const isDis = used.has(obj.id);
                                 return (
@@ -638,7 +684,7 @@ export function JardinsEnigmaTracker({ compact = false, onCopyTravel }: JardinsE
                                       "flex items-center gap-1.5 p-1 rounded text-[11px] transition-all cursor-pointer text-left",
                                       isDis
                                         ? "opacity-30 cursor-not-allowed"
-                                        : "hover:bg-white/[0.08] text-white/90"
+                                        : "hover:bg-elevated text-foreground/90"
                                     )}
                                   >
                                     <img src={obj.icon} alt={obj.name} className="w-4 h-4 object-contain" />
@@ -671,11 +717,11 @@ export function JardinsEnigmaTracker({ compact = false, onCopyTravel }: JardinsE
                   style={{
                     backgroundColor: selectedColor === col.id ? col.hex : `${col.hex}33`,
                     borderColor: col.hex,
-                    color: selectedColor === col.id ? "#000" : col.hex,
+                    color: selectedColor === col.id ? "var(--da-outline)" : col.hex,
                   }}
                   className={cn(
                     "px-2.5 py-1 rounded text-xs font-bold border transition-all cursor-pointer flex items-center gap-1",
-                    selectedColor === col.id ? "shadow-md scale-105" : "hover:opacity-100 opacity-80"
+                    selectedColor === col.id ? "scale-105" : "hover:opacity-100 opacity-80"
                   )}
                 >
                   <span className="w-2 h-2 rounded-full bg-current" />
@@ -708,13 +754,13 @@ export function JardinsEnigmaTracker({ compact = false, onCopyTravel }: JardinsE
                 <div key={map.id} className="p-3.5 rounded-lg border border-border bg-surface/50 space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                      <Ship size={14} className="text-sky-400" />
+                      <Ship size={14} className="text-[var(--da-acc-ink)]" />
                       <span>{map.label}</span>
                     </span>
                     <span
                       className={cn(
                         "text-[11px] font-mono font-bold px-2 py-0.5 rounded",
-                        isFull ? "bg-success/20 text-success" : "bg-white/[0.04] text-muted-foreground"
+                        isFull ? "bg-success/20 text-success" : "bg-elevated/60 text-muted-foreground"
                       )}
                     >
                       {count} / {isEn ? "3 boats" : "3 bateaux"}
@@ -725,7 +771,7 @@ export function JardinsEnigmaTracker({ compact = false, onCopyTravel }: JardinsE
                   <div className="grid grid-cols-5 gap-1 text-center font-mono">
                     <div className="h-6" />
                     {["A", "B", "C", "D"].map((c) => (
-                      <div key={c} className="h-6 flex items-center justify-center text-[11px] font-bold text-sky-400">
+                      <div key={c} className="h-6 flex items-center justify-center text-[11px] font-bold text-[var(--da-acc-ink)]">
                         {c}
                       </div>
                     ))}
@@ -747,8 +793,8 @@ export function JardinsEnigmaTracker({ compact = false, onCopyTravel }: JardinsE
                               className={cn(
                                 "h-10 rounded border font-mono text-xs font-bold transition-all cursor-pointer flex items-center justify-center select-none",
                                 isBoat
-                                  ? "bg-sky-500 text-black border-sky-400 font-black shadow-md scale-[1.02]"
-                                  : "bg-[#141923] hover:bg-[#1a2230] border-border text-muted-foreground/50 hover:text-white"
+                                  ? "bg-[var(--da-acc)] text-[var(--da-on)] border-[var(--da-acc2)] font-bold"
+                                  : "bg-elevated hover:bg-background border-border text-muted-foreground hover:text-foreground"
                               )}
                               title={`${col}${row} : ${isEn ? (isBoat ? "click to remove a boat" : "click to place a boat") : (isBoat ? "cliquer pour retirer un bateau" : "cliquer pour placer un bateau")}`}
                             >

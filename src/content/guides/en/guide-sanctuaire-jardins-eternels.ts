@@ -69,7 +69,7 @@ export const guide = {
 
         <h2>II. The Survival Gauge: 20 Shared Raid HP</h2>
         <p>
-            Your guild starts with a pool of <strong>20 shared team HP</strong>. If this counter drops to zero, the raid fails immediately for everyone.
+            Your guild starts with a pool of <strong>20 shared team HP</strong>. If this counter drops to zero, the raid fails immediately for everyone and the accumulated score resets to 0.
         </p>
 
         <div class="guide-image-container">
@@ -96,7 +96,7 @@ export const guide = {
 
         <h3>1. Puzzle 1: Belladonna's Naval Battle (2,000 pts)</h3>
         <p>
-            <strong>Zones involved:</strong> Monochrome Work [11,21] + Belladonna's Reserve [19,15] and [21,17].<br />
+            <strong>Zones involved:</strong> Monochrome Work (object maps [21,7] to [23,9]) + Belladonna's Reserve [19,15] and [21,17].<br />
             <strong>Team Role:</strong> 1 player in the Work clicks on the <strong>6 paper boats</strong> ("Reveal position"). The boats then appear on the two sea grids in the Reserve.
         </p>
         <pre><code>/travel 19,15</code></pre>
@@ -113,7 +113,7 @@ export const guide = {
 
         <div class="callout callout-tip">
             <strong>Interactive Boat Solver</strong>
-            <p>Use the <strong>Puzzles &gt; Boats</strong> tab of the PiP overlay to click the 4x3 grid and track all 6 ships on the fly.</p>
+            <p>Use the <strong>Boats</strong> tool built into the Wing 1 step of the PiP overlay to click the 4x3 grid and track all 6 ships on the fly.</p>
         </div>
 
         <hr />
@@ -131,20 +131,20 @@ export const guide = {
         </div>
 
         <p>
-            Then engage the 4-player chess combat in Ephedra's Courtyard [12,14]. Each player must stand on the exact cell matching one of the 4 pieces recorded. Once all 4 cells are occupied, pass your turn to complete the trial (+2,000 pts).
+            Then engage the 4-player chess combat (required) in Ephedra's Courtyard [12,14]. Each player is transformed into a piece (bishops move diagonally, rooks in lines) and must stand on the exact cell matching one of the 4 pieces recorded. At the end of Belladonna's 4th turn, the trial is won if everyone is correctly placed (+2,000 pts).
         </p>
 
         <div class="callout callout-warning">
             <strong>Beware of incorrect cells</strong>
-            <p>Any wrong cell deducts 1 HP from the raid pool (20 HP max). Use the A1..K11 board picker in the overlay to record positions before starting the fight.</p>
+            <p>Clicking a red piece in the Reserve costs nothing. However, a wrong placement at the end of Belladonna's 4 turns loses the fight: 1 HP per engaged character (4 players). Use the Chess tool built into the step to record positions before starting the fight.</p>
         </div>
 
         <hr />
 
         <h3>3. Puzzle 3: The Monochrome Work & Pedestals (2,000 pts)</h3>
         <p>
-            <strong>Zones involved:</strong> The 4 cross-shaped maps of the <em>Protectors' Enclosure</em> (North <strong>[11,19]</strong>, West <strong>[10,20]</strong>, East <strong>[12,20]</strong>, South <strong>[11,21]</strong>) + the entrance to the <em>Monochrome Work</em> (separate map at [11,21]).<br />
-            <strong>Team Role:</strong> Inspect pedestals I through IV in the Protectors' Enclosure. Note down the 2 items on each pedestal (8 items in total: <em>Pencils, Spool, Lantern, Kamas, Arachnee, Candle, Ring, Ruler</em>).
+            <strong>Zones involved:</strong> <em>Protectors' Enclosure</em> (pedestals I and III at <strong>[11,21]</strong>, II and IV at <strong>[12,20]</strong>; statue cross [11,19] N, [10,20] W, [12,20] E, [11,21] S) + the 8 object maps of the <em>Monochrome Work</em> ([21,7] to [23,9]).<br />
+            <strong>Team Role:</strong> Inspect pedestals I through IV in the Protectors' Enclosure. Note down the 2 items on each pedestal (8 items in total: <em>Pencils, Spool, Lantern, Kamas, Arachnee, Candle, Ring, Ruler</em>), then activate the paper flower of the matching item on its Work map, in order I → II → III → IV.
         </p>
         <pre><code>/travel 11,21</code></pre>
 
@@ -154,25 +154,25 @@ export const guide = {
         </div>
 
         <p>
-            Go into the Monochrome Work to activate the 4 corresponding flowers. The final colour that lights up (<strong>Orange, Blue, Red, or Green</strong>) is the crucial key for the Statues puzzle!
+            Go into the Monochrome Work to activate the 4 flowers in order I → II → III → IV. A wrong flower deducts 1 raid HP. The final colour that lights up (<strong>Orange, Blue, Red, or Green</strong>) is used in the Protectors' Enclosure (statue + color) and for the Courtyard Sentry obelisk.
         </p>
 
         <hr />
 
         <h3>4. Puzzle 4: The Protectors' Enclosure & Statues (2,000 pts)</h3>
         <p>
-            <strong>Zones involved:</strong> Protectors' Enclosure [11,19] + Ephedra's Courtyard [12,14].<br />
+            <strong>Zones involved:</strong> Protectors' Enclosure [11,20] (center statue) + Ephedra's Courtyard [12,14].<br />
             <strong>Team Role:</strong> Compare the 4 views of the Enclosure (Top, Bottom, Left, Right) to Ephedra's miniature to identify the monster statue that appeared in the center and the colour discovered in Step 3.
         </p>
-        <pre><code>/travel 11,19</code></pre>
+        <pre><code>/travel 11,20</code></pre>
 
         <div class="guide-image-container">
             <img src="/images/guides/sanctuaire/157-133statues.jpg" alt="Statues of the Protectors Enclosure" class="guide-image" />
-            <span class="guide-caption">Verify the central statue and face the correct direction on the designated cell</span>
+            <span class="guide-caption">Verify the central statue and engage the right protector based on the color</span>
         </div>
 
         <p>
-            Following the truth table (faithfully reproduced in our interactive solver), you will obtain the target protector's coordinates (<em>Fracamelia, Tritulip, Muguegide, or Dahliane</em>) and the required heading direction. Move to the cell, turn in the right direction, and engage combat to awaken the Enclosure Guardian.
+            Following the truth table (faithfully reproduced in our Statues tool), you get the target protector's coordinates (<em>Fracamelia, Tritulip, Muguegide, or Dahliane</em>) from the statue and color. Move to the indicated map and engage the right monster to awaken the Enclosure Guardian — a wrong monster loses the fight and 1 HP per engaged character (up to 4 players, solo possible).
         </p>
 
         <h2>IV. The 4 Guardians & The Castle Corridor</h2>
@@ -180,14 +180,14 @@ export const guide = {
             Once all 4 puzzles are solved, the 4 zone guardians awaken. Each victory awards <strong>5,000 points</strong> (20,000 pts in total):
         </p>
         <ul>
-            <li><strong>Work Watcher (Monochrome Work):</strong> Air/Earth guardian with AoE pushback and heavy turn-1 burst. Prepare shields or damage reduction before engaging so you do not waste raid HP.</li>
-            <li><strong>Enclosure Guardian (Protectors' Enclosure):</strong> Armoured protector placing shield glyphs. Avoid stacking on its protection zones and take it down from range or with debuffs.</li>
-            <li><strong>Reserve Defender (Belladonna Reserve):</strong> Life steal and MP reduction specialist. Equip some MP parry and focus fire so it cannot heal back up.</li>
-            <li><strong>Courtyard Sentry (Ephedra's Courtyard):</strong> Long-range non-LoS attacks. Use team protections and commit a full roster: every defeat in a group fight costs <strong>1 HP per engaged character</strong>.</li>
+            <li><strong>Work Watcher (Monochrome Work):</strong> Invulnerable: first kill the monster matching the statue that appeared in the Enclosure (wrong monster = defeat and HP loss). It has Blindéfense (−40% damage taken, unmovable), pulls up to 6 Range and hits in air/fire/earth.</li>
+            <li><strong>Enclosure Guardian (Protectors' Enclosure):</strong> Invulnerable: step on the 4 glyphs matching objects that carried a paper flower in the Monochrome Work (8 glyphs, 4 traps; mistake = defeat). It heals allies and poisons (Hydrose).</li>
+            <li><strong>Reserve Defender (Belladonna Reserve):</strong> No invulnerability, but it plays twice per turn once its 4 monsters are killed. Its passive grants +5% damage dealt and taken per turn (10 stacks max): hits very hard, bring heals/protection and a Prymune.</li>
+            <li><strong>Courtyard Sentry (Ephedra's Courtyard):</strong> Invulnerable: drop the obelisk matching the Work color to 1 HP (4 obelisks of 5,000 HP, +30% damage taken; wrong obelisk = defeat), then place the Sentry inside the obelisk glyph to make it vulnerable.</li>
         </ul>
         <div class="callout callout-tip">
             <strong>Profitability tip: solid score even without the final bosses</strong>
-            <p>The 4 puzzles (8,000 pts), 4 guardians (20,000 pts) and corridor (up to 30,000 pts combined) already unlock a large share of weekly reward chests for a learning guild before tackling the Scarlet Queen and Cursed Princess.</p>
+            <p>The 4 puzzles (8,000 pts), 4 guardians (20,000 pts) and corridor (2,000 pts, 30,000 pts combined) already unlock a large share of weekly reward chests for a learning guild before tackling the Scarlet Queen and Cursed Princess.</p>
         </div>
 
         <h3>The Castle Corridor (10 Rooms / 60 Solo Combats)</h3>
@@ -204,8 +204,8 @@ export const guide = {
         <div class="callout callout-warning">
             <strong>Vital Corridor Rules (One-shot risk)</strong>
             <ul>
-                <li><strong>2,601+ Initiative mandatory:</strong> Monsters have 2,600 initiative. Equip an Initiative trophy to play first and avoid lethal turn 1 damage.</li>
-                <li><strong>"Protectors' Ferocity" Passive:</strong> If you end your turn farther than 4 range from the monster with a clear line of sight, it gains 100% critical hit and doubled damage. Always end within 4 range, or place a static obstacle (tree, cawot, dial) to block LoS!</li>
+                <li><strong>2,601+ Initiative strongly recommended:</strong> Monsters have 2,600 initiative. Equip an Initiative trophy to play first and avoid lethal turn 1 damage.</li>
+                <li><strong>"Protectors' Ferocity" Passive:</strong> If the monster starts its turn seeing a character at more than 4 Range (5 Range or more), it teleports to melee, applies Gravity for 2 turns, deals 800 damage and gains 3 AP, +30% final damage and Untacklable for 1 turn. End within 4 Range, or place a summon to block line of sight!</li>
                 <li><strong>Each defeat deducts 1 raid HP:</strong> Do not take unnecessary risks; prioritize life steal and shielding spells.</li>
             </ul>
         </div>
@@ -224,10 +224,10 @@ export const guide = {
         <h3>1. Phase 1: The Dungeons & The "Escaped" State</h3>
         <ul>
             <li><strong>Start in 4 pairs:</strong> Players start locked in pairs across 4 corner cells with 2 monsters sharing damage per cell. Kill all monsters to open all cells simultaneously.</li>
-            <li><strong>"Imperial Exile" Spell:</strong> Each turn, the Queen imprisons a random player in a cell. The prisoner loses 10% HP per turn and skips their turn.</li>
-            <li><strong>Freeing via the Floracle (5,000 damage):</strong> To free an imprisoned ally, hit the <em>Floracle</em> entity in front of the cell (+100% damage taken).</li>
-            <li><strong>Escaped State (Lethal Danger):</strong> Upon release, the freed player carries the <em>Escaped</em> state for 1 turn. If the Queen hits them in melee range with <em>Execution of the Escaped</em>, they take 3,000+ instant damage! <strong>The Pandawa must lock or push the Queen far from escaped players.</strong></li>
-            <li><strong>Royal Retribution:</strong> 2-turn delayed spell dealing 2,000 global damage (+1,200 extra damage if allies are still imprisoned). Free your teammates before detonation!</li>
+            <li><strong>"Imperial Exile" Spell:</strong> The Queen imprisons a player in a cell (8 Range non-LoS, 1 per cell; if every character is in a cell, the fight is lost). The prisoner skips their turns and takes 10% of their current HP per turn.</li>
+            <li><strong>Freeing via the Floracle (5,000 damage):</strong> To free an imprisoned ally, hit the <em>Floracle</em> entity in front of the cell (+100% damage taken, threshold at 1 HP; it then recovers its 5,000 HP and stays invulnerable while the cell is empty).</li>
+            <li><strong>Escaped State (Lethal Danger):</strong> Upon release, the freed player carries the <em>Escaped</em> state for 1 turn. If the Queen hits them in melee range with <em>Execution of the Escaped</em>, they take 10% of their current HP then 2,200 fire damage (≈ 2,000–3,000)! <strong>Keep them away or protect them for 1 turn.</strong></li>
+            <li><strong>Royal Retribution:</strong> 2-turn delayed spell: 500 damage in each element (2,000 total) to everyone outside cells, +200 per element (800) per character still in a cell, and heals the Queen if any cell is occupied. Plan ahead: free them (Escaped state) or leave them in cells (damage + heal).</li>
         </ul>
 
         <div class="guide-image-container">
@@ -248,7 +248,7 @@ export const guide = {
         <div class="callout callout-tip">
             <strong>Queen unlock sequence</strong>
             <ol>
-                <li>Kill the <strong>Princess's Will</strong> first to stop heals and MP reductions.</li>
+                <li>Kill the <strong>Princess's Will</strong> first (30,000 HP, invulnerable until the end of its 1st turn) to stop Maternal Protection and Drainfecte.</li>
                 <li>Destroy the <strong>Rooted Pommel</strong> and the <strong>Flowered Blade</strong> on the opposite borders.</li>
                 <li>The Queen's invulnerability drops: unleash your heaviest burst (Iop's Wrath, Rogue bomb walls) to melt her remaining 50,000 HP!</li>
             </ol>
@@ -276,7 +276,7 @@ export const guide = {
 
         <h3>2. The Cursed Aura & Petrification</h3>
         <p>
-            Starting on Turn 2, any character in the Princess's <strong>direct line of sight</strong> at the start of her turn turns into a <em>Cursed Statue</em> and will suffer instant death on the next turn!
+            Starting on Turn 2, any character in the Princess's <strong>direct line of sight</strong> at the start of her turn turns into a <em>Cursed Statue</em> and will suffer instant death on the next turn, unless an ally hits the statue with a weapon to cancel the OS!
         </p>
 
         <div class="guide-image-container">
@@ -299,7 +299,7 @@ export const guide = {
             <li>Leave the Cursed Flower on the enemy side: it spawns a <strong>purple glyph</strong> on the ground.</li>
             <li>A mobile player steps onto the glyph and gains the <strong>"Floral Incantation"</strong> spell (2 AP, 10 Range non-LoS).</li>
             <li>Cast <em>Floral Incantation</em> once on the Princess (applies the state), then a second time via a new glyph to <strong>remove her invulnerability permanently</strong>.</li>
-            <li><strong>Counter "Floral Storm":</strong> The Princess heals 10,000 HP at 6 Bloom increments. Apply Incurable state (Eniripsa or Lesson of Grunob) to negate this heal.</li>
+            <li><strong>Counter "Floral Storm":</strong> The Princess heals 10,000 HP at Bloom 10. Apply healing reduction (Lesson of Grunob) or Incurable state (Eniripsa) to negate this heal.</li>
             <li>Finish the Princess <strong>exclusively with ranged spells and attacks</strong> (melee invulnerability remains active until the end!).</li>
         </ol>
 
@@ -310,11 +310,11 @@ export const guide = {
 
         <div class="guide-image-container">
             <img src="/assets/dofus/eclat-entravant.png" alt="Hindering Shard in Guild Hall" class="guide-image" />
-            <span class="guide-caption">Hindering Shard: bonus of +30 MP Retraction and +30 AP Retraction for one combat (Guildaton Collector)</span>
+            <span class="guide-caption">Hindering Shard: bonus of +30 MP Retraction for one combat (Guildaton Collector)</span>
         </div>
 
         <p>
-            <strong>Gear &amp; stat prerequisites (300+ MP Retraction):</strong> Two dedicated MP removal classes (ideally an <strong>Enutrof</strong> and a <strong>Sadida</strong>) must reach at least <strong>300 MP Retraction</strong>. Invest all attribute points into Wisdom and consume a <em>Hindering Shard</em> (+30 MP Retraction and +30 AP Retraction for one fight, sold by the Guildaton Collector inside the Guild Hall).
+            <strong>Requirements for the Autowin option (300+ MP Retraction):</strong> Two dedicated MP removal classes (ideally an <strong>Enutrof</strong> and a <strong>Sadida</strong>) should aim for at least <strong>300 MP Retraction</strong> — this setup is not mandatory to defeat the Princess another way. Invest all attribute points into Wisdom and consume a <em>Hindering Shard</em> (+30 MP Retraction for the fight, sold by the Guildaton Collector inside the Guild Hall).
         </p>
 
         <p>
@@ -346,9 +346,9 @@ export const guide = {
             <li><strong>Phase 2 persistence:</strong> Since MP debuffs last for a full game round, the Princess remains locked at 0 MP across both of her consecutive turns in phase 2.</li>
         </ul>
 
-        <h2>VII. Recommended Setups &amp; Synergies (16 Players)</h2>
+        <h2>VII. Suggested Setups &amp; Synergies (16 Players)</h2>
         <p>
-            A well-balanced party composition guarantees success across all 4 wings and both boss encounters:
+            A well-balanced party makes the 4 wings and both boss encounters easier — these synergies are suggestions, no composition is mandatory:
         </p>
 
         <table>
@@ -367,7 +367,7 @@ export const guide = {
                             Pandawa
                         </span>
                     </td>
-                    <td><strong>Core Staple</strong> (Melee Placement &amp; Tank)</td>
+                    <td><strong>Suggested Synergy</strong> (Melee Placement &amp; Tank)</td>
                     <td><em>Brewing, Vulnerability, Karcham</em>. Locks the Scarlet Queen in melee and keeps her away from Escaped allies.</td>
                 </tr>
                 <tr>
@@ -377,7 +377,7 @@ export const guide = {
                             Cra
                         </span>
                     </td>
-                    <td><strong>Core Staple</strong> (Pure Ranged DPS)</td>
+                    <td><strong>Suggested Synergy</strong> (Pure Ranged DPS)</td>
                     <td><em>Distant Shooting, Destructive Arrow, non-LoS arrows</em>. Primary DPS dealer against the Cursed Princess (melee invulnerable).</td>
                 </tr>
                 <tr>
@@ -485,9 +485,9 @@ export const guide = {
 
         <h3>Key Gear &amp; Optimizations</h3>
         <ul>
-            <li><strong>Hindering Shard (Guild Hall):</strong> Grants +30 MP Retraction and +30 AP Retraction for 1 fight, indispensable to push drainers over the 300 MP retraction threshold.</li>
+            <li><strong>Hindering Shard (Guild Hall):</strong> Grants +30 MP Retraction for 1 fight, useful to push drainers over the 300 MP retraction threshold (Autowin option).</li>
             <li><strong>300+ MP Retraction Set (Full Wisdom):</strong> Full allocation into Wisdom and specialized gear to overcome the Princess's 350 base MP dodge.</li>
-            <li><strong>Initiative Trophy (2,601+ required):</strong> Crucial on every corridor fighter to act before the monsters and avoid lethal turn 1 criticals.</li>
+            <li><strong>Initiative Trophy (2,601+ recommended):</strong> Strongly recommended on corridor fighters to act before the monsters and avoid lethal turn 1 criticals.</li>
             <li><strong>Nebulous Dofus:</strong> Line up high-damage turns with the Wills (30,000 HP) and vulnerable boss phases.</li>
             <li><strong>Lesson of Grunob or Incurable spells:</strong> Completely counters the 10,000 HP healing of <em>Floral Storm</em> during Princess Phase 2.</li>
         </ul>

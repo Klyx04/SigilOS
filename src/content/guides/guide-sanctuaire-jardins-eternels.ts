@@ -69,7 +69,7 @@ export const guide = {
 
         <h2>II. La Jauge de Survie : Les 20 PV du Raid</h2>
         <p>
-            Votre guilde démarre avec un compteur de <strong>20 PV d'équipe partagés</strong>. Si ce compteur atteint zéro, l'instance échoue immédiatement pour tout le monde.
+            Votre guilde démarre avec un compteur de <strong>20 PV d'équipe partagés</strong>. Si ce compteur atteint zéro, l'instance échoue immédiatement pour tout le monde et le score accumulé est remis à 0.
         </p>
 
         <div class="guide-image-container">
@@ -96,7 +96,7 @@ export const guide = {
 
         <h3>1. Énigme 1 : La Bataille Navale de Belladone (2 000 pts)</h3>
         <p>
-            <strong>Zones impliquées :</strong> Ouvrage Monochrome [11,21] + Réserve de Belladone [19,15] et [21,17].<br />
+            <strong>Zones impliquées :</strong> Ouvrage Monochrome (maps-objets [21,7] à [23,9]) + Réserve de Belladone [19,15] et [21,17].<br />
             <strong>Rôle Équipe :</strong> 1 joueur dans l'Ouvrage clique sur les <strong>6 bateaux en papier</strong> (« Dévoiler la position »). Les bateaux apparaissent alors sur les deux grilles maritimes de la Réserve.
         </p>
         <pre><code>/travel 19,15</code></pre>
@@ -113,7 +113,7 @@ export const guide = {
 
         <div class="callout callout-tip">
             <strong>Outil Bateaux Interactif</strong>
-            <p>Utilisez l'onglet <strong>Énigmes &gt; Bateaux</strong> de l'overlay PiP pour cliquer sur la grille 4x3 et cocher vos 6 navires au fur et à mesure.</p>
+            <p>Utilisez l'outil <strong>Bateaux</strong> intégré à l'étape Aile 1 de l'overlay PiP pour cliquer sur la grille 4x3 et cocher vos 6 navires au fur et à mesure.</p>
         </div>
 
         <hr />
@@ -131,20 +131,20 @@ export const guide = {
         </div>
 
         <p>
-            Engagez ensuite le combat d'échecs à 4 joueurs en Cour d'Éphèdre [12,14]. Chaque joueur doit positionner son personnage sur la case exacte correspondant à l'une des 4 pièces notées. Une fois les 4 cases occupées, passez votre tour pour valider l'épreuve (+2 000 pts).
+            Engagez ensuite le combat d'échecs à 4 joueurs (obligatoire) en Cour d'Éphèdre [12,14]. Chaque joueur est transformé en pièce (Fous en diagonale, Tours en ligne) et doit se placer sur la case exacte correspondant à l'une des 4 pièces notées. Au bout du 4e tour de Belladone, le combat est gagné si vous êtes bien placés (+2 000 pts).
         </p>
 
         <div class="callout callout-warning">
             <strong>Attention aux erreurs de case</strong>
-            <p>Toute case incorrecte déduit 1 PV au compteur de raid (20 PV max). Utilisez le sélecteur de grille A1..K11 dans l'overlay pour noter les positions avant d'engager.</p>
+            <p>Cliquer sur une pièce rouge dans la Réserve ne coûte rien. En revanche, un mauvais placement au bout des 4 tours de Belladone fait perdre le combat : 1 PV par personnage engagé (4 joueurs). Utilisez l'outil Échecs intégré à l'étape pour noter les positions avant d'engager.</p>
         </div>
 
         <hr />
 
         <h3>3. Énigme 3 : L'Ouvrage Monochrome & Piédestaux (2 000 pts)</h3>
         <p>
-            <strong>Zones impliquées :</strong> Les 4 cartes en croix du <em>Clos des Protecteurs</em> (Nord <strong>[11,19]</strong>, Ouest <strong>[10,20]</strong>, Est <strong>[12,20]</strong>, Sud <strong>[11,21]</strong>) + l'entrée de l'<em>Ouvrage Monochrome</em> (carte distincte en [11,21]).<br />
-            <strong>Rôle Équipe :</strong> Examinez les piédestaux stèles I à IV dans le Clos des Protecteurs. Notez les 2 objets par piédestal (8 objets au total : <em>Crayons, Bobine, Lanterne, Kamas, Arakne, Bougie, Bague, Règle</em>).
+            <strong>Zones impliquées :</strong> <em>Clos des Protecteurs</em> (piédestaux I et III en <strong>[11,21]</strong>, II et IV en <strong>[12,20]</strong> ; croix des statues [11,19] N, [10,20] O, [12,20] E, [11,21] S) + les 8 maps-objets de l'<em>Ouvrage Monochrome</em> ([21,7] à [23,9]).<br />
+            <strong>Rôle Équipe :</strong> Examinez les piédestaux I à IV dans le Clos des Protecteurs. Notez les 2 objets par piédestal (8 objets au total : <em>Crayons, Bobine, Lanterne, Kamas, Arakne, Bougie, Bague, Règle</em>), puis activez la fleur en papier de l'objet correspondant sur sa map de l'Ouvrage, dans l'ordre I → II → III → IV.
         </p>
         <pre><code>/travel 11,21</code></pre>
 
@@ -154,25 +154,25 @@ export const guide = {
         </div>
 
         <p>
-            Rendez-vous dans l'Ouvrage Monochrome pour activer les 4 fleurs associées. La couleur finale qui s'illumine (<strong>Orange, Bleu, Rouge ou Vert</strong>) est la clé absolue de l'énigme des Statues !
+            Rendez-vous dans l'Ouvrage Monochrome pour activer les 4 fleurs dans l'ordre I → II → III → IV. Une erreur de fleur retire 1 PV au raid. La couleur finale qui s'illumine (<strong>Orange, Bleu, Rouge ou Vert</strong>) sert au Clos des Protecteurs (statue + couleur) et à l'obélisque de la Sentinelle de la Cour.
         </p>
 
         <hr />
 
         <h3>4. Énigme 4 : Le Clos des Protecteurs & Statues (2 000 pts)</h3>
         <p>
-            <strong>Zones impliquées :</strong> Clos des Protecteurs [11,19] + Cour d'Éphèdre [12,14].<br />
+            <strong>Zones impliquées :</strong> Clos des Protecteurs [11,20] (statue centrale) + Cour d'Éphèdre [12,14].<br />
             <strong>Rôle Équipe :</strong> Comparez les 4 vues du Clos (Haut, Bas, Gauche, Droite) à la miniature d'Éphèdre pour identifier la statue de monstre apparue au centre et la couleur débloquée à l'étape 3.
         </p>
-        <pre><code>/travel 11,19</code></pre>
+        <pre><code>/travel 11,20</code></pre>
 
         <div class="guide-image-container">
             <img src="/images/guides/sanctuaire/157-133statues.jpg" alt="Statues du Clos des Protecteurs" class="guide-image" />
-            <span class="guide-caption">Vérifiez la statue centrale et orientez votre regard sur la dalle indiquée</span>
+            <span class="guide-caption">Vérifiez la statue centrale et engagez le bon protecteur selon la couleur</span>
         </div>
 
         <p>
-            Selon la table de vérité (reproduite fidèlement dans notre solveur interactif), vous obtenez la coordonnée du protecteur cible (<em>Fracamélia, Tritulipe, Muguégide ou Dahliane</em>) ainsi que l'orientation requise. Rendez-vous sur la case, faites face dans la bonne direction et engagez le combat pour réveiller le Gardien du Clos.
+            Selon la table de vérité (reproduite fidèlement dans notre outil Statues), vous obtenez la coordonnée du protecteur cible (<em>Fracamélia, Tritulipe, Muguégide ou Dahliane</em>) selon la statue et la couleur. Rendez-vous sur la carte indiquée et engagez le bon monstre pour réveiller le Gardien du Clos — un mauvais monstre fait perdre le combat et 1 PV par personnage engagé (4 joueurs max, solo possible).
         </p>
 
         <h2>IV. Les 4 Gardiens & Le Corridor du Château</h2>
@@ -180,14 +180,14 @@ export const guide = {
             Une fois les 4 énigmes résolues, les 4 gardiens de zone s'éveillent. Chaque victoire rapporte <strong>5 000 points</strong> (20 000 pts au total) :
         </p>
         <ul>
-            <li><strong>Veilleur de l'Ouvrage (Ouvrage Monochrome) :</strong> Gardien orienté Air/Terre avec répulsion en zone et gros burst dès le T1. Privilégiez des boucliers/réductions avant d'ouvrir le combat afin de ne pas gaspiller de PV de raid.</li>
-            <li><strong>Gardien du Clos (Clos des Protecteurs) :</strong> Protecteur robuste posant des glyphes d'armure. Évitez de vous regrouper sur ses zones de protection et neutralisez-le à distance ou via débuff.</li>
-            <li><strong>Défenseur de la Réserve (Réserve de Belladone) :</strong> Spécialiste du vol de vie et du retrait PM. Équipez un minimum d'esquive PM et concentrez vos frappes pour éviter qu'il ne remonte ses PV.</li>
-            <li><strong>Sentinelle de la Cour (Cour d'Éphèdre) :</strong> Attaques à longue portée sans ligne de vue. Utilisez les protections d'équipe et engagez à effectif complet : chaque défaite dans un combat à plusieurs coûte <strong>1 PV par personnage engagé</strong>.</li>
+            <li><strong>Veilleur de l'Ouvrage (Ouvrage Monochrome) :</strong> Invulnérable : éliminez d'abord le monstre qui correspond à la statue apparue au Clos (mauvais monstre = défaite et pertes de PV). Il possède Blindéfense (−40 % dégâts subis, indéplaçable), attire à 6 PO et tape air/feu/terre.</li>
+            <li><strong>Gardien du Clos (Clos des Protecteurs) :</strong> Invulnérable : marchez sur les 4 glyphes correspondant aux objets qui portaient une fleur en papier à l'Ouvrage Monochrome (8 glyphes dont 4 pièges ; erreur = défaite). Il soigne ses alliés et empoisonne (Hydrose).</li>
+            <li><strong>Défenseur de la Réserve (Réserve de Belladone) :</strong> Pas d'invulnérabilité, mais il joue 2 fois par tour une fois ses 4 monstres éliminés. Son passif lui donne +5 % de dégâts infligés et subis par tour (10 cumuls max) : tape très fort, prévoyez soins/protection et une Prymune.</li>
+            <li><strong>Sentinelle de la Cour (Cour d'Éphèdre) :</strong> Invulnérable : descendez à 1 PV l'obélisque de la couleur obtenue à l'Ouvrage (4 obélisques de 5 000 PV, +30 % dégâts subis ; mauvais obélisque = défaite), puis placez la Sentinelle dans le glyphe de l'obélisque pour la rendre vulnérable.</li>
         </ul>
         <div class="callout callout-tip">
             <strong>Astuce rentabilité : un bon score même sans les 2 boss finaux</strong>
-            <p>Les 4 énigmes (8 000 pts), les 4 gardiens (20 000 pts) et le corridor (jusqu'à 30 000 pts cumulés) suffisent déjà à débloquer une large partie des coffres de la frise hebdomadaire pour une guilde en découverte, avant de tenter la Reine Écarlate et la Princesse Maudite.</p>
+            <p>Les 4 énigmes (8 000 pts), les 4 gardiens (20 000 pts) et le corridor (2 000 pts, soit 30 000 pts cumulés) suffisent déjà à débloquer une large partie des coffres de la frise hebdomadaire pour une guilde en découverte, avant de tenter la Reine Écarlate et la Princesse Maudite.</p>
         </div>
 
         <h3>Le Corridor du Château (10 Salles / 60 Combats Solo)</h3>
@@ -204,8 +204,8 @@ export const guide = {
         <div class="callout callout-warning">
             <strong>Règles vitales du Corridor (Danger d'OS)</strong>
             <ul>
-                <li><strong>Initiative 2 601+ obligatoire :</strong> Les monstres ont 2 600 d'initiative. Équipez impérativement un trophée Initiative pour jouer en premier et éviter de subir un tour dévastateur.</li>
-                <li><strong>Passif « Férocité des Protecteurs » :</strong> Si vous terminez votre tour à plus de 4 PO du monstre avec une ligne de vue dégagée, il gagne 100% de critique et ses dégâts sont doublés. Terminez toujours à 4 PO ou moins, ou posez un obstacle statique (arbre, cawotte, cadran) pour casser la vue !</li>
+                <li><strong>Initiative 2 601+ fortement conseillée :</strong> Les monstres ont 2 600 d'initiative. Équipez un trophée Initiative pour jouer en premier et éviter un tour 1 dévastateur.</li>
+                <li><strong>Passif « Férocité des Protecteurs » :</strong> Si le monstre commence son tour avec un personnage en ligne de vue à plus de 4 PO (5 PO ou plus), il se téléporte au contact, applique Pesanteur 2 tours, inflige 800 dégâts et gagne 3 PA, +30 % de dégâts finaux et Intaclable 1 tour. Terminez à 4 PO ou moins, ou posez une invocation pour bloquer la ligne de vue !</li>
                 <li><strong>Chaque défaite retire 1 PV au raid :</strong> Ne prenez aucun risque inutile, privilégiez le vol de vie et les sorts de protection.</li>
             </ul>
         </div>
@@ -224,10 +224,10 @@ export const guide = {
         <h3>1. Phase 1 : Les Cachots & L'État « Évadé »</h3>
         <ul>
             <li><strong>Départ en 4 duos :</strong> Les joueurs débutent séparés par duos dans 4 cellules aux coins de la carte avec 2 monstres par cellule partageant leurs dégâts. Éliminez tous les monstres pour ouvrir simultanément les cachots.</li>
-            <li><strong>Sort « Exil Impérial » :</strong> À chaque tour, la Reine enferme un joueur aléatoire dans un cachot. Le joueur emprisonné subit 10% de ses PV par tour et passe son tour.</li>
-            <li><strong>Libération via le Floracle (5 000 dégâts) :</strong> Pour libérer un allié emprisonné, frappez l'entité <em>Floracle</em> située devant la cellule (elle subit +100% de dégâts).</li>
-            <li><strong>État Évadé (Danger Mortel) :</strong> À sa sortie, le joueur libéré porte l'état <em>Évadé</em> pendant 1 tour. Si la Reine le frappe au corps-à-corps avec son sort <em>Exécution de l'Évadé</em>, il subit plus de 3 000 dégâts instantanés ! <strong>Le Pandawa doit impérativement tacler ou repousser la Reine loin des évadés.</strong></li>
-            <li><strong>Châtiment Royal :</strong> Sort à retardement de 2 tours qui inflige 2 000 dégâts globaux (+1 200 dégâts supplémentaires si des alliés sont encore en cachot). Libérez vos coéquipiers avant la détonation !</li>
+            <li><strong>Sort « Exil Impérial » :</strong> La Reine enferme un joueur dans un cachot (8 PO sans LDV, 1 par cachot ; si tous les personnages sont en cachot, le combat est perdu). Le prisonnier passe ses tours et subit 10 % de ses PV actuels par tour.</li>
+            <li><strong>Libération via le Floracle (5 000 dégâts) :</strong> Pour libérer un allié emprisonné, frappez l'entité <em>Floracle</em> devant la cellule (elle subit +100 % de dégâts, seuil à 1 PV ; elle récupère ensuite ses 5 000 PV et reste invulnérable si le cachot est vide).</li>
+            <li><strong>État Évadé (Danger Mortel) :</strong> À sa sortie, le joueur libéré porte l'état <em>Évadé</em> pendant 1 tour. Si la Reine le frappe au corps-à-corps avec son sort <em>Exécution de l'Évadé</em>, il subit 10 % de ses PV actuels puis 2 200 dégâts feu (≈ 2 000–3 000) ! <strong>Éloignez-le ou protégez-le pendant 1 tour.</strong></li>
+            <li><strong>Châtiment Royal :</strong> Sort à retardement de 2 tours : 500 dégâts dans chaque élément (2 000 au total) à tous ceux hors des cachots, +200 par élément (800) par personnage encore en cachot, et soigne la Reine si un cachot est occupé. À anticiper : libérer (état Évadé) ou laisser en cachot (dégâts + soin).</li>
         </ul>
 
         <div class="guide-image-container">
@@ -248,7 +248,7 @@ export const guide = {
         <div class="callout callout-tip">
             <strong>Procédure de délock de la Reine</strong>
             <ol>
-                <li>Éliminez en priorité la <strong>Volonté de la Princesse</strong> pour stopper ses soins et ses retraits PM.</li>
+                <li>Éliminez en priorité la <strong>Volonté de la Princesse</strong> (30 000 PV, invulnérable jusqu'à la fin de son 1er tour) pour stopper Protection Maternelle et Drainfecte.</li>
                 <li>Frappez et détruisez le <strong>Pommeau Enraciné</strong> et la <strong>Lame Fleurie</strong> situés sur les berges opposées.</li>
                 <li>L'invulnérabilité de la Reine se dissipe : déclenchez votre burst le plus lourd (Colère de Iop, bombes Roublard) pour terrasser ses 50 000 PV !</li>
             </ol>
@@ -276,7 +276,7 @@ export const guide = {
 
         <h3>2. L'Aura Maudite & La Statufication</h3>
         <p>
-            À partir du Tour 2, tout personnage se trouvant dans la <strong>ligne de vue directe</strong> de la Princesse au début de son tour est transformé en <em>Statue Maudite</em> et subira une mort instantanée (OS) au tour suivant !
+            À partir du Tour 2, tout personnage se trouvant dans la <strong>ligne de vue directe</strong> de la Princesse au début de son tour est transformé en <em>Statue Maudite</em> et subira une mort instantanée (OS) au tour suivant, sauf si un allié donne un coup d'arme sur la statue pour annuler l'OS !
         </p>
 
         <div class="guide-image-container">
@@ -299,7 +299,7 @@ export const guide = {
             <li>Laissez la Fleur Maudite dans le camp ennemi : elle fait apparaître un <strong>glyphe violet</strong> au sol.</li>
             <li>Un joueur très mobile marche dans le glyphe et obtient le sort <strong>« Incantation Florale »</strong> (2 PA, 10 PO sans LDV).</li>
             <li>Lancez <em>Incantation Florale</em> une première fois sur la Princesse (applique l'état), puis une seconde fois via un nouveau glyphe pour <strong>lui retirer définitivement son invulnérabilité</strong>.</li>
-            <li><strong>Attention au sort « Tempête Florale » :</strong> La Princesse se soigne de 10 000 PV lorsqu'elle atteint 6 incréments de Floraison. Appliquez l'état Insoignable (Éniripsa ou Leçon de Grunob) pour neutraliser ce soin massif.</li>
+            <li><strong>Attention au sort « Tempête Florale » :</strong> La Princesse se soigne de 10 000 PV lorsqu'elle atteint l'état Floraison 10. Appliquez une réduction de soins (Leçon de Grunob) ou l'état Insoignable (Éniripsa) pour neutraliser ce soin massif.</li>
             <li>Achevez la Princesse <strong>exclusivement avec des attaques et sorts à distance</strong> (l'invulnérabilité en mêlée reste active jusqu'à la fin !).</li>
         </ol>
 
@@ -310,11 +310,11 @@ export const guide = {
 
         <div class="guide-image-container">
             <img src="/assets/dofus/eclat-entravant.png" alt="Éclat Entravant dans le Hall de guilde" class="guide-image" />
-            <span class="guide-caption">Éclat Entravant : bonus de +30 Retrait PM et +30 Retrait PA pour un combat (Amateur de Guildatons)</span>
+            <span class="guide-caption">Éclat Entravant : bonus de +30 Retrait PM pour un combat (Amateur de Guildatons)</span>
         </div>
 
         <p>
-            <strong>Prérequis d'équipement &amp; statistiques (300+ Retrait PM) :</strong> Deux personnages dédiés au retrait PM (idéalement un <strong>Enutrof</strong> et un <strong>Sadida</strong>) doivent obligatoirement franchir le cap des <strong>300 de retrait PM</strong>. Attribuez tous vos points de caractéristiques en Sagesse et consommez un <em>Éclat Entravant</em> (+30 Retrait PM et +30 Retrait PA pour le combat, vendu au Hall de guilde par l'Amateur de Guildatons).
+            <strong>Prérequis pour l'option Autowin (300+ Retrait PM) :</strong> Deux personnages dédiés au retrait PM (idéalement un <strong>Enutrof</strong> et un <strong>Sadida</strong>) doivent viser au moins <strong>300 de retrait PM</strong> — cette composition n'est pas obligatoire pour vaincre la Princesse autrement. Attribuez tous vos points de caractéristiques en Sagesse et consommez un <em>Éclat Entravant</em> (+30 Retrait PM pour le combat, vendu au Hall de guilde par l'Amateur de Guildatons).
         </p>
 
         <p>
@@ -346,9 +346,9 @@ export const guide = {
             <li><strong>Persistance en Phase 2 :</strong> Le retrait PM s'étendant sur un tour de table entier, la Princesse reste bloquée à 0 PM lors de ses 2 tours de jeu consécutifs en phase 2.</li>
         </ul>
 
-        <h2>VII. Compositions et Synergies Recommandées (16 Joueurs)</h2>
+        <h2>VII. Compositions et Synergies Conseillées (16 Joueurs)</h2>
         <p>
-            Une bonne répartition des classes garantit la victoire sur les 4 ailes et le double boss final :
+            Une bonne répartition des classes facilite les 4 ailes et le double boss final — ces synergies sont indicatives, aucune composition n'est obligatoire :
         </p>
 
         <table>
@@ -367,7 +367,7 @@ export const guide = {
                             Pandawa
                         </span>
                     </td>
-                    <td><strong>Noyau Incontournable</strong> (Placement CaC)</td>
+                    <td><strong>Synergie Conseillée</strong> (Placement CaC)</td>
                     <td><em>Brassage, Vulnérabilité, Karcham</em>. Bloque la Reine Écarlate au contact et la maintient éloignée des alliés portant l'état Évadé.</td>
                 </tr>
                 <tr>
@@ -377,7 +377,7 @@ export const guide = {
                             Crâ
                         </span>
                     </td>
-                    <td><strong>Noyau Incontournable</strong> (DPS Distance Pure)</td>
+                    <td><strong>Synergie Conseillée</strong> (DPS Distance Pure)</td>
                     <td><em>Tir Éloigné, Flèche Destructrice, sorts sans LDV</em>. Le DPS principal contre la Princesse Maudite (invulnérable en mêlée).</td>
                 </tr>
                 <tr>
@@ -485,9 +485,9 @@ export const guide = {
 
         <h3>Équipements &amp; Optimisations Clés</h3>
         <ul>
-            <li><strong>Éclat Entravant (Hall de guilde) :</strong> Confère +30 Retrait PM et +30 Retrait PA pour 1 combat, indispensable pour hisser vos entravateurs au-delà des 300 de retrait PM.</li>
+            <li><strong>Éclat Entravant (Hall de guilde) :</strong> Confère +30 Retrait PM pour 1 combat, utile pour hisser vos entravateurs au-delà des 300 de retrait PM (option Autowin).</li>
             <li><strong>Stuff 300+ Retrait PM (Full Sagesse) :</strong> Investissement total en Sagesse et panoplies retrait pour clouer les 350 d'esquive de la Princesse.</li>
-            <li><strong>Trophée Initiative (2 601+ requis) :</strong> Indispensable sur tous les combattants du corridor pour jouer avant les monstres et éviter les dégâts critiques du T1.</li>
+            <li><strong>Trophée Initiative (2 601+ conseillé) :</strong> Fortement conseillé sur les combattants du corridor pour jouer avant les monstres et éviter les dégâts critiques du T1.</li>
             <li><strong>Dofus Nébuleux :</strong> Permet de caler les tours pairs/impairs de burst sur les Volontés (30 000 PV) et sur les boss délockés.</li>
             <li><strong>Leçon de Grunob ou sorts Insoignable :</strong> Réduit à néant le soin de 10 000 PV de <em>Tempête Florale</em> en Phase 2 de la Princesse Maudite.</li>
         </ul>

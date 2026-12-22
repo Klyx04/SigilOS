@@ -108,23 +108,23 @@ export const RAIDS_DATA: Record<string, RaidData> = {
           { label: "Gisements de sel marin", src: "/images/guides/gigalodon/27-gisement-sel.jpg" },
           { label: "Luminomachine du camp", src: "/images/guides/gigalodon/18-luminomachine.jpg" }
         ],
-        summary: "Camp de base. Scindez le raid en 3 escouades de 4 pour nettoyer les 5 cartes et miner le sel.",
+        summary: "Camp de base. Scindez le raid en escouades de 3 à 6 (ex. 3×4 à 12 joueurs) pour nettoyer les 5 cartes et miner le sel.",
         bullets: [
-          "18 groupes en 3 escouades de 4 (pas de repop)",
+          "18 groupes sans repop — à répartir en escouades de 3 à 6 (ex. 3×4 à 12 joueurs)",
           "Nettoyer les 5 cartes en parallèle (chrono 60 min)",
           "Minage : 4 filons de sel ([3, 2], [2, 2], [4, 2], [3, 3])",
-          "Tous les monstres : drop possible du 1er fragment de clé",
+          "Tous les monstres : drop possible du 1er fragment de clé (1 % de base, commun au raid)",
           "Conserver les stocks de sel pour les boss suivants"
         ],
         alert: {
-          label: "Palier 10 000 pts au coffre",
-          desc: "Le drop du 4e fragment Krak'Haine passe de 1% à 20% dès 10 000 pts déposés !",
+          label: "Paliers 5 000 / 7 000 / 10 000 pts au coffre",
+          desc: "4e fragment Krak'Haine : 1 % sous 5 000 pts, 5 % entre 5 000 et 7 000, 10 % entre 7 000 et 10 000, 20 % dès 10 000.",
           danger: true
         },
         keyMechanics: [
           {
-            label: "Palier 10 000 pts au coffre",
-            desc: "Le drop du 4e fragment sur les Krak'Haine (-5) passe de 1% à 20% dès 10 000 points déposés au coffre.",
+            label: "Paliers 5 000 / 7 000 / 10 000 pts au coffre",
+            desc: "Taux du 4e fragment Krak'Haine selon le score déposé : 5 % dès 5 000, 10 % dès 7 000, 20 % dès 10 000 (1 % en dessous de 5 000).",
             danger: true
           },
           {
@@ -133,11 +133,11 @@ export const RAIDS_DATA: Record<string, RaidData> = {
           },
           {
             label: "1er fragment de clé",
-            desc: "Drop commun possible sur n'importe quel monstre de l'étage."
+            desc: "Drop commun possible sur n'importe quel monstre de l'étage (1 % de base)."
           }
         ],
         strategy: [
-          "Scinder le raid en 3 escouades de 4 dès l'entrée.",
+          "Répartir le raid en escouades de 3 à 6 joueurs (ex. 3×4 à 12) dès l'entrée.",
           "Miner les 4 filons de sel marin en [3, 2], [2, 2], [4, 2] et [3, 3].",
           "Conserver le sel : la luminomachine démarre déjà au Niveau 4.",
           "Prendre la sortie vers l'étage -2 en [4, 3]."
@@ -163,22 +163,23 @@ export const RAIDS_DATA: Record<string, RaidData> = {
         ],
         summary: "Anguille colossale (51 000 PV). Accompagnée de 3 monstres normaux : Madrépire, Kokayou et Léviatank.",
         bullets: [
-          "Lumière Niveau 4 impérative avant d'engager (sinon 153k PV / +1 000 Pui)",
+          "Idées noires : viser la Lumière Niveau 4 avant d'engager (Niv. 1 = +100 % PV / +500 Pui, Niv. 0 = +200 % PV / +1 000 Pui / +2 PM)",
           "Tuer en priorité les 3 monstres normaux (Madrépire, Kokayou, Léviatank)",
-          "Disperssssion 700 eau 10 PO sans LdV 2×/tour → Murares (+100 Pui/unité) · Tuer une Murare purge le poison",
-          "Corroside 400 feu + état : +250/vol de vie par ligne subie (max 10×/tour) · Cuirage 800 air + 2 000 bouclier aux Murares alignées · Triplicité 1 150 terre, mêlée uniquement",
-          "Panda blocage : coincer la Mureine en coin derrière ses propres Murares",
-          "Victoire = 2e fragment de clé + Unité de Mureine (1 000 pts coffre)"
+          "Disperssssion 700 eau à 10 PO sans LdV 2×/tour → invoque une Murare au contact (+100 Pui par Murare au début de son tour)",
+          "Corroside (Murare) 400 feu + état cumulable : +250 feu vol de vie par ligne subie (max 10×/tour) · Tuer une Murare retire Corroside dans un cercle de 2 cases (Antidote)",
+          "Cuirage 800 air + 2 000 bouclier (2 tours) aux Murares alignées · Triplicité 1 150 terre à 1 PO",
+          "Panda/tank blocage : coincer la Mureine en coin derrière ses propres Murares (6 PM, 264 esquive PM, 230 fuite)",
+          "Victoire = 2e fragment de clé + Unité de Mureine (1 000 pts coffre) + ≥ 1 Sel des profondeurs par joueur"
         ],
         alert: {
-          label: "Lumière Niveau 4 obligatoire",
-          desc: "Rechargez la Luminomachine en [4, 5] ou [2, 7] au Niv. 4 avant de lancer le combat !",
+          label: "Lumière Niveau 4 fortement conseillée",
+          desc: "Rechargez la Luminomachine en [4, 5] ou [2, 7] au Niv. 4 avant de lancer le combat ! À l'intensité 1 (nouvel étage), la Mureine a déjà +100 % PV et +500 Puissance.",
           danger: true
         },
         keyMechanics: [
           {
-            label: "Lumière Niveau 4 obligatoire",
-            desc: "Recharger au Niv. 4 en [4, 5] ou [2, 7] avant d'engager, sinon le boss gagne +200% PV (153k PV) et +1 000 Puissance.",
+            label: "Lumière Niveau 4 fortement conseillée",
+            desc: "Recharger au Niv. 4 en [4, 5] ou [2, 7] avant d'engager : Idées noires donnent +100 % PV / +500 Pui au Niv. 1 et +200 % PV / +1 000 Pui / +2 PM au Niv. 0.",
             danger: true
           },
           {
@@ -187,12 +188,12 @@ export const RAIDS_DATA: Record<string, RaidData> = {
           },
           {
             label: "Invocations Murares",
-            desc: "Invoque 2 Murares/tour à <10 PO (+100 Pui). Tuer une Murare purge le poison Corroside à 2 cases."
+            desc: "Invoque jusqu'à 2 Murares/tour (max 10) au contact de la cible de Disperssssion ; +100 Pui par Murare en vie. Tuer une Murare retire Corroside (cercle 2) ; Corroside ajoute +250 feu vol de vie par ligne subie (10×/tour max)."
           }
         ],
         strategy: [
           "Panda blocage : isoler la Mureine dans un angle derrière 2 Murares ou invocations.",
-          "DPS distance : rester à > 10 PO pour bloquer son sort Disperssssion.",
+          "Tenir la Mureine à distance (> 10 PO), ou lui retirer ses PM / la tacler (264 esquive PM, 230 fuite).",
           "Éliminer les 3 monstres normaux, puis burst la Mureine.",
           "Descendre vers l'étage -3 via l'accès en [2, 7]."
         ],
@@ -215,20 +216,20 @@ export const RAIDS_DATA: Record<string, RaidData> = {
         summary: "Grotte du Luminarium. Énigme sur un mur vertical (grille 4×4 de poissons-lanternes). Zéro combat, zone safe.",
         bullets: [
           "Zone 100% safe : aucun monstre, aucun sel à dépenser",
-          "1 seul joueur désigné manipule la grille murale (clics simultanés = bug/perte de temps)",
+          "Désigner 1 seul joueur pour manipuler la grille murale (30 s suffisent)",
           "Principe Lights Out : chaque clic inverse le poisson et ses 4 voisins",
           "Méthode cascade : cliquer sur la ligne du dessous pour allumer les lampes éteintes du dessus",
           "Dès que le mur s'ouvre, traverser vers l'étage -4"
         ],
         alert: {
           label: "1 seul joueur clique sur le mur",
-          desc: "Tous les autres joueurs restent en retrait. Plusieurs clics simultanés désynchronisent la grille !",
+          desc: "Tous les autres joueurs restent en retrait : plusieurs personnes qui cliquent en même temps risquent d'annuler vos clics !",
           danger: false
         },
         keyMechanics: [
           {
             label: "1 seul joueur manipule le mur",
-            desc: "Désigner un seul joueur. Si plusieurs personnes cliquent en même temps, les états s'annulent.",
+            desc: "Désigner un seul joueur pour la grille murale : inutile de gaspiller des sels ici, la zone est safe.",
             danger: true
           },
           {
@@ -268,10 +269,10 @@ export const RAIDS_DATA: Record<string, RaidData> = {
           "Effets par seuil : Coquillage +5 000 bouclier · Oursin renvoi 20 % · Perle -63 PO 2 tours · Poulpe attire 10 cases",
           "Bisque 950 (élément/zone selon la forme) · Canopince 600 eau/air mêlée · Encornage 850 terre + repousse 7",
           "Noter l'ordre des 4 formes élémentaires aux seuils de PV (Coquillage, Oursin, Perle, Poulpe)",
-          "Statues sous le lac en [9, 11] : -1 000 pts par erreur (le score peut devenir négatif !)",
-          "Lumière Niveau 4 en [8, 11] conseillée (5 monstres accompagnateurs)",
+          "Statues sous le lac en [9, 11] : -1 000 pts par erreur et retour au début (le score peut devenir négatif !)",
+          "Lumière Niveau 4 fortement conseillée (Luminomachines [5, 11] et [8, 11]) — 5 monstres accompagnateurs",
           "Pince d'Exécrabe : drop garanti pour ouvrir le raccourci majeur en [6, 10]",
-          "Ne pas descendre en -5 ! Remonter impérativement au coffre déposer les reliques"
+          "Remonter au coffre déposer les reliques avant -5 (fortement conseillé : le score fait passer le drop du 4e fragment à 5 / 10 / 20 %)",
         ],
         alert: {
           label: "Noter l'ordre des formes & -1 000 pts/erreur",
@@ -286,12 +287,12 @@ export const RAIDS_DATA: Record<string, RaidData> = {
           },
           {
             label: "Pénalité -1 000 pts par erreur",
-            desc: "Cliquer sur une mauvaise statue sous le lac retire 1 000 points au raid !",
+            desc: "Cliquer sur une mauvaise statue sous le lac retire 1 000 points au raid et réinitialise la séquence !",
             danger: true
           },
           {
             label: "Pince d'Exécrabe",
-            desc: "Drop garanti. Permet d'ouvrir le raccourci en [6, 10] vers l'étage -2."
+            desc: "Drop garanti (100 % sur un joueur). Permet d'ouvrir le raccourci en [6, 10] vers [4, 7] (-2)."
           }
         ],
         strategy: [
@@ -299,7 +300,7 @@ export const RAIDS_DATA: Record<string, RaidData> = {
           "Noter l'ordre des formes au fur et à mesure avec notre pad.",
           "Après victoire : cliquer sur l'eau en [9, 11] et activer les 4 statues dans l'ordre.",
           "Le joueur détenant la Pince clique sur le poisson-lanterne en [6, 10] pour ouvrir le raccourci.",
-          "Remonter au coffre déposer les trésors (ne descendez pas en -5 !)."
+          "Remonter au coffre déposer les trésors (recommandé avant -5 : augmente le taux du 4e fragment)."
         ],
         proTips: [
           "L'Exécrabe n'a que 64 Esquive PM : le retrait PM le neutralise complètement.",
@@ -315,35 +316,35 @@ export const RAIDS_DATA: Record<string, RaidData> = {
         coords: "[3, 2]",
         travelCommand: "/travel 3,2",
         primaryImage: "/images/guides/gigalodon/04-coffre-du-raid.jpg",
-        summary: "Remontée impérative au coffre avant l'étage -5. Le drop du 4e fragment passe de 1% à 20% dès 10 000 points !",
+        summary: "Remontée conseillée au coffre avant l'étage -5. Le taux du 4e fragment Krak'Haine passe de 1 % (< 5 000 pts) à 5 % (5 000–7 000), 10 % (7 000–10 000) puis 20 % (≥ 10 000).",
         bullets: [
-          "Échanges impossibles en raid : les 12 joueurs doivent remonter au coffre vider leur sacoche",
-          "Ressources à poser : Mureine (1k) + Exécrabe (5k) + sel/minerais (4k+) = >10 000 pts",
-          "Passage du drop du 4e fragment de 1% à 20% sur les Krak'Haine (-5)",
+          "Échanges impossibles en raid : chaque joueur dépose son propre butin au coffre (d'autres peuvent commencer le farm en -5)",
+          "Ressources à poser : Mureine (1 000) + Exécrabe (5 000) + minerais (Quartz 2 → Onyx 30) = ≥ 10 000 pts — le Sel des profondeurs ne rapporte aucun point",
+          "Paliers de drop du 4e fragment sur Krak'Haine (-5) : 5 % dès 5 000 pts, 10 % dès 7 000, 20 % dès 10 000",
           "Itinéraire safe : [6, 10] ➔ [4, 7] ➔ /travel 2,7 ➔ /travel 3,2",
           "Redescendre vers l'étage -5 une fois le palier 10 000 validé"
         ],
         alert: {
-          label: "12 joueurs doivent déposer au coffre",
-          desc: "Aucun échange possible entre joueurs ! Sans ce dépôt, le fragment 4 drope à 1% au lieu de 20%.",
+          label: "Dépôt au coffre avant l'étage -5",
+          desc: "Aucun échange possible entre joueurs ! Chaque personnage dépose ses propres ressources pour sécuriser le score et augmenter le drop du 4e fragment (1 % → 5 / 10 / 20 %).",
           danger: true
         },
         keyMechanics: [
           {
             label: "Échanges strictement impossibles",
-            desc: "Aucun échange entre joueurs. Tous les membres doivent déposer leurs propres récoltes au coffre.",
+            desc: "Aucun échange entre joueurs. Chaque membre dépose lui-même ses récoltes ; il est conseillé de remonter au moins les ressources des boss et le porteur de la Pince.",
             danger: true
           },
           {
-            label: "Seuil 10 000 pts = drop 20%",
-            desc: "Fait bondir le taux de drop du 4e fragment de 1% à 20% sur les Krak'Haine.",
+            label: "Paliers de score = taux de drop",
+            desc: "4e fragment Krak'Haine : 5 % (5 000–7 000), 10 % (7 000–10 000), 20 % (≥ 10 000) — 1 % en dessous de 5 000.",
             danger: true
           }
         ],
         strategy: [
           "Emprunter le raccourci en [6, 10] ➔ [4, 7] ➔ /travel 2,7 ➔ /travel 3,2.",
-          "Les 12 joueurs cliquent sur le coffre et déposent toutes leurs ressources.",
-          "Vérifier dans l'interface que le score dépasse bien 10 000 points.",
+          "Les joueurs concernés cliquent sur le coffre et déposent leurs ressources (boss + minerais).",
+          "Vérifier dans l'interface le palier atteint (5 000 / 7 000 / 10 000 points).",
           "Redescendre vers l'étage -5 via le raccourci."
         ],
         proTips: [
@@ -361,11 +362,12 @@ export const RAIDS_DATA: Record<string, RaidData> = {
         coords: "[10, 14]",
         travelCommand: "/travel 10,14",
         primaryImage: "/images/guides/gigalodon/95-ouverture-raccourci.jpg",
-        summary: "Zone d'ossements géants. Grâce aux 10 000 pts déposés, le 4e fragment tombe à 20% sur les Krak'Haine.",
+        summary: "Zone d'ossements géants. Le 4e fragment se drop uniquement sur les Krak'Haine ; le taux dépend du score déposé (1 % à 5 / 10 / 20 %).",
         bullets: [
-          "Farmer les packs avec Krak'Haine en escouades de 4 (drop en 1 à 3 combats)",
-          "Drop partagé : dès qu'un combat le valide, tout le raid débloque le fragment",
-          "Piège map [12, 13] : le clic sur l'os marin coupe net l'autopilote et l'autofollow !",
+          "Farmer les packs avec Krak'Haine en escouades (repop rapide, 1 à 20 combats selon le taux)",
+          "Drop commun à tout le raid : dès qu'une team obtient le fragment, tous les membres l'ont (altération)",
+          "Un seul groupe de l'étage n'a pas de Krak'Haine : la carte [12, 14] (privilégier les packs à 2 Krak'Haine)",
+          "Piège map [12, 13] : le clic sur l'os marin casse l'autopilote et l'autofollow — reprendre en manuel",
           "Dès l'obtention des 4 fragments : regrouper tout le monde en [10, 14]",
           "Prendre la cage de plongée en [10, 14] vers l'étage -6"
         ],
@@ -411,19 +413,19 @@ export const RAIDS_DATA: Record<string, RaidData> = {
           { label: "Panda Cheese : isolement en coin", src: "/images/guides/gigalodon/116-blocage-willorque-pandawa.jpg" },
           { label: "Map Willorque dans l'obscurité", src: "/images/guides/gigalodon/108-map-willorque-sombre.jpg" }
         ],
-        summary: "Boss enraciné (62 000 PV), SEUL sur la carte [11, 16]. Obscurité totale permanente. Zéro monstre, zéro orque spectre.",
+        summary: "Boss enraciné (62 000 PV), SEUL sur la carte [11, 16]. Obscurité totale permanente (aggro 10 PO / 5 s). Zéro monstre, 10 poissons-lanternes intuables.",
         bullets: [
           "Aggro immédiate à 10 PO en 5 secondes dans le noir (entrer groupés et prêts)",
-          "Boss seul sur la map : 0 monstre, 10 poissons-lanternes intuables (4 allumés au début)",
-          "Seuil 43 400 PV = Random Fish : tout s'éteint, Light Count 0 % → Sombre Chant ~1 400 + 10 PM + invisible",
-          "Light Count 100 % = -20 % résis 1 tour · Poisson allumé ≤3 PO = soin 20 % PV max · Éteint ≤3 PO = neutre 20 % PV actuels",
-          "Panda Cheese : porter Willorque T1 et l'isoler à > 3 PO de toute lanterne/statue",
-          "Isolé en coin, Willorque ne déclenche aucun Switch et le raid reste hors de Sombre Chant",
+          "Boss seul : 0 monstre, 10 poissons-lanternes (550 000 PV, 200 % résis, non tuables) — 4 allumés au départ",
+          "Seuil 43 400 PV = Random Fish : toutes les lanternes s'éteignent, Light Count 0 % → Sombre Chant ~1 400 + C'est assez (10 PM, invisible)",
+          "Light Count +10 % par lanterne allumée · 100 % = −20 % résistance 1 tour · Lanterne allumée à ≤ 3 PO soigne 20 % PV max · Éteinte à ≤ 3 PO = 20 % PV actuels en dégâts neutres",
+          "Pandawa fortement conseillé : porter Willorque dans un coin sans lanterne à ≤ 3 PO et le bloquer avec 2 persos au CaC (sinon 4 persos autour)",
+          "En coin loin des lanternes : plus de soin de 20 %, C'est assez sans effet (immobile) ; Sombre Chant ~1 400 reste tankable",
           "Focus 100% DPS sur le boss (ignorer les lanternes) ➔ Relique +10 000 pts"
         ],
         alert: {
           label: "Panda Cheese : isoler Willorque en coin",
-          desc: "Porter Willorque T1 et le placer à plus de 3 PO de toute lanterne/statue pour neutraliser ses sorts !",
+          desc: "Porter Willorque dans un coin sans lanterne à 3 PO ou moins et le bloquer au CaC : plus de soin de 20 %, C'est assez neutralisé ; à 43 400 PV, Sombre Chant monte à ~1 400 (tankable).",
           danger: true
         },
         keyMechanics: [
@@ -433,24 +435,25 @@ export const RAIDS_DATA: Record<string, RaidData> = {
             danger: true
           },
           {
-            label: "Panda Cheese : loin des statues",
-            desc: "Isoler Willorque à plus de 3 PO de toute lanterne : annule ses Switchs et neutralise Sombre Chant.",
+            label: "Panda Cheese : isoler loin des lanternes",
+            desc: "Coin sans poisson-lanterne à ≤ 3 PO : annule les soins de 20 % et neutralise C'est assez (Willorque bloqué au CaC).",
             danger: true
           },
           {
-            label: "Zéro orque spectre (focus boss)",
+            label: "Zéro lanterne (focus boss)",
             desc: "Ignorer les 10 lanternes : focus 100% DPS sur Willorque (+10 000 pts de relique au coffre)."
           }
         ],
         strategy: [
           "Entrer prêts sur la carte [11, 16] pour contrer l'agression immédiate.",
-          "Tour 1 : Le Pandawa porte Willorque et le bloque dans un coin dégagé loin des lanternes.",
-          "Tank au contact, reste du raid à mi-distance (hors de Sombre Chant 10 PO).",
+          "Pandawa : porter Willorque dans un coin éloigné des lanternes et le bloquer au CaC (2 persos, ou 4 autour sans Pandawa).",
+          "Contact au CaC avec résistances feu ; reste du raid à distance (Sombre Chant porte à 10 PO).",
           "Après victoire : remonter au coffre (-1) via le trajet détaillé ci-dessous, poser la relique (+10 000 pts) et engager le Gigalodon !"
         ],
         proTips: [
           "Option du jeu : 'Afficher les entités au premier plan' pour cibler Willorque facilement.",
-          "Insensible aux Idées Noires : aucun sel requis dans ce combat."
+          "Insensible aux Idées Noires : aucun sel requis dans ce combat.",
+          "Sans Pandawa : entourez Willorque avec 4 personnages et appliquez un malus de soins reçus."
         ]
       },
       {
@@ -473,20 +476,20 @@ export const RAIDS_DATA: Record<string, RaidData> = {
         bullets: [
           "3 tours de jeu seulement (+ 3 min de prépa) : fin automatique et victoire au T4 via Gigalodoom",
           "Le boss joue 2×/tour (début + milieu) · Maxquale 500 air PO infinie sans LdV 5×/tour",
-          "Jamais sur les 3 cases devant la gueule : avalé + glyphe noir = OS si un allié marche dessus",
-          "Placement en diagonales strict : esquive les cônes d'Ultrasplash et la poussée de Tournageoire",
+          "Jamais sur les 3 cases devant la gueule : avalé au tour suivant ; si personne ne marche sur le glyphe noir, recraché (80 % PV actuels terre), sinon OS du perso avalé",
+          "Placement en diagonales : esquive les cônes d'Ultrasplash (700 eau) ; rester loin des bords pour éviter Tournageoire (700 terre + repousse 7 cases)",
           "3 cases d'écart minimum entre chaque allié : Gigarâle ricoche à 2 PO (700 dmg terre)",
           "Privilégier le monocible pur : les sorts de zone ne tapent qu'une seule fois sur la hitbox"
         ],
         alert: {
           label: "3 règles vitales de survie",
-          desc: "Diagonales strictes · 3 cases d'écart entre alliés · Jamais devant la gueule (glyphe noir = OS).",
+          desc: "Diagonales · 3 cases d'écart entre alliés · Jamais devant la gueule (glyphe noir = OS du perso avalé si un allié marche dessus).",
           danger: true
         },
         keyMechanics: [
           {
             label: "Jamais devant la gueule",
-            desc: "Terminer sur les 3 cases mêlée = avalé. Marcher sur le glyphe noir = mort définitive (OS).",
+            desc: "Terminer sur les 3 cases mêlée = avalé. Si un allié marche sur le glyphe noir, le perso avalé est OS ; sinon il est recraché avec 80 % de ses PV actuels en terre.",
             danger: true
           },
           {
@@ -500,9 +503,9 @@ export const RAIDS_DATA: Record<string, RaidData> = {
           }
         ],
         strategy: [
-          "T1 : Placement en diagonales, Nébuleux actif (+20% impair), pose des vulnés/boosts (Pandawa Vulné/Brassage, Iop Massacre/Puissance, Thanathena).",
+          "T1 : Placement en diagonales, Nébuleux actif (+20 % tours impairs), pose des vulnérabilités/boosts (Pandawa Brassage/Vulnérabilité, Iop Massacre/Puissance, Sram Marque Mortuaire, Thanathena).",
           "T2 : Préparation des combos/portails et maintien des 3 cases d'écart.",
-          "T3 : Burst maximal monocible avec Nébuleux (+20% impair, Colère/gros sorts) avant Gigalodoom au T4."
+          "T3 : Burst maximal monocible avec Nébuleux (+20 % tours impairs, Colère/gros sorts) avant Gigalodoom au T4."
         ],
         proTips: [
           "Le boss joue 2 fois par tour : en début de tour et au milieu du groupe.",
@@ -696,8 +699,7 @@ export const RAIDS_DATA: Record<string, RaidData> = {
         zoneName: "Falaise Noyée",
         luminomachines: [
           { coords: "[2, 9]", command: "/travel 2,9" },
-          { coords: "[3, 12]", command: "/travel 3,12" },
-          { coords: "[4, 12]", command: "/travel 4,12" }
+          { coords: "[3, 12]", command: "/travel 3,12" }
         ],
         salts: [
           { coords: "[2, 10]", command: "/travel 2,10" },
@@ -736,9 +738,9 @@ export const RAIDS_DATA: Record<string, RaidData> = {
     ],
     burstOpti: {
       rules: [
-        "Diagonales strictes : esquive cônes Ultrasplash & repousse 7 cases de Tournageoire",
+        "Diagonales strictes : esquive les cônes d'Ultrasplash (700 eau) et reste loin des bords (Tournageoire)",
         "3 cases d'écart entre alliés : Gigarâle ricoche à 2 PO (700 dégâts terre)",
-        "0 joueur devant la gueule : les 3 cases mêlée posent un glyphe noir (OS définitif si marché)",
+        "0 joueur devant la gueule : les 3 cases mêlée exposent à l'avalement + glyphe noir (OS du perso avalé si un allié marche dessus)",
         "Monocible pur : les sorts de zone ne tapent qu'une seule fois sur la hitbox"
       ],
       scale: [
@@ -761,69 +763,69 @@ export const RAIDS_DATA: Record<string, RaidData> = {
       classes: [
         {
           classId: "pandawa",
-          category: "Noyau incontournable",
+          category: "Citées par DofusNoobs",
           keySpells: "Brassage, Vulnérabilité, portage & placement CaC"
         },
         {
           classId: "iop",
-          category: "Noyau incontournable",
+          category: "Citées par DofusNoobs",
           keySpells: "Massacre, Colère T3 synchronisée, Puissance"
         },
         {
           classId: "eliotrope",
-          category: "Noyau incontournable",
+          category: "Citées par DofusNoobs",
           keySpells: "Réseau 4 portails, amplification max des dégâts"
         },
         {
           classId: "huppermage",
-          category: "Top DPS monocible",
+          category: "Citées par DofusNoobs",
           keySpells: "Volcan Terre/Feu, Cycle Élémentaire (baisse rési)"
         },
         {
           classId: "forgelance",
-          category: "Clean & Farm monstres (Étages -1 à -5)",
+          category: "Alternatives viables (hors guides de référence)",
           keySpells: "Fente, Lance du Lac, Éclipse, Moulin Rouge (clean et farm AoE rapide des monstres aux étages -1 à -5)"
         },
         {
           classId: "ecaflip",
-          category: "Top DPS monocible",
+          category: "Alternatives viables (hors guides de référence)",
           keySpells: "Destin d'Écaflip, Griffe Joueuse, Mésaventure, burst critique T3"
         },
         {
           classId: "sacrieur",
-          category: "Top DPS monocible",
+          category: "Alternatives viables (hors guides de référence)",
           keySpells: "Supplice, Punition sous Souffrance 10, Déchaînement, gros finisher monocible"
         },
         {
           classId: "cra",
-          category: "Top DPS monocible",
+          category: "Alternatives viables (hors guides de référence)",
           keySpells: "Balise, Flèches Destructrice & Emplie"
         },
         {
           classId: "enutrof",
-          category: "Amplificateurs & Boosts",
+          category: "Alternatives viables (hors guides de référence)",
           keySpells: "Décadence (+puissance/PA), Maladresse (-PM), Retraite Anticipée (Corruption à réserver en ultime recours)"
         },
         {
           classId: "sram",
-          category: "Amplificateurs & Boosts",
+          category: "Citées par DofusNoobs",
           keySpells: "Marque Mortuaire (+20% subis), Coupe-Gorge"
         },
         {
           classId: "zobal",
-          category: "Amplificateurs & Boosts",
+          category: "Citées par DofusNoobs",
           keySpells: "Transfiguration, Masque Psychopathe, Furia"
         },
         {
           classId: "ouginak",
-          category: "Amplificateurs & Boosts",
+          category: "Citées par DofusNoobs",
           keySpells: "Gibier, Acharnement (+dégâts finaux)"
         }
       ],
       keyItems: [
         {
           name: "Dofus Nébuleux",
-          desc: "Burst synchro T1 (tour impair +20%) et T3 (+20% dégâts finaux)"
+          desc: "Bonus aux tours impairs : actif T1 et T3 (+20 % dégâts)"
         },
         {
           name: "Jugement de Thanathena",
@@ -862,12 +864,13 @@ export const RAIDS_DATA: Record<string, RaidData> = {
           "La carte [21, 17] commence la séquence de tir",
           "Combiner lettre (A à D) et chiffre (1 à 3) pour faire feu",
           "Couler les 3 bateaux sur chaque carte (6 au total)",
+          "Erreur de tir : −1 PV et bateaux déjà coulés réinitialisés",
           "+2 000 points et éveil du Défenseur de la Réserve"
         ],
         alert: {
-          label: "Coordination des tirs",
-          desc: "Chaque tir réussi allume une coordonnée adverse. Coordonnez vos tirs sans gaspiller de tour !",
-          danger: false
+          label: "Tir raté = −1 PV et bateaux réinitialisés",
+          desc: "La carte [21, 17] tire en premier, puis alternance avec [19, 15]. Toute erreur réinitialise les bateaux déjà coulés et retire 1 PV au raid.",
+          danger: true
         },
         keyMechanics: [
           {
@@ -876,7 +879,7 @@ export const RAIDS_DATA: Record<string, RaidData> = {
           }
         ],
         strategy: [
-          "Utilisez l'outil Bateaux dans l'onglet Énigmes pour noter instantanément les 6 navires.",
+          "Utilisez l'outil Bateaux intégré à l'étape (Aile 1) pour noter instantanément les 6 navires.",
           "Annoncez vos coordonnées en vocal ou via le canal groupe."
         ],
         proTips: [
@@ -896,13 +899,13 @@ export const RAIDS_DATA: Record<string, RaidData> = {
           "Parler à Belladone en Cour d'Éphèdre [12, 14]",
           "Relever les 4 pièces illuminées en vert dans la Réserve",
           "Noter les cases exactes (Tour B., Tour N., Fou B., Fou N.)",
-          "Engager le combat d'échecs à 4 joueurs en Cour d'Éphèdre",
+          "Défier Belladone à 4 joueurs (obligatoire) en Cour d'Éphèdre : Fous en diagonale, Tours en ligne",
           "Positionner ses personnages sur les cases identiques aux pièces",
           "+2 000 points et éveil de la Sentinelle de la Cour"
         ],
         alert: {
-          label: "Précision des cases",
-          desc: "Une erreur de case déduit 1 PV au compteur de raid (20 PV max). Vérifiez bien vos lettres et chiffres.",
+          label: "Mauvais placement = défaite et −1 PV par personnage",
+          desc: "Cliquer sur une pièce rouge dans la Réserve ne coûte rien. Au bout des 4 tours de Belladone, un mauvais placement perd le combat : −1 PV par personnage engagé (4 joueurs obligatoires).",
           danger: true
         },
         keyMechanics: [
@@ -912,7 +915,7 @@ export const RAIDS_DATA: Record<string, RaidData> = {
           }
         ],
         strategy: [
-          "Renseignez les 4 coordonnées dans l'outil Échecs de l'overlay avant de lancer le combat."
+          "Renseignez les 4 coordonnées dans l'outil Échecs intégré à l'étape avant de lancer le combat."
         ],
         proTips: [
           "Attribuez une pièce précise à chaque joueur du quatuor pour éviter les confusions."
@@ -926,31 +929,31 @@ export const RAIDS_DATA: Record<string, RaidData> = {
         coords: "[11, 21]",
         travelCommand: "/travel 11,21",
         primaryImage: "/images/guides/sanctuaire/153-123fleurcamp.jpg",
-        summary: "Relever les 2 objets sur chaque stèle I à IV dans le Clos, puis activer les 4 fleurs associées dans l'Ouvrage pour débloquer la couleur.",
+        summary: "Relever les 2 objets sur chaque piédestal I à IV dans le Clos ([11,21] et [12,20]), puis activer les 4 fleurs en papier dans l'Ouvrage Monochrome ([21,7] à [23,9]) pour obtenir la couleur.",
         bullets: [
-          "Examiner les piédestaux I à IV sur la croix du Clos : [11,19] (N), [10,20] (O), [12,20] (E) et [11,21] (S)",
-          "Ouvrage Monochrome : carte distincte en [11,21] (ne pas confondre avec la dalle Sud du Clos)",
-          "Noter les 2 objets par piédestal (8 objets au total)",
-          "Dans l'Ouvrage, activer les fleurs associées aux objets clés",
-          "Renseigner la couleur finale obtenue (Orange, Bleu, Rouge, Vert)",
+          "Piédestaux : I et III en [11,21], II et IV en [12,20] (2 objets par piédestal, 8 au total)",
+          "Clos des Protecteurs : croix [11,19] (N), [10,20] (O), [12,20] (E), [11,21] (S) — statue centrale en [11,20]",
+          "Ouvrage Monochrome : 8 maps-objets ([21,7] Crayon → [23,9] Lanterne) — activer la fleur de l'objet choisi pour chaque piédestal dans l'ordre I → II → III → IV",
+          "Mauvaise fleur : flash rouge et −1 PV ; les 4 bonnes fleurs dans l'ordre donnent la couleur (Orange, Bleu, Rouge, Vert)",
+          "La couleur sert au Clos des Protecteurs (protecteur cible) et à l'obélisque de la Sentinelle de la Cour",
           "+2 000 points et éveil du Veilleur de l'Ouvrage"
         ],
         alert: {
           label: "Couleur finale indispensable",
-          desc: "Notez précieusement la couleur obtenue : elle est la clé absolue de l'énigme des Statues !",
+          desc: "Notez la couleur obtenue (Orange, Bleu, Rouge, Vert) : elle sert au Clos des Protecteurs (statue + couleur) et à l'obélisque de la Sentinelle de la Cour.",
           danger: false
         },
         keyMechanics: [
           {
             label: "8 objets et 4 piédestaux",
-            desc: "Crayons, Bobine, Lanterne, Kamas, Arakne, Bougie, Bague, Règle."
+            desc: "Crayons [21,7], Kamas [22,7], Bague [23,7], Règle [21,8], Arakne [23,8], Bobine [21,9], Bougie [22,9], Lanterne [23,9]."
           }
         ],
         strategy: [
-          "Cochez les objets dans l'outil Objets de l'overlay au fur et à mesure de votre passage."
+          "Cochez les objets dans l'outil Objets intégré à l'étape au fur et à mesure de votre passage (une seule fleur par map d'objet, dans l'ordre des piédestaux)."
         ],
         proTips: [
-          "Un joueur rapide peut relever les 4 stèles en moins de 90 secondes."
+          "Un joueur rapide peut relever les 4 piédestaux en moins de 90 secondes."
         ]
       },
       {
@@ -958,21 +961,21 @@ export const RAIDS_DATA: Record<string, RaidData> = {
         floor: "Aile 4",
         title: "Clos des Protecteurs & Statues",
         bossName: "Énigme de la Miniature",
-        coords: "[11, 19]",
+        coords: "[11, 20]",
         travelCommand: "/travel 11,19",
         primaryImage: "/images/guides/sanctuaire/157-133statues.jpg",
-        summary: "Comparer les 4 vues du Clos à la miniature d'Éphèdre. Identifier la statue apparue et la couleur pour localiser le protecteur cible.",
+        summary: "Comparer les 4 vues du Clos à la miniature d'Éphèdre. Identifier la statue apparue au centre [11,20] et la couleur pour localiser le protecteur cible.",
         bullets: [
           "Comparer les 4 vues (Haut, Bas, Gauche, Droite) Clos vs Éphèdre",
           "Identifier la statue de monstre apparue au centre",
           "Sélectionner la statue et la couleur dans le solveur de l'overlay",
-          "Rejoindre la coordonnée calculée et se tourner dans la bonne direction",
+          "Rejoindre la coordonnée calculée et engager le bon protecteur (mauvais monstre = défaite et −1 PV par personnage)",
           "Éliminer le protecteur pour valider l'énigme (+2 000 pts)",
           "Éveil du Gardien du Clos"
         ],
         alert: {
-          label: "Orientation sur la stèle",
-          desc: "Placez-vous sur la dalle indiquée et orientez votre regard dans la direction de la flèche.",
+          label: "Bon protecteur uniquement",
+          desc: "Mauvais monstre (mauvaise statue ou couleur) : le combat est perdu et le raid perd 1 PV par personnage engagé. Combat à 4 joueurs maximum (solo possible).",
           danger: true
         },
         keyMechanics: [
@@ -982,7 +985,7 @@ export const RAIDS_DATA: Record<string, RaidData> = {
           }
         ],
         strategy: [
-          "L'outil Statues de l'overlay calcule instantanément la position et fournit le bouton /travel cliquable."
+          "L'outil Statues intégré à l'étape calcule la position et fournit le bouton /travel cliquable."
         ],
         proTips: [
           "Une fois les 4 énigmes résolues, éliminez les 4 gardiens pour accumuler 20 000 points."
@@ -996,31 +999,31 @@ export const RAIDS_DATA: Record<string, RaidData> = {
         coords: "[10, 15]",
         travelCommand: "/travel 10,15",
         primaryImage: "/images/guides/sanctuaire/157-133statues.jpg",
-        summary: "Après les 4 énigmes (8 000 pts), les 4 gardiens s'éveillent. Chaque victoire rapporte 5 000 pts (20 000 pts au total) et ouvre le Corridor du Château.",
+        summary: "Après les 4 énigmes (8 000 pts), les 4 gardiens s'éveillent. Combats à 4 joueurs max ; chaque victoire rapporte 5 000 pts (20 000 pts au total) et les 4 ouvrent le Corridor du Château.",
         bullets: [
-          "4 combats à 5 000 pts chacun = 20 000 points (total 28 000 pts avec les énigmes)",
-          "Veilleur de l'Ouvrage : Air/Terre, répulsion de zone et gros burst T1 — prévoir boucliers",
-          "Gardien du Clos : glyphes d'armure — éviter de se regrouper, neutraliser à distance ou débuff",
-          "Défenseur de la Réserve : vol de vie & retrait PM — équiper de l'esquive PM et focus rapide",
-          "Sentinelle de la Cour : longue portée sans LdV — engager à effectif complet (défaite = 1 PV perdu/perso)"
+          "4 combats à 5 000 pts = 20 000 pts (28 000 avec les énigmes) ; 4 joueurs max par combat, en parallèle (16 joueurs = 4 groupes)",
+          "Veilleur de l'Ouvrage : invulnérable — éliminer d'abord le monstre-statue vu au Clos ; Blindéfense (−40 % subis, indéplaçable), attire 6 PO, tape air/feu/terre",
+          "Gardien du Clos : invulnérable — marcher sur les 4 glyphes correspondant aux objets qui portaient une fleur à l'Ouvrage (8 glyphes, 4 pièges) ; soins/poison Hydrose",
+          "Défenseur de la Réserve : pas d'invulnérabilité — joue 2×/tour une fois ses 4 monstres morts ; +5 % dégâts infligés et subis par tour (max 10 cumuls), gros burst air/terre/feu/eau",
+          "Sentinelle de la Cour : invulnérable — descendre à 1 PV l'obélisque de la couleur de l'Ouvrage (5 000 PV, +30 % dégâts subis), puis l'attirer dans son glyphe pour la rendre vulnérable"
         ],
         alert: {
-          label: "Défaite = −1 PV par personnage engagé",
-          desc: "Assurez vos boucliers et engagez avec un groupe prêt : chaque KO d'équipe consomme la jauge de 20 PV.",
+          label: "Erreur de mécanique = défaite et −1 PV par personnage",
+          desc: "Mauvais monstre (Veilleur), mauvais glyphe (Clos) ou mauvais obélisque (Sentinelle) : combat perdu et 1 PV par personnage engagé. Équipez une Prymune et vérifiez vos notes d'énigmes.",
           danger: true
         },
         keyMechanics: [
           {
             label: "Score rentable sans les boss finaux",
-            desc: "Énigmes (8 000) + 4 Gardiens (20 000) + Corridor sécurisent déjà la majorité de la frise pour une guilde en découverte."
+            desc: "Énigmes (8 000) + 4 Gardiens (20 000) + Corridor (2 000) = 30 000 pts avant la tour : de quoi valider une large partie de la frise sans les boss finaux."
           }
         ],
         strategy: [
-          "Éliminer les 4 gardiens en parallèle si vous êtes 16, ou à la chaîne en groupe solide.",
+          "Répartir les combats à 4 joueurs max : à 16, former 4 groupes pour affronter les 4 gardiens en parallèle.",
           "Rejoindre ensuite la porte du Corridor en [14, 18]."
         ],
         proTips: [
-          "Vérifiez votre compteur de 20 PV avant chaque gardien et désignez le joueur débuff sur le Gardien du Clos."
+          "Prymune recommandée sur les 4 combats ; débuffez Blindéfense (Veilleur) et Floriforce (Sentinelle), et sortez du glyphe avant de finir votre tour."
         ]
       },
       {
@@ -1031,29 +1034,30 @@ export const RAIDS_DATA: Record<string, RaidData> = {
         coords: "[14, 18]",
         travelCommand: "/travel 14,18",
         primaryImage: "/images/guides/sanctuaire/106-87monstres.jpg",
-        summary: "10 salles de 6 monstres en combat strictement solo. Initiative 2 601+ obligatoire et fin de tour à 4 PO ou moins sans LDV.",
+        summary: "10 salles de 6 monstres en combat strictement solo. Monstres à 2 600 d'initiative : viser 2 601+ et finir ses tours à ≤ 4 PO ou bloquer la ligne de vue.",
         bullets: [
-          "Combat strictement individuel (compagnons désactivés)",
-          "Équiper un trophée Initiative : atteindre 2 601+ pour jouer premier",
-          "Terminer son tour à 4 PO ou moins du monstre",
-          "À > 4 PO sans obstacle : le monstre gagne 100% crit et dégâts doublés",
-          "Chaque défaite déduit 1 PV au compteur de raid (20 PV max)",
-          "Nettoyer les 60 monstres pour déverrouiller l'accès aux deux boss"
+          "Combat strictement individuel (sans compagnon ; entièrement soigné entre chaque combat)",
+          "Monstres à 2 600 d'initiative : 2 601+ fortement conseillé pour jouer en premier",
+          "Finir ses tours à 4 PO ou moins du monstre, ou poser une invocation pour couper la ligne de vue",
+          "Bonus des 60 monstres : +30 % vita, +20 % crit, +100 DC, +2 PA, +1 PM, +50 tacle/fuite, +2 PO, +300 Pui, bouclier 100 % niveau/fin de tour",
+          "Férocité des Protecteurs : si le monstre voit un perso à > 4 PO au début de son tour, il se téléporte au contact, applique Pesanteur 2 tours + 800 dégâts et gagne 3 PA / +30 % dégâts / Intaclable 1 tour",
+          "Chaque défaite déduit 1 PV au compteur de raid (20 PV max) ; à 0 PV le raid se termine et le score est remis à 0",
+          "Nettoyer les 60 monstres pour déverrouiller l'accès aux deux boss (+2 000 points)"
         ],
         alert: {
-          label: "Initiative 2 601+ obligatoire",
-          desc: "Sans initiative, les monstres peuvent vous one-shot dès le T1. Équipez un trophée Initiative !",
+          label: "Initiative 2 601+ fortement conseillée",
+          desc: "Monstres à 2 600 d'initiative : sans 2 601+, ils jouent avant vous et peuvent vous tuer dès le T1. Équipez un trophée Initiative !",
           danger: true
         },
         keyMechanics: [
           {
             label: "Passif Férocité des Protecteurs",
-            desc: "À plus de 4 PO avec vue dégagée, le monstre frappe avec des dégâts dévastateurs."
+            desc: "S'il commence son tour avec un personnage en ligne de vue à plus de 4 PO : téléport au contact, Pesanteur 2 tours, 800 dégâts, +3 PA / +30 % dégâts / Intaclable 1 tour."
           }
         ],
         strategy: [
           "Posez une invocation statique devant vous pour couper la ligne de vue si vous ne pouvez pas vous rapprocher.",
-          "Prenez des classes à forte régénération ou burst T1."
+          "Avec un Dofus Nébuleux et une Prycipithon Iridescente, certaines classes peuvent éliminer le monstre en 1 tour (sinon jouer la sécurité à ≤ 4 PO).",
         ],
         proTips: [
           "Tous les membres peuvent combattre en parallèle dans des salles différentes pour aller 4x plus vite."
@@ -1067,33 +1071,42 @@ export const RAIDS_DATA: Record<string, RaidData> = {
         coords: "[16, 20]",
         travelCommand: "/travel 16,20",
         primaryImage: "/images/guides/sanctuaire/110-95reine.jpg",
-        summary: "Affrontement à 8 joueurs. Libérer les cachots via le Floracle (5k HP), protéger les Évadés du CaC de la Reine et détruire Pommeau/Lame.",
+        summary: "Affrontement à 8 joueurs max. Départ en cachots (2 par cachot) : libérer via le Floracle, gérer Châtiment Royal et Exécution de l'Évadé, puis briser l'invulnérabilité de la phase 2 (Pommeau + Lame).",
         bullets: [
-          "Départ en duos dans 4 cachots : tuer les monstres liés pour ouvrir",
-          "Exil Impérial : frapper le Floracle (5 000 dégâts) pour libérer l'allié",
-          "État Évadé : maintenir la Reine à distance pendant 1 tour (OS au CaC)",
-          "Châtiment Royal : libérer tous les cachots avant la fin du décompte de 2 tours",
-          "Phase 2 (1 PV) : éliminer d'abord la Volonté de la Princesse (30 000 PV)",
-          "Détruire le Pommeau Enraciné et la Lame Fleurie pour dissiper l'invulnérabilité",
+          "Départ 2 par cachot : éliminer les 8 monstres (ils partagent les dégâts) pour libérer tout le monde, puis soins complets",
+          "Exil Impérial (Reine) : enferme 1 perso par cachot ; infliger 5 000 au Floracle (+100 % dégâts subis) pour libérer",
+          "État Évadé 1 tour après libération : Exécution de l'Évadé au CaC inflige 10 % PV actuels + 2 200 feu (≈ 2 000–3 000) — garder la Reine à distance",
+          "Châtiment Royal (2 tours) : 500 dans chaque élément + 200 par élément par perso en cachot, et soigne la Reine si un cachot est occupé",
+          "Phase 1 : 50 000 PV, Lourde/Inérodable, 370 esquive PM ; à 1 PV elle se soigne à fond et passe en phase 2",
+          "Phase 2 : focus la Volonté de la Princesse (30 000 PV, invulnérable 1 tour) puis Pommeau Enraciné et Lame Fleurie (5 500 PV chacun, invulnérables 1 tour) pour lever l'invulnérabilité",
           "Achever la Reine Écarlate (+10 000 points de raid)"
         ],
         alert: {
           label: "Danger mortel : Exécution de l'Évadé",
-          desc: "Tout joueur qui sort du cachot porte l'état Évadé : si la Reine le touche au CaC, il subit plus de 3 000 dégâts !",
+          desc: "Tout joueur libéré d'un cachot porte l'état Évadé 1 tour : si la Reine le touche au CaC, Exécution de l'Évadé inflige 10 % de ses PV actuels + 2 200 dégâts feu (≈ 2 000–3 000). Éloignez-le ou protégez-le !",
           danger: true
         },
         keyMechanics: [
           {
-            label: "Libération par Floracle",
-            desc: "Le Floracle subit +100% de dégâts : détruisez-le immédiatement dès qu'un allié est capturé."
+            label: "Floracle (5 000 PV)",
+            desc: "Infliger 5 000 dégâts au Floracle devant le cachot pour libérer le prisonnier (il subit +100 % de dégâts et récupère ses PV ensuite)."
+          },
+          {
+            label: "Châtiment Royal",
+            desc: "Après 2 tours : 500 dégâts de chaque élément à tous, +200 par élément par personnage en cachot, et soin de la Reine par cachot occupé."
           }
         ],
         strategy: [
-          "Le Pandawa doit tacler ou repousser la Reine en continu loin des cachots.",
-          "Concentrez les attaques lourdes sur la Volonté de la Princesse dès le début de la Phase 2."
+          "Terminer le dernier monstre des cachots avec le personnage qui joue juste après la Reine pour gagner un tour complet.",
+          "Phase 1 : doser entre libérer (état Évadé) et laisser en cachot (Châtiment Royal + soin) ; baisser le Floracle à 1 PV pour libérer au bon moment.",
+          "Phase 2 : focus la Volonté de la Princesse (30 000 PV) puis le Pommeau Enraciné et la Lame Fleurie pour rendre la Reine vulnérable.",
+          "Maintenir la Reine à distance des Évadés (retrait PM, Enraciné, protection) ; équiper de la résistance feu."
         ],
         proTips: [
-          "Prévoyez des sorts de poussée ou de pesanteur pour empêcher la Reine d'atteindre les évadés."
+          "Impatience du Wabbit (familier légendaire) donne +5 % de dégâts finaux jusqu'à la fin du combat (effet particulier de ce combat).",
+          "Le Pommeau détruit donne +5 % dégâts finaux à la Reine et la Lame +10 % critique : à gérer au bon moment.",
+          "La Volonté de la Princesse n'a que 105 d'esquive PM et peu de résistances : facile à éliminer en 2 tours.",
+          "La Reine se téléporte jusqu'à 6 PO et échange de place jusqu'à 5 PO ; l'état Pesanteur ne tient pas sur elle."
         ]
       },
       {
@@ -1107,32 +1120,33 @@ export const RAIDS_DATA: Record<string, RaidData> = {
         summary: "Invulnérable en mêlée permanente. Utiliser la Fleur Maudite, esquiver la statufication LDV et délock avec 2 Incantations Florales.",
         bullets: [
           "Invulnérabilité en mêlée permanente : frappes à distance exclusivement",
-          "Fleur Maudite (10k HP) : tomber à 1 PV pour obtenir +300 Puissance & soins",
-          "Tour 2+ : ne jamais être en ligne de vue de la Princesse (Statue = OS au T+1)",
-          "Phase 2 : tuer la Volonté de la Reine (30k HP) pour stopper Lien Familial",
-          "Passer dans les 2 glyphes de la Fleur pour lancer Incantation Florale x2",
-          "Tempête Florale soigne de 10 000 PV : appliquer Insoignable ou Leçon de Grunob",
-          "Finir la Princesse à distance pour sécuriser les 50 000 points du raid !"
+          "Fleur Maudite (10 000 PV, +20 % dégâts subis) : à 1 PV elle se soigne et passe dans votre camp 2 tours complets (+300 Puissance, +10 % crit, soins 1 200/tour)",
+          "Tour 2+ : ne jamais être en ligne de vue de la Princesse au début de son tour (Statue Maudite = OS au tour suivant ; un coup d'arme sur la statue libère l'allié)",
+          "Phase 2 : tuer la Volonté de la Reine (30 000 PV, 10 PM, 130 esquive PM) pour stopper Lien Familial",
+          "Phase 2 : marcher sur le glyphe violet de la Fleur pour obtenir Incantation Florale (10 PO, 2 PA) et l'utiliser 2 fois sur la Princesse pour lever son invulnérabilité",
+          "Tempête Florale (Floraison 10) : 10 % érosion + 450 dans tous les éléments ; en phase 2 soigne 10 000 PV — appliquer Insoignable ou Leçon de Grunob",
+          "Achever la Princesse Maudite à distance (+10 000 points de raid)"
         ],
         alert: {
           label: "Statufication = Mort instantanée",
-          desc: "Être en vue directe de la Princesse au début de son tour vous pétrifie. Mort au tour suivant sans libération alliée !",
+          desc: "Être en vue directe de la Princesse au début de son tour vous pétrifie. OS au début du tour suivant sans libération : un allié doit donner un coup d'arme sur la statue pour annuler l'OS !",
           danger: true
         },
         keyMechanics: [
           {
             label: "Double Incantation Florale",
-            desc: "Nécessite 2 passages dans les glyphes violets posés par la Fleur dans le camp ennemi pour retirer l'invulnérabilité."
+            desc: "En phase 2, la Fleur dans le camp ennemi pose un glyphe violet par tour (1 tour) : marcher dedans donne Incantation Florale (usage unique), à lancer 2 fois sur la Princesse pour lever son invulnérabilité."
           }
         ],
         strategy: [
           "Placez des invocations ou cachez-vous derrière les piliers pour briser la ligne de vue de la Princesse.",
-          "Un joueur avec grande mobilité (Crâ, Eliotrope, Huppermage) prend les glyphes pour debuff."
+          "Un personnage très mobile (ou boosté en PM) marche dans le glyphe violet puis se fait replacer par le dernier de l'initiative.",
+          "Focus la Volonté de la Reine avant de retirer l'invulnérabilité (sinon Lien Familial partage les dégâts)."
         ],
         proTips: [
-          "Tempête Florale se déclenche après 6 incréments de Floraison : préparez vos protections et réductions de soins.",
+          "Tempête Florale se déclenche à Floraison 10 : en phase 1, la Princesse gagne environ 4 Floraison/tour si elle peut vous taper — à 6+, prévoyez la Tempête au tour suivant.",
           "Ordre d'initiative conseillé : Enu → Sadi → Élio → DPS → Panda (en dernier pour replacer l'équipe hors LdV).",
-          "Allié statufié : placez un personnage au CaC pour libérer l'allié avant le tour mortel suivant."
+          "Allié statufié : un coup d'arme au CaC sur la statue annule l'OS avant le tour suivant de la Princesse."
         ]
       }
     ],
@@ -1214,12 +1228,12 @@ export const RAIDS_DATA: Record<string, RaidData> = {
     ],
     burstOpti: {
       rules: [
-        "Stratégie Autowin Princesse : retrait total PM, isolée dans un angle à >16 PO de l'équipe",
-        "Entrave 300+ PM & Malus Esquive : Enutrof + Sadida + Éliotrope + Éclat Entravant (+30 Retrait)",
-        "Initiative stricte : Retraits PM jouent en 1er (Enu puis Sadi), Élio ensuite, Pandawa en dernier",
-        "Initiative 2 601+ corridor : indispensable pour jouer avant les 60 protecteurs T1",
-        "Hors LDV de la Princesse au début de son tour : esquive la statufication mortelle (OS)",
-        "Anti-soin sur Tempête Florale P2 : neutralise les 10 000 PV de soin automatique de la Princesse"
+        "Stratégie Autowin (optionnelle) : retrait total PM, Princesse isolée dans un coin opposé (> 16 PO)",
+        "2 retraits PM 300+ (Enu + Sadi de préférence) + Éliotrope + Éclat Entravant (+30 Retrait PM)",
+        "Initiative stricte : les retraits PM jouent en 1er (Enu puis Sadi), Élio ensuite, Pandawa/placeur en dernier",
+        "Initiative 2 601+ corridor : fortement conseillée pour jouer avant les 60 protecteurs T1",
+        "Hors LDV de la Princesse au début de son tour : esquive la statufication mortelle (OS), un coup d'arme libère la statue",
+        "Anti-soin sur Tempête Florale P2 : neutralise ou réduit les 10 000 PV de soin automatique de la Princesse"
       ],
       scale: [
         { dmg: "4 Énigmes résolues", pts: "+10 000 pts", note: "Éveil des gardiens" },
@@ -1230,42 +1244,42 @@ export const RAIDS_DATA: Record<string, RaidData> = {
       classes: [
         {
           classId: "pandawa",
-          category: "Noyau incontournable",
+          category: "Synergies conseillées",
           keySpells: "Brassage, Vulnérabilité, Karcham — bloque la Reine Écarlate au CaC loin des Évadés + placeur en dernier pour repositionner l'équipe"
         },
         {
           classId: "cra",
-          category: "Noyau incontournable",
+          category: "Synergies conseillées",
           keySpells: "DPS distance pure sur la Princesse (Tir Éloigné, flèches sans LDV) — Pluie de Flèches réduit l'esquive PM de la Princesse de 20 pts pendant 2 tours"
         },
         {
           classId: "enutrof",
-          category: "Entrave PM — Autowin Princesse",
-          keySpells: "Obsolescence (−20 esquive PM / 2 tours), Maladresse, Clef de Bras (1 PM inesquivable / 2 PA), Boîte à Outils (boost PA/PM Sadida), Ruée vers l'Or, Pelle des Anciens"
+          category: "Entrave PM — option Autowin",
+          keySpells: "Obsolescence (−20 esquive PM / 2 tours), Maladresse, Clef de Bras (1 PM inesquivable / 2 PA), Boîte à Outils (boost PA/PM Sadida), Ruée vers l'Or, Tamisage, Pelle des Anciens, Pelle Aurifère"
         },
         {
           classId: "sadida",
-          category: "Entrave PM — Autowin Princesse",
+          category: "Entrave PM — option Autowin",
           keySpells: "Sève Paralysante (−15 esquive PM / 3 tours), Ronce Apaisante, Feu de Brousse, Herbes Folles, Mangrove, Ronces Agressives — jouez avant l'Éliotrope"
         },
         {
           classId: "eliotrope",
-          category: "Entrave PM — Autowin Princesse",
+          category: "Entrave PM — option Autowin",
           keySpells: "Portails pour retirer des PM à distance et frapper la Princesse depuis le coin — positionné juste après les deux retraits PM"
         },
         {
           classId: "ouginak",
-          category: "Entrave PM — Autowin Princesse",
+          category: "Entrave PM — option Autowin",
           keySpells: "Mâchoire (−30 esquive PM / 2 tours) — renfort optionnel si la Princesse tient encore son esquive PM"
         },
         {
           classId: "huppermage",
-          category: "Top DPS distance",
+          category: "DPS distance (exemples)",
           keySpells: "Volcan, Cycle Élémentaire — haute mobilité pour récupérer les glyphes violets d'Incantation Florale en Phase 2"
         },
         {
           classId: "roublard",
-          category: "Top DPS burst",
+          category: "DPS burst (exemples)",
           keySpells: "Mur de bombes pour pulvériser le Floracle (5k HP) et les Volontés (30k HP) en un passage"
         },
         {
@@ -1291,6 +1305,10 @@ export const RAIDS_DATA: Record<string, RaidData> = {
       ],
       keyItems: [
         {
+          name: "Prymune (Gardiens)",
+          desc: "Fortement conseillée sur les 4 Gardiens : aide à encaisser leur gros T1"
+        },
+        {
           name: "Trophée Initiative (2 601+)",
           desc: "Jouer avant les 60 protecteurs du corridor — évite l'OS dès le Tour 1"
         },
@@ -1300,7 +1318,7 @@ export const RAIDS_DATA: Record<string, RaidData> = {
         },
         {
           name: "Dofus Nébuleux",
-          desc: "Cale les tours de burst pairs/impairs sur les Volontés (30 000 PV) et les boss délockés"
+          desc: "Bonus aux tours impairs (+20 % dégâts) : cale le burst sur les Volontés (30 000 PV) et les boss délockés"
         },
         {
           name: "Leçon de Grunob / Insoignable",
@@ -1459,21 +1477,21 @@ export const RAIDS_DATA_EN: Record<string, RaidData> = {
           { label: "Sea salt deposits", src: "/images/guides/gigalodon/27-gisement-sel.jpg" },
           { label: "Camp luminomachine", src: "/images/guides/gigalodon/18-luminomachine.jpg" },
         ],
-        summary: "Base camp. Split the raid into 3 squads of 4 to clear the 5 maps and mine sea salt.",
+        summary: "Base camp. Split the raid into squads of 3 to 6 (e.g. 3×4 with 12 players) to clear the 5 maps and mine sea salt.",
         bullets: [
-          "18 groups split across 3 squads of 4 (no respawn)",
+          "18 groups with no respawn — split into squads of 3 to 6 (e.g. 3×4 with 12 players)",
           "Clear all 5 maps simultaneously (60 min timer)",
           "Mining: 4 sea salt veins ([3, 2], [2, 2], [4, 2], [3, 3])",
-          "All mobs can drop the 1st key fragment",
+          "All mobs can drop the 1st key fragment (1% base, shared with the raid)",
           "Save salt reserves for upcoming bosses",
         ],
         alert: {
-          label: "10,000 pts threshold at chest",
-          desc: "The 4th fragment drop from Krak'Haine jumps from 1% to 20% once 10,000 points are deposited!",
+          label: "5,000 / 7,000 / 10,000 pts thresholds at chest",
+          desc: "Krak'Haine 4th fragment: 1% below 5,000 pts, 5% between 5,000 and 7,000, 10% between 7,000 and 10,000, 20% from 10,000.",
           danger: true,
         },
         strategy: [
-          "Split raid into 3 squads of 4 upon entry.",
+          "Split the raid into squads of 3 to 6 players (e.g. 3×4 with 12) upon entry.",
           "Mine the 4 sea salt veins at [3, 2], [2, 2], [4, 2] and [3, 3].",
           "Conserve salt: luminomachine starts at Level 4.",
           "Take the exit to Floor -2 at [4, 3].",
@@ -1494,21 +1512,22 @@ export const RAIDS_DATA_EN: Record<string, RaidData> = {
         ],
         summary: "Colossal eel (51,000 HP). Accompanied by 3 normal mobs: Madrepore, Kokayou, and Leviatank.",
         bullets: [
-          "Level 4 Light mandatory before engaging (or 153k HP / +1,000 Power)",
+          "Dark Thoughts: aim for Light Level 4 before engaging (Level 1 = +100% HP / +500 Power, Level 0 = +200% HP / +1,000 Power / +2 MP)",
           "Kill the 3 normal monsters first (Madrepore, Kokayou, Leviatank)",
-          "Disperssssion 700 water 10 Range no LoS 2×/turn → Morays (+100 Power each) · Killing a summon purges poison",
-          "Corroside 400 fire + state: +250 lifesteal per instance taken (10× max/turn) · Cuirage 800 air + 2,000 shield to aligned Morays · Triplicité 1,150 earth, melee only",
-          "Panda lock: pin the Moray into a corner behind its own summons",
-          "Victory = 2nd key fragment + Moray Unit (1,000 chest points)",
+          "Disperssssion 700 water at 10 Range no LoS 2×/turn → summons a Moray in melee with the target (+100 Power per living Moray at turn start)",
+          "Corroside (Moray) 400 fire + stackable state: +250 fire lifesteal per damage line taken (10× max/turn) · Killing a Moray removes Corroside within a 2-cell circle (Antidote)",
+          "Cuirage 800 air + 2,000 shield (2 turns) to aligned Morays · Triplicité 1,150 earth at 1 Range",
+          "Panda/tank lock: pin the Moray into a corner behind its own Morays (6 MP, 264 MP Dodge, 230 Escape)",
+          "Victory = 2nd key fragment + Moray Unit (1,000 chest points) + ≥ 1 Depth Salt per player",
         ],
         alert: {
-          label: "Level 4 Light mandatory",
-          desc: "Recharge the Luminomachine at [4, 5] or [2, 7] to Level 4 before starting combat!",
+          label: "Level 4 Light strongly recommended",
+          desc: "Recharge the Luminomachine at [4, 5] or [2, 7] to Level 4 before starting combat! At Level 1 (newly unlocked floor), the Moray already has +100% HP and +500 Power.",
           danger: true,
         },
         strategy: [
           "Panda lock: corner the Moray behind 2 summons or obstacles.",
-          "Ranged DPS: stay at > 10 Range to prevent Dispersssion spell.",
+          "Keep the Moray at range (> 10 Range), or remove its MP / tackle it (264 MP Dodge, 230 Escape).",
           "Eliminate the 3 normal monsters, then burst the Moray.",
           "Descend to Floor -3 via access at [2, 7].",
         ],
@@ -1528,14 +1547,14 @@ export const RAIDS_DATA_EN: Record<string, RaidData> = {
         summary: "Luminarium cave. Puzzle on a vertical wall (4x4 lanternfish grid). Zero combat, safe zone.",
         bullets: [
           "100% safe zone: no monsters, no salt to spend",
-          "Designate only 1 player to manipulate the wall grid (simultaneous clicks desync)",
+          "Designate a single player to manipulate the wall grid (30 seconds is enough)",
           "Lights Out logic: each click toggles the fish and its 4 neighbors",
           "Cascade method: click on the row below to light up unlit lamps above",
           "As soon as the wall collapses, advance to Floor -4",
         ],
         alert: {
           label: "Only 1 player clicks the wall",
-          desc: "All other players stand back. Multiple simultaneous clicks desync the puzzle!",
+          desc: "All other players stand back: several people clicking at the same time may cancel your clicks!",
           danger: false,
         },
         strategy: [
@@ -1565,10 +1584,10 @@ export const RAIDS_DATA_EN: Record<string, RaidData> = {
           "Per-threshold effects: Shell +5,000 shield · Urchin 20% reflect · Pearl -63 Range 2 turns · Squid 10-cell pull",
           "Bisque 950 (element/zone per form) · Canopince 600 water/air melee · Encornage 850 earth + 7 push",
           "Record the order of the 4 elemental forms at HP thresholds (Shell, Urchin, Pearl, Squid)",
-          "Statues under the lake at [9, 11]: -1,000 pts per mistake (score can become negative!)",
-          "Level 4 Light at [8, 11] recommended (5 companion mobs)",
+          "Statues under the lake at [9, 11]: -1,000 pts per mistake and sequence resets (score can become negative!)",
+          "Level 4 Light strongly recommended (Luminomachines [5, 11] and [8, 11]) — 5 companion mobs",
           "Execrabe Claw: guaranteed drop to open major shortcut at [6, 10]",
-          "Do not descend to -5! Ascend to chest to deposit all relics",
+          "Return to chest to deposit relics before -5 (strongly recommended: score raises 4th fragment drop to 5 / 10 / 20%)",
         ],
         alert: {
           label: "Record form order & -1,000 pts/mistake",
@@ -1580,7 +1599,7 @@ export const RAIDS_DATA_EN: Record<string, RaidData> = {
           "Record the form order as phases change using our pad.",
           "After victory: click water at [9, 11] and activate the 4 statues in exact order.",
           "Player holding the Claw clicks the lanternfish at [6, 10] to open shortcut.",
-          "Head back up to the chest to deposit relics (do not descend to -5!).",
+          "Head back up to the chest to deposit relics (recommended before -5: raises 4th fragment drop rate).",
         ],
         proTips: [
           "Execrabe has only 64 MP dodge: MP drain completely neutralizes it.",
@@ -1592,23 +1611,23 @@ export const RAIDS_DATA_EN: Record<string, RaidData> = {
         floor: "Floor -1",
         title: "Strategic Deposit at Chest",
         bossName: "10k Threshold Validation",
-        summary: "Mandatory return to chest before Floor -5. 4th fragment drop jumps from 1% to 20% once 10,000 points are banked!",
+        summary: "Recommended return to chest before Floor -5. Krak'Haine 4th fragment rate goes from 1% (< 5,000 pts) to 5% (5,000–7,000), 10% (7,000–10,000), then 20% (≥ 10,000).",
         bullets: [
-          "No player trading allowed: all 12 players must return to the chest to deposit bag contents",
-          "Resources to bank: Moray (1k) + Execrabe (5k) + salt/ores (4k+) = >10,000 pts",
-          "Increases 4th fragment drop rate from 1% to 20% on Krak'Haine mobs (-5)",
+          "No player trading allowed: each player deposits their own loot at the chest (others can start farming Floor -5)",
+          "Resources to bank: Moray (1,000) + Execrabe (5,000) + ores (Quartz 2 → Onyx 30) = ≥ 10,000 pts — Depth Salt scores no points",
+          "4th fragment drop tiers on Krak'Haine (-5): 5% from 5,000 pts, 10% from 7,000, 20% from 10,000",
           "Safe route: [6, 10] ➔ [4, 7] ➔ /travel 2,7 ➔ /travel 3,2",
           "Descend back to Floor -5 once the 10,000 threshold is confirmed",
         ],
         alert: {
-          label: "12 players must deposit at chest",
-          desc: "Trading between players is impossible! Without this deposit, fragment 4 drops at 1% instead of 20%.",
+          label: "Deposit at chest before Floor -5",
+          desc: "No trading between players! Each character deposits their own resources to secure score and raise the 4th fragment drop (1% → 5 / 10 / 20%).",
           danger: true,
         },
         strategy: [
           "Take shortcut at [6, 10] ➔ [4, 7] ➔ /travel 2,7 ➔ /travel 3,2.",
-          "All 12 players click the chest and deposit all gathered resources.",
-          "Check interface to confirm score exceeds 10,000 points.",
+          "Concerned players click the chest and deposit their resources (bosses + ores).",
+          "Check the reached tier in the UI (5,000 / 7,000 / 10,000 points).",
           "Head back down to Floor -5 via the shortcut.",
         ],
         proTips: [
@@ -1621,11 +1640,12 @@ export const RAIDS_DATA_EN: Record<string, RaidData> = {
         floor: "Floor -5",
         title: "Abyssal Charnel: Krak'Haine",
         bossName: "Collect 4th Fragment",
-        summary: "Giant bones zone. With 10,000 pts banked, the 4th fragment drops at 20% from Krak'Haine mobs.",
+        summary: "Giant bones zone. The 4th fragment only drops from Krak'Haine; the rate depends on banked score (1% up to 5 / 10 / 20%).",
         bullets: [
-          "Farm Krak'Haine mob packs in 4-player squads (drops in 1 to 3 fights)",
-          "Shared drop: once validated in any fight, all 12 players unlock the fragment",
-          "Trap on map [12, 13]: clicking the sea bone interrupts autopilot and autofollow!",
+          "Farm Krak'Haine packs in squads (fast respawn, 1 to 20 fights depending on rate)",
+          "Shared with the whole raid: once a team gets the fragment, every member receives it (alteration)",
+          "Only one group on this floor has no Krak'Haine: map [12, 14] (favour packs with 2 Krak'Haine)",
+          "Trap on map [12, 13]: clicking the sea bone breaks autopilot and autofollow — take manual control",
           "Once all 4 fragments are secured: gather everyone at [10, 14]",
           "Take diving cage at [10, 14] down to Floor -6",
         ],
@@ -1654,30 +1674,31 @@ export const RAIDS_DATA_EN: Record<string, RaidData> = {
           { label: "Panda Cheese: corner isolation", src: "/images/guides/gigalodon/116-blocage-willorque-pandawa.jpg" },
           { label: "Willorc map in darkness", src: "/images/guides/gigalodon/108-map-willorque-sombre.jpg" },
         ],
-        summary: "Rooted boss (62,000 HP), ALONE on map [11, 16]. Permanent complete darkness. Zero mobs, zero phantom orcas.",
+        summary: "Rooted boss (62,000 HP), ALONE on map [11, 16]. Permanent complete darkness (aggro 10 Range / 5 s). Zero mobs, 10 unkillable lanternfish.",
         bullets: [
           "Immediate aggro at 10 Range within 5 seconds in the dark (enter grouped and ready)",
-          "Boss alone on map: 0 mobs, 10 unkillable lanternfish (4 lit at start)",
-          "43,400 HP threshold = Random Fish: all out, 0% Light Count → Dark Chant ~1,400 + 10 MP + stealth",
-          "100% Light Count = -20% resists 1 turn · Lit fish ≤3 Range = 20% max-HP heal · Dark fish ≤3 Range = neutral 20% current HP",
-          "Panda Cheese: carry Willorc T1 and lock him >3 Range away from any lantern/statue",
-          "Isolated in a corner, Willorc triggers no Switches and raid stays out of Dark Chant",
+          "Boss alone: 0 mobs, 10 lanternfish (550,000 HP, 200% resists, unkillable) — 4 lit at start",
+          "43,400 HP threshold = Random Fish: every lantern goes out, Light Count 0% → Dark Chant ~1,400 + Enough of That (10 MP, stealth)",
+          "Light Count +10% per lit lantern · 100% = −20% resistance for 1 turn · Lit lantern within 3 Range heals 20% max HP · Extinguished within 3 Range deals 20% current HP neutral damage",
+          "Pandawa strongly recommended: carry Willorc into a corner with no lantern within 3 Range and lock him with 2 melee characters (or 4 around him without a Pandawa)",
+          "Cornered away from lanterns: no 20% heal, Enough of That has no effect (rooted); Dark Chant ~1,400 remains tankable",
           "Focus 100% DPS on boss (ignore lanterns) ➔ Relic +10,000 pts",
         ],
         alert: {
           label: "Panda Cheese: corner Willorc",
-          desc: "Carry Willorc on Turn 1 and position him >3 Range from any lantern/statue to shut down his spells!",
+          desc: "Carry Willorc into a corner with no lantern within 3 Range and lock him in melee: no 20% heal, Enough of That neutralized; at 43,400 HP, Dark Chant rises to ~1,400 (tankable).",
           danger: true,
         },
         strategy: [
           "Enter ready on map [11, 16] to handle immediate aggro.",
-          "Turn 1: Pandawa carries Willorc and locks him in a clear corner far from lanterns.",
-          "Tank in melee, rest of raid at mid-range (outside Dark Chant 10 Range).",
+          "Pandawa: carry Willorc into a corner far from lanterns and lock him in melee (2 characters, or 4 around him without a Pandawa).",
+          "Melee contact with fire resistance; rest of the raid at range (Dark Chant reaches 10 Range).",
           "After victory: return to chest (-1) via the detailed route below, deposit relic (+10,000 pts) and engage Gigalodon!",
         ],
         proTips: [
           "Game setting: 'Show entities in foreground' to target Willorc easily in darkness.",
           "Immune to Dark Thoughts: zero salt required in this fight.",
+          "Without a Pandawa: surround Willorc with 4 characters and apply a healing reduction debuff.",
         ],
       },
       {
@@ -1696,20 +1717,20 @@ export const RAIDS_DATA_EN: Record<string, RaidData> = {
         bullets: [
           "3 turns only (+ 3-min prep): automatic victory on Turn 4 via Gigalodoom",
           "Boss plays 2×/turn (start + mid-turn) · Maxquale 500 air infinite Range no LoS 5×/turn",
-          "Keep at least 3 cells away: melee players take lethal backlash",
-          "Apply Vulnerability, place portal networks and bomb walls for Turn 3 burst",
-          "Nebulous Dofus Turn 3 sync: align all major cooldowns",
-          "Defeat or max damage secures the raid score!",
+          "Never stand on the 3 melee cells in front of the maw: swallowed next turn; if nobody steps on the black glyph, spat out (80% current HP earth), otherwise OS of the swallowed character",
+          "Diagonal placement: dodges Ultrasplash cones (700 water); stay away from pool edges to avoid Finturn (700 earth + 7-cell knockback)",
+          "Keep at least 3 cells between allies: Gigarumble bounces at ≤2 Range (700 earth)",
+          "Pure single-target: AoE spells only hit the hitbox once",
         ],
         alert: {
-          label: "Stay > 3 cells away from boss",
-          desc: "Any player within 3 cells takes massive backlash damage. Maintain distance!",
+          label: "Three vital survival rules",
+          desc: "Diagonals · 3 cells apart between allies · Never in front of the maw (black glyph = OS of the swallowed character if an ally steps on it).",
           danger: true,
         },
         strategy: [
-          "Turn 1: Diagonal spacing, Nebulous active (+20% odd turn), portals/vulnerability setup (Brewing/Slaughter/Thanathena).",
-          "Turn 2: Prepare portal lines and cooldowns while keeping 3-cell spacing.",
-          "Turn 3: Unleash maximum single-target burst with Nebulous (+20% odd turn: Wrath, Volcano, heavy cooldowns).",
+          "Turn 1: Diagonal spacing, Nebulous active (+20% odd turns), apply vulnerabilities/boosts (Pandawa Brewing/Vulnerability, Iop Slaughter/Power, Sram Death Mark, Thanathena).",
+          "Turn 2: Prepare portal combos and keep 3-cell spacing.",
+          "Turn 3: Unleash maximum single-target burst with Nebulous (+20% odd turns, Wrath/heavy cooldowns) before Gigalodoom on Turn 4.",
           "Turn 4: Gigalodoom triggers automatic victory.",
         ],
         proTips: [
@@ -1719,9 +1740,10 @@ export const RAIDS_DATA_EN: Record<string, RaidData> = {
     ],
     burstOpti: {
       rules: [
-        "Turn 3 Burst with Nebulous: coordinate all damage cooldowns on Turn 3 for maximum bonus score",
-        "Melee Exclusion Zone: keep all players at least 3 cells away from Gigalodon to prevent lethal backlash",
-        "Strict diagonals + 3-cell spacing: dodges Ultrasplash cones and Gigarumble chains (700 earth at ≤2 Range)",
+        "Strict diagonals: dodge Ultrasplash cones (700 water) and stay away from pool edges (Finturn)",
+        "3-cell spacing between allies: Gigarumble bounces at ≤2 Range (700 earth)",
+        "No player in front of the maw: the 3 melee cells expose you to being swallowed + black glyph (OS of swallowed character if an ally steps on it)",
+        "Pure single-target: AoE spells only hit the hitbox once",
       ],
       scale: [
         { dmg: "10,000 dmg", pts: "+1,000 pts", note: "Safety net" },
@@ -1741,22 +1763,22 @@ export const RAIDS_DATA_EN: Record<string, RaidData> = {
         { dmg: "1,000,000 dmg", pts: "+15,000 pts", note: "Max bonus score" },
       ],
       classes: [
-        { classId: "pandawa", category: "Core Staple", keySpells: "Brewing, Vulnerability, carry out of the 3 melee cells" },
-        { classId: "iop", category: "Core Staple", keySpells: "Wrath T3 synced with Nebulous, Slaughter, Power" },
-        { classId: "eliotrope", category: "Core Staple", keySpells: "4-portal network, Mutual Aid, Focus" },
-        { classId: "huppermage", category: "Top Single-Target DPS", keySpells: "Volcano Earth/Fire, Elemental Cycle" },
-        { classId: "forgelance", category: "Clean & Farm Mobs (Floors -1 to -5)", keySpells: "Lunge, Lake Spear, Eclipse, Red Windmill (fast AoE mob clearing across floors -1 to -5)" },
-        { classId: "ecaflip", category: "Top Single-Target DPS", keySpells: "Fate of Ecaflip, Playful Claw, Misfortune, high critical burst on Turn 3" },
-        { classId: "sacrieur", category: "Top Single-Target DPS", keySpells: "Torment, Punishment under Suffering 10, Outburst, single-target finisher" },
-        { classId: "cra", category: "Top Single-Target DPS", keySpells: "Tactical beacon, Destructive & Loaded Arrow" },
-        { classId: "enutrof", category: "Amplifiers & MP Red", keySpells: "Decadence (+power/AP), Clumsiness (-MP), Pull Out (keep Corruption as last resort)" },
-        { classId: "sram", category: "Amplifiers", keySpells: "Death Mark (+20% damage taken), Cut-Throat" },
-        { classId: "zobal", category: "Amplifiers", keySpells: "Transfiguration, Psychopath Mask, Furia" },
-        { classId: "ouginak", category: "Amplifiers", keySpells: "Quarry, Relentlessness, Prey" },
+        { classId: "pandawa", category: "Cited by DofusNoobs", keySpells: "Brewing, Vulnerability, carry out of the 3 melee cells" },
+        { classId: "iop", category: "Cited by DofusNoobs", keySpells: "Wrath T3 synced with Nebulous, Slaughter, Power" },
+        { classId: "eliotrope", category: "Cited by DofusNoobs", keySpells: "4-portal network, Mutual Aid, Focus" },
+        { classId: "huppermage", category: "Cited by DofusNoobs", keySpells: "Volcano Earth/Fire, Elemental Cycle" },
+        { classId: "forgelance", category: "Viable alternatives (outside reference guides)", keySpells: "Lunge, Lake Spear, Eclipse, Red Windmill (fast AoE mob clearing across floors -1 to -5)" },
+        { classId: "ecaflip", category: "Viable alternatives (outside reference guides)", keySpells: "Fate of Ecaflip, Playful Claw, Misfortune, high critical burst on Turn 3" },
+        { classId: "sacrieur", category: "Viable alternatives (outside reference guides)", keySpells: "Torment, Punishment under Suffering 10, Outburst, single-target finisher" },
+        { classId: "cra", category: "Viable alternatives (outside reference guides)", keySpells: "Tactical beacon, Destructive & Loaded Arrow" },
+        { classId: "enutrof", category: "Viable alternatives (outside reference guides)", keySpells: "Decadence (+power/AP), Clumsiness (-MP), Pull Out (keep Corruption as last resort)" },
+        { classId: "sram", category: "Cited by DofusNoobs", keySpells: "Death Mark (+20% damage taken), Cut-Throat" },
+        { classId: "zobal", category: "Cited by DofusNoobs", keySpells: "Transfiguration, Psychopath Mask, Furia" },
+        { classId: "ouginak", category: "Cited by DofusNoobs", keySpells: "Quarry, Relentlessness, Prey" },
       ],
       keyItems: [
-        { name: "Nebulous Dofus (T1 & T3 +20%)", desc: "Syncs damage boost with vulnerability and Turn 3 burst" },
-        { name: "Judgment of Thanathena (+4%/hit)", desc: "Stacks up to +40% final damage on multi-hit spells" },
+        { name: "Nebulous Dofus (T1 & T3 +20%)", desc: "Odd-turn bonus: active Turn 1 and Turn 3 (+20% damage)" },
+        { name: "Judgment of Thanathena (+4%/hit)", desc: "Legendary weapon: +4% damage taken per hit (stacks)" },
         { name: "Mono-element trophies & Vulbis", desc: "Maximizes flat element stats and movement range" },
       ],
     },
@@ -1857,15 +1879,16 @@ export const RAIDS_DATA_EN: Record<string, RaidData> = {
           "Map [21, 17] initiates the firing sequence",
           "Combine letter (A to D) and number (1 to 3) to fire",
           "Sink the 3 boats on each map (6 total)",
+          "Wrong shot: −1 HP and already sunk boats reset",
           "+2,000 points and awakens the Reserve Defender",
         ],
         alert: {
-          label: "Shot coordination",
-          desc: "Each hit reveals an opposing coordinate. Coordinate your fire without wasting turns!",
-          danger: false,
+          label: "Wrong shot = −1 HP and boats reset",
+          desc: "Map [21, 17] fires first, then alternates with [19, 15]. Any mistake resets already sunk boats and deducts 1 raid HP.",
+          danger: true,
         },
         strategy: [
-          "Use the Boats tool in the Puzzles tab to immediately record the 6 ships.",
+          "Use the Boats tool built into the step (Wing 1) to immediately record the 6 ships.",
           "Call out your coordinates in voice chat or party channel.",
         ],
         proTips: [
@@ -1882,17 +1905,17 @@ export const RAIDS_DATA_EN: Record<string, RaidData> = {
           "Talk to Belladonna in Ephedra's Courtyard [12, 14]",
           "Check the 4 green illuminated pieces in the Reserve",
           "Note exact squares (W. Rook, B. Rook, W. Bishop, B. Bishop)",
-          "Engage the 4-player chess fight in Ephedra's Courtyard",
+          "Challenge Belladonna with 4 players (required) in Ephedra's Courtyard: bishops move diagonally, rooks in lines",
           "Position characters on the exact tiles matching the pieces",
           "+2,000 points and awakens the Courtyard Sentinel",
         ],
         alert: {
-          label: "Tile accuracy",
-          desc: "A tile error deducts 1 HP from the raid gauge (20 HP max). Double check letters and numbers.",
+          label: "Wrong placement = defeat and −1 HP per character",
+          desc: "Clicking a red piece in the Reserve costs nothing. At the end of Belladonna's 4th turn, a wrong placement loses the fight: −1 HP per engaged character (4 players required).",
           danger: true,
         },
         strategy: [
-          "Input the 4 coordinates into the Chess tool in the overlay before starting combat.",
+          "Input the 4 coordinates into the Chess tool built into the step before starting combat.",
         ],
         proTips: [
           "Assign a specific piece to each member of the quartet to avoid confusion.",
@@ -1903,22 +1926,22 @@ export const RAIDS_DATA_EN: Record<string, RaidData> = {
         floor: "Wing 3",
         title: "Monochrome Work & Pedestals",
         bossName: "Paper Flowers Puzzle",
-        summary: "Check the 2 objects on each stela I to IV in the Enclosure, then activate the 4 associated flowers in the Work to unlock the key color.",
+        summary: "Check the 2 objects on each pedestal I to IV in the Enclosure ([11,21] and [12,20]), then activate the 4 paper flowers in the Monochrome Work ([21,7] to [23,9]) to obtain the color.",
         bullets: [
-          "Inspect pedestals I to IV on the Enclosure cross: [11,19] (N), [10,20] (W), [12,20] (E) and [11,21] (S)",
-          "Monochrome Work: separate map at [11,21] (do not confuse with the South tile of the Enclosure)",
-          "Note the 2 objects per pedestal (8 objects total)",
-          "In the Work, activate the flowers corresponding to the key objects",
-          "Note the final color obtained (Orange, Blue, Red, Green)",
+          "Pedestals: I and III at [11,21], II and IV at [12,20] (2 objects per pedestal, 8 total)",
+          "Protectors Enclosure: cross [11,19] (N), [10,20] (W), [12,20] (E), [11,21] (S) — center statue at [11,20]",
+          "Monochrome Work: 8 object maps ([21,7] Pencil → [23,9] Lantern) — activate the flower of the chosen object for each pedestal in order I → II → III → IV",
+          "Wrong flower: red flash and −1 HP; the 4 right flowers in order reveal the color (Orange, Blue, Red, Green)",
+          "The color is used in the Protectors Enclosure (target protector) and for the Courtyard Sentry obelisk",
           "+2,000 points and awakens the Work Watcher",
         ],
         alert: {
           label: "Essential final color",
-          desc: "Carefully note the resulting color: it is the master key for the Statues puzzle!",
+          desc: "Note the resulting color (Orange, Blue, Red, Green): it is used in the Protectors Enclosure (statue + color) and for the Courtyard Sentry obelisk.",
           danger: false,
         },
         strategy: [
-          "Check off items in the Items tool in the overlay as you visit each pedestal.",
+          "Check off items in the Items tool built into the step as you visit each pedestal (one flower per object map, in pedestal order).",
         ],
         proTips: [
           "A fast player can check all 4 steles in under 90 seconds.",
@@ -1929,22 +1952,22 @@ export const RAIDS_DATA_EN: Record<string, RaidData> = {
         floor: "Wing 4",
         title: "Protectors Enclosure & Statues",
         bossName: "Miniature Puzzle",
-        summary: "Compare the 4 Enclosure views to Ephedra's miniature. Identify the spawned monster statue and color to locate the target protector.",
+        summary: "Compare the 4 Enclosure views to Ephedra's miniature. Identify the statue spawned at the center [11,20] and the color to locate the target protector.",
         bullets: [
           "Compare 4 views (Top, Bottom, Left, Right) Enclosure vs Ephedra",
           "Identify the monster statue that spawned at the center",
           "Select the statue and color in the overlay solver",
-          "Reach the calculated coordinate and face the indicated direction",
+          "Reach the calculated coordinate and engage the right protector (wrong monster = defeat and −1 HP per character)",
           "Defeat the protector to validate the puzzle (+2,000 pts)",
           "Awakens the Enclosure Guardian",
         ],
         alert: {
-          label: "Facing direction on tile",
-          desc: "Stand on the indicated tile and face in the direction of the arrow.",
+          label: "Right protector only",
+          desc: "Wrong monster (wrong statue or color): the fight is lost and the raid loses 1 HP per engaged character. Fight for up to 4 players (solo possible).",
           danger: true,
         },
         strategy: [
-          "The Statues tool in the overlay calculates the position and provides a clickable /travel command.",
+          "The Statues tool built into the step calculates the position and provides a clickable /travel command.",
         ],
         proTips: [
           "Once all 4 puzzles are solved, defeat all 4 guardians to accumulate 20,000 points.",
@@ -1955,31 +1978,31 @@ export const RAIDS_DATA_EN: Record<string, RaidData> = {
         floor: "Guardians",
         title: "The 4 Zone Guardians (20,000 pts)",
         bossName: "4 Awakened Guardians",
-        summary: "After the 4 puzzles (8,000 pts), the 4 guardians awaken. Each kill grants 5,000 pts (20,000 pts total) and opens the Castle Corridor.",
+        summary: "After the 4 puzzles (8,000 pts), the 4 guardians awaken. Fights for up to 4 players; each kill grants 5,000 pts (20,000 pts total) and all 4 open the Castle Corridor.",
         bullets: [
-          "4 fights worth 5,000 pts each = 20,000 points (28,000 pts total with puzzles)",
-          "Work Watcher: Air/Earth, AoE pushback and heavy T1 burst — prepare shields",
-          "Enclosure Guardian: shield glyphs — avoid stacking, take down at range or debuff",
-          "Reserve Defender: life steal & MP drain — bring MP parry and focus fire",
-          "Courtyard Sentry: long-range non-LoS — commit a full roster (wipe = 1 HP lost per player)",
+          "4 fights worth 5,000 pts = 20,000 pts (28,000 with puzzles); 4 players max per fight, in parallel (16 players = 4 groups)",
+          "Work Watcher: invulnerable — first kill the statue monster seen in the Enclosure; Blindéfense (−40% damage taken, unmovable), 6 Range pull, air/fire/earth attacks",
+          "Enclosure Guardian: invulnerable — step on the 4 glyphs matching objects that carried a flower in the Work (8 glyphs, 4 traps); heals/Hydrose poison",
+          "Reserve Defender: no invulnerability — plays 2×/turn once its 4 mobs die; +5% damage dealt and taken per turn (max 10 stacks), heavy air/earth/fire/water burst",
+          "Courtyard Sentry: invulnerable — drop the obelisk matching the Work color to 1 HP (5,000 HP, +30% damage taken), then lure it into its glyph to make it vulnerable",
         ],
         alert: {
-          label: "Defeat = -1 HP per engaged player",
-          desc: "Prepare shields and engage ready squads: every group wipe drains the shared 20 HP gauge.",
+          label: "Mechanic mistake = defeat and −1 HP per character",
+          desc: "Wrong monster (Watcher), wrong glyph (Enclosure) or wrong obelisk (Sentry): fight lost and 1 HP per engaged character. Equip a Prymune and check your puzzle notes.",
           danger: true,
         },
         keyMechanics: [
           {
             label: "Solid score without final bosses",
-            desc: "Puzzles (8,000) + 4 Guardians (20,000) + Corridor already unlock most reward chests for learning guilds.",
+            desc: "Puzzles (8,000) + 4 Guardians (20,000) + Corridor (2,000) = 30,000 pts before the tower: enough to unlock most of the track without the final bosses.",
           },
         ],
         strategy: [
-          "Clear all 4 guardians in parallel with 16 players, or sequentially with a solid team.",
+          "Split the 4-player-max fights: with 16 players, form 4 groups to clear all 4 guardians in parallel.",
           "Head to the Corridor entrance at [14, 18] next.",
         ],
         proTips: [
-          "Check your shared 20 HP counter before each guardian and assign a debuffer on the Enclosure Guardian.",
+          "Prymune recommended on all 4 fights; debuff Blindéfense (Watcher) and Floriforce (Sentry), and leave the glyph before ending your turn.",
         ],
       },
       {
@@ -2030,11 +2053,16 @@ export const RAIDS_DATA_EN: Record<string, RaidData> = {
           danger: true,
         },
         strategy: [
-          "Pandawa must lock or push the Queen continuously away from prison cells.",
-          "Focus heavy damage on the Princess's Will as soon as Phase 2 begins.",
+          "Finish the last cell monster with the character acting right after the Queen to gain a full turn.",
+          "Phase 1: balance freeing allies (Escaped state) against leaving them in cells (Royal Retribution + heal); lower the Floracle to 1 HP to free at the right time.",
+          "Phase 2: focus the Princess's Will (30,000 HP) then Rooted Pommel and Flowery Blade to make the Queen vulnerable.",
+          "Keep the Queen away from Escaped characters (MP removal, Rooted, protection); bring fire resistance.",
         ],
         proTips: [
-          "Bring pushback or gravity spells to prevent the Queen from reaching escaped allies.",
+          "Wabbit's Impatience (legendary familiar) grants +5% final damage until the end of the fight (specific to this fight).",
+          "Destroying the Pommel gives the Queen +5% final damage and the Blade +10% crit: time it carefully.",
+          "The Princess's Will has only 105 MP dodge and little resistance: easy to kill in 2 turns.",
+          "The Queen teleports up to 6 Range and swaps up to 5 Range; Gravity does not stick on her.",
         ],
       },
       {
@@ -2045,37 +2073,38 @@ export const RAIDS_DATA_EN: Record<string, RaidData> = {
         summary: "Permanent melee invulnerability. Use the Cursed Flower, break LoS to avoid petrification, and dispel invulnerability with 2 Floral Incantations.",
         bullets: [
           "Permanent melee invulnerability: ranged strikes only",
-          "Cursed Flower (10k HP): drop to 1 HP to gain +300 Power & heals",
-          "Turn 2+: never stay in direct line of sight of the Princess (Statue = OS on next turn)",
-          "Phase 2: defeat the Queen's Will (30k HP) to break Family Bond",
-          "Step into the Flower's 2 purple glyphs to trigger Floral Incantation x2",
-          "Floral Storm heals 10,000 HP: apply Incurable or Lesson of Grunob",
-          "Finish the Princess at range to secure the 50,000 raid points!",
+          "Cursed Flower (10,000 HP, +20% damage taken): at 1 HP it heals and joins your side for 2 full turns (+300 Power, +10% crit, 1,200 heal/turn)",
+          "Turn 2+: never stay in line of sight of the Princess at the start of her turn (Cursed Statue = OS next turn; a weapon strike on the statue frees the ally)",
+          "Phase 2: kill the Queen's Will (30,000 HP, 10 MP, 130 MP dodge) to stop Family Bond",
+          "Phase 2: step on the Flower's purple glyph to gain Floral Incantation (10 Range, 2 AP) and cast it twice on the Princess to remove her invulnerability",
+          "Floral Storm (Bloom 10): 10% erosion + 450 in all elements; in Phase 2 heals 10,000 HP — apply Incurable or Lesson of Grunob",
+          "Finish the Cursed Princess at range (+10,000 raid points)",
         ],
         alert: {
           label: "Petrification = Instant Death",
-          desc: "Starting your turn in direct line of sight of the Princess petrifies you. Death on the following turn without allied dispel!",
+          desc: "Starting your turn in direct line of sight of the Princess petrifies you. OS at the start of her next turn without a free: an ally must strike the statue with a weapon to cancel the OS!",
           danger: true,
         },
         strategy: [
           "Use summons or hide behind pillars to break line of sight with the Princess.",
-          "A high mobility player (Cra, Eliotrope, Huppermage) picks up the glyphs to debuff.",
+          "A very mobile character (or MP-boosted) steps on the purple glyph, then gets repositioned by the last initiative character.",
+          "Focus the Queen's Will before removing invulnerability (otherwise Family Bond shares damage).",
         ],
         proTips: [
-          "Floral Storm triggers after 6 Bloom increments: prepare shields and healing reduction.",
+          "Floral Storm triggers at Bloom 10: in Phase 1 the Princess gains about 4 Bloom per turn if she can hit you — at 6+, expect the Storm next turn.",
           "Recommended initiative order: Enu → Sadi → Elio → DPS → Panda (last to reposition squad out of LoS).",
-          "Petrified ally: stand in melee (CaC) to free them before the next lethal turn.",
+          "Petrified ally: a melee weapon strike (CaC) on the statue cancels the OS before the Princess's next turn.",
         ],
       },
     ],
     burstOpti: {
       rules: [
-        "Autowin Princess Strategy: 0 MP removal, isolated in a corner at >16 Range from the squad",
-        "300+ MP Retraction & Dodge Debuffs: Enutrof + Sadida + Eliotrope + Hindering Shard (+30 Retraction)",
-        "Strict Turn Order: MP drainers act 1st (Enu then Sadi), Elio next, Pandawa last to reposition",
-        "Corridor 2,601+ Initiative required: essential to act before the 60 protectors on Turn 1",
-        "Out of Princess LoS at start of turn: avoids lethal petrification (OS)",
-        "Incurable on Floral Storm P2: negates the Princess's automatic 10,000 HP heal",
+        "Autowin strategy (optional): full MP removal, Princess isolated in the opposite corner (> 16 Range)",
+        "2 MP removers 300+ (Enu + Sadi preferably) + Eliotrope + Hindering Shard (+30 MP Retraction)",
+        "Strict turn order: MP removers act 1st (Enu then Sadi), Elio next, Pandawa/placer last",
+        "Corridor 2,601+ Initiative: strongly recommended to act before the 60 protectors on Turn 1",
+        "Out of Princess LoS at start of turn: avoids lethal petrification (OS), a weapon strike frees the statue",
+        "Anti-heal on Floral Storm P2: negates or reduces the Princess's automatic 10,000 HP heal",
       ],
       scale: [
         { dmg: "4 Puzzles solved", pts: "+10,000 pts", note: "Guardians awaken" },
@@ -2086,42 +2115,42 @@ export const RAIDS_DATA_EN: Record<string, RaidData> = {
       classes: [
         {
           classId: "pandawa",
-          category: "Core Staple",
+          category: "Recommended synergies",
           keySpells: "Brewing, Vulnerability, Karcham — locks Scarlet Queen in melee away from Escaped allies + positions squad at turn end",
         },
         {
           classId: "cra",
-          category: "Core Staple",
+          category: "Recommended synergies",
           keySpells: "Pure ranged DPS on the Princess (Distant Shooting, non-LoS arrows) — Plaguing Arrow lowers Princess MP dodge by 20 for 2 turns",
         },
         {
           classId: "enutrof",
-          category: "MP Drain — Autowin Princess",
-          keySpells: "Obsolescence (-20 MP dodge / 2 turns), Clumsiness, Arm Key (1 unparriable MP / 2 AP), Tool Box (boost AP/MP on Sadida), Gold Rush, Shovel of the Ancients",
+          category: "MP Drain — Autowin option",
+          keySpells: "Obsolescence (-20 MP dodge / 2 turns), Clumsiness, Arm Key (1 unparriable MP / 2 AP), Tool Box (boost AP/MP on Sadida), Gold Rush, Sieving, Shovel of the Ancients, Golden Shovel",
         },
         {
           classId: "sadida",
-          category: "MP Drain — Autowin Princess",
+          category: "MP Drain — Autowin option",
           keySpells: "Paralyzing Sap (-15 MP dodge / 3 turns), Soothing Bramble, Bush Fire, Wild Grass, Mangrove, Aggressive Brambles — acts before Eliotrope",
         },
         {
           classId: "eliotrope",
-          category: "MP Drain — Autowin Princess",
+          category: "MP Drain — Autowin option",
           keySpells: "Portals to drain MP and strike Princess safely from the opposite corner (> 16 Range)",
         },
         {
           classId: "ouginak",
-          category: "MP Drain — Autowin Princess",
+          category: "MP Drain — Autowin option",
           keySpells: "Jaw (-30 MP dodge / 2 turns) — optional reinforcement to secure MP removal",
         },
         {
           classId: "huppermage",
-          category: "Top Ranged DPS",
+          category: "Ranged DPS (examples)",
           keySpells: "Volcano, Elemental Cycle — high mobility to safely collect purple Floral Incantation glyphs in Phase 2",
         },
         {
           classId: "roublard",
-          category: "Top Burst DPS",
+          category: "Burst DPS (examples)",
           keySpells: "Bomb wall to melt the Floracle (5k HP) and Wills (30k HP) in a single detonation",
         },
         {
@@ -2147,6 +2176,10 @@ export const RAIDS_DATA_EN: Record<string, RaidData> = {
       ],
       keyItems: [
         {
+          name: "Prymune (Guardians)",
+          desc: "Strongly recommended on the 4 Guardians: helps tank their heavy Turn 1"
+        },
+        {
           name: "Initiative Trophy (2,601+)",
           desc: "Act before the 60 corridor protectors — prevents lethal turn 1 criticals",
         },
@@ -2156,11 +2189,11 @@ export const RAIDS_DATA_EN: Record<string, RaidData> = {
         },
         {
           name: "Nebulous Dofus",
-          desc: "Sync burst turns on Wills (30,000 HP) and vulnerable boss phases",
+          desc: "Odd-turn bonus (+20% damage): sync burst on Wills (30,000 HP) and vulnerable boss phases",
         },
         {
           name: "Lesson of Grunob / Incurable",
-          desc: "Negates the 10,000 HP heal from Floral Storm in Princess Phase 2",
+          desc: "Negates or reduces the 10,000 HP heal from Floral Storm in Princess Phase 2",
         },
       ],
     },

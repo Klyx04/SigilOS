@@ -13,7 +13,6 @@ import {
   AlertTriangle,
   MapPin,
   Flame,
-  Swords,
   Languages,
   HelpCircle,
   Lock,
@@ -46,17 +45,32 @@ import {
 } from "@/server/actions/monster-spell-actions";
 import {
   getRaidLiveSession,
+  getRaidCoopState,
+  updateRaidCoopState,
+  setRaidLiveStep,
   setRaidLiveObjective,
   type RaidLiveSessionView,
 } from "@/server/actions/raid-live-actions";
 import {
-  liveAlertLevel,
+  defaultRaidCoopState,
+  liveAlertLevelForRaid,
   formatLiveRemaining,
+  mergeRaidCoopState,
+  type RaidCoopPatch,
+  type RaidCoopState,
   type RaidLiveObjective,
 } from "@/lib/raid-live";
 import { useRaidLive } from "@/hooks/use-raid-live";
 import { OverlayPinNotice } from "@/components/overlay-pin-notice";
 import { JardinsEnigmaTracker } from "@/components/raid-overlay/JardinsEnigmaTracker";
+import {
+  chestRouteIdForStep,
+  enigmaTabForJardinStep,
+  matchesAutowinRule,
+  normalizeDoneSteps,
+  toggleStepDone,
+  type JardinsEnigmaTab,
+} from "@/lib/raid-overlay-ui";
 
 interface RaidOverlayClientProps {
   initialRaidSlug?: RaidSlug;
@@ -131,7 +145,7 @@ function getLightScale(isEn: boolean) {
     {
       lvl: "4",
       name: isEn ? "Full Light" : "Pleine Lumière",
-      desc: isEn ? "0 monster buff · Mandatory for Moray & Execrabe" : "0 buff monstre · Obligatoire pour Mureine & Exécrabe",
+      desc: isEn ? "0 monster buff · Strongly recommended for Moray & Execrabe" : "0 buff monstre · Fortement conseillé pour Mureine & Exécrabe",
       color: "#22c55e",
     },
     {
@@ -155,7 +169,7 @@ function getLightScale(isEn: boolean) {
     {
       lvl: "0",
       name: isEn ? "Pitch Black" : "Nuit Noire",
-      desc: isEn ? "Auto-aggro 10 cells (5s) · +200% HP / +1,000 Power" : "Aggro auto à 10 cases (5s) · +200% PV / +1 000 Pui",
+      desc: isEn ? "Auto-aggro 10 cells (5s) · +200% HP / +1,000 Power / +2 MP" : "Aggro auto à 10 cases (5s) · +200 % PV / +1 000 Pui / +2 PM",
       color: "#dc2626",
     },
   ];
@@ -225,8 +239,8 @@ function TextWithCoords({
         className={cn(
           "inline-flex items-center gap-0.5 px-1.5 py-0.5 mx-0.5 rounded font-mono text-xs font-semibold transition-all cursor-pointer select-none align-baseline border",
           isCopied
-            ? "bg-emerald-500 text-black border-emerald-400 font-bold scale-105"
-            : "bg-cyan-500/10 hover:bg-cyan-500/25 text-cyan-300 hover:text-cyan-100 border-cyan-500/30 hover:border-cyan-400/60"
+            ? "bg-success text-background border-success font-bold scale-105"
+            : "bg-accent/10 hover:bg-accent/25 text-[var(--da-acc-ink)] hover:text-foreground border-accent/30 hover:border-accent/60"
         )}
       >
         {isCopied ? <Check size={10} className="shrink-0" /> : <Copy size={9} className="shrink-0 opacity-70" />}
@@ -244,6 +258,54 @@ function TextWithCoords({
   return <>{parts}</>;
 }
 
+/**
+ * Saisie brouillon : n'envoie la valeur qu'à la validation (blur / Entrée).
+ * Évite un appel server action (rate-limit 30/min) à chaque frappe en mode live.
+ */
+function DraftInput({
+  value,
+  onCommit,
+  placeholder,
+  ariaLabel,
+  maxLength = 40,
+  className,
+}: {
+  value: string;
+  onCommit: (next: string) => void;
+  placeholder?: string;
+  ariaLabel: string;
+  maxLength?: number;
+  className?: string;
+}) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => {
+    setDraft(value);
+  }, [value]);
+  const commit = () => {
+    const clean = draft.slice(0, maxLength);
+    if (clean !== value) onCommit(clean);
+  };
+  return (
+    <input
+      type="text"
+      value={draft}
+      aria-label={ariaLabel}
+      placeholder={placeholder}
+      maxLength={maxLength}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.currentTarget.blur();
+        if (e.key === "Escape") {
+          e.stopPropagation();
+          setDraft(value);
+        }
+      }}
+      className={className}
+    />
+  );
+}
+
 export function RaidOverlayClient({
   initialRaidSlug = "gigalodon",
   pinned = false,
@@ -251,14 +313,29 @@ export function RaidOverlayClient({
 }: RaidOverlayClientProps) {
   const win = useRaidOverlayStore((s) => s.win);
   const payload = useRaidOverlayStore((s) => s.payload);
-  const setRaid = useRaidOverlayStore((s) => s.setRaid);
-  const activeStepIdx = payload?.activeStepIndex ?? 0;
-  const setActiveStep = useRaidOverlayStore((s) => s.setActiveStep);
-  const execrabeShapes = useRaidOverlayStore((s) => s.execrabeShapes);
+  const storeSetRaid = useRaidOverlayStore((s) => s.setRaid);
+  const storeSetActiveStep = useRaidOverlayStore((s) => s.setActiveStep);
+  // Page autonome /overlay/raid/[slug] : pas de payload store → état local pour naviguer.
+  const [localRaidSlug, setLocalRaidSlug] = useState<RaidSlug | null>(null);
+  const [localStepIdx, setLocalStepIdx] = useState(0);
+  const activeStepIdx = payload?.activeStepIndex ?? localStepIdx;
+  const setActiveStep = (idx: number) => {
+    if (payload) storeSetActiveStep(idx);
+    else setLocalStepIdx(Math.max(0, idx));
+  };
+  const storeExecrabeShapes = useRaidOverlayStore((s) => s.execrabeShapes);
   const setExecrabeShape = useRaidOverlayStore((s) => s.setExecrabeShape);
   const clearExecrabeShapes = useRaidOverlayStore((s) => s.clearExecrabeShapes);
+  const storePinceHolder = useRaidOverlayStore((s) => s.pinceHolder);
+  const setStorePinceHolder = useRaidOverlayStore((s) => s.setPinceHolder);
+  const storeJardinHp = useRaidOverlayStore((s) => s.jardinHp);
+  const setStoreJardinHp = useRaidOverlayStore((s) => s.setJardinHp);
+  const storeLightStartedAtMs = useRaidOverlayStore((s) => s.lightStartedAtMs);
+  const setStoreLightStartedAtMs = useRaidOverlayStore((s) => s.setLightStartedAtMs);
+  const hydrateStore = useRaidOverlayStore((s) => s.hydrate);
 
-  const currentRaidSlug = payload?.raidSlug ?? initialRaidSlug;
+  const currentRaidSlug = payload?.raidSlug ?? localRaidSlug ?? initialRaidSlug;
+  const raidBlock = currentRaidSlug === "jardin-eternel" ? "emeraude" : "cauchemar";
   const { locale, setLocale } = useI18n();
   const isEn = locale === "en";
   const raid = getLocalizedRaidData(currentRaidSlug, locale);
@@ -271,11 +348,11 @@ export function RaidOverlayClient({
   const execrabeForms = useMemo(() => getExecrabeForms(isEn), [isEn]);
   const lightScale = useMemo(() => getLightScale(isEn), [isEn]);
 
-  // Onglets principaux : texte pur, simple soulignement
-  const [mainView, setMainView] = useState<"step" | "statues" | "safe_travel" | "light" | "burst" | "enigmes" | "bestiaire" | "objectifs">("step");
+  // Navigation simplifiée : 3 onglets primaires (Trame / Équipe / Rappel)
+  const [mainView, setMainView] = useState<"step" | "safe_travel" | "light" | "burst" | "bestiaire" | "objectifs">("step");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [zoomedImage, setZoomedImage] = useState<{ src: string; title: string } | null>(null);
-  const [imageCollapsed, setImageCollapsed] = useState(false);
+  const [imageCollapsed, setImageCollapsed] = useState(true);
   // Mini-toast PiP inline (ne passe pas par Sonner du dashboard parent)
   const [pipToast, setPipToast] = useState<string | null>(null);
   const pipToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -291,6 +368,83 @@ export function RaidOverlayClient({
   const liveGuildId = payload?.guildId ?? null;
   const [liveSession, setLiveSession] = useState<RaidLiveSessionView | null>(null);
   const [liveNow, setLiveNow] = useState(() => Date.now());
+
+  // Lot 5/6 — état coopératif Redis TTL 6h (live) avec repli localStorage (public/solo).
+  const [coopState, setCoopState] = useState<RaidCoopState | null>(null);
+  const jardinHp = liveEventId && coopState ? coopState.jardinHp : storeJardinHp;
+  const pinceHolder = liveEventId && coopState ? coopState.pinceHolder : storePinceHolder;
+  const lightStartedAtMs = liveEventId && coopState ? coopState.lightStartedAtMs : storeLightStartedAtMs;
+  const execrabeShapes = liveEventId && coopState ? coopState.execrabeShapes : storeExecrabeShapes;
+
+  // Coche locale des étapes (persistée par raid, jamais perdue au F5).
+  const [doneStepsByRaid, setDoneStepsByRaid] = useState<Record<string, number[]>>({});
+  const [doneStepsHydrated, setDoneStepsHydrated] = useState(false);
+
+  const fetchCoopState = async () => {
+    if (!liveEventId || !liveGuildId) return;
+    try {
+      const res = await getRaidCoopState(liveGuildId, liveEventId);
+      if (res.success && res.data) {
+        setCoopState(res.data);
+      }
+    } catch {
+      // Fail-soft : le state local reste utilisable.
+    }
+  };
+
+  const patchCoopState = async (patch: RaidCoopPatch) => {
+    if (patch.jardinHp !== undefined) setStoreJardinHp(patch.jardinHp);
+    if (patch.pinceHolder !== undefined) setStorePinceHolder(patch.pinceHolder);
+    if (patch.lightStartedAtMs !== undefined) setStoreLightStartedAtMs(patch.lightStartedAtMs);
+    if (patch.execrabeShapes !== undefined) {
+      patch.execrabeShapes.forEach((v, idx) => setExecrabeShape(idx, v));
+    }
+    if (!liveEventId || !liveGuildId) return;
+    // Mise à jour optimiste de l'affichage live, puis confirmation serveur.
+    setCoopState((prev) => mergeRaidCoopState(prev ?? defaultRaidCoopState(), patch));
+    try {
+      const res = await updateRaidCoopState(liveGuildId, { eventId: liveEventId, ...patch });
+      if (res.success && res.data) {
+        setCoopState(res.data);
+      } else {
+        if (res.error) showToast(`✕ ${res.error}`);
+        void fetchCoopState();
+      }
+    } catch {
+      showToast(isEn ? "✕ Cooperative update failed" : "✕ Échec de la mise à jour coopérative");
+      void fetchCoopState();
+    }
+  };
+
+  // Hydratation client-only du store + de la coche locale (zéro mismatch SSR).
+  useEffect(() => {
+    hydrateStore();
+  }, [hydrateStore]);
+
+  useEffect(() => {
+    try {
+      const raw = typeof window !== "undefined" ? window.localStorage.getItem("sigilos:raid:done-steps:v1") : null;
+      if (raw) {
+        const parsed = JSON.parse(raw) as Record<string, unknown>;
+        setDoneStepsByRaid({
+          gigalodon: normalizeDoneSteps(parsed?.gigalodon),
+          "jardin-eternel": normalizeDoneSteps(parsed?.["jardin-eternel"]),
+        });
+      }
+    } catch {
+      // stockage indisponible
+    }
+    setDoneStepsHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!doneStepsHydrated || typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem("sigilos:raid:done-steps:v1", JSON.stringify(doneStepsByRaid));
+    } catch {
+      // stockage indisponible
+    }
+  }, [doneStepsByRaid, doneStepsHydrated]);
 
   const prevObjectivesRef = useRef<RaidLiveObjective[]>([]);
 
@@ -344,9 +498,14 @@ export function RaidOverlayClient({
 
   useEffect(() => {
     setLiveSession(null);
+    setCoopState(null);
     if (!liveEventId || !liveGuildId) return;
     void fetchLiveSession();
-    const id = window.setInterval(fetchLiveSession, 15_000);
+    void fetchCoopState();
+    const id = window.setInterval(() => {
+      void fetchLiveSession();
+      void fetchCoopState();
+    }, 15_000);
     return () => window.clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveEventId, liveGuildId]);
@@ -356,6 +515,7 @@ export function RaidOverlayClient({
     eventId: liveEventId,
     onUpdate: () => {
       void fetchLiveSession();
+      void fetchCoopState();
     },
   });
 
@@ -369,18 +529,49 @@ export function RaidOverlayClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveSession?.currentStepIndex, liveSession?.status]);
 
-  // Horloge du chrono (1 s) quand une session live est affichée.
+  const liveTickActive = Boolean(liveSession && liveSession.status === "LIVE");
+  const lightExpiresAtMs = lightStartedAtMs ? lightStartedAtMs + 2 * 60 * 1000 : null;
+  const lightActive = Boolean(lightExpiresAtMs && lightExpiresAtMs > liveNow);
+
+  // Horloge du chrono (1 s) quand une session live OU le timer lumière tourne encore.
   useEffect(() => {
-    if (!liveSession || liveSession.status !== "LIVE") return;
+    if (!liveTickActive && !lightActive) return;
     const id = window.setInterval(() => setLiveNow(Date.now()), 1000);
     return () => window.clearInterval(id);
-  }, [liveSession?.id, liveSession?.status]);
+  }, [liveTickActive, lightActive]);
+
+  // L'image de salle se replie par défaut à chaque changement d'étape ou de raid.
+  useEffect(() => {
+    setImageCollapsed(true);
+  }, [activeStepIdx, currentRaidSlug]);
+
+  // Si la session live se termine, on retombe sur la vue Équipe (Boss & Compo).
+  useEffect(() => {
+    if (!liveSession && mainView === "objectifs") setMainView("burst");
+  }, [liveSession, mainView]);
 
   const liveAlert = liveSession
-    ? liveAlertLevel(new Date(liveSession.startedAt).getTime(), liveNow)
+    ? liveAlertLevelForRaid(new Date(liveSession.startedAt).getTime(), liveSession.raidType || currentRaidSlug, liveNow)
     : "ok";
+  const lightRemaining = lightExpiresAtMs ? formatLiveRemaining(lightExpiresAtMs, liveNow) : null;
+  const inlineEnigmaTab: JardinsEnigmaTab | null =
+    currentRaidSlug === "jardin-eternel" ? enigmaTabForJardinStep(currentStep?.id) : null;
+  const chestRouteId = chestRouteIdForStep(currentRaidSlug, currentStep?.id);
+  const stepBestiaryEntry = currentStep?.monsterSlug
+    ? (RAID_BESTIARY[currentRaidSlug] ?? []).find((entry) => entry.slug === currentStep.monsterSlug)
+    : undefined;
+  const showAutowin = currentRaidSlug === "jardin-eternel" && currentStep?.id === "sanctuaire-step-7";
+  const autowinRules = showAutowin
+    ? (raid.burstOpti?.rules ?? []).filter(matchesAutowinRule)
+    : [];
+  const autowinClasses = showAutowin
+    ? (raid.burstOpti?.classes ?? []).filter((cls) => /autowin/i.test(cls.category))
+    : [];
   const liveRemaining = liveSession ? formatLiveRemaining(new Date(liveSession.endsAt).getTime(), liveNow) : "";
-  const liveObjectives: RaidLiveObjective[] = liveSession?.objectives ?? [];
+  const liveObjectives: RaidLiveObjective[] = useMemo(
+    () => liveSession?.objectives ?? [],
+    [liveSession?.objectives]
+  );
   const maxLiveScore = useMemo(
     () => liveObjectives.reduce((acc, o) => acc + (o.points || 0), 0),
     [liveObjectives]
@@ -389,6 +580,12 @@ export function RaidOverlayClient({
     () => liveObjectives.filter((o) => o.done).length,
     [liveObjectives]
   );
+  const doneStepSet = useMemo(
+    () => new Set(doneStepsByRaid[currentRaidSlug] ?? []),
+    [doneStepsByRaid, currentRaidSlug]
+  );
+  const followLiveLead = Boolean(liveSession && liveSession.status === "LIVE" && !liveSession.isLead);
+  const progressPct = Math.min(100, Math.max(0, ((activeStepIdx + 1) / Math.max(1, raid.steps.length)) * 100));
 
   // Mini-guide (tour) de l'overlay : rejouable et mémorisable
   const [isTourOpen, setIsTourOpen] = useState(false);
@@ -434,8 +631,8 @@ export function RaidOverlayClient({
     {
       title: isEn ? "Live Session & Objectives" : "Session Live & Objectifs",
       desc: isEn
-        ? "When started by the captain, the 60-min server timer and step progress sync in real time. The captain checks validated objectives, updating the live score and triggering toast notifications for everyone."
-        : "Quand le raid est lancé par le capitaine, le compte à rebours 60 min et l'étape suivie sont synchronisés en direct. Le capitaine valide les objectifs au fur et à mesure, avec calcul du score et alertes toasts instantanées.",
+        ? "When started by the captain, the server timer (60 min Gigalodon / 120 min Sanctuary) and step progress sync in real time. The captain checks objectives, updates the shared board (HP, Claw, forms) and triggers notifications for everyone."
+        : "Quand le raid est lancé par le capitaine, le compte à rebours serveur (60 min Gigalodon / 120 min Sanctuaire), l'étape suivie et le tableau noir (PV, Pince, formes) sont synchronisés en direct. Le capitaine valide les objectifs avec calcul du score et alertes instantanées.",
       icon: "⚡",
     },
     {
@@ -506,12 +703,13 @@ export function RaidOverlayClient({
       setActiveTravelRouteId(raid.safeRoutes[0].id);
     }
     setTravelSubTab("routes");
-    if (currentRaidSlug === "jardin-eternel" && (mainView === "statues" || mainView === "light" || mainView === "bestiaire")) {
-      setMainView("step");
-    } else if (currentRaidSlug === "gigalodon" && mainView === "enigmes") {
+  }, [currentRaidSlug, raid]);
+
+  useEffect(() => {
+    if (currentRaidSlug === "jardin-eternel" && (mainView === "light" || mainView === "bestiaire")) {
       setMainView("step");
     }
-  }, [currentRaidSlug, raid]);
+  }, [currentRaidSlug, mainView]);
 
   const floorNavRef = useRef<HTMLDivElement | null>(null);
 
@@ -561,15 +759,67 @@ export function RaidOverlayClient({
   };
 
   const handleToggleShape = (shapeId: string) => {
-    const existingIdx = execrabeShapes.indexOf(shapeId);
+    const next = [...execrabeShapes];
+    const existingIdx = next.indexOf(shapeId);
     if (existingIdx !== -1) {
-      setExecrabeShape(existingIdx, "");
+      next[existingIdx] = "";
     } else {
-      const firstEmpty = execrabeShapes.findIndex((s) => !s);
-      if (firstEmpty !== -1) {
-        setExecrabeShape(firstEmpty, shapeId);
-      }
+      const firstEmpty = next.findIndex((s) => !s);
+      if (firstEmpty === -1) return;
+      next[firstEmpty] = shapeId;
     }
+    void patchCoopState({ execrabeShapes: next });
+  };
+
+  const handleClearExecrabeShapes = () => {
+    clearExecrabeShapes();
+    void patchCoopState({ execrabeShapes: ["", "", "", ""] });
+  };
+
+  // Le lead fait avancer la session live (tous les overlays suivent) ; sinon navigation locale.
+  const goToStep = async (idx: number) => {
+    const clamped = Math.max(0, Math.min(raid.steps.length - 1, idx));
+    if (clamped === activeStepIdx || followLiveLead) return;
+    if (liveSession && liveSession.status === "LIVE" && liveEventId && liveGuildId) {
+      try {
+        const res = await setRaidLiveStep(liveGuildId, { eventId: liveEventId, stepIndex: clamped });
+        if (res.success && res.data) setLiveSession(res.data);
+        else if (res.error) showToast(`✕ ${res.error}`);
+      } catch {
+        showToast(isEn ? "✕ Update failed" : "✕ Erreur de mise à jour");
+      }
+      return;
+    }
+    setActiveStep(clamped);
+  };
+
+  const handleToggleStepDone = (stepIndex: number) => {
+    setDoneStepsByRaid((prev) => ({
+      ...prev,
+      [currentRaidSlug]: toggleStepDone(prev[currentRaidSlug] ?? [], stepIndex, raid.steps.length),
+    }));
+  };
+
+  const openSafeRoute = (routeId: string) => {
+    setTravelSubTab("routes");
+    setActiveTravelRouteId(routeId);
+    setMainView("safe_travel");
+  };
+
+  const switchRaid = (slug: RaidSlug) => {
+    if (liveSession?.status === "LIVE" && slug !== currentRaidSlug) {
+      showToast(isEn ? "✕ Live session in progress — raid switch locked" : "✕ Session live en cours — changement de raid verrouillé");
+      setIsRaidMenuOpen(false);
+      return;
+    }
+    if (payload) {
+      storeSetRaid(slug);
+    } else {
+      setLocalRaidSlug(slug);
+      setLocalStepIdx(0);
+    }
+    setMainView("step");
+    setIsRaidMenuOpen(false);
   };
 
   // Fermeture du menu de sélection de raid en cliquant en dehors
@@ -587,6 +837,16 @@ export function RaidOverlayClient({
   // Raccourci clavier Escape pour fermer le menu de raid, le zoom d'image ou l'overlay
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
       if (e.key === "Escape") {
         if (isRaidMenuOpen) {
           setIsRaidMenuOpen(false);
@@ -604,25 +864,31 @@ export function RaidOverlayClient({
   }, [isRaidMenuOpen, zoomedImage, bestiarySlug, onClose]);
 
   return (
-    <div className="w-full h-full min-h-screen bg-[#0e1015] text-[#d6d8df] flex flex-col font-sans select-none overflow-hidden isolate text-[12px]">
+    <div
+      data-da="wakfu"
+      data-theme="dark"
+      data-block={raidBlock}
+      data-quality="low"
+      className="rush-overlay w-full h-full min-h-screen bg-background text-foreground flex flex-col font-sans select-none overflow-hidden isolate text-[12px]"
+    >
       {/* ── 1. HEADER HUD DISCRET (Pas de double bouton fermer avec le PiP) ── */}
-      <header className="h-9 shrink-0 px-3 bg-[#0a0b0e] border-b border-white/[0.08] flex items-center justify-between z-30 relative">
+      <header className="h-9 shrink-0 px-3 bg-surface border-b border-border-strong flex items-center justify-between z-30 relative">
         {/* Dropdown choix de raid stylisé */}
         <div className="relative min-w-0" ref={raidDropdownRef}>
           <button
             type="button"
             onClick={() => setIsRaidMenuOpen((prev) => !prev)}
-            className="flex items-center gap-1.5 px-2 py-1 -ml-1 rounded hover:bg-white/[0.06] text-white transition-colors cursor-pointer group"
+            className="flex min-w-0 items-center gap-1.5 px-2 py-1 -ml-1 rounded hover:bg-elevated text-foreground transition-colors cursor-pointer group"
             aria-expanded={isRaidMenuOpen}
             aria-label={isEn ? "Select raid" : "Sélectionner le raid"}
           >
             <span
               className={cn(
                 "w-1.5 h-1.5 rounded-full shrink-0 transition-colors",
-                currentRaidSlug === "jardin-eternel" ? "bg-emerald-400" : "bg-cyan-400"
+                currentRaidSlug === "jardin-eternel" ? "bg-success" : "bg-info"
               )}
             />
-            <span className="text-xs font-semibold tracking-tight text-white group-hover:text-cyan-300 transition-colors truncate">
+            <span className="min-w-0 text-xs font-semibold tracking-tight text-foreground group-hover:text-[var(--da-acc-ink)] transition-colors truncate">
               {currentRaidSlug === "gigalodon"
                 ? (isEn ? "The Gigalodon Abyss" : "Gouffre Gigalodon")
                 : (isEn ? "Eternal Gardens Sanctuary" : "Jardin Éternel")}
@@ -630,15 +896,15 @@ export function RaidOverlayClient({
             <ChevronDown
               size={12}
               className={cn(
-                "text-white/40 group-hover:text-white/70 transition-transform duration-150",
-                isRaidMenuOpen && "rotate-180 text-cyan-400"
+                "text-muted-foreground/80 group-hover:text-foreground/70 transition-transform duration-150",
+                isRaidMenuOpen && "rotate-180 text-[var(--da-acc-ink)]"
               )}
             />
           </button>
 
           {isRaidMenuOpen && (
-            <div className="absolute top-full left-0 mt-1 w-56 rounded-md border border-white/10 bg-[#12141c] p-1 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-100">
-              <div className="px-2 py-1 text-[9px] uppercase tracking-wider text-white/40 font-semibold">
+            <div className="absolute top-full left-0 mt-1 w-56 rounded-md border border-border bg-elevated p-1 z-50 animate-in fade-in zoom-in-95 duration-100">
+              <div className="px-2 py-1 text-[9px] uppercase tracking-wider text-muted-foreground/80 font-semibold">
                 {isEn ? "Select Raid" : "Choisir un raid"}
               </div>
               {[
@@ -646,13 +912,13 @@ export function RaidOverlayClient({
                   id: "gigalodon" as RaidSlug,
                   title: isEn ? "The Gigalodon Abyss" : "Gouffre Gigalodon",
                   subtitle: isEn ? "12 Players · 6 Floors" : "12 Joueurs · 6 Étages",
-                  color: "bg-cyan-400",
+                  color: "bg-info",
                 },
                 {
                   id: "jardin-eternel" as RaidSlug,
                   title: isEn ? "Eternal Gardens Sanctuary" : "Jardin Éternel",
                   subtitle: isEn ? "16 Players · 4 Wings" : "16 Joueurs · 4 Ailes",
-                  color: "bg-emerald-400",
+                  color: "bg-success",
                 },
               ].map((r) => {
                 const isSelected = currentRaidSlug === r.id;
@@ -660,27 +926,22 @@ export function RaidOverlayClient({
                   <button
                     key={r.id}
                     type="button"
-                    onClick={() => {
-                      setRaid(r.id);
-                      setActiveStep(0);
-                      setMainView("step");
-                      setIsRaidMenuOpen(false);
-                    }}
+                    onClick={() => switchRaid(r.id)}
                     className={cn(
                       "w-full px-2 py-1.5 rounded text-left flex items-center justify-between transition-colors cursor-pointer",
                       isSelected
-                        ? "bg-white/10 text-white font-medium"
-                        : "text-white/70 hover:text-white hover:bg-white/5"
+                        ? "bg-elevated text-foreground font-medium"
+                        : "text-foreground/70 hover:text-foreground hover:bg-elevated/60"
                     )}
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", r.color)} />
                       <div className="min-w-0">
                         <p className="text-[11px] font-medium truncate leading-tight">{r.title}</p>
-                        <p className="text-xs text-white/40 truncate leading-tight mt-0.5">{r.subtitle}</p>
+                        <p className="text-xs text-muted-foreground/80 truncate leading-tight mt-0.5">{r.subtitle}</p>
                       </div>
                     </div>
-                    {isSelected && <Check size={12} className="text-cyan-400 shrink-0 ml-1" />}
+                    {isSelected && <Check size={12} className="text-[var(--da-acc-ink)] shrink-0 ml-1" />}
                   </button>
                 );
               })}
@@ -697,7 +958,8 @@ export function RaidOverlayClient({
               setIsTourOpen(true);
             }}
             title={isEn ? "Overlay guide" : "Mini-guide de l'overlay"}
-            className="p-1 rounded text-white/50 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            aria-label={isEn ? "Open overlay guide" : "Ouvrir le mini-guide de l'overlay"}
+            className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-elevated transition-colors cursor-pointer"
           >
             <HelpCircle size={14} />
           </button>
@@ -705,9 +967,9 @@ export function RaidOverlayClient({
             type="button"
             onClick={() => setLocale(isEn ? "fr" : "en")}
             title={isEn ? "Passer en Français" : "Switch to English"}
-            className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold text-white/70 hover:text-white hover:bg-white/5 border border-white/10 transition-colors flex items-center gap-1 cursor-pointer"
+            className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold text-foreground/70 hover:text-foreground hover:bg-elevated/60 border border-border transition-colors flex items-center gap-1 cursor-pointer"
           >
-            <Languages size={10} className="text-white/40" />
+            <Languages size={10} className="text-muted-foreground/80" />
             <span>{isEn ? "EN" : "FR"}</span>
           </button>
           <a
@@ -715,7 +977,7 @@ export function RaidOverlayClient({
             target="_blank"
             rel="noopener noreferrer"
             title={isEn ? "Open full guide" : "Ouvrir le guide complet"}
-            className="p-1 rounded text-white/40 hover:text-white hover:bg-white/5 transition-colors"
+            className="p-1 rounded text-muted-foreground/80 hover:text-foreground hover:bg-elevated/60 transition-colors"
           >
             <FileText size={12} />
           </a>
@@ -728,24 +990,24 @@ export function RaidOverlayClient({
       {liveSession && (
         <div
           className={cn(
-            "shrink-0 px-3 py-1.5 border-b border-white/[0.08] flex items-center gap-2 text-[11px]",
+            "shrink-0 px-3 py-1.5 border-b border-border flex items-center gap-2 text-[11px]",
             liveSession.status !== "LIVE" || liveAlert === "ended"
-              ? "bg-white/[0.03] text-white/50"
+              ? "bg-elevated/50 text-muted-foreground"
               : liveAlert === "alert45"
-              ? "bg-rose-500/[0.12] text-rose-200"
+              ? "bg-danger/15 text-danger"
               : liveAlert === "warn30" || liveAlert === "warn15"
-              ? "bg-amber-500/[0.10] text-amber-200"
-              : "bg-emerald-500/[0.08] text-emerald-200"
+              ? "bg-warning/10 text-warning"
+              : "bg-success/10 text-success"
           )}
         >
           <span
             className={cn(
               "w-1.5 h-1.5 rounded-full shrink-0",
               liveSession.status !== "LIVE" || liveAlert === "ended"
-                ? "bg-white/30"
+                ? "bg-muted-foreground/40"
                 : liveAlert === "alert45"
-                ? "bg-rose-400 animate-pulse"
-                : "bg-emerald-400 animate-pulse"
+                ? "bg-danger animate-pulse"
+                : "bg-success animate-pulse"
             )}
           />
           {liveSession.status !== "LIVE" || liveAlert === "ended" ? (
@@ -755,11 +1017,11 @@ export function RaidOverlayClient({
               <span className="font-mono font-bold tabular-nums" title={isEn ? "Time left to start the final fight" : "Temps restant pour lancer le combat final"}>
                 {liveRemaining}
               </span>
-              <span className="text-white/30">·</span>
+              <span className="text-muted-foreground/60">·</span>
               <button
                 type="button"
                 onClick={() => setMainView("objectifs")}
-                className="font-bold tabular-nums hover:text-white transition-colors cursor-pointer"
+                className="font-bold tabular-nums hover:text-foreground transition-colors cursor-pointer"
                 title={isEn ? "View objectives" : "Voir les objectifs"}
               >
                 {(liveSession.score ?? 0).toLocaleString(isEn ? "en-US" : "fr-FR")}
@@ -768,15 +1030,15 @@ export function RaidOverlayClient({
               <button
                 type="button"
                 onClick={() => setMainView("objectifs")}
-                className="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-xs font-semibold text-cyan-300 transition-colors cursor-pointer"
+                className="px-1.5 py-0.5 rounded bg-elevated hover:bg-accent/20 text-xs font-semibold text-[var(--da-acc-ink)] transition-colors cursor-pointer"
                 title={isEn ? "View objectives list" : "Afficher la liste des objectifs"}
               >
                 🎯 {doneObjectivesCount}/{liveObjectives.length}
               </button>
               {livePresence.length > 0 && (
                 <>
-                  <span className="text-white/30">·</span>
-                  <span className="text-white/60">
+                  <span className="text-muted-foreground/60">·</span>
+                  <span className="text-muted-foreground">
                     {livePresence.length} {isEn ? "here" : "ici"}
                   </span>
                 </>
@@ -786,58 +1048,135 @@ export function RaidOverlayClient({
           <button
             type="button"
             onClick={() => setMainView("step")}
-            className="ml-auto text-[10px] text-white/50 hover:text-white underline underline-offset-2 decoration-dotted"
+            className="ml-auto text-[10px] text-muted-foreground hover:text-foreground underline underline-offset-2 decoration-dotted"
           >
             {raid.steps[liveSession.currentStepIndex]?.floor ?? ""}
           </button>
         </div>
       )}
 
-      {/* ── 2. NAVIGATION ÉPURÉE (1 SEULE RANGÉE DE TEXTE, DYNAMIQUE PAR RAID) ── */}
-      <nav className="flex items-center justify-between shrink-0 bg-[#14161d] border-b border-white/[0.14] px-3 text-xs">
-        {(currentRaidSlug === "jardin-eternel"
-          ? ([
-              { id: "step", label: isEn ? "Rooms" : "Salles" },
-              { id: "enigmes", label: isEn ? "Puzzles" : "Énigmes" },
-              { id: "trajets", label: isEn ? "Routes" : "Trajets" },
-              { id: "burst", label: isEn ? "Boss & Setup" : "Boss & Compo" },
-              ...(liveSession ? [{ id: "objectifs", label: `🎯 ${isEn ? "Objectives" : "Objectifs"} (${doneObjectivesCount}/${liveObjectives.length})` }] : []),
-            ] as const)
-          : ([
-              { id: "step", label: isEn ? "Rooms" : "Salles" },
-              { id: "statues", label: isEn ? "Statues" : "Statues" },
-              { id: "trajets", label: isEn ? "Routes" : "Trajets" },
-              { id: "light", label: isEn ? "Light" : "Lumière" },
-              { id: "burst", label: isEn ? "Burst" : "Burst" },
-              { id: "bestiaire", label: isEn ? "Bestiary" : "Bestiaire" },
-              ...(liveSession ? [{ id: "objectifs", label: `🎯 ${isEn ? "Objectives" : "Objectifs"} (${doneObjectivesCount}/${liveObjectives.length})` }] : []),
-            ] as const)
-        ).map((tab) => {
-          const tabKey = tab.id === "trajets" ? "safe_travel" : tab.id;
-          const isActive = mainView === tabKey;
-          return (
+      {/* ── 2. NAVIGATION ÉPURÉE : 3 ONGLETS (Trame · Équipe · Rappel) ── */}
+      <nav
+        aria-label={isEn ? "Overlay sections" : "Sections de l'overlay"}
+        className="flex items-center justify-between gap-2 shrink-0 bg-surface border-b border-border-strong px-3 text-xs"
+      >
+        {(
+          [
+            { id: "step", label: isEn ? "Run" : "Trame", active: mainView === "step" },
+            { id: "burst", label: isEn ? "Squad" : "Équipe", active: mainView === "burst" || mainView === "objectifs" },
+            { id: "safe_travel", label: isEn ? "Ref" : "Rappel", active: mainView === "safe_travel" || mainView === "light" || mainView === "bestiaire" },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setMainView(tab.id)}
+            className={cn(
+              "flex-1 py-2 px-2 text-center transition-colors border-b-2 font-semibold cursor-pointer",
+              tab.active
+                ? "text-[var(--da-acc-ink)] border-[var(--da-acc2)]"
+                : "text-muted-foreground border-transparent hover:text-foreground"
+            )}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </nav>
+
+      {/* ── 2b. BARRE COOPÉRATIVE COMPACTE (20 PV Jardin / Porte-pince & Lumière Gigalodon) ── */}
+      <div className="shrink-0 bg-elevated border-b border-border px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11px] flex-wrap">
+        {currentRaidSlug === "jardin-eternel" ? (
+          <div className="flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 font-semibold text-muted-foreground">
+              <img src="/assets/dofus/stats/pv.png" alt="" className="h-3 w-3 object-contain" />
+              {isEn ? "Raid HP" : "PV Raid"}
+            </span>
             <button
-              key={tab.id}
-              onClick={() => setMainView(tabKey as typeof mainView)}
+              type="button"
+              onClick={() => void patchCoopState({ jardinHp: Math.max(0, jardinHp - 1) })}
+              className="px-1.5 py-0.5 rounded border border-border bg-surface text-foreground font-mono font-bold hover:border-border-strong cursor-pointer"
+              aria-label={isEn ? "Remove 1 HP" : "Retirer 1 PV"}
+            >
+              −
+            </button>
+            <span
               className={cn(
-                "py-2 px-1.5 transition-colors border-b-2 font-medium",
-                isActive
-                  ? "text-white border-cyan-400"
-                  : "text-white/60 border-transparent hover:text-white"
+                "font-mono font-bold tabular-nums px-1.5 py-0.5 rounded border",
+                jardinHp <= 5
+                  ? "border-danger/40 bg-danger/15 text-danger"
+                  : jardinHp <= 10
+                  ? "border-warning/40 bg-warning/15 text-warning"
+                  : "border-border bg-surface text-foreground"
               )}
             >
-              {tab.label}
+              {jardinHp}/20
+            </span>
+            <button
+              type="button"
+              onClick={() => void patchCoopState({ jardinHp: Math.min(20, jardinHp + 1) })}
+              className="px-1.5 py-0.5 rounded border border-border bg-surface text-foreground font-mono font-bold hover:border-border-strong cursor-pointer"
+              aria-label={isEn ? "Add 1 HP" : "Ajouter 1 PV"}
+            >
+              +
             </button>
-          );
-        })}
-      </nav>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <label className="flex items-center gap-1.5 min-w-0">
+              <span className="text-muted-foreground font-semibold shrink-0">{isEn ? "Claw:" : "Pince :"}</span>
+              <DraftInput
+                value={pinceHolder}
+                onCommit={(next) => void patchCoopState({ pinceHolder: next })}
+                ariaLabel={isEn ? "Execrabe claw holder" : "Porteur de la pince d'Exécrabe"}
+                placeholder={isEn ? "Holder" : "Porteur"}
+                maxLength={40}
+                className="w-24 px-1.5 py-0.5 rounded border border-border bg-surface text-foreground text-[11px] focus:outline-none focus:border-[var(--da-acc2)]"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => void patchCoopState({ lightStartedAtMs: lightActive ? null : Date.now() })}
+              className={cn(
+                "px-2 py-0.5 rounded border font-mono text-[11px] font-semibold cursor-pointer shrink-0",
+                lightActive
+                  ? "border-warning/40 bg-warning/15 text-warning"
+                  : "border-border bg-surface text-muted-foreground hover:text-foreground"
+              )}
+              title={isEn ? "2-minute light decay timer" : "Minuteur de baisse de lumière (2 min)"}
+              aria-label={isEn ? "Start or stop the 2-minute light timer" : "Lancer ou arrêter le minuteur lumière de 2 minutes"}
+            >
+              💡 {lightActive && lightRemaining ? lightRemaining : "2:00"}
+            </button>
+          </div>
+        )}
+
+        <div className="flex items-center gap-1 shrink-0">
+          {liveSession && (
+            <button
+              type="button"
+              onClick={() => setMainView("objectifs")}
+              className="px-1.5 py-0.5 rounded border border-border bg-surface text-[11px] font-mono font-semibold text-[var(--da-acc-ink)] hover:border-border-strong cursor-pointer"
+            >
+              {doneObjectivesCount}/{liveObjectives.length}
+            </button>
+          )}
+          <span className="px-1.5 py-0.5 rounded border border-border bg-surface font-mono text-[10px] text-muted-foreground tabular-nums">
+            {isEn ? "Step" : "Étape"} {activeStepIdx + 1}/{raid.steps.length}
+          </span>
+        </div>
+      </div>
+
+      {/* Barre de progression linéaire de la trame */}
+      <div className="h-1 shrink-0 bg-elevated" aria-hidden="true">
+        <div className="h-full bg-[var(--da-acc)] transition-all" style={{ width: `${progressPct}%` }} />
+      </div>
 
       {/* ── 3. SÉLECTEUR D'ÉTAGES COMPACT (DÉFILEMENT MOLETTE) ── */}
       {mainView === "step" && (
         <div
           ref={floorNavRef}
           onWheel={handleHorizontalWheel}
-          className="shrink-0 bg-[#16181f] border-b border-white/[0.12] px-2 py-1 flex items-center gap-1 overflow-x-auto scrollbar-none"
+          className="shrink-0 bg-surface border-b border-border px-2 py-1 flex items-center gap-1 overflow-x-auto scrollbar-none"
         >
           {raid.steps.map((st, idx) => {
             const isActive = idx === activeStepIdx;
@@ -860,19 +1199,27 @@ export function RaidOverlayClient({
                 ? (isEn ? "-6 Willorc" : "-6 Willorque")
                 : "Gigalodon";
 
+            const isDone = doneStepSet.has(idx);
+
             return (
               <button
                 key={st.id}
+                type="button"
                 data-step-idx={idx}
-                onClick={() => setActiveStep(idx)}
+                onClick={() => void goToStep(idx)}
+                disabled={followLiveLead}
+                title={followLiveLead ? (isEn ? "Step followed by the raid leader" : "Étape suivie par le lead du raid") : undefined}
                 className={cn(
-                  "px-2 py-0.5 rounded text-xs shrink-0 transition-colors whitespace-nowrap",
+                  "inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs shrink-0 transition-colors whitespace-nowrap cursor-pointer disabled:cursor-default",
                   isActive
-                    ? "bg-white/[0.16] text-white font-semibold border border-white/30"
-                    : "text-white/60 hover:text-white hover:bg-white/[0.06] border border-transparent"
+                    ? "bg-[var(--da-acc)] text-[var(--da-on)] font-bold border border-[var(--da-acc2)]"
+                    : isDone
+                    ? "text-success border border-success/40 bg-success/10 hover:bg-success/15"
+                    : "text-muted-foreground hover:text-foreground hover:bg-elevated border border-transparent"
                 )}
               >
                 {shortLabel}
+                {isDone && <Check size={10} aria-hidden="true" />}
               </button>
             );
           })}
@@ -882,50 +1229,88 @@ export function RaidOverlayClient({
       )}
 
       {/* ── 4. CONTENU PRINCIPAL EN LISTE CONTINUE ── */}
-      <main className="flex-1 overflow-y-auto min-h-0 scrollbar-thin scrollbar-thumb-white/10 bg-[#0b0d12]">
+      <main className="flex-1 overflow-y-auto min-h-0 scrollbar-thin bg-background">
         <div className="p-3 space-y-3 min-h-full flex flex-col [&>*]:shrink-0 [&>*:only-child]:flex-1">
         {/* ════════════════════════════════════════════════════════════════════ */}
         {/* VUE 1 : STRATÉGIE SALLE (LISTE CONTINUE, PAS DE CARTES MULTIPLES)   */}
         {/* ════════════════════════════════════════════════════════════════════ */}
         {mainView === "step" && currentStep && (
-          <div className="rounded-md border border-white/[0.08] bg-[#121319] p-3 space-y-3">
+          <div className="rounded-md border border-border-strong bg-surface p-3 space-y-3">
             {/* En-tête : Titre & /travel */}
-            <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-white/[0.06]">
-              <div>
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <h2 className="text-[13px] font-semibold text-white">
-                    {currentStep.floor} ·{" "}
-                    {currentStep.monsterSlug ? (
-                      <button
-                        type="button"
-                        onClick={() => setBestiarySlug(currentStep.monsterSlug!)}
-                        className="underline decoration-dotted decoration-cyan-400/60 underline-offset-2 hover:text-cyan-200 transition-colors cursor-pointer"
-                        title={isEn ? "Open monster sheet" : "Ouvrir la fiche du monstre"}
+            <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-border">
+              <div className="flex min-w-0 flex-1 items-start gap-2">
+                {currentStep.monsterSlug && stepBestiaryEntry?.monsterId ? (
+                  <button
+                    type="button"
+                    onClick={() => setBestiarySlug(currentStep.monsterSlug!)}
+                    title={isEn ? "Open monster sheet" : "Ouvrir la fiche du monstre"}
+                    aria-label={isEn ? `Open ${currentStep.bossName || currentStep.title} sheet` : `Ouvrir la fiche ${currentStep.bossName || currentStep.title}`}
+                    className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border-strong bg-background/60 cursor-pointer"
+                  >
+                    <img
+                      src={`/api/assets-dofus/monsters/${stepBestiaryEntry.monsterId}`}
+                      alt={currentStep.bossName || currentStep.title}
+                      className="h-full w-full object-contain"
+                      loading="lazy"
+                    />
+                  </button>
+                ) : currentStep.primaryImage ? (
+                  <button
+                    type="button"
+                    onClick={() => setZoomedImage({ src: currentStep.primaryImage!, title: currentStep.title })}
+                    title={isEn ? "Enlarge visual" : "Agrandir le visuel"}
+                    aria-label={isEn ? `Enlarge visual: ${currentStep.title}` : `Agrandir le visuel : ${currentStep.title}`}
+                    className="h-11 w-11 shrink-0 overflow-hidden rounded-md border border-border-strong bg-background/60 cursor-zoom-in"
+                  >
+                    <img
+                      src={currentStep.primaryImage}
+                      alt={currentStep.title}
+                      className="h-full w-full object-cover"
+                      loading="lazy"
+                    />
+                  </button>
+                ) : null}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <h2 className="text-[13px] font-semibold text-foreground">
+                      {currentStep.floor} ·{" "}
+                      {currentStep.monsterSlug ? (
+                        <button
+                          type="button"
+                          onClick={() => setBestiarySlug(currentStep.monsterSlug!)}
+                          className="underline decoration-dotted decoration-[var(--da-acc2)] underline-offset-2 hover:text-[var(--da-acc-ink)] transition-colors cursor-pointer"
+                          title={isEn ? "Open monster sheet" : "Ouvrir la fiche du monstre"}
+                        >
+                          {currentStep.bossName || currentStep.title}
+                        </button>
+                      ) : (
+                        currentStep.bossName || currentStep.title
+                      )}
+                    </h2>
+                    {currentStep.bossHp && (
+                      <span
+                        className="inline-flex items-center gap-1 text-xs font-mono px-1.5 py-0.2 rounded bg-elevated/60 text-danger border border-danger/30"
+                        title={currentStep.bossHp}
                       >
-                        {currentStep.bossName || currentStep.title}
-                      </button>
-                    ) : (
-                      currentStep.bossName || currentStep.title
+                        <img src="/assets/dofus/stats/pv.png" alt="" className="h-3 w-3 object-contain" />
+                        {currentStep.bossHp.replace(/\s*(?:PV|HP)\s*$/i, "")}
+                      </span>
                     )}
-                  </h2>
-                  {currentStep.bossHp && (
-                    <span className="text-xs font-mono px-1.5 py-0.2 rounded bg-white/5 text-rose-300 border border-rose-500/20">
-                      {currentStep.bossHp}
-                    </span>
-                  )}
+                  </div>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                    <TextWithCoords text={currentStep.summary} onCopy={handleCopy} copiedKey={copiedKey} isEn={isEn} />
+                  </p>
                 </div>
-                <p className="text-[11px] text-white/50 mt-0.5">
-                  <TextWithCoords text={currentStep.summary} onCopy={handleCopy} copiedKey={copiedKey} isEn={isEn} />
-                </p>
               </div>
 
               <button
+                type="button"
                 onClick={() => handleCopy(currentStep.coords, `travel-${currentStep.id}`)}
                 className={cn(
                   "flex items-center gap-1 px-2 py-1 rounded font-mono text-xs transition-colors shrink-0 border",
                   copiedKey === `travel-${currentStep.id}`
-                    ? "bg-emerald-500 text-black border-emerald-400 font-bold"
-                    : "bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border-cyan-500/30"
+                    ? "bg-success text-background border-success font-bold"
+                    : "bg-accent/10 hover:bg-accent/20 text-[var(--da-acc-ink)] border-accent/30"
                 )}
                 title={isEn ? `Click to copy ${formatTravelCommand(currentStep.coords)}` : `Copier ${formatTravelCommand(currentStep.coords)}`}
               >
@@ -938,21 +1323,23 @@ export function RaidOverlayClient({
             {currentStep.primaryImage && (
               <div className="space-y-1.5">
                 {!imageCollapsed && (
-                  <div
-                    className="relative rounded-md overflow-hidden border border-white/[0.08] bg-black/40 group cursor-zoom-in"
-                    onClick={() => setZoomedImage({ src: currentStep.primaryImage, title: currentStep.title })}
+                  <button
+                    type="button"
+                    className="relative block w-full rounded-md overflow-hidden border border-border bg-background/60 group cursor-zoom-in text-left"
+                    onClick={() => setZoomedImage({ src: currentStep.primaryImage!, title: currentStep.title })}
+                    aria-label={isEn ? `Enlarge visual: ${currentStep.title}` : `Agrandir le visuel : ${currentStep.title}`}
                   >
                     <img
                       src={currentStep.primaryImage}
                       alt={currentStep.title}
-                      className="w-full h-20 object-cover object-center group-hover:scale-102 transition-transform duration-200"
+                      className="w-full max-h-44 object-contain bg-background"
                     />
-                    <div className="absolute inset-0 bg-black/20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                      <span className="px-1.5 py-0.5 rounded bg-black/80 text-[10px] text-white/90 flex items-center gap-1">
+                    <span className="pointer-events-none absolute inset-0 bg-background/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                      <span className="px-1.5 py-0.5 rounded bg-background/80 border border-border text-[10px] text-foreground/90 flex items-center gap-1">
                         <Maximize2 size={10} /> {isEn ? "Enlarge" : "Agrandir"}
                       </span>
-                    </div>
-                  </div>
+                    </span>
+                  </button>
                 )}
 
                 <div className="flex items-center justify-between gap-1 flex-wrap text-xs">
@@ -960,17 +1347,27 @@ export function RaidOverlayClient({
                     {currentStep.secondaryImages?.map((img, i) => (
                       <button
                         key={i}
+                        type="button"
                         onClick={() => setZoomedImage({ src: img.src, title: img.label })}
-                        className="px-2 py-0.5 rounded border border-white/10 bg-white/[0.02] hover:bg-white/[0.08] text-white/70 hover:text-white text-[10px] transition-colors flex items-center gap-1"
+                        title={img.label}
+                        className="flex max-w-full items-center gap-1.5 rounded border border-border bg-elevated/40 py-0.5 pl-0.5 pr-1.5 text-[10px] text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground cursor-zoom-in"
                       >
-                        <span>[{img.label}]</span>
+                        <img
+                          src={img.src}
+                          alt={img.label}
+                          className="h-7 w-10 shrink-0 rounded object-cover"
+                          loading="lazy"
+                        />
+                        <span className="max-w-[8.5rem] truncate">{img.label}</span>
                       </button>
                     ))}
                   </div>
 
                   <button
+                    type="button"
+                    aria-expanded={!imageCollapsed}
                     onClick={() => setImageCollapsed((prev) => !prev)}
-                    className="text-[10px] text-white/40 hover:text-white/70 flex items-center gap-0.5 ml-auto"
+                    className="text-[10px] text-muted-foreground/80 hover:text-foreground/70 flex items-center gap-0.5 ml-auto cursor-pointer"
                   >
                     {imageCollapsed ? (
                       <>
@@ -986,19 +1383,35 @@ export function RaidOverlayClient({
               </div>
             )}
 
-            {/* Puces essentielles (lecture en 5-8 mots par puce avec positions cliquables) */}
-            <div className="pt-1">
-              <ul className="space-y-1.5 text-xs text-white/80">
-                {currentStep.bullets?.map((bullet, idx) => (
-                  <li key={idx} className="flex items-start gap-1.5 leading-snug">
-                    <span className="text-white/30 shrink-0 select-none mt-0.5">•</span>
-                    <span>
-                      <TextWithCoords text={bullet} onCopy={handleCopy} copiedKey={copiedKey} isEn={isEn} />
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            {/* Outil énigme intégré directement dans les Ailes 1 à 4 (Jardin Éternel) */}
+            {currentRaidSlug === "jardin-eternel" && inlineEnigmaTab && (
+              <div className="pt-2 border-t border-border">
+                <JardinsEnigmaTracker
+                  compact
+                  defaultTab={inlineEnigmaTab}
+                  onCopyTravel={(cmd) => handleCopy(cmd, `enigma-${cmd}`)}
+                />
+              </div>
+            )}
+
+            {/* Détails mécaniques repliables (évite la triple répétition pendant le raid) */}
+            {currentStep.bullets && currentStep.bullets.length > 0 && (
+              <details className="pt-1 border-t border-border">
+                <summary className="cursor-pointer text-[11px] font-semibold text-muted-foreground hover:text-foreground select-none">
+                  {isEn ? "Key reminders" : "Mémento détaillé"} ({currentStep.bullets.length})
+                </summary>
+                <ul className="mt-2 space-y-1.5 text-xs text-foreground/85">
+                  {currentStep.bullets.map((bullet, idx) => (
+                    <li key={idx} className="flex items-start gap-1.5 leading-snug">
+                      <span className="text-muted-foreground shrink-0 select-none mt-0.5">•</span>
+                      <span>
+                        <TextWithCoords text={bullet} onCopy={handleCopy} copiedKey={copiedKey} isEn={isEn} />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
 
             {/* Alerte critique UNIQUE si applicable */}
             {currentStep.alert && (
@@ -1006,31 +1419,98 @@ export function RaidOverlayClient({
                 className={cn(
                   "p-2 rounded border-l-2 text-[11px] leading-snug",
                   currentStep.alert.danger
-                    ? "border-l-rose-500 bg-rose-500/[0.06] text-rose-200/90"
-                    : "border-l-amber-500 bg-amber-500/[0.06] text-amber-200/90"
+                    ? "border-l-danger bg-danger/10 text-danger"
+                    : "border-l-warning bg-warning/10 text-warning"
                 )}
               >
                 <div className="flex items-center gap-1 font-semibold mb-0.5">
                   <AlertTriangle size={11} className="shrink-0" />
                   <span>{currentStep.alert.label}</span>
                 </div>
-                <p className="text-white/70">
+                <p className="text-foreground/70">
                   <TextWithCoords text={currentStep.alert.desc} onCopy={handleCopy} copiedKey={copiedKey} isEn={isEn} />
                 </p>
               </div>
             )}
 
+            {/* Stratégie Autowin Ret PM compacte dans le Sommet (détail replié) */}
+            {showAutowin && (autowinRules.length > 0 || autowinClasses.length > 0) && (
+              <div className="p-2 rounded border border-[var(--da-acc2)] bg-[var(--da-tint)]/40 space-y-1.5 text-[11px]">
+                <div className="flex items-center gap-1.5 font-semibold text-[var(--da-acc-ink)]">
+                  <img src="/assets/dofus/stats/pm.png" alt="" className="h-3.5 w-3.5 shrink-0 object-contain" />
+                  <span>{isEn ? "Autowin strategy — MP drain" : "Stratégie Autowin — Ret PM"}</span>
+                </div>
+                {autowinRules[0] && (
+                  <p className="leading-snug text-foreground/85">
+                    <TextWithCoords text={autowinRules[0]} onCopy={handleCopy} copiedKey={copiedKey} isEn={isEn} />
+                  </p>
+                )}
+                {autowinClasses.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1">
+                    {autowinClasses.map((clsItem) => {
+                      const classData = getClass(clsItem.classId);
+                      return (
+                        <span
+                          key={clsItem.classId}
+                          title={clsItem.keySpells}
+                          className="inline-flex items-center gap-1 rounded border border-border bg-surface/70 px-1.5 py-0.5 text-[10px] font-semibold text-foreground"
+                        >
+                          {classData?.icon && (
+                            <img
+                              src={classData.icon}
+                              alt=""
+                              className="h-3.5 w-3.5 shrink-0 rounded object-contain"
+                              loading="lazy"
+                            />
+                          )}
+                          {classData?.name || clsItem.classId}
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
+                {(autowinRules.length > 1 || autowinClasses.length > 0) && (
+                  <details className="text-[10px]">
+                    <summary className="cursor-pointer font-semibold text-muted-foreground hover:text-foreground select-none">
+                      {isEn ? "Spell details & turn order" : "Détails des sorts & ordre d'initiative"}
+                    </summary>
+                    <div className="mt-1.5 space-y-1">
+                      {autowinRules.slice(1).map((rule, idx) => (
+                        <p key={idx} className="flex items-start gap-1.5 leading-snug text-foreground/80">
+                          <span className="shrink-0 text-muted-foreground">•</span>
+                          <span>
+                            <TextWithCoords text={rule} onCopy={handleCopy} copiedKey={copiedKey} isEn={isEn} />
+                          </span>
+                        </p>
+                      ))}
+                      {autowinClasses.map((clsItem) => {
+                        const classData = getClass(clsItem.classId);
+                        return (
+                          <p key={clsItem.classId} className="flex items-start gap-1.5 leading-snug text-muted-foreground">
+                            <span className="shrink-0 font-semibold text-foreground whitespace-nowrap">
+                              {classData?.name || clsItem.classId} :
+                            </span>
+                            <span>{clsItem.keySpells}</span>
+                          </p>
+                        );
+                      })}
+                    </div>
+                  </details>
+                )}
+              </div>
+            )}
+
             {/* Mémo Formes interactif pour Exécrabe (si -4) */}
             {currentStep.hasExecrabePad && (
-              <div className="pt-2 border-t border-white/[0.06] space-y-2">
+              <div className="pt-2 border-t border-border space-y-2">
                 <div className="flex items-center justify-between text-[11px]">
-                  <span className="font-semibold text-white/90">
+                  <span className="font-semibold text-foreground/90">
                     {isEn ? "Execrabe 4-form sequence :" : "Ordre des 4 formes d'Exécrabe :"}
                   </span>
                   {execrabeShapes.some(Boolean) && (
                     <button
-                      onClick={clearExecrabeShapes}
-                      className="text-[10px] text-white/40 hover:text-white flex items-center gap-1"
+                      onClick={handleClearExecrabeShapes}
+                      className="text-[10px] text-muted-foreground/80 hover:text-foreground flex items-center gap-1"
                     >
                       <RotateCcw size={10} /> Reset
                     </button>
@@ -1048,18 +1528,18 @@ export function RaidOverlayClient({
                         className={cn(
                           "h-12 rounded border flex flex-col items-center justify-center transition-colors",
                           formObj
-                            ? "bg-white/[0.06] border-cyan-400 text-white"
-                            : "bg-black/30 border-dashed border-white/10 text-white/20"
+                            ? "bg-elevated/60 border-[var(--da-acc2)] text-foreground"
+                            : "bg-background/40 border-dashed border-border text-muted-foreground/40"
                         )}
                       >
-                        <span className="text-[8px] font-mono text-white/40">#{slotIdx + 1}</span>
+                        <span className="text-[8px] font-mono text-muted-foreground/80">#{slotIdx + 1}</span>
                         {formObj ? (
                           <div className="flex items-center gap-1 mt-0.5" style={{ color: formObj.color }}>
                             {formObj.icon}
                             <span className="text-[8.5px] font-medium">{formObj.label}</span>
                           </div>
                         ) : (
-                          <span className="text-xs text-white/20">—</span>
+                          <span className="text-xs text-muted-foreground/40">—</span>
                         )}
                       </div>
                     );
@@ -1077,8 +1557,8 @@ export function RaidOverlayClient({
                         className={cn(
                           "py-1.5 px-1 rounded border text-center flex flex-col items-center transition-colors",
                           isSelected
-                            ? "bg-white/10 border-cyan-400 text-white"
-                            : "bg-white/[0.02] hover:bg-white/[0.06] border-white/10 text-white/70"
+                            ? "bg-elevated border-[var(--da-acc2)] text-foreground"
+                            : "bg-elevated/40 hover:bg-elevated border-border text-foreground/70"
                         )}
                       >
                         <span style={{ color: form.color }}>{form.icon}</span>
@@ -1091,175 +1571,142 @@ export function RaidOverlayClient({
             )}
 
             {/* Déroulement de salle succinct avec coordonnées cliquables */}
-            <div className="pt-2 border-t border-white/[0.06] space-y-1">
-              <span className="text-[10px] font-medium uppercase tracking-wider text-white/40">
+            <div className="pt-2 border-t border-border space-y-1">
+              <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                 {isEn ? "Procedure" : "Déroulement"}
               </span>
-              <ol className="space-y-1 text-[11px] text-white/70">
+              <ol className="space-y-1 text-[11px] text-foreground/80">
                 {currentStep.strategy.map((st, i) => (
                   <li key={i} className="flex items-start gap-1.5">
-                    <span className="text-white/40 font-mono text-[10px] shrink-0 mt-0.5">{i + 1}.</span>
+                    <span className="text-muted-foreground font-mono text-[10px] shrink-0 mt-0.5">{i + 1}.</span>
                     <span>
                       <TextWithCoords text={st} onCopy={handleCopy} copiedKey={copiedKey} isEn={isEn} />
                     </span>
                   </li>
                 ))}
               </ol>
-              {(() => {
-                const linkedRoute = currentStep.linkedRouteId
-                  ? raid.safeRoutes?.find((r) => r.id === currentStep.linkedRouteId)
-                  : undefined;
-                if (!linkedRoute) return null;
-                return (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setTravelSubTab("routes");
-                      setActiveTravelRouteId(linkedRoute.id);
-                      setMainView("safe_travel");
-                    }}
-                    className="mt-1.5 inline-flex items-center gap-1.5 rounded-md border border-white/25 bg-white/[0.08] px-2 py-1 text-xs font-semibold text-white transition-colors hover:bg-white/[0.14]"
-                  >
-                    <MapPin size={11} className="shrink-0" />
-                    <span>{isEn ? `View route: ${linkedRoute.title}` : `Voir le trajet : ${linkedRoute.title}`}</span>
-                  </button>
-                );
-              })()}
-            </div>
-          </div>
-        )}
-
-        {/* ════════════════════════════════════════════════════════════════════ */}
-        {/* VUE ÉNIGMES : JARDIN ÉTERNEL UNIQUEMENT (4 solveurs interactifs)   */}
-        {/* ════════════════════════════════════════════════════════════════════ */}
-        {mainView === "enigmes" && (
-          <div className="rounded-md border border-white/[0.08] bg-[#121319] p-3">
-            <JardinsEnigmaTracker
-              compact
-              onCopyTravel={(cmd) => handleCopy(cmd, `enigma-${cmd}`)}
-            />
-          </div>
-        )}
-
-        {/* ════════════════════════════════════════════════════════════════════ */}
-        {/* VUE 2 : OUTIL STATUES D'EXÉCRABE (-4 BIS) — GIGALODON UNIQUEMENT   */}
-        {/* ════════════════════════════════════════════════════════════════════ */}
-        {mainView === "statues" && currentRaidSlug === "gigalodon" && (
-          <div className="rounded-md border border-white/[0.08] bg-[#121319] p-3 space-y-3">
-            <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
-              <div>
-                <h2 className="text-[13px] font-semibold text-white">
-                  {isEn ? "Statues beneath the Lake (-4)" : "Statues sous le Lac (-4)"}
-                </h2>
-                <p className="text-[11px] text-white/50">
-                  {isEn
-                    ? "Record the 4 shapes' order of appearance during the Execrabe fight."
-                    : "Notez l'ordre d'apparition des 4 formes pendant le combat contre Exécrabe."}
-                </p>
-              </div>
-              {execrabeShapes.some(Boolean) && (
-                <button
-                  onClick={clearExecrabeShapes}
-                  className="text-[10px] text-white/40 hover:text-white flex items-center gap-1"
-                >
-                  <RotateCcw size={10} /> Reset
-                </button>
+              {(chestRouteId || currentStep.linkedRouteId) && (
+                <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                  {chestRouteId && (
+                    <button
+                      type="button"
+                      onClick={() => openSafeRoute(chestRouteId)}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-elevated px-2 py-1 text-xs font-semibold text-foreground transition-colors hover:border-[var(--da-acc2)]"
+                    >
+                      <MapPin size={11} className="shrink-0 text-[var(--da-acc-ink)]" />
+                      <span>{isEn ? "Chest 10k route" : "Trajet Coffre 10k"}</span>
+                    </button>
+                  )}
+                  {(() => {
+                    const linkedRoute = currentStep.linkedRouteId
+                      ? raid.safeRoutes?.find((r) => r.id === currentStep.linkedRouteId)
+                      : undefined;
+                    if (!linkedRoute) return null;
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => openSafeRoute(linkedRoute.id)}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-elevated px-2 py-1 text-xs font-semibold text-foreground transition-colors hover:border-[var(--da-acc2)]"
+                      >
+                        <MapPin size={11} className="shrink-0 text-[var(--da-acc-ink)]" />
+                        <span>{isEn ? `View route: ${linkedRoute.title}` : `Voir le trajet : ${linkedRoute.title}`}</span>
+                      </button>
+                    );
+                  })()}
+                </div>
               )}
             </div>
-
-            <div className="p-2 rounded border-l-2 border-l-rose-500 bg-rose-500/[0.06] text-[11px] text-rose-200/90">
-              {isEn
-                ? "⚠️ Warning: beneath the lake, each statue mistake subtracts 1,000 points from the raid!"
-                : "⚠️ Attention : sous le lac, chaque erreur de statue retire 1 000 points au raid !"}
-            </div>
-
-            {/* Slots 1 à 4 */}
-            <div className="grid grid-cols-4 gap-2">
-              {[0, 1, 2, 3].map((slotIdx) => {
-                const val = execrabeShapes[slotIdx];
-                const formObj = execrabeForms.find((s) => s.id === val);
-                return (
-                  <div
-                    key={slotIdx}
-                    className={cn(
-                      "h-14 rounded border flex flex-col items-center justify-center transition-colors",
-                      formObj
-                        ? "bg-white/[0.08] border-cyan-400 text-white"
-                        : "bg-black/30 border-dashed border-white/10 text-white/20"
-                    )}
-                  >
-                    <span className="text-[8.5px] font-mono text-white/40">
-                      {isEn ? `Threshold #${slotIdx + 1}` : `Seuil #${slotIdx + 1}`}
-                    </span>
-                    {formObj ? (
-                      <div className="flex items-center gap-1 mt-0.5" style={{ color: formObj.color }}>
-                        {formObj.icon}
-                        <span className="text-[9px] font-semibold">{formObj.label}</span>
-                      </div>
-                    ) : (
-                      <span className="text-sm text-white/20">—</span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Boutons des 4 formes */}
-            <div className="grid grid-cols-2 gap-2">
-              {execrabeForms.map((form) => {
-                const orderIdx = execrabeShapes.indexOf(form.id);
-                const isSelected = orderIdx !== -1;
-                return (
-                  <button
-                    key={form.id}
-                    onClick={() => handleToggleShape(form.id)}
-                    className={cn(
-                      "p-2.5 rounded border flex items-center justify-between transition-colors",
-                      isSelected
-                        ? "bg-white/10 border-cyan-400 text-white"
-                        : "bg-white/[0.02] hover:bg-white/[0.06] border-white/10 text-white/70"
-                    )}
-                  >
-                    <div className="flex items-center gap-2">
-                      <span style={{ color: form.color }}>{form.icon}</span>
-                      <div className="text-left">
-                        <p className="text-xs font-semibold text-white">{form.label}</p>
-                        <p className="text-[9px] text-white/40">{form.element}</p>
-                      </div>
-                    </div>
-                    {isSelected ? (
-                      <span className="w-5 h-5 rounded-full bg-cyan-400 text-black text-[10px] font-bold flex items-center justify-center">
-                        #{orderIdx + 1}
-                      </span>
-                    ) : (
-                      <span className="text-[10px] text-white/30">{isEn ? "+ Add" : "+ Ajouter"}</span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Photo des statues */}
-            <div
-              className="relative rounded overflow-hidden border border-white/[0.08] cursor-zoom-in group"
-              onClick={() =>
-                setZoomedImage({
-                  src: "/images/guides/gigalodon/89-statues-enigme-execrabe.jpg",
-                  title: isEn ? "Statues under the lake puzzle" : "Statues de l'énigme sous le lac",
-                })
-              }
-            >
-              <img
-                src="/images/guides/gigalodon/89-statues-enigme-execrabe.jpg"
-                alt={isEn ? "Statues under the lake" : "Statues sous le lac"}
-                className="w-full h-20 object-cover group-hover:scale-102 transition-transform duration-200"
-              />
-              <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                <span className="px-2 py-0.5 rounded bg-black/80 text-[10px] text-white flex items-center gap-1">
-                  <Maximize2 size={10} /> {isEn ? "View in-game layout" : "Voir la disposition en jeu"}
+            <div className="pt-2 border-t border-border flex items-center justify-between gap-2 flex-wrap">
+              <button
+                type="button"
+                aria-pressed={doneStepSet.has(activeStepIdx)}
+                onClick={() => handleToggleStepDone(activeStepIdx)}
+                className={cn(
+                  "inline-flex items-center gap-1 px-2 py-1 rounded border text-[11px] font-semibold transition-colors cursor-pointer",
+                  doneStepSet.has(activeStepIdx)
+                    ? "border-success/40 bg-success/15 text-success"
+                    : "border-border bg-elevated text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <Check size={11} aria-hidden="true" />
+                <span>
+                  {doneStepSet.has(activeStepIdx)
+                    ? (isEn ? "Step done" : "Étape terminée")
+                    : (isEn ? "Mark done" : "Marquer terminée")}
                 </span>
+              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={activeStepIdx <= 0 || followLiveLead}
+                  onClick={() => void goToStep(activeStepIdx - 1)}
+                  title={followLiveLead ? (isEn ? "Step followed by the raid leader" : "Étape suivie par le lead du raid") : undefined}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-border bg-elevated text-xs font-semibold text-foreground hover:border-border-strong disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
+                >
+                  <ChevronLeft size={13} />
+                  <span>{isEn ? "Previous" : "Précédent"}</span>
+                </button>
+                <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+                  {activeStepIdx + 1}/{raid.steps.length}
+                </span>
+                <button
+                  type="button"
+                  disabled={activeStepIdx >= raid.steps.length - 1 || followLiveLead}
+                  onClick={() => void goToStep(activeStepIdx + 1)}
+                  title={followLiveLead ? (isEn ? "Step followed by the raid leader" : "Étape suivie par le lead du raid") : undefined}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[var(--da-acc2)] bg-[var(--da-acc)] text-xs font-bold text-[var(--da-on)] disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
+                >
+                  <span>{isEn ? "Next" : "Suivant"}</span>
+                  <ChevronRight size={13} />
+                </button>
               </div>
             </div>
+          </div>
+        )}
+
+        {/* ── RAPPEL : sous-navigation compacte (Trajets · Lumière · Bestiaire / Énigmes) ── */}
+        {(mainView === "safe_travel" || mainView === "light" || mainView === "bestiaire") && (
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setMainView("safe_travel")}
+              className={cn(
+                "px-2.5 py-1 rounded border text-xs font-semibold cursor-pointer",
+                mainView === "safe_travel"
+                  ? "bg-[var(--da-acc)] text-[var(--da-on)] border-[var(--da-acc2)]"
+                  : "bg-surface text-muted-foreground border-border hover:text-foreground"
+              )}
+            >
+              {isEn ? "Routes & Salts" : hasSalts ? "Trajets & Sels" : "Trajets"}
+            </button>
+            {currentRaidSlug === "gigalodon" && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setMainView("light")}
+                  className={cn(
+                    "px-2.5 py-1 rounded border text-xs font-semibold cursor-pointer",
+                    mainView === "light"
+                      ? "bg-[var(--da-acc)] text-[var(--da-on)] border-[var(--da-acc2)]"
+                      : "bg-surface text-muted-foreground border-border hover:text-foreground"
+                  )}
+                >
+                  {isEn ? "Light" : "Lumière"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMainView("bestiaire")}
+                  className={cn(
+                    "px-2.5 py-1 rounded border text-xs font-semibold cursor-pointer",
+                    mainView === "bestiaire"
+                      ? "bg-[var(--da-acc)] text-[var(--da-on)] border-[var(--da-acc2)]"
+                      : "bg-surface text-muted-foreground border-border hover:text-foreground"
+                  )}
+                >
+                  {isEn ? "Bestiary" : "Bestiaire"}
+                </button>
+              </>
+            )}
           </div>
         )}
 
@@ -1267,17 +1714,17 @@ export function RaidOverlayClient({
         {/* VUE 3 : TRAJETS SÉCURISÉS & GISEMENTS DE SEL                         */}
         {/* ════════════════════════════════════════════════════════════════════ */}
         {mainView === "safe_travel" && (
-          <div className="rounded-md border border-white/[0.08] bg-[#121319] p-3 space-y-3">
+          <div className="rounded-md border border-border bg-surface p-3 space-y-3">
             {/* Sous-onglets Itinéraires vs Sels (affichés UNIQUEMENT si le raid possède des gisements de sel, ex: Gigalodon) */}
             {hasSalts && (
-              <div className="flex border-b border-white/[0.06] text-[11px]">
+              <div className="flex border-b border-border text-[11px]">
                 <button
                   onClick={() => setTravelSubTab("routes")}
                   className={cn(
                     "pb-1.5 px-2 transition-colors border-b-2 font-medium",
                     travelSubTab === "routes"
-                      ? "text-white border-cyan-400"
-                      : "text-white/40 border-transparent hover:text-white/70"
+                      ? "text-foreground border-[var(--da-acc2)]"
+                      : "text-muted-foreground/80 border-transparent hover:text-foreground/70"
                   )}
                 >
                   {isEn ? "Safe Routes" : "Itinéraires Safe"}
@@ -1287,8 +1734,8 @@ export function RaidOverlayClient({
                   className={cn(
                     "pb-1.5 px-2 transition-colors border-b-2 font-medium",
                     travelSubTab === "salts"
-                      ? "text-white border-cyan-400"
-                      : "text-white/40 border-transparent hover:text-white/70"
+                      ? "text-foreground border-[var(--da-acc2)]"
+                      : "text-muted-foreground/80 border-transparent hover:text-foreground/70"
                   )}
                 >
                   {isEn ? "Salt Deposits" : "Gisements de Sel"}
@@ -1309,8 +1756,8 @@ export function RaidOverlayClient({
                         className={cn(
                           "px-2 py-1 rounded text-[10px] whitespace-nowrap transition-colors border",
                           isSelected
-                            ? "bg-white/10 text-white font-medium border-white/20"
-                            : "bg-white/[0.02] text-white/40 hover:text-white/70 border-transparent"
+                            ? "bg-elevated text-foreground font-medium border-border-strong"
+                            : "bg-elevated/40 text-muted-foreground/80 hover:text-foreground/70 border-transparent"
                         )}
                       >
                         {route.title}
@@ -1327,13 +1774,13 @@ export function RaidOverlayClient({
 
                   return (
                     <div className="space-y-2">
-                      <div className="pb-1 border-b border-white/[0.06]">
-                        <h3 className="text-[12px] font-semibold text-white">{currentRoute.title}</h3>
-                        <p className="text-xs text-white/50">{currentRoute.subtitle}</p>
+                      <div className="pb-1 border-b border-border">
+                        <h3 className="text-[12px] font-semibold text-foreground">{currentRoute.title}</h3>
+                        <p className="text-xs text-muted-foreground">{currentRoute.subtitle}</p>
                       </div>
 
                       {currentRoute.dangerWarning && (
-                        <div className="p-2 rounded border-l-2 border-l-amber-500 bg-amber-500/[0.06] text-xs text-amber-200/90">
+                        <div className="p-2 rounded border-l-2 border-l-warning bg-warning/10 text-xs text-warning">
                           <TextWithCoords text={currentRoute.dangerWarning} onCopy={handleCopy} copiedKey={copiedKey} isEn={isEn} />
                         </div>
                       )}
@@ -1346,12 +1793,12 @@ export function RaidOverlayClient({
                             className={cn(
                               "p-2 rounded border text-[11px] space-y-1 transition-colors",
                               st.isBlockPoint
-                                ? "bg-amber-500/[0.05] border-amber-500/30 text-amber-200/90"
-                                : "bg-white/[0.02] border-white/[0.06] text-white/80"
+                                ? "bg-warning/5 border-warning/30 text-warning"
+                                : "bg-elevated/40 border-border text-foreground/80"
                             )}
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-semibold text-white">
+                              <span className="font-semibold text-foreground">
                                 {st.stepNum}. {st.label}
                               </span>
                               {st.coords && (
@@ -1360,8 +1807,8 @@ export function RaidOverlayClient({
                                   className={cn(
                                     "px-1.5 py-0.5 rounded font-mono text-xs transition-colors flex items-center gap-1 border",
                                     copiedKey === `route-cmd-${st.stepNum}`
-                                      ? "bg-emerald-500 text-black border-emerald-400 font-bold"
-                                      : "bg-white/[0.04] hover:bg-white/[0.08] text-white/80 border-white/10"
+                                      ? "bg-success text-background border-success font-bold"
+                                      : "bg-elevated/60 hover:bg-elevated text-foreground/80 border-border"
                                   )}
                                   title={isEn ? `Click to copy ${formatTravelCommand(st.coords)}` : `Copier ${formatTravelCommand(st.coords)}`}
                                 >
@@ -1374,11 +1821,11 @@ export function RaidOverlayClient({
                                 </button>
                               )}
                             </div>
-                            <p className="text-xs text-white/60">
+                            <p className="text-xs text-muted-foreground">
                               <TextWithCoords text={st.action} onCopy={handleCopy} copiedKey={copiedKey} isEn={isEn} />
                             </p>
                             {st.warning && (
-                              <p className="text-[10px] text-amber-300/90 font-mono">
+                              <p className="text-[10px] text-warning font-mono">
                                 <TextWithCoords text={st.warning} onCopy={handleCopy} copiedKey={copiedKey} isEn={isEn} />
                               </p>
                             )}
@@ -1394,7 +1841,7 @@ export function RaidOverlayClient({
             {/* Sous-onglet : Gisements de Sel */}
             {hasSalts && travelSubTab === "salts" && (
               <div className="space-y-2">
-                <p className="text-xs text-white/50">
+                <p className="text-xs text-muted-foreground">
                   {isEn
                     ? "Click on a position to copy the /travel x,y command :"
                     : "Cliquez sur une position pour copier la commande /travel x,y :"}
@@ -1404,14 +1851,14 @@ export function RaidOverlayClient({
                   {raid.saltLocations?.map((loc) => (
                     <div
                       key={loc.floor}
-                      className="p-2 rounded border border-white/[0.06] bg-white/[0.02] space-y-1.5 text-[11px]"
+                      className="p-2 rounded border border-border bg-elevated/40 space-y-1.5 text-[11px]"
                     >
-                      <div className="font-semibold text-white">
+                      <div className="font-semibold text-foreground">
                         {loc.floor} · {loc.zoneName}
                       </div>
 
                       <div className="flex items-center gap-1 flex-wrap text-[10px]">
-                        <span className="text-white/40">{isEn ? "Luminomachine:" : "Luminomachine :"}</span>
+                        <span className="text-muted-foreground/80">{isEn ? "Luminomachine:" : "Luminomachine :"}</span>
                         {loc.luminomachines.map((lum, idx) => {
                           const key = `lum-${loc.floor}-${idx}`;
                           const isCopied = copiedKey === key;
@@ -1423,12 +1870,12 @@ export function RaidOverlayClient({
                               className={cn(
                                 "px-1.5 py-0.5 rounded font-mono border transition-colors flex items-center gap-1",
                                 isCopied
-                                  ? "bg-emerald-500 text-black border-emerald-400 font-bold"
-                                  : "bg-white/[0.04] hover:bg-white/[0.08] text-white/80 border-white/10"
+                                  ? "bg-success text-background border-success font-bold"
+                                  : "bg-elevated/60 hover:bg-elevated text-foreground/80 border-border"
                               )}
                               title={isEn ? `Copy ${cmd}` : `Copier ${cmd}`}
                             >
-                              <Flame size={9} className={isCopied ? "text-black" : "text-amber-400"} />
+                              <Flame size={9} className={isCopied ? "text-background" : "text-warning"} />
                               <span>{isCopied ? (isEn ? "Copied" : "Copié") : lum.coords}</span>
                             </button>
                           );
@@ -1436,7 +1883,7 @@ export function RaidOverlayClient({
                       </div>
 
                       <div className="flex items-center gap-1 flex-wrap text-[10px]">
-                        <span className="text-white/40">{isEn ? "Salts:" : "Sels :"}</span>
+                        <span className="text-muted-foreground/80">{isEn ? "Salts:" : "Sels :"}</span>
                         {loc.salts.map((s, idx) => {
                           const key = `salt-${loc.floor}-${idx}`;
                           const isCopied = copiedKey === key;
@@ -1448,12 +1895,12 @@ export function RaidOverlayClient({
                               className={cn(
                                 "px-1.5 py-0.5 rounded font-mono border transition-colors flex items-center gap-1",
                                 isCopied
-                                  ? "bg-emerald-500 text-black border-emerald-400 font-bold"
-                                  : "bg-white/[0.04] hover:bg-white/[0.08] text-white/80 border-white/10"
+                                  ? "bg-success text-background border-success font-bold"
+                                  : "bg-elevated/60 hover:bg-elevated text-foreground/80 border-border"
                               )}
                               title={isEn ? `Copy ${cmd}${s.note ? ` (${s.note})` : ""}` : `Copier ${cmd}${s.note ? ` (${s.note})` : ""}`}
                             >
-                              <MapPin size={9} className={isCopied ? "text-black" : "text-cyan-400"} />
+                              <MapPin size={9} className={isCopied ? "text-background" : "text-[var(--da-acc-ink)]"} />
                               <span>{isCopied ? (isEn ? "Copied" : "Copié") : s.coords}</span>
                               {s.note && <span className="opacity-50">({s.note})</span>}
                             </button>
@@ -1472,12 +1919,12 @@ export function RaidOverlayClient({
         {/* VUE 4 : RÈGLES DE LA LUMIÈRE & MALUS — GIGALODON UNIQUEMENT        */}
         {/* ════════════════════════════════════════════════════════════════════ */}
         {mainView === "light" && currentRaidSlug === "gigalodon" && (
-          <div className="rounded-md border border-white/[0.08] bg-[#121319] p-3 space-y-3">
+          <div className="rounded-md border border-border bg-surface p-3 space-y-3">
             <div>
-              <h2 className="text-[13px] font-semibold text-white">
+              <h2 className="text-[13px] font-semibold text-foreground">
                 {isEn ? "Light Scale" : "Barème de la Lumière"}
               </h2>
-              <p className="text-[11px] text-white/50">
+              <p className="text-[11px] text-muted-foreground">
                 {isEn
                   ? "Level 3 recommended for corridors · Level 4 required for Moray and Execrabe."
                   : "Niveau 3 recommandé pour les couloirs · Niveau 4 obligatoire pour Mureine et Exécrabe."}
@@ -1488,7 +1935,7 @@ export function RaidOverlayClient({
               {lightScale.map((item) => (
                 <div
                   key={item.lvl}
-                  className="p-2 rounded border border-white/[0.06] bg-white/[0.02] flex items-center justify-between text-[11px]"
+                  className="p-2 rounded border border-border bg-elevated/40 flex items-center justify-between text-[11px]"
                 >
                   <div className="flex items-center gap-2">
                     <span
@@ -1498,15 +1945,15 @@ export function RaidOverlayClient({
                       {item.lvl}
                     </span>
                     <div>
-                      <p className="font-semibold text-white">{item.name}</p>
-                      <p className="text-[10px] text-white/50">{item.desc}</p>
+                      <p className="font-semibold text-foreground">{item.name}</p>
+                      <p className="text-[10px] text-muted-foreground">{item.desc}</p>
                     </div>
                   </div>
                 </div>
               ))}
             </div>
 
-            <div className="p-2 rounded border-l-2 border-l-rose-500 bg-rose-500/[0.06] text-xs text-rose-200/90">
+            <div className="p-2 rounded border-l-2 border-l-danger bg-danger/10 text-xs text-danger">
               {isEn
                 ? "⚠️ Salt achievement = 100 salts SHOWN in the raid UI (spent salts don't count). Hoarding is not darkness — spending is. Skip it on score runs!"
                 : "⚠️ Succès Sel = 100 sels AFFICHÉS dans l'interface (les dépensés ne comptent pas). Thésauriser n'éteint rien — dépenser, si. À ignorer en run de score !"}
@@ -1514,18 +1961,50 @@ export function RaidOverlayClient({
           </div>
         )}
 
+        {/* ── ÉQUIPE : sous-navigation compacte (Compo/Burst · Objectifs) ── */}
+        {(mainView === "burst" || mainView === "objectifs") && liveSession && (
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setMainView("burst")}
+              className={cn(
+                "px-2.5 py-1 rounded border text-xs font-semibold cursor-pointer",
+                mainView === "burst"
+                  ? "bg-[var(--da-acc)] text-[var(--da-on)] border-[var(--da-acc2)]"
+                  : "bg-surface text-muted-foreground border-border hover:text-foreground"
+              )}
+            >
+              {currentRaidSlug === "jardin-eternel"
+                ? (isEn ? "Boss & Setup" : "Boss & Compo")
+                : "Burst"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMainView("objectifs")}
+              className={cn(
+                "px-2.5 py-1 rounded border text-xs font-semibold cursor-pointer",
+                mainView === "objectifs"
+                  ? "bg-[var(--da-acc)] text-[var(--da-on)] border-[var(--da-acc2)]"
+                  : "bg-surface text-muted-foreground border-border hover:text-foreground"
+              )}
+            >
+              {isEn ? "Objectives" : "Objectifs"} ({doneObjectivesCount}/{liveObjectives.length})
+            </button>
+          </div>
+        )}
+
         {/* ════════════════════════════════════════════════════════════════════ */}
         {/* VUE 5 : BURST & COMPOSITIONS — DYNAMIQUE PAR RAID                  */}
         {/* ════════════════════════════════════════════════════════════════════ */}
         {mainView === "burst" && (
-          <div className="rounded-md border border-white/[0.08] bg-[#121319] p-3 space-y-3">
+          <div className="rounded-md border border-border bg-surface p-3 space-y-3">
             <div>
-              <h2 className="text-[13px] font-semibold text-white">
+              <h2 className="text-[13px] font-semibold text-foreground">
                 {currentRaidSlug === "jardin-eternel"
                   ? (isEn ? "Boss & Setup · Sanctuary" : "Boss & Composition · Sanctuaire")
                   : (isEn ? "Gigalodon Burst · 3 Turns" : "Burst Gigalodon · 3 Tours")}
               </h2>
-              <p className="text-[11px] text-white/50">
+              <p className="text-[11px] text-muted-foreground">
                 {currentRaidSlug === "jardin-eternel"
                   ? (isEn
                       ? "Optimal setup for the 60-fight corridor, Scarlet Queen and Cursed Princess."
@@ -1536,52 +2015,93 @@ export function RaidOverlayClient({
               </p>
             </div>
 
-            {/* Règles vitales (dynamiques depuis burstOpti.rules) */}
-            <div className="p-2 rounded border-l-2 border-l-rose-500 bg-rose-500/[0.06] space-y-1 text-[11px] text-rose-200/90">
-              <div className="font-semibold">
-                {currentRaidSlug === "jardin-eternel"
-                  ? (isEn ? "Survival rules :" : "Règles de survie :")
-                  : (isEn ? "3 Sacred Burst Rules :" : "3 Règles Sacrées du Burst :")}
-              </div>
-              <ul className="space-y-0.5 text-white/80">
-                {raid.burstOpti?.rules.map((rule, i) => (
-                  <li key={i}>• {rule}</li>
-                ))}
-              </ul>
-            </div>
+            {/* Règles vitales (repliées pour éviter le pavé, dynamiques depuis burstOpti.rules) */}
+            {(raid.burstOpti?.rules?.length ?? 0) > 0 && (
+              <details className="group rounded border-l-2 border-l-danger bg-danger/10 text-[11px] text-danger">
+                <summary className="flex cursor-pointer select-none list-none items-center gap-1.5 p-2 font-semibold marker:hidden [&::-webkit-details-marker]:hidden">
+                  <AlertTriangle size={11} className="shrink-0" />
+                  <span>
+                    {currentRaidSlug === "jardin-eternel"
+                      ? (isEn ? "Survival rules" : "Règles de survie")
+                      : (isEn ? "Sacred Burst Rules" : "Règles Sacrées du Burst")}{" "}
+                    ({raid.burstOpti?.rules?.length})
+                  </span>
+                  <ChevronDown size={11} className="ml-auto shrink-0 transition-transform group-open:rotate-180" />
+                </summary>
+                <ul className="space-y-0.5 border-t border-danger/20 px-2 pb-2 pt-1.5 text-foreground/80">
+                  {raid.burstOpti?.rules.map((rule, i) => (
+                    <li key={i}>• {rule}</li>
+                  ))}
+                </ul>
+              </details>
+            )}
 
-            {/* Barème de conversion dégâts */}
+            {/* Barème de conversion dégâts (replié au-delà de 6 paliers pour éviter le pavé) */}
             <div className="space-y-1">
-              <span className="text-[10px] font-medium uppercase tracking-wider text-white/40">
-                {currentRaidSlug === "jardin-eternel"
-                  ? (isEn ? "Progression Milestones ➔ Score" : "Paliers de Progression ➔ Score")
-                  : (isEn ? "Damage Scale ➔ Bonus Score" : "Barème Dégâts ➔ Score Bonus")}
-              </span>
-              <div className="grid grid-cols-2 gap-1 font-mono text-xs">
-                {raid.burstOpti?.scale.map((row) => (
-                  <div
-                    key={row.dmg}
-                    className="p-1.5 rounded bg-white/[0.02] border border-white/[0.06] flex items-center justify-between"
-                  >
-                    <span className="text-white/60">{row.dmg}</span>
-                    <span className="font-bold text-cyan-300">{row.pts}</span>
+              {(() => {
+                const rows = raid.burstOpti?.scale ?? [];
+                if (rows.length === 0) return null;
+                const title =
+                  currentRaidSlug === "jardin-eternel"
+                    ? (isEn ? "Progression Milestones ➔ Score" : "Paliers de Progression ➔ Score")
+                    : (isEn ? "Damage Scale ➔ Bonus Score" : "Barème Dégâts ➔ Score Bonus");
+                const grid = (
+                  <div className="grid grid-cols-2 gap-1 font-mono text-xs">
+                    {rows.map((row) => (
+                      <div
+                        key={row.dmg}
+                        className="p-1.5 rounded bg-elevated/40 border border-border flex flex-wrap items-center justify-between gap-x-1"
+                      >
+                        <span className="text-muted-foreground">{row.dmg}</span>
+                        <span className="font-bold text-[var(--da-acc-ink)]">{row.pts}</span>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
+                );
+                if (rows.length > 6) {
+                  return (
+                    <details className="group">
+                      <summary className="flex cursor-pointer select-none list-none items-center gap-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/80 marker:hidden [&::-webkit-details-marker]:hidden">
+                        <span>
+                          {title} ({rows.length})
+                        </span>
+                        <ChevronDown
+                          size={10}
+                          className="ml-auto transition-transform group-open:rotate-180"
+                        />
+                      </summary>
+                      <div className="mt-1">{grid}</div>
+                    </details>
+                  );
+                }
+                return (
+                  <>
+                    <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground/80">
+                      {title}
+                    </span>
+                    {grid}
+                  </>
+                );
+              })()}
             </div>
 
             {/* Compositions & Classes Recommandées (avec vraies icônes de classes) */}
-            <div className="space-y-2 pt-1 border-t border-white/[0.06]">
+            <div className="space-y-2 pt-1 border-t border-border">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-medium uppercase tracking-wider text-white/40">
+                <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground/80">
                   {isEn ? "Key Classes & Synergies" : "Classes Clés & Synergies"}
                 </span>
-                <span className="text-xs text-white/40">
+                <span className="text-xs text-muted-foreground/80">
                   {currentRaidSlug === "jardin-eternel"
                     ? (isEn ? "MP Drain & Roles" : "Entrave & Rôles")
                     : (isEn ? "Pure Single-Target" : "Mono-cible pur")}
                 </span>
               </div>
+              <p className="text-[10px] text-muted-foreground">
+                {isEn
+                  ? "Suggestions only — only classes \"cited by DofusNoobs\" are guide recommendations; others are viable alternatives. No composition is mandatory."
+                  : "Suggestions indicatives — seules les classes « citées par DofusNoobs » sont des recommandations de guide ; les autres sont des alternatives viables. Aucune composition n'est obligatoire."}
+              </p>
 
               {/* Groupement des classes dynamique */}
               {Array.from(
@@ -1593,31 +2113,36 @@ export function RaidOverlayClient({
 
                 return (
                   <div key={categoryName} className="space-y-1">
-                    <div className="text-[10px] text-white/40 font-medium">{categoryName} :</div>
-                    <div className="space-y-1">
+                    <div className="text-[10px] text-muted-foreground/80 font-medium">{categoryName} :</div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
                       {classList.map((clsItem) => {
                         const classData = getClass(clsItem.classId);
                         return (
-                          <div
+                          <details
                             key={clsItem.classId}
-                            className="p-1.5 rounded border border-white/[0.06] bg-white/[0.02] flex items-start gap-2 text-[11px]"
+                            className="group rounded border border-border bg-elevated/40"
                           >
-                            <div className="flex items-center gap-1.5 shrink-0">
+                            <summary className="flex cursor-pointer select-none list-none items-center gap-1.5 px-1.5 py-1 marker:hidden [&::-webkit-details-marker]:hidden">
                               {classData?.icon && (
                                 <img
                                   src={classData.icon}
                                   alt={classData.name}
-                                  className="w-4 h-4 object-contain rounded"
+                                  className="h-4 w-4 shrink-0 rounded object-contain"
+                                  loading="lazy"
                                 />
                               )}
-                              <span className="font-semibold text-white whitespace-nowrap">
+                              <span className="truncate text-[11px] font-semibold text-foreground">
                                 {classData?.name || clsItem.classId}
                               </span>
-                            </div>
-                            <span className="text-[10px] text-white/60 min-w-0 leading-snug">
+                              <ChevronDown
+                                size={10}
+                                className="ml-auto shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+                              />
+                            </summary>
+                            <p className="border-t border-border px-1.5 py-1 text-[10px] leading-snug text-muted-foreground">
                               {clsItem.keySpells}
-                            </span>
-                          </div>
+                            </p>
+                          </details>
                         );
                       })}
                     </div>
@@ -1625,18 +2150,29 @@ export function RaidOverlayClient({
                 );
               })}
 
-              {/* Équipements recommandés */}
-              <div className="pt-1.5 space-y-1">
-                <div className="text-[10px] text-white/40 font-medium">
+              {/* Équipements recommandés (détail replié) */}
+              <div className="space-y-1">
+                <div className="text-[10px] text-muted-foreground/80 font-medium">
                   {isEn ? "Key Equipment :" : "Équipements Clés :"}
                 </div>
-                <div className="space-y-0.5 text-xs">
-                    {raid.burstOpti?.keyItems.map((item) => (
-                      <div key={item.name} className="flex items-start gap-1.5 text-xs">
-                        <span className="font-semibold text-white whitespace-nowrap shrink-0">• {item.name} :</span>
-                        <span className="text-white/50 min-w-0 leading-snug">{item.desc}</span>
-                      </div>
-                    ))}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
+                  {raid.burstOpti?.keyItems.map((item) => (
+                    <details
+                      key={item.name}
+                      className="group rounded border border-border bg-elevated/40"
+                    >
+                      <summary className="flex cursor-pointer select-none list-none items-center gap-1 px-1.5 py-1 text-[11px] font-semibold text-foreground marker:hidden [&::-webkit-details-marker]:hidden">
+                        <span className="truncate">• {item.name}</span>
+                        <ChevronDown
+                          size={10}
+                          className="ml-auto shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+                        />
+                      </summary>
+                      <p className="border-t border-border px-1.5 py-1 text-[10px] leading-snug text-muted-foreground">
+                        {item.desc}
+                      </p>
+                    </details>
+                  ))}
                 </div>
               </div>
             </div>
@@ -1649,14 +2185,14 @@ export function RaidOverlayClient({
         {/* VUE OBJECTIFS LIVE (COTABLE PAR LE LEAD, SYNCHRO TEMPS RÉEL)       */}
         {/* ════════════════════════════════════════════════════════════════════ */}
         {mainView === "objectifs" && (
-          <div className="rounded-md border border-white/[0.08] bg-[#121319] p-3 space-y-3">
+          <div className="rounded-md border border-border bg-surface p-3 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-bold text-white flex items-center gap-1.5">
-                  <Target size={16} className="text-cyan-400" />
+                <h2 className="text-sm font-bold text-foreground flex items-center gap-1.5">
+                  <Target size={16} className="text-[var(--da-acc-ink)]" />
                   <span>{isEn ? "Raid Objectives" : "Objectifs du Raid"}</span>
                 </h2>
-                <p className="text-xs text-white/50">
+                <p className="text-xs text-muted-foreground">
                   {liveSession?.isLead
                     ? (isEn ? "Leader controls: check completed objectives in real time" : "Contrôle Lead : cochez les objectifs validés en direct")
                     : (isEn ? "Real-time squad objectives (checked by the captain)" : "Objectifs synchronisés en direct (cochés par le capitaine)")}
@@ -1665,30 +2201,30 @@ export function RaidOverlayClient({
               <span className={cn(
                 "text-xs font-bold px-2 py-0.5 rounded border shrink-0",
                 liveSession?.isLead
-                  ? "bg-amber-500/15 text-amber-300 border-amber-500/30"
-                  : "bg-white/[0.05] text-white/60 border-white/10"
+                  ? "bg-warning/15 text-warning border-warning/30"
+                  : "bg-elevated/60 text-muted-foreground border-border"
               )}>
                 {liveSession?.isLead ? "👑 Lead" : "👁️ Membre"}
               </span>
             </div>
 
             {/* Score summary card */}
-            <div className="p-3 rounded-lg border border-white/10 bg-white/[0.03] space-y-2">
+            <div className="p-3 rounded-lg border border-border bg-elevated/50 space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-white/60 font-medium">{isEn ? "Calculated Live Score" : "Score calculé en direct"} :</span>
-                <span className="font-mono font-black text-amber-300 text-sm">
+                <span className="text-muted-foreground font-medium">{isEn ? "Calculated Live Score" : "Score calculé en direct"} :</span>
+                <span className="font-mono font-bold text-warning text-sm">
                   {(liveSession?.score ?? 0).toLocaleString(isEn ? "en-US" : "fr-FR")} / {maxLiveScore.toLocaleString(isEn ? "en-US" : "fr-FR")} pts
                 </span>
               </div>
-              <div className="w-full h-2 rounded-full bg-black/40 border border-white/10 overflow-hidden">
+              <div className="w-full h-2 rounded-full bg-background/60 border border-border overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-cyan-500 to-amber-400 transition-all duration-300 rounded-full"
+                  className="h-full bg-[var(--da-acc)] transition-all duration-300 rounded-full"
                   style={{
                     width: `${maxLiveScore > 0 ? Math.min(100, Math.round(((liveSession?.score ?? 0) / maxLiveScore) * 100)) : 0}%`,
                   }}
                 />
               </div>
-              <div className="flex items-center justify-between text-xs text-white/40 font-mono">
+              <div className="flex items-center justify-between text-xs text-muted-foreground/80 font-mono">
                 <span>{doneObjectivesCount} / {liveObjectives.length} validés</span>
                 <span>{maxLiveScore > 0 ? Math.round(((liveSession?.score ?? 0) / maxLiveScore) * 100) : 0}%</span>
               </div>
@@ -1699,18 +2235,21 @@ export function RaidOverlayClient({
               {liveObjectives.map((obj) => {
                 const canCheck = Boolean(liveSession?.isLead);
                 return (
-                  <div
+                  <button
                     key={obj.id}
+                    type="button"
+                    disabled={!canCheck}
+                    aria-pressed={obj.done}
                     onClick={() => {
                       if (canCheck) {
                         void handleToggleObjective(obj.id, obj.done);
                       }
                     }}
                     className={cn(
-                      "p-2.5 rounded-lg border flex items-center justify-between gap-3 transition-all",
+                      "w-full p-2.5 rounded-lg border flex items-center justify-between gap-3 transition-all text-left disabled:opacity-100",
                       obj.done
-                        ? "bg-emerald-950/20 border-emerald-500/30 text-white"
-                        : "bg-white/[0.02] border-white/[0.06] text-white/70 hover:bg-white/[0.05]",
+                        ? "bg-success/10 border-success/40 text-foreground"
+                        : "bg-elevated/40 border-border text-foreground/70 hover:bg-elevated",
                       canCheck ? "cursor-pointer select-none" : "cursor-default"
                     )}
                   >
@@ -1719,15 +2258,15 @@ export function RaidOverlayClient({
                         className={cn(
                           "w-5 h-5 rounded flex items-center justify-center border shrink-0 transition-colors",
                           obj.done
-                            ? "bg-emerald-500 border-emerald-400 text-black font-bold"
-                            : "bg-black/40 border-white/20 text-transparent"
+                            ? "bg-success border-success text-background font-bold"
+                            : "bg-background/60 border-border-strong text-transparent"
                         )}
                       >
                         {obj.done ? <Check size={13} strokeWidth={3} /> : null}
                       </div>
                       <span className={cn(
                         "text-xs font-medium leading-snug",
-                        obj.done && "line-through text-white/50"
+                        obj.done && "line-through text-muted-foreground"
                       )}>
                         {obj.label}
                       </span>
@@ -1735,19 +2274,19 @@ export function RaidOverlayClient({
 
                     <div className="flex items-center gap-1.5 shrink-0">
                       {obj.points > 0 ? (
-                        <span className="font-mono text-xs font-bold text-amber-300/90 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+                        <span className="font-mono text-xs font-bold text-warning bg-warning/10 px-2 py-0.5 rounded border border-warning/30">
                           +{obj.points.toLocaleString(isEn ? "en-US" : "fr-FR")} pts
                         </span>
                       ) : (
-                        <span className="text-[11px] text-white/40 px-1.5 py-0.5 rounded border border-white/5">
+                        <span className="text-[11px] text-muted-foreground/80 px-1.5 py-0.5 rounded border border-border">
                           Jalon
                         </span>
                       )}
                       {!canCheck && (
-                        <Lock size={12} className="text-white/30" />
+                        <Lock size={12} className="text-muted-foreground/60" />
                       )}
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -1755,12 +2294,12 @@ export function RaidOverlayClient({
         )}
 
         {mainView === "bestiaire" && (
-          <div className="rounded-md border border-white/[0.08] bg-[#121319] p-3 space-y-3">
+          <div className="rounded-md border border-border bg-surface p-3 space-y-3">
             <div>
-              <h2 className="text-[13px] font-semibold text-white">
+              <h2 className="text-[13px] font-semibold text-foreground">
                 {isEn ? "Raid Bestiary" : "Bestiaire du raid"}
               </h2>
-              <p className="text-[11px] text-white/50">
+              <p className="text-[11px] text-muted-foreground">
                 {isEn
                   ? "All bosses & mobs, with their sheets. Boss names in room steps open the same sheet."
                   : "Boss et monstres avec leurs fiches. Les noms de boss des étapes ouvrent la même fiche."}
@@ -1773,18 +2312,18 @@ export function RaidOverlayClient({
                   key={entry.slug}
                   type="button"
                   onClick={() => setBestiarySlug(entry.slug)}
-                  className="p-2.5 rounded-lg border border-white/[0.08] bg-white/[0.02] hover:bg-white/[0.06] flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
+                  className="p-2.5 rounded-lg border border-border bg-elevated/40 hover:bg-elevated flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <img
                       src={`/api/assets-dofus/monsters/${entry.monsterId || 8314}`}
                       alt={entry.name}
-                      className="w-10 h-10 rounded-md border border-white/10 object-contain bg-black/40 shrink-0"
+                      className="w-10 h-10 rounded-md border border-border object-contain bg-background/60 shrink-0"
                       loading="lazy"
                     />
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-white truncate">{entry.name}</p>
-                      <p className="text-xs text-white/50">
+                      <p className="text-sm font-semibold text-foreground truncate">{entry.name}</p>
+                      <p className="text-xs text-muted-foreground">
                         {entry.role === "boss"
                           ? (isEn ? "Boss" : "Boss")
                           : entry.role === "invocation"
@@ -1800,10 +2339,10 @@ export function RaidOverlayClient({
                     className={cn(
                       "text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded border shrink-0",
                       entry.role === "boss"
-                        ? "text-amber-300 border-amber-500/30 bg-amber-500/10"
+                        ? "text-warning border-warning/30 bg-warning/10"
                         : entry.role === "invocation"
-                        ? "text-violet-300 border-violet-500/30 bg-violet-500/10"
-                        : "text-white/70 border-white/10 bg-white/[0.04]"
+                        ? "text-info border-info/30 bg-info/10"
+                        : "text-foreground/70 border-border bg-elevated/60"
                     )}
                   >
                     {isEn ? "Sheet" : "Fiche"}
@@ -1819,20 +2358,22 @@ export function RaidOverlayClient({
       {/* ── MODALE D'AGRANDISSEMENT D'IMAGE (ZOOM FULLSCREEN) ── */}
       {zoomedImage && (
         <div
-          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex flex-col items-center justify-center p-3 animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 bg-background/85 flex flex-col items-center justify-center p-3 animate-in fade-in duration-150"
           onClick={() => setZoomedImage(null)}
         >
           <div
-            className="max-w-[95vw] max-h-[85vh] bg-[#101217] border border-white/20 rounded-md overflow-hidden shadow-2xl flex flex-col"
+            className="max-w-[95vw] max-h-[85vh] bg-elevated border border-border-strong rounded-md overflow-hidden flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-3 py-2 bg-white/[0.04] border-b border-white/10 flex items-center justify-between gap-2">
-              <span className="text-[12px] font-medium text-white truncate">
+            <div className="px-3 py-2 bg-elevated/60 border-b border-border flex items-center justify-between gap-2">
+              <span className="text-[12px] font-medium text-foreground truncate">
                 {zoomedImage.title}
               </span>
               <button
+                type="button"
                 onClick={() => setZoomedImage(null)}
-                className="p-1 rounded text-white/60 hover:text-white hover:bg-white/10 transition-colors"
+                aria-label={isEn ? "Close" : "Fermer"}
+                className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-elevated transition-colors"
               >
                 <X size={14} />
               </button>
@@ -1851,60 +2392,62 @@ export function RaidOverlayClient({
       {/* ── MODALE BESTIAIRE (LOT 5) : fiche compacte + lien fiche complète ── */}
       {bestiarySlug && (
         <div
-          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex flex-col items-center justify-center p-3 animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 bg-background/85 flex flex-col items-center justify-center p-3 animate-in fade-in duration-150"
           onClick={() => setBestiarySlug(null)}
         >
           <div
-            className="w-full max-w-[95vw] max-h-[85vh] bg-[#101217] border border-white/20 rounded-md overflow-hidden shadow-2xl flex flex-col"
+            className="w-full max-w-[95vw] max-h-[85vh] bg-elevated border border-border-strong rounded-md overflow-hidden flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-3 py-2 bg-white/[0.04] border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
-              <span className="text-[12px] font-semibold text-white truncate">
+            <div className="px-3 py-2 bg-elevated/60 border-b border-border flex items-center justify-between gap-2 shrink-0">
+              <span className="text-[12px] font-semibold text-foreground truncate">
                 {bestiaryEntry?.name ?? bestiarySlug}
               </span>
               <button
+                type="button"
                 onClick={() => setBestiarySlug(null)}
-                className="p-1 rounded text-white/60 hover:text-white hover:bg-white/10 transition-colors"
+                aria-label={isEn ? "Close" : "Fermer"}
+                className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-elevated transition-colors"
               >
                 <X size={14} />
               </button>
             </div>
             <div className="p-3 overflow-y-auto space-y-3 min-h-0">
               {bestiaryLoading && !bestiaryEntry ? (
-                <p className="text-[11px] text-white/50 text-center py-6">
+                <p className="text-[11px] text-muted-foreground text-center py-6">
                   {isEn ? "Loading sheet…" : "Chargement de la fiche…"}
                 </p>
               ) : !bestiaryEntry ? (
-                <p className="text-[11px] text-white/50 text-center py-6">
+                <p className="text-[11px] text-muted-foreground text-center py-6">
                   {isEn ? "Sheet unavailable." : "Fiche indisponible."}
                 </p>
               ) : (
                 <>
                   {/* Fiche d'identité & Stats officielles */}
-                  <div className="p-3 rounded-lg border border-white/10 bg-white/[0.03] flex items-center gap-3.5">
+                  <div className="p-3 rounded-lg border border-border bg-elevated/50 flex items-center gap-3.5">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={bestiaryEntry.imageUrl}
                       alt={bestiaryEntry.name}
-                      className="w-16 h-16 object-contain rounded-md border border-white/15 bg-black/60 shrink-0 shadow"
+                      className="w-16 h-16 object-contain rounded-md border border-border-strong bg-background/70 shrink-0"
                       loading="lazy"
                     />
                     <div className="space-y-1.5 min-w-0">
                       <div className="flex items-center gap-3 flex-wrap">
                         {bestiaryEntry.lifePoints !== null && (
-                          <span className="inline-flex items-center gap-1 font-mono font-bold text-rose-300 text-xs">
+                          <span className="inline-flex items-center gap-1 font-mono font-bold text-danger text-xs">
                             <img src="/assets/dofus/stats/pv.png" alt="PV" className="w-3.5 h-3.5 object-contain" />
                             {bestiaryEntry.lifePoints.toLocaleString(isEn ? "en-US" : "fr-FR")}
                           </span>
                         )}
                         {bestiaryEntry.actionPoints !== null && (
-                          <span className="inline-flex items-center gap-1 font-mono font-semibold text-amber-200 text-xs">
+                          <span className="inline-flex items-center gap-1 font-mono font-semibold text-warning text-xs">
                             <img src="/assets/dofus/stats/pa.png" alt="PA" className="w-3.5 h-3.5 object-contain" />
                             {bestiaryEntry.actionPoints}
                           </span>
                         )}
                         {bestiaryEntry.movementPoints !== null && (
-                          <span className="inline-flex items-center gap-1 font-mono font-semibold text-emerald-300 text-xs">
+                          <span className="inline-flex items-center gap-1 font-mono font-semibold text-success text-xs">
                             <img src="/assets/dofus/stats/pm.png" alt="PM" className="w-3.5 h-3.5 object-contain" />
                             {bestiaryEntry.movementPoints}
                           </span>
@@ -1912,7 +2455,7 @@ export function RaidOverlayClient({
                       </div>
 
                       {/* Résistances officielles Dofus */}
-                      <div className="flex items-center gap-2.5 flex-wrap text-xs font-mono text-white/80 pt-0.5">
+                      <div className="flex items-center gap-2.5 flex-wrap text-xs font-mono text-foreground/80 pt-0.5">
                         {bestiaryEntry.resistances.neutral !== null && (
                           <span className="inline-flex items-center gap-0.5" title="Neutre">
                             <img src="/assets/dofus/stats/resNeutre.png" alt="Neutre" className="w-3.5 h-3.5 object-contain" />
@@ -1947,7 +2490,7 @@ export function RaidOverlayClient({
 
                       {/* Esquives */}
                       {(bestiaryEntry.dodgeAp !== null || bestiaryEntry.dodgeMp !== null) && (
-                        <div className="flex items-center gap-3 text-xs font-mono text-white/60">
+                        <div className="flex items-center gap-3 text-xs font-mono text-muted-foreground">
                           {bestiaryEntry.dodgeAp !== null && (
                             <span className="inline-flex items-center gap-1" title="Esquive PA">
                               <img src="/assets/dofus/stats/esquivePA.png" alt="Esq PA" className="w-3.5 h-3.5 object-contain" />
@@ -1970,25 +2513,25 @@ export function RaidOverlayClient({
                     {bestiaryEntry.spells.map((spell) => {
                       const lookup = (id: number): string | null => bestiarySummons[id] ?? null;
                       return (
-                        <div key={spell.id} className="p-2.5 rounded-lg border border-white/[0.08] bg-white/[0.02] text-xs">
+                        <div key={spell.id} className="p-2.5 rounded-lg border border-border bg-elevated/40 text-xs">
                           <div className="flex items-center justify-between gap-2 flex-wrap">
                             <div className="flex items-center gap-2 min-w-0">
                               {spell.iconId ? (
                                 <img
                                   src={`/api/assets-dofus/spells/${spell.iconId}`}
                                   alt={spell.name}
-                                  className="w-7 h-7 rounded border border-white/10 bg-black/40 object-contain shrink-0"
+                                  className="w-7 h-7 rounded border border-border bg-background/60 object-contain shrink-0"
                                   loading="lazy"
                                 />
                               ) : (
-                                <div className="w-7 h-7 rounded border border-white/10 bg-white/5 flex items-center justify-center shrink-0 text-cyan-400 font-bold text-xs">
+                                <div className="w-7 h-7 rounded border border-border bg-elevated/60 flex items-center justify-center shrink-0 text-[var(--da-acc-ink)] font-bold text-xs">
                                   ✦
                                 </div>
                               )}
-                              <span className="font-bold text-white text-xs">{spell.name}</span>
+                              <span className="font-bold text-foreground text-xs">{spell.name}</span>
                             </div>
 
-                            <div className="flex items-center gap-2.5 font-mono text-xs text-white/70">
+                            <div className="flex items-center gap-2.5 font-mono text-xs text-foreground/70">
                               <span className="inline-flex items-center gap-1" title="Coût PA">
                                 <img src="/assets/dofus/stats/pa.png" alt="PA" className="w-3.5 h-3.5 object-contain" />
                                 {spell.apCost}
@@ -2001,12 +2544,12 @@ export function RaidOverlayClient({
                           </div>
 
                           {(bestiaryConditions[spell.id] ?? []).length > 0 && (
-                            <p className="text-xs text-cyan-300/90 mt-1 pl-9">
+                            <p className="text-xs text-[var(--da-acc-ink)] mt-1 pl-9">
                               {(bestiaryConditions[spell.id] ?? []).join(" · ")}
                             </p>
                           )}
                           {spell.effects.length > 0 && (
-                            <ul className="mt-1 space-y-0.5 text-white/70 pl-9">
+                            <ul className="mt-1 space-y-0.5 text-foreground/70 pl-9">
                               {spell.effects.map((effect, i) => (
                                 <li key={i} className="text-xs leading-relaxed">
                                   {scaleUnityDamageLine(
@@ -2023,8 +2566,8 @@ export function RaidOverlayClient({
                   </div>
 
                   {bestiaryEntry.passiveName && (
-                    <p className="text-xs text-white/50">
-                      <span className="font-semibold text-white/70">{bestiaryEntry.passiveName}</span>
+                    <p className="text-xs text-muted-foreground">
+                      <span className="font-semibold text-foreground/70">{bestiaryEntry.passiveName}</span>
                       {" — "}
                       {isEn ? "start-of-fight passive" : "passif de début de combat"}
                     </p>
@@ -2034,7 +2577,7 @@ export function RaidOverlayClient({
                     href={`/bestiaire/${bestiaryEntry.slug}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-[11px] font-semibold text-cyan-200 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 transition-colors"
+                    className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-[11px] font-semibold text-[var(--da-acc-ink)] bg-accent/10 hover:bg-accent/20 border border-accent/30 transition-colors"
                   >
                     <FileText size={12} />
                     <span>{isEn ? "Full sheet" : "Fiche complète"}</span>
@@ -2049,34 +2592,34 @@ export function RaidOverlayClient({
       {/* ── MODALE TOUR GUIDE INTERACTIF (REJOUABLE VIA ?) ── */}
       {isTourOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center p-4 animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 bg-background/80 flex flex-col items-center justify-center p-4 animate-in fade-in duration-150"
           onClick={closeTour}
         >
           <div
-            className="w-full max-w-sm bg-[#12141c] border border-cyan-500/30 rounded-xl overflow-hidden shadow-2xl flex flex-col"
+            className="w-full max-w-sm bg-elevated border border-accent/30 rounded-xl overflow-hidden flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-4 py-3 bg-white/[0.04] border-b border-white/10 flex items-center justify-between gap-2">
+            <div className="px-4 py-3 bg-elevated/60 border-b border-border flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="text-base">{tourSteps[tourStep]?.icon}</span>
-                <span className="text-xs font-bold text-white">
+                <span className="text-xs font-bold text-foreground">
                   {isEn ? "Overlay Quick Guide" : "Mini-Guide de l'Overlay"} ({tourStep + 1}/{tourSteps.length})
                 </span>
               </div>
               <button
                 type="button"
                 onClick={closeTour}
-                className="p-1 rounded text-white/50 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-elevated transition-colors cursor-pointer"
               >
                 <X size={14} />
               </button>
             </div>
 
             <div className="p-4 space-y-3">
-              <h3 className="text-sm font-bold text-cyan-200">
+              <h3 className="text-sm font-bold text-[var(--da-acc-ink)]">
                 {tourSteps[tourStep]?.title}
               </h3>
-              <p className="text-xs text-white/70 leading-relaxed">
+              <p className="text-xs text-foreground/70 leading-relaxed">
                 {tourSteps[tourStep]?.desc}
               </p>
 
@@ -2089,18 +2632,18 @@ export function RaidOverlayClient({
                     onClick={() => setTourStep(i)}
                     className={cn(
                       "w-2 h-2 rounded-full transition-all cursor-pointer",
-                      i === tourStep ? "bg-cyan-400 w-5" : "bg-white/20 hover:bg-white/40"
+                      i === tourStep ? "bg-[var(--da-acc)] w-5" : "bg-muted-foreground/30 hover:bg-muted-foreground/50"
                     )}
                   />
                 ))}
               </div>
 
-              <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
+              <div className="flex items-center justify-between gap-2 pt-2 border-t border-border">
                 <button
                   type="button"
                   onClick={() => setTourStep((prev) => Math.max(0, prev - 1))}
                   disabled={tourStep === 0}
-                  className="px-3 py-1.5 rounded text-xs font-medium text-white/60 hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+                  className="px-3 py-1.5 rounded text-xs font-medium text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
                 >
                   {isEn ? "Previous" : "Précédent"}
                 </button>
@@ -2109,7 +2652,7 @@ export function RaidOverlayClient({
                   <button
                     type="button"
                     onClick={() => setTourStep((prev) => Math.min(tourSteps.length - 1, prev + 1))}
-                    className="px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-black text-xs font-bold transition-colors shadow cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg bg-[var(--da-acc)] hover:bg-[var(--da-acc2)] text-[var(--da-on)] text-xs font-bold transition-colors cursor-pointer"
                   >
                     {isEn ? "Next" : "Suivant"}
                   </button>
@@ -2117,7 +2660,7 @@ export function RaidOverlayClient({
                   <button
                     type="button"
                     onClick={closeTour}
-                    className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold transition-colors shadow cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg bg-success hover:bg-success/90 text-background text-xs font-bold transition-colors cursor-pointer"
                   >
                     {isEn ? "Got it!" : "Compris !"}
                   </button>
@@ -2134,11 +2677,11 @@ export function RaidOverlayClient({
           role="status"
           aria-live="polite"
           className={cn(
-            "fixed bottom-3 right-3 z-[60] px-3 py-1.5 rounded text-[11px] font-mono font-semibold shadow-lg pointer-events-none",
+            "fixed bottom-3 right-3 z-[60] px-3 py-1.5 rounded text-[11px] font-mono font-semibold pointer-events-none",
             "animate-in fade-in slide-in-from-bottom-2 duration-150",
             pipToast.startsWith("✕")
-              ? "bg-red-500/90 text-white"
-              : "bg-emerald-500/90 text-black"
+              ? "bg-danger text-background"
+              : "bg-success text-background"
           )}
         >
           {pipToast}

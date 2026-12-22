@@ -72,7 +72,7 @@ export const guide = {
             <li><strong>Entities in foreground:</strong> Enable the in-game display setting <em>Show entities in foreground</em>. Without it, targeting Willorka behind 10 giant lanterns on floor -6 becomes an absolute nightmare.</li>
             <li><strong>Client automation:</strong> Enable auto-follow, auto-join fights and auto-ready to save precious minutes on the overall instance timer.</li>
             <li><strong>Pre-purchased consumables:</strong> Stock up on bread, energy potions and recall potions before entering. Player trading is completely disabled inside the Chasm.</li>
-            <li><strong>Split into 3 squads of 4:</strong> Divide your 12 players into 3 autonomous teams of 4 fighters. This setup is mandatory to clear floor -1 packs in parallel and speed up floor -5 farming.</li>
+            <li><strong>Split into squads of 3 to 6:</strong> For example 3 teams of 4 with 12 players (or 2 teams of 4 with 8). A recommended split to clear the 18 floor -1 packs in parallel and speed up floor -5 farming — not mandatory, adapt to your roster.</li>
             <li><strong>Achievement choices:</strong> Complete normal fight challenges on monsters and bosses. However, <em>skip the « Salt » achievement (100 salts shown)</em> during score runs: 100 salts shown means that much salt not spent on light — hoarding and lighting are incompatible on a timed run.</li>
         </ul>
 
@@ -127,7 +127,7 @@ export const guide = {
 
         <div class="callout callout-tip">
             <strong>Golden rule of Salt management</strong>
-            <p>Maintain brightness at <strong>Level 3</strong> while clearing trash packs: the monster buff (+20% HP / +100 Power) remains trivial while saving guild salt. In contrast, push up to <strong>Level 4</strong> right before engaging Moraympress (-2) and Crabinator (-4) to strip away their 200% bonus HP. Note that Willorka (-6) and Gigalodon ignore Dark Thoughts completely.</p>
+            <p>Maintain brightness at <strong>Level 3</strong> while clearing trash packs: the monster buff (+20% HP / +100 Power) remains trivial while saving guild salt. In contrast, push up to <strong>Level 4</strong> (or at least Level 3) right before engaging Moraympress (-2) and Crabinator (-4): each newly unlocked floor starts at Level 1 (+100% HP, +500 Power) and Level 0 rises to +200% HP, +1,000 Power and +2 MP. Note that Willorka (-6) and Gigalodon ignore Dark Thoughts completely.</p>
             <p><strong>Cumulative costs:</strong> 0→1 = 1 salt, →2 = +3 (4), →3 = +6 (10), →4 = +10 (20 salts total from 0). Light starts at Level 4 on raid entry; each newly unlocked floor starts at Level 1 — and the decay timer runs even if nobody has set foot there (0 after 2 minutes).</p>
         </div>
 
@@ -254,7 +254,7 @@ export const guide = {
 
         <h3>Floor -2: Moraympress Plateau (Boss 1)</h3>
         <p>
-            Head straight to the boss in the center of the zone. Before starting, restore light to <strong>Level 4</strong> via the Luminomachine to eliminate her 200% bonus vitality and 1,000 power.
+            Head straight to the boss in the center of the zone. Before starting, raise light to <strong>Level 4</strong> via the Luminomachine: otherwise the floor left at Level 1 already applies +100% HP and +500 Power (Level 0: +200% HP, +1,000 Power, +2 MP).
         </p>
         <pre><code>/travel 4,7</code></pre>
 
@@ -300,7 +300,7 @@ export const guide = {
 
         <div class="callout callout-warning">
             <strong>Guild rule: Only 1 player touches the wall grid</strong>
-            <p>Assign <strong>one designated player</strong> to click the 4x4 lantern fish on the vertical wall (click them on the wall, not floor tiles!). If several teammates click at once, toggle states will desync and waste precious minutes on the instance timer.</p>
+            <p>Assign <strong>one designated player</strong> to click the 4x4 lantern fish on the vertical wall (click them on the wall, not floor tiles!). Several players clicking at the same time may trigger conflicting clicks and waste precious minutes on the instance timer.</p>
         </div>
 
         <p><strong>Fast solving method (Lights Out algorithm):</strong></p>
@@ -384,7 +384,7 @@ export const guide = {
 
         <div class="callout callout-important">
             <strong>THE STRATEGIC RAID PIVOT: Shortcut Loop (20% Drop Rate)</strong>
-            <p><strong>Do not dive directly into floor -5!</strong> Key fragment 4 drop rate from Krak'Haine monsters scales with deposited chest score: 1% below 5,000 pts, 5% between 5,000 and 7,000 pts, 10% between 7,000 and 10,000 pts, and <strong>20% beyond 10,000 points</strong>!<br /><strong>Crucial note: trading is strictly forbidden in raids.</strong> Every player carries their own loot in their personal raid pouch: <strong>all 12 participants must head back up to the chest</strong> to deposit their Moraympress relic (1,000 pts), Crabinator relic (5,000 pts) and collected minerals. Passing 10,000 points unlocks the 20% drop rate so fragment 4 drops in 1 or 2 fights instead of 25 minutes of grinding!</p>
+            <p><strong>Returning to the chest before going down to floor -5 is strongly recommended.</strong> Key fragment 4 drop rate from Krak'Haine monsters scales with deposited chest score: 1% below 5,000 pts, 5% between 5,000 and 7,000 pts, 10% between 7,000 and 10,000 pts, and <strong>20% beyond 10,000 points</strong>.<br /><strong>Crucial note: trading is strictly forbidden in raids.</strong> Every player deposits their own loot: it is advisable to bring back at least the Moraympress relic (1,000 pts) and Crabinator relic (5,000 pts), ores (Quartz 2 → Onyx 30; Depth Salt scores no points) and the Claw holder to open the shortcut. Fragment 4 may drop in a few fights or take twenty depending on the rate — maximising score improves your odds.</p>
         </div>
 
         <h3>Express Return & Deposit Sequence</h3>
@@ -392,7 +392,7 @@ export const guide = {
             <li>From [6,10], click the lantern fish shortcut to reappear on floor -2 at [4,7].</li>
             <li>Run <pre><code>/travel 2,7</code></pre> then <pre><code>/travel 3,2</code></pre></li>
             <li>Climb the ladder up to the Outpost (-1).</li>
-            <li><strong>All 12 players deposit their full loot into the Raid Chest</strong> to pass 10,000 points.</li>
+            <li><strong>Relic and ore holders deposit their loot into the Raid Chest</strong> to secure as many points as possible (ideally ≥ 10,000).</li>
             <li>Climb down the ladder, then run <pre><code>/travel 4,3</code></pre> followed by <pre><code>/travel 4,7</code></pre></li>
             <li>Enter the bottom right cave to warp straight back to floor -4.</li>
             <li>Run <pre><code>/travel 9,11</code></pre>, click the pool, and enter the bottom right cave towards floor -5.</li>
@@ -458,10 +458,10 @@ export const guide = {
 
         <h3>3 Absolute Survival Rules</h3>
         <ul>
-            <li><strong>Death zone « Jaws of Despair »:</strong> NEVER begin your turn on the 3 direct melee cells in front of Gigalodon mouth. Ending a turn there causes him to swallow you (turn skipped) and spawns a black glyph. If any ally steps on it, the swallowed player dies instantly!</li>
+            <li><strong>Death zone « Jaws of Despair »:</strong> NEVER begin your turn on the 3 direct melee cells in front of Gigalodon mouth. Ending a turn there causes him to swallow you (turn skipped) and spawns a black glyph: if any ally steps on it, the swallowed player dies instantly; otherwise they are spat out for 80% of their current HP in earth damage.</li>
             <li><strong>Mandatory diagonals:</strong> Position your fighters diagonally from the monster to dodge lateral water cones (<em>Ultrasplash</em>) and stay away from edges to avoid being pushed 7 cells by <em>Finspin</em>.</li>
             <li><strong>3-cell spacing rule:</strong> Gigalodon casts <em>Gigarumble</em>: 700 earth damage to any target within 2 Range of an ally or summon, chaining across targets. Maintain at least 3 cells of empty space between players.</li>
-            <li><strong><em>Maxquale</em>:</strong> 500 air damage, infinite Range without line of sight, up to 5 times per turn (once per target) — bring air resistances.</li>
+            <li><strong><em>Maxquale</em>:</strong> 500 air damage, infinite Range without line of sight, up to 5 times per turn (once per target) — easily tankable, bring air resistances.</li>
             <li><strong>Double play:</strong> Gigalodon plays twice per turn (start + mid-turn, after half the fighters) and cannot be moved. Preparation phase: 3 minutes.</li>
         </ul>
 
@@ -498,9 +498,9 @@ export const guide = {
             </tbody>
         </table>
 
-        <h3>Recommended Compositions & Class Roles (1M Damage Cap)</h3>
+        <h3>Suggested Compositions & Class Roles (1M Damage Cap)</h3>
         <p>
-            To reach the maximum <strong>1,000,000 damage cap in 3 turns</strong> (+15,000 bonus score points), your team composition must combine placement and vulnerability debuffs, single-target powerhouses, and team-wide damage amplification.
+            To aim for the <strong>1,000,000 damage cap in 3 turns</strong> (+15,000 bonus score points), the suggested composition combines placement and vulnerability debuffs, single-target powerhouses and team-wide damage amplification. No class is mandatory: adapt these synergies to your roster. DofusNoobs explicitly cites Pandawa, Iop, Huppermage, Sram, Zobal and Ouginak (with Eliotrope as support); other single-target DPS (Rogue, Cra, Ecaflip, Sacrier, Forgelance, Enutrof) remain viable but are not reference-guide recommendations.
         </p>
 
         <table>
@@ -519,7 +519,7 @@ export const guide = {
                             Pandawa
                         </span>
                     </td>
-                    <td><strong>Core Staple</strong> (Melee Placement)</td>
+                    <td><strong>Suggested Synergy</strong> (Melee Placement)</td>
                     <td><em>Fermentation, Vulnerability, Karcham/Chamrak</em>. Keeps Gigalodon locked in diagonal away from the lethal 3 melee cells and maintains constant elemental debuffs.</td>
                 </tr>
                 <tr>
@@ -529,7 +529,7 @@ export const guide = {
                             Iop
                         </span>
                     </td>
-                    <td><strong>Core Staple</strong> (Turn 3 Burst)</td>
+                    <td><strong>Suggested Synergy</strong> (Turn 3 Burst)</td>
                     <td><em>Massacre, Iop's Wrath T3, Power</em>. Unleashes Wrath on Turn 3 synchronized with the Cloudy Dofus peak and Eliotrope portals for extreme damage.</td>
                 </tr>
                 <tr>
@@ -539,7 +539,7 @@ export const guide = {
                             Eliotrope
                         </span>
                     </td>
-                    <td><strong>Core Staple</strong> (Multiplier)</td>
+                    <td><strong>Suggested Synergy</strong> (Multiplier)</td>
                     <td><em>4-Portal Network, Mutual Aid, Focus</em>. Massively amplifies all allied projectile and spell damage redirected through the terminal portal.</td>
                 </tr>
                 <tr>
@@ -549,28 +549,8 @@ export const guide = {
                             Huppermage
                         </span>
                     </td>
-                    <td><strong>Top Single-Target DPS</strong></td>
+                    <td><strong>Single-Target DPS</strong> (example)</td>
                     <td><em>Earth/Fire Volcano, Elemental Cycle</em>. High damage per AP ratio and applies additional elemental resistance debuffs.</td>
-                </tr>
-                <tr>
-                    <td>
-                        <span class="inline-flex items-center gap-2 font-bold text-foreground">
-                            <img src="/assets/dofus/classes/13.png" alt="Rogue" class="class-icon" width="20" height="20" />
-                            Rogue
-                        </span>
-                    </td>
-                    <td><strong>Top Single-Target DPS</strong></td>
-                    <td><em>Bomb Wall, Powder, Countdown T3</em>. Detonates a fully charged bomb wall through portals on Turn 3 to shatter damage thresholds.</td>
-                </tr>
-                <tr>
-                    <td>
-                        <span class="inline-flex items-center gap-2 font-bold text-foreground">
-                            <img src="/assets/dofus/classes/9.png" alt="Cra" class="class-icon" width="20" height="20" />
-                            Cra
-                        </span>
-                    </td>
-                    <td><strong>Top Single-Target DPS</strong> (Ranged)</td>
-                    <td><em>Tactical Beacon, Destructive Arrow, Loaded Arrow</em>. Heavy sustained long-range damage from safe diagonal positions without blocking allied line of sight.</td>
                 </tr>
                 <tr>
                     <td>
@@ -579,7 +559,7 @@ export const guide = {
                             Sram
                         </span>
                     </td>
-                    <td><strong>Amplifier & Boost</strong></td>
+                    <td><strong>Amplifier</strong> (optional)</td>
                     <td><em>Death Mark (+20% damage received), Cut-Throat</em>. Boosts overall raid strike potency throughout the designated burst turn.</td>
                 </tr>
                 <tr>
@@ -589,7 +569,7 @@ export const guide = {
                             Masqueraider
                         </span>
                     </td>
-                    <td><strong>Amplifier & Boost</strong></td>
+                    <td><strong>Amplifier</strong> (optional)</td>
                     <td><em>Transfiguration, Psychopath Mask, Furia, Plastron</em>. Team melee/ranged damage buffs and preventative shields against Gigarumble chain bounces.</td>
                 </tr>
                 <tr>
@@ -599,7 +579,7 @@ export const guide = {
                             Ouginak
                         </span>
                     </td>
-                    <td><strong>Amplifier & Boost</strong></td>
+                    <td><strong>Amplifier</strong> (optional)</td>
                     <td><em>Prey, Relentlessness</em>. Increases final damage taken by Gigalodon for every attacking ally.</td>
                 </tr>
             </tbody>
@@ -607,7 +587,7 @@ export const guide = {
 
         <h3>Essential Equipment & Synergies</h3>
         <ul>
-            <li><strong>Cloudy Dofus:</strong> Mandatory on all core damage dealers. Since the battle strictly lasts 3 turns, odd turns (Turn 1 and Turn 3) benefit from the +20% final damage bonus, aligning perfectly with Wrath and bomb detonations.</li>
+            <li><strong>Cloudy Dofus:</strong> Very profitable on core damage dealers. Since the battle strictly lasts 3 turns, odd turns (Turn 1 and Turn 3) benefit from the +20% final damage bonus, aligning perfectly with Wrath and bomb detonations.</li>
             <li><strong>Judgement of Thanathena:</strong> Legendary weapon granting a stacking +4% damage suffered per hit. Position Thanathena users early in the turn order to maximize follow-up damage.</li>
             <li><strong>Pure Mono-Element Trophies & Vulbis Dofus:</strong> Prioritize pure stats and high mobility to guarantee strict 3-cell spacing from allies at all times.</li>
         </ul>

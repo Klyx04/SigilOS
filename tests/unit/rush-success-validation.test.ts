@@ -483,14 +483,32 @@ describe("branchement des surfaces — « Valider les prérequis »", () => {
 
   it("la fiche liste les objets directs du succès et reste en lecture seule sans contexte", () => {
     const src = codeOf(CHIP);
-    expect(src).toContain("Objets requis par ce succès");
-    expect(src).toContain("les objets des succès prérequis ont leur");
+    expect(src).toContain("Objets requis par le succès");
+    expect(src).toContain("sont indiqués dans leur propre carte");
+    // La distinction ressources de quête / objets à posséder est explicite.
+    expect(src).toContain("à posséder en plus des quêtes");
+    expect(src).toContain("déjà compris");
+    expect(src).toContain("Déjà suivis dans les ressources de quête");
     expect(src).toContain("ItemsModal");
     expect(src).toContain("Voir les ");
     expect(src).toContain("/api/assets-dofus/items/");
     expect(src).toContain("planSuccessValidation");
     expect(src).toContain("validation?: SuccessValidationContext");
     expect(src).toContain("if (!validation || validationWrites.length === 0");
+  });
+
+  it("la fiche agrandie montre les succès imbriqués avec leurs quêtes et les vraies icônes", () => {
+    const src = codeOf(CHIP);
+    expect(src).toContain("max-w-3xl");
+    expect(src).toContain("max-w-2xl");
+    expect(src).toContain("SuccessPrerequisiteTree");
+    expect(src).toContain("SuccessQuestRowList");
+    expect(src).toContain("Succès imbriqués");
+    expect(src).toContain("Quêtes de ce succès");
+    expect(src).toContain("possessionsBySuccess");
+    expect(src).toContain("À posséder :");
+    expect(src).toContain("/assets/icons/icone-quete.png");
+    expect(src).not.toContain("questTypeIconPath");
   });
 
   it("les quêtes du guide sont cliquables, les hors-guide restent sans cible", () => {

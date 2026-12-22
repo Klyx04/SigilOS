@@ -2588,6 +2588,7 @@ details.da-conseil[open] .da-conseil-body {
 /* ── Fil de sève + nœud + carte ──────────────────────────────────────────── */
 .da-rail {
   position: relative;
+  isolation: isolate;
   margin-top: 14px;
 }
 
@@ -2595,6 +2596,10 @@ details.da-conseil[open] .da-conseil-body {
 .da-rail::after {
   content: "";
   position: absolute;
+  /* Sous TOUT le contenu du rail : `::after` est peint après les enfants et
+     traversait les cartes et les encarts de conseils (mesuré le 22/12/2026).
+     L'isolation du rail garde le fil visible au-dessus du fond du parent. */
+  z-index: -1;
   top: 20px;
   left: 8px;
   width: 12px;

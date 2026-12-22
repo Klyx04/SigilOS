@@ -225,6 +225,64 @@ describe("buildMemberRoster — une seule liste pour les trois vues", () => {
         expect(dashboardRow.trial?.decision).toBe("oui");
         expect(dashboardRow.recruiter).toEqual({ id: "p9", name: "Lyphi", avatar: null });
     });
+
+    it("retire « Essai validé » quand le rôle confirmé Discord n'est plus porté", () => {
+        const rows = build({
+            profiles: [profile({ trialValidated: true })],
+            discordOnly: [],
+            rolesByProfileId: { p1: ["role-membre"] },
+            confirmedRoleId: "role-valide",
+        });
+        expect(rows[0].trial?.validated).toBe(false);
+        expect(rows[0].trial?.confirmedRoleMissing).toBe(true);
+        expect(rows[0].trial?.decision).toBe("non");
+
+        const withRole = build({
+            profiles: [profile({ trialValidated: true })],
+            discordOnly: [],
+            rolesByProfileId: { p1: ["role-membre", "role-valide"] },
+            confirmedRoleId: "role-valide",
+        });
+        expect(withRole[0].trial?.validated).toBe(true);
+        expect(withRole[0].trial?.confirmedRoleMissing).toBeUndefined();
+    });
+
+    it("ne conclut pas quand les rôles Discord du profil sont inconnus", () => {
+        const rows = build({
+            profiles: [profile({ trialValidated: true })],
+            discordOnly: [],
+            rolesByProfileId: {},
+            confirmedRoleId: "role-valide",
+        });
+        expect(rows[0].trial?.validated).toBe(true);
+        expect(rows[0].trial?.confirmedRoleMissing).toBeUndefined();
+    });
+
+    it("applique la même règle au membre Discord hors dashboard", () => {
+        const entry = {
+            pseudoDofus: "Zolt",
+            ankamaId: null,
+            guildJoinedAt: "2026-02-01T00:00:00.000Z",
+            trialValidated: true,
+            trialEndsAt: null,
+            mules: [],
+            comments: [],
+        };
+        const revoked = build({
+            profiles: [],
+            discordOnly: [discordOnly({ roles: ["role-membre"], entry })],
+            confirmedRoleId: "role-valide",
+        });
+        expect(revoked[0].trial?.validated).toBe(false);
+        expect(revoked[0].trial?.confirmedRoleMissing).toBe(true);
+
+        const kept = build({
+            profiles: [],
+            discordOnly: [discordOnly({ roles: ["role-membre", "role-valide"], entry })],
+            confirmedRoleId: "role-valide",
+        });
+        expect(kept[0].trial?.validated).toBe(true);
+    });
 });
 
 describe("matchesRosterFilters", () => {

@@ -508,6 +508,128 @@ export function groupGuildProgressByCharacter<
 }
 
 /**
+ * État par **personnage** (compte principal + mules) sur les quêtes d'un guide :
+ * quêtes validées (`completedSteps` / bloc `isCompleted`) et repères courants
+ * (`currentStep`, normalisé `seq:<id>`). Sert la pastille membres de chaque quête,
+ * y compris les quêtes bloquées par un prérequis.
+ */
+export type RushQuestCharacter = {
+    key: string;
+    profileId: string;
+    characterSlot: string;
+    name: string;
+    ownerName: string | null;
+    isMule: boolean;
+    avatar?: string;
+    dofusClass?: string | null;
+    isViewer: boolean;
+    doneSeqIds: Set<string>;
+    currentSeqIds: Set<string>;
+};
+
+export type RushQuestCharacterRow = {
+    profileId: string;
+    milestoneId: string;
+    characterSlot?: string | null;
+    userId?: string | null;
+    userName?: string | null;
+    userAvatar?: string | null;
+    dofusClass?: string | null;
+    isCompleted: boolean;
+    completedSteps?: readonly string[] | null;
+    currentStep?: string | null;
+};
+
+export function buildRushQuestCharacters(input: {
+    rows: readonly RushQuestCharacterRow[];
+    milestones: ReadonlyArray<{
+        id: string;
+        sequences?: ReadonlyArray<{ id: string }>;
+    }>;
+    viewerProfileId?: string | null;
+    viewerUserId?: string | null;
+    activeCharacterSlot?: string | null;
+}): RushQuestCharacter[] {
+    const seqIdsByMs = new Map<string, string[]>();
+    const knownSeqIds = new Set<string>();
+    for (const milestone of input.milestones) {
+        const ids = (milestone.sequences ?? []).map((sequence) => sequence.id);
+        seqIdsByMs.set(milestone.id, ids);
+        for (const id of ids) knownSeqIds.add(id);
+    }
+    const sourceRows = excludeLegacyProfilesForViewer(input.rows, {
+        profileId: input.viewerProfileId ?? null,
+        userId: input.viewerUserId ?? null,
+    });
+    const viewerProfileId = input.viewerProfileId ?? null;
+    const activeSlot = input.activeCharacterSlot || "PRINCIPAL";
+    const byKey = new Map<string, RushQuestCharacter>();
+    for (const raw of sourceRows) {
+        if (!raw?.profileId || !raw?.milestoneId) continue;
+        const slot = String(raw.characterSlot || "PRINCIPAL");
+        const key = `${raw.profileId}::${slot}`;
+        let entry = byKey.get(key);
+        if (!entry) {
+            const ownerLabel = raw.userName || "Voyageur";
+            const isMule = slot !== "PRINCIPAL";
+            const baseName = isMule ? slot : ownerLabel;
+            entry = {
+                key,
+                profileId: String(raw.profileId),
+                characterSlot: slot,
+                name: isMule && baseName === ownerLabel ? `${baseName} (mule)` : baseName,
+                ownerName: isMule ? ownerLabel : null,
+                isMule,
+                avatar: raw.userAvatar || undefined,
+                dofusClass: raw.dofusClass ?? null,
+                isViewer: String(raw.profileId) === viewerProfileId && slot === activeSlot,
+                doneSeqIds: new Set<string>(),
+                currentSeqIds: new Set<string>(),
+            };
+            byKey.set(key, entry);
+        }
+        if (raw.isCompleted) {
+            for (const id of seqIdsByMs.get(String(raw.milestoneId)) ?? []) {
+                entry.doneSeqIds.add(id);
+            }
+        } else {
+            const steps = Array.isArray(raw.completedSteps) ? raw.completedSteps : [];
+            for (const step of steps) {
+                if (typeof step !== "string") continue;
+                const normalized = step.startsWith("seq:") ? step.slice(4) : step;
+                if (knownSeqIds.has(normalized)) entry.doneSeqIds.add(normalized);
+            }
+        }
+        const rawCurrent = raw.currentStep ? String(raw.currentStep) : "";
+        if (rawCurrent) {
+            const normalized = rawCurrent.startsWith("seq:") ? rawCurrent.slice(4) : rawCurrent;
+            if (knownSeqIds.has(normalized)) entry.currentSeqIds.add(normalized);
+        }
+    }
+    return [...byKey.values()];
+}
+
+export function questCharactersForSequence(
+    characters: readonly RushQuestCharacter[],
+    seqId: string
+): {
+    done: RushQuestCharacter[];
+    here: RushQuestCharacter[];
+    todo: RushQuestCharacter[];
+} {
+    const done = characters.filter((character) => character.doneSeqIds.has(seqId));
+    const here = characters.filter(
+        (character) =>
+            !character.doneSeqIds.has(seqId) && character.currentSeqIds.has(seqId)
+    );
+    const todo = characters.filter(
+        (character) =>
+            !character.doneSeqIds.has(seqId) && !character.currentSeqIds.has(seqId)
+    );
+    return { done, here, todo };
+}
+
+/**
  * Écarte seulement les **profils hérités du même compte** (même `userId`, `profileId`
  * différent), sans toucher aux autres slots du profil courant : le panneau doit montrer
  * toutes les mules du lecteur, mais pas un ancien profil dupliqué du même compte.

@@ -132,9 +132,11 @@ export function getTrialDecision(input: {
  *    par défaut (`getTrialDecision === "prolonge"`) ;
  *  - `running` (jaune) : essai en cours, avec la **date de fin** jj/mm/aaaa ;
  *  - `expired` (rouge) : échéance dépassée sans validation (`Essai échu`) ;
+ *  - `revoked` (rouge) : la base dit « validé » mais le rôle confirmé a disparu
+ *    du Discord (retiré par un ticket, etc.) — plus de résidu « Essai validé » ;
  *  - `undated` : pas d'échéance posée (aucun état inventé).
  */
-export type MemberTrialTone = "validated" | "extended" | "running" | "expired" | "undated";
+export type MemberTrialTone = "validated" | "extended" | "running" | "expired" | "revoked" | "undated";
 
 export interface MemberTrialDescription {
     tone: MemberTrialTone;
@@ -170,9 +172,14 @@ export function describeMemberTrial(
         /** Reste exact en minutes : sert à afficher les heures le dernier jour. */
         remainingMinutes?: number | null;
         decision: TrialDecision;
+        /** Rôle confirmé configuré mais absent des rôles Discord frais du membre. */
+        confirmedRoleMissing?: boolean;
     } | null
 ): MemberTrialDescription | null {
     if (!input) return null;
+    if (input.confirmedRoleMissing) {
+        return { tone: "revoked", label: "Essai non validé · rôle retiré", endsAtLabel: null };
+    }
     if (input.validated) return { tone: "validated", label: "Essai validé", endsAtLabel: null };
     if (!input.endsAt) return { tone: "undated", label: "Essai — sans échéance", endsAtLabel: null };
 

@@ -62,6 +62,44 @@ export function RushDofusTimeline({
   const obtainedItems = mainItems.filter((item) => item.meta?.obtained);
   const obtainedCount = obtainedItems.length;
   const traversedCount = ordered.length - mainItems.length;
+  type ItemState = "obtained" | "traversed" | "required";
+  const itemState = (item: RushDofusTimelineItem): ItemState =>
+    item.meta?.obtained ? "obtained" : item.optional ? "traversed" : "required";
+  const stateLabel = (state: ItemState, compact = false) =>
+    state === "obtained"
+      ? en
+        ? "Obtained"
+        : "Obtenu"
+      : state === "traversed"
+        ? compact
+          ? en
+            ? "Traversed"
+            : "Traversé"
+          : en
+            ? "Traversed · optional"
+            : "Traversé · optionnel"
+        : en
+          ? "Required"
+          : "Requis";
+  const badgeClass = (state: ItemState) =>
+    state === "obtained"
+      ? "border-success/50 bg-success/10 text-success"
+      : state === "traversed"
+        ? "border-dashed border-muted-foreground/60 bg-transparent text-muted-foreground"
+        : "border-border bg-surface text-muted-foreground";
+  const renderNode = (item: RushDofusTimelineItem) => {
+    const state = itemState(item);
+    return (
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <span
+          className={`inline-flex w-fit items-center rounded-[3px] border px-1 py-[1px] text-[8px] font-semibold uppercase tracking-wide ${badgeClass(state)}`}
+        >
+          {stateLabel(state)}
+        </span>
+        {item.node}
+      </div>
+    );
+  };
   const groups = [
     ...RUSH_DOFUS_CHRONOLOGY_BANDS.map((band) => ({
       band,
@@ -101,21 +139,38 @@ export function RushDofusTimeline({
             aria-hidden="true"
           />
         </button>
-        {obtainedItems.length > 0 ? (
+        {ordered.length > 0 ? (
           <span
-            className="flex min-w-0 flex-1 flex-wrap items-center gap-1"
-            aria-label={en ? "Obtained Dofus" : "Dofus obtenus"}
+            className="order-3 flex w-full min-w-0 flex-wrap items-center gap-1 sm:order-none sm:w-auto sm:flex-1"
+            aria-label={en ? "Rush Dofus" : "Dofus du rush"}
           >
-            {obtainedItems.map((item) => {
+            {ordered.map((item) => {
+              const state = itemState(item);
               const label = item.meta?.label ?? item.id;
+              const progress =
+                item.meta?.done != null && item.meta?.total != null
+                  ? ` (${item.meta.done}/${item.meta.total})`
+                  : "";
+              const stateTitle = stateLabel(state, true);
               return (
                 <button
                   key={item.id}
                   type="button"
+                  data-state={state}
                   onClick={() => onSelect?.(item.id)}
-                  title={en ? `Open ${label}` : `Ouvrir ${label}`}
+                  title={
+                    en
+                      ? `${label} — ${stateTitle}${progress} — click to open`
+                      : `${label} — ${stateTitle}${progress} — cliquer pour ouvrir`
+                  }
                   aria-label={en ? `Open ${label}` : `Ouvrir ${label}`}
-                  className="grid h-5 w-5 shrink-0 cursor-pointer place-items-center rounded-full border border-success/40 bg-success/10 transition-colors hover:border-success hover:bg-success/20 focus-visible:outline-2 focus-visible:outline-success/50"
+                  className={`grid h-5 w-5 shrink-0 cursor-pointer place-items-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-success/50 ${
+                    state === "obtained"
+                      ? "border-success/60 bg-success/15 hover:border-success hover:bg-success/25"
+                      : state === "traversed"
+                        ? "border-dashed border-muted-foreground/55 bg-transparent opacity-70 hover:border-muted-foreground hover:opacity-100"
+                        : "border-border bg-elevated hover:border-accent/60 hover:bg-accent/10"
+                  }`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -159,19 +214,29 @@ export function RushDofusTimeline({
           </DialogHeader>
 
           <div className="da-modal-body min-h-0 flex-1 space-y-4 overflow-y-auto">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" />
-                {en ? "Obtained" : "Obtenu"}
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full border border-border bg-elevated" aria-hidden="true" />
-                {en ? "In progress" : "En cours"}
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full border border-dashed border-muted-foreground" aria-hidden="true" />
-                {en ? "Traversed (optional)" : "Traversé (optionnel)"}
-              </span>
+            <div className="rounded-[4px] border border-border bg-surface px-3 py-2 text-[10px] leading-snug text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold text-foreground">
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2.5 w-2.5 rounded-full bg-success" aria-hidden="true" />
+                  {en ? "Obtained" : "Obtenu"}
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2.5 w-2.5 rounded-full border border-border bg-elevated" aria-hidden="true" />
+                  {en ? "Required" : "Requis"}
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span
+                    className="h-2.5 w-2.5 rounded-full border border-dashed border-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  {en ? "Traversed (optional)" : "Traversé (optionnel)"}
+                </span>
+              </div>
+              <p className="m-0 mt-1">
+                {en
+                  ? "Required = Dofus to obtain for the rush (its main quests are tracked). Traversed = the guide covers only part of its quests; optional and counted separately — its bar only counts quests present in the guide."
+                  : "Requis = Dofus à obtenir pour le rush (ses quêtes principales sont suivies). Traversé = le guide ne couvre qu'une partie de ses quêtes : optionnel, compté à part — sa barre ne compte que les quêtes présentes dans le guide."}
+              </p>
             </div>
 
             {/* Arbre desktop : tronc vertical + branches par palier de niveau. */}
@@ -199,7 +264,7 @@ export function RushDofusTimeline({
                             onClickCapture={closeAfterSelect}
                             className="relative min-w-0 before:absolute before:-left-8 before:top-1/2 before:h-px before:w-8 before:bg-border/70"
                           >
-                            {item.node}
+                            {renderNode(item)}
                           </div>
                         ))}
                       </div>
@@ -220,7 +285,7 @@ export function RushDofusTimeline({
                   <div className={gridClassName}>
                     {bandItems.map((item) => (
                       <div key={item.id} onClickCapture={closeAfterSelect}>
-                        {item.node}
+                        {renderNode(item)}
                       </div>
                     ))}
                   </div>

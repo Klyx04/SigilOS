@@ -395,7 +395,11 @@ export function PublicDofusProgressPanel({
                                 className="block h-full rounded-[2px] transition-all duration-300"
                                 style={{
                                     width: `${pct}%`,
-                                    background: isAllDone ? "var(--success)" : card.color,
+                                    background: partial
+                                        ? "color-mix(in srgb, var(--muted-foreground) 60%, transparent)"
+                                        : isAllDone
+                                          ? "var(--success)"
+                                          : card.color,
                                 }}
                             />
                         </span>
@@ -408,7 +412,7 @@ export function PublicDofusProgressPanel({
                             className="whitespace-nowrap text-[8px] leading-none text-muted-foreground"
                             title={`${present}/${officialTotal} quêtes du guide (couverture)`}
                         >
-                            {en ? "covered" : "couvert"} {present}/{officialTotal}
+                            {en ? "traversed" : "traversé"} · {en ? "covered" : "couvert"} {present}/{officialTotal}
                         </span>
                     ) : null}
                     {!partial && card.id === "ocre" ? (

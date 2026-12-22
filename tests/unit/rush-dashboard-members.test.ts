@@ -32,35 +32,46 @@ const code = codeOnly(readFileSync(DASHBOARD, "utf8"));
 function blockOf(name: string): string {
   const start = code.indexOf(name);
   expect(start, `${name} introuvable`).toBeGreaterThan(-1);
-  return code.slice(start, start + 700);
+  return code.slice(start, start + 2200);
 }
+
+const PROGRESS_LIB = "src/lib/rush-dofus-progress.ts";
 
 describe("Dashboard Rush — repères de guilde visibles sur chaque quête", () => {
   it("normalise le préfixe `seq:` des repères guilde (sinon aucun repère réel n'est indexé)", () => {
-    const block = blockOf("const guildProgressBySeq=useMemo");
-    expect(block).toMatch(/startsWith\("seq:"\)/);
-    expect(block).toMatch(/slice\(4\)/);
+    expect(code).toContain("buildRushQuestCharacters");
+    expect(blockOf("const questCharacters=useMemo")).toMatch(/buildRushQuestCharacters\(/);
+    const lib = codeOnly(readFileSync(PROGRESS_LIB, "utf8"));
+    expect(lib).toMatch(/startsWith\("seq:"\)/);
+    expect(lib).toMatch(/slice\(4\)/);
   });
 
   it("n'indexe que des ids de séquence qui EXISTENT dans le guide", () => {
-    const block = blockOf("const guildProgressBySeq=useMemo");
+    const lib = codeOnly(readFileSync(PROGRESS_LIB, "utf8"));
     // Les séquences du guide font foi : un step-key Ganymède legacy ne crée pas de bulle.
-    expect(block).toMatch(/const knownSeqIds=new Set<string>\(\)/);
-    expect(block).toMatch(/knownSeqIds\.has\(seqId\)/);
-    // Une quête validée par ce membre n'est plus « ici ».
-    expect(block).toMatch(/p\.isCompleted/);
+    expect(lib).toMatch(/const knownSeqIds = new Set<string>\(\)/);
+    expect(lib).toMatch(/knownSeqIds\.has\(normalized\)/);
+    // L'état de chaque personnage vient de sa progression (et de ses repères).
+    expect(lib).toMatch(/raw\.isCompleted/);
+    expect(lib).toMatch(/raw\.completedSteps/);
   });
 
-  it("affiche les bulles dès qu'un membre est sur la quête — pas seulement mon repère", () => {
+  it("affiche les bulles dès qu'un membre a validé ou est sur la quête — y compris sur une carte bloquée", () => {
     expect(code).not.toMatch(/isThisBookmarked && !isSeqCompleted && seqMembers\.length > 0/);
-    expect(code).toMatch(/!isSeqCompleted && seqMembers\.length > 0 && \(/);
+    expect(code).toContain("questCharactersForSequence");
+    expect(code).toMatch(/const membersButton =\s*questCharacters\.length > 0 \?/);
+    expect(code).toMatch(/const memberStack = \[\.\.\.questMembers\.done, \.\.\.questMembers\.here\]/);
+    // Une pastille dans la carte bloquée + une dans la carte normale.
+    expect(code.split("{membersButton}").length - 1).toBeGreaterThanOrEqual(2);
   });
 
   it("les bulles restent cliquables : la rangée ouvre la liste des membres", () => {
-    const idx = code.indexOf("!isSeqCompleted && seqMembers.length > 0");
+    const idx = code.indexOf("const membersButton =");
     expect(idx).toBeGreaterThan(-1);
-    // Le bouton des bulles, juste après la condition, ouvre la modale des membres.
-    expect(code.slice(idx, idx + 600)).toMatch(/setMembersModalOpen\(true\)/);
+    // Le bouton des bulles ouvre la modale des membres.
+    expect(code.slice(idx, idx + 700)).toMatch(/setMembersModalOpen\(true\)/);
+    expect(code).toContain("<QuestMembersDialog");
+    expect(code).toContain("Membres sur cette quête");
   });
 
   it("« Ouvrir Overlay » est rendu dans la carte Rush Live, plus dans la barre du haut", () => {

@@ -414,7 +414,9 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
                     membersInProgress,
                 } satisfies DofusStat;
             })
-            .filter((stat) => stat.total > 0);
+            // Un Dofus traversé reste visible même si son cœur est absent du guide
+            // (couvert uniquement par étape liée / prérequis) : « tous les Dofus inline ».
+            .filter((stat) => stat.total > 0 || !stat.card.fullCore);
     }, [
         coverageCards,
         coveragePartial,
@@ -562,7 +564,11 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
                                 className="block h-full rounded-[2px] transition-all duration-300"
                                 style={{
                                     width: `${pct}%`,
-                                    background: isAllDone ? "var(--success)" : d.color,
+                                    background: partial
+                                        ? "color-mix(in srgb, var(--muted-foreground) 60%, transparent)"
+                                        : isAllDone
+                                          ? "var(--success)"
+                                          : d.color,
                                 }}
                             />
                         </span>
@@ -575,7 +581,7 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
                             className="whitespace-nowrap text-[8px] leading-none text-muted-foreground"
                             title={`${present}/${total} quêtes du guide (couverture)`}
                         >
-                            couvert {present}/{total}
+                            traversé · couvert {present}/{total}
                         </span>
                     ) : null}
                 </span>
@@ -633,8 +639,8 @@ export const GuildStatusPanel = memo(function GuildStatusPanel({
                         meta: {
                             label: d.label,
                             obtained: d.obtained,
-                            done: d.card.core.done,
-                            total: d.card.core.present,
+                            done: d.done,
+                            total: optional ? d.card.core.present : d.total,
                             imageUrl: d.imageUrl,
                         },
                     };

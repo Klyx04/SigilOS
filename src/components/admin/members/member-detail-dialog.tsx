@@ -176,6 +176,7 @@ const TRIAL_TONE_CLASS: Record<MemberTrialTone, string> = {
     extended: "border-info/40 text-info",
     running: "border-warning/40 text-warning",
     expired: "border-danger/40 text-danger",
+    revoked: "border-danger/40 text-danger",
     undated: "border-border-strong text-muted-foreground",
 };
 
@@ -828,7 +829,13 @@ export function MemberDetailDialog({
                                 <div>
                                     <dt className="text-caption uppercase text-muted-foreground">Essai</dt>
                                     <dd className="text-foreground">
-                                        {current.trial ? (current.trial.validated ? "Validé" : "En cours") : "—"}
+                                        {current.trial
+                                            ? current.trial.confirmedRoleMissing
+                                                ? "Non validé (rôle retiré)"
+                                                : current.trial.validated
+                                                  ? "Validé"
+                                                  : "En cours"
+                                            : "—"}
                                     </dd>
                                 </div>
                                 <div>

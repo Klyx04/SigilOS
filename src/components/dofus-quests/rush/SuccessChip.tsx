@@ -2,12 +2,12 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, ChevronRight, Package, ShieldCheck, X } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Package, ShieldCheck, X } from "lucide-react";
 import { useOverlayToast } from "@/components/rush/overlay-toast";
 import { useDaTheme } from "@/components/da/da-theme";
 import { daScopeProps } from "@/lib/da-scope";
-import type { RushGuideQuestRef, RushSuccessRef } from "@/lib/rush-guide-utils";
-import { buildSuccessQuestRows } from "@/lib/rush-success-quests";
+import { resolveRushSeqIcon, type RushGuideQuestRef, type RushSuccessRef } from "@/lib/rush-guide-utils";
+import { buildSuccessQuestRows, type RushSuccessQuestRow } from "@/lib/rush-success-quests";
 import {
   evaluateSuccess,
   parseRushSuccessMeta,
@@ -16,7 +16,7 @@ import {
   type RushSuccessCatalog,
   type RushSuccessEvaluation,
   type RushSuccessMeta,
-  type RushSuccessPrerequisite,
+  type RushSuccessState,
 } from "@/lib/rush-success-graph";
 import {
   planSuccessValidation,
@@ -24,7 +24,6 @@ import {
   successPossessionItems,
   type RushSuccessPossession,
 } from "@/lib/rush-success-validation";
-import { questTypeIconPath } from "@/lib/quest-type-icon";
 import { cn } from "@/lib/utils";
 import type { RushMilestone } from "@/types/rush-guide-types";
 
@@ -250,10 +249,284 @@ function ItemIcon({ iconId, className }: { iconId?: number | null; className?: s
   );
 }
 
+type SequenceIconMap = Map<string, string>;
+type SuccessPossessionSummary = ReturnType<typeof successPossessionItems>;
+
+function successBadgeTone(state: RushSuccessState): string {
+  return state === "done"
+    ? "border-success/40 bg-success/10 text-success"
+    : state === "pending"
+      ? "border-warning/40 bg-warning/10 text-warning"
+      : "border-dashed border-border text-muted-foreground";
+}
+
+function successStateLabel(state: RushSuccessState): string {
+  return state === "done" ? "Validé" : state === "pending" ? "À faire" : "Hors guide";
+}
+
 /**
- * Petite modale « Objets requis » : la liste **complète** des `need.items` directs, avec
- * l'icône officielle et le statut de chaque objet. Les ressources déjà présentes dans une
- * quête sont marquées comme telles (elles ne sont pas répétées dans la fiche).
+ * Lignes de quêtes d'un succès (direct ou imbriqué) : icône réelle de la quête du
+ * guide (jamais un picto générique), état lisible et saut vers la quête.
+ */
+function SuccessQuestRowList({
+  rows,
+  sequenceIcons,
+  onGoToQuest,
+  onClose,
+  dense = false,
+}: {
+  rows: RushSuccessQuestRow[];
+  sequenceIcons: SequenceIconMap;
+  onGoToQuest?: (sequenceId: string) => void;
+  onClose?: () => void;
+  dense?: boolean;
+}) {
+  if (rows.length === 0) {
+    return (
+      <p className="m-0 rounded-[4px] border border-dashed border-border px-2.5 py-2 text-[11px] text-muted-foreground">
+        Aucune quête directe listée pour ce succès.
+      </p>
+    );
+  }
+  return (
+    <ul className="m-0 space-y-1 p-0">
+      {rows.map((row) => {
+        const canJump = !!row.sequenceId && !!onGoToQuest;
+        const icon =
+          (row.sequenceId ? sequenceIcons.get(row.sequenceId) : null) ??
+          "/assets/icons/icone-quete.png";
+        const inner = (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={icon}
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              className="h-4 w-4 shrink-0 object-contain"
+            />
+            <span
+              className={cn(
+                "grid h-4 w-4 shrink-0 place-items-center rounded-[3px] border",
+                row.done ? "border-success/60 bg-success/15 text-success" : "border-border"
+              )}
+              aria-hidden="true"
+            >
+              {row.done ? <Check className="h-3 w-3 stroke-[3]" /> : null}
+            </span>
+            <span
+              className={cn(
+                "min-w-0 flex-1 truncate",
+                dense ? "text-[11.5px]" : "text-[12px]",
+                row.done ? "text-muted-foreground" : "text-foreground"
+              )}
+            >
+              {row.name}
+            </span>
+            <span
+              className={cn(
+                "shrink-0 rounded-[3px] border px-1.5 py-0.5 text-[9px] font-semibold",
+                row.done
+                  ? "border-success/40 bg-success/10 text-success"
+                  : row.inGuide
+                    ? "border-warning/40 bg-warning/10 text-warning"
+                    : "border-dashed border-border text-muted-foreground"
+              )}
+            >
+              {row.done ? "Validée" : row.inGuide ? "À faire" : "Hors guide"}
+            </span>
+            {canJump ? (
+              <ChevronRight className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+            ) : null}
+          </>
+        );
+        return (
+          <li key={row.id}>
+            {canJump ? (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose?.();
+                  onGoToQuest?.(row.sequenceId!);
+                }}
+                title={`Aller à la quête ${row.name}`}
+                className={cn(
+                  "flex w-full cursor-pointer items-center gap-2 rounded-[4px] border border-border bg-surface px-2 py-1.5 text-left transition-colors hover:border-accent/50 hover:bg-elevated",
+                  dense && "px-2 py-1"
+                )}
+              >
+                {inner}
+              </button>
+            ) : (
+              <div
+                className={cn(
+                  "flex items-center gap-2 rounded-[4px] border border-border bg-surface px-2 py-1.5",
+                  row.inGuide ? "" : "border-dashed",
+                  dense && "px-2 py-1"
+                )}
+              >
+                {inner}
+              </div>
+            )}
+            <span className="sr-only">
+              {row.done ? "Validée" : row.inGuide ? "À faire" : "Hors guide"}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+const MAX_PREREQ_DEPTH = 5;
+
+/**
+ * Succès prérequis **imbriqué** : chaque carte montre les quêtes directes du succès
+ * et, repliés, ses propres succès prérequis avec leurs quêtes.
+ */
+function SuccessPrerequisiteTree({
+  evaluation,
+  evaluations,
+  possessionsBySuccess,
+  sequenceIcons,
+  iconSrc,
+  onGoToQuest,
+  onClose,
+  ancestors,
+  depth = 0,
+}: {
+  evaluation: RushSuccessEvaluation;
+  evaluations: ReadonlyMap<number, RushSuccessEvaluation>;
+  possessionsBySuccess: ReadonlyMap<number, SuccessPossessionSummary>;
+  sequenceIcons: SequenceIconMap;
+  iconSrc: string;
+  onGoToQuest?: (sequenceId: string) => void;
+  onClose?: () => void;
+  ancestors: ReadonlySet<number>;
+  depth?: number;
+}) {
+  const directDone = evaluation.questRows.filter((row) => row.done).length;
+  const directTotal = evaluation.questRows.length;
+  const possessions = possessionsBySuccess.get(evaluation.id);
+  const extras = possessions?.extras ?? [];
+  const coveredCount = possessions?.coveredCount ?? 0;
+  const children = evaluation.prerequisites
+    .map((prereq) => evaluations.get(prereq.id))
+    .filter((ev): ev is RushSuccessEvaluation => !!ev && !ancestors.has(ev.id));
+  const insideLabel =
+    directTotal > 0
+      ? `${directDone}/${directTotal} quête${directTotal > 1 ? "s" : ""}`
+      : "Aucune quête directe";
+  const nestedAncestors = new Set([...ancestors, evaluation.id]);
+  const canNest = depth < MAX_PREREQ_DEPTH;
+  return (
+    <details open={depth === 0} className="group rounded-[5px] border border-border bg-surface">
+      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 px-2.5 py-2 transition-colors hover:bg-elevated [&::-webkit-details-marker]:hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={iconSrc}
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          className="h-4 w-4 shrink-0 object-contain"
+        />
+        <span className="min-w-0 flex-1">
+          <span className="block break-words text-[12px] font-semibold text-foreground">
+            {evaluation.name}
+          </span>
+          <span className="block text-[10px] text-muted-foreground">
+            {insideLabel}
+            {children.length > 0
+              ? ` · ${children.length} succès imbriqué${children.length > 1 ? "s" : ""}`
+              : ""}
+          </span>
+        </span>
+        <span
+          className={cn(
+            "shrink-0 rounded-[3px] border px-1.5 py-0.5 text-[9px] font-semibold",
+            successBadgeTone(evaluation.state)
+          )}
+        >
+          {successStateLabel(evaluation.state)}
+        </span>
+        <ChevronDown
+          className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+          aria-hidden="true"
+        />
+      </summary>
+      <div className="space-y-2 border-t border-border/70 px-2.5 py-2.5">
+        {directTotal > 0 ? (
+          <div>
+            <p className="m-0 mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+              Quêtes de ce succès
+            </p>
+            <SuccessQuestRowList
+              rows={evaluation.questRows}
+              sequenceIcons={sequenceIcons}
+              onGoToQuest={onGoToQuest}
+              onClose={onClose}
+              dense
+            />
+          </div>
+        ) : (
+          <p className="m-0 text-[11px] text-muted-foreground">
+            {children.length > 0
+              ? "Ce succès n'a pas de quête directe : il dépend des succès imbriqués ci-dessous."
+              : "Aucune quête connue pour ce succès."}
+          </p>
+        )}
+        {extras.length > 0 || coveredCount > 0 ? (
+          <div className="rounded-[4px] border border-border/70 bg-elevated/50 px-2 py-1.5 text-[10px] leading-snug text-muted-foreground">
+            {extras.length > 0 ? (
+              <p className="m-0">
+                <span className="font-semibold text-gold">À posséder :</span>{" "}
+                <span className="break-words text-foreground">
+                  {extras.map((item) => item.name).join(", ")}
+                </span>
+              </p>
+            ) : null}
+            {coveredCount > 0 ? (
+              <p className={cn("m-0", extras.length > 0 && "mt-0.5")}>
+                {coveredCount} objet{coveredCount > 1 ? "s" : ""} déjà compris dans les
+                ressources de quête.
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+        {children.length > 0 && canNest ? (
+          <div className="space-y-1.5 border-l border-border/70 pl-2.5">
+            <p className="m-0 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+              Succès imbriqués ({children.length})
+            </p>
+            {children.map((child) => (
+              <SuccessPrerequisiteTree
+                key={child.id}
+                evaluation={child}
+                evaluations={evaluations}
+                possessionsBySuccess={possessionsBySuccess}
+                sequenceIcons={sequenceIcons}
+                iconSrc={iconSrc}
+                onGoToQuest={onGoToQuest}
+                onClose={onClose}
+                ancestors={nestedAncestors}
+                depth={depth + 1}
+              />
+            ))}
+          </div>
+        ) : children.length > 0 ? (
+          <p className="m-0 text-[10px] text-muted-foreground">
+            {children.length} succès imbriqué{children.length > 1 ? "s" : ""} supplémentaire
+            {children.length > 1 ? "s" : ""} (niveau maximal affiché).
+          </p>
+        ) : null}
+      </div>
+    </details>
+  );
+}
+
+/**
+ * Modale « Objets requis » : distingue clairement les objets **à posséder en plus**
+ * des quêtes de ceux **déjà suivis dans les ressources de quête** du guide.
  */
 function ItemsModal({
   successName,
@@ -266,7 +539,11 @@ function ItemsModal({
 }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
     closeRef.current?.focus();
+    return () => {
+      previous?.focus?.();
+    };
   }, []);
   /** Piège Tab DANS la modale : le fond de la fiche ne doit pas reprendre le focus. */
   const trapTab = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -289,6 +566,45 @@ function ItemsModal({
       first.focus();
     }
   };
+  const extras = items.filter((item) => !item.inGuideResources);
+  const covered = items.filter((item) => item.inGuideResources);
+  const renderItems = (list: RushSuccessPossession[], tone: "extra" | "covered") => (
+    <ul className="m-0 mt-2 grid gap-1.5 p-0 sm:grid-cols-2">
+      {list.map((item) => (
+        <li
+          key={item.id}
+          className={cn(
+            "flex min-w-0 items-center gap-2.5 rounded-[5px] border border-border bg-elevated px-2.5 py-2",
+            tone === "covered" && "border-dashed"
+          )}
+        >
+          <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-[4px] border border-border bg-surface">
+            <ItemIcon iconId={item.iconId} className="h-10 w-10" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[13px] font-medium text-foreground">
+              {item.name}
+            </span>
+            <span className="block text-[10px] leading-snug text-muted-foreground">
+              {tone === "extra"
+                ? "À posséder en jeu — le guide ne le coche pas"
+                : "Déjà listé dans les ressources d'une quête du guide"}
+            </span>
+          </span>
+          <span
+            className={cn(
+              "shrink-0 rounded-[3px] border px-1.5 py-0.5 text-[9px] font-semibold",
+              tone === "extra"
+                ? "border-gold/40 bg-gold/10 text-gold"
+                : "border-border text-muted-foreground"
+            )}
+          >
+            {tone === "extra" ? "À posséder" : "Ressource de quête"}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
   return (
     <div
       className="fixed inset-0 z-[130] flex items-center justify-center p-3"
@@ -303,64 +619,76 @@ function ItemsModal({
         onClick={onClose}
         className="absolute inset-0 bg-black/60"
       />
-      <div className="relative z-10 flex max-h-[75vh] w-full max-w-sm flex-col overflow-hidden rounded-xl border border-border bg-elevated">
-        <header className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2.5">
-          <Package className="h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
+      <div className="relative z-10 flex max-h-[min(84dvh,44rem)] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-border bg-elevated">
+        <header className="flex shrink-0 items-center gap-2.5 border-b border-border px-4 py-3">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[5px] border border-border bg-surface">
+            <Package className="h-4 w-4 text-gold" aria-hidden="true" />
+          </span>
           <div className="min-w-0 flex-1">
             <p className="m-0 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-              Objets requis
+              Objets requis par le succès
             </p>
-            <h4 className="m-0 truncate text-sm font-semibold text-foreground">{successName}</h4>
+            <h4 className="m-0 truncate text-base font-semibold text-foreground">{successName}</h4>
           </div>
           <button
             ref={closeRef}
             type="button"
             onClick={onClose}
             aria-label="Fermer la liste des objets"
-            className="shrink-0 rounded-[3px] p-1 text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
+            className="shrink-0 rounded-[3px] p-1.5 text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
           >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
-          <p className="m-0 mb-1.5 px-1 text-[10px] leading-snug text-muted-foreground">
-            Directement demandés par ce succès (pas par ses succès prérequis). Les objets marqués
-            « Ressource » sont déjà dans le détail d'une quête ; les autres sont à posséder en plus.
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
+          <p className="m-0 text-[12px] leading-relaxed text-muted-foreground">
+            Ce succès demande <strong className="text-foreground">{items.length} objet{items.length > 1 ? "s" : ""}</strong>.
+            Deux cas différents :
           </p>
-          <ul className="space-y-1">
-            {items.map((item) => (
-              <li
-                key={item.id}
-                className={cn(
-                  "flex items-center gap-2 rounded-[4px] border bg-surface px-2 py-1.5",
-                  item.inGuideResources ? "border-dashed border-border" : "border-border"
-                )}
-              >
-                <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-[4px] border border-border bg-elevated">
-                  <ItemIcon iconId={item.iconId} className="h-8 w-8" />
+          {extras.length > 0 ? (
+            <section className="rounded-[6px] border border-gold/40 bg-gold/5 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h5 className="m-0 text-[12px] font-semibold text-foreground">
+                  À posséder en plus des quêtes ({extras.length})
+                </h5>
+                <span className="shrink-0 rounded-[3px] border border-gold/40 bg-gold/10 px-1.5 py-0.5 text-[9px] font-semibold text-gold">
+                  À posséder
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[12px] text-foreground">{item.name}</span>
-                  <span className="block text-[9px] text-muted-foreground">
-                    {item.inGuideResources
-                      ? "Ressource de quête — déjà dans le détail d'une quête"
-                      : "À posséder pour valider le succès"}
-                  </span>
+              </div>
+              <p className="m-0 mt-1 text-[11px] leading-snug text-muted-foreground">
+                Ces objets ne sont pas des ressources d&apos;une quête du guide : il faut les avoir en poche
+                pour valider le succès. Le guide ne les coche pas.
+              </p>
+              {renderItems(extras, "extra")}
+            </section>
+          ) : null}
+          {covered.length > 0 ? (
+            <section className="rounded-[6px] border border-border bg-surface p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h5 className="m-0 text-[12px] font-semibold text-foreground">
+                  Déjà suivis dans les ressources de quête ({covered.length})
+                </h5>
+                <span className="shrink-0 rounded-[3px] border border-border px-1.5 py-0.5 text-[9px] font-semibold text-muted-foreground">
+                  Dans les quêtes
                 </span>
-                <span
-                  className={cn(
-                    "shrink-0 rounded-[3px] border px-1 py-0.5 text-[9px] font-semibold",
-                    item.inGuideResources
-                      ? "border-border text-muted-foreground"
-                      : "border-gold/40 bg-gold/10 text-gold"
-                  )}
-                >
-                  {item.inGuideResources ? "Ressource" : "Requis"}
-                </span>
-              </li>
-            ))}
-          </ul>
+              </div>
+              <p className="m-0 mt-1 text-[11px] leading-snug text-muted-foreground">
+                Ces objets sont aussi demandés comme ressources par une quête du guide : ils sont déjà
+                dans le détail de cette quête et ne sont pas comptés une deuxième fois.
+              </p>
+              {renderItems(covered, "covered")}
+            </section>
+          ) : null}
         </div>
+        <footer className="flex shrink-0 justify-end border-t border-border px-4 py-2.5">
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex cursor-pointer items-center rounded-[4px] border border-border px-3 py-1.5 text-[12px] font-semibold text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
+          >
+            Fermer
+          </button>
+        </footer>
       </div>
     </div>
   );
@@ -478,57 +806,81 @@ function SuccessSheet({
     () => buildSuccessQuestRows(entry?.questIds ?? [], quests, names),
     [entry, quests, names]
   );
-  const evaluation = useMemo<RushSuccessEvaluation | null>(
-    () =>
-      entry && catalog
-        ? evaluateSuccess(entry.id, {
-            catalog,
-            guideQuests: quests,
-            questNames: names,
-            questCriteria: questCriteria ?? undefined,
-            overrides,
-          })
-        : null,
-    [entry, catalog, questCriteria, overrides, quests, names]
-  );
+
+  /**
+   * Icône réelle de chaque quête du guide (celle configurée en God, repli
+   * `icone-quete.png`) : jamais le sprite générique « secondaire ».
+   */
+  const sequenceIcons = useMemo<SequenceIconMap>(() => {
+    const map = new Map<string, string>();
+    for (const milestone of milestones) {
+      for (const sequence of milestone.sequences ?? []) {
+        map.set(
+          sequence.id,
+          resolveRushSeqIcon(sequence.icon) ?? "/assets/icons/icone-quete.png"
+        );
+      }
+    }
+    return map;
+  }, [milestones]);
+
+  /** Évaluations du succès et de tous ses succès imbriqués (mémo partagé). */
+  const evaluations = useMemo(() => {
+    const map = new Map<number, RushSuccessEvaluation>();
+    if (!catalog || !entry) return map;
+    const input = {
+      catalog,
+      guideQuests: quests,
+      questNames: names,
+      questCriteria: questCriteria ?? undefined,
+      overrides,
+    };
+    const seen = new Set<number>();
+    const visit = (id: number, depth: number) => {
+      if (seen.has(id) || depth > 8) return;
+      seen.add(id);
+      const evaluation = evaluateSuccess(id, input);
+      map.set(id, evaluation);
+      for (const prereq of evaluation.prerequisites) visit(prereq.id, depth + 1);
+    };
+    visit(entry.id, 0);
+    return map;
+  }, [catalog, entry, quests, names, questCriteria, overrides]);
+
+  const evaluation = entry ? (evaluations.get(entry.id) ?? null) : null;
 
   const done = rows.filter((row) => row.done).length;
   const prerequisites = evaluation?.prerequisites ?? [];
   const prerequisitesDone = prerequisites.filter((row) => row.state === "done").length;
-  const nestedPrerequisites = useMemo(() => {
-    const out = new Map<number, RushSuccessPrerequisite[]>();
-    if (!catalog || !questCriteria) return out;
-    for (const prereq of prerequisites) {
-      const nested = evaluateSuccess(prereq.id, {
-        catalog,
-        guideQuests: quests,
-        questNames: names,
-        questCriteria,
-        overrides,
-      });
-      if (nested.prerequisites.length > 0) out.set(prereq.id, nested.prerequisites);
-    }
-    return out;
-  }, [catalog, prerequisites, questCriteria, overrides, quests, names]);
 
   /**
-   * Possessions du succès **et de sa fermeture**, vérifiées contre les ressources de
+   * Possessions du succès et de sa fermeture, vérifiées contre les ressources de
    * quête : « Chanvre », « Sauge »… sont déjà dans le détail de leur quête, pas répétés.
    * Seuls les objets qui ne sont **pas** des ressources du guide restent ici
    * (Dofus, Dom de Pin…).
    */
-  const possessions = useMemo(() => {
-    if (!catalog || !entry) return null;
-    return successPossessionItems({
-      successId: entry.id,
-      catalog,
-      milestones,
-      guideQuests: quests,
-      questCriteria: questCriteria ?? undefined,
-      itemNames,
-      itemIcons,
-    });
-  }, [catalog, entry, milestones, quests, questCriteria, itemNames, itemIcons]);
+  const possessionsBySuccess = useMemo<
+    Map<number, SuccessPossessionSummary>
+  >(() => {
+    const map = new Map<number, SuccessPossessionSummary>();
+    if (!catalog) return map;
+    for (const id of evaluations.keys()) {
+      map.set(
+        id,
+        successPossessionItems({
+          successId: id,
+          catalog,
+          milestones,
+          guideQuests: quests,
+          questCriteria: questCriteria ?? undefined,
+          itemNames,
+          itemIcons,
+        })
+      );
+    }
+    return map;
+  }, [catalog, evaluations, milestones, quests, questCriteria, itemNames, itemIcons]);
+  const possessions = entry ? (possessionsBySuccess.get(entry.id) ?? null) : null;
 
   /** Aperçu pur : blocs, quêtes cibles, cascade de route, hors guide, possessions. */
   const validationPlan = useMemo(() => {
@@ -620,6 +972,9 @@ function SuccessSheet({
     evaluation?.state !== "done" &&
     (validationPlan?.targetCount ?? 0) > 0;
   const nestedQuestCount = validationPlan?.targetCount ?? 0;
+  const extrasCount = possessions?.extras.length ?? 0;
+  const coveredCount = possessions?.coveredCount ?? 0;
+  const hasPrerequisites = prerequisites.length > 0;
 
   return (
     <div
@@ -630,438 +985,372 @@ function SuccessSheet({
       onKeyDown={trapTab}
     >
       <button type="button" aria-label="Fermer" onClick={onClose} className="absolute inset-0 bg-black/60" />
-      <div className="relative z-10 flex max-h-[80vh] w-full max-w-md flex-col overflow-hidden rounded-xl border border-border bg-elevated">
-        <header className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2.5">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={iconSrc} alt="" className="h-5 w-5 shrink-0 object-contain" />
+      <div
+        className={cn(
+          "relative z-10 flex max-h-[min(88dvh,56rem)] w-full flex-col overflow-hidden rounded-xl border border-border bg-elevated",
+          hasPrerequisites ? "max-w-3xl" : "max-w-2xl"
+        )}
+      >
+        <header className="flex shrink-0 items-center gap-3 border-b border-border px-4 py-3">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[6px] border border-border bg-surface">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={iconSrc} alt="" className="h-6 w-6 object-contain" />
+          </span>
           <div className="min-w-0 flex-1">
             <p className="m-0 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
               Succès
             </p>
-            <h3 className="m-0 truncate text-sm font-semibold text-foreground">{success.name}</h3>
+            <h3 className="m-0 truncate text-base font-semibold text-foreground">{success.name}</h3>
           </div>
-          {rows.length > 0 && (
+          {rows.length > 0 ? (
             <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">
-              {done} / {rows.length}
+              {done} / {rows.length} quêtes
             </span>
-          )}
+          ) : null}
           <button
             ref={closeRef}
             type="button"
             onClick={onClose}
             aria-label="Fermer la fiche du succès"
-            className="shrink-0 rounded-[3px] p-1 text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
+            className="shrink-0 rounded-[3px] p-1.5 text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
           >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
           {!entry ? (
-            <p className="px-2 py-6 text-center text-[11px] text-muted-foreground">Chargement…</p>
+            <p className="px-2 py-8 text-center text-[12px] text-muted-foreground">Chargement…</p>
           ) : rows.length === 0 &&
             prerequisites.length === 0 &&
             !(possessions && possessions.items.length > 0) ? (
-            <p className="px-2 py-6 text-center text-[11px] text-muted-foreground">
+            <p className="px-2 py-8 text-center text-[12px] text-muted-foreground">
               {catalogOk === false
                 ? "Catalogue des succès indisponible."
                 : "Aucune quête connue pour ce succès."}
             </p>
           ) : (
-            <>
-              {evaluation && (
-                <div className="mb-2 flex flex-wrap items-center gap-1.5 px-1">
-                  <span
-                    className={cn(
-                      "rounded-[3px] border px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide",
-                      evaluation.state === "done"
-                        ? "border-success/40 bg-success/10 text-success"
-                        : evaluation.state === "pending"
-                          ? "border-warning/40 bg-warning/10 text-warning"
-                          : "border-border text-muted-foreground"
-                    )}
-                  >
-                    {evaluation.state === "done"
-                      ? "Succès validé"
-                      : evaluation.state === "pending"
-                        ? "En attente"
-                        : "Hors guide"}
-                  </span>
-                  <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
-                    Quêtes du succès {done}/{rows.length}
-                    {prerequisites.length > 0
-                      ? ` · Succès prérequis ${prerequisitesDone}/${prerequisites.length}`
-                      : ""}
-                  </span>
-                </div>
+            <div
+              className={cn(
+                "grid gap-4",
+                hasPrerequisites
+                  ? "md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
+                  : "grid-cols-1"
               )}
-
-              {possessions && possessions.items.length > 0 && (
-                <section className="mb-2 rounded-[4px] border border-border bg-surface px-2 py-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="m-0 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                      Objets requis par ce succès
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setItemsOpen(true)}
-                      className="inline-flex shrink-0 cursor-pointer items-center gap-0.5 rounded-[3px] border border-border bg-elevated px-1.5 py-0.5 text-[10px] font-semibold text-foreground transition-colors hover:border-accent/50 hover:text-accent"
-                    >
-                      Voir les {possessions.extras.length > 0 ? possessions.extras.length : possessions.items.length}
-                      <ChevronRight className="h-3 w-3" aria-hidden="true" />
-                    </button>
-                  </div>
-                  <p className="m-0 mt-0.5 text-[9px] leading-snug text-muted-foreground">
-                    {possessions.extras.length > 0
-                      ? `${possessions.extras.length} objet${possessions.extras.length > 1 ? "s" : ""} à posséder en plus des quêtes.`
-                      : "Aucun objet à obtenir en plus des quêtes : tout est déjà suivi dans les ressources de quête."}
-                  </p>
-                  {possessions.extras.length > 0 && (
-                    <ul className="m-0 mt-1 flex flex-wrap gap-1 p-0">
-                      {possessions.extras.slice(0, 6).map((item) => (
-                        <li key={item.id}>
-                          <button
-                            type="button"
-                            onClick={() => setItemsOpen(true)}
-                            title={`${item.name} — voir la liste complète`}
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-[3px] border border-border bg-elevated px-1 py-0.5 text-[10px] text-foreground transition-colors hover:border-accent/50"
-                          >
-                            <ItemIcon iconId={item.iconId} className="h-5 w-5" />
-                            <span className="max-w-[7.5rem] truncate">{item.name}</span>
-                          </button>
-                        </li>
-                      ))}
-                      {possessions.extras.length > 6 && (
-                        <li className="inline-flex items-center rounded-[3px] border border-dashed border-border px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                          +{possessions.extras.length - 6}
-                        </li>
-                      )}
-                    </ul>
-                  )}
-                  <p className="m-0 mt-1 text-[9px] leading-snug text-muted-foreground">
-                    {possessions.extras.length > 0
-                      ? "Directement demandés par ce succès — les objets des succès prérequis ont leur propre fiche."
-                      : "Directement demandés par ce succès : les objets des succès prérequis ont leur propre fiche, et les ressources ci-dessous sont déjà dans le détail de leur quête."}
-                  </p>
-                  {possessions.coveredCount > 0 && possessions.extras.length > 0 && (
-                    <p className="m-0 mt-0.5 text-[9px] text-muted-foreground">
-                      + {possessions.coveredCount} ressource
-                      {possessions.coveredCount > 1 ? "s" : ""} de quête déjà listée
-                      {possessions.coveredCount > 1 ? "s" : ""} dans le détail de leur quête.
-                    </p>
-                  )}
-                </section>
-              )}
-              {editorialNote && (
-                <p className="mb-2 px-1 text-[10px] italic text-muted-foreground">
-                  Règle du guide : {editorialNote}
-                </p>
-              )}
-
-              {canValidate && (
-                <section className="mb-2 rounded-[4px] border border-gold/40 bg-gold/5 px-2 py-2">
-                  <div className="flex items-center gap-1.5">
-                    <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-gold" aria-hidden="true" />
-                    <p className="m-0 text-[10px] font-semibold uppercase tracking-wide text-foreground">
-                      Valider les prérequis
-                    </p>
-                  </div>
-                  <p className="m-0 mt-1 text-[10px] leading-snug text-muted-foreground">
-                    {nestedQuestCount} quête{nestedQuestCount > 1 ? "s" : ""} du guide encore à
-                    faire. L&apos;aperçu montre les blocs et les quêtes avant toute écriture.
-                  </p>
-                  {!confirming ? (
-                    <button
-                      type="button"
-                      onClick={() => setConfirming(true)}
-                      className="mt-1.5 inline-flex cursor-pointer items-center gap-1 rounded-[4px] border border-gold/50 bg-gold/10 px-2 py-1 text-[11px] font-semibold text-foreground transition-colors hover:bg-gold/20"
-                    >
-                      Aperçu et validation
-                      <ChevronRight className="h-3 w-3" aria-hidden="true" />
-                    </button>
-                  ) : !validationPlan ? (
-                    <p className="mt-1.5 text-[10px] text-muted-foreground">Calcul de l&apos;aperçu…</p>
-                  ) : (
-                    <div className="mt-1.5 space-y-1.5">
-                      <div className="max-h-36 space-y-1 overflow-y-auto overscroll-contain pr-0.5">
-                        {validationPlan.blocks.map((block) => (
-                          <div
-                            key={block.milestoneId}
-                            className="rounded-[3px] border border-border bg-surface px-2 py-1.5"
-                          >
-                            <p className="m-0 text-[10px] font-semibold text-foreground">
-                              {block.title} · {block.targetSequenceIds.length} quête
-                              {block.targetSequenceIds.length > 1 ? "s" : ""}
-                            </p>
-                            <ul className="m-0 mt-0.5 list-inside list-disc text-[10px] text-muted-foreground">
-                              {block.targetNames.slice(0, 6).map((name) => (
-                                <li key={name} className="truncate">
-                                  {name}
-                                </li>
-                              ))}
-                              {block.targetNames.length > 6 && (
-                                <li>+{block.targetNames.length - 6} autre(s)</li>
-                              )}
-                            </ul>
-                            {block.cascadedSequenceIds.length > 0 && (
-                              <p className="m-0 mt-0.5 text-[9px] text-muted-foreground">
-                                Prérequis de route :{" "}
-                                {block.cascadedNames.slice(0, 4).join(", ")}
-                                {block.cascadedNames.length > 4
-                                  ? ` +${block.cascadedNames.length - 4}`
-                                  : ""}
-                              </p>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                      {validationPlan.outsideQuestNames.length > 0 && (
-                        <p className="m-0 text-[9px] text-muted-foreground">
-                          {validationPlan.outsideQuestNames.length} quête
-                          {validationPlan.outsideQuestNames.length > 1 ? "s" : ""} hors guide ne
-                          peu{validationPlan.outsideQuestNames.length > 1 ? "vent" : "t"} pas être
-                          validée{validationPlan.outsideQuestNames.length > 1 ? "s" : ""} ici :{" "}
-                          {validationPlan.outsideQuestNames.slice(0, 5).join(", ")}
-                          {validationPlan.outsideQuestNames.length > 5 ? "…" : ""}
-                        </p>
-                      )}
-                      {validationPlan.outsideQuestNames.length > 5 && (
-                        <details className="mt-1 text-[9px] text-muted-foreground">
-                          <summary className="cursor-pointer font-semibold text-foreground/80 hover:text-foreground">
-                            Voir les {validationPlan.outsideQuestNames.length} quêtes hors guide
-                          </summary>
-                          <p className="m-0 mt-1">{validationPlan.outsideQuestNames.join(", ")}</p>
-                        </details>
-                      )}
-                      {validationPlan.possessionNames.length > 0 && (
-                        <p className="m-0 text-[9px] text-muted-foreground">
-                          Les {validationPlan.possessionNames.length} objet
-                          {validationPlan.possessionNames.length > 1 ? "s" : ""} directement requis
-                          par ce succès (hors ressources de quête) restent à obtenir : ils ne se
-                          valident pas depuis le guide. Les objets des succès prérequis sont dans
-                          leur propre fiche.
-                        </p>
-                      )}
-                      {validationPlan.coveredPossessionCount > 0 && (
-                        <p className="m-0 text-[9px] text-muted-foreground">
-                          {validationPlan.coveredPossessionCount} objet
-                          {validationPlan.coveredPossessionCount > 1 ? "s" : ""} requis{" "}
-                          {validationPlan.coveredPossessionCount > 1
-                            ? "sont déjà des ressources"
-                            : "est déjà une ressource"}{" "}
-                          de quête : pas de doublon,{" "}
-                          {validationPlan.coveredPossessionCount > 1 ? "ils restent" : "il reste"}{" "}
-                          dans le détail de{" "}
-                          {validationPlan.coveredPossessionCount > 1 ? "leur quête" : "sa quête"}.
-                        </p>
-                      )}
-                      <div className="flex items-center gap-1.5 pt-0.5">
-                        <button
-                          type="button"
-                          onClick={() => void runValidation()}
-                          disabled={validating || validationPlan.targetCount === 0}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-[4px] border border-success/50 bg-success/15 px-2 py-1 text-[11px] font-semibold text-success transition-colors hover:bg-success/25 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          {validating ? "Validation…" : "Confirmer"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirming(false)}
-                          disabled={validating}
-                          className="inline-flex cursor-pointer items-center rounded-[4px] border border-border px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-surface hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          Annuler
-                        </button>
-                      </div>
+            >
+              <div className="min-w-0 space-y-3">
+                {evaluation ? (
+                  <section className="rounded-[6px] border border-border bg-surface px-3 py-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={cn(
+                          "rounded-[3px] border px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide",
+                          evaluation.state === "done"
+                            ? "border-success/40 bg-success/10 text-success"
+                            : evaluation.state === "pending"
+                              ? "border-warning/40 bg-warning/10 text-warning"
+                              : "border-dashed border-border text-muted-foreground"
+                        )}
+                      >
+                        {evaluation.state === "done"
+                          ? "Succès validé"
+                          : evaluation.state === "pending"
+                            ? "En attente"
+                            : "Hors guide"}
+                      </span>
+                      <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                        Quêtes du succès {done}/{rows.length}
+                        {hasPrerequisites
+                          ? ` · Succès prérequis ${prerequisitesDone}/${prerequisites.length}`
+                          : ""}
+                      </span>
                     </div>
-                  )}
-                </section>
-              )}
+                    <p className="m-0 mt-1.5 text-[11px] leading-snug text-muted-foreground">
+                      Un succès se valide quand toutes ses quêtes et tous ses succès prérequis sont
+                      validés. Une quête hors guide n&apos;est pas suivie ici.
+                    </p>
+                  </section>
+                ) : null}
 
-              {rows.length > 0 && (
-                <ul className="space-y-1">
-                  {rows.map((row) => {
-                    const canJump = !!row.sequenceId && !!onGoToQuest;
-                    const inner = (
-                      <>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={questTypeIconPath("secondaire")}
-                          alt=""
-                          aria-hidden="true"
-                          loading="lazy"
-                          className="h-4 w-4 shrink-0 object-contain"
-                        />
-                        <span
-                          className={cn(
-                            "grid h-4 w-4 shrink-0 place-items-center rounded-[3px] border",
-                            row.done ? "border-success/60 bg-success/15 text-success" : "border-border"
-                          )}
-                          aria-hidden="true"
-                        >
-                          {row.done ? <Check className="h-3 w-3 stroke-[3]" /> : null}
-                        </span>
-                        <span className="min-w-0 flex-1 truncate">{row.name}</span>
-                        {!row.inGuide && (
-                          <span
-                            aria-hidden="true"
-                            className="shrink-0 rounded-[3px] border border-border px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-muted-foreground"
-                          >
-                            Hors guide
-                          </span>
-                        )}
-                        {canJump && (
-                          <ChevronRight
-                            className="h-3 w-3 shrink-0 text-muted-foreground"
-                            aria-hidden="true"
-                          />
-                        )}
-                      </>
-                    );
-                    return (
-                      <li key={row.id}>
-                        {canJump ? (
+                {possessions && possessions.items.length > 0 ? (
+                  <section className="rounded-[6px] border border-border bg-surface px-3 py-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="m-0 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                          Objets requis
+                        </p>
+                        <p className="m-0 text-[12px] font-semibold text-foreground">
+                          {extrasCount > 0
+                            ? `${extrasCount} objet${extrasCount > 1 ? "s" : ""} à posséder en plus des quêtes`
+                            : "Aucun objet à posséder en plus des quêtes"}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setItemsOpen(true)}
+                        className="inline-flex shrink-0 cursor-pointer items-center gap-0.5 rounded-[3px] border border-border bg-elevated px-2 py-1 text-[11px] font-semibold text-foreground transition-colors hover:border-accent/50 hover:text-accent"
+                      >
+                        Voir les {possessions.items.length} objets
+                        <ChevronRight className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    </div>
+                    <p className="m-0 mt-1 text-[11px] leading-snug text-muted-foreground">
+                      {extrasCount > 0
+                        ? "Les objets « à posséder » ne sont pas des ressources d'une quête du guide : ils ne se cochent pas ici, il faut les avoir en jeu."
+                        : "Tous les objets demandés par ce succès sont déjà des ressources de quête suivies dans le détail des quêtes."}
+                      {coveredCount > 0
+                        ? ` ${coveredCount} objet${coveredCount > 1 ? "s" : ""} ${coveredCount > 1 ? "sont déjà compris" : "est déjà compris"} dans les ressources de quête (pas redemandé${coveredCount > 1 ? "s" : ""} en plus).`
+                        : ""}
+                    </p>
+                    {possessions.extras.length > 0 ? (
+                      <ul className="m-0 mt-2 flex flex-wrap gap-1.5 p-0">
+                        {possessions.extras.slice(0, 8).map((item) => (
+                          <li key={item.id}>
+                            <button
+                              type="button"
+                              onClick={() => setItemsOpen(true)}
+                              title={`${item.name} — voir la liste complète`}
+                              className="inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] border border-gold/35 bg-gold/5 px-1.5 py-1 text-[11px] text-foreground transition-colors hover:border-gold/60"
+                            >
+                              <ItemIcon iconId={item.iconId} className="h-5 w-5" />
+                              <span className="max-w-[8.5rem] truncate">{item.name}</span>
+                            </button>
+                          </li>
+                        ))}
+                        {possessions.extras.length > 8 ? (
+                          <li className="inline-flex items-center rounded-[4px] border border-dashed border-border px-2 py-1 text-[11px] text-muted-foreground">
+                            +{possessions.extras.length - 8}
+                          </li>
+                        ) : null}
+                      </ul>
+                    ) : null}
+                    <p className="m-0 mt-1.5 text-[10px] leading-snug text-muted-foreground">
+                      Uniquement les objets directement demandés par ce succès — les objets des succès
+                      prérequis sont indiqués dans leur propre carte.
+                    </p>
+                  </section>
+                ) : null}
+
+                {editorialNote ? (
+                  <p className="m-0 px-1 text-[11px] italic text-muted-foreground">
+                    Règle du guide : {editorialNote}
+                  </p>
+                ) : null}
+
+                {canValidate ? (
+                  <section className="rounded-[6px] border border-gold/40 bg-gold/5 px-3 py-2.5">
+                    <div className="flex items-center gap-1.5">
+                      <ShieldCheck className="h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
+                      <p className="m-0 text-[11px] font-semibold uppercase tracking-wide text-foreground">
+                        Valider les prérequis
+                      </p>
+                    </div>
+                    <p className="m-0 mt-1 text-[11px] leading-snug text-muted-foreground">
+                      {nestedQuestCount} quête{nestedQuestCount > 1 ? "s" : ""} du guide encore à
+                      faire. L&apos;aperçu montre les blocs et les quêtes avant toute écriture.
+                    </p>
+                    {!confirming ? (
+                      <button
+                        type="button"
+                        onClick={() => setConfirming(true)}
+                        className="mt-2 inline-flex cursor-pointer items-center gap-1 rounded-[4px] border border-gold/50 bg-gold/10 px-2.5 py-1.5 text-[12px] font-semibold text-foreground transition-colors hover:bg-gold/20"
+                      >
+                        Aperçu et validation
+                        <ChevronRight className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    ) : !validationPlan ? (
+                      <p className="mt-2 text-[11px] text-muted-foreground">Calcul de l&apos;aperçu…</p>
+                    ) : (
+                      <div className="mt-2 space-y-2">
+                        <div className="max-h-40 space-y-1.5 overflow-y-auto overscroll-contain pr-0.5">
+                          {validationPlan.blocks.map((block) => (
+                            <div
+                              key={block.milestoneId}
+                              className="rounded-[4px] border border-border bg-surface px-2.5 py-2"
+                            >
+                              <p className="m-0 text-[11px] font-semibold text-foreground">
+                                {block.title} · {block.targetSequenceIds.length} quête
+                                {block.targetSequenceIds.length > 1 ? "s" : ""}
+                              </p>
+                              <ul className="m-0 mt-1 list-inside list-disc text-[11px] text-muted-foreground">
+                                {block.targetNames.slice(0, 6).map((name) => (
+                                  <li key={name} className="truncate">
+                                    {name}
+                                  </li>
+                                ))}
+                                {block.targetNames.length > 6 ? (
+                                  <li>+{block.targetNames.length - 6} autre(s)</li>
+                                ) : null}
+                              </ul>
+                              {block.cascadedSequenceIds.length > 0 ? (
+                                <p className="m-0 mt-1 text-[10px] text-muted-foreground">
+                                  Prérequis de route :{" "}
+                                  {block.cascadedNames.slice(0, 4).join(", ")}
+                                  {block.cascadedNames.length > 4
+                                    ? ` +${block.cascadedNames.length - 4}`
+                                    : ""}
+                                </p>
+                              ) : null}
+                            </div>
+                          ))}
+                        </div>
+                        {validationPlan.outsideQuestNames.length > 0 ? (
+                          <p className="m-0 text-[10px] text-muted-foreground">
+                            {validationPlan.outsideQuestNames.length} quête
+                            {validationPlan.outsideQuestNames.length > 1 ? "s" : ""} hors guide ne
+                            peu{validationPlan.outsideQuestNames.length > 1 ? "vent" : "t"} pas être
+                            validée{validationPlan.outsideQuestNames.length > 1 ? "s" : ""} ici :{" "}
+                            {validationPlan.outsideQuestNames.slice(0, 5).join(", ")}
+                            {validationPlan.outsideQuestNames.length > 5 ? "…" : ""}
+                          </p>
+                        ) : null}
+                        {validationPlan.outsideQuestNames.length > 5 ? (
+                          <details className="mt-1 text-[10px] text-muted-foreground">
+                            <summary className="cursor-pointer font-semibold text-foreground/80 hover:text-foreground">
+                              Voir les {validationPlan.outsideQuestNames.length} quêtes hors guide
+                            </summary>
+                            <p className="m-0 mt-1">{validationPlan.outsideQuestNames.join(", ")}</p>
+                          </details>
+                        ) : null}
+                        {validationPlan.possessionNames.length > 0 ? (
+                          <p className="m-0 text-[10px] text-muted-foreground">
+                            Les {validationPlan.possessionNames.length} objet
+                            {validationPlan.possessionNames.length > 1 ? "s" : ""} à posséder
+                            (hors ressources de quête) restent à obtenir : le guide ne les valide
+                            pas. Les objets des succès prérequis sont dans leur propre carte.
+                          </p>
+                        ) : null}
+                        {validationPlan.coveredPossessionCount > 0 ? (
+                          <p className="m-0 text-[10px] text-muted-foreground">
+                            {validationPlan.coveredPossessionCount} objet
+                            {validationPlan.coveredPossessionCount > 1 ? "s" : ""} requis{" "}
+                            {validationPlan.coveredPossessionCount > 1
+                              ? "sont déjà des ressources"
+                              : "est déjà une ressource"}{" "}
+                            de quête : pas de doublon,{" "}
+                            {validationPlan.coveredPossessionCount > 1 ? "ils restent" : "il reste"}{" "}
+                            dans le détail de{" "}
+                            {validationPlan.coveredPossessionCount > 1 ? "leur quête" : "sa quête"}.
+                          </p>
+                        ) : null}
+                        <div className="flex items-center gap-1.5 pt-0.5">
                           <button
                             type="button"
-                            onClick={() => {
-                              onClose();
-                              onGoToQuest?.(row.sequenceId!);
-                            }}
-                            title={`Aller à la quête ${row.name}`}
-                            className={cn(
-                              "flex w-full cursor-pointer items-center gap-2 rounded-[4px] border border-border bg-surface px-2 py-1.5 text-left text-[12px] transition-colors hover:border-accent/50 hover:bg-elevated",
-                              row.done ? "text-muted-foreground" : "text-foreground"
-                            )}
+                            onClick={() => void runValidation()}
+                            disabled={validating || validationPlan.targetCount === 0}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-[4px] border border-success/50 bg-success/15 px-2.5 py-1.5 text-[12px] font-semibold text-success transition-colors hover:bg-success/25 disabled:cursor-not-allowed disabled:opacity-50"
                           >
-                            {inner}
+                            {validating ? "Validation…" : "Confirmer"}
                           </button>
-                        ) : (
-                          <div
-                            className={cn(
-                              "flex items-center gap-2 rounded-[4px] border border-border bg-surface px-2 py-1.5 text-[12px]",
-                              row.done ? "text-muted-foreground" : "text-foreground",
-                              !row.inGuide && "border-dashed"
-                            )}
+                          <button
+                            type="button"
+                            onClick={() => setConfirming(false)}
+                            disabled={validating}
+                            className="inline-flex cursor-pointer items-center rounded-[4px] border border-border px-2.5 py-1.5 text-[12px] text-muted-foreground transition-colors hover:bg-surface hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
                           >
-                            {inner}
-                          </div>
-                        )}
-                        <span className="sr-only">
-                          {row.done ? "Validée" : row.inGuide ? "À faire" : "Hors guide"}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
+                            Annuler
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </section>
+                ) : null}
 
-              {prerequisites.length > 0 && (
-                <section className="mt-3 border-t border-border pt-2">
-                  <div className="flex items-center justify-between px-1 pb-1">
-                    <p className="m-0 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                      Succès prérequis
+                {rows.length > 0 ? (
+                  <section>
+                    <div className="mb-1.5 flex items-center justify-between gap-2 px-1">
+                      <p className="m-0 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                        Quêtes du succès
+                      </p>
+                      <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
+                        {done} / {rows.length}
+                      </span>
+                    </div>
+                    <p className="m-0 mb-1.5 px-1 text-[11px] leading-snug text-muted-foreground">
+                      Quêtes qui composent directement ce succès. Clique une quête du guide pour y
+                      aller ; une quête « Hors guide » n&apos;est pas suivie dans ce guide.
                     </p>
-                    <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
-                      {prerequisitesDone} / {prerequisites.length}
-                    </span>
-                  </div>
-                  <p className="m-0 px-1 pb-1.5 text-[10px] leading-snug text-muted-foreground">
-                    Succès du jeu à débloquer avant celui-ci — ce ne sont pas des quêtes du guide.
+                    <SuccessQuestRowList
+                      rows={rows}
+                      sequenceIcons={sequenceIcons}
+                      onGoToQuest={onGoToQuest}
+                      onClose={onClose}
+                    />
+                  </section>
+                ) : null}
+
+                {dataDate ? (
+                  <p className="m-0 px-1 text-[10px] text-muted-foreground">
+                    Données DofusDB · {dataDate}
                   </p>
-                  <ul className="space-y-1">
-                    {prerequisites.map((prereq) => {
-                      const children = nestedPrerequisites.get(prereq.id) ?? [];
-                      return (
-                        <li
-                          key={prereq.id}
-                          className="rounded-[4px] border border-border bg-surface"
-                        >
-                          <div className="flex items-center gap-2 px-2 py-1.5 text-[12px]">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={iconSrc}
-                              alt=""
-                              aria-hidden="true"
-                              loading="lazy"
-                              className="h-4 w-4 shrink-0 object-contain"
-                            />
-                            <span className="min-w-0 flex-1 truncate">{prereq.name}</span>
-                            <span
-                              className={cn(
-                                "shrink-0 rounded-[3px] border px-1 py-0.5 text-[9px] font-semibold",
-                                prereq.state === "done"
-                                  ? "border-success/40 bg-success/10 text-success"
-                                  : prereq.state === "pending"
-                                    ? "border-warning/40 bg-warning/10 text-warning"
-                                    : "border-dashed border-border text-muted-foreground"
-                              )}
+                ) : null}
+              </div>
+
+              {hasPrerequisites ? (
+                <div className="min-w-0 space-y-3">
+                  <section>
+                    <div className="mb-1.5 flex items-center justify-between gap-2 px-1">
+                      <p className="m-0 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                        Succès prérequis
+                      </p>
+                      <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
+                        {prerequisitesDone} / {prerequisites.length}
+                      </span>
+                    </div>
+                    <p className="m-0 mb-1.5 px-1 text-[11px] leading-snug text-muted-foreground">
+                      Succès du jeu à débloquer avant celui-ci — ce ne sont pas des quêtes du guide.
+                      Chaque carte montre les quêtes qu&apos;il contient ; déplie les succès imbriqués
+                      pour voir leurs quêtes.
+                    </p>
+                    <ul className="space-y-1.5">
+                      {prerequisites.map((prereq) => {
+                        const prereqEvaluation = evaluations.get(prereq.id);
+                        if (!prereqEvaluation) {
+                          return (
+                            <li
+                              key={prereq.id}
+                              className="flex items-center gap-2 rounded-[5px] border border-border bg-surface px-2.5 py-2 text-[12px]"
                             >
-                              {prereq.state === "done"
-                                ? "Fait"
-                                : prereq.state === "pending"
-                                  ? "À faire"
-                                  : "Hors guide"}
-                            </span>
-                          </div>
-                          {children.length > 0 && (
-                            <details className="ml-6 border-l border-border pb-1.5 pl-2">
-                              <summary className="cursor-pointer text-[10px] text-muted-foreground hover:text-foreground">
-                                {children.length} sous-prérequis ({children.filter((c) => c.state === "done").length} faits)
-                              </summary>
-                              <ul className="mt-0.5 space-y-0.5">
-                              {children.slice(0, 8).map((child) => (
-                                <li
-                                  key={child.id}
-                                  className="flex items-center gap-1.5 text-[10px] text-muted-foreground"
-                                >
-                                  <span
-                                    className={cn(
-                                      "h-1.5 w-1.5 shrink-0 rounded-full",
-                                      child.state === "done"
-                                        ? "bg-success"
-                                        : child.state === "pending"
-                                          ? "bg-warning"
-                                          : "bg-border"
-                                    )}
-                                    aria-hidden="true"
-                                  />
-                                  <span className="min-w-0 truncate">{child.name}</span>
-                                  <span className="sr-only">
-                                    {child.state === "done"
-                                      ? "Fait"
-                                      : child.state === "pending"
-                                        ? "À faire"
-                                        : "Hors guide"}
-                                  </span>
-                                </li>
-                              ))}
-                              {children.length > 8 && (
-                                <li className="text-[9px] text-muted-foreground">
-                                  +{children.length - 8} autre(s)
-                                </li>
-                              )}
-                              </ul>
-                            </details>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  {evaluation &&
+                              <span className="min-w-0 flex-1 truncate">{prereq.name}</span>
+                              <span
+                                className={cn(
+                                  "shrink-0 rounded-[3px] border px-1.5 py-0.5 text-[9px] font-semibold",
+                                  successBadgeTone(prereq.state)
+                                )}
+                              >
+                                {successStateLabel(prereq.state)}
+                              </span>
+                            </li>
+                          );
+                        }
+                        return (
+                          <li key={prereq.id}>
+                            <SuccessPrerequisiteTree
+                              evaluation={prereqEvaluation}
+                              evaluations={evaluations}
+                              possessionsBySuccess={possessionsBySuccess}
+                              sequenceIcons={sequenceIcons}
+                              iconSrc={iconSrc}
+                              onGoToQuest={onGoToQuest}
+                              onClose={onClose}
+                              ancestors={new Set([entry.id])}
+                              depth={0}
+                            />
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    {evaluation &&
                     (evaluation.outsideGuideQuestIds.length > 0 ||
-                      evaluation.outsideGuideSuccessIds.length > 0) && (
-                      <p className="px-1 pt-1 text-[10px] text-muted-foreground">
+                      evaluation.outsideGuideSuccessIds.length > 0) ? (
+                      <p className="m-0 mt-1.5 px-1 text-[10px] text-muted-foreground">
                         Certains prérequis sont hors guide : le succès reste non vérifiable.
                       </p>
-                    )}
-                </section>
-              )}
-              {dataDate && (
-                <p className="px-1 pt-2 text-[9px] text-muted-foreground">
-                  Données DofusDB · {dataDate}
-                </p>
-              )}
-            </>
+                    ) : null}
+                  </section>
+                </div>
+              ) : null}
+            </div>
           )}
         </div>
       </div>

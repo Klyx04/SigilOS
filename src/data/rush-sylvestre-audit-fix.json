@@ -1,0 +1,193 @@
+{
+ "removedQuestDbIds": [
+  158,
+  577,
+  578,
+  579,
+  597,
+  611,
+  614,
+  628,
+  629,
+  703,
+  1530,
+  1531,
+  1532,
+  1571,
+  1572,
+  1573,
+  1608,
+  1609,
+  1610,
+  1611,
+  1612,
+  1613,
+  1858,
+  1859,
+  1939,
+  2014,
+  2538
+ ],
+ "duplicateKeepBlocks": [
+  {
+   "questDbId": 1962,
+   "keepBlockTitle": "Astrub"
+  },
+  {
+   "questDbId": 2424,
+   "keepBlockTitle": "Ravageurs"
+  },
+  {
+   "questDbId": 2122,
+   "keepBlockTitle": "Les quatres cavaliers"
+  }
+ ],
+ "prereqRemovals": [
+  [
+   1781,
+   1423
+  ],
+  [
+   231,
+   1462
+  ]
+ ],
+ "prereqAdditions": [
+  [
+   1846,
+   1845
+  ],
+  [
+   318,
+   333
+  ],
+  [
+   319,
+   317
+  ],
+  [
+   109,
+   94
+  ],
+  [
+   120,
+   291
+  ],
+  [
+   110,
+   94
+  ],
+  [
+   122,
+   291
+  ],
+  [
+   111,
+   94
+  ],
+  [
+   121,
+   291
+  ],
+  [
+   1912,
+   1736
+  ],
+  [
+   1787,
+   1786
+  ],
+  [
+   1788,
+   1786
+  ],
+  [
+   1789,
+   1786
+  ],
+  [
+   1791,
+   1786
+  ],
+  [
+   678,
+   596
+  ],
+  [
+   1318,
+   678
+  ],
+  [
+   1318,
+   593
+  ],
+  [
+   1327,
+   1286
+  ],
+  [
+   2179,
+   2195
+  ],
+  [
+   2409,
+   2050
+  ],
+  [
+   2411,
+   2409
+  ],
+  [
+   2420,
+   2050
+  ],
+  [
+   2488,
+   2132
+  ],
+  [
+   2488,
+   1327
+  ]
+ ],
+ "insertions": [
+  {
+   "block": "Astrub",
+   "anchor": 2470,
+   "questIds": [
+    2566
+   ]
+  }
+ ],
+ "additions": [
+  {
+   "questDbId": 2566,
+   "name": "Patt patrouille",
+   "block": "Astrub",
+   "prereqs": [
+    2009
+   ],
+   "success": {
+    "id": "1678",
+    "name": "Un citoyen modèle",
+    "iconId": 458
+   },
+   "classReq": "bellaphone",
+   "position": {
+    "x": 5,
+    "y": -19,
+    "zone": "Cité d'Astrub",
+    "worldId": 1
+   },
+   "dofusdbUrl": "https://dofusdb.fr/fr/database/quest/2566",
+   "dplnUrl": "https://www.dofuspourlesnoobs.com/patt-patrouille.html",
+   "extraTags": [
+    {
+     "type": "combat_plusieurs",
+     "name": "groupe · Bêbête incendiaire ×1"
+    }
+   ],
+   "tips": null
+  }
+ ]
+}

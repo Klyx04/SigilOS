@@ -1,5 +1,7 @@
 # Cartographie Comparative & Trame Complète : Dofusyelle vs Tougli RSA
 
+> ⚠️ **Audit exhaustif du 22/12/2026 (corrigé après revue)** : le **Dofus Argenté n'est requis qu'en objet** (échangeable après 124 jours ; ses 58 quêtes ne sont pas obligatoires si on le possède) et `2051 Le silence est d'Aure` est **hors route** (piège : ne pas la lancer avant `2136`). Le **Dofus des Veilleurs n'est pas requis** pour le Sylvestre ; du bloc Veilleurs, seules les quêtes `1484-1486` (`D'un monde à l'autre`) restent requises via Dom de Pin. Voir `docs/plans/RUSH-DEVELOPPEMENT-SUITE.md` (MàJ 22/12/2026).
+
 > **Objectif :** Fusionner la route de rush hyper-optimisée de **Dofusyelle** (57 étapes chronologiques de mutualisation de donjons et allers-retours) avec l'exhaustivité modulaire de **Tougli RSA** (arbre d'alignement Bonta/Brâkmar, 6 ordres, fiches de monstres et combats solo) pour créer la **Trame Ultime du Rush Sylvestre** dans SigilOS.
 
 ---

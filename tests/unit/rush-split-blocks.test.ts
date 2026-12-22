@@ -90,7 +90,7 @@ describe("buildRushSplitPlan — une quête par ligne, sans perdre la route", ()
         expect(drafts.map((d) => d.alignLevelReq)).toEqual([20, 40, 60, 80, 100]);
     });
 
-    it("utilise la table des 19 classes, jamais le classReq erroné du bloc", () => {
+    it("utilise la table des 20 classes, jamais le classReq erroné du bloc", () => {
         const drafts = buildRushSplitPlan(
             {
                 id: "classes",
@@ -115,10 +115,10 @@ describe("buildRushSplitPlan — une quête par ligne, sans perdre la route", ()
     });
 });
 
-describe("RUSH_CLASS_QUESTS — 19 classes, aucune devinée", () => {
-    it("couvre les 19 classes avec des ids valides", () => {
+describe("RUSH_CLASS_QUESTS — 20 classes, aucune devinée", () => {
+    it("couvre les 20 classes avec des ids valides", () => {
         const entries = Object.entries(RUSH_CLASS_QUESTS);
-        expect(entries).toHaveLength(19);
+        expect(entries).toHaveLength(20);
         const valid = new Set<string>(DOFUS_CLASSES.map((c) => c.id));
         for (const [qid, classId] of entries) {
             expect(Number(qid)).toBeGreaterThan(0);
@@ -126,6 +126,7 @@ describe("RUSH_CLASS_QUESTS — 19 classes, aucune devinée", () => {
         }
         expect(RUSH_CLASS_QUESTS[1963]).toBe("feca");
         expect(RUSH_CLASS_QUESTS[2470]).toBe("forgelance");
+        expect(RUSH_CLASS_QUESTS[2566]).toBe("bellaphone");
     });
 });
 

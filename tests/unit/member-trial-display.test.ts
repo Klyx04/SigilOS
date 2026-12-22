@@ -20,6 +20,14 @@ describe("describeMemberTrial — lisible sans ouvrir la fiche", () => {
         });
     });
 
+    it("rôle confirmé retiré sur Discord → plus de résidu « Essai validé »", () => {
+        expect(describeMemberTrial({ ...base, validated: true, confirmedRoleMissing: true })).toEqual({
+            tone: "revoked",
+            label: "Essai non validé · rôle retiré",
+            endsAtLabel: null,
+        });
+    });
+
     it("essai en cours → jaune avec la date de fin jj/mm/aaaa", () => {
         expect(
             describeMemberTrial({

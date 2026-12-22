@@ -388,6 +388,12 @@ describe("DA Gouache Wakfu — dock (E1e)", () => {
         expect(hookCode).not.toMatch(/offsetTop/);
         expect(hookCode).toMatch(/getBoundingClientRect/);
         expect(css).toMatch(/height:\s*var\(--da-grow/);
+        // Le fil passe DERRIÈRE tout le contenu du rail (cause racine du 22/12/2026 :
+        // `::after` est peint après les lignes et traversait cartes et conseils).
+        const railRule = css.match(/\.da-rail::before,\s*\.da-rail::after\s*\{([^}]*)\}/)?.[1] ?? "";
+        expect(railRule).toMatch(/z-index:\s*-1/);
+        const railHostRule = css.match(/\.da-rail\s*\{([^}]*)\}/)?.[1] ?? "";
+        expect(railHostRule).toMatch(/isolation:\s*isolate/);
         // Le guide monte le même rail, une fois par liste de quêtes.
         expect(readFileSync("src/components/da/da-rail.tsx", "utf8")).toMatch(/useDaRail\(/);
     });

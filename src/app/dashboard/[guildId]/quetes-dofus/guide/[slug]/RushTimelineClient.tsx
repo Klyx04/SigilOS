@@ -79,7 +79,7 @@ import { RushOverlayPrereqModal } from "@/app/overlay/guide/[guildId]/[slug]/com
 import { DaRail } from "@/components/da/da-rail";
 import { DaThemeProvider } from "@/components/da/da-theme";
 import { useDaTheme } from "@/components/da/da-theme";
-import { daScopeProps } from "@/lib/da-scope";
+import { daScopeProps, type DaScopeProps } from "@/lib/da-scope";
 import { resolveRushDaTheme } from "@/lib/rush-da-theme";
 import { buildRushResumeChoices } from "@/lib/rush-resume";
 import { RushResumeModal } from "@/components/dofus-quests/rush/RushResumeModal";
@@ -95,7 +95,14 @@ import type { DungeonAchievementDungeon, DungeonAchievementPanelLoadInput, Dunge
 import { DungeonAchievementsModal } from "@/components/dofus-quests/rush/DungeonAchievementsModal";
 import { RushDungeonsProgressTile } from "@/components/dofus-quests/rush/RushDungeonsProgressTile";
 import { RushDungeonsOverviewModal } from "@/components/dofus-quests/rush/RushDungeonsOverviewModal";
-import { rushStepKeysBySequenceId, mergeViewerProgressRows } from "@/lib/rush-dofus-progress";
+import {
+  rushStepKeysBySequenceId,
+  mergeViewerProgressRows,
+  buildRushQuestCharacters,
+  questCharactersForSequence,
+  type RushQuestCharacter,
+} from "@/lib/rush-dofus-progress";
+import { RushAccountCharacters } from "@/components/dofus-quests/rush/RushAccountCharacters";
 import { computeDofusCoverage, dofusCoverageQuestRefsByDofus } from "@/lib/rush-dofus-coverage";
 import type { DofusCoverageIndex } from "@/lib/dofusdex-index";
 import {
@@ -212,7 +219,7 @@ const RETURN_TOAST_ID: { current: string | number | null } = { current: null };
 
 type Sequence = { id: string; subGuideRef: string; subGuideName: string; stepFrom?: number|null; stepTo?: number|null; note?: string|null; isOptional: boolean; order: number; dungeon?: DungeonRef|null; dungeons?: DungeonRef[]; dofusdbUrl?: string|null; dofuspourlesnoobsUrl?: string|null; tips?: string|null; constraints?: RushQuestConstraints|null; alignReq?: string|null; alignOrderCode?: string|null; alignLevelReq?: number|null; isSuccess?: boolean; icon?: string | null; metamobMonsterId?: number|null; activityTags?: ActivityTag[]; };
 type Milestone = { id:string; title:string; subtitle?:string|null; description?:string|null; type:string; accentColor?:string|null; imageUrl?:string|null; chapter:number; chapterLabel:string; order:number; isOptional:boolean; tips?:string|null; dofusId?:string|null; sequences:Sequence[]; children?:RushMilestoneChild[]; playerProgress?:{isCompleted:boolean;completedSteps?:any;currentStep?:string|null}[]; };
-type GuildMemberProgress = { profileId:string; milestoneId:string; characterSlot?:string; userId?:string|null; isCompleted:boolean; userName:string; userAvatar?:string; dofusClass?:string|null; currentStep?:string|null };
+type GuildMemberProgress = { profileId:string; milestoneId:string; characterSlot?:string; userId?:string|null; isCompleted:boolean; completedSteps?:string[]; userName:string; userAvatar?:string; dofusClass?:string|null; currentStep?:string|null };
 type RushTimelineClientProps = { guide:{id:string;name:string;slug:string;description?:string|null;isUnderConstruction?:boolean;imageUrl?:string|null;isDiscordConfigured?:boolean}; milestones:Milestone[]; guildProgress:GuildMemberProgress[]; guildId:string; selectedCharacter?:string; currentProfileId?:string; currentUserId?:string; mules?:any[]; rushUIConfig?: RushUIConfig; currentUserProfile:{alignment?:string|null;alignmentOrder?:string|null;alignmentLevel?:number;altPseudos?:any[];dofusClass?:string|null;metamobPseudo?:string|null;metiers?:any[];pseudoDofus?:string|null;rushMulti?:unknown;}; ocreStats?:{bosses?:{total:number;gathered:number};archis?:{total:number;gathered:number};progressPercent?:number;currentStep?:number;serverName?:string;parallelQuests?:number}|null; capturedOcreMonsterIds?:number[]; capturedMonsterNames?:string[]; ocreMonsters?:OcreMonsterLite[]; initialResourceChecks?:string[]; canViewSucces?:boolean; coverageMilestones:Milestone[]; dofusIndex:DofusCoverageIndex; };
 // Dofus du jeu — SOURCE UNIQUE (`src/lib/rush-dofus-meta.ts`), partagée avec le
 // studio God, le guide public et l'overlay (cinq copies divergentes avant le
@@ -253,6 +260,120 @@ const MemberAvatars = memo(function MemberAvatars({ members, max = 5 }: { member
     </div>
   );
 });
+
+/**
+ * État par **personnage** (compte principal + mules) sur une quête : validée (« done »)
+ * ou non, avec le repère « en cours » quand il existe. Alimente la pastille membres
+ * des quêtes — y compris les quêtes bloquées par un prérequis.
+ */
+const QuestCharactersCtx = React.createContext<RushQuestCharacter[]>([]);
+
+/** Modale « Membres sur cette quête » : une ligne par compte, personnages + mules. */
+function QuestMembersDialog({
+  open,
+  onOpenChange,
+  questName,
+  seqId,
+  characters,
+  daScope,
+}: {
+  open: boolean;
+  onOpenChange: (value: boolean) => void;
+  questName: string;
+  seqId: string;
+  characters: RushQuestCharacter[];
+  daScope: DaScopeProps;
+}) {
+  const { done, here, todo } = questCharactersForSequence(characters, seqId);
+  const ordered = [...done, ...here, ...todo];
+  // Regroupement par `profileId` : le pseudo du personnage peut différer entre le
+  // profil actif (local) et les lignes serveur, jamais l'identité du compte.
+  const groupMap = new Map<string, { ownerKey: string; ownerLabel: string; members: RushQuestCharacter[] }>();
+  for (const character of ordered) {
+    const ownerLabel = character.ownerName ?? character.name;
+    let group = groupMap.get(character.profileId);
+    if (!group) {
+      group = { ownerKey: character.profileId, ownerLabel, members: [] };
+      groupMap.set(character.profileId, group);
+    }
+    group.members.push(character);
+  }
+  const groups = [...groupMap.values()].map((group) => ({
+    owner: group.ownerKey,
+    ownerLabel: group.ownerLabel,
+    members: group.members,
+  }));
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        {...daScope}
+        overlayClassName="da-modal-scrim"
+        className="da-modal da-portal gap-0 p-0 sm:max-w-md"
+      >
+        <DialogHeader className="da-modal-head">
+          <DialogTitle className="da-modal-title flex items-center gap-2">
+            <Users className="h-4 w-4 text-info" aria-hidden="true" />
+            Membres sur cette quête
+          </DialogTitle>
+          <p className="m-0 mt-0.5 truncate text-[11px] text-muted-foreground" title={questName}>
+            {questName}
+          </p>
+        </DialogHeader>
+        <div className="px-3 pt-2">
+          <p className="m-0 text-[11px] text-muted-foreground">
+            <span className="font-semibold text-success">
+              {done.length} validée{done.length > 1 ? "s" : ""}
+            </span>
+            {" · "}
+            <span className="font-semibold text-warning">{here.length} en cours</span>
+            {" · "}
+            <span className="font-semibold text-muted-foreground">
+              {todo.length} non validée{todo.length > 1 ? "s" : ""}
+            </span>
+            {" · "}
+            {characters.length} personnage{characters.length > 1 ? "s" : ""}
+          </p>
+        </div>
+        <div className="max-h-[min(60dvh,24rem)] overflow-y-auto px-3 py-2">
+          <RushAccountCharacters
+            defaultExpanded
+            groups={groups.map((group) => ({
+              ownerKey: group.owner,
+              ownerLabel: group.ownerLabel,
+              characters: group.members.map((character) => {
+                const doneHere = character.doneSeqIds.has(seqId);
+                const inProgress = !doneHere && character.currentSeqIds.has(seqId);
+                return {
+                  key: `${character.key}::${seqId}`,
+                  name: character.name,
+                  avatar: character.avatar,
+                  classe: character.dofusClass ?? null,
+                  isMain: !character.isMule,
+                  isViewer: character.isViewer,
+                  badge: doneHere
+                    ? { label: "Validée", tone: "done" as const }
+                    : inProgress
+                      ? { label: "En cours", tone: "flag" as const }
+                      : { label: "Non validée", tone: "muted" as const },
+                };
+              }),
+            }))}
+          />
+        </div>
+        <DialogFooter className="da-modal-foot">
+          <Button
+            onClick={() => onOpenChange(false)}
+            variant="ghost"
+            size="sm"
+            className="text-xs text-muted-foreground"
+          >
+            Fermer
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 // ─── DungeonGroup sub-component for multi-dungeon display ─────────────────────
 const DungeonGroup = memo(function DungeonGroup({
@@ -363,7 +484,7 @@ const SequenceRow = memo(function SequenceRow({ seq, ms, isSeqCompleted, focused
   const onBookmarkSeq = React.useContext(OnBookmarkSeqCtx);
   const allCompletedSeqIds = React.useContext(AllCompletedSeqIdsCtx) as Set<string>;
   const allMilestones = React.useContext(AllMilestonesCtx) as Milestone[];
-              const guildProgressBySeq = React.useContext(GuildProgressBySeqCtx) as Map<string,GuildMemberProgress[]>;
+              const questCharacters = React.useContext(QuestCharactersCtx);
               const guildId = React.useContext(GuildIdCtx);
   const canViewSucces = React.useContext(CanViewSuccesCtx);
   const achievementCharacter = React.useContext(AchievementCharacterCtx);
@@ -396,11 +517,11 @@ const SequenceRow = memo(function SequenceRow({ seq, ms, isSeqCompleted, focused
   const isActive = seq.id === activeSeqId && !isSeqCompleted;
   const isNext = seq.id === nextSeqId && !isSeqCompleted && !isActive;
   const isThisBookmarked = seq.id === (bookmarksByMs.get(ms.id) ?? null);
-  // ─── Guild members with bookmark on this seq (pour l'affichage flottant) ──
-  const seqMembers = useMemo(() => {
-    const raw = guildProgressBySeq.get(seq.id) || [];
-    return Array.from(new Map(raw.map(m => [m.profileId || m.userName, m])).values());
-  }, [guildProgressBySeq, seq.id]);
+  /** Personnages de la guilde ayant validé (ou non) CETTE quête, mules incluses. */
+  const questMembers = useMemo(
+    () => questCharactersForSequence(questCharacters, seq.id),
+    [questCharacters, seq.id]
+  );
   const [membersModalOpen, setMembersModalOpen] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
   /** Portée de la DA pour les nœuds portailés (Radix et `createPortal` sortent de la coque). */
@@ -473,6 +594,66 @@ const SequenceRow = memo(function SequenceRow({ seq, ms, isSeqCompleted, focused
   // jamais devenir une étiquette « 50 » sur la ligne de quête.
   const campLabel = seq.alignReq && seq.alignReq !== "neutre" ? (getAlignment(seq.alignReq)?.name ?? null) : null;
 
+  const memberStack = [...questMembers.done, ...questMembers.here];
+  const membersButton =
+    questCharacters.length > 0 ? (
+      <button
+        type="button"
+        onClick={(event) => {
+          event.stopPropagation();
+          setMembersModalOpen(true);
+        }}
+        className={`flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[3px] px-1 py-0.5 transition-colors ${
+          questMembers.done.length > 0 ? "hover:bg-success/10" : "hover:bg-elevated"
+        }`}
+        title={`Membres sur cette quête : ${questMembers.done.length} validée${
+          questMembers.done.length > 1 ? "s" : ""
+        } sur ${questCharacters.length} personnage${questCharacters.length > 1 ? "s" : ""}`}
+        aria-label={`Membres sur cette quête : ${questMembers.done.length} validée${
+          questMembers.done.length > 1 ? "s" : ""
+        } sur ${questCharacters.length}`}
+      >
+        {memberStack.length > 0 ? (
+          <span className="flex -space-x-1">
+            {memberStack.slice(0, 5).map((character) => {
+              const isDone = character.doneSeqIds.has(seq.id);
+              return (
+                <span
+                  key={character.key}
+                  className={`flex h-4 w-4 shrink-0 overflow-hidden rounded-full border border-background bg-surface ring-1 ${
+                    isDone ? "ring-success/50" : "ring-warning/50"
+                  }`}
+                  title={`${character.name} — ${isDone ? "validée" : "en cours"}`}
+                >
+                  <MemberAvatar
+                    src={character.avatar}
+                    name={character.name}
+                    fallbackClassName={`text-[7px] font-semibold ${
+                      isDone ? "text-success" : "text-warning"
+                    }`}
+                  />
+                </span>
+              );
+            })}
+          </span>
+        ) : (
+          <Users
+            className={`h-3.5 w-3.5 ${
+              questMembers.done.length > 0 ? "text-success" : "text-muted-foreground"
+            }`}
+            aria-hidden="true"
+          />
+        )}
+        <span
+          className={`font-mono text-[10px] font-bold tabular-nums ${
+            questMembers.done.length > 0 ? "text-success/80" : "text-muted-foreground"
+          }`}
+        >
+          {questMembers.done.length}/{questCharacters.length}
+        </span>
+      </button>
+    ) : null;
+
   /** F6 — prérequis multiples : la modale de l'overlay, pas une liste de chips. */
   const [prereqModal, setPrereqModal] = useState<RushPrereqRef[] | null>(null);
   const prereqBlocked = !isSeqCompleted && isSequenceBlockedByPrereqs(seq as any, allCompletedSeqIds, allMilestones as any);
@@ -513,6 +694,7 @@ const SequenceRow = memo(function SequenceRow({ seq, ms, isSeqCompleted, focused
     // dans l'overlay et le guide public. Le rouge de la carte disparaît : il ne disait
     // pas le verrou, il le criait.
     return (
+      <>
       <div data-seq-id={seq.id} data-seq-name={seq.subGuideName || seq.subGuideRef || ""} data-state="locked" data-here={isThisBookmarked ? "true" : undefined} className="da-row scroll-mt-24">
         <span className="da-node" aria-hidden="true"><Lock className="h-3.5 w-3.5" /></span>
         <div className={`da-card transition-colors ${focusedSeqId===seq.id?"ring-2 ring-success ring-offset-2 ring-offset-background":""}`}>
@@ -525,19 +707,22 @@ const SequenceRow = memo(function SequenceRow({ seq, ms, isSeqCompleted, focused
           <p className="min-w-0 flex-1 truncate text-[13px] font-semibold text-muted-foreground">
             <RushAlignmentBadge label={alignmentLabel} /> {questName}
           </p>
-          {/* 18/11/2026 — une quête verrouillée n'est pas jouable : on n'y pose plus de repère.
-              S'il en existait un avant le verrou, il reste retirable (sinon il serait collé). */}
-          {isThisBookmarked && (
-            <button
-              type="button"
-              onClick={(e) => { e.stopPropagation(); onBookmarkSeq(seq.id, ms); }}
-              className="ml-auto flex shrink-0 items-center justify-center rounded-[3px] p-1.5 transition-colors cursor-pointer bg-warning/15 text-warning"
-              title="Retirer le repère (Je suis ici)"
-              aria-label="Retirer le repère"
-            >
-              <BookmarkCheck className="h-3.5 w-3.5" />
-            </button>
-          )}
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            {membersButton}
+            {/* 18/11/2026 — une quête verrouillée n'est pas jouable : on n'y pose plus de repère.
+                S'il en existait un avant le verrou, il reste retirable (sinon il serait collé). */}
+            {isThisBookmarked && (
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); onBookmarkSeq(seq.id, ms); }}
+                className="flex shrink-0 items-center justify-center rounded-[3px] p-1.5 transition-colors cursor-pointer bg-warning/15 text-warning"
+                title="Retirer le repère (Je suis ici)"
+                aria-label="Retirer le repère"
+              >
+                <BookmarkCheck className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
         </div>
         {totalPrereqs > 0 ? (
           <>
@@ -630,6 +815,15 @@ const SequenceRow = memo(function SequenceRow({ seq, ms, isSeqCompleted, focused
         </div>
         </div>
       </div>
+      <QuestMembersDialog
+        open={membersModalOpen}
+        onOpenChange={(next) => setMembersModalOpen(next)}
+        questName={questName}
+        seqId={seq.id}
+        characters={questCharacters}
+        daScope={daScope}
+      />
+      </>
     );
   }
 
@@ -779,24 +973,7 @@ const SequenceRow = memo(function SequenceRow({ seq, ms, isSeqCompleted, focused
               onGoToQuest={(sequenceId) => scrollToPrereq(seq.subGuideName, sequenceId)}
               compact
             />
-            {!isSeqCompleted && seqMembers.length > 0 && (
-              <button
-                type="button"
-                onClick={e => { e.stopPropagation(); setMembersModalOpen(true); }}
-                className="flex items-center gap-1.5 cursor-pointer rounded-[3px] px-1 py-0.5 transition-colors hover:bg-warning/10"
-                title={`Voir les membres ici : ${seqMembers.length}`}
-                aria-label={`Voir les membres ici : ${seqMembers.length}`}
-              >
-                <div className="flex -space-x-1">
-                  {seqMembers.slice(0, 5).map(m => (
-                    <div key={m.profileId} className="w-4 h-4 rounded-full overflow-hidden bg-surface border border-background ring-1 ring-warning/30 flex-shrink-0" title={m.userName}>
-                      <MemberAvatar src={m.userAvatar} name={m.userName} fallbackClassName="text-[7px] font-semibold text-warning" />
-                    </div>
-                  ))}
-                </div>
-                <span className="text-[10px] font-bold text-warning/60">{seqMembers.length}</span>
-              </button>
-            )}
+            {membersButton}
             {(() => {
               const icon = brandIconForUrl(noobsUrl);
               if (!noobsUrl || !icon) return null;
@@ -1002,36 +1179,14 @@ const SequenceRow = memo(function SequenceRow({ seq, ms, isSeqCompleted, focused
         </div>
         </div>
       </div>
-      {/* ── Modal membres ── */}
-      {membersModalOpen && (
-        <Dialog open={membersModalOpen} onOpenChange={open => { if (!open) setMembersModalOpen(false); }}>
-          <DialogContent
-            {...daScope}
-            overlayClassName="da-modal-scrim"
-            className="da-modal da-portal sm:max-w-sm gap-0 p-0"
-          >
-            <DialogHeader className="da-modal-head">
-              <DialogTitle className="da-modal-title flex items-center gap-2">
-                <Users className="w-4 h-4 text-info" />
-                Membres sur cette quête ({seqMembers.length})
-              </DialogTitle>
-            </DialogHeader>
-            <div className="max-h-[300px] space-y-1 overflow-y-auto p-3">
-              {seqMembers.map(m => (
-                <div key={m.profileId} className="flex items-center gap-2.5 p-2 rounded-lg hover:bg-elevated transition-colors">
-                  <div className="w-7 h-7 rounded-full overflow-hidden bg-info/20 flex items-center justify-center flex-shrink-0">
-                    <MemberAvatar src={m.userAvatar} name={m.userName} fallbackClassName="text-caption font-semibold text-info" />
-                  </div>
-                  <span className="text-xs font-bold text-foreground">{m.userName}</span>
-                </div>
-              ))}
-            </div>
-            <DialogFooter className="da-modal-foot">
-              <Button onClick={() => setMembersModalOpen(false)} variant="ghost" size="sm" className="text-muted-foreground text-xs">Fermer</Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      )}
+      <QuestMembersDialog
+        open={membersModalOpen}
+        onOpenChange={(next) => setMembersModalOpen(next)}
+        questName={questName}
+        seqId={seq.id}
+        characters={questCharacters}
+        daScope={daScope}
+      />
       {/* Modal détails — réutilise celle de l'overlay (portaled) */}
       {detailOpen && createPortal(
         <RushOverlayQuestDetailModal
@@ -1745,7 +1900,6 @@ const ActiveSeqIdCtx=React.createContext<string|null>(null);
 const NextSeqIdCtx=React.createContext<string|null>(null);
 const BookmarkedSeqCtx=React.createContext<Map<string,string>>(new Map);
 const OnBookmarkSeqCtx=React.createContext<(seqId:string,ms:Milestone)=>void>(()=>{});
-const GuildProgressBySeqCtx=React.createContext<Map<string,GuildMemberProgress[]>>(new Map);
 const GuildIdCtx=React.createContext<string>("");
 const ResourceChecksCtx=React.createContext<Set<string>>(new Set);
 const OnToggleResourceCheckCtx=React.createContext<(key:string)=>void>(()=>{});
@@ -2538,6 +2692,20 @@ const guildProgressForDofusPanel=useMemo(
   [guildProgress,viewerProgressRows,currentProfileId,effectiveAltPseudo,milestones]
 );
 /**
+ * Personnages de la guilde (principal + mules) avec leurs quêtes validées et leurs
+ * repères courants. Alimente la pastille membres de CHAQUE quête, y compris bloquée.
+ */
+const questCharacters=useMemo<RushQuestCharacter[]>(
+  ()=>buildRushQuestCharacters({
+    rows:guildProgressForDofusPanel,
+    milestones,
+    viewerProfileId:currentProfileId??null,
+    viewerUserId:currentUserId??null,
+    activeCharacterSlot:effectiveAltPseudo??"PRINCIPAL",
+  }),
+  [guildProgressForDofusPanel,milestones,currentProfileId,currentUserId,effectiveAltPseudo]
+);
+/**
  * Quêtes ordonnées par Dofus, pour la modale « Progression Guilde par Dofus ».
  * Le serveur ne transmet que des **clés d'étapes** (`<subGuideRef>-<n>` / `-all`) :
  * il faut donc la table inverse (clé → libellé + catégorie) côté client pour dire
@@ -2642,13 +2810,6 @@ const timelineItems=useMemo(()=>{
   // n'apparaissaient jamais sous une quête, alors que l'overlay, lui, les affichait.
   // On ne garde que les ids qui EXISTENT dans le guide : un step-key Ganymède
   // legacy (`GPx-N`) ne doit pas créer de bulles fantômes.
-  const guildProgressBySeq=useMemo(()=>{
-    const knownSeqIds=new Set<string>();
-    milestones.forEach(ms=>ms.sequences.forEach(s=>knownSeqIds.add(s.id)));
-    const m=new Map<string,GuildMemberProgress[]>;
-    guildProgress.forEach(p=>{if(!p.currentStep||p.isCompleted)return;const raw=String(p.currentStep);const seqId=raw.startsWith("seq:")?raw.slice(4):raw;if(!knownSeqIds.has(seqId))return;if(!m.has(seqId))m.set(seqId,[]);m.get(seqId)!.push(p);});
-    return m;
-  },[guildProgress,milestones]);
   const tMs=contentMilestones.length;const completedCount=contentMilestones.filter(ms=>completedIds.has(ms.id)).length;
   const overallPercent=tMs>0?Math.round((completedCount/tMs)*100):0;
 
@@ -3789,7 +3950,7 @@ const timelineItems=useMemo(()=>{
     [resolvedCharacterInfo.alignment, resolvedCharacterInfo.alignmentOrder]
   );
 
-  return(<><OpenOcreCtx.Provider value={openOcre}><ResourceChecksCtx.Provider value={resourceChecks}><OnToggleResourceCheckCtx.Provider value={handleToggleResourceCheck}><GuildIdCtx.Provider value={guildId}><RushDungeonActionsCtx.Provider value={dungeonActionsValue}><ContextualHelpCtx.Provider value={contextualHelpEnabled}><ActiveSeqIdCtx.Provider value={activeSeqId}><NextSeqIdCtx.Provider value={nextSeqId}><BookmarkedSeqCtx.Provider value={bookmarksByMs}><OnBookmarkSeqCtx.Provider value={handleBookmarkSequence}><GuildProgressBySeqCtx.Provider value={guildProgressBySeq}><CapturedMonsterNamesCtx.Provider value={capturedMonsterNamesMemo}><CapturedMonsterCtx.Provider value={capturedMonsterSet}><AllMilestonesCtx.Provider value={milestones}><AlignmentSeriesCtx.Provider value={alignmentSeries}><ProfileAlignmentCtx.Provider value={profileAlignment}><AllCompletedSeqIdsCtx.Provider value={allCompletedSeqIds}><ScrollToPrereqCtx.Provider value={handleScrollToPrereq}><style>{`footer,.site-footer,.app-footer,nav[class*="footer"]{display:none!important}`}</style>
+  return(<><OpenOcreCtx.Provider value={openOcre}><ResourceChecksCtx.Provider value={resourceChecks}><OnToggleResourceCheckCtx.Provider value={handleToggleResourceCheck}><GuildIdCtx.Provider value={guildId}><RushDungeonActionsCtx.Provider value={dungeonActionsValue}><ContextualHelpCtx.Provider value={contextualHelpEnabled}><ActiveSeqIdCtx.Provider value={activeSeqId}><NextSeqIdCtx.Provider value={nextSeqId}><BookmarkedSeqCtx.Provider value={bookmarksByMs}><OnBookmarkSeqCtx.Provider value={handleBookmarkSequence}><QuestCharactersCtx.Provider value={questCharacters}><CapturedMonsterNamesCtx.Provider value={capturedMonsterNamesMemo}><CapturedMonsterCtx.Provider value={capturedMonsterSet}><AllMilestonesCtx.Provider value={milestones}><AlignmentSeriesCtx.Provider value={alignmentSeries}><ProfileAlignmentCtx.Provider value={profileAlignment}><AllCompletedSeqIdsCtx.Provider value={allCompletedSeqIds}><ScrollToPrereqCtx.Provider value={handleScrollToPrereq}><style>{`footer,.site-footer,.app-footer,nav[class*="footer"]{display:none!important}`}</style>
   {/* ══ COQUE DU GUIDE — les mêmes attributs que le guide public (E2) ══
       `data-da` + `data-theme` + `data-block` (bloc courant, règle PARTAGÉE
       `resolveRushDaTheme`) et `data-quality="high"` : le guide plein écran
@@ -4599,7 +4760,7 @@ const timelineItems=useMemo(()=>{
       sections={rushUIConfig?.penseBete}
       storageKey={`rush-sylvestre-pense-bete-${guide.id}`}
     />
-   </div></DaThemeProvider></ScrollToPrereqCtx.Provider></AllCompletedSeqIdsCtx.Provider></ProfileAlignmentCtx.Provider></AlignmentSeriesCtx.Provider></AllMilestonesCtx.Provider></CapturedMonsterCtx.Provider></CapturedMonsterNamesCtx.Provider></GuildProgressBySeqCtx.Provider></OnBookmarkSeqCtx.Provider></BookmarkedSeqCtx.Provider></NextSeqIdCtx.Provider></ActiveSeqIdCtx.Provider></ContextualHelpCtx.Provider></RushDungeonActionsCtx.Provider></GuildIdCtx.Provider></OnToggleResourceCheckCtx.Provider></ResourceChecksCtx.Provider></OpenOcreCtx.Provider>
+   </div></DaThemeProvider></ScrollToPrereqCtx.Provider></AllCompletedSeqIdsCtx.Provider></ProfileAlignmentCtx.Provider></AlignmentSeriesCtx.Provider></AllMilestonesCtx.Provider></CapturedMonsterCtx.Provider></CapturedMonsterNamesCtx.Provider></QuestCharactersCtx.Provider></OnBookmarkSeqCtx.Provider></BookmarkedSeqCtx.Provider></NextSeqIdCtx.Provider></ActiveSeqIdCtx.Provider></ContextualHelpCtx.Provider></RushDungeonActionsCtx.Provider></GuildIdCtx.Provider></OnToggleResourceCheckCtx.Provider></ResourceChecksCtx.Provider></OpenOcreCtx.Provider>
 
 
 </>);}

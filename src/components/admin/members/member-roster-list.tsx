@@ -108,6 +108,7 @@ const TRIAL_TONE_CLASS: Record<MemberTrialTone, string> = {
     extended: "border-info/40 text-info",
     running: "border-warning/40 text-warning",
     expired: "border-danger/40 text-danger",
+    revoked: "border-danger/40 text-danger",
     undated: "border-border-strong text-muted-foreground",
 };
 

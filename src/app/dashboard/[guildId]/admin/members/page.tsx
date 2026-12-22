@@ -121,6 +121,7 @@ export default async function AdminMembersPage({ params, searchParams }: AdminMe
             seniorityDays: member.seniorityDays,
         })),
         rolesByProfileId: indexData?.rolesByProfileId ?? {},
+        confirmedRoleId: lifecycleData?.config.confirmedRoleId ?? null,
         trialDurationDays: lifecycleData?.config.trialDurationDays ?? DEFAULT_TRIAL_DURATION_DAYS,
     });
 

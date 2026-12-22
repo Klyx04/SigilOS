@@ -135,7 +135,7 @@ function collectGuideResourceIndex(milestones: readonly RushMilestone[]): {
   const names = new Set<string>();
   const ids = new Set<string>();
   for (const milestone of milestones) {
-    for (const sequence of milestone.sequences) {
+    for (const sequence of milestone.sequences ?? []) {
       for (const tag of sequence.activityTags ?? []) {
         if (tag?.type !== "item" || !tag.name) continue;
         if ((tag as { kind?: string }).kind === "instruction") continue;
@@ -208,7 +208,7 @@ export function planSuccessValidationWrites(
 ): RushSuccessValidationWrite[] {
   const owner = new Map<string, string>();
   for (const milestone of milestones) {
-    for (const sequence of milestone.sequences) owner.set(sequence.id, milestone.id);
+    for (const sequence of milestone.sequences ?? []) owner.set(sequence.id, milestone.id);
   }
   return preview.blocks.map((block) => {
     const scopeSequenceIds = [
@@ -247,7 +247,7 @@ function toCascadeMilestones(
   return milestones.map((milestone) => ({
     id: milestone.id,
     type: String(milestone.type ?? ""),
-    sequences: milestone.sequences.map((sequence) => ({
+    sequences: (milestone.sequences ?? []).map((sequence) => ({
       id: sequence.id,
       subGuideName: sequence.subGuideName,
       subGuideRef: sequence.subGuideRef,
@@ -292,7 +292,7 @@ export function planSuccessValidation(
   const sequenceToMilestone = new Map<string, string>();
   const sequenceName = new Map<string, string>();
   for (const milestone of input.milestones) {
-    for (const sequence of milestone.sequences) {
+    for (const sequence of milestone.sequences ?? []) {
       sequenceToMilestone.set(sequence.id, milestone.id);
       sequenceName.set(sequence.id, sequence.subGuideName || sequence.subGuideRef || sequence.id);
     }

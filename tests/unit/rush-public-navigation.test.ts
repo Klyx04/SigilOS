@@ -83,20 +83,31 @@ describe("chronologie des Dofus — déclencheur succinct + modale arbre", () =>
     expect(html).not.toContain("NODE-EMERAUDE");
     expect(html).not.toContain("NODE-POURPRE");
     expect(html).not.toContain("NODE-GLACES");
-    // Seuls les Dofus validés (obtenus) sont ajoutés en petites icônes cliquables.
+    // Tous les Dofus du rush sont visibles inline (obtenus, requis, traversés),
+    // différenciés par leur état : « je ne vois qu'un Dofus » (22/12/2026).
     expect(html).toContain('aria-label="Ouvrir Émeraude"');
-    expect(html).not.toContain('aria-label="Ouvrir Pourpre"');
-    expect(html).not.toContain('aria-label="Ouvrir Des Glaces"');
+    expect(html).toContain('aria-label="Ouvrir Pourpre"');
+    expect(html).toContain('aria-label="Ouvrir Des Glaces"');
+    expect(html).toContain('data-state="obtained"');
+    expect(html).toContain('data-state="required"');
+    expect(html).toContain('data-state="traversed"');
   });
 
-  it("la modale porte l'arbre par paliers et garde les Dofus traversés visibles", () => {
+  it("la modale porte l'arbre par paliers, garde les Dofus traversés visibles et distingue requis / traversé", () => {
     const src = read(TIMELINE);
     expect(src).toContain("RUSH_DOFUS_CHRONOLOGY_BANDS");
     expect(src).toContain("<Dialog");
     expect(src).toContain("bandItems");
     expect(src).toContain("Traversé (optionnel)");
+    expect(src).toContain("Requis = Dofus à obtenir pour le rush");
+    expect(src).toContain("stateLabel(state)");
     expect(src).toContain("onSelect?.(item.id)");
     expect(src).toContain("closeAfterSelect");
     expect(src).not.toContain("showOptional");
+    // Un Dofus traversé a une barre neutre, jamais verte comme un obtenu.
+    expect(read("src/app/dashboard/[guildId]/quetes-dofus/guide/[slug]/GuildStatusPanel.tsx")).toContain(
+      "traversé · couvert"
+    );
+    expect(read(DOFUS_PANEL)).toContain('"traversed" : "traversé"} ·');
   });
 });

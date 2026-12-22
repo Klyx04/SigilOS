@@ -116,7 +116,8 @@ describe("fiche Dofus — libellés de progression", () => {
         const chip = read("src/components/dofus-quests/rush/SuccessChip.tsx");
         expect(chip).toContain("Quêtes du succès");
         expect(chip).toContain("Succès du jeu à débloquer avant celui-ci");
-        expect(chip).toContain("sous-prérequis");
-        expect(chip).toContain("Aucun objet à obtenir en plus des quêtes");
+        expect(chip).toContain("Succès imbriqués");
+        expect(chip).toContain("Quêtes de ce succès");
+        expect(chip).toContain("Aucun objet à posséder en plus des quêtes");
     });
 });

@@ -48,6 +48,11 @@ export interface RosterTrial {
     /** Reste exact en minutes (heures affichées le dernier jour). */
     remainingMinutes?: number | null;
     decision: TrialDecision;
+    /**
+     * La base dit l'essai validé, mais le rôle Discord confirmé n'est plus porté
+     * par le membre (rôles frais) : l'essai est traité comme non validé.
+     */
+    confirmedRoleMissing?: boolean;
 }
 
 /** Recruteur d'un membre (registre). */
@@ -181,14 +186,37 @@ export interface RosterRoleInput {
  *   au registre) : `status`/`trial`/`recruiter` valent `null`, `dashboard` vaut `false`.
  * - Un membre Discord déjà représenté par un profil (même `discordId`) n'est **jamais** dupliqué.
  */
+/**
+ * Un essai marqué validé en base ne reste « Essai validé » que si le membre porte
+ * toujours le rôle Discord confirmé configuré. Un rôle retiré (ticket, nettoyage
+ * manuel…) laissait un résidu contradictoire dans la liste et la fiche.
+ *
+ * Les rôles inconnus (`null`/`undefined`, Discord injoignable ou membre absent de
+ * la liste Discord) ne permettent pas de conclure : on conserve la valeur de la base.
+ */
+function resolveConfirmedRoleTrial(input: {
+    validated: boolean;
+    roles: readonly string[] | null | undefined;
+    confirmedRoleId?: string | null;
+}): { validated: boolean; confirmedRoleMissing: boolean } {
+    const roleId = input.confirmedRoleId?.trim();
+    if (!input.validated || !roleId || !input.roles) {
+        return { validated: input.validated, confirmedRoleMissing: false };
+    }
+    if (input.roles.includes(roleId)) return { validated: true, confirmedRoleMissing: false };
+    return { validated: false, confirmedRoleMissing: true };
+}
+
 export function buildMemberRoster(input: {
     profiles: readonly RosterProfileInput[];
     discordOnly: readonly RosterDiscordOnlyInput[];
     rolesByProfileId?: Record<string, string[]> | null;
+    /** Rôle Discord « membre confirmé » configuré sur la guilde (facultatif). */
+    confirmedRoleId?: string | null;
     trialDurationDays: number;
     now?: Date;
 }): RosterRow[] {
-    const { profiles, discordOnly, rolesByProfileId, trialDurationDays } = input;
+    const { profiles, discordOnly, rolesByProfileId, confirmedRoleId, trialDurationDays } = input;
     const now = input.now ?? new Date();
 
     const rows: RosterRow[] = [];
@@ -196,6 +224,15 @@ export function buildMemberRoster(input: {
 
     for (const p of profiles) {
         if (p.discordId) seenDiscordIds.add(p.discordId);
+        const profileRoles =
+            rolesByProfileId && Object.prototype.hasOwnProperty.call(rolesByProfileId, p.profileId)
+                ? rolesByProfileId[p.profileId]
+                : undefined;
+        const trialState = resolveConfirmedRoleTrial({
+            validated: p.trialValidated,
+            roles: profileRoles,
+            confirmedRoleId,
+        });
         rows.push({
             key: `profile:${p.profileId}`,
             profileId: p.profileId,
@@ -215,14 +252,15 @@ export function buildMemberRoster(input: {
             discordNickname: p.discordNickname,
             ankamaId: p.ankamaId,
             trial: {
-                validated: p.trialValidated,
+                validated: trialState.validated,
+                ...(trialState.confirmedRoleMissing ? { confirmedRoleMissing: true } : {}),
                 endsAt: p.trialEndsAt,
                 remainingDays: p.trialRemainingDays,
                 remainingMinutes: p.trialEndsAt
                     ? differenceInMinutes(new Date(p.trialEndsAt), now)
                     : null,
                 decision: getTrialDecision({
-                    trialValidated: p.trialValidated,
+                    trialValidated: trialState.validated,
                     trialEndsAt: p.trialEndsAt,
                     joinedAtIso: p.joinedAt,
                     trialDurationDays,
@@ -248,6 +286,14 @@ export function buildMemberRoster(input: {
         // Date d'arrivée retenue : saisie du registre si présente, sinon arrivée Discord.
         const joinedAt = entry?.guildJoinedAt ?? d.joinedAt ?? null;
         const seniorityDays = d.seniorityDays ?? (joinedAt ? computeSeniorityDays(joinedAt, now) : null);
+        const registryRoles = Array.isArray(d.roles) ? d.roles : null;
+        const trialState = entry
+            ? resolveConfirmedRoleTrial({
+                  validated: entry.trialValidated,
+                  roles: registryRoles,
+                  confirmedRoleId,
+              })
+            : null;
 
         rows.push({
             key: `discord:${d.discordId}`,
@@ -260,32 +306,34 @@ export function buildMemberRoster(input: {
             status: null,
             dashboard: false,
             ...(d.isBot === true ? { isBot: true } : {}),
-            roles: Array.isArray(d.roles) ? d.roles : [],
+            roles: registryRoles ?? [],
             joinedAt,
             seniorityDays,
             pseudoDofus: entry?.pseudoDofus ?? null,
             discordNickname: null,
             ankamaId: entry?.ankamaId ?? null,
             // L'essai n'apparaît que si une ligne de registre a été créée (sinon « — »).
-            trial: entry
-                ? {
-                      validated: entry.trialValidated,
-                      endsAt: entry.trialEndsAt,
-                      // Calculé comme pour un profil dashboard : un `null` en dur faisait
-                      // retomber le badge sur « 0 j restant » (mesuré le 29/10/2026).
-                      remainingDays: entry.trialEndsAt ? differenceInDays(new Date(entry.trialEndsAt), now) : null,
-                      remainingMinutes: entry.trialEndsAt
-                          ? differenceInMinutes(new Date(entry.trialEndsAt), now)
-                          : null,
-                      decision: getTrialDecision({
-                          trialValidated: entry.trialValidated,
-                          trialEndsAt: entry.trialEndsAt,
-                          joinedAtIso: joinedAt ?? now.toISOString(),
-                          trialDurationDays,
-                          now,
-                      }),
-                  }
-                : null,
+            trial:
+                entry && trialState
+                    ? {
+                          validated: trialState.validated,
+                          ...(trialState.confirmedRoleMissing ? { confirmedRoleMissing: true } : {}),
+                          endsAt: entry.trialEndsAt,
+                          // Calculé comme pour un profil dashboard : un `null` en dur faisait
+                          // retomber le badge sur « 0 j restant » (mesuré le 29/10/2026).
+                          remainingDays: entry.trialEndsAt ? differenceInDays(new Date(entry.trialEndsAt), now) : null,
+                          remainingMinutes: entry.trialEndsAt
+                              ? differenceInMinutes(new Date(entry.trialEndsAt), now)
+                              : null,
+                          decision: getTrialDecision({
+                              trialValidated: trialState.validated,
+                              trialEndsAt: entry.trialEndsAt,
+                              joinedAtIso: joinedAt ?? now.toISOString(),
+                              trialDurationDays,
+                              now,
+                          }),
+                      }
+                    : null,
             recruiter:
                 d.recruiterId && d.recruiterName
                     ? { id: d.recruiterId, name: d.recruiterName, avatar: d.recruiterAvatar ?? null }

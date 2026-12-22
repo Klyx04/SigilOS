@@ -104,7 +104,8 @@ describe("branchement de la fiche Dofus", () => {
 
     it("le panneau branche le clic sur la quête et le client transmet le scroll", () => {
         expect(read(PANEL)).toContain("onOpenQuest");
-        expect(read(CLIENT)).toContain("onOpenQuest={scrollToSequence}");
+        expect(read(CLIENT)).toContain("onOpenQuest={revealSequence}");
+        expect(read(CLIENT)).toContain("const revealSequence = useCallback");
     });
 
     it("le filtre Dofus actif est retirable depuis la barre d'actions", () => {

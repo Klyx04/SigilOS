@@ -353,7 +353,11 @@ describe("Panneau public — la MÊME anatomie que le guide interne", () => {
   });
 
   it("l'overlay est une action mise en avant, pas un 4e bouton de grille", () => {
-    expect(PUB).toMatch(/bg-success px-3 py-1\.5 text-xs font-medium text-success-foreground/);
+    // Retour user 22/12 : bouton trop discret / peu intuitif à trouver → CTA à deux
+    // lignes (action + « En jeu, par-dessus Dofus »), bordure et icône dans une tuile.
+    expect(PUB).toContain("border-success/60 bg-success px-3 py-1.5 text-left text-success-foreground");
+    expect(PUB).toContain("En jeu, par-dessus Dofus");
+    expect(PUB).toContain("min-h-11");
     expect(PUB).toMatch(/onClick=\{handleLaunchOverlay\}/);
   });
 });

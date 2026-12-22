@@ -1,10 +1,19 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Shield } from "lucide-react";
+import { ChevronRight, Shield, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getAlignment, getClass } from "@/lib/dofus-assets";
 import { RushAccountCharacters } from "@/components/dofus-quests/rush/RushAccountCharacters";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { useDaTheme } from "@/components/da/da-theme";
+import { daScopeProps } from "@/lib/da-scope";
 import {
   summarizeAlignmentProgress,
   type RushAlignmentIndex,
@@ -83,6 +92,8 @@ export function RushAlignmentOverviewPanel({
 }) {
   const en = locale === "en";
   const [scope, setScope] = useState<"me" | "members">(defaultScope);
+  const [openOwner, setOpenOwner] = useState<string | null>(null);
+  const daScope = daScopeProps(useDaTheme());
 
   const membersList = useMemo(() => members ?? [], [members]);
   const showMembersTab = canSeeMembers ?? membersList.length > 0;
@@ -168,7 +179,10 @@ export function RushAlignmentOverviewPanel({
               summary.current && onGoToSequence ? (
                 <button
                   type="button"
-                  onClick={() => onGoToSequence(summary.current!.primarySequenceId)}
+                  onClick={() => {
+                    onGoToSequence(summary.current!.primarySequenceId);
+                    setOpenOwner(null);
+                  }}
                   className="rounded-[3px] border border-border px-1.5 py-0.5 text-[9px] font-semibold text-muted-foreground transition-colors hover:text-foreground"
                   aria-label={`${en ? "Go to" : "Aller à"} ${summary.current.name}`}
                 >
@@ -181,6 +195,9 @@ export function RushAlignmentOverviewPanel({
     [memberRows, onGoToSequence, en]
   );
 
+  const openGroup = openOwner
+    ? rosterGroups.find((group) => group.ownerKey === openOwner) ?? null
+    : null;
   const meClass = me.classe ? getClass(me.classe) : null;
   const progressValue = Math.min(viewerSummary.lastDoneRank ?? 0, viewerSummary.target || 100);
   const progressPct =
@@ -240,7 +257,7 @@ export function RushAlignmentOverviewPanel({
 
       {scope === "me" || !showMembersTab ? (
         <div className="rounded-[6px] border border-border bg-background/40 p-3">
-          <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex flex-wrap items-start gap-3">
             <div className="flex min-w-0 items-start gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element -- blason local de la DA */}
               <img
@@ -381,10 +398,9 @@ export function RushAlignmentOverviewPanel({
             </p>
           ) : null}
         </div>
-      ) : (
+      ) : rosterGroups.length === 0 ? (
         <RushAccountCharacters
           locale={locale}
-          defaultExpanded
           groups={rosterGroups}
           emptyLabel={
             membersLoading
@@ -398,6 +414,74 @@ export function RushAlignmentOverviewPanel({
                   : "Aucun alignement de membre à afficher."
           }
         />
+      ) : (
+        <>
+          <div className="space-y-1">
+            {rosterGroups.map((group) => (
+              <button
+                key={group.ownerKey}
+                type="button"
+                onClick={() => setOpenOwner(group.ownerKey)}
+                aria-haspopup="dialog"
+                aria-label={
+                  en
+                    ? `View characters of ${group.ownerLabel} (${group.characters.length})`
+                    : `Voir les personnages de ${group.ownerLabel} (${group.characters.length})`
+                }
+                className="flex w-full items-center gap-2 rounded-[5px] border border-border bg-background/40 px-2.5 py-2 text-left transition-colors hover:border-success/40 hover:bg-elevated focus-visible:outline-2 focus-visible:outline-success/50"
+              >
+                <Users className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[11px] font-semibold text-foreground">
+                    {group.ownerLabel}
+                  </span>
+                  <span className="block truncate text-[10px] text-muted-foreground">
+                    {group.characters.map((entry) => entry.name).join(" · ")}
+                  </span>
+                </span>
+                <span className="shrink-0 rounded-[3px] border border-border bg-elevated px-1 py-0.5 text-[9px] font-semibold text-muted-foreground">
+                  {group.characters.length}{" "}
+                  {en
+                    ? group.characters.length > 1
+                      ? "characters"
+                      : "character"
+                    : `personnage${group.characters.length > 1 ? "s" : ""}`}
+                </span>
+                <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+          <Dialog
+            open={!!openGroup}
+            onOpenChange={(next) => {
+              if (!next) setOpenOwner(null);
+            }}
+          >
+            <DialogContent
+              {...daScope}
+              overlayClassName="da-modal-scrim"
+              className="da-modal da-portal flex max-h-[min(85svh,calc(100dvh-1.5rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg"
+            >
+              <DialogHeader className="da-modal-head shrink-0">
+                <DialogTitle className="da-modal-title">{openGroup?.ownerLabel ?? ""}</DialogTitle>
+                <DialogDescription className="da-modal-sub">
+                  {en
+                    ? `${openGroup?.characters.length ?? 0} character(s) — alignment progress and next quest`
+                    : `${openGroup?.characters.length ?? 0} personnage(s) — progression d'alignement et prochaine quête`}
+                </DialogDescription>
+              </DialogHeader>
+              <div className="da-modal-body min-h-0 flex-1 overflow-y-auto">
+                {openGroup ? (
+                  <RushAccountCharacters
+                    locale={locale}
+                    defaultExpanded
+                    groups={[openGroup]}
+                  />
+                ) : null}
+              </div>
+            </DialogContent>
+          </Dialog>
+        </>
       )}
     </section>
   );

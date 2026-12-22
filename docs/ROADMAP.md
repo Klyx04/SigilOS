@@ -197,7 +197,7 @@
 
 | ID | Chantier | Livré |
 |---|---|---|
-| `GUIDES-SEO-RAIDS` | Guides, SEO, Rush, overlays raids (lots #1683–#1688) — verrous `guides-accuracy-lot2`, `guides-da-gouache-lot4`, `raid-live-coop-lot5`, `raid-overlay-da-lot6` | 22/12/2026 |
+| `GUIDES-SEO-RAIDS` | Guides, SEO, Rush, overlays raids, outils PWR/Brisage, énigmes coop (#1683–#1691) — verrous `guides-*`, `raid-*`, `*-lot7` | 22/12/2026 |
 | `UI-CALENDAR` | Calendrier — DA Gouache (en-tête illustré Gouache, grille, cartes, 7 modales) — verrou `calendar-da-gouache` (5) | 21/12/2026 |
 | `UI-SERVICES` | Services — DA Gouache (9 modales) — verrou `services-da-gouache` (8) | 21/12/2026 |
 | `UI-DJ` | Donjons & Quêtes — DA Gouache : en-tête `gouache`, fiche détail en modale, clôture Radix (Terminer), carte quête HD compacte, filtres refondus, cartes mémoïsées, scope `DA_DASHBOARD_SCOPE` — verrous `dj-da-gouache` (5), `dj-module-complet` (7), `dj-detail-cloture-et-carte` (6) | 21/12/2026 |

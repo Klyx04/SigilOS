@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import { Ship, Check, RotateCcw, Copy, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { copyToClipboard } from "@/lib/clipboard";
@@ -15,6 +15,10 @@ export interface JardinsEnigmaTrackerProps {
   compact?: boolean;
   defaultTab?: JardinsEnigmaTab;
   onCopyTravel?: (cmd: string) => void;
+  /** État partagé (session live Redis) : prioritaire sur le localStorage quand il est fourni. */
+  syncedState?: JardinsEnigmaState | null;
+  /** Remonte les modifications locales vers l'état partagé (debounce côté composant). */
+  onSyncedStateChange?: (next: JardinsEnigmaState) => void;
 }
 
 const ENIGMA_STORAGE_KEY = "sigilos:jardin:enigma-tracker:v1";
@@ -126,7 +130,13 @@ function getStatuesTruthTable(isEn: boolean): Record<string, { pos: string; arro
   };
 }
 
-export function JardinsEnigmaTracker({ compact = false, defaultTab = "statues", onCopyTravel }: JardinsEnigmaTrackerProps) {
+export function JardinsEnigmaTracker({
+  compact = false,
+  defaultTab = "statues",
+  onCopyTravel,
+  syncedState = null,
+  onSyncedStateChange,
+}: JardinsEnigmaTrackerProps) {
   const [activeTab, setActiveTab] = useState<JardinsEnigmaTab>(defaultTab);
   const [hydrated, setHydrated] = useState(false);
 
@@ -163,9 +173,17 @@ export function JardinsEnigmaTracker({ compact = false, defaultTab = "statues", 
   const [activeDirection, setActiveDirection] = useState<"haut" | "bas" | "gauche" | "droite">("haut");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  // Hydratation client-only depuis localStorage (état validé, zéro mismatch SSR)
+  const onSyncedStateChangeRef = useRef(onSyncedStateChange);
+  const lastSyncedJsonRef = useRef<string | null>(null);
+
   useEffect(() => {
-    const saved = readPersistedEnigmaState();
+    onSyncedStateChangeRef.current = onSyncedStateChange;
+  }, [onSyncedStateChange]);
+
+  // Hydratation client-only : état partagé (live) prioritaire, sinon localStorage validé.
+  useEffect(() => {
+    const saved = syncedState ? sanitizeJardinsEnigmaState(syncedState) : readPersistedEnigmaState();
+    if (syncedState) lastSyncedJsonRef.current = JSON.stringify(saved);
     setPiecesPos(saved.piecesPos);
     setObjetsSlots(saved.objetsSlots);
     setFleursPerRomain(saved.fleursPerRomain);
@@ -175,25 +193,51 @@ export function JardinsEnigmaTracker({ compact = false, defaultTab = "statues", 
     setStatueSelected(saved.statueSelected);
     setActiveDirection(saved.activeDirection);
     setHydrated(true);
+    // Hydratation unique au montage : les mises à jour live passent par l'effet dédié ci-dessous.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Adoption des modifications venues des coéquipiers (session live).
+  useEffect(() => {
+    if (!syncedState) return;
+    const clean = sanitizeJardinsEnigmaState(syncedState);
+    const json = JSON.stringify(clean);
+    if (json === lastSyncedJsonRef.current) return;
+    lastSyncedJsonRef.current = json;
+    setPiecesPos(clean.piecesPos);
+    setObjetsSlots(clean.objetsSlots);
+    setFleursPerRomain(clean.fleursPerRomain);
+    setSelectedColor(clean.selectedColor);
+    setBoatsMap1(clean.boatsMap1);
+    setBoatsMap2(clean.boatsMap2);
+    setStatueSelected(clean.statueSelected);
+    setActiveDirection(clean.activeDirection);
+  }, [syncedState]);
 
   useEffect(() => {
     if (!hydrated || typeof window === "undefined") return;
+    const payload: JardinsEnigmaState = {
+      piecesPos,
+      objetsSlots,
+      fleursPerRomain,
+      selectedColor,
+      boatsMap1,
+      boatsMap2,
+      statueSelected,
+      activeDirection,
+    };
+    const json = JSON.stringify(payload);
     try {
-      const payload: JardinsEnigmaState = {
-        piecesPos,
-        objetsSlots,
-        fleursPerRomain,
-        selectedColor,
-        boatsMap1,
-        boatsMap2,
-        statueSelected,
-        activeDirection,
-      };
-      window.localStorage.setItem(ENIGMA_STORAGE_KEY, JSON.stringify(payload));
+      window.localStorage.setItem(ENIGMA_STORAGE_KEY, json);
     } catch {
       // mode privé / quota plein — silencieux
     }
+    if (!onSyncedStateChangeRef.current || json === lastSyncedJsonRef.current) return;
+    const timer = window.setTimeout(() => {
+      lastSyncedJsonRef.current = json;
+      onSyncedStateChangeRef.current?.(payload);
+    }, 250);
+    return () => window.clearTimeout(timer);
   }, [hydrated, piecesPos, objetsSlots, fleursPerRomain, selectedColor, boatsMap1, boatsMap2, statueSelected, activeDirection]);
 
   // Handlers

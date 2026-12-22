@@ -333,7 +333,8 @@ export async function getRaidCoopState(
 
 /**
  * Mise à jour collaborative (PV partagés Jardin, porte-pince Gigalodon,
- * formes Exécrabe, timer lumière, escouades). Ouverte aux membres actifs de la guilde.
+ * formes Exécrabe, timer lumière, escouades, 4 solveurs d'énigmes du Jardin).
+ * Ouverte aux membres actifs de la guilde.
  */
 export async function updateRaidCoopState(
     discordGuildId: string,

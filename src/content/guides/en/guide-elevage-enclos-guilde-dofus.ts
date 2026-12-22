@@ -17,11 +17,11 @@ export const guide = {
         </div>
 
         <!-- ── COCKPIT BANNER BREEDING STUDIO ─────────────────────────────── -->
-        <div class="my-8 relative overflow-hidden rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-500/10 via-zinc-900/80 to-zinc-950 p-6 shadow-xl">
+        <div class="my-8 relative overflow-hidden rounded-2xl border border-amber-500/30 bg-surface p-6">
             <div class="flex flex-col md:flex-row items-center justify-between gap-6 relative z-10">
                 <div class="flex items-center gap-5">
-                    <div class="relative w-20 h-20 shrink-0 rounded-2xl bg-amber-500/10 border border-amber-500/30 p-2 flex items-center justify-center shadow-inner">
-                        <img src="/images/guides/elevage/dragodindes.png" alt="Dragoturkey SigilOS Studio" class="no-zoom w-16 h-16 object-contain filter drop-shadow-[0_4px_12px_rgba(245,158,11,0.3)]" />
+                    <div class="relative w-20 h-20 shrink-0 rounded-2xl bg-amber-500/10 border border-amber-500/30 p-2 flex items-center justify-center">
+                        <img src="/images/guides/elevage/dragodindes.png" alt="Dragoturkey SigilOS Studio" class="no-zoom w-16 h-16 object-contain" />
                     </div>
                     <div>
                         <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold text-[11px] mb-1.5">
@@ -33,7 +33,7 @@ export const guide = {
                         </p>
                     </div>
                 </div>
-                <a href="/elevage" class="shrink-0 inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-amber-500 text-zinc-950 font-bold text-xs hover:bg-amber-400 transition-all shadow-lg hover:shadow-amber-500/20 hover:scale-[1.02]">
+                <a href="/elevage" class="shrink-0 inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-amber-500 text-[var(--da-on)] font-bold text-xs hover:bg-amber-400 transition-all hover:shadow-amber-500/20 hover:scale-[1.02]">
                     <img src="/images/guides/elevage/dragodindes.png" alt="" class="no-zoom w-4 h-4 object-contain" />
                     <span>Launch Breeding Studio 3.7 →</span>
                 </a>
@@ -41,9 +41,9 @@ export const guide = {
         </div>
 
         <!-- ── HEADER BANNER FAMILIES ────────────────────────────────────── -->
-        <div class="my-6 rounded-2xl overflow-hidden border border-white/10 shadow-2xl bg-zinc-900/60 p-2 text-center">
+        <div class="my-6 rounded-2xl overflow-hidden border border-border bg-surface p-2 text-center">
             <img src="/images/guides/elevage/montures_types.jpg" alt="The 3 mount families in Dofus" class="rounded-xl w-full max-h-[380px] object-cover" />
-            <span class="text-xs text-zinc-400 mt-2 block font-medium">The 3 mount families across 10 generations: Dragoturkeys, Seemyools and Rhineetles — levels 1 to 200</span>
+            <span class="text-xs text-muted-foreground mt-2 block font-medium">The 3 mount families across 10 generations: Dragoturkeys, Seemyools and Rhineetles — levels 1 to 200</span>
         </div>
 
         <!-- ── DYNAMIC 6 TABS CONTAINER ───────────────────────────────────── -->
@@ -81,21 +81,21 @@ export const guide = {
                 </p>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 my-4">
-                    <div class="p-3.5 rounded-xl bg-zinc-900/70 border border-white/10 text-xs">
+                    <div class="p-3.5 rounded-xl bg-surface border border-border text-xs">
                         <strong class="text-amber-300 block mb-1">❌ No More Certificates</strong>
-                        <p class="text-zinc-400 text-[11px]">Mounts are direct equipable inventory items stored in bags or stables without expiration dates.</p>
+                        <p class="text-muted-foreground text-[11px]">Mounts are direct equipable inventory items stored in bags or stables without expiration dates.</p>
                     </div>
-                    <div class="p-3.5 rounded-xl bg-zinc-900/70 border border-white/10 text-xs">
+                    <div class="p-3.5 rounded-xl bg-surface border border-border text-xs">
                         <strong class="text-cyan-300 block mb-1">❌ No Fatigue or Energy</strong>
-                        <p class="text-zinc-400 text-[11px]">Mounts no longer tire out and do not require energy points to be ridden or bred.</p>
+                        <p class="text-muted-foreground text-[11px]">Mounts no longer tire out and do not require energy points to be ridden or bred.</p>
                     </div>
-                    <div class="p-3.5 rounded-xl bg-zinc-900/70 border border-white/10 text-xs">
+                    <div class="p-3.5 rounded-xl bg-surface border border-border text-xs">
                         <strong class="text-emerald-300 block mb-1">⚡ Instant Birth</strong>
-                        <p class="text-zinc-400 text-[11px]">No gestation delay: mating instantly yields the newborn mount, while parents become sterile.</p>
+                        <p class="text-muted-foreground text-[11px]">No gestation delay: mating instantly yields the newborn mount, while parents become sterile.</p>
                     </div>
-                    <div class="p-3.5 rounded-xl bg-zinc-900/70 border border-white/10 text-xs">
+                    <div class="p-3.5 rounded-xl bg-surface border border-border text-xs">
                         <strong class="text-rose-300 block mb-1">🏠 Shared Public Paddocks</strong>
-                        <p class="text-zinc-400 text-[11px]">Private paddocks are gone: all activities take place across the 6 Breeder Village public paddocks.</p>
+                        <p class="text-muted-foreground text-[11px]">Private paddocks are gone: all activities take place across the 6 Breeder Village public paddocks.</p>
                     </div>
                 </div>
 
@@ -105,23 +105,23 @@ export const guide = {
                 </p>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 my-6">
-                    <div class="p-4 rounded-xl bg-zinc-900/80 border border-amber-500/20 text-center flex flex-col items-center">
+                    <div class="p-4 rounded-xl bg-surface border border-amber-500/20 text-center flex flex-col items-center">
                         <img src="/images/guides/elevage/dragodindes.png" alt="Dragoturkeys" class="h-24 w-auto object-contain mb-2" />
                         <strong class="text-amber-300 text-sm">Dragoturkeys (66 coats)</strong>
-                        <p class="text-xs text-zinc-400 mt-1"><strong>10 generations.</strong> Signature bonus: <strong>Vitality</strong> (300 at level 100, 400 at level 200), Power and elemental stats. Ideal starting species.</p>
-                        <img src="/images/guides/elevage/stats_dragodindes.jpg" alt="Dragoturkey stats" class="mt-3 rounded border border-white/5 w-full" />
+                        <p class="text-xs text-muted-foreground mt-1"><strong>10 generations.</strong> Signature bonus: <strong>Vitality</strong> (300 at level 100, 400 at level 200), Power and elemental stats. Ideal starting species.</p>
+                        <img src="/images/guides/elevage/stats_dragodindes.jpg" alt="Dragoturkey stats" class="mt-3 rounded border border-border w-full" />
                     </div>
-                    <div class="p-4 rounded-xl bg-zinc-900/80 border border-emerald-500/20 text-center flex flex-col items-center">
+                    <div class="p-4 rounded-xl bg-surface border border-emerald-500/20 text-center flex flex-col items-center">
                         <img src="/images/guides/elevage/muldos.png" alt="Seemyools" class="h-24 w-auto object-contain mb-2" />
                         <strong class="text-emerald-300 text-sm">Seemyools (82 coats)</strong>
-                        <p class="text-xs text-zinc-400 mt-1"><strong>10 generations.</strong> Signature bonus: <strong>+1 MP</strong> guaranteed at level 100+, % resistances and stats. Dedicated achievement: <em>Aquatic Generations</em>.</p>
-                        <img src="/images/guides/elevage/stats_muldos.jpg" alt="Seemyool stats" class="mt-3 rounded border border-white/5 w-full" />
+                        <p class="text-xs text-muted-foreground mt-1"><strong>10 generations.</strong> Signature bonus: <strong>+1 MP</strong> guaranteed at level 100+, % resistances and stats. Dedicated achievement: <em>Aquatic Generations</em>.</p>
+                        <img src="/images/guides/elevage/stats_muldos.jpg" alt="Seemyool stats" class="mt-3 rounded border border-border w-full" />
                     </div>
-                    <div class="p-4 rounded-xl bg-zinc-900/80 border border-rose-500/20 text-center flex flex-col items-center">
+                    <div class="p-4 rounded-xl bg-surface border border-rose-500/20 text-center flex flex-col items-center">
                         <img src="/images/guides/elevage/volkornes.png" alt="Rhineetles" class="h-24 w-auto object-contain mb-2" />
                         <strong class="text-rose-300 text-sm">Rhineetles (80 coats)</strong>
-                        <p class="text-xs text-zinc-400 mt-1"><strong>10 generations.</strong> Signature bonus: <strong>+1 AP</strong> guaranteed at level 100+, critical hits and primary stats. Dedicated achievement: <em>Generation V</em>.</p>
-                        <img src="/images/guides/elevage/stats_volkornes.jpg" alt="Rhineetle stats" class="mt-3 rounded border border-white/5 w-full" />
+                        <p class="text-xs text-muted-foreground mt-1"><strong>10 generations.</strong> Signature bonus: <strong>+1 AP</strong> guaranteed at level 100+, critical hits and primary stats. Dedicated achievement: <em>Generation V</em>.</p>
+                        <img src="/images/guides/elevage/stats_volkornes.jpg" alt="Rhineetle stats" class="mt-3 rounded border border-border w-full" />
                     </div>
                 </div>
 
@@ -139,28 +139,28 @@ export const guide = {
                 </p>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 my-6">
-                    <div class="p-3 rounded-xl bg-zinc-900/60 border border-white/10">
+                    <div class="p-3 rounded-xl bg-surface border border-border">
                         <img src="/images/guides/elevage/zone_dragodindes.jpg" alt="Dragoturkey Territory" class="rounded-lg w-full h-32 object-cover mb-2" />
                         <strong class="text-amber-300 text-xs block">Dragoturkey Territory</strong>
-                        <p class="text-[11px] text-zinc-400 mt-1">Koalak Mountain (wild Almond, Ginger, Golden). Level 60.</p>
+                        <p class="text-[11px] text-muted-foreground mt-1">Koalak Mountain (wild Almond, Ginger, Golden). Level 60.</p>
                     </div>
-                    <div class="p-3 rounded-xl bg-zinc-900/60 border border-white/10">
+                    <div class="p-3 rounded-xl bg-surface border border-border">
                         <img src="/images/guides/elevage/zone_muldos.jpg" alt="Seemyool Basin" class="rounded-lg w-full h-32 object-cover mb-2" />
                         <strong class="text-emerald-300 text-xs block">Seemyool Basin</strong>
-                        <p class="text-[11px] text-zinc-400 mt-1">Sufokia Bay (Abyss). Level 60 monsters accessible without diving.</p>
+                        <p class="text-[11px] text-muted-foreground mt-1">Sufokia Bay (Abyss). Level 60 monsters accessible without diving.</p>
                     </div>
-                    <div class="p-3 rounded-xl bg-zinc-900/60 border border-white/10">
+                    <div class="p-3 rounded-xl bg-surface border border-border">
                         <img src="/images/guides/elevage/zone_volkornes.jpg" alt="Brakmar Stud Farm" class="rounded-lg w-full h-32 object-cover mb-2" />
                         <strong class="text-rose-300 text-xs block">Brakmar Stud Farm</strong>
-                        <p class="text-[11px] text-zinc-400 mt-1">South of Brakmar walls. Level 60 monsters.</p>
+                        <p class="text-[11px] text-muted-foreground mt-1">South of Brakmar walls. Level 60 monsters.</p>
                     </div>
                 </div>
 
-                <div class="flex flex-col sm:flex-row items-center gap-6 my-6 p-4 rounded-xl bg-zinc-900/40 border border-white/10">
+                <div class="flex flex-col sm:flex-row items-center gap-6 my-6 p-4 rounded-xl bg-surface border border-border">
                     <img src="/images/guides/elevage/filet_universel.png" alt="Capture Nets" class="w-20 h-20 object-contain shrink-0" />
                     <div>
                         <strong class="text-sm text-foreground block mb-1">The 4 Net Tiers (Breeder Profession):</strong>
-                        <ul class="text-xs text-zinc-300 space-y-1">
+                        <ul class="text-xs text-foreground/90 space-y-1">
                             <li>• <strong>Universal capture net (Level 1):</strong> Captures target mount at end of battle.</li>
                             <li>• <strong>Multiplying net (Level 100):</strong> Captures and <em>duplicates</em> the mount (receive 2 copies).</li>
                             <li>• <strong>Reinforced net (Level 150):</strong> Captures across a <strong>circle radius of 3</strong>.</li>
@@ -174,37 +174,37 @@ export const guide = {
                     Breeding logistics occur on the <strong>6 Breeder Village maps at [-18, 0]</strong>, progressively unlocked by breeder profession levels:
                 </p>
 
-                <div class="my-4 rounded-xl overflow-hidden border border-white/10">
+                <div class="my-4 rounded-xl overflow-hidden border border-border">
                     <img src="/images/guides/elevage/enclos_guilde.jpg" alt="Breeder Village paddock" class="w-full h-48 object-cover" />
                 </div>
 
                 <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 my-4 text-center">
-                    <div class="p-2.5 rounded-lg bg-zinc-900/60 border border-white/10 text-xs">
-                        <span class="text-zinc-500 block text-[10px]">Level 1</span>
-                        <strong class="text-zinc-200">Beginner</strong>
+                    <div class="p-2.5 rounded-lg bg-surface border border-border text-xs">
+                        <span class="text-muted-foreground block text-[10px]">Level 1</span>
+                        <strong class="text-foreground">Beginner</strong>
                         <span class="text-[10px] text-amber-400 block font-mono">[-18, 0]</span>
                     </div>
-                    <div class="p-2.5 rounded-lg bg-zinc-900/60 border border-white/10 text-xs">
-                        <span class="text-zinc-500 block text-[10px]">Level 40</span>
-                        <strong class="text-zinc-200">Novice</strong>
+                    <div class="p-2.5 rounded-lg bg-surface border border-border text-xs">
+                        <span class="text-muted-foreground block text-[10px]">Level 40</span>
+                        <strong class="text-foreground">Novice</strong>
                         <span class="text-[10px] text-amber-400 block font-mono">[-19, 0]</span>
                     </div>
-                    <div class="p-2.5 rounded-lg bg-zinc-900/60 border border-white/10 text-xs">
-                        <span class="text-zinc-500 block text-[10px]">Level 80</span>
-                        <strong class="text-zinc-200">Apprentice</strong>
+                    <div class="p-2.5 rounded-lg bg-surface border border-border text-xs">
+                        <span class="text-muted-foreground block text-[10px]">Level 80</span>
+                        <strong class="text-foreground">Apprentice</strong>
                         <span class="text-[10px] text-amber-400 block font-mono">[-20, 0]</span>
                     </div>
-                    <div class="p-2.5 rounded-lg bg-zinc-900/60 border border-white/10 text-xs">
-                        <span class="text-zinc-500 block text-[10px]">Level 120</span>
-                        <strong class="text-zinc-200">Initiate</strong>
+                    <div class="p-2.5 rounded-lg bg-surface border border-border text-xs">
+                        <span class="text-muted-foreground block text-[10px]">Level 120</span>
+                        <strong class="text-foreground">Initiate</strong>
                         <span class="text-[10px] text-amber-400 block font-mono">[-20, 2]</span>
                     </div>
-                    <div class="p-2.5 rounded-lg bg-zinc-900/60 border border-white/10 text-xs">
-                        <span class="text-zinc-500 block text-[10px]">Level 160</span>
-                        <strong class="text-zinc-200">Veteran</strong>
+                    <div class="p-2.5 rounded-lg bg-surface border border-border text-xs">
+                        <span class="text-muted-foreground block text-[10px]">Level 160</span>
+                        <strong class="text-foreground">Veteran</strong>
                         <span class="text-[10px] text-amber-400 block font-mono">[-19, 2]</span>
                     </div>
-                    <div class="p-2.5 rounded-lg bg-zinc-900/60 border border-amber-500/30 text-xs bg-amber-500/5">
+                    <div class="p-2.5 rounded-lg bg-surface border border-amber-500/30 text-xs bg-amber-500/5">
                         <span class="text-amber-400 block text-[10px]">Level 200</span>
                         <strong class="text-amber-300">Master</strong>
                         <span class="text-[10px] text-amber-400 block font-mono">[-18, 2]</span>
@@ -221,7 +221,7 @@ export const guide = {
             <!-- ════════════════════════════════════════════════════════════════ -->
             <!-- TAB 2 : SERENITY & MOOD                                         -->
             <!-- ════════════════════════════════════════════════════════════════ -->
-            <div class="guide-tab-pane hidden" data-pane="serenite">
+            <div class="guide-tab-pane" data-pane="serenite">
                 <h2>I. The 4 Serenity Windows & Smiley Moods</h2>
                 <p>
                     To become <strong>Fertile</strong>, a mount must maximize its 3 gauges (<strong>Endurance</strong>, <strong>Maturity</strong>, <strong>Love</strong>).
@@ -230,7 +230,7 @@ export const guide = {
 
                 <div class="guide-image-container my-6 text-center">
                     <img src="/images/guides/elevage/smileys_humeur.png" alt="Mood smileys and serenity zones" class="guide-image max-w-md mx-auto rounded-lg border border-border" />
-                    <span class="text-xs text-zinc-400 mt-2 block">The 4 serenity zones and matching in-game smileys</span>
+                    <span class="text-xs text-muted-foreground mt-2 block">The 4 serenity zones and matching in-game smileys</span>
                 </div>
 
                 <table>
@@ -277,8 +277,8 @@ export const guide = {
                 </table>
 
                 <div class="my-6 text-center">
-                    <img src="/images/guides/elevage/jauges_enclos.png" alt="Paddock gauges interface" class="rounded-xl mx-auto max-h-[300px] border border-white/10 shadow-lg" />
-                    <span class="text-xs text-zinc-400 mt-2 block">Paddock gauges and injected catalysts control dashboard</span>
+                    <img src="/images/guides/elevage/jauges_enclos.png" alt="Paddock gauges interface" class="rounded-xl mx-auto max-h-[300px] border border-border" />
+                    <span class="text-xs text-muted-foreground mt-2 block">Paddock gauges and injected catalysts control dashboard</span>
                 </div>
 
                 <div class="callout callout-warning">
@@ -289,9 +289,9 @@ export const guide = {
                     </p>
                 </div>
 
-                <div class="p-4 rounded-xl bg-zinc-900/80 border border-amber-500/20 my-6">
+                <div class="p-4 rounded-xl bg-surface border border-amber-500/20 my-6">
                     <strong class="text-amber-300 text-sm block mb-2">⚡ The 2-Step Protocol to Reach Fertility Without Drift:</strong>
-                    <ol class="text-xs text-zinc-300 space-y-2 list-decimal pl-4">
+                    <ol class="text-xs text-foreground/90 space-y-2 list-decimal pl-4">
                         <li>
                             <strong>Phase 1 (Endurance + Maturity simultaneously):</strong> Calibrate serenity between <strong>-2,000 and -1</strong> (Blue smiley :(). Activate both <strong>Lightning Rod</strong> and <strong>Drinking Trough</strong>. Your mount raises endurance AND maturity together!
                         </li>
@@ -310,7 +310,7 @@ export const guide = {
                             <p class="text-[11px] text-muted-foreground mt-0.5">Calculate catalyst steps and exact duration before boundary crossing in Breeding Studio.</p>
                         </div>
                     </div>
-                    <a href="/elevage" class="shrink-0 px-4 py-2 rounded-lg bg-cyan-500 text-zinc-950 font-semibold text-xs hover:bg-cyan-400 transition-colors">
+                    <a href="/elevage" class="shrink-0 px-4 py-2 rounded-lg bg-cyan-500 text-[var(--da-on)] font-semibold text-xs hover:bg-cyan-400 transition-colors">
                         Open Timer →
                     </a>
                 </div>
@@ -319,7 +319,7 @@ export const guide = {
             <!-- ════════════════════════════════════════════════════════════════ -->
             <!-- TAB 3 : MATING, FAMILY TREES & MAKINAS                          -->
             <!-- ════════════════════════════════════════════════════════════════ -->
-            <div class="guide-tab-pane hidden" data-pane="reproduction">
+            <div class="guide-tab-pane" data-pane="reproduction">
                 <h2>I. Immediate Mating & Target Generation Odds</h2>
                 <p>
                     Mating is triggered directly from the stable between fertile male and female mounts of the same species.
@@ -327,13 +327,13 @@ export const guide = {
                 </p>
 
                 <div class="my-6 text-center">
-                    <img src="/images/guides/elevage/accouplement_interface.jpg" alt="Mating interface Unity 3.7" class="rounded-xl mx-auto max-h-[300px] border border-white/10 shadow-lg" />
-                    <span class="text-xs text-zinc-400 mt-2 block">Mating interface featuring Makina catalyst insertion</span>
+                    <img src="/images/guides/elevage/accouplement_interface.jpg" alt="Mating interface Unity 3.7" class="rounded-xl mx-auto max-h-[300px] border border-border" />
+                    <span class="text-xs text-muted-foreground mt-2 block">Mating interface featuring Makina catalyst insertion</span>
                 </div>
 
                 <p>Probability to obtain the <strong>Target Generation</strong> (highest among both lineages) follows this formula:</p>
 
-                <div class="p-4 rounded-xl bg-zinc-900 border border-white/10 font-mono text-center text-xs sm:text-sm text-amber-300 my-4">
+                <div class="p-4 rounded-xl bg-surface border border-border font-mono text-center text-xs sm:text-sm text-amber-300 my-4">
                     Chance = 30% (Base) + (Parent 1 Level × 0.15%) + (Parent 2 Level × 0.15%) + Optimakina (+20%) + Takeza (+20%)
                 </div>
 
@@ -343,7 +343,7 @@ export const guide = {
                         With Optimakina boosted to <strong>+20%</strong> (up from 10%), only <strong>50%</strong> remains to be covered by parent levels.
                         You reach <strong>100% guaranteed target odds</strong> once both parents' levels sum up to <strong>334</strong>:
                     </p>
-                    <ul class="text-xs text-zinc-300 mt-2 space-y-1">
+                    <ul class="text-xs text-foreground/90 mt-2 space-y-1">
                         <li>• Two <strong>level 167</strong> parents + Optimakina = 30% + 50.1% + 20% = <strong>100% guaranteed</strong>!</li>
                         <li>• One <strong>level 200</strong> parent + one <strong>level 134</strong> parent + Optimakina = 30% + 30% + 20.1% + 20% = <strong>100% guaranteed</strong>!</li>
                         <li><em>Massive saving:</em> No need to level both parents to 200 to secure target generation climbs.</li>
@@ -359,7 +359,7 @@ export const guide = {
                             <p class="text-[11px] text-muted-foreground mt-0.5">Check odds and compute level targets in our Breeding Studio Cross Calculator.</p>
                         </div>
                     </div>
-                    <a href="/elevage" class="shrink-0 px-4 py-2 rounded-lg bg-amber-500 text-zinc-950 font-semibold text-xs hover:bg-amber-400 transition-colors">
+                    <a href="/elevage" class="shrink-0 px-4 py-2 rounded-lg bg-amber-500 text-[var(--da-on)] font-semibold text-xs hover:bg-amber-400 transition-colors">
                         Test my crosses →
                     </a>
                 </div>
@@ -368,20 +368,20 @@ export const guide = {
                 <p>Consumable catalysts crafted by breeders (one Makina per mating):</p>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 my-6">
-                    <div class="p-4 rounded-xl bg-zinc-900/70 border border-cyan-500/30 text-center">
+                    <div class="p-4 rounded-xl bg-surface border border-cyan-500/30 text-center">
                         <img src="/images/guides/elevage/animakina.png" alt="Animakina" class="h-16 w-auto mx-auto mb-2" />
                         <strong class="text-cyan-300 text-sm block">Animakina (Update 3.7)</strong>
-                        <p class="text-xs text-zinc-300 mt-1">Allows <strong>guaranteed 100% baby sex choice (Male ♂ or Female ♀)</strong>. Permanently ends gender bottlenecks.</p>
+                        <p class="text-xs text-foreground/90 mt-1">Allows <strong>guaranteed 100% baby sex choice (Male ♂ or Female ♀)</strong>. Permanently ends gender bottlenecks.</p>
                     </div>
-                    <div class="p-4 rounded-xl bg-zinc-900/70 border border-emerald-500/30 text-center">
+                    <div class="p-4 rounded-xl bg-surface border border-emerald-500/30 text-center">
                         <img src="/images/guides/elevage/optimakina.png" alt="Optimakina" class="h-16 w-auto mx-auto mb-2" />
                         <strong class="text-emerald-300 text-sm block">Optimakina (+20%)</strong>
-                        <p class="text-xs text-zinc-300 mt-1">Grants <strong>+20% bonus chance</strong> (up from 10%) to obtain target generation during mating.</p>
+                        <p class="text-xs text-foreground/90 mt-1">Grants <strong>+20% bonus chance</strong> (up from 10%) to obtain target generation during mating.</p>
                     </div>
-                    <div class="p-4 rounded-xl bg-zinc-900/70 border border-purple-500/30 text-center">
+                    <div class="p-4 rounded-xl bg-surface border border-purple-500/30 text-center">
                         <img src="/images/guides/elevage/kromakina.png" alt="Kromakina" class="h-16 w-auto mx-auto mb-2" />
                         <strong class="text-purple-300 text-sm block">Kromakina</strong>
-                        <p class="text-xs text-zinc-300 mt-1">Transfers the <strong>Chameleon</strong> trait with 100% certainty (mount adopts character clothing colors).</p>
+                        <p class="text-xs text-foreground/90 mt-1">Transfers the <strong>Chameleon</strong> trait with 100% certainty (mount adopts character clothing colors).</p>
                     </div>
                 </div>
 
@@ -392,11 +392,11 @@ export const guide = {
                 </p>
 
                 <div class="my-4 text-center">
-                    <img src="/images/guides/elevage/arbre_genetique.jpg" alt="Dofus mount family tree" class="rounded-xl mx-auto max-h-[280px] border border-white/10" />
-                    <span class="text-xs text-zinc-400 mt-2 block">Simplified genetic tree (Parents and Grandparents only)</span>
+                    <img src="/images/guides/elevage/arbre_genetique.jpg" alt="Dofus mount family tree" class="rounded-xl mx-auto max-h-[280px] border border-border" />
+                    <span class="text-xs text-muted-foreground mt-2 block">Simplified genetic tree (Parents and Grandparents only)</span>
                 </div>
 
-                <div class="p-4 rounded-xl bg-zinc-900/70 border border-white/10 text-xs text-zinc-300 space-y-1.5 my-4">
+                <div class="p-4 rounded-xl bg-surface border border-border text-xs text-foreground/90 space-y-1.5 my-4">
                     <strong class="text-amber-300 block mb-1">Why purify lineages?</strong>
                     <p>• Parents hold the primary weight in newborn coat determination, while grandparents exert a secondary influence.</p>
                     <p>• A <strong>pure lineage</strong> mount has parents and grandparents belonging to the exact same breed.</p>
@@ -451,7 +451,7 @@ export const guide = {
             <!-- ════════════════════════════════════════════════════════════════ -->
             <!-- TAB 4 : LEVEL 200 XP, PROFIT & ACHIEVEMENTS                     -->
             <!-- ════════════════════════════════════════════════════════════════ -->
-            <div class="guide-tab-pane hidden" data-pane="rentabilite">
+            <div class="guide-tab-pane" data-pane="rentabilite">
                 <h2>I. Raising a Mount to Level 200 (Manger XP)</h2>
                 <p>
                     Mounts advance from level 1 to level 200 by earning <strong>867,582 XP</strong> via the Manger paddock device.
@@ -511,8 +511,8 @@ export const guide = {
                 </p>
 
                 <div class="my-6 text-center">
-                    <img src="/images/guides/elevage/clonage_interface.jpg" alt="Unity cloning interface" class="rounded-xl mx-auto max-h-[280px] border border-white/10 shadow-lg" />
-                    <span class="text-xs text-zinc-400 mt-2 block">Cloning interface: merging 2 sterile mounts into 1 breedable pivot</span>
+                    <img src="/images/guides/elevage/clonage_interface.jpg" alt="Unity cloning interface" class="rounded-xl mx-auto max-h-[280px] border border-border" />
+                    <span class="text-xs text-muted-foreground mt-2 block">Cloning interface: merging 2 sterile mounts into 1 breedable pivot</span>
                 </div>
 
                 <div class="callout callout-tip">
@@ -520,7 +520,7 @@ export const guide = {
                     <p>
                         Cloning picks <strong>50/50 at random</strong> between the two source mounts. The clone <strong>preserves the exact serenity</strong> of the model mount — and since 3.7 you can optionally <strong>keep its name</strong> — with the following trade-offs:
                     </p>
-                    <ul class="text-xs text-zinc-300 mt-2 space-y-1">
+                    <ul class="text-xs text-foreground/90 mt-2 space-y-1">
                         <li>• The clone <strong>loses its special ability</strong> (e.g., Wise, Reproductive, Chameleon).</li>
                         <li>• Its <strong>3 gauges (Stamina, Maturity, Love) reset to zero</strong>.</li>
                         <li>• <strong>Senile mounts</strong> (pre-3.5) cannot be cloned.</li>
@@ -650,7 +650,7 @@ export const guide = {
             <!-- ========================================== -->
             <!-- 📅 TAB 5 : BREEDER'S ALMANAX CALENDAR      -->
             <!-- ========================================== -->
-            <div class="guide-tab-pane hidden" data-pane="almanax">
+            <div class="guide-tab-pane" data-pane="almanax">
                 <h2>I. Breeder Almanax Calendar: 13 Key Dates (Verified Dofus 3.7)</h2>
                 <p>The Almanax sets the tempo of the breeding year with pivotal bonuses. In 3.7, with mounts leveling up to 200 and industrial production of Fuels and Makinas, certain days are essential economic milestones.</p>
 
@@ -837,7 +837,7 @@ export const guide = {
             <!-- ========================================== -->
             <!-- 🏆 TAB 6 : BREEDING ACHIEVEMENTS (1,211 PTS)-->
             <!-- ========================================== -->
-            <div class="guide-tab-pane hidden" data-pane="succes">
+            <div class="guide-tab-pane" data-pane="succes">
                 <h2>I. Complete Overview of Unity Breeding Achievements (1,211 Points)</h2>
                 <p>Breeding in Dofus 3 is one of the game's most lucrative and prestigious achievement lines, granting a total of <strong>1,211 achievement points</strong> across 4 major families: General (161 pts), Dragoturkeys (350 pts), Seemyools (350 pts), and Rhineetles (350 pts).</p>
 

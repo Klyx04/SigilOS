@@ -23,7 +23,7 @@ export const guide = {
         </div>
 
         <div class="guide-image-container my-6">
-            <img src="/images/guides/brisage/concasseur.png" alt="Smithmagic crusher in workshop" class="guide-image max-h-48 object-contain p-2 rounded-xl border border-white/10 bg-zinc-900/50" />
+            <img src="/images/guides/brisage/concasseur.png" alt="Smithmagic crusher in workshop" class="guide-image max-h-48 object-contain p-2 rounded-xl border border-border bg-surface" />
             <span class="guide-caption">The crusher present in the smithmagic workshops of Bonta, Brakmar, and other cities</span>
         </div>
 

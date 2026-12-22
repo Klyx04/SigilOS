@@ -23,7 +23,7 @@ export const guide = {
         </div>
 
         <div class="guide-image-container my-6">
-            <img src="/images/guides/brisage/concasseur.png" alt="Concasseur en atelier de forgemagie" class="guide-image max-h-48 object-contain p-2 rounded-xl border border-white/10 bg-zinc-900/50" />
+            <img src="/images/guides/brisage/concasseur.png" alt="Concasseur en atelier de forgemagie" class="guide-image max-h-48 object-contain p-2 rounded-xl border border-border bg-surface" />
             <span class="guide-caption">Le concasseur présent dans les ateliers de forgemagie de Bonta, Brâkmar et des cités</span>
         </div>
 

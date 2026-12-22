@@ -5117,3 +5117,71 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
   line-height: 1.45;
 }
 
+/* ── Guides publics sous portée DA Gouache ────────────────────────────────
+   Contraste AA clair/sombre : liens en --da-acc-ink (jamais --da-acc),
+   chapitres d'onglets tous visibles avec barre de saut sticky (SEO + Ctrl+F). */
+[data-da="wakfu"].da-public .reg-doc a {
+  color: var(--da-acc-ink);
+}
+[data-da="wakfu"].da-public .reg-doc a:hover {
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-public .reg-doc .callout {
+  background: var(--da-panel);
+  border-color: var(--da-ln);
+  border-left-color: var(--da-acc2);
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-public .reg-doc .guide-tab-nav {
+  position: sticky;
+  top: 4rem;
+  z-index: 20;
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: .4rem;
+  padding: .6rem .65rem;
+  margin-bottom: 1.5rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 6px 12px 6px 12px;
+  background: var(--da-bg);
+}
+[data-da="wakfu"].da-public .reg-doc .guide-tab-btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  border: 1.5px solid transparent;
+  border-radius: 4px;
+  padding: .45rem .75rem;
+  color: var(--da-muted);
+  background: transparent;
+  font-size: .75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+[data-da="wakfu"].da-public .reg-doc .guide-tab-btn:hover {
+  color: var(--da-ink);
+  border-color: var(--da-line);
+}
+[data-da="wakfu"].da-public .reg-doc .guide-tab-btn.active {
+  color: var(--da-acc-ink);
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-tint) 42%, var(--da-bg));
+}
+[data-da="wakfu"].da-public .reg-doc .guide-tab-pane {
+  display: block;
+  scroll-margin-top: 8rem;
+}
+[data-da="wakfu"].da-public .reg-doc .guide-tab-pane + .guide-tab-pane {
+  margin-top: 2.5rem;
+  padding-top: 2rem;
+  border-top: 1.5px solid var(--da-ln);
+}
+[data-da="wakfu"].da-public .reg-doc table {
+  border-color: var(--da-ln);
+}
+[data-da="wakfu"].da-public .reg-doc th {
+  background: color-mix(in srgb, var(--da-tint) 32%, var(--da-panel));
+  color: var(--da-ink);
+}
+
+

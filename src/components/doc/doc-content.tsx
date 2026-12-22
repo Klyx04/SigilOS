@@ -37,11 +37,19 @@ export function DocContent({ content, className }: DocContentProps) {
     React.useEffect(() => {
         if (!contentRef.current) return;
 
-        // A. Headings & Anchors Logic
+        // A. Headings & Anchors Logic (garantit des IDs uniques même sur un guide multi-chapitres)
+        const usedIds = new Map<string, number>();
         const headings = contentRef.current.querySelectorAll('h2, h3');
         headings.forEach(h => {
             if (!h.id) {
-                h.id = (h.textContent || "").toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-');
+                const base = (h.textContent || "").toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-') || "section";
+                const seen = usedIds.get(base) ?? 0;
+                usedIds.set(base, seen + 1);
+                h.id = seen === 0 ? base : `${base}-${seen + 1}`;
+            } else {
+                const seen = usedIds.get(h.id) ?? 0;
+                usedIds.set(h.id, seen + 1);
+                if (seen > 0) h.id = `${h.id}-${seen + 1}`;
             }
             if (!h.querySelector('.anchor-link')) {
                 const anchor = document.createElement('a');
@@ -152,31 +160,27 @@ export function DocContent({ content, className }: DocContentProps) {
             pre.appendChild(button);
         });
 
-        // F. Guide Tabs Logic (Support multi-onglets dynamique avec hash URL)
+        // F. Guide Chapter Jump-Bar (tous les chapitres restent visibles pour SEO, Ctrl+F et table des matières)
         const tabContainers = contentRef.current.querySelectorAll('.guide-tabs');
         tabContainers.forEach((container) => {
             const buttons = Array.from(container.querySelectorAll<HTMLButtonElement>('.guide-tab-btn')).filter(b => b.closest('.guide-tabs') === container);
             const panes = Array.from(container.querySelectorAll<HTMLElement>('.guide-tab-pane')).filter(p => p.closest('.guide-tabs') === container);
 
-            function switchTab(tabId: string) {
+            // Rendre chaque section visible et ancrable (plus de display:none)
+            panes.forEach((pane) => {
+                const paneId = pane.getAttribute('data-pane');
+                pane.classList.remove('hidden');
+                pane.style.display = 'block';
+                if (paneId && !pane.id) {
+                    pane.id = `tab-${paneId}`;
+                }
+            });
+
+            function setActiveButton(tabId: string) {
                 buttons.forEach((btn) => {
                     const isActive = btn.getAttribute('data-tab') === tabId;
                     btn.classList.toggle('active', isActive);
-                    btn.classList.toggle('border-amber-500', isActive);
-                    btn.classList.toggle('bg-amber-500/10', isActive);
-                    btn.classList.toggle('text-foreground', isActive);
-                    btn.classList.toggle('text-muted-foreground', !isActive);
-                    btn.classList.toggle('border-transparent', !isActive);
-                });
-                panes.forEach((pane) => {
-                    const isActive = pane.getAttribute('data-pane') === tabId;
-                    if (isActive) {
-                        pane.classList.remove('hidden');
-                        pane.style.display = 'block';
-                    } else {
-                        pane.classList.add('hidden');
-                        pane.style.display = 'none';
-                    }
+                    btn.setAttribute('aria-current', isActive ? 'true' : 'false');
                 });
             }
 
@@ -184,23 +188,37 @@ export function DocContent({ content, className }: DocContentProps) {
                 btn.onclick = (e) => {
                     e.preventDefault();
                     const tabId = btn.getAttribute('data-tab');
-                    if (tabId) {
-                        switchTab(tabId);
-                        if (window.history.replaceState) {
-                            window.history.replaceState(null, '', '#tab-' + tabId);
-                        }
+                    if (!tabId) return;
+                    setActiveButton(tabId);
+                    const target = panes.find((p) => p.getAttribute('data-pane') === tabId);
+                    if (target) {
+                        const y = target.getBoundingClientRect().top + window.scrollY - 120;
+                        window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+                    }
+                    if (window.history.replaceState) {
+                        window.history.replaceState(null, '', '#tab-' + tabId);
                     }
                 };
             });
 
-            // Initialisation depuis l'ancre URL ou premier onglet
+            // Initialisation depuis l'ancre URL ou premier chapitre
             const currentHash = window.location.hash.replace('#tab-', '').replace('#', '');
-            const initialTab = Array.from(buttons).find((b) => b.getAttribute('data-tab') === currentHash)
+            const hasMatching = buttons.some((b) => b.getAttribute('data-tab') === currentHash);
+            const initialTab = hasMatching
                 ? currentHash
                 : (container.getAttribute('data-default-tab') || buttons[0]?.getAttribute('data-tab') || '');
 
             if (initialTab) {
-                switchTab(initialTab);
+                setActiveButton(initialTab);
+                if (hasMatching) {
+                    const target = panes.find((p) => p.getAttribute('data-pane') === initialTab);
+                    if (target) {
+                        setTimeout(() => {
+                            const y = target.getBoundingClientRect().top + window.scrollY - 120;
+                            window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+                        }, 80);
+                    }
+                }
             }
         });
     }, [content]);

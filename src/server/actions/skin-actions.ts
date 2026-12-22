@@ -6,7 +6,7 @@ import { auth } from "@/auth";
 import { ActionResponse, getUserContext } from "./user-actions";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
-import * as cheerio from "cheerio";
+import { loadHtml } from "@/lib/html-lite";
 import { DOFUS_CLASSES } from "@/lib/dofus-assets";
 import { safeFetch } from "@/lib/safe-fetch";
 import { hostMatches } from "@/lib/dofusbook-utils";
@@ -47,7 +47,7 @@ export async function scrapeSkinMetadata(url: string): Promise<SkinData> {
     if (hostMatches(host, "barbofus.com")) {
         const res = await safeFetch(url, { headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36" } });
         const html = await res.text();
-        const $ = cheerio.load(html);
+        const $ = loadHtml(html);
         
         const colors: Record<string, string> = {};
         const equipment: any[] = [];
@@ -193,7 +193,7 @@ export async function scrapeSkinMetadata(url: string): Promise<SkinData> {
             } 
         });
         const html = await res.text();
-        const $ = cheerio.load(html);
+        const $ = loadHtml(html);
         
         const colors: Record<string, string> = {};
         const equipment: any[] = [];
@@ -270,7 +270,7 @@ export async function scrapeSkinMetadata(url: string): Promise<SkinData> {
     try {
         const res = await safeFetch(url, { headers: { "User-Agent": "SigilOS/1.0" } });
         const html = await res.text();
-        const $ = cheerio.load(html);
+        const $ = loadHtml(html);
 
         const rawOgOther = $('meta[property="og:image"]').attr('content')?.trim() || null;
         let genericThumb: string | null = null;

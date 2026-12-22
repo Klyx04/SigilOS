@@ -13,6 +13,8 @@ import { getServerI18n } from "@/lib/i18n/server";
 import { RaidOverlayLaunchBanner } from "@/components/raid-overlay/RaidOverlayLaunchBanner";
 import { GuideTocSidebar } from "@/components/guides/GuideTocSidebar";
 import { DaWakfuFilters } from "@/components/da/DaWakfuFilters";
+import { PwrTableTool } from "@/components/guides/tools/PwrTableTool";
+import { BrisageTools } from "@/components/guides/tools/BrisageTools";
 import { extractFaqFromHtml, guideThemeFor } from "@/lib/guide-theme";
 
 /** Slugs qui ont un overlay Raid disponible */
@@ -226,6 +228,8 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
                         {/* ── CONTENU PRINCIPAL ─────────────────────────────── */}
                         <div className="min-w-0 flex-1">
                             <div id="guide-content">
+                                {slug === "poids-runes-forgemagie-dofus" && <PwrTableTool locale={locale} />}
+                                {slug === "guide-brisage-rentabilite-runes" && <BrisageTools locale={locale} />}
                                 <DocContent content={content.body} />
                             </div>
                         </div>

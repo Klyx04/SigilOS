@@ -52,7 +52,9 @@ import {
     readGameDataChangeLogPage,
     type GameDataChangeLogPage,
     type GameDataChangeType,
+    type GameDataJournalDataset,
 } from "@/lib/game-data-changelog";
+import { isGameDataClientDatasetName } from "@/lib/game-data-client-snapshots";
 import { collectGameDataChangeReferential, type GameDataChangeReferential } from "@/lib/game-data-change-format";
 import { loadMarketReferential } from "@/lib/market/referential";
 
@@ -146,14 +148,19 @@ export async function getGameDataChangeLogAction(
     opts: { limit?: number; changeType?: GameDataChangeType | "ALL" } = {},
 ): Promise<ActionResponse<GameDataChangeLogPayload>> {
     if (!(await canAccessGameData())) return { success: false, error: "Non autorisé" };
-    if (!isDataset(dataset)) return { success: false, error: "Dataset inconnu" };
+    const journalDataset: GameDataJournalDataset | null = isDataset(dataset)
+        ? dataset
+        : isGameDataClientDatasetName(dataset)
+          ? dataset
+          : null;
+    if (!journalDataset) return { success: false, error: "Dataset inconnu" };
     const changeType = opts.changeType ?? "ALL";
     if (!["ALL", "NEW", "MODIFIED", "REMOVED"].includes(changeType)) {
         return { success: false, error: "Filtre inconnu" };
     }
     try {
         const [page, referential] = await Promise.all([
-            readGameDataChangeLogPage(dataset, { limit: opts.limit, changeType }),
+            readGameDataChangeLogPage(journalDataset, { limit: opts.limit, changeType }),
             loadMarketReferential(),
         ]);
         // On ne renvoie **que** les libellés des ids réellement présents dans la page (jamais les

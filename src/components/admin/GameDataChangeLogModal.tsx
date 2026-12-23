@@ -13,13 +13,14 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Loader2, Search, Sparkles, PencilLine, Trash2, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getGameDataChangeLogAction } from "@/server/actions/game-data-sync-actions";
-import type { GameDataChangeLogPage, GameDataChangeRow } from "@/lib/game-data-changelog";
+import type { GameDataChangeLogPage, GameDataChangeRow, GameDataJournalDataset } from "@/lib/game-data-changelog";
 import {
     EMPTY_GAME_DATA_CHANGE_REFERENTIAL,
     formatChangeValue,
     type GameDataChangeReferential,
 } from "@/lib/game-data-change-format";
 import { isJournalWiredDataset, type GameDataDataset } from "@/lib/game-data-sync-state";
+import { isGameDataClientDatasetName } from "@/lib/game-data-client-snapshots";
 
 /**
  * 🔍 **Modale « Journal »** d'un siphon : le détail de **chaque changement** détecté/appliqué
@@ -97,7 +98,7 @@ export function GameDataChangeLogModal({
     label,
     onClose,
 }: {
-    dataset: GameDataDataset;
+    dataset: GameDataJournalDataset;
     label: string;
     onClose: () => void;
 }) {
@@ -326,7 +327,7 @@ export function GameDataChangeLogModal({
                     )}
                 </ScrollArea>
 
-                {!isJournalWiredDataset(dataset) ? (
+                {!isGameDataClientDatasetName(dataset) && !isJournalWiredDataset(dataset as GameDataDataset) ? (
                     <p className="text-[11px] text-warning">
                         ⚠️ Ce dataset n'est pas encore tracé par le journal : aucune ligne ne peut apparaître.
                     </p>

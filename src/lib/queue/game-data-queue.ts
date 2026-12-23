@@ -117,3 +117,40 @@ export async function enqueueGameDataSync(
         return { jobId: null, outcome: "unavailable" };
     }
 }
+
+/**
+ * Lot 2 — traitement d'un snapshot client (journal `GameDataChangeLog` + alerte God).
+ * Même file, même worker, même `jobId` idempotent par snapshot : un rejeu de `complete`
+ * ne crée pas un second job. Timeout borné comme `enqueueGameDataSync`.
+ */
+export const CLIENT_SNAPSHOT_JOB_KIND = "client-snapshot";
+
+export async function enqueueClientSnapshotProcessing(
+    snapshotId: string,
+): Promise<{ jobId: string | null; outcome: GameDataEnqueueOutcome }> {
+    const jobId = `game-data-client-snapshot-${snapshotId}`;
+    try {
+        const existing = await gameDataQueue.getJob(jobId);
+        if (existing) {
+            const state = await existing.getState();
+            if (isJobInFlight(state)) return { jobId, outcome: "already-running" };
+            try {
+                await existing.remove();
+            } catch {
+                // verrouillé par un worker : le nouvel ajout sera ignoré, l'appelant le dira
+            }
+        }
+        const job = await Promise.race([
+            gameDataQueue.add(
+                `client-snapshot:${snapshotId}`,
+                { kind: CLIENT_SNAPSHOT_JOB_KIND, snapshotId, requestedAt: new Date().toISOString() },
+                { jobId },
+            ),
+            new Promise<null>((resolve) => setTimeout(() => resolve(null), ENQUEUE_TIMEOUT_MS)),
+        ]);
+        if (!job?.id) return { jobId: null, outcome: "unavailable" };
+        return { jobId: job.id, outcome: "queued" };
+    } catch {
+        return { jobId: null, outcome: "unavailable" };
+    }
+}

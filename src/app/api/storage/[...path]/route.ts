@@ -19,7 +19,14 @@ export async function GET(
 ) {
     const { path } = await params;
     const filePath = path.join("/");
-    
+
+    // Lot 2 — les snapshots du client Dofus (`private_uploads/game-data/`) sont internes au
+    // serveur (ingestion, worker, audit) : jamais servis par ce proxy, même à un membre
+    // authentifié ou via un jeton signé. 404 avant toute lecture (aucune fuite d'existence).
+    if (path[0] === "game-data") {
+        return new NextResponse("Not Found", { status: 404 });
+    }
+
     // 🛡️ SECURITY: Prevent Path Traversal
     const safePath = normalize(filePath).replace(/^(\.\.(\/|\\|$))+/, "");
     const absolutePath = join(process.cwd(), "private_uploads", safePath);

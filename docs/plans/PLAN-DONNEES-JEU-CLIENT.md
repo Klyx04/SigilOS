@@ -1,7 +1,7 @@
 # 🎮 Données de jeu — client Dofus primaire, fiches & Ressources
 
 > **Statut** : référence du chantier (mesures, décisions, lots). L'ordre et les rangs vivent dans `docs/ROADMAP.md` (rangs 31 et 70).
-> **Dernière mesure** : 21/12/2026, `dev` `57d39cb73`, client stable local `3.8.4.9` (beta `3.8.8.17`).
+> **Dernière mesure** : 23/12/2026, `dev` `7c030e38`, client stable local `3.8.4.9` (beta `3.8.8.17`).
 > **Périmètre** : pipeline de données de jeu, fiches encyclopédie, refonte des 6 onglets Ressources, preuve d'éjection des providers. Les **placements de donjons** sont cadrés en §5 (hors lots 0–5). L'extraction du client est **privée et hors dépôt** (jamais commitée).
 
 ---
@@ -23,6 +23,13 @@
 - **Lot 0** (#1657) : `src/lib/game-data-providers.ts` (registre pur, capacités, kill-switch `GAME_DATA_PROVIDER_*`, `assertGameDataProviderEnabled`) ; routes `/api/dofusdb/{search,items,recipes}` locales avec `recipe`, `itemSet`, `updatedAt`, `conditions`, `isSaleable` ; diffs `GameItemSet` journalisés ; items dépréciés ressuscités ; rattrapage panoplies complet (40 pages) quand local < distant ; `data-watch` déclenche une passe complète ITEMS sur vraie hausse distante.
 - **Correctif passe ITEMS** (#1660) : plus de téléchargement d'icônes concurrent dans le catalogue ; arrêt propre avec reprise automatique au même lot (`nextSkip`, statut OK).
 - **Lot 1a (21/12/2026, hors dépôt, non versionné)** : extraction locale privée opérationnelle sur le client stable `3.8.4.9` — objets (21 881), panoplies (961), recettes (4 768), types (238), effets (899), caractéristiques (123) ; snapshots hashés, diff `NEW / MODIFIED / REMOVED`, sondes + sentinelles.
+- **Lot 1b (23/12/2026, hors dépôt, non versionné)** : 24 adaptateurs ajoutés → **31 datasets** — bestiaire (monstres, races, super-races), sorts (sorts, niveaux, états, types, classes), géographie (mondes, super-zones, zones, sous-zones, cartes), donjons + salles tactiques (`dungeon_maps`, 844 salles), quêtes (quêtes, étapes, objectifs, catégories, types) et succès (succès, objectifs, catégories, récompenses) ; commandes `maps --dungeon 210` et `icons` (WebP local) ; snapshots `3.8.4.9` et `3.8.8.17` (31 datasets chacun) ; diff mesuré : 22/31 datasets changent (items +196/~788/−244, achievements −755, monsters 5 205 grades modifiés) ; 37+ tests unitaires, sentinelles réelles (Puits des Ombrâmes #210, Bouftou Royal #147, quête 2136, succès Charbosaures #9134).
+- **Lot 2 (23/12/2026)** : transport + ingestion + God, **sans aucune écriture dans les données de jeu**.
+  - Outil privé (hors dépôt) : pack **NDJSON gzippé** par dataset (~10 Mo ; max 2,6 Mo/dataset) + `changes.ndjson.gz` (journal compact borné : 500 entrées/dataset, 12 champs, valeurs bornées) + manifeste de transport (~27 Ko) ; commandes `push` / `sync` (extraction incrémentale → pack → envoi, `--dry-run`, `--json`, code 2 si anomalie) ; envoi idempotent init → PUT datasets manquants → changes → complete, retry borné 429/5xx, `.sync-state.json` (aucun envoi si déjà à jour) ; script PowerShell + tâche planifiée Windows quotidienne (12:30, rattrapage, journal local) et raccourci manuel.
+  - Bêta : migration additive `20270213000000_add_game_data_client_snapshots` (`GameDataSnapshot`, `GameDataSnapshotDataset`) ; routes machine `/api/game-data/ingest/snapshots` (`init`, `PUT datasets/[name]`, `PUT changes`, `POST complete`) avec secret dédié `GAME_DATA_INGEST_SECRET` (temps constant, fail-closed), rate-limit Redis, manifeste Zod borné (≤ 256 Ko, allowlist des 31 datasets), corps lus en flux borné (gz ≤ 4 Mo), hash + taille vérifiés avant écriture atomique, reprise `missing[]`, rejeu complet = no-op ; stockage `private_uploads/game-data/snapshots/<version>/<sha12>/` rétention **2 versions complètes** + brouillons > 7 j purgés (DB + disque).
+  - Worker BullMQ (même file `game-data-sync`, `kind: client-snapshot`) : lecture **en flux** de `changes.ndjson.gz`, lignes revalidées, journal `GameDataChangeLog` (runId idempotent, 500 entrées/dataset), **alerte God uniquement** si vrais changements ou anomalie (dédupliquée par snapshot, aucune alerte sur passage vide).
+  - God : onglet **Données de jeu → Outil client** (version client, snapshots, anomalies, diff par dataset cliquable → modale Journal existante, datasets reçus) + badge « Version client » dans le Tableau ; `/god/game-data` garde sa garde fail-closed.
+  - Preuves : bundle réel `3.8.8.17` = 9,6 Mo / 31 datasets / 2 965 entrées de changements / anomalie `achievements` bloquante ; envoi réel de bout en bout contre les routes locales (31 datasets + changes, rejeu `already-complete`) ; 62 tests unitaires dédiés + `worker-module-graph`.
 
 ### Constats
 - **Lot 0 bis (vérifié le 21/12/2026)** : en **bêta**, `Sceau des Charbosaures` #34720 est servi en local (`updatedAt` 2026-12-21T11:11:57Z) avec ses pièces 34719/34721 (passe ITEMS passée). En **local**, `GameItem` (21 886) et `GameItemSet` (938) sont gelés au 26/10 ; face aux 961 panoplies DofusDB, **23 manquent** : ids 370, 507, 1106, 1107, 1114–1124, 1128–1135 (dont `Panoplie des Charbosaures` 1107). Le client stable `3.8.4.9` porte 961 panoplies et #34720. **Reste** : confirmer `GameItemSet` 1107 et les 23 panoplies en base bêta (pas d'endpoint public) ; cause exacte du manque de #34720 en local non mesurée en base.
@@ -47,15 +54,22 @@
 
 ### Lot 1 — extraction locale (privée, hors dépôt, non versionnée)
 - **1a — fait le 21/12/2026 (hors dépôt, non versionné)** : objets (21 881), panoplies (961), recettes (4 768), types (238), effets (899), caractéristiques (123) sur le client stable `3.8.4.9` ; lecture `fr.bin`, snapshots hashés, diff `NEW / MODIFIED / REMOVED`, seuils d'anomalie, sondes de format + sentinelles (`Sceau des Charbosaures` #34720, `Panoplie des Charbosaures` #1107, recette 34738), extraction incrémentale.
-- **1b — prochain lot (hors dépôt)** : monstres (grades, sorts, résistances, initiative, drops), sorts, donjons/boss, quêtes/succès, sous-zones/cartes, icônes ; `scripts/siphon-tactical-maps.py` remplacé côté privé ; les 7 autres scripts UnityPy restent dans le dépôt tant qu'utiles, migration progressive hors dépôt.
+- **1b — fait le 23/12/2026 (hors dépôt, non versionné)** : 24 adaptateurs → 31 datasets (monstres, sorts, géographie, donjons + salles tactiques, quêtes, succès) ; `scripts/siphon-tactical-maps.py` remplacé côté privé ; commandes `maps` et `icons` ; snapshots `3.8.4.9` et `3.8.8.17`.
 - Adaptable aux mises à jour Ankama : version client détectée, sondes par famille, sentinelles réelles, aucune suppression automatique ; outil **privé** hors dépôt, jamais commité ni copié dans le dépôt.
 - Tests/fixtures de non-régression : `Puits des Ombrâmes` (donjon 210, carte de combat `246415364`, 12 `red` / 16 `blue`, `m_flags 69262589` = carte de combat dédiée) ; lecture `fr.bin` ; diff stable.
 - Aucun code/donnée GPL, aucune donnée client redistribuée.
 
-### Lot 2 — ingestion, snapshots & alertes
-- Tâche locale planifiée sur le PC → snapshot/diff poussé vers la bêta (secret dédié, Zod, taille bornée, rate-limit ; aucun accès client depuis le VPS).
-- Réutiliser `GameDataChangeLog`, la file BullMQ et `data-watch` ; aucune alerte sur un passage sans changement.
-- Alertes Discord God ciblées sur les vrais changements ; page God par version/patch + badge « version client » ; rétention bornée des snapshots/diffs.
+### Lot 2 — ingestion, snapshots & alertes (**fait le 23/12/2026**)
+- Tâche locale planifiée sur le PC → snapshot NDJSON gz poussé vers la bêta (secret dédié, Zod, taille bornée, rate-limit ; aucun accès client depuis le VPS). ✅
+- Réutiliser `GameDataChangeLog`, la file BullMQ ; aucune alerte sur un passage sans changement. ✅
+- Alertes Discord God ciblées sur les vrais changements ou anomalie ; page God **Outil client** par version + badge « version client » ; rétention bornée (2 versions complètes, brouillons 7 j). ✅
+- **Aucune écriture** dans `GameItem`, `GameQuest`, `MonsterStat`… : le réalignement reste le Lot 2 bis.
+
+### Lot 2 ter — changelog Discord riche (validé le 23/12/2026, à faire)
+- **Components V2** (flag `IS_COMPONENTS_V2`) dans un salon dédié configurable dans God (`PlatformConfig`) : un post par transition de version, édité sur place par pagination partagée.
+- Menu de catégories avec compteurs (Équipements, Ressources, Panoplies, Cartes, Donjons, Monstres, Sorts, Quêtes, Succès, Zones, Autres) ; cartes vignette + nom cliquable + anciens/nouveaux effets ; pied `SigilOS • date • DOFUS <version>`.
+- Publication **automatique** à la clôture d'un snapshot avec vrais changements et **zéro anomalie** ; anomalie ⇒ alerte God + republication manuelle. Champs techniques filtrés par dataset (ex. `is_evolutive` sur 5 205 monstres), gros volumes bornés.
+- Pages **pré-rendues** à la complétion (stockées) pour une réponse d'interaction < 3 s ; préfixe d'interaction `gd:` lecture seule, sans compte, rate-limité (limites Discord vérifiées : 40 composants max, 4 000 caractères de texte, 25 options de menu).
 
 ### Lot 2 bis — audit d'obsolescence et réalignement de la base
 - Inventaire par dataset (source, fraîcheur, hash, volume) : `GameItem`/`GameItemSet` (26/10), `GameQuest` (08/10), `GameEffect`/`GameCharacteristic`, `ClassSpellbook`, `MonsterStat`/`Dungeon` (16/12), `DofusItem`/`DofusQuest*`, `src/data/*.json`.

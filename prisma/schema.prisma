@@ -1466,6 +1466,83 @@ model GameDataChangeLog {
   @@index([createdAt])
 }
 
+/// 📸 Snapshot des données du client Dofus (Lot 2 — outil privé `client-siphon`, hors dépôt).
+///
+/// Le PC extrait les 31 datasets du client (NDJSON gzippés) et les pousse vers la bêta via
+/// une route machine dédiée (`GAME_DATA_INGEST_SECRET`). Ici : uniquement les **métadonnées**
+/// et le manifeste validé (Zod) ; les fichiers vivent dans
+/// `private_uploads/game-data/snapshots/<version>/<sha12>/` (rétention bornée :
+/// `GAME_DATA_SNAPSHOT_RETENTION_COUNT` versions complètes + brouillons expirés).
+/// Aucune écriture dans `GameItem`, `GameQuest`… : le réalignement est le Lot 2 bis.
+model GameDataSnapshot {
+  id                   String    @id @default(cuid())
+  clientVersion        String
+  environment          String    @default("beta")
+  unityVersion         String?
+  buildDate            DateTime?
+  snapshotSchema       Int       @default(1)
+  transportSchema      Int       @default(1)
+  /// Hash global du snapshot tel que calculé par l'outil (unique : un rejeu est un no-op).
+  snapshotSha256       String    @unique
+  /// RECEIVING (upload en cours) | COMPLETE (tous les fichiers reçus et vérifiés).
+  status               String    @default("RECEIVING")
+  toolName             String?
+  toolVersion          String?
+  datasetCount         Int       @default(0)
+  totalRecords         Int       @default(0)
+  totalGzipBytes       Int       @default(0)
+  diffFromVersion      String?
+  /// Résumé compact du diff (`datasets` → compteurs) + anomalies ; jamais le diff brut.
+  diffSummary          Json?
+  hasChanges           Boolean   @default(false)
+  anomaly              Boolean   @default(false)
+  anomalies            Json?
+  /// Manifeste de transport complet validé (Zod) — nécessaire à la reprise `missing[]`.
+  manifest             Json
+  changesContentSha256 String?
+  changesGzipSha256    String?
+  changesGzipBytes     Int?
+  changesCount         Int?
+  changesReceivedAt    DateTime?
+  /// Renseigné par le worker après écriture du journal `GameDataChangeLog`.
+  journaledAt          DateTime?
+  journaledCount       Int       @default(0)
+  receivedAt           DateTime  @default(now())
+  completedAt          DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  datasets GameDataSnapshotDataset[]
+
+  @@index([clientVersion, status])
+  @@index([status, createdAt])
+  @@index([createdAt])
+}
+
+/// Métadonnées d'un dataset reçu dans un snapshot client (le fichier gz est sur disque).
+model GameDataSnapshotDataset {
+  id            String           @id @default(cuid())
+  snapshotId    String
+  snapshot      GameDataSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  name          String
+  recordKey     String
+  schemaVersion Int              @default(1)
+  count         Int
+  /// Hash canonique (outil) de la liste JSON source.
+  sha256        String
+  sourceRoot    String?
+  sourceSha256  String?
+  /// Hash du NDJSON décompressé (= contenu transmis) et hash/taille du fichier gz reçu.
+  contentSha256 String
+  gzipSha256    String
+  gzipBytes     Int
+  ndjsonBytes   Int
+  receivedAt    DateTime         @default(now())
+
+  @@unique([snapshotId, name])
+  @@index([snapshotId])
+}
+
 /// `zone` est un libellé libre (comme Archimonstre) — pas de relation stricte pour couvrir
 /// les événements (zones non répertoriées, monstres d'event, etc.).
 model GameDataMonster {

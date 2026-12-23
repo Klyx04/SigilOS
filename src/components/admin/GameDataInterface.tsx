@@ -21,6 +21,7 @@ import { GameItemSiphonPanel } from "./GameItemSiphonPanel";
 import TitanManager from "./TitanManager";
 import { GameDataSyncStatePanel } from "./GameDataSyncStatePanel";
 import { GameDataLocalToolsPanel } from "./GameDataLocalToolsPanel";
+import { GameDataClientSnapshotsPanel } from "./GameDataClientSnapshotsPanel";
 
 /**
  * Tableau de bord God « Données de jeu » — **interface dédiée, 4 entrées**.
@@ -40,10 +41,11 @@ import { GameDataLocalToolsPanel } from "./GameDataLocalToolsPanel";
  * continue de router par `onGoTab` sans modification.
  */
 
-type MainTab = "tableau" | "siphons" | "editeurs" | "outils";
+type MainTab = "tableau" | "client" | "siphons" | "editeurs" | "outils";
 
 const MAIN_TABS: { id: MainTab; label: string }[] = [
     { id: "tableau", label: "📊 Tableau" },
+    { id: "client", label: "📡 Outil client" },
     { id: "siphons", label: "🛰️ Siphons DofusDB" },
     { id: "editeurs", label: "📚 Éditeurs" },
     { id: "outils", label: "🧰 Outils locaux" },
@@ -120,7 +122,13 @@ export default function GameDataInterface() {
                 {/* 1. TABLEAU — l'état d'abord : chaque ligne sait où aller. La couverture
                     par source → cible est DANS le panneau d'état (repliée) : un seul tableau. */}
                 <TabsContent value="tableau" className="space-y-4">
+                    <GameDataClientSnapshotsPanel variant="compact" onOpenClient={() => setActiveTab("client")} />
                     <GameDataSyncStatePanel onGo={goTo} />
+                </TabsContent>
+
+                {/* 1 bis. OUTIL CLIENT — snapshots du client Dofus reçus (Lot 2, lecture seule). */}
+                <TabsContent value="client" className="space-y-4">
+                    <GameDataClientSnapshotsPanel />
                 </TabsContent>
 
                 {/* 2. SIPHONS RÉSEAU — tout ce qui sort sur Internet, au même endroit. */}

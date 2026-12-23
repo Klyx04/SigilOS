@@ -157,6 +157,9 @@ export default auth(async (req) => {
         nextUrl.pathname.startsWith("/api/proxy-image") ||
         nextUrl.pathname.startsWith("/api/god/notify") || 
         nextUrl.pathname.startsWith("/api/cron/") ||       // ✅ Protected by verifyCronSecret (x-cron-secret header)
+        // Lot 2 — ingestion machine des snapshots client : protégée par le secret dédié
+        // `x-game-data-secret` (verifyGameDataIngestSecret, fail-closed) dans chaque route.
+        nextUrl.pathname.startsWith("/api/game-data/ingest/") ||
         nextUrl.pathname.startsWith("/api/discord/interactions") ||
         // Webhooks entrants (Ko-fi…) : pas de session par nature, chacun a sa
         // propre vérification de signature/token fail-closed dans sa route.
@@ -190,6 +193,8 @@ export default auth(async (req) => {
             ? 30
             : nextUrl.pathname.startsWith("/api/dofusdb")
             ? 120
+            : nextUrl.pathname.startsWith("/api/game-data/ingest/")
+            ? 180 // un envoi complet = 31 datasets + init + changes + complete (retries bornés)
             : 60
         const allowed = ipLimiter.allow(`${ip}:${nextUrl.pathname.split("/")[2]}`, limit, 60_000)
 

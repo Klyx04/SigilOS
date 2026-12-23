@@ -25,9 +25,11 @@ import {
     CHANGELOG_CATEGORY_IDS,
     CHANGELOG_MAX_CARDS_PER_CATEGORY,
     CHANGELOG_MAX_CARDS_PER_DATASET,
+    CHANGELOG_REMOVED_GROUP_THRESHOLD,
     GAME_DATA_CHANGELOG_CHANNEL_ENV,
     buildChangelogCard,
     buildChangelogMessagePayload,
+    buildRemovedGroupCard,
     emptyChangelogLookups,
     paginateChangelogCards,
     validateChangelogPayload,
@@ -255,14 +257,19 @@ function createAccumulator(): CardAccumulator {
     };
 }
 
-function pushCard(acc: CardAccumulator, dataset: GameDataClientDatasetName, card: ChangelogCard): void {
+function pushCard(
+    acc: CardAccumulator,
+    dataset: GameDataClientDatasetName,
+    card: ChangelogCard,
+    weight = 1,
+): void {
     const category = card.category;
-    acc.totalByCategory.set(category, (acc.totalByCategory.get(category) ?? 0) + 1);
+    acc.totalByCategory.set(category, (acc.totalByCategory.get(category) ?? 0) + weight);
     const datasetKey = `${dataset}:${category}`;
     const keptDataset = acc.keptByDataset.get(datasetKey) ?? 0;
     const keptCategory = acc.keptByCategory.get(category) ?? 0;
     if (keptDataset >= CHANGELOG_MAX_CARDS_PER_DATASET || keptCategory >= CHANGELOG_MAX_CARDS_PER_CATEGORY) {
-        acc.overflowByCategory.set(category, (acc.overflowByCategory.get(category) ?? 0) + 1);
+        acc.overflowByCategory.set(category, (acc.overflowByCategory.get(category) ?? 0) + weight);
         return;
     }
     acc.keptByDataset.set(datasetKey, keptDataset + 1);
@@ -291,6 +298,19 @@ async function mergeDatasetCards(opts: {
     ]);
     if (!hasNew && !hasOld) return;
 
+    // Suppressions massives : tamponnées par catégorie puis regroupées en une carte
+    // (« 755 retraits — Succès ») au lieu d'une rafale de cartes « Retiré » identiques.
+    const removedBuffer = new Map<ChangelogCategoryId, ChangelogCard[]>();
+    const flushRemoved = (): void => {
+        for (const [category, removedCards] of removedBuffer) {
+            if (removedCards.length > CHANGELOG_REMOVED_GROUP_THRESHOLD) {
+                pushCard(acc, dataset, buildRemovedGroupCard(dataset, category, removedCards), removedCards.length);
+            } else {
+                for (const card of removedCards) pushCard(acc, dataset, card);
+            }
+        }
+        removedBuffer.clear();
+    };
     const emit = (changeType: "NEW" | "MODIFIED" | "REMOVED", newRecord: JsonRecord | null, oldRecord: JsonRecord | null): void => {
         const record = newRecord ?? oldRecord;
         if (!record) return;
@@ -305,7 +325,14 @@ async function mergeDatasetCards(opts: {
             lookups,
             baseUrl,
         });
-        if (card) pushCard(acc, dataset, card);
+        if (!card) return;
+        if (changeType === "REMOVED") {
+            const list = removedBuffer.get(card.category) ?? [];
+            list.push(card);
+            removedBuffer.set(card.category, list);
+            return;
+        }
+        pushCard(acc, dataset, card);
     };
 
     if (!hasOld) {
@@ -314,6 +341,7 @@ async function mergeDatasetCards(opts: {
     }
     if (!hasNew) {
         for await (const record of streamNdjsonRecords(oldPath)) emit("REMOVED", null, record);
+        flushRemoved();
         return;
     }
 
@@ -353,6 +381,7 @@ async function mergeDatasetCards(opts: {
             nextOld = await oldIter.next();
         }
     }
+    flushRemoved();
 }
 
 export function pickDefaultChangelogCategory(edition: GameDataChangelogEdition): ChangelogCategoryId {
@@ -422,7 +451,8 @@ export async function buildClientSnapshotChangelogEdition(
         });
     }
 
-    const totalAll = acc.allCards.length + Array.from(acc.overflowByCategory.values()).reduce((sum, value) => sum + value, 0);
+    // Somme des poids réels (une carte regroupée « 15 retraits » pèse 15 changements).
+    const totalAll = Array.from(acc.totalByCategory.values()).reduce((sum, value) => sum + value, 0);
     if (totalAll === 0) {
         logger.info("[GameDataChangelog] aucun changement affichable après filtrage du bruit", {
             snapshotId,
@@ -494,6 +524,9 @@ export async function buildClientSnapshotChangelogEdition(
         overflowByCategory,
         categories,
         pages,
+        branchMismatch: Boolean(
+            previous.environment && snapshot.environment && previous.environment !== snapshot.environment,
+        ),
     };
     await writeChangelogEdition(edition);
     logger.info("[GameDataChangelog] édition construite", {
@@ -509,7 +542,7 @@ export type ChangelogEnsureResult = {
     status: "published" | "already-published" | "draft" | "skipped";
     edition: GameDataChangelogEdition | null;
     messageId: string | null;
-    reason?: "no-changes" | "no-visible-changes" | "anomaly" | "no-channel" | "locked";
+    reason?: "no-changes" | "no-visible-changes" | "anomaly" | "no-channel" | "locked" | "branch-mismatch";
 };
 
 function boundedError(error: unknown): string {
@@ -531,7 +564,7 @@ function boundedError(error: unknown): string {
  */
 export async function ensurePublishedClientChangelog(
     snapshotId: string,
-    opts: { auto: boolean; refresh?: boolean },
+    opts: { auto: boolean; refresh?: boolean; allowBranchMismatch?: boolean },
 ): Promise<ChangelogEnsureResult> {
     const refresh = opts.refresh === true && !opts.auto;
     const snapshot = await db.gameDataSnapshot.findUnique({
@@ -594,6 +627,19 @@ export async function ensurePublishedClientChangelog(
                 return { status: "skipped", edition: null, messageId: null, reason: "no-visible-changes" };
             }
             throw new Error("Aucun changement affichable à publier (seuls des champs techniques ont changé).");
+        }
+        // Diff entre deux branches du client (stable ↔ bêta) : jamais publié automatiquement
+        // (les deux branches n'ont pas le même contenu → faux « retirés » massifs) ; le clic
+        // manuel God exige une confirmation explicite (`allowBranchMismatch`).
+        if (edition.branchMismatch === true) {
+            if (opts.auto) {
+                return { status: "draft", edition, messageId: null, reason: "branch-mismatch" };
+            }
+            if (opts.allowBranchMismatch !== true) {
+                throw new Error(
+                    "Changement de branche du client (stable ↔ bêta) : confirme la publication manuelle.",
+                );
+            }
         }
         const defaultCategory = pickDefaultChangelogCategory(edition);
         const payload = edition.pages[defaultCategory]?.[0];

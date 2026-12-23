@@ -36,7 +36,7 @@
 
 | Rang | ID | Chantier | État mesuré | Prochain lot | Plan | Bloqué par |
 |---|---|---|---|---|---|---|
-| 9 | `rush-refonte` (T) | Rush : ergonomie, perf | T-1→T-4, G8/O15/G9, O10/O12/G2/T1/T5 ; alignement + multi 2–8 #1661 ; membre unifié #1668 | fiche unique : T-6, graphe succès, raccourcis overlay, V-C, captures G7/G9, sync-assets, phases 4/5, restes multi | `docs/plans/RUSH-DEVELOPPEMENT-SUITE.md` | G7/G9 |
+| 9 | `rush-refonte` (T) | Rush : ergonomie, perf | T-1→T-4, G8/O15/G9, O10/O12/G2/T1/T5 ; alignement + multi 2–8 #1661 ; membre unifié #1668 | fiche unique : T-6, graphe succès, raccourcis overlay, V-C, captures G7/G9, sync-assets, phases 4/5, restes multi, Rush Live 24/12 | `docs/plans/RUSH-DEVELOPPEMENT-SUITE.md` | G7/G9 |
 | 9c | `classes-dofusdb` | Bellaphone + veille classes | PR #1563 : source unique, grimoire 44 sorts, `class-watch` | crons beta/prod ; `class-watch --apply` ; `CLASS_SPELLS` ; quête Bellaphone | `docs/MAINTENANCE.md` | — |
 | 10 | `rush-donnees` (V) | Rush : ressources, ids/icônes, alignement, ocre, Metamob | V-A/V-B/V-G/V-F partiel/V-H ; positions/zaap DPLN ; #1531, #1603, #1636/#1638/#1640 (bêta faite) | fiche unique ; 98 conseils Brâkmarien (mainteneur) ; prod apply | `docs/plans/RUSH-DEVELOPPEMENT-SUITE.md` | V-C : ops |
 | 10b | `rush-guide` | Rush : prérequis, succès, ordre, overlay | #1431-#1473 ; guide 29 blocs / 522 séq. (local + bêta) ; T-2c clos ; 3 succès 3/3 ; #1525-#1529, #1531/#1533-#1537, #1539, #1544-#1564, #1603, #1606, #1611 | fiche unique ; contrôle visuel bêta + prod standby ; restes multi | `docs/plans/RUSH-DEVELOPPEMENT-SUITE.md` | — |

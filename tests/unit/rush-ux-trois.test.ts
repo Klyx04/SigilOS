@@ -80,8 +80,9 @@ describe("câblage des trois retours", () => {
     const code = read(DASHBOARD);
     expect(code).toContain("useRushOverlayStore.getState().sync(overlayData)");
     expect(code).toContain("openOverlay(win, { ...overlayData, pinned })");
-    // Cité / Ordre du personnage actif transmis (pré-remplissage + après enregistrement).
-    expect(code).toContain("selfAlignment: selectedCharacter");
+    // Cité / Ordre du personnage actif (slot canonique) transmis (pré-remplissage + après enregistrement).
+    expect(code).toContain("selfAlignment: effectiveAltPseudo");
+    expect(code).toContain("selfOrder: effectiveAltPseudo");
     expect(
       read("src/app/dashboard/[guildId]/_components/rush-overlay-host.tsx")
     ).toContain("selfAlignment={payload.selfAlignment ?? null}");

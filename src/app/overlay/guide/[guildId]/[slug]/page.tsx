@@ -160,7 +160,9 @@ export default async function GuideOverlayPage({ params, searchParams }: Props) 
 
   return (
     <GuideOverlayClient
+      key={`${user.profileId ?? ""}:${altPseudo ?? "PRINCIPAL"}`}
       guildId={guildId}
+      profileId={user.profileId ?? null}
       canViewSucces={user.canViewSucces}
       guide={{
         id: guide.id,

@@ -1,8 +1,10 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import { Users, X } from "lucide-react";
 import { getClass } from "@/lib/dofus-assets";
+import { RushLiveAccountCard } from "@/components/dofus-quests/rush/RushLiveAccountCard";
+import { groupRushLiveAccounts } from "@/lib/rush-live-accounts";
 
 export type OverlayMemberBookmark = {
   sequenceId: string | null;
@@ -11,6 +13,8 @@ export type OverlayMemberBookmark = {
 };
 
 export type OverlayMember = {
+  /** Compte du membre (`profileId`) : regroupe principal + mules sous une seule entrée. */
+  profileId?: string | null;
   name: string;
   avatar?: string;
   subtitle?: string;
@@ -23,6 +27,7 @@ export type OverlayMember = {
   /** Classe Dofus du personnage (icône à côté du pseudo). */
   dofusClass?: string | null;
   characterSlot?: string;
+  isViewer?: boolean;
 };
 
 interface RushOverlayMembersModalProps {
@@ -35,6 +40,8 @@ interface RushOverlayMembersModalProps {
    * annonçait en ligne des gens qui ne l'étaient pas »).
    */
   liveMembers?: OverlayMember[];
+  /** Libellé de compte (pseudo principal) pour nommer le groupe même si seule une mule est là. */
+  ownerLabelByProfile?: ReadonlyMap<string, string>;
   /** Clic sur un repère : emmène à la quête dans le guide. */
   onGoToSequence?: (sequenceId: string) => void;
   onClose: () => void;
@@ -49,6 +56,7 @@ export function RushOverlayMembersModal({
   title,
   members,
   liveMembers = [],
+  ownerLabelByProfile,
   onGoToSequence,
   onClose,
 }: RushOverlayMembersModalProps) {
@@ -67,7 +75,11 @@ export function RushOverlayMembersModal({
     return () => win.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const empty = liveMembers.length === 0 && members.length === 0;
+  const liveAccounts = useMemo(
+    () => groupRushLiveAccounts(liveMembers, { ownerLabelByProfile }),
+    [liveMembers, ownerLabelByProfile]
+  );
+  const empty = liveAccounts.accounts.length === 0 && members.length === 0;
 
   return (
     <div ref={rootRef} className="absolute inset-0 z-50 flex items-center justify-center p-3">
@@ -83,7 +95,7 @@ export function RushOverlayMembersModal({
             <Users className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
             <h2 className="min-w-0 truncate text-[13px] font-semibold text-foreground">{title}</h2>
             <span className="shrink-0 text-[11px] font-semibold tabular-nums text-muted-foreground">
-              {members.length > 0 ? members.length : liveMembers.length}
+              {members.length > 0 ? members.length : liveAccounts.accounts.length}
             </span>
           </div>
           <button
@@ -106,13 +118,35 @@ export function RushOverlayMembersModal({
             </p>
           ) : (
             <>
-              {liveMembers.length > 0 && (
+              {liveAccounts.accounts.length > 0 && (
                 <p className="px-1.5 pb-0.5 pt-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  En ligne maintenant ({liveMembers.length})
+                  En ligne maintenant ({liveAccounts.accounts.length})
                 </p>
               )}
-              {liveMembers.map((m, i) => (
-                <MemberRow key={`live-${m.name}-${i}`} member={m} online onGoToSequence={onGoToSequence} />
+              {liveAccounts.accounts.map((account) => (
+                <RushLiveAccountCard
+                  key={account.profileId}
+                  account={{
+                    profileId: account.profileId,
+                    ownerLabel: account.ownerLabel,
+                    avatar: account.avatar,
+                    isViewer: account.isViewer,
+                    characters: account.characters.map((entry) => ({
+                      key: entry.key,
+                      name: entry.name,
+                      classe: entry.member.dofusClass,
+                      isMain: entry.isMain,
+                      isViewer: entry.isViewer,
+                      onOverlay: entry.surfaces.includes("overlay"),
+                      detail: (
+                        <MemberDetails
+                          member={entry.member}
+                          onGoToSequence={onGoToSequence}
+                        />
+                      ),
+                    })),
+                  }}
+                />
               ))}
               {members.length > 0 && (
                 <p className="px-1.5 pb-0.5 pt-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -130,7 +164,74 @@ export function RushOverlayMembersModal({
   );
 }
 
-/** Une ligne de membre : pastille d'état, avatar (ou initiale), nom, précision. */
+/** Détail d'un membre : alignement, repères cliquables, ou position en repli. */
+function MemberDetails({
+  member,
+  onGoToSequence,
+}: {
+  member: OverlayMember;
+  onGoToSequence?: (sequenceId: string) => void;
+}) {
+  return (
+    <>
+      {member.meta && (
+        <p className="mt-0.5 break-words text-[10px] leading-snug text-muted-foreground">{member.meta}</p>
+      )}
+      {member.bookmarks && member.bookmarks.length > 0 ? (
+        <div className="mt-0.5 space-y-0.5">
+          {member.bookmarks.slice(0, 4).map((bookmark, index) => {
+            const content = (
+              <>
+                <span className="block break-words text-[11px] leading-snug text-foreground/90">
+                  {bookmark.primary}
+                </span>
+                {bookmark.secondary && (
+                  <span className="block break-words text-[10px] leading-snug text-muted-foreground">
+                    {bookmark.secondary}
+                  </span>
+                )}
+              </>
+            );
+            const key = `${bookmark.sequenceId ?? "seq"}-${index}`;
+            if (onGoToSequence && bookmark.sequenceId) {
+              const sequenceId = bookmark.sequenceId;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onGoToSequence(sequenceId);
+                  }}
+                  title="Aller à cette quête dans le guide"
+                  className="group block w-full rounded-[4px] p-1 text-left transition-colors hover:bg-elevated focus-visible:outline-2 focus-visible:outline-success/50"
+                >
+                  <span className="block underline decoration-foreground/25 underline-offset-2 group-hover:text-success group-hover:decoration-success/50">
+                    {content}
+                  </span>
+                </button>
+              );
+            }
+            return (
+              <div key={key} className="p-1">
+                {content}
+              </div>
+            );
+          })}
+          {member.bookmarks.length > 4 && (
+            <p className="px-1 text-[10px] leading-snug text-muted-foreground">
+              + {member.bookmarks.length - 4} autres repères
+            </p>
+          )}
+        </div>
+      ) : member.subtitle ? (
+        <p className="mt-0.5 break-words text-[11px] leading-snug text-muted-foreground">{member.subtitle}</p>
+      ) : null}
+    </>
+  );
+}
+
+/** Une ligne de membre hors ligne / repère : pastille d'état, avatar, nom, précision. */
 function MemberRow({
   member,
   online = false,
@@ -182,59 +283,7 @@ function MemberRow({
             </span>
           ) : null}
         </p>
-        {member.meta && (
-          <p className="mt-0.5 break-words text-[10px] leading-snug text-muted-foreground">{member.meta}</p>
-        )}
-        {member.bookmarks && member.bookmarks.length > 0 ? (
-          <div className="mt-0.5 space-y-0.5">
-            {member.bookmarks.slice(0, 4).map((bookmark, index) => {
-              const content = (
-                <>
-                  <span className="block break-words text-[11px] leading-snug text-foreground/90">
-                    {bookmark.primary}
-                  </span>
-                  {bookmark.secondary && (
-                    <span className="block break-words text-[10px] leading-snug text-muted-foreground">
-                      {bookmark.secondary}
-                    </span>
-                  )}
-                </>
-              );
-              const key = `${bookmark.sequenceId ?? "seq"}-${index}`;
-              if (onGoToSequence && bookmark.sequenceId) {
-                const sequenceId = bookmark.sequenceId;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onGoToSequence(sequenceId);
-                    }}
-                    title="Aller à cette quête dans le guide"
-                    className="group block w-full rounded-[4px] p-1 text-left transition-colors hover:bg-elevated focus-visible:outline-2 focus-visible:outline-success/50"
-                  >
-                    <span className="block underline decoration-foreground/25 underline-offset-2 group-hover:text-success group-hover:decoration-success/50">
-                      {content}
-                    </span>
-                  </button>
-                );
-              }
-              return (
-                <div key={key} className="p-1">
-                  {content}
-                </div>
-              );
-            })}
-            {member.bookmarks.length > 4 && (
-              <p className="px-1 text-[10px] leading-snug text-muted-foreground">
-                + {member.bookmarks.length - 4} autres repères
-              </p>
-            )}
-          </div>
-        ) : member.subtitle ? (
-          <p className="mt-0.5 break-words text-[11px] leading-snug text-muted-foreground">{member.subtitle}</p>
-        ) : null}
+        <MemberDetails member={member} onGoToSequence={onGoToSequence} />
       </div>
     </div>
   );

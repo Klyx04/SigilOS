@@ -18,9 +18,33 @@ export type GuideProgressSnapshot = {
   bookmarksByMs: Record<string, string>;
 };
 
-/** Canal BroadcastChannel, scopé par guilde + slug. */
-export function guideSyncChannel(guildId: string, guideSlug: string): string {
-  return `sigil-guide-sync:${guildId}:${guideSlug}`;
+/**
+ * Scope d'un **personnage** d'un compte : profil + emplacement (`PRINCIPAL` ou mule).
+ * Sert à isoler la synchro entre fenêtres : deux personnages du même navigateur ne
+ * doivent JAMAIS partager le même canal (incident bêta du 23/12/2026 : une mule a
+ * affiché les 98 % d'un autre personnage).
+ */
+export function guideCharacterScope(
+  profileId?: string | null,
+  characterSlot?: string | null
+): string {
+  const profile = (profileId ?? "").trim() || "anon";
+  const slot = (characterSlot ?? "").trim() || "PRINCIPAL";
+  return `${profile}:${slot}`;
+}
+
+/**
+ * Canal BroadcastChannel, scopé par guilde + slug (+ personnage pour l'interne).
+ * Le guide public garde son préfixe de personnage déjà porté par `storagePrefix`
+ * et n'a pas besoin de scope supplémentaire.
+ */
+export function guideSyncChannel(
+  guildId: string,
+  guideSlug: string,
+  scope?: string | null
+): string {
+  const suffix = scope ? `:${scope}` : "";
+  return `sigil-guide-sync:${guildId}:${guideSlug}${suffix}`;
 }
 
 /**

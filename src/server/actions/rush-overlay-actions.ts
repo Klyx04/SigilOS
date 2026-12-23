@@ -75,6 +75,7 @@ export async function buildRushOverlayPayload(
 
         const payload: Omit<RushOverlayPayload, "pinned"> = {
             guildId,
+            profileId: ctx.profileId ?? null,
             canViewSucces: !!ctx.canViewSucces,
             guide: {
                 id: guide.id,

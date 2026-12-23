@@ -101,6 +101,10 @@ services:
       - redis
     networks:
       - prod-net
+    volumes:
+      # Lot 2 — le worker lit les snapshots client écrits par app-prod
+      # (`private_uploads/game-data/snapshots/…`), même volume que l'app.
+      - uploads-prod-data:/app/private_uploads
     deploy:
       resources:
         limits:
@@ -221,6 +225,10 @@ services:
       - redis-beta
     networks:
       - beta-net
+    volumes:
+      # Lot 2 — le worker lit les snapshots client écrits par app-beta
+      # (`private_uploads/game-data/snapshots/…`), même volume que l'app.
+      - uploads-beta-data:/app/private_uploads
     deploy:
       resources:
         limits:

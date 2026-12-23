@@ -40,6 +40,10 @@ vi.mock("@/lib/prisma", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath: (...args: unknown[]) => mockRevalidate(...args) }));
 vi.mock("@/lib/logger", () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
+const { mockReadSummary } = vi.hoisted(() => ({ mockReadSummary: vi.fn() }));
+vi.mock("@/server/game-data-changelog-store", () => ({
+    readChangelogEditionSummary: (...args: unknown[]) => mockReadSummary(...args),
+}));
 
 import {
     getGameDataChangelogConfigAction,
@@ -61,6 +65,7 @@ beforeEach(() => {
     });
     mockAuth.mockResolvedValue({ user: { id: "admin_1" } });
     mockRateLimit.mockResolvedValue({ success: true, remaining: 5, reset: Date.now() + 60_000 });
+    mockReadSummary.mockResolvedValue(null);
 });
 
 describe("publishGameDataChangelogAction", () => {
@@ -94,7 +99,11 @@ describe("publishGameDataChangelogAction", () => {
 
         const accepted = await publishGameDataChangelogAction(SNAPSHOT_ID, { allowAnomaly: true });
         expect(accepted.success).toBe(true);
-        expect(mockEnsure).toHaveBeenCalledWith(SNAPSHOT_ID, { auto: false, refresh: false });
+        expect(mockEnsure).toHaveBeenCalledWith(SNAPSHOT_ID, {
+            auto: false,
+            refresh: false,
+            allowBranchMismatch: true,
+        });
         expect(mockRevalidate).toHaveBeenCalledWith("/god");
         expect(accepted.data).toEqual({
             messageId: "999888777666555444",
@@ -116,6 +125,27 @@ describe("publishGameDataChangelogAction", () => {
         expect(res.error).toContain("Trop de publications");
         expect(mockRateLimit).toHaveBeenCalledWith("god-game-data-changelog:admin_1", 6, 60_000);
         expect(mockEnsure).not.toHaveBeenCalled();
+    });
+
+    it("changement de branche : refuse sans confirmation explicite, accepte avec allowAnomaly", async () => {
+        mockReadSummary.mockResolvedValue({
+            status: "DRAFT",
+            publishedAt: null,
+            lastError: null,
+            totalCount: 5,
+            branchMismatch: true,
+        });
+        const refused = await publishGameDataChangelogAction(SNAPSHOT_ID, {});
+        expect(refused.success).toBe(false);
+        expect(refused.error).toContain("Changement de branche");
+        expect(mockEnsure).not.toHaveBeenCalled();
+        const accepted = await publishGameDataChangelogAction(SNAPSHOT_ID, { allowAnomaly: true });
+        expect(accepted.success).toBe(true);
+        expect(mockEnsure).toHaveBeenCalledWith(SNAPSHOT_ID, {
+            auto: false,
+            refresh: false,
+            allowBranchMismatch: true,
+        });
     });
 
     it("refuse si aucune session (clé de rate-limit impossible)", async () => {

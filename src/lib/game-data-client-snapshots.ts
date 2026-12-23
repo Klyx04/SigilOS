@@ -371,6 +371,8 @@ export interface GameDataChangelogEditionSummary {
     publishedAt: string | null;
     lastError: string | null;
     totalCount: number;
+    /** Diff entre deux branches du client (ex. stable `release` → bêta `beta`) : auto bloquée. */
+    branchMismatch: boolean;
 }
 
 export interface GameDataClientSnapshotView {

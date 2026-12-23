@@ -10,6 +10,7 @@ import {
     DISCORD_COMPONENTS_V2_FLAG,
     buildChangelogCard,
     buildChangelogMessagePayload,
+    buildRemovedGroupCard,
     cardMarkdown,
     emptyChangelogLookups,
     escapeDiscordText,
@@ -277,6 +278,28 @@ describe("cartes avant/après", () => {
         expect(card?.changeType).toBe("REMOVED");
         expect(card?.title).toBe("Charbosaures");
         expect(cardMarkdown(card as ChangelogCard)).toContain("Retiré");
+    });
+
+    it("retraits massifs : carte regroupée (compteur + premiers noms + renvoi God)", () => {
+        const removedCards = Array.from({ length: 15 }, (_, index) => ({
+            key: String(index),
+            dataset: "achievements" as const,
+            category: "achievements" as const,
+            changeType: "REMOVED" as const,
+            title: `Succès ${index}`,
+            subtitle: null,
+            thumbnailUrl: null,
+            summaryLines: [],
+            beforeBlock: null,
+            afterBlock: null,
+        }));
+        const grouped = buildRemovedGroupCard("achievements", "achievements", removedCards);
+        expect(grouped.title).toBe("15 retraits — Succès");
+        expect(grouped.changeType).toBe("REMOVED");
+        expect(grouped.summaryLines).toHaveLength(13);
+        expect(grouped.summaryLines[0]).toBe("• Succès 0");
+        expect(grouped.summaryLines[12]).toBe("… +3 autres (voir God)");
+        expect(grouped.summaryLines.join("\n")).not.toContain("Succès 14");
     });
 
     it("palier de sort (spell_levels) : titre = nom du sort + niveau", () => {

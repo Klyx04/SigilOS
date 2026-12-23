@@ -66,9 +66,18 @@ export async function publishGameDataChangelogAction(
                 error: "Snapshot en anomalie : confirme la publication manuelle (allowAnomaly).",
             };
         }
+        const { readChangelogEditionSummary } = await import("@/server/game-data-changelog-store");
+        const summary = await readChangelogEditionSummary(snapshotId);
+        if (summary?.branchMismatch && opts.allowAnomaly !== true) {
+            return {
+                success: false,
+                error: "Changement de branche du client (stable ↔ bêta) : confirme la publication manuelle.",
+            };
+        }
         const result = await ensurePublishedClientChangelog(snapshotId, {
             auto: false,
             refresh: opts.refresh === true,
+            allowBranchMismatch: opts.allowAnomaly === true,
         });
         revalidatePath("/god");
         return {

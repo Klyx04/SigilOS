@@ -409,6 +409,27 @@ async function runBackgroundDataset(
 export const gameDataWorker = new Worker(
     GAME_DATA_QUEUE_NAME,
     async (job) => {
+        // Lot 2 — traitement d'un snapshot client Dofus (journal + alerte God) : même file,
+        // même worker, job identifié par `kind` (aucun dataset game-data classique).
+        if (job.data?.kind === "client-snapshot") {
+            const snapshotId = typeof job.data?.snapshotId === "string" ? job.data.snapshotId : "";
+            if (!snapshotId) {
+                throw new UnrecoverableError("snapshotId manquant pour le job client-snapshot");
+            }
+            const { processClientSnapshotCompletion } = await import(
+                "../server/game-data-client-snapshot-processor"
+            );
+            logger.info(`[GameData] Traitement snapshot client: ${snapshotId}`);
+            try {
+                return await processClientSnapshotCompletion(snapshotId);
+            } catch (e) {
+                const message = e instanceof Error ? e.message : String(e);
+                logger.error(`[GameData] Snapshot client échoué (${snapshotId}): ${message}`, {
+                    stack: e instanceof Error ? e.stack : undefined,
+                });
+                throw e;
+            }
+        }
         const dataset = job.data?.dataset as GameDataBackgroundDataset;
         if (!dataset || !isBackgroundDataset(dataset)) {
             // Dataset inconnu : aucune tentative supplémentaire n'a de sens.

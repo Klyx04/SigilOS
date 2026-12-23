@@ -363,6 +363,25 @@ annonces de **prod**) avec `> /dev/null` (⇒ **aucun log**, donc invisible dans
 | Plafonds PA/PM/PO/invocations, pods, formules | `src/lib/dofus-{caps,pods,set-bonuses}.ts` + tests | 👤 humain (lot + PR), versionné et verrouillé par des tests |
 | Forgémagie, potions d'élément, gemmes régénérantes | — | ❌ **hors modèle** : l'app ne simule pas la forgemagie |
 | Suppression d'un objet / d'une panoplie | — | 👤 jamais automatique (décision humaine) |
+| **Nouvelle version du client Dofus** (31 datasets : objets, panoplies, monstres, sorts, cartes, donjons, quêtes, succès…) | `GameDataSnapshot` + `GameDataSnapshotDataset` + fichiers `private_uploads/game-data/snapshots/` + `GameDataChangeLog` | ✅ **outil privé sur le PC** (hors dépôt, jamais commité) : commande `sync` (extraction incrémentale → pack NDJSON gz ~10 Mo → envoi) + tâche planifiée Windows quotidienne fournie avec l'outil ; le worker journalise les changements et alerte God **seulement** s'il y en a (ou anomalie). **Aucune écriture dans les données de jeu** — le réalignement est le Lot 2 bis |
+
+### Snapshot du client Dofus (Lot 2) — ingestion machine
+
+- **Côté PC (outil privé hors dépôt)** : commande `sync` (extraction incrémentale → pack NDJSON gz
+  ~10 Mo → envoi) ou `push` ; tâche planifiée Windows quotidienne + raccourci manuel fournis dans
+  l'outil, journal local.
+- **Variables** : côté PC `CLIENT_SIPHON_INGEST_URL=https://beta.sigilos.fr` et
+  `GAME_DATA_INGEST_SECRET` ; côté bêta la même valeur dans `.env.beta` (secret dédié, `openssl rand -hex 32`,
+  jamais `CRON_SECRET`). Sans secret, les routes refusent tout (401 fail-closed).
+- **Routes machine** (`x-game-data-secret`) : `POST /api/game-data/ingest/snapshots` (init/reprise via
+  `missing[]`), `PUT …/snapshots/[id]/datasets/[name]` (gz ≤ 4 Mo, hash vérifié), `PUT …/changes`,
+  `POST …/complete` (409 si incomplet, puis job worker). Rejeu d'un snapshot complet = no-op.
+- **Stockage borné** : `private_uploads/game-data/snapshots/<version>/<sha12>/` ; rétention **2 versions
+  complètes** + brouillons expirés après 7 jours (purge DB + disque à chaque init/clôture). Manifeste
+  Zod ≤ 256 Ko ; aucun dataset chargé en mémoire dans l'API (écriture atomique du gz vérifié par hash).
+- **God** : onglet **Données de jeu → Outil client** (version client, snapshots, anomalies, diff par
+  dataset, journal) + badge « Version client » dans le Tableau ; alerte Discord God sur vrais changements
+  ou anomalie uniquement (aucune alerte sur un passage sans changement).
 
 > ⚠️ **Les totaux d'un build ne viennent pas de `GameItem`** : ils viennent du **payload Dofusbook**
 > enregistré avec le build (c'est lui qui est recalculé quand une variante est appliquée). Notre

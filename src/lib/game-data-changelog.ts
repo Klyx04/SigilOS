@@ -18,6 +18,14 @@
 import { db } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import type { GameDataDataset } from "@/lib/game-data-sync-state";
+import type { GameDataClientDatasetName } from "@/lib/game-data-client-snapshots";
+
+/**
+ * Dataset journalisable : les siphons historiques (`GameDataDataset`) **et** les datasets
+ * du snapshot client (`items`, `monsters`…) ingérés par le Lot 2. Le journal reste unique
+ * (`GameDataChangeLog`) pour que la même modale affiche les deux origines.
+ */
+export type GameDataJournalDataset = GameDataDataset | GameDataClientDatasetName;
 
 /** Entrées conservées par dataset (les plus récentes). */
 export const GAME_DATA_CHANGELOG_KEEP_PER_DATASET = 500;
@@ -233,9 +241,9 @@ export function diffCollection<T extends Record<string, unknown>>(
  * Ne lève jamais : un journal ne doit pas casser un siphon.
  */
 export async function recordGameDataChanges(
-    dataset: GameDataDataset,
+    dataset: GameDataJournalDataset,
     entries: GameDataChangeEntry[],
-    opts: { runId?: string } = {},
+    opts: { runId?: string; strict?: boolean } = {},
 ): Promise<number> {
     if (entries.length === 0) return 0;
     try {
@@ -256,12 +264,15 @@ export async function recordGameDataChanges(
         logger.warn("[game-data-changelog] écriture impossible (non bloquant)", {
             error: error instanceof Error ? error.message : String(error),
         });
+        // `strict` : le worker d'ingestion (Lot 2) ne doit jamais marquer un snapshot
+        // « journalisé » si l'écriture a échoué — il laisse BullMQ réessayer.
+        if (opts.strict) throw error;
         return 0;
     }
 }
 
 /** Purge bornée : âge maximal + nombre maximum d'entrées **par dataset**. */
-export async function pruneGameDataChangeLog(dataset?: GameDataDataset): Promise<number> {
+export async function pruneGameDataChangeLog(dataset?: GameDataJournalDataset): Promise<number> {
     try {
         const cutoff = new Date(Date.now() - GAME_DATA_CHANGELOG_MAX_AGE_DAYS * 24 * 3600 * 1000);
         const removed = await db.gameDataChangeLog.deleteMany({
@@ -270,7 +281,7 @@ export async function pruneGameDataChangeLog(dataset?: GameDataDataset): Promise
         const targetDatasets = dataset
             ? [dataset]
             : (await db.gameDataChangeLog.findMany({ distinct: ["dataset"], select: { dataset: true } })).map(
-                  (r) => r.dataset as GameDataDataset,
+                  (r) => r.dataset as GameDataJournalDataset,
               );
 
         let trimmed = 0;
@@ -338,7 +349,7 @@ export interface GameDataChangeLogPage {
  * 3 lignes de regroupement pour 171 entrées (42 ms à froid), `findMany(take=300)` : 17 ms.
  */
 export async function readGameDataChangeLogPage(
-    dataset: GameDataDataset,
+    dataset: GameDataJournalDataset,
     opts: { limit?: number; changeType?: GameDataChangeType | "ALL" } = {},
 ): Promise<GameDataChangeLogPage> {
     const changeType = opts.changeType ?? "ALL";

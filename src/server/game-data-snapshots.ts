@@ -32,7 +32,7 @@ import {
     removeClientSnapshotDir,
     writeClientSnapshotFileAtomic,
 } from "@/server/game-data-snapshot-storage";
-// (clientSnapshotFileExists / clientSnapshotChangesPath restent utilisés par describeReceivingState)
+import { deleteChangelogEdition, readChangelogEditionSummary } from "@/server/game-data-changelog-store";
 
 export function sha256Hex(data: Buffer): string {
     return createHash("sha256").update(data).digest("hex");
@@ -144,6 +144,7 @@ export async function pruneClientSnapshots(now: Date = new Date()): Promise<numb
         await db.gameDataSnapshot.deleteMany({ where: { id: { in: toPrune.map((row) => row.id) } } });
         for (const row of toPrune) {
             await removeClientSnapshotDir(row.clientVersion, row.snapshotSha256);
+            await deleteChangelogEdition(row.id);
         }
         return toPrune.length;
     } catch (error) {
@@ -489,41 +490,44 @@ export async function listClientSnapshotsForGod(limit = 10): Promise<GameDataCli
         take: bounded,
         include: { datasets: { orderBy: { name: "asc" } } },
     });
-    return rows.map((row) => ({
-        id: row.id,
-        clientVersion: row.clientVersion,
-        environment: row.environment,
-        unityVersion: row.unityVersion,
-        buildDate: row.buildDate ? row.buildDate.toISOString() : null,
-        status: row.status,
-        snapshotSha256: row.snapshotSha256,
-        toolVersion: row.toolVersion,
-        datasetCount: row.datasetCount,
-        totalRecords: row.totalRecords,
-        totalGzipBytes: row.totalGzipBytes,
-        diffFromVersion: row.diffFromVersion,
-        hasChanges: row.hasChanges,
-        anomaly: row.anomaly,
-        anomalies: readAnomalies(row.anomalies),
-        diffDatasets: readDiffRows(row.diffSummary),
-        changesCount: row.changesCount,
-        journaledAt: row.journaledAt ? row.journaledAt.toISOString() : null,
-        journaledCount: row.journaledCount,
-        receivedAt: row.receivedAt.toISOString(),
-        completedAt: row.completedAt ? row.completedAt.toISOString() : null,
-        datasets: row.datasets
-            .filter((dataset): dataset is typeof dataset & { name: GameDataClientDatasetName } =>
-                isGameDataClientDatasetName(dataset.name),
-            )
-            .map((dataset) => ({
-                name: dataset.name,
-                label: GAME_DATA_CLIENT_DATASET_LABEL[dataset.name],
-                count: dataset.count,
-                schemaVersion: dataset.schemaVersion,
-                recordKey: dataset.recordKey,
-                gzipBytes: dataset.gzipBytes,
-                ndjsonBytes: dataset.ndjsonBytes,
-                receivedAt: dataset.receivedAt.toISOString(),
-            })),
-    }));
+    return Promise.all(
+        rows.map(async (row) => ({
+            id: row.id,
+            clientVersion: row.clientVersion,
+            environment: row.environment,
+            unityVersion: row.unityVersion,
+            buildDate: row.buildDate ? row.buildDate.toISOString() : null,
+            status: row.status,
+            snapshotSha256: row.snapshotSha256,
+            toolVersion: row.toolVersion,
+            datasetCount: row.datasetCount,
+            totalRecords: row.totalRecords,
+            totalGzipBytes: row.totalGzipBytes,
+            diffFromVersion: row.diffFromVersion,
+            hasChanges: row.hasChanges,
+            anomaly: row.anomaly,
+            anomalies: readAnomalies(row.anomalies),
+            diffDatasets: readDiffRows(row.diffSummary),
+            changesCount: row.changesCount,
+            journaledAt: row.journaledAt ? row.journaledAt.toISOString() : null,
+            journaledCount: row.journaledCount,
+            receivedAt: row.receivedAt.toISOString(),
+            completedAt: row.completedAt ? row.completedAt.toISOString() : null,
+            changelog: await readChangelogEditionSummary(row.id),
+            datasets: row.datasets
+                .filter((dataset): dataset is typeof dataset & { name: GameDataClientDatasetName } =>
+                    isGameDataClientDatasetName(dataset.name),
+                )
+                .map((dataset) => ({
+                    name: dataset.name,
+                    label: GAME_DATA_CLIENT_DATASET_LABEL[dataset.name],
+                    count: dataset.count,
+                    schemaVersion: dataset.schemaVersion,
+                    recordKey: dataset.recordKey,
+                    gzipBytes: dataset.gzipBytes,
+                    ndjsonBytes: dataset.ndjsonBytes,
+                    receivedAt: dataset.receivedAt.toISOString(),
+                })),
+        })),
+    );
 }

@@ -993,6 +993,41 @@ export async function patchChannelMessage(
 }
 
 /**
+ * Variante de `patchChannelMessage` qui distingue un message **introuvable** (404 : supprimé
+ * manuellement → on peut reposter) d'un échec **transitoire** (5xx/réseau/403 : on garde le
+ * message existant, on marque en échec et on retentera le patch — jamais de doublon).
+ */
+export type PatchChannelMessageOutcome = { ok: true } | { ok: false; notFound: boolean; status?: number };
+
+export async function patchChannelMessageOutcome(
+    channelId: string,
+    messageId: string,
+    body: Record<string, unknown>,
+): Promise<PatchChannelMessageOutcome> {
+    const token = process.env.DISCORD_BOT_TOKEN;
+    if (!token) return { ok: false, notFound: false };
+    try {
+        const res = await fetchWithRetry(`/api/v10/channels/${channelId}/messages/${messageId}`, {
+            method: "PATCH",
+            headers: {
+                Authorization: `Bot ${token}`,
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify(body),
+        });
+        if (!res.ok) {
+            await res.text();
+            logger.warn(`[Discord] patchChannelMessageOutcome failed: ${res.status}`);
+            return { ok: false, notFound: res.status === 404, status: res.status };
+        }
+        return { ok: true };
+    } catch (error) {
+        logger.warn("[Discord] Error patching message (outcome):", error);
+        return { ok: false, notFound: false };
+    }
+}
+
+/**
  * D20 / S3.13 — met à jour les **tags appliqués** d'un sujet de forum
  * (`PATCH /channels/{threadId}` avec `applied_tags`).
  *

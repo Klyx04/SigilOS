@@ -366,6 +366,13 @@ export interface GameDataClientSnapshotDiffRow {
     modified: number;
 }
 
+export interface GameDataChangelogEditionSummary {
+    status: "DRAFT" | "PUBLISHED" | "FAILED";
+    publishedAt: string | null;
+    lastError: string | null;
+    totalCount: number;
+}
+
 export interface GameDataClientSnapshotView {
     id: string;
     clientVersion: string;
@@ -389,6 +396,8 @@ export interface GameDataClientSnapshotView {
     receivedAt: string;
     completedAt: string | null;
     datasets: GameDataClientSnapshotDatasetView[];
+    /** Lot 2 ter — édition changelog Discord pré-rendue (null si aucune). */
+    changelog: GameDataChangelogEditionSummary | null;
 }
 
 export interface PrunableSnapshotRow {

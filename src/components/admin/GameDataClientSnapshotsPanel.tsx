@@ -12,8 +12,13 @@ import {
     RefreshCw,
     ScrollText,
 } from "lucide-react";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { getGameDataClientSnapshotsAction } from "@/server/actions/game-data-snapshot-actions";
+import {
+    getGameDataChangelogConfigAction,
+    publishGameDataChangelogAction,
+} from "@/server/actions/game-data-changelog-actions";
 import type { GameDataClientSnapshotView } from "@/lib/game-data-client-snapshots";
 import type { GameDataJournalDataset } from "@/lib/game-data-changelog";
 import { GameDataChangeLogModal } from "./GameDataChangeLogModal";
@@ -77,11 +82,18 @@ export function GameDataClientSnapshotsPanel({
     const [busy, setBusy] = useState(false);
     const [expanded, setExpanded] = useState<Record<string, boolean>>({});
     const [journal, setJournal] = useState<{ dataset: GameDataJournalDataset; label: string } | null>(null);
+    const [channelConfigured, setChannelConfigured] = useState<boolean | null>(null);
+    const [publishingId, setPublishingId] = useState<string | null>(null);
+    const [anomalyConfirmId, setAnomalyConfirmId] = useState<string | null>(null);
 
     const load = useCallback(async () => {
         setBusy(true);
         try {
-            const res = await getGameDataClientSnapshotsAction(variant === "compact" ? 1 : 10);
+            const [res, config] = await Promise.all([
+                getGameDataClientSnapshotsAction(variant === "compact" ? 1 : 10),
+                getGameDataChangelogConfigAction(),
+            ]);
+            if (config.success && config.data) setChannelConfigured(config.data.channelConfigured);
             if (res.success && res.data) {
                 setSnapshots(res.data);
                 setError(null);
@@ -92,6 +104,22 @@ export function GameDataClientSnapshotsPanel({
             setBusy(false);
         }
     }, [variant]);
+
+    const publishChangelog = async (snapshot: GameDataClientSnapshotView, allowAnomaly: boolean) => {
+        setPublishingId(snapshot.id);
+        try {
+            const res = await publishGameDataChangelogAction(snapshot.id, { allowAnomaly });
+            if (res.success) {
+                toast.success("Changelog publié sur Discord.");
+                setAnomalyConfirmId(null);
+                await load();
+            } else {
+                toast.error(res.error || "Publication impossible");
+            }
+        } finally {
+            setPublishingId(null);
+        }
+    };
 
     useEffect(() => {
         void load();
@@ -161,6 +189,19 @@ export function GameDataClientSnapshotsPanel({
                         L&apos;outil privé (<code>client-siphon</code>, sur le PC) extrait les 31 datasets du client
                         et envoie le snapshot à la bêta via la route machine dédiée. Ici : lecture seule,
                         métadonnées, changements et journal. <strong>Aucune écriture dans les données de jeu.</strong>
+                    </p>
+                    <p className="mt-1 text-[11px] text-muted-foreground">
+                        Changelog Discord :{" "}
+                        {channelConfigured === null ? (
+                            <span>vérification…</span>
+                        ) : channelConfigured ? (
+                            <span className="font-bold text-success">salon configuré</span>
+                        ) : (
+                            <span className="font-bold text-warning">
+                                salon non configuré — définir GAME_DATA_CHANGELOG_CHANNEL_ID sur la bêta
+                            </span>
+                        )}
+                        <span> · publication automatique si changements réels et zéro anomalie, sinon manuelle ci-dessous.</span>
                     </p>
                 </div>
                 <button
@@ -317,6 +358,101 @@ export function GameDataClientSnapshotsPanel({
                                             Aucun changement par rapport à {snapshot.diffFromVersion}.
                                         </p>
                                     )
+                                ) : null}
+
+                                {snapshot.status === "COMPLETE" && snapshot.hasChanges ? (
+                                    <div className="space-y-1.5 rounded-lg border border-border/60 bg-surface/40 p-2.5">
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <div className="min-w-0">
+                                                <p className="text-[11px] font-bold text-foreground">
+                                                    Changelog Discord
+                                                </p>
+                                                <p className="text-[11px] text-muted-foreground">
+                                                    {snapshot.changelog?.status === "PUBLISHED" ? (
+                                                        <span className="text-success">
+                                                            Publié le {formatWhen(snapshot.changelog.publishedAt)}
+                                                        </span>
+                                                    ) : snapshot.changelog?.status === "FAILED" ? (
+                                                        <span className="text-danger">
+                                                            Échec : {snapshot.changelog.lastError ?? "erreur Discord"}
+                                                        </span>
+                                                    ) : snapshot.changelog?.status === "DRAFT" ? (
+                                                        snapshot.anomaly ? (
+                                                            <span className="text-warning">
+                                                                Publication automatique bloquée (anomalie) — publication
+                                                                manuelle requise
+                                                            </span>
+                                                        ) : !channelConfigured ? (
+                                                            <span className="text-warning">
+                                                                Brouillon prêt — salon Discord non configuré
+                                                            </span>
+                                                        ) : (
+                                                            <span>Brouillon prêt</span>
+                                                        )
+                                                    ) : (
+                                                        <span>Non généré</span>
+                                                    )}
+                                                </p>
+                                            </div>
+                                            {snapshot.changelog?.status !== "PUBLISHED" ? (
+                                                snapshot.anomaly && anomalyConfirmId === snapshot.id ? (
+                                                    <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+                                                        <span className="text-[11px] font-bold text-warning">
+                                                            Confirmer la publication malgré l&apos;anomalie ?
+                                                        </span>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => void publishChangelog(snapshot, true)}
+                                                            disabled={publishingId === snapshot.id}
+                                                            className="inline-flex items-center gap-1.5 rounded-lg border border-warning/60 bg-warning/15 px-2.5 py-1.5 text-[11px] font-bold text-warning transition-colors hover:bg-warning/25 disabled:opacity-50"
+                                                        >
+                                                            {publishingId === snapshot.id
+                                                                ? "Publication…"
+                                                                : "Confirmer la publication"}
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setAnomalyConfirmId(null)}
+                                                            disabled={publishingId === snapshot.id}
+                                                            className="rounded-lg border border-border px-2.5 py-1.5 text-[11px] font-bold text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground disabled:opacity-50"
+                                                        >
+                                                            Annuler
+                                                        </button>
+                                                    </div>
+                                                ) : (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            if (snapshot.anomaly) setAnomalyConfirmId(snapshot.id);
+                                                            else void publishChangelog(snapshot, false);
+                                                        }}
+                                                        disabled={publishingId === snapshot.id || channelConfigured !== true}
+                                                        title={
+                                                            channelConfigured === false
+                                                                ? "Définir GAME_DATA_CHANGELOG_CHANNEL_ID sur la bêta"
+                                                                : undefined
+                                                        }
+                                                        className={cn(
+                                                            "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition-colors disabled:opacity-50",
+                                                            snapshot.anomaly
+                                                                ? "border-warning/50 bg-warning/10 text-warning hover:bg-warning/20"
+                                                                : "border-primary/50 bg-primary/10 text-primary hover:bg-primary/20",
+                                                        )}
+                                                    >
+                                                        {publishingId === snapshot.id
+                                                            ? "Publication…"
+                                                            : snapshot.anomaly
+                                                              ? snapshot.changelog?.status === "FAILED"
+                                                                  ? "Réessayer malgré l'anomalie"
+                                                                  : "Publier malgré l'anomalie"
+                                                              : snapshot.changelog?.status === "FAILED"
+                                                                ? "Réessayer la publication"
+                                                                : "Publier le changelog"}
+                                                    </button>
+                                                )
+                                            ) : null}
+                                        </div>
+                                    </div>
                                 ) : null}
 
                                 {snapshot.datasets.length > 0 ? (

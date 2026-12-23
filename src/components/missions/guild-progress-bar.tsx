@@ -47,7 +47,7 @@ export function GuildProgressBar({
     const steps = targetInfo.steps || [];
 
     return (
-        <div className="w-full relative overflow-hidden rounded-xl bg-surface border border-border">
+        <div className="w-full relative overflow-hidden rounded-lg bg-surface border border-border">
             <div className="p-4 sm:p-5 flex flex-col gap-4">
 
                 {/* 1. HEADER ROW */}
@@ -58,10 +58,10 @@ export function GuildProgressBar({
                             <GameIcon src="/assets/dofus/modules/guildActivity_2x.png" className="h-6 w-6" />
                         </div>
                         <div className="space-y-1 min-w-0">
-                            <h3 className="font-bold text-foreground text-lg sm:text-xl tracking-tight leading-none">
+                            <h3 className="font-bold text-foreground text-lg sm:text-xl leading-none">
                                 Activité Guilde
                             </h3>
-                            <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                            <div className="flex items-center gap-2 text-[10px] font-bold text-muted-foreground">
                                 <span className="rounded border border-border bg-elevated/70 px-1.5 py-0.5">
                                     Objectif : Palier <span className="font-mono text-warning">{targetTier}</span>
                                 </span>
@@ -74,14 +74,14 @@ export function GuildProgressBar({
                         <ResetCountdown />
                         <div className="text-left sm:text-right shrink-0">
                             <div className="flex items-baseline justify-start sm:justify-end gap-1.5 font-mono">
-                                <span className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
+                                <span className="text-xl sm:text-2xl font-bold text-foreground">
                                     {currentXP.toLocaleString()}
                                 </span>
                                 <span className="text-xs font-semibold text-muted-foreground">
                                     / {maxXP.toLocaleString()} XP
                                 </span>
                             </div>
-                            <div className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">
+                            <div className="text-[10px] text-muted-foreground font-bold">
                                 XP de la semaine
                             </div>
                         </div>
@@ -146,7 +146,7 @@ export function GuildProgressBar({
                                     style={{ left: `${clampedPos}%` }}
                                 >
                                     <span className={cn(
-                                        "font-mono text-[11px] sm:text-xs font-bold tracking-tight transition-colors whitespace-nowrap",
+                                        "font-mono text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap",
                                         isReached ? "text-foreground font-bold" : "text-muted-foreground/60 font-semibold"
                                     )}>
                                         {xpDisplay}
@@ -166,7 +166,7 @@ export function GuildProgressBar({
                         ) : null}
 
                         {/* Legend */}
-                        <div className="flex items-center gap-5 text-[11px] text-muted-foreground font-bold uppercase tracking-wider">
+                        <div className="flex items-center gap-5 text-[11px] text-muted-foreground font-bold">
                             <div className="flex items-center gap-1.5">
                                 <div className="w-2.5 h-2.5 rounded-full bg-elevated border border-border" />
                                 <span>À faire</span>
@@ -183,8 +183,8 @@ export function GuildProgressBar({
                         <ActiveBonusBar guildId={guildId} />
 
                         {raidRequireKamaDonation && (
-                            <div className="bg-warning/[0.04] border border-warning/20 rounded-xl p-3.5 sm:p-4 w-full text-left lg:text-right">
-                                <h4 className="text-xs font-bold text-warning uppercase tracking-wider flex items-center lg:justify-end gap-1.5 mb-1">
+                            <div className="bg-warning/5 border border-warning/20 rounded-lg p-3.5 sm:p-4 w-full text-left lg:text-right">
+                                <h4 className="text-xs font-bold text-warning flex items-center lg:justify-end gap-1.5 mb-1">
                                     <Sparkles className="w-3.5 h-3.5 text-warning shrink-0" />
                                     Financement des Raids
                                 </h4>
@@ -194,7 +194,7 @@ export function GuildProgressBar({
                                 <div className="mt-2.5">
                                     <Link
                                         href={`/dashboard/${guildId}/kamas/summary`}
-                                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-warning/20 bg-warning/10 hover:bg-warning/20 text-warning transition-colors text-xs font-bold uppercase tracking-wider"
+                                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-warning/20 bg-warning/10 hover:bg-warning/20 text-warning transition-colors text-xs font-semibold"
                                     >
                                         <BarChart3 className="w-3.5 h-3.5 shrink-0" />
                                         Récap kamas de la semaine

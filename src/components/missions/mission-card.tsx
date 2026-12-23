@@ -33,6 +33,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 // --- Props ---
 
@@ -116,12 +117,12 @@ export function MissionCard({
 
     if (isEmpty) {
         return (
-            <Card className="flex flex-col h-[180px] bg-surface/50 border border-border border-dashed items-center justify-center p-6 text-center space-y-3 rounded-xl">
-                <div className="w-10 h-10 rounded-xl bg-elevated border border-border flex items-center justify-center">
+            <Card className="flex flex-col h-[180px] bg-surface/50 border border-border border-dashed items-center justify-center p-6 text-center space-y-3 rounded-lg">
+                <div className="w-10 h-10 rounded-lg bg-elevated border border-border flex items-center justify-center">
                     <MissionCategoryIcon category={mission.category} className="w-5 h-5" />
                 </div>
                 <div className="space-y-0.5">
-                    <h3 className="font-bold text-muted-foreground text-sm tracking-wide">Mission Mystère</h3>
+                    <h3 className="font-bold text-muted-foreground text-sm">Mission Mystère</h3>
                     <p className="text-xs text-muted-foreground/80">Dévoilée prochainement</p>
                 </div>
             </Card>
@@ -178,7 +179,7 @@ export function MissionCard({
 
     return (
         <Card className={cn(
-            "group flex flex-col relative overflow-hidden transition-colors duration-200 rounded-xl border border-border bg-surface",
+            "group flex flex-col relative overflow-hidden transition-colors duration-200 rounded-lg border border-border bg-surface",
             "hover:border-border-strong",
             !vitrineMode && isValidated && "border-success/40 bg-success/[0.02]",
             !vitrineMode && isPendingValidation && "border-warning/40 bg-warning/[0.02]",
@@ -226,14 +227,14 @@ export function MissionCard({
 
                     {/* Meta: Rang & Niveau */}
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className="inline-flex items-center gap-1 rounded border border-border bg-elevated/70 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                        <span className="inline-flex items-center gap-1 rounded border border-border bg-elevated/70 px-1.5 py-0.5 text-[10px] font-bold text-muted-foreground">
                             Rang <span className="font-mono text-xs text-foreground">{(mission as any).rank || 1}</span>
                         </span>
                         <span className="text-[11px] font-medium text-muted-foreground">
                             Niv. <span className="font-mono text-foreground/90">{displayLevel}</span>
                         </span>
                         {config.label && (
-                            <span className={cn("text-[10px] font-bold uppercase tracking-wider", config.color)}>
+                            <span className={cn("text-[10px] font-bold", config.color)}>
                                 {config.label}
                             </span>
                         )}
@@ -358,13 +359,13 @@ export function MissionCard({
                                             className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-warning/10 border border-warning/30 hover:bg-warning/20 transition-colors"
                                         >
                                             <CalendarIcon className="w-3 h-3 text-warning" />
-                                            <span className="text-[11px] font-bold text-warning uppercase tracking-wider">
+                                            <span className="text-[11px] font-bold text-warning">
                                                 Session
                                             </span>
                                             <ExternalLink className="w-2.5 h-2.5 text-warning/70" />
                                         </Link>
                                     </TooltipTrigger>
-                                    <TooltipContent side="top" className="bg-surface border-border text-warning font-bold text-caption uppercase tracking-wider px-2.5 py-1">
+                                    <TooltipContent side="top" className="bg-surface border-border text-warning font-bold text-caption px-2.5 py-1">
                                         Voir l'événement sur le calendrier
                                     </TooltipContent>
                                 </Tooltip>
@@ -380,7 +381,7 @@ export function MissionCard({
                     <Button
                         size="sm"
                         className={cn(
-                            "h-8 sm:h-8.5 px-3 sm:px-4 text-xs font-bold uppercase tracking-wider rounded-lg transition-all",
+                            "h-8 sm:h-8.5 px-3 sm:px-4 text-xs font-semibold rounded-lg transition-colors",
                             isInterested
                                 ? "bg-success/15 text-success border border-success/30 hover:bg-success/25"
                                 : "bg-surface hover:bg-elevated text-foreground border border-border"
@@ -455,10 +456,10 @@ export function MissionCard({
                             <Button
                                 size="sm"
                                 className={cn(
-                                    "h-8 sm:h-8.5 px-3 sm:px-4 text-xs font-bold uppercase tracking-wider rounded-lg border",
+                                    "h-8 sm:h-8.5 px-3 sm:px-4 text-xs font-semibold rounded-lg border",
                                     isRejected
                                         ? "bg-danger/20 text-danger border-danger/40 hover:bg-danger/30"
-                                        : "bg-primary text-primary-foreground hover:bg-primary/90 border-transparent shadow-sm"
+                                        : "bg-primary text-primary-foreground hover:bg-primary/90 border-transparent"
                                 )}
                                 onClick={() => setShowUploadDialog(true)}
                                 disabled={isRestricted}
@@ -484,18 +485,23 @@ export function MissionCard({
 
             {/* Validators Dialog */}
             <Dialog open={showValidators} onOpenChange={setShowValidators}>
-                <DialogContent className="sm:max-w-md bg-surface border-border shadow-xl p-0 overflow-hidden rounded-xl">
-                    <div className="p-4 sm:p-5 pb-3 border-b border-border bg-elevated/40">
+                <DialogContent
+                    {...DA_DASHBOARD_SCOPE}
+                    overlayClassName="da-modal-scrim"
+                    className="da-modal da-portal w-[min(95vw,28rem)] max-w-md gap-0 overflow-hidden p-0 sm:max-w-md"
+                >
+                    <div className="da-modal-head border-b border-border">
                         <DialogHeader>
-                            <DialogTitle className="flex items-center gap-2.5 text-base font-bold text-foreground">
+                            <DialogTitle className="da-modal-title flex items-center gap-2.5">
                                 <div className="w-7 h-7 rounded-lg bg-success/10 border border-success/20 flex items-center justify-center">
                                     <ShieldCheck className="w-4 h-4 text-success" />
                                 </div>
-                                <span className="uppercase tracking-wider text-xs">Validations Réussies</span>
+                                <span className="text-xs">Validations Réussies</span>
                             </DialogTitle>
                         </DialogHeader>
                     </div>
 
+                    <div className="da-modal-body">
                     <ScrollArea className="max-h-[300px] w-full p-2">
                         {isLoadingValidators ? (
                             <div className="flex flex-col items-center justify-center p-8 text-muted-foreground">
@@ -526,6 +532,7 @@ export function MissionCard({
                             </div>
                         )}
                     </ScrollArea>
+                    </div>
                 </DialogContent>
             </Dialog>
         </Card>

@@ -10,6 +10,7 @@ import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toggleMissionInterest } from "@/server/actions/mission-actions";
 import { toast } from "sonner";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 // --- Props ---
 
@@ -55,18 +56,24 @@ export function InterestModal({
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="bg-surface border-border text-foreground sm:max-w-md">
-                <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2 text-lg">
-                        <Users className="w-5 h-5 text-info" />
-                        Intéressés
-                    </DialogTitle>
-                    <p className="text-sm text-muted-foreground mt-1">
-                        {missionTitle}
-                    </p>
-                </DialogHeader>
+            <DialogContent
+                {...DA_DASHBOARD_SCOPE}
+                overlayClassName="da-modal-scrim"
+                className="da-modal da-portal w-[min(95vw,28rem)] gap-0 border-border bg-surface text-foreground sm:max-w-md"
+            >
+                <div className="da-modal-head">
+                    <DialogHeader>
+                        <DialogTitle className="da-modal-title flex items-center gap-2">
+                            <Users className="w-5 h-5 text-info" />
+                            Intéressés
+                        </DialogTitle>
+                        <p className="text-sm text-muted-foreground mt-1">
+                            {missionTitle}
+                        </p>
+                    </DialogHeader>
+                </div>
 
-                <div className="py-4">
+                <div className="da-modal-body">
                     {interests.length === 0 ? (
                         <div className="text-center py-8 text-muted-foreground">
                             <Users className="w-10 h-10 mx-auto mb-2 opacity-30" />
@@ -117,7 +124,7 @@ export function InterestModal({
                                         </div>
 
                                         {/* Star indicator */}
-                                        <Star className="w-4 h-4 text-info fill-indigo-400" />
+                                        <Star className="w-4 h-4 text-info" />
                                     </div>
                                 ))}
                             </div>
@@ -126,7 +133,7 @@ export function InterestModal({
                 </div>
 
                 {/* Action buttons */}
-                <div className="flex gap-2 pt-2 border-t border-border">
+                <div className="da-modal-foot flex gap-2 border-t border-border">
                     <Button
                         variant="ghost"
                         className="flex-1 text-muted-foreground hover:text-foreground"
@@ -149,7 +156,7 @@ export function InterestModal({
                         ) : (
                             <Star className={cn(
                                 "w-4 h-4",
-                                isCurrentUserInterested ? "" : "fill-white"
+                                isCurrentUserInterested ? "" : "fill-current"
                             )} />
                         )}
                         {isCurrentUserInterested ? "Retirer" : "Je suis intéressé"}

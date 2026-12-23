@@ -16,6 +16,7 @@ import { db } from "@/lib/prisma";
 import { GuildHallWidget } from "@/components/missions/guild-hall-widget";
 import { ModuleTourReplayButton } from "@/components/tour/module-tour-replay-button";
 import { refreshOfficialMissionPayload } from "@/lib/game-data/guild-missions-catalog";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 export const dynamic = 'force-dynamic';
 
@@ -112,22 +113,23 @@ export default async function MissionsPage({ params }: { params: Promise<{ guild
     const vitrineMode = !!guildConfig?.missionVitrineMode || !user.isMember;
 
     return (
-        <div className="space-y-6 pb-12">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal space-y-6 pb-12">
             <div data-tour="missions-header">
                 <UnifiedModuleHeader
                     title="Missions de Guilde"
                     description={`Semaine ${week} • Année ${year} | Relevez les défis pour faire briller votre guilde.`}
-                    imageSrc="/assets/dofus/game-icons/parchment.png"
+                    imageSrc="/assets/illustrations/missions/entete-missions.webp"
                     backHref={`/dashboard/${guildId}`}
                     actions={<ModuleTourReplayButton phase="missions" />}
+                    gouache
                 />
             </div>
 
             {vitrineMode && (
-                <div className="mx-1 p-4 rounded-xl bg-info/10 border border-info/20 text-info flex items-start gap-3">
+                <div className="mx-1 p-4 rounded-lg bg-info/10 border border-info/20 text-info flex items-start gap-3">
                     <Eye className="w-5 h-5 shrink-0 mt-0.5" />
                     <div className="space-y-1">
-                        <h4 className="font-bold text-sm tracking-wide text-info uppercase">Mode Vitrine Actif</h4>
+                        <h4 className="font-semibold text-sm text-info">Mode Vitrine Actif</h4>
                         <p className="text-xs text-muted-foreground leading-relaxed">
                             Les missions de guilde sont en mode lecture seule pour le moment. Vous pouvez consulter les objectifs de la semaine, mais l'upload de captures d'écran (bouton PREUVE) et l'accès aux classements d'activité et de guildatons sont désactivés.
                         </p>

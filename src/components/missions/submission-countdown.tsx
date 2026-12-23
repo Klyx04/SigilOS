@@ -57,20 +57,17 @@ export function SubmissionCountdown({ createdAt, className }: Props) {
 
     return (
         <div className={cn(
-            "flex items-center gap-1.5 px-2 py-1 rounded-md text-caption font-bold uppercase tracking-wider transition-colors",
+            "flex items-center gap-1.5 px-2 py-1 rounded-md text-caption font-bold transition-colors",
             isUrgent
-                ? "bg-danger/40 text-danger border border-danger/60 animate-pulse"
+                ? "bg-danger/40 text-danger border border-danger/60"
                 : percentLeft < 50
                     ? "bg-warning/40 text-warning border border-warning/60"
                     : "bg-elevated/80 text-foreground border border-border/80",
             className
         )}>
-            <Clock className={cn(
-                "w-3 h-3",
-                isUrgent ? "animate-pulse" : ""
-            )} />
+            <Clock className="w-3 h-3" />
             <span>{timeLeft}</span>
-            <div className="w-12 h-1 bg-black/60 rounded-full overflow-hidden ml-1">
+            <div className="w-12 h-1 bg-background/60 rounded-full overflow-hidden ml-1">
                 <div
                     className={cn(
                         "h-full transition-all duration-300",

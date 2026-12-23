@@ -102,27 +102,27 @@ export function MissionXpOverrideControl({ guildId, targetTier = 3 }: MissionXpO
     }
 
     return (
-        <div className="p-5 rounded-2xl border border-border bg-surface/50 space-y-5">
+        <div className="p-5 rounded-lg border border-border bg-surface/50 space-y-5">
             {/* Header */}
             <div className="flex items-center gap-3">
-                <div className="p-2 rounded-xl bg-warning/10">
+                <div className="p-2 rounded-lg bg-warning/10">
                     <SlidersHorizontal className="w-4 h-4 text-warning" />
                 </div>
                 <div>
-                    <h4 className="text-sm font-black text-foreground">Ajustement manuel XP</h4>
+                    <h4 className="text-sm font-semibold text-foreground">Ajustement manuel XP</h4>
                     <p className="text-caption text-muted-foreground">
                         Déplace la barre de progression manuellement. Utile si le jeu n'envoie pas les données.
                     </p>
                 </div>
                 {currentOverride !== null && (
                     <div className="ml-auto flex items-center gap-1.5 text-caption font-bold text-warning bg-warning/10 border border-warning/20 px-2 py-1 rounded-full">
-                        <div className="w-1.5 h-1.5 rounded-full bg-warning animate-pulse" />
+                        <div className="w-1.5 h-1.5 rounded-full bg-warning" />
                         Override actif : {currentOverride.toLocaleString()} XP
                     </div>
                 )}
             </div>
 
-            <div className="flex items-start gap-2.5 p-3 rounded-xl bg-info/5 border border-info/10">
+            <div className="flex items-start gap-2.5 p-3 rounded-lg bg-info/5 border border-info/10">
                 <Info className="w-4 h-4 text-info shrink-0 mt-0.5" />
                 <p className="text-xs text-info/70 leading-relaxed">
                     Les membres ont actuellement vérifié <b>{realXp.toLocaleString()} XP</b>. 
@@ -133,7 +133,7 @@ export function MissionXpOverrideControl({ guildId, targetTier = 3 }: MissionXpO
 
             {/* Slider */}
             <div className="space-y-3">
-                <div className="flex items-center justify-between text-caption font-bold text-muted-foreground uppercase tracking-widest">
+                <div className="flex items-center justify-between text-caption font-bold text-muted-foreground">
                     <span className="text-success">{realXp.toLocaleString()} XP (Min)</span>
                     <span className="text-foreground">{percentage}%</span>
                     <span>{maxXP.toLocaleString()} XP (Palier {targetTier})</span>
@@ -153,7 +153,7 @@ export function MissionXpOverrideControl({ guildId, targetTier = 3 }: MissionXpO
                 {/* Progress preview */}
                 <div className="relative h-3 w-full rounded-full bg-elevated overflow-hidden">
                     <div
-                        className="absolute inset-y-0 left-0 bg-gradient-to-r from-info via-info to-fuchsia-500 transition-all duration-300 ease-out rounded-full "
+                        className="absolute inset-y-0 left-0 bg-info transition-all duration-300 ease-out rounded-full "
                         style={{ width: `${percentage}%` }}
                     />
                 </div>
@@ -169,14 +169,14 @@ export function MissionXpOverrideControl({ guildId, targetTier = 3 }: MissionXpO
                         value={inputValue}
                         onChange={e => syncFromInput(e.target.value)}
                         placeholder="Valeur XP exacte..."
-                        className="bg-elevated/80 border-border text-foreground placeholder-zinc-600 pr-14 font-mono"
+                        className="bg-elevated/80 border-border text-foreground placeholder:text-muted-foreground pr-14 font-mono"
                     />
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground pointer-events-none">XP</span>
                 </div>
                 <Button
                     onClick={handleSave}
                     disabled={saving || !inputValue}
-                    className="bg-warning hover:bg-warning text-warning-foreground shadow-lg gap-2 shrink-0"
+                    className="bg-warning hover:bg-warning text-warning-foreground gap-2 shrink-0"
                 >
                     {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
                     Appliquer

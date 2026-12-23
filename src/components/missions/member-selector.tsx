@@ -113,7 +113,7 @@ export function MemberSelector({ guildId, selectedIds, onSelect, maxSelection = 
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-[300px] p-0 bg-surface border-border text-foreground" align="start">
+                <PopoverContent className="w-[min(300px,calc(100vw-2rem))] p-0 bg-surface border-border text-foreground" align="start">
                     <Command shouldFilter={false}>
                         <CommandInput
                             placeholder="Pseudo Dofus ou Discord..."
@@ -148,7 +148,7 @@ export function MemberSelector({ guildId, selectedIds, onSelect, maxSelection = 
                                                     </AvatarFallback>
                                                 </Avatar>
                                                 {isSelected && (
-                                                    <div className="absolute -top-1 -right-1 bg-success rounded-full p-0.5 border border-black">
+                                                    <div className="absolute -top-1 -right-1 bg-success rounded-full p-0.5 border border-background">
                                                         <Check className="w-2 h-2 text-foreground font-bold" />
                                                     </div>
                                                 )}

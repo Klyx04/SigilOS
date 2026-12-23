@@ -126,33 +126,32 @@ export function DungeonForm({ payload, onPayloadChange, onTitleChange, onRankCha
 
             {/* Visual Preview Card for Dungeon */}
             {selectedDungeon && (
-                <div className="relative group overflow-hidden rounded-xl border border-danger/30 bg-surface/40 animate-in fade-in slide-in-from-bottom-2 duration-300 p-4">
+                <div className="relative group overflow-hidden rounded-lg border border-danger/30 bg-surface/40    duration-300 p-4">
                     <div className="flex gap-4 relative z-10">
-                        <div className="w-20 h-20 rounded-xl bg-elevated border border-border flex-shrink-0 overflow-hidden relative">
+                        <div className="w-20 h-20 rounded-lg bg-elevated border border-border flex-shrink-0 overflow-hidden relative">
                             {selectedDungeon.imageUrl ? (
                                 <img 
                                     src={selectedDungeon.imageUrl} 
                                     alt={selectedDungeon.name}
-                                    className="w-full h-full object-contain scale-110 group-hover:scale-100 transition-all duration-300"
+                                    className="w-full h-full object-contain"
                                 />
                             ) : (
                                 <div className="w-full h-full flex items-center justify-center bg-surface">
                                     <Skull className="w-8 h-8 text-foreground" />
                                 </div>
                             )}
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent pointer-events-none" />
                         </div>
 
                         <div className="flex-1 min-w-0 py-1">
                             <div className="flex items-center justify-between mb-1.5">
-                                <span className="text-caption font-semibold text-danger uppercase tracking-wider flex items-center gap-1.5">
+                                <span className="text-caption font-semibold text-danger   flex items-center gap-1.5">
                                     <CheckCircle2 className="w-3.5 h-3.5" /> Mission Active
                                 </span>
                                 <span className="px-2 py-0.5 bg-danger/10 text-caption font-semibold text-danger border border-danger/20 rounded-md">
                                     NIV. {selectedDungeon.level}
                                 </span>
                             </div>
-                            <h4 className="text-foreground font-semibold uppercase text-sm leading-tight truncate mb-1">
+                            <h4 className="text-foreground font-semibold  text-sm leading-tight truncate mb-1">
                                 {selectedDungeon.name}
                             </h4>
                             <div className="flex items-center gap-1.5 text-muted-foreground text-caption font-bold">
@@ -162,7 +161,7 @@ export function DungeonForm({ payload, onPayloadChange, onTitleChange, onRankCha
                         </div>
                     </div>
                     {/* Ambient background glow */}
-                    <div className="absolute -right-4 -top-4 w-24 h-24 bg-danger/5 blur-3xl rounded-full" />
+                    <div className="absolute -right-4 -top-4 w-24 h-24 bg-danger/5  rounded-full" />
                 </div>
             )}
         </div>
@@ -301,9 +300,9 @@ export function RegulationForm({ payload, onPayloadChange, onTitleChange, onRank
 
             {/* Visual Preview Card for Regulation */}
             {(payload.familyName || payload.zoneName) && (
-                <div className="relative overflow-hidden rounded-xl border border-success/30 bg-surface/40 p-4 space-y-3 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                <div className="relative overflow-hidden rounded-lg border border-success/30 bg-surface/40 p-4 space-y-3    duration-300">
                     <div className="flex items-center gap-4">
-                        <div className="w-16 h-16 rounded-xl bg-elevated border border-border flex-shrink-0 overflow-hidden">
+                        <div className="w-16 h-16 rounded-lg bg-elevated border border-border flex-shrink-0 overflow-hidden">
                             {payload.imageUrl ? (
                                 <img src={payload.imageUrl} alt={payload.familyName} className="w-full h-full object-cover" />
                             ) : (
@@ -313,10 +312,10 @@ export function RegulationForm({ payload, onPayloadChange, onTitleChange, onRank
                             )}
                         </div>
                         <div className="flex-1 min-w-0">
-                            <div className="text-caption font-semibold text-success uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                            <div className="text-caption font-semibold text-success   mb-1 flex items-center gap-1.5">
                                 <CheckCircle2 className="w-3.5 h-3.5" /> Mission Active
                             </div>
-                            <h4 className="text-foreground font-semibold uppercase text-sm truncate leading-tight">
+                            <h4 className="text-foreground font-semibold  text-sm truncate leading-tight">
                                 {payload.familyName || "Famille inconnue"}
                             </h4>
                             <div className="text-muted-foreground text-caption mt-1 flex items-center gap-1">
@@ -328,7 +327,7 @@ export function RegulationForm({ payload, onPayloadChange, onTitleChange, onRank
                     
                     <div className="pt-3 border-t border-border">
                         <div className="flex items-center justify-between">
-                            <span className="inline-flex items-center gap-1.5 text-caption text-muted-foreground font-bold uppercase tracking-tighter">
+                            <span className="inline-flex items-center gap-1.5 text-caption text-muted-foreground font-bold  ">
                                 {/* Asset réel du combat (même icône que les sorties RAID/DONJON) : la ligne
                                     « Objectif de guilde » n'était qu'un libellé nu, sans repère visuel. */}
                                 <Image
@@ -461,7 +460,7 @@ export function AnomalieForm({ payload, onPayloadChange, onTitleChange, onRankCh
                         )}>
                             <RadioGroupItem value={t.value} id={`anomalie-${t.value}`} />
                             <Label htmlFor={`anomalie-${t.value}`} className="cursor-pointer text-sm">
-                                <div className={cn("font-semibold uppercase tracking-tight", anomalieType === t.value ? "text-warning" : "text-muted-foreground")}>{t.label}</div>
+                                <div className={cn("font-semibold  ", anomalieType === t.value ? "text-warning" : "text-muted-foreground")}>{t.label}</div>
                                 <div className="text-caption text-muted-foreground font-medium">{t.desc}</div>
                             </Label>
                         </div>
@@ -524,7 +523,7 @@ export function AnomalieForm({ payload, onPayloadChange, onTitleChange, onRankCh
                     <img src={getAnomalieArtwork()} className="w-10 h-10 object-contain z-10" alt="Artwork" loading="lazy" />
                 </div>
                 <div className="flex-1 text-caption text-muted-foreground leading-relaxed py-0.5">
-                    <div className="font-semibold text-warning uppercase tracking-wider text-caption mb-1">Visualisation Mission</div>
+                    <div className="font-semibold text-warning   text-caption mb-1">Visualisation Mission</div>
                     <p className="text-foreground/90">{describeAnomalyObjective(previewPayload)}</p>
                 </div>
             </div>
@@ -562,9 +561,9 @@ export function SongesForm({ payload, onPayloadChange, onTitleChange, onRankChan
     };
 
     const getDifficultyColor = () => {
-        if (difficulty === 'Cauchemar') return "text-danger border-danger/50 bg-danger/10 shadow-rose-500/10";
-        if (difficulty === 'Paradoxe') return "text-info border-info/50 bg-info/10 shadow-cyan-500/10";
-        return "text-success border-success/50 bg-success/10 shadow-emerald-500/10";
+        if (difficulty === 'Cauchemar') return "text-danger border-danger/50 bg-danger/10 ";
+        if (difficulty === 'Paradoxe') return "text-info border-info/50 bg-info/10 ";
+        return "text-success border-success/50 bg-success/10 ";
     };
 
     const getDifficultyArtwork = () => {
@@ -576,7 +575,7 @@ export function SongesForm({ payload, onPayloadChange, onTitleChange, onRankChan
     return (
         <div className="space-y-5">
             <div className="space-y-2">
-                <Label className="text-xs text-muted-foreground font-semibold uppercase tracking-wider text-caption">Difficulté Onirique</Label>
+                <Label className="text-xs text-muted-foreground font-semibold   text-caption">Difficulté Onirique</Label>
                 <div className="grid grid-cols-3 gap-2">
                     {SONGES_CONFIG.difficulties.map(diff => {
                         const isActive = difficulty === diff;
@@ -586,7 +585,7 @@ export function SongesForm({ payload, onPayloadChange, onTitleChange, onRankChan
                                 type="button"
                                 onClick={() => updatePayload(diff, level, tier)}
                                 className={cn(
-                                    "py-2.5 rounded-xl border text-caption font-semibold uppercase tracking-wider transition-all",
+                                    "py-2.5 rounded-lg border text-caption font-semibold   transition-all",
                                     isActive ? getDifficultyColor() : "bg-background border-border text-muted-foreground"
                                 )}
                             >
@@ -606,8 +605,8 @@ export function SongesForm({ payload, onPayloadChange, onTitleChange, onRankChan
                             type="button"
                             onClick={() => updatePayload(difficulty, lvl, tier)}
                             className={cn(
-                                "flex-1 py-2 rounded-xl border text-caption font-semibold transition-all",
-                                level === lvl ? "bg-elevated border-border-strong text-foreground shadow-xl" : "bg-background border-border text-muted-foreground"
+                                "flex-1 py-2 rounded-lg border text-caption font-semibold transition-all",
+                                level === lvl ? "bg-elevated border-border-strong text-foreground " : "bg-background border-border text-muted-foreground"
                             )}
                         >
                             {lvl}
@@ -618,15 +617,15 @@ export function SongesForm({ payload, onPayloadChange, onTitleChange, onRankChan
 
             <div className="space-y-2">
                 <Label className="text-xs text-muted-foreground">Palier de réussite</Label>
-                <div className="flex gap-1.5 p-1 bg-background border border-border rounded-xl">
+                <div className="flex gap-1.5 p-1 bg-background border border-border rounded-lg">
                     {SONGES_CONFIG.tiers.map(t => (
                         <button
                             key={t}
                             type="button"
                             onClick={() => updatePayload(difficulty, level, t)}
                             className={cn(
-                                "flex-1 py-2 rounded-xl text-caption font-semibold transition-all",
-                                tier === t ? "bg-info text-info-foreground shadow-lg shadow-cyan-500/20" : "text-muted-foreground hover:text-muted-foreground"
+                                "flex-1 py-2 rounded-lg text-caption font-semibold transition-all",
+                                tier === t ? "bg-info text-info-foreground  " : "text-muted-foreground hover:text-muted-foreground"
                             )}
                         >
                             T{t}
@@ -636,14 +635,14 @@ export function SongesForm({ payload, onPayloadChange, onTitleChange, onRankChan
             </div>
 
             {/* Visual Preview Card for Songes */}
-            <div className="relative overflow-hidden rounded-xl border border-info/30 bg-info/5 p-4 flex items-center gap-4 animate-in fade-in zoom-in-95 duration-300">
-                <div className="w-16 h-16 rounded-xl bg-surface/50 border border-info/20 flex items-center justify-center relative overflow-hidden shrink-0">
+            <div className="relative overflow-hidden rounded-lg border border-info/30 bg-info/5 p-4 flex items-center gap-4    duration-300">
+                <div className="w-16 h-16 rounded-lg bg-surface/50 border border-info/20 flex items-center justify-center relative overflow-hidden shrink-0">
                     <img src={getDifficultyArtwork()} className="w-14 h-14 object-contain z-10" alt="Songes" />
-                    <div className="absolute inset-0 bg-info/5 animate-pulse" />
+                    <div className="absolute inset-0 bg-info/5 " />
                 </div>
                 <div className="flex-1 space-y-1">
                     <div className="flex items-center justify-between">
-                        <span className="text-caption font-semibold text-info uppercase tracking-wider">Aperçu Mission</span>
+                        <span className="text-caption font-semibold text-info  ">Aperçu Mission</span>
                         <div className="flex items-center gap-1">
                             {Array.from({ length: 5 }).map((_, i) => (
                                 <div key={i} className={cn("w-1 h-1 rounded-full", i < tier ? "bg-info" : "bg-elevated")} />
@@ -651,7 +650,7 @@ export function SongesForm({ payload, onPayloadChange, onTitleChange, onRankChan
                         </div>
                     </div>
                     <p className="text-caption text-muted-foreground leading-tight">
-                        Compléter le <span className="text-foreground font-semibold">Palier {tier}</span> d'un songe en <span className="text-info font-bold uppercase">{difficulty} {level}</span>.
+                        Compléter le <span className="text-foreground font-semibold">Palier {tier}</span> d'un songe en <span className="text-info font-bold ">{difficulty} {level}</span>.
                     </p>
                     <div className="text-caption text-muted-foreground font-bold italic">
                         {tier === 1 ? "Pensées oniriques" : tier === 5 ? "Abstractions chimériques" : "Exploration onirique"}
@@ -676,7 +675,7 @@ export function SongesEpreuveForm({ payload, onPayloadChange, onTitleChange }: F
     return (
         <div className="space-y-5">
             <div className="space-y-2">
-                <Label className="text-xs text-muted-foreground font-semibold uppercase tracking-wider text-caption">
+                <Label className="text-xs text-muted-foreground font-semibold   text-caption">
                     Épreuve de Songe
                 </Label>
                 <p className="text-caption text-muted-foreground italic">
@@ -691,13 +690,13 @@ export function SongesEpreuveForm({ payload, onPayloadChange, onTitleChange }: F
                                 type="button"
                                 onClick={() => handleSelect(name)}
                                 className={cn(
-                                    "relative overflow-hidden rounded-xl border-2 p-4 flex flex-col items-center gap-3 transition-all duration-200",
+                                    "relative overflow-hidden rounded-lg border-2 p-4 flex flex-col items-center gap-3 transition-all duration-200",
                                     isActive
-                                        ? "border-info/60 bg-info/10 shadow-lg shadow-cyan-500/10"
+                                        ? "border-info/60 bg-info/10  "
                                         : "border-border bg-surface/40 hover:border-border hover:bg-surface/60"
                                 )}
                             >
-                                <div className="w-20 h-20 rounded-xl bg-elevated/60 border border-border flex items-center justify-center overflow-hidden">
+                                <div className="w-20 h-20 rounded-lg bg-elevated/60 border border-border flex items-center justify-center overflow-hidden">
                                     <img
                                         src={`/assets/missions/epreuves-songes/${name}.png`}
                                         alt={name}
@@ -705,7 +704,7 @@ export function SongesEpreuveForm({ payload, onPayloadChange, onTitleChange }: F
                                     />
                                 </div>
                                 <span className={cn(
-                                    "text-xs font-semibold uppercase tracking-wider text-center",
+                                    "text-xs font-semibold   text-center",
                                     isActive ? "text-info" : "text-muted-foreground"
                                 )}>
                                     {name}
@@ -722,8 +721,8 @@ export function SongesEpreuveForm({ payload, onPayloadChange, onTitleChange }: F
             </div>
 
             {epreuve && (
-                <div className="relative overflow-hidden rounded-xl border border-info/30 bg-info/5 p-4 flex items-center gap-4 animate-in fade-in zoom-in-95 duration-300">
-                    <div className="w-16 h-16 rounded-xl bg-surface/50 border border-info/20 flex items-center justify-center overflow-hidden shrink-0">
+                <div className="relative overflow-hidden rounded-lg border border-info/30 bg-info/5 p-4 flex items-center gap-4    duration-300">
+                    <div className="w-16 h-16 rounded-lg bg-surface/50 border border-info/20 flex items-center justify-center overflow-hidden shrink-0">
                         <img
                             src={`/assets/missions/epreuves-songes/${epreuve}.png`}
                             className="w-14 h-14 object-contain z-10"
@@ -731,7 +730,7 @@ export function SongesEpreuveForm({ payload, onPayloadChange, onTitleChange }: F
                         />
                     </div>
                     <div className="flex-1 space-y-1">
-                        <span className="text-caption font-semibold text-info uppercase tracking-wider">Aperçu Mission</span>
+                        <span className="text-caption font-semibold text-info  ">Aperçu Mission</span>
                         <p className="text-caption text-muted-foreground leading-tight">
                             Réaliser l'épreuve de Songe <span className="text-foreground font-semibold">{epreuve}</span>.
                         </p>
@@ -804,9 +803,9 @@ export function ExpeditionForm({ payload, onPayloadChange, onTitleChange, onRank
                             type="button"
                             onClick={() => handleModeChange(m.value)}
                             className={cn(
-                                "py-2.5 rounded-xl border text-caption font-semibold uppercase tracking-wider transition-all",
+                                "py-2.5 rounded-lg border text-caption font-semibold   transition-all",
                                 mode === m.value
-                                    ? "bg-warning/20 border-warning/50 text-warning shadow-xl shadow-amber-500/10"
+                                    ? "bg-warning/20 border-warning/50 text-warning  "
                                     : "bg-background border-border text-muted-foreground hover:border-border"
                             )}
                         >
@@ -829,35 +828,34 @@ export function ExpeditionForm({ payload, onPayloadChange, onTitleChange, onRank
 
             {/* Selected Preview - Expedition Card */}
             {selectedDungeon && (
-                <div className="relative group overflow-hidden rounded-xl border border-warning/30 bg-surface/40 animate-in fade-in slide-in-from-bottom-2 duration-300 p-4">
+                <div className="relative group overflow-hidden rounded-lg border border-warning/30 bg-surface/40    duration-300 p-4">
                     <div className="flex gap-4 relative z-10">
-                        <div className="w-20 h-20 rounded-xl bg-elevated border border-border flex-shrink-0 overflow-hidden relative">
+                        <div className="w-20 h-20 rounded-lg bg-elevated border border-border flex-shrink-0 overflow-hidden relative">
                             {selectedDungeon.imageUrl ? (
                                 <img 
                                     src={selectedDungeon.imageUrl} 
                                     alt={selectedDungeon.name}
-                                    className="w-full h-full object-contain scale-110 group-hover:scale-100 transition-transform duration-300"
+                                    className="w-full h-full object-contain"
                                 />
                             ) : (
                                 <div className="w-full h-full flex items-center justify-center bg-surface">
                                     <Sparkles className="w-8 h-8 text-foreground" />
                                 </div>
                             )}
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent pointer-events-none" />
                         </div>
 
                         <div className="flex-1 min-w-0 py-1">
                             <div className="flex items-center gap-2 mb-1.5">
-                                <span className="px-1.5 py-0.5 bg-warning/20 text-caption font-semibold text-warning border border-warning/30 rounded uppercase tracking-wider">
+                                <span className="px-1.5 py-0.5 bg-warning/20 text-caption font-semibold text-warning border border-warning/30 rounded  ">
                                     Expédition
                                 </span>
                                 {mode !== 'aucun' && (
-                                    <span className="text-caption font-semibold text-foreground/40 uppercase tracking-wider">
+                                    <span className="text-caption font-semibold text-foreground/40  ">
                                         Mode {mode}
                                     </span>
                                 )}
                             </div>
-                            <h4 className="text-foreground font-semibold uppercase text-sm leading-tight truncate mb-1">
+                            <h4 className="text-foreground font-semibold  text-sm leading-tight truncate mb-1">
                                 {selectedDungeon.name}
                             </h4>
                             <div className="flex items-center gap-1.5 text-muted-foreground text-caption font-bold">
@@ -867,7 +865,7 @@ export function ExpeditionForm({ payload, onPayloadChange, onTitleChange, onRank
                         </div>
                     </div>
                     {/* Ambient background glow */}
-                    <div className="absolute -right-4 -top-4 w-24 h-24 bg-warning/5 blur-3xl rounded-full" />
+                    <div className="absolute -right-4 -top-4 w-24 h-24 bg-warning/5  rounded-full" />
                 </div>
             )}
         </div>
@@ -1127,7 +1125,7 @@ export function EventForm({ payload, onPayloadChange, onTitleChange }: FormProps
                         <div className="w-5 h-5 rounded-full bg-warning/20 flex items-center justify-center border border-warning/30">
                             <span className="text-caption font-semibold text-warning">1</span>
                         </div>
-                        <span className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">Contexte</span>
+                        <span className="text-xs text-muted-foreground font-semibold  ">Contexte</span>
                     </div>
                 </div>
                 
@@ -1138,25 +1136,25 @@ export function EventForm({ payload, onPayloadChange, onTitleChange }: FormProps
                             type="button"
                             onClick={() => handleContextPreset(ctx.value)}
                             className={cn(
-                                "flex flex-col items-center gap-1.5 p-3 rounded-xl border text-center transition-all duration-300 relative overflow-hidden group",
+                                "flex flex-col items-center gap-1.5 p-3 rounded-lg border text-center transition-all duration-300 relative overflow-hidden group",
                                 contextPreset === ctx.value
-                                    ? "border-warning/50 bg-warning/10 text-warning shadow-lg shadow-yellow-500/5"
+                                    ? "border-warning/50 bg-warning/10 text-warning  "
                                     : "bg-background border-border hover:border-border text-muted-foreground"
                             )}
                         >
-                            <span className={cn("text-2xl transition-transform duration-300", contextPreset === ctx.value ? "scale-110" : "group-")}>{ctx.emoji}</span>
+                            <span className="text-2xl">{ctx.emoji}</span>
                             <div className="space-y-0.5">
-                                <div className="text-caption font-semibold leading-tight uppercase tracking-tighter">{ctx.label}</div>
+                                <div className="text-caption font-semibold leading-tight  ">{ctx.label}</div>
                                 <div className="text-caption opacity-60 font-bold">{ctx.period}</div>
                             </div>
-                            {contextPreset === ctx.value && <div className="absolute inset-0 bg-warning/5 animate-pulse pointer-events-none" />}
+                            {contextPreset === ctx.value && <div className="absolute inset-0 bg-warning/5  pointer-events-none" />}
                         </button>
                     ))}
                 </div>
 
                 {contextPreset === 'AUTRE' && (
                     <Input
-                        className="bg-background border-border rounded-xl placeholder:text-muted-foreground text-xs mt-2 focus:border-warning/50 transition-all"
+                        className="bg-background border-border rounded-lg placeholder:text-muted-foreground text-xs mt-2 focus:border-warning/50 transition-all"
                         placeholder="Nom de l'événement personnalisé..."
                         value={payload.contextManual || ''}
                         onChange={e => handleContextManual(e.target.value)}
@@ -1170,7 +1168,7 @@ export function EventForm({ payload, onPayloadChange, onTitleChange }: FormProps
                     <div className="w-5 h-5 rounded-full bg-info/20 flex items-center justify-center border border-info/30">
                         <span className="text-caption font-semibold text-info">2</span>
                     </div>
-                    <span className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">Type de mission</span>
+                    <span className="text-xs text-muted-foreground font-semibold  ">Type de mission</span>
                 </div>
                 
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -1180,15 +1178,15 @@ export function EventForm({ payload, onPayloadChange, onTitleChange }: FormProps
                             type="button"
                             onClick={() => handleSubTypeChange(st.value)}
                             className={cn(
-                                "flex flex-col items-center gap-1.5 p-3 rounded-xl border text-center transition-all duration-300",
+                                "flex flex-col items-center gap-1.5 p-3 rounded-lg border text-center transition-all duration-300",
                                 eventType === st.value 
-                                    ? st.border + " shadow-lg" 
+                                    ? st.border
                                     : "bg-background border-border hover:border-border text-muted-foreground"
                             )}
                         >
                             <Image src={st.iconSrc} alt="" aria-hidden width={32} height={32} className="h-8 w-8 object-contain" />
                             <div className="space-y-0.5">
-                                <div className={cn("text-caption font-semibold uppercase tracking-tighter", eventType === st.value ? st.color : "text-muted-foreground")}>{st.label}</div>
+                                <div className={cn("text-caption font-semibold  ", eventType === st.value ? st.color : "text-muted-foreground")}>{st.label}</div>
                                 <div className="text-caption opacity-60 font-bold leading-tight">{st.desc}</div>
                             </div>
                         </button>
@@ -1202,12 +1200,12 @@ export function EventForm({ payload, onPayloadChange, onTitleChange }: FormProps
                     <div className="w-5 h-5 rounded-full bg-success/20 flex items-center justify-center border border-success/30">
                         <span className="text-caption font-semibold text-success">3</span>
                     </div>
-                    <span className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">Objectif</span>
+                    <span className="text-xs text-muted-foreground font-semibold  ">Objectif</span>
                 </div>
 
                 {/* DONJON */}
                 {eventType === 'DONJON' && (
-                    <div className="space-y-3 animate-in fade-in slide-in-from-top-1 duration-300">
+                    <div className="space-y-3    duration-300">
                         <AsyncCombobox
                             value={payload.dungeonId}
                             onSelect={handleDungeonSelect}
@@ -1217,8 +1215,8 @@ export function EventForm({ payload, onPayloadChange, onTitleChange }: FormProps
                             emptyText="Aucun donjon trouvé."
                         />
                         {payload.bossName && (
-                            <div className="relative overflow-hidden rounded-xl border border-danger/30 bg-danger/5 p-4 flex gap-4">
-                                <div className="w-14 h-14 rounded-xl bg-surface border border-border flex-shrink-0 overflow-hidden relative">
+                            <div className="relative overflow-hidden rounded-lg border border-danger/30 bg-danger/5 p-4 flex gap-4">
+                                <div className="w-14 h-14 rounded-lg bg-surface border border-border flex-shrink-0 overflow-hidden relative">
                                     {payload.imageUrl ? (
                                         <img src={payload.imageUrl} alt={payload.bossName} className="w-full h-full object-cover" />
                                     ) : (
@@ -1226,8 +1224,8 @@ export function EventForm({ payload, onPayloadChange, onTitleChange }: FormProps
                                     )}
                                 </div>
                                 <div className="flex-1">
-                                    <div className="text-caption font-semibold text-danger uppercase tracking-wider mb-1">Cible Événement</div>
-                                    <h4 className="text-foreground font-semibold uppercase text-sm leading-tight">{payload.bossName}</h4>
+                                    <div className="text-caption font-semibold text-danger   mb-1">Cible Événement</div>
+                                    <h4 className="text-foreground font-semibold  text-sm leading-tight">{payload.bossName}</h4>
                                     {contextLabel && <div className="text-caption text-warning font-bold mt-1 flex items-center gap-1"><Sparkles className="w-3 h-3" /> {contextLabel}</div>}
                                 </div>
                             </div>
@@ -1237,12 +1235,12 @@ export function EventForm({ payload, onPayloadChange, onTitleChange }: FormProps
 
                 {/* Notes / Instructions libres (missions spéciales) */}
                 {eventType !== 'FRAGMENTS_ANOMALIE' && (
-                    <div className="space-y-2 animate-in fade-in slide-in-from-top-1 duration-300">
+                    <div className="space-y-2    duration-300">
                         <Label className="text-xs text-muted-foreground flex items-center gap-1.5">
                             📝 Notes / Instructions (optionnel)
                         </Label>
                         <Textarea
-                            className="bg-background border-border rounded-xl text-xs text-foreground focus:border-info/50 outline-none resize-none h-20"
+                            className="bg-background border-border rounded-lg text-xs text-foreground focus:border-info/50 outline-none resize-none h-20"
                             placeholder='Ex: "Farm uniquement en mode Bravoure", "Ne pas kiter le boss"...'
                             value={payload.notes || ''}
                             onChange={e => handleNotes(e.target.value)}
@@ -1252,12 +1250,12 @@ export function EventForm({ payload, onPayloadChange, onTitleChange }: FormProps
 
                 {/* REGULATION */}
                 {eventType === 'REGULATION' && (
-                    <div className="space-y-3 animate-in fade-in slide-in-from-top-1 duration-300">
+                    <div className="space-y-3    duration-300">
                         <AsyncCombobox value={payload.zoneId} onSelect={handleRegZone} fetcher={zoneFetcher} placeholder="Zone (Territoire)..." searchPlaceholder="Rechercher une zone..." />
                         <AsyncCombobox key={payload.zoneId} value={payload.familyId} onSelect={handleRegFamily} fetcher={familyFetcher} placeholder="Famille de monstres..." searchPlaceholder="Rechercher une famille..." />
                         {payload.familyName && (
-                            <div className="relative overflow-hidden rounded-xl border border-warning/30 bg-warning/5 p-4 flex gap-4">
-                                <div className="w-14 h-14 rounded-xl bg-surface border border-border flex-shrink-0 overflow-hidden relative">
+                            <div className="relative overflow-hidden rounded-lg border border-warning/30 bg-warning/5 p-4 flex gap-4">
+                                <div className="w-14 h-14 rounded-lg bg-surface border border-border flex-shrink-0 overflow-hidden relative">
                                     {payload.imageUrl ? (
                                         <img src={payload.imageUrl} alt={payload.familyName} className="w-full h-full object-cover" />
                                     ) : (
@@ -1265,8 +1263,8 @@ export function EventForm({ payload, onPayloadChange, onTitleChange }: FormProps
                                     )}
                                 </div>
                                 <div className="flex-1">
-                                    <div className="text-caption font-semibold text-warning uppercase tracking-wider mb-1">Régulation Active</div>
-                                    <h4 className="text-foreground font-semibold uppercase text-sm leading-tight">{payload.familyName}</h4>
+                                    <div className="text-caption font-semibold text-warning   mb-1">Régulation Active</div>
+                                    <h4 className="text-foreground font-semibold  text-sm leading-tight">{payload.familyName}</h4>
                                     <div className="text-caption text-muted-foreground font-bold mt-1">Vaincre 50 monstres</div>
                                 </div>
                             </div>
@@ -1276,7 +1274,7 @@ export function EventForm({ payload, onPayloadChange, onTitleChange }: FormProps
 
                 {/* MONSTRE SPÉCIAL */}
                 {eventType === 'MONSTRE_SPECIAL' && (
-                    <div className="space-y-4 animate-in fade-in slide-in-from-top-1 duration-300">
+                    <div className="space-y-4    duration-300">
                         {/* Sélecteur depuis la base game-data (GOD) */}
                         <div className="space-y-2">
                             <Label className="text-xs text-muted-foreground flex items-center gap-1.5">
@@ -1299,7 +1297,7 @@ export function EventForm({ payload, onPayloadChange, onTitleChange }: FormProps
                                 Nom du monstre <span className="text-info">*</span>
                             </Label>
                             <Input
-                                className="bg-background border-border rounded-xl text-sm h-11 focus:border-info/50"
+                                className="bg-background border-border rounded-lg text-sm h-11 focus:border-info/50"
                                 placeholder="Ex: Malice, Damadrya, Tofus d'Halouine..."
                                 value={payload.monsterName || ''}
                                 onChange={e => handleMonsterName(e.target.value)}
@@ -1312,7 +1310,7 @@ export function EventForm({ payload, onPayloadChange, onTitleChange }: FormProps
                                 type="number"
                                 min={1}
                                 max={200}
-                                className="bg-background border-border rounded-xl text-sm h-11 focus:border-info/50"
+                                className="bg-background border-border rounded-lg text-sm h-11 focus:border-info/50"
                                 placeholder="Ex: 120"
                                 value={payload.level || ''}
                                 onChange={e => handleMonsterLevel(e.target.value ? Number(e.target.value) : undefined)}
@@ -1336,7 +1334,7 @@ export function EventForm({ payload, onPayloadChange, onTitleChange }: FormProps
                         <div className="space-y-2">
                             <Label className="text-xs text-muted-foreground">Description (optionnel)</Label>
                             <Textarea
-                                className="bg-background border-border rounded-xl text-xs text-foreground focus:border-info/50 outline-none resize-none h-20"
+                                className="bg-background border-border rounded-lg text-xs text-foreground focus:border-info/50 outline-none resize-none h-20"
                                 placeholder={'Ex: "Monstre à faible taux d\'apparition", "Se montre la nuit"...'}
                                 value={payload.description || ''}
                                 onChange={e => handleMonsterDescription(e.target.value)}
@@ -1346,7 +1344,7 @@ export function EventForm({ payload, onPayloadChange, onTitleChange }: FormProps
                         <div className="space-y-2">
                             <Label className="text-xs text-muted-foreground">Image (URL, optionnel)</Label>
                             <Input
-                                className="bg-background border-border rounded-xl text-sm h-11 focus:border-info/50"
+                                className="bg-background border-border rounded-lg text-sm h-11 focus:border-info/50"
                                 placeholder="https://.../monstre.png"
                                 value={payload.imageUrl || ''}
                                 onChange={e => handleMonsterImage(e.target.value)}
@@ -1355,16 +1353,16 @@ export function EventForm({ payload, onPayloadChange, onTitleChange }: FormProps
                         {/* Nombre de cibles */}
                         <div className="space-y-2">
                             <Label className="text-xs text-muted-foreground">Nombre de spécimens à vaincre</Label>
-                            <div className="flex gap-1.5 p-1 bg-background border border-border rounded-xl">
+                            <div className="flex gap-1.5 p-1 bg-background border border-border rounded-lg">
                                 {[1, 10, 25, 50, 100].map(count => (
                                     <button
                                         key={count}
                                         type="button"
                                         onClick={() => handleTargetCount(count)}
                                         className={cn(
-                                            "flex-1 py-2 rounded-xl text-caption font-semibold transition-all",
+                                            "flex-1 py-2 rounded-lg text-caption font-semibold transition-all",
                                             (payload.targetCount || 50) === count
-                                                ? "bg-info text-info-foreground shadow-lg shadow-purple-500/20"
+                                                ? "bg-info text-info-foreground  "
                                                 : "text-muted-foreground hover:text-muted-foreground"
                                         )}
                                     >
@@ -1375,19 +1373,19 @@ export function EventForm({ payload, onPayloadChange, onTitleChange }: FormProps
                         </div>
                         {/* Preview */}
                         {payload.monsterName && (
-                            <div className="relative overflow-hidden rounded-xl border border-info/30 bg-info/5 p-4">
+                            <div className="relative overflow-hidden rounded-lg border border-info/30 bg-info/5 p-4">
                                 <div className="flex items-center justify-between mb-2">
-                                    <span className="text-caption font-semibold text-info uppercase tracking-wider">Contrat Spécial</span>
+                                    <span className="text-caption font-semibold text-info  ">Contrat Spécial</span>
                                     <Skull className="w-3.5 h-3.5 text-info" />
                                 </div>
                                 <div className="flex gap-3">
                                     {payload.imageUrl && (
-                                        <div className="w-14 h-14 rounded-xl bg-surface border border-border flex-shrink-0 overflow-hidden">
+                                        <div className="w-14 h-14 rounded-lg bg-surface border border-border flex-shrink-0 overflow-hidden">
                                             <img src={payload.imageUrl} alt={payload.monsterName} className="w-full h-full object-cover" />
                                         </div>
                                     )}
                                     <div className="flex-1 min-w-0">
-                                        <h4 className="text-foreground font-semibold uppercase text-sm leading-tight mb-1">{payload.monsterName}</h4>
+                                        <h4 className="text-foreground font-semibold  text-sm leading-tight mb-1">{payload.monsterName}</h4>
                                         <div className="space-y-0.5">
                                             <p className="text-caption text-muted-foreground font-bold">Objectif : Vaincre {payload.targetCount || 50} spécimens</p>
                                             {payload.level && <p className="text-caption text-info font-bold">Niveau : {payload.level}</p>}
@@ -1409,11 +1407,11 @@ export function EventForm({ payload, onPayloadChange, onTitleChange }: FormProps
 
                 {/* OBJECTIF MANUEL */}
                 {eventType === 'OBJECTIF' && (
-                    <div className="space-y-4 animate-in fade-in slide-in-from-top-1 duration-300">
+                    <div className="space-y-4    duration-300">
                         <div className="space-y-2">
                             <Label className="text-xs text-muted-foreground">Titre de la mission</Label>
                             <Input
-                                className="bg-background border-border rounded-xl text-sm h-11 focus:border-info/50"
+                                className="bg-background border-border rounded-lg text-sm h-11 focus:border-info/50"
                                 placeholder="Ex: Chasse à l'ambre fossile, Kilukru..."
                                 value={payload.title || ''}
                                 onChange={e => handleManualTitle(e.target.value)}
@@ -1422,20 +1420,20 @@ export function EventForm({ payload, onPayloadChange, onTitleChange }: FormProps
                         <div className="space-y-2">
                             <Label className="text-xs text-muted-foreground">Description / Objectif (écrit à la main)</Label>
                             <textarea
-                                className="w-full bg-background border border-border rounded-xl p-3 text-sm text-foreground focus:border-info/50 outline-none resize-none h-24"
+                                className="w-full bg-background border border-border rounded-lg p-3 text-sm text-foreground focus:border-info/50 outline-none resize-none h-24"
                                 placeholder="Ex: Demander de l'aide à Edgar Kéolog pour obtenir une ambre fossile durant la saison Ocre..."
                                 value={payload.description || ''}
                                 onChange={e => handleManualDescription(e.target.value)}
                             />
                         </div>
                         {payload.description && (
-                            <div className="relative overflow-hidden rounded-xl border border-info/30 bg-info/5 p-4">
+                            <div className="relative overflow-hidden rounded-lg border border-info/30 bg-info/5 p-4">
                                 <div className="flex items-center justify-between mb-2">
-                                    <span className="text-caption font-semibold text-info uppercase tracking-wider flex items-center gap-1">
+                                    <span className="text-caption font-semibold text-info   flex items-center gap-1">
                                         <Sparkles className="w-3.5 h-3.5" /> Objectif Personnel
                                     </span>
                                 </div>
-                                <h4 className="text-foreground font-semibold uppercase text-sm leading-tight mb-1">{payload.title || "Sans titre"}</h4>
+                                <h4 className="text-foreground font-semibold  text-sm leading-tight mb-1">{payload.title || "Sans titre"}</h4>
                                 <p className="text-caption text-foreground font-medium leading-snug">{payload.description}</p>
                             </div>
                         )}
@@ -1444,14 +1442,14 @@ export function EventForm({ payload, onPayloadChange, onTitleChange }: FormProps
 
                 {/* FRAGMENTS D'ANOMALIE */}
                 {eventType === 'FRAGMENTS_ANOMALIE' && (
-                    <div className="space-y-4 animate-in fade-in slide-in-from-top-1 duration-300">
-                        <div className="relative overflow-hidden rounded-xl border border-warning/25 bg-warning/5 p-4 flex gap-4">
-                            <div className="w-14 h-14 rounded-xl bg-surface/80 border border-warning/25 flex-shrink-0 flex items-center justify-center relative overflow-hidden">
+                    <div className="space-y-4    duration-300">
+                        <div className="relative overflow-hidden rounded-lg border border-warning/25 bg-warning/5 p-4 flex gap-4">
+                            <div className="w-14 h-14 rounded-lg bg-surface/80 border border-warning/25 flex-shrink-0 flex items-center justify-center relative overflow-hidden">
                                 <img src="/assets/missions/fragment.png" className="w-10 h-10 object-contain z-10" alt="Fragments" />
                                 
                             </div>
                             <div className="flex-1 text-caption text-muted-foreground leading-relaxed py-0.5">
-                                <div className="font-semibold text-warning uppercase tracking-wider text-caption mb-1">Mission Événement Fragments</div>
+                                <div className="font-semibold text-warning   text-caption mb-1">Mission Événement Fragments</div>
                                 Obtenir <span className="text-foreground font-semibold">20 Fragments d'anomalie</span> dans une anomalie
                             </div>
                         </div>

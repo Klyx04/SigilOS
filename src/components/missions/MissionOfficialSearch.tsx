@@ -207,7 +207,7 @@ export function MissionOfficialSearch({
             {/* ── Liste (seul élément défilant du panneau) ── */}
             <div className="space-y-1.5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1 premium-scrollbar">
                 {results.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border px-4 py-10 text-center">
+                    <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border px-4 py-10 text-center">
                         <Search className="h-6 w-6 text-muted-foreground/60" aria-hidden="true" />
                         <p className="text-xs font-medium text-foreground">Aucune mission ne correspond à ces filtres</p>
                         <p className="max-w-[42ch] text-[11px] text-muted-foreground">
@@ -248,7 +248,7 @@ export function MissionOfficialSearch({
                                 onClick={() => onSelectMission(m)}
                                 aria-pressed={isSelected}
                                 className={cn(
-                                    'group flex w-full min-w-0 items-center gap-3 rounded-xl border p-2.5 text-left transition-colors',
+                                    'group flex w-full min-w-0 items-center gap-3 rounded-lg border p-2.5 text-left transition-colors',
                                     isSelected
                                         ? 'border-warning/50 bg-warning/5'
                                         : 'border-border/60 bg-surface/40 hover:border-border hover:bg-surface/70',
@@ -289,7 +289,7 @@ export function MissionOfficialSearch({
                                         {expeditionModeText && (
                                             <span
                                                 className={cn(
-                                                    'rounded border px-1 font-semibold uppercase',
+                                                    'rounded border px-1 font-semibold',
                                                     expeditionMode === 'bravoure'
                                                         ? 'border-warning/40 bg-warning/10 text-warning'
                                                         : 'border-info/40 bg-info/10 text-info',

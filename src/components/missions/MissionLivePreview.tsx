@@ -39,7 +39,7 @@ export function MissionLivePreview({
 
     return (
         <div className="space-y-2">
-            <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="flex items-center justify-between text-[11px] font-semibold text-muted-foreground">
                 <span className="flex items-center gap-1.5">
                     <Eye className="h-3.5 w-3.5 text-info" aria-hidden="true" /> Aperçu en direct
                 </span>
@@ -51,7 +51,7 @@ export function MissionLivePreview({
             {!title ? (
                 // État vide explicite : l'ancien aperçu affichait une fausse carte « Titre de la
                 // mission… » alors que le slot n'était pas configuré (mesure du 17/11/2026).
-                <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface/30 px-4 py-8 text-center">
+                <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-surface/30 px-4 py-8 text-center">
                     <MissionCategoryIcon category={category} className="h-6 w-6" />
                     <p className="text-xs font-medium text-foreground">Aucune mission sélectionnée</p>
                     <p className="max-w-[38ch] text-[11px] text-muted-foreground">
@@ -59,7 +59,7 @@ export function MissionLivePreview({
                     </p>
                 </div>
             ) : (
-                <div className={cn('relative overflow-hidden rounded-xl border bg-surface', config.borderColor)}>
+                <div className={cn('relative overflow-hidden rounded-lg border bg-surface', config.borderColor)}>
                     <div className="flex items-start gap-3 p-3.5">
                         <div
                             className={cn(
@@ -79,11 +79,11 @@ export function MissionLivePreview({
                                 {payload?.level ? (
                                     <span className="font-mono text-muted-foreground">Niv. {payload.level}</span>
                                 ) : null}
-                                <span className={cn('font-semibold uppercase tracking-wider', config.color)}>
+                                <span className={cn('font-semibold', config.color)}>
                                     {config.label}
                                 </span>
                                 {expeditionMode ? (
-                                    <span className="font-semibold uppercase tracking-wider text-foreground/70">
+                                    <span className="font-semibold text-foreground/70">
                                         {expeditionMode}
                                     </span>
                                 ) : null}

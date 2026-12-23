@@ -37,6 +37,7 @@ import { ChannelPreview } from "@/components/shared/ChannelPreview";
 import { DiscordEmbedPreview } from "@/components/discord/DiscordEmbedPreview";
 import { formatDofusRange, getDofusWeek } from "@/lib/date-utils";
 import { shouldPublishMissionAnnouncement } from "@/lib/mission-publish";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 interface MissionPublishFlowDialogProps {
     isOpen: boolean;
@@ -268,37 +269,44 @@ export function MissionPublishFlowDialog({
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !isBusy && onOpenChange(open)}>
-            <DialogContent className={cn(
-                "bg-surface border border-border text-foreground rounded-xl p-0 overflow-hidden shadow-lg transition-all",
-                isRepublish ? "sm:max-w-xl" : "sm:max-w-3xl"
-            )}>
+            <DialogContent
+                {...DA_DASHBOARD_SCOPE}
+                overlayClassName="da-modal-scrim"
+                className={cn(
+                    "da-modal da-portal w-[min(95vw,48rem)] gap-0 border border-border bg-surface p-0 text-foreground transition-all",
+                    isRepublish ? "sm:max-w-xl" : "sm:max-w-3xl"
+                )}
+            >
                 {/* ══════════════════════════════════════════════════════════════════
                     CAS 1 : MODIFICATION ULTÉRIEURE (isRepublish === true)
                     Affiche directement le choix : silencieux vs repinger
                    ══════════════════════════════════════════════════════════════════ */}
                 {isRepublish ? (
-                    <div className="p-6 space-y-6">
+                    <>
+                    <div className="da-modal-head pr-10">
                         <DialogHeader>
                             <div className="flex items-center gap-3">
-                                <div className="p-2.5 rounded-xl bg-warning/10 border border-warning/25 text-warning">
+                                <div className="p-2.5 rounded-lg bg-warning/10 border border-warning/25 text-warning">
                                     <RefreshCw className="w-5 h-5 animate-spin-reverse" />
                                 </div>
                                 <div>
-                                    <DialogTitle className="text-xl font-semibold text-foreground">
+                                    <DialogTitle className="da-modal-title text-xl font-semibold text-foreground">
                                         Mettre à jour les missions
                                     </DialogTitle>
-                                    <DialogDescription className="text-xs text-muted-foreground mt-0.5">
+                                    <DialogDescription className="da-modal-sub text-xs text-muted-foreground mt-0.5">
                                         Cette semaine est déjà publiée. Choisissez comment appliquer vos modifications.
                                     </DialogDescription>
                                 </div>
                             </div>
                         </DialogHeader>
+                    </div>
 
+                    <div className="da-modal-body space-y-6">
                         {/* Status chip */}
-                        <div className="flex items-center justify-between px-3.5 py-2 rounded-xl bg-elevated/40 border border-border/80 text-xs">
+                        <div className="flex items-center justify-between px-3.5 py-2 rounded-lg bg-elevated/40 border border-border/80 text-xs">
                             <div className="flex items-center gap-2">
                                 <Badge variant="outline" className={cn(
-                                    "text-[10px] uppercase font-bold py-0 px-2",
+                                    "text-[10px]  font-bold py-0 px-2",
                                     missionPool === 'CLASSIQUES' ? "border-info/40 text-info bg-info/10" : "border-warning/40 text-warning bg-warning/10"
                                 )}>
                                     {missionPool}
@@ -316,9 +324,9 @@ export function MissionPublishFlowDialog({
                             <div
                                 onClick={() => !isBusy && setRepublishChoice('SILENT')}
                                 className={cn(
-                                    "p-4 rounded-xl border transition-all cursor-pointer relative flex items-start gap-4",
+                                    "p-4 rounded-lg border transition-all cursor-pointer relative flex items-start gap-4",
                                     republishChoice === 'SILENT'
-                                        ? "bg-surface border-primary shadow-md ring-1 ring-primary/30"
+                                        ? "bg-surface border-primary  ring-1 ring-primary/30"
                                         : "bg-surface/50 border-border/70 hover:border-border hover:bg-surface/80"
                                 )}
                             >
@@ -349,9 +357,9 @@ export function MissionPublishFlowDialog({
                             <div
                                 onClick={() => !isBusy && setRepublishChoice('REPING')}
                                 className={cn(
-                                    "p-4 rounded-xl border transition-all cursor-pointer relative flex flex-col gap-3",
+                                    "p-4 rounded-lg border transition-all cursor-pointer relative flex flex-col gap-3",
                                     republishChoice === 'REPING'
-                                        ? "bg-surface border-info shadow-md ring-1 ring-info/30"
+                                        ? "bg-surface border-info  ring-1 ring-info/30"
                                         : "bg-surface/50 border-border/70 hover:border-border hover:bg-surface/80"
                                 )}
                             >
@@ -395,7 +403,7 @@ export function MissionPublishFlowDialog({
                                                 className={cn(
                                                     "py-2 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-2 transition-all",
                                                     repingType === "ROLE"
-                                                        ? "bg-info/15 border-info/40 text-info shadow-sm"
+                                                        ? "bg-info/15 border-info/40 text-info "
                                                         : "bg-elevated/40 border-border text-muted-foreground hover:text-foreground"
                                                 )}
                                             >
@@ -409,7 +417,7 @@ export function MissionPublishFlowDialog({
                                                 className={cn(
                                                     "py-2 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-2 transition-all",
                                                     repingType === "EVERYONE"
-                                                        ? "bg-danger/15 border-danger/40 text-danger shadow-sm"
+                                                        ? "bg-danger/15 border-danger/40 text-danger "
                                                         : "bg-elevated/40 border-border text-muted-foreground hover:text-foreground"
                                                 )}
                                             >
@@ -425,7 +433,7 @@ export function MissionPublishFlowDialog({
                                                 className={cn(
                                                     "py-2 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-2 transition-all",
                                                     repingType === "NONE"
-                                                        ? "bg-elevated border-primary text-foreground shadow-sm ring-1 ring-primary/40"
+                                                        ? "bg-elevated border-primary text-foreground  ring-1 ring-primary/40"
                                                         : "bg-elevated/40 border-border text-muted-foreground hover:text-foreground"
                                                 )}
                                             >
@@ -471,7 +479,7 @@ export function MissionPublishFlowDialog({
                         </div>
 
                         {/* Actions */}
-                        <div className="flex items-center justify-between pt-2 border-t border-border/80">
+                        <div className="da-modal-foot items-center justify-between">
                             <Button
                                 variant="ghost"
                                 onClick={() => onOpenChange(false)}
@@ -506,31 +514,35 @@ export function MissionPublishFlowDialog({
                             )}
                         </div>
                     </div>
+                    </>
                 ) : (
                     /* ══════════════════════════════════════════════════════════════════
                         CAS 2 : PREMIÈRE PUBLICATION (isRepublish === false)
                         Affiche directement le récapitulatif, la sélection de ping, et l'aperçu
                        ══════════════════════════════════════════════════════════════════ */
-                    <div className="p-6 space-y-5">
+                    <>
+                    <div className="da-modal-head pr-10">
                         <DialogHeader>
                             <div className="flex items-center gap-3">
-                                <div className="p-2.5 rounded-xl bg-primary/10 border border-primary/20 text-primary shadow-sm">
+                                <div className="p-2.5 rounded-lg bg-primary/10 border border-primary/20 text-primary ">
                                     {missionPool === 'SPECIALES' ? <Sparkles className="w-5 h-5" /> : <Target className="w-5 h-5" />}
                                 </div>
                                 <div>
-                                    <DialogTitle className="text-xl font-semibold text-foreground">
+                                    <DialogTitle className="da-modal-title text-xl font-semibold text-foreground">
                                         Publication Hebdomadaire {missionPool === 'SPECIALES' ? 'Spéciale' : ''}
                                     </DialogTitle>
-                                    <DialogDescription className="text-xs text-muted-foreground mt-0.5">
+                                    <DialogDescription className="da-modal-sub text-xs text-muted-foreground mt-0.5">
                                         Déployez les objectifs pour la guilde et configurez l'annonce Discord.
                                     </DialogDescription>
                                 </div>
                             </div>
                         </DialogHeader>
+                    </div>
 
+                    <div className="da-modal-body space-y-5">
                         {/* Incomplete warning if needed */}
                         {!isPoolComplete && (
-                            <div className="bg-danger/10 border border-danger/30 rounded-xl p-3.5 flex items-start gap-2.5 text-xs text-danger font-medium leading-relaxed">
+                            <div className="bg-danger/10 border border-danger/30 rounded-lg p-3.5 flex items-start gap-2.5 text-xs text-danger font-medium leading-relaxed">
                                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                                 <div>
                                     <p className="font-bold">Configuration incomplète ({missionsCount} / {missionPool === 'CLASSIQUES' ? 12 : 8})</p>
@@ -548,11 +560,11 @@ export function MissionPublishFlowDialog({
                             {/* Left Column: Context, Channel, Ping Options */}
                             <div className="space-y-3.5">
                                 {/* Overview Card */}
-                                <div className="p-3 rounded-xl border border-border/80 bg-elevated/30 text-xs space-y-2">
+                                <div className="p-3 rounded-lg border border-border/80 bg-elevated/30 text-xs space-y-2">
                                     <div className="flex items-center justify-between">
                                         <span className="text-muted-foreground font-medium">Pool sélectionné</span>
                                         <Badge variant="outline" className={cn(
-                                            "text-[10px] uppercase font-bold py-0 px-2",
+                                            "text-[10px]  font-bold py-0 px-2",
                                             missionPool === 'CLASSIQUES' ? "border-info/40 text-info bg-info/10" : "border-warning/40 text-warning bg-warning/10"
                                         )}>
                                             {missionPool}
@@ -575,11 +587,11 @@ export function MissionPublishFlowDialog({
 
                                 {/* Destination Channel */}
                                 <div className="space-y-1.5">
-                                    <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                                    <label className="text-[11px] font-bold   text-muted-foreground flex items-center gap-1.5">
                                         <Hash className="w-3.5 h-3.5 text-info" />
                                         <span>Salon de destination</span>
                                     </label>
-                                    <div className="flex items-center justify-between p-2.5 rounded-xl border border-border bg-elevated/40">
+                                    <div className="flex items-center justify-between p-2.5 rounded-lg border border-border bg-elevated/40">
                                         <div className="flex items-center gap-2 min-w-0">
                                             {channelId ? (
                                                 <ChannelPreview guildId={guildId} channelId={channelId} color="cyan" />
@@ -601,7 +613,7 @@ export function MissionPublishFlowDialog({
 
                                 {/* Mentions Selector */}
                                 <div className="space-y-2">
-                                    <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                                    <label className="text-[11px] font-bold   text-muted-foreground flex items-center gap-1.5">
                                         <Bell className="w-3.5 h-3.5 text-primary" />
                                         <span>Notification des membres</span>
                                     </label>
@@ -611,9 +623,9 @@ export function MissionPublishFlowDialog({
                                             type="button"
                                             onClick={() => { setPingType("NONE"); setSelectedRoleIds([]); }}
                                             className={cn(
-                                                "flex flex-col items-center justify-center gap-1 py-2 px-1.5 rounded-xl border text-xs transition-all",
+                                                "flex flex-col items-center justify-center gap-1 py-2 px-1.5 rounded-lg border text-xs transition-all",
                                                 pingType === "NONE"
-                                                    ? "bg-elevated border-primary text-foreground font-bold shadow-sm ring-1 ring-primary/40"
+                                                    ? "bg-elevated border-primary text-foreground font-bold  ring-1 ring-primary/40"
                                                     : "bg-elevated/20 border-border text-muted-foreground hover:bg-elevated/50 hover:text-foreground"
                                             )}
                                         >
@@ -625,9 +637,9 @@ export function MissionPublishFlowDialog({
                                             type="button"
                                             onClick={() => { setPingType("EVERYONE"); setSelectedRoleIds([]); }}
                                             className={cn(
-                                                "flex flex-col items-center justify-center gap-1 py-2 px-1.5 rounded-xl border text-xs transition-all",
+                                                "flex flex-col items-center justify-center gap-1 py-2 px-1.5 rounded-lg border text-xs transition-all",
                                                 pingType === "EVERYONE"
-                                                    ? "bg-danger/15 border-danger/40 text-danger font-bold shadow-sm ring-1 ring-danger/30"
+                                                    ? "bg-danger/15 border-danger/40 text-danger font-bold  ring-1 ring-danger/30"
                                                     : "bg-elevated/20 border-border text-muted-foreground hover:bg-elevated/50 hover:text-foreground"
                                             )}
                                         >
@@ -644,9 +656,9 @@ export function MissionPublishFlowDialog({
                                                 }
                                             }}
                                             className={cn(
-                                                "flex flex-col items-center justify-center gap-1 py-2 px-1.5 rounded-xl border text-xs transition-all",
+                                                "flex flex-col items-center justify-center gap-1 py-2 px-1.5 rounded-lg border text-xs transition-all",
                                                 pingType === "ROLE"
-                                                    ? "bg-info/15 border-info/40 text-info font-bold shadow-sm ring-1 ring-info/30"
+                                                    ? "bg-info/15 border-info/40 text-info font-bold  ring-1 ring-info/30"
                                                     : "bg-elevated/20 border-border text-muted-foreground hover:bg-elevated/50 hover:text-foreground"
                                             )}
                                         >
@@ -663,7 +675,7 @@ export function MissionPublishFlowDialog({
                                                 <span className="font-mono">{selectedRoleIds.length}/{roles.length} sélectionnés</span>
                                             </div>
 
-                                            <div className="bg-elevated/30 border border-border rounded-xl max-h-32 overflow-y-auto p-1.5 space-y-1">
+                                            <div className="bg-elevated/30 border border-border rounded-lg max-h-32 overflow-y-auto p-1.5 space-y-1">
                                                 {isLoadingRoles ? (
                                                     <div className="flex items-center justify-center py-4 text-muted-foreground gap-2 text-xs">
                                                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -708,11 +720,11 @@ export function MissionPublishFlowDialog({
 
                             {/* Right Column: Discord Live Preview */}
                             <div className="space-y-1.5 flex flex-col">
-                                <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block">
+                                <span className="text-[11px] font-bold   text-muted-foreground block">
                                     Aperçu Discord en direct
                                 </span>
 
-                                <div className="flex-1 bg-elevated/20 border border-border rounded-xl p-3 flex items-start justify-center overflow-x-auto min-h-[220px]">
+                                <div className="flex-1 bg-elevated/20 border border-border rounded-lg p-3 flex items-start justify-center overflow-x-auto min-h-[220px]">
                                     <DiscordEmbedPreview
                                         channelName={channelName}
                                         mentionContent={mentionPreview}
@@ -741,7 +753,7 @@ export function MissionPublishFlowDialog({
                         </div>
 
                         {/* Actions bar */}
-                        <div className="flex items-center justify-between pt-3 border-t border-border">
+                        <div className="da-modal-foot items-center justify-between">
                             <Button
                                 variant="ghost"
                                 onClick={() => onOpenChange(false)}
@@ -772,6 +784,7 @@ export function MissionPublishFlowDialog({
                             </Button>
                         </div>
                     </div>
+                    </>
                 )}
             </DialogContent>
         </Dialog>

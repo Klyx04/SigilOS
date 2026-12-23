@@ -3739,6 +3739,10 @@ details.da-conseil[open] .da-conseil-body {
   font-family: var(--da-font-text, inherit);
 }
 
+/* Une modale à grille explicite (`grid-rows-[auto_minmax(0,1fr)_auto]`, ex. éditeur
+   Missions) garde sa grille : `.da-modal` est hors @layer et écraserait `display: grid`. */
+.da-modal.grid { display: grid; }
+
 /* Liseré de fenêtre : réservé à la portée (hors DA, `--da-outline` garde sa
    valeur `@property` et peindrait un cadre vert sombre sur un thème clair). */
 [data-da="wakfu"] .da-modal,
@@ -3801,6 +3805,10 @@ details.da-conseil[open] .da-conseil-body {
   overflow-y: auto;
   padding: .85rem 1.1rem;
 }
+
+/* Les éditeurs qui portent leur propre grille défilante (ex. Missions) annulent
+   le padding du corps : même mécanisme hors @layer que `pr-8/10/12`. */
+.da-modal-body.p-0 { padding: 0; }
 
 .da-modal-foot {
   display: flex;

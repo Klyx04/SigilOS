@@ -198,16 +198,17 @@
 | ID | Chantier | Livré |
 |---|---|---|
 | `GUIDES-SEO-RAIDS` | Guides, SEO, Rush, overlays raids, outils PWR/Brisage, énigmes coop (#1683–#1691) — verrous `guides-*`, `raid-*`, `*-lot7` | 22/12/2026 |
+| `UI-MISSIONS` | Missions — DA Gouache (2 pages, en-tête illustré, éditeur/catalogue, 5 modales) — verrou `missions-da-gouache` (7) | 23/12/2026 |
 | `UI-CALENDAR` | Calendrier — DA Gouache (en-tête illustré Gouache, grille, cartes, 7 modales) — verrou `calendar-da-gouache` (5) | 21/12/2026 |
 | `UI-SERVICES` | Services — DA Gouache (9 modales) — verrou `services-da-gouache` (8) | 21/12/2026 |
 | `UI-DJ` | Donjons & Quêtes — DA Gouache : en-tête `gouache`, fiche détail en modale, clôture Radix (Terminer), carte quête HD compacte, filtres refondus, cartes mémoïsées, scope `DA_DASHBOARD_SCOPE` — verrous `dj-da-gouache` (5), `dj-module-complet` (7), `dj-detail-cloture-et-carte` (6) | 21/12/2026 |
-| `DASH-SOCLE · DASH-BENTO` | Dashboard — données allégées (stats 47→7, croissance réelle, sondages/focus légers, Almanax borné, sections streamées) · Bento (stats/Aujourd'hui, Agenda+Groupes / Activité, grille adaptative, flux libellé/regroupé, vitrine, validation staff, composant mort retiré) — verrous `dashboard-*` (9) | 21/12/2026 |
+| `DASH-SOCLE · DASH-BENTO` | Dashboard — données allégées (stats 47→7, sections streamées) · Bento (stats/Aujourd'hui, Agenda+Groupes / Activité, grille adaptative, flux regroupé, vitrine, validation staff) — verrous `dashboard-*` (9) | 21/12/2026 |
 | `ACCUEIL-GOUACHE` | Vitrine `sigilos.fr` en DA Gouache (hero + 3 illustrations, clair/sombre, verrou `vitrine-accueil-gouache`) | 21/12/2026 |
 | `GAME-DATA-LISIBILITE` | Avis `isBounty` + curation protégée, icône succès « Donjon validé », crons silencieux sans neuf, data-watch vs passage précédent, journal Ladder par guilde, veille Discord jour J unique | 20/12/2026 |
 | `NOM-DOFUSBOOK` | Nom retiré (#1635 + historique) ; relais = dofusbook-relay | 20/12/2026 |
 | `HARNAIS-RENFORTS` | Boucle de vérification des tests, budgets de contexte testés, MCP Sentry lecture seule, note OpenCode V2 — verrou `harness-config` | 16/12/2026 |
 | `OPS-RUNBOOK` · `RUSH-REVALIDATIONS` · `RUSH-UI-LIVE` | Ops VPS · 20 actions revalidées · UI (icônes, blocs ouverts, projection, temps réel, bloc sans verrou) — verrous **10 + 5 + 7** | 20/11/2026 |
-| `MISSIONS-SONDAGES` | Visuels (Songes/Anomalies/familles), « Sans ping » publie l'annonce, embeds supprimés à la clôture, modale 3xl, éditeur UI (tokens/responsive/a11y) — verrous 18/6/4/9 · DofusDex 31/31, Ocre + parcours guidé & overlay 18/12 | 17/11/2026 · 3.8 + DA Dofus 18/12 |
+| `MISSIONS-SONDAGES` | Visuels (Songes/Anomalies/familles), « Sans ping » publie l'annonce, embeds supprimés à la clôture, modale 3xl, éditeur UI (tokens/responsive/a11y) — verrous 18/6/4/9 | 17/11/2026 |
 | `ESSAI-NOTIF-DASHBOARD` | Fin d'essai — deux chemins couverts, idempotence corrigée (clé durable 90 j écrite après un envoi réussi), embed « Dashboard présent / pas de compte » (`buildTrialEndNotice`) — verrou `trial-end` **14** | 16/11/2026 |
 | `STATS-RESTES-404` | Stats Guilde — 4 restes morts retirés (refresh `/stats`, RBAC, libellé, embed) · **308** `/stats` → accueil · `getGuildStats` autorise avant cache · **404** chartés (public/dashboard/visiteur) + log `warn` échantillonné — verrous `stats-page-removal` **15**, `not-found-log` **14**, `not-found-pages` **7** | 16/11/2026 |
 | `TOUR-PUBLIC` | Tours publics — moteur unique (`TourProvider` : `scope="public"`, `storageScope`, phases `rushPublic`/`visitorSpace`) · règle pure `public-tour` · **15 ancres** `data-tour` guide Rush, **11** espace visiteur · profil visité une fois + rejeu dans Réglages, guide rejouable · bulle déslopée — verrous `public-tour` **19** + `tour-overlay-viewport` **7** | 16/11/2026 |

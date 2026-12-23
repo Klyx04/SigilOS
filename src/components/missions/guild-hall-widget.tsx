@@ -26,7 +26,7 @@ export function GuildHallWidget({ posX, posY, worldId }: GuildHallWidgetProps) {
     };
 
     return (
-        <div className="border border-border bg-surface rounded-xl overflow-hidden transition-colors duration-200 hover:border-border-strong space-y-4">
+        <div className="border border-border bg-surface rounded-lg overflow-hidden transition-colors duration-200 hover:border-border-strong space-y-4">
             
             {/* Header / Title */}
             <div className="p-4 sm:p-5 pb-0 flex items-center gap-3">
@@ -34,7 +34,7 @@ export function GuildHallWidget({ posX, posY, worldId }: GuildHallWidgetProps) {
                     <GameIcon src="/assets/dofus/modules/guild.png" className="h-6 w-6" />
                 </div>
                 <div>
-                    <h4 className="text-base font-bold text-foreground tracking-tight uppercase">Hall de Guilde</h4>
+                    <h4 className="text-base font-bold text-foreground">Hall de Guilde</h4>
                     <p className="text-xs text-muted-foreground">Point de ralliement officiel</p>
                 </div>
             </div>
@@ -65,7 +65,7 @@ export function GuildHallWidget({ posX, posY, worldId }: GuildHallWidgetProps) {
                         {/* Copy Command Button */}
                         <button
                             onClick={handleCopy}
-                            className={`w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer border
+                            className={`w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg font-semibold text-xs transition-colors cursor-pointer border
                                 ${copied
                                     ? "bg-success/15 border-success/30 text-success"
                                     : "bg-surface hover:bg-elevated border-border text-foreground hover:border-border-strong"

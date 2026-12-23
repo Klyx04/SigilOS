@@ -77,6 +77,17 @@ describe("DA Gouache — modales de création/édition DJ", () => {
     it("le popover des rôles (portail Radix hors DialogContent) reprend la portée DA", () => {
         expect(read(CREATE)).toMatch(/<PopoverContent\s+\{\.\.\.DA_DASHBOARD_SCOPE\}[\s\S]{0,120}da-portal/);
     });
+
+    it("la fenêtre flex garde un corps défilant (pas de display:grid global sur .da-modal)", () => {
+        const css = read("src/app/da-wakfu.css");
+        // Mesure 23/12/2026 : `.da-modal.grid` ciblait aussi le `grid` du socle DialogContent
+        // → toutes les modales DA passaient en grille, `da-modal-body` ne défilait plus.
+        expect(css).not.toMatch(/\.da-modal\.grid\b/);
+        expect(css).toMatch(/\.da-modal\s*\{[^}]*display:\s*flex/s);
+        expect(css).toMatch(/\.da-modal-body\s*\{[^}]*overflow-y:\s*auto/s);
+        expect(css).toContain(".da-modal.da-modal-grid");
+        expect(read("src/components/missions/mission-editor.tsx")).toContain("da-modal-grid");
+    });
 });
 
 describe("DA Gouache — barre de filtres et client DJ", () => {

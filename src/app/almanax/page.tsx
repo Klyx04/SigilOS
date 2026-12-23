@@ -10,18 +10,41 @@ import { JsonLd } from "@/components/shared/json-ld";
 import { getAlmanaxFaq } from "@/lib/almanax-faq";
 import { auth } from "@/auth";
 import { getServerI18n } from "@/lib/i18n/server";
+import { buildAlmanaxTitle } from "@/lib/seo";
 
 export const revalidate = 3600; // Cache ISR 1h
 
 export async function generateMetadata(): Promise<Metadata> {
-    const { getServerI18n } = await import("@/lib/i18n/server");
     const { t, locale } = await getServerI18n();
     const dateLocale = locale === "en" ? "en-US" : "fr-FR";
+    let dateLabel: string | null = null;
+    try {
+        const today = (await getUpcomingAlmanax(locale))[0];
+        const day = today?.date?.slice(0, 10);
+        if (day && /^\d{4}-\d{2}-\d{2}$/.test(day)) {
+            dateLabel = new Intl.DateTimeFormat(dateLocale, {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+                timeZone: "UTC",
+            }).format(new Date(`${day}T12:00:00Z`));
+        }
+    } catch {
+        // Source indisponible : le titre de base reste servi (fail-soft, aucun titre vide).
+    }
 
     return {
         // `absolute` : ce titre porte déjà la marque — sans lui, le template du layout
         // racine (`%s | SigilOS`) produirait « … | SigilOS | SigilOS » dans Google.
-        title: { absolute: t.almanaxPage.metaTitle },
+        title: {
+            absolute:
+                locale === "en"
+                    ? buildAlmanaxTitle(t.almanaxPage.metaTitle, dateLabel, {
+                          prefix: "Daily Dofus Almanax",
+                          qualifier: "tribute & bonus",
+                      })
+                    : buildAlmanaxTitle(t.almanaxPage.metaTitle, dateLabel),
+        },
         description: t.almanaxPage.metaDesc,
         alternates: {
             canonical: `${getAppBaseUrl()}/almanax`,
@@ -51,14 +74,26 @@ export default async function AlmanaxPublicPage() {
 
     const dateLocale = locale === "en" ? "en-US" : "fr-FR";
 
-    const todayDateFormatted = todayAlmanax
-        ? new Date(todayAlmanax.date).toLocaleDateString(dateLocale, {
-              weekday: "long",
-              year: "numeric",
-              month: "long",
-              day: "numeric",
-          })
-        : t.almanaxPage.today;
+    // Même jour civil que le titre metadata : midi UTC sur `YYYY-MM-DD` (pas de décalage de
+    // fuseau serveur entre le <title> et le H1).
+    const todayDay = todayAlmanax?.date?.slice(0, 10);
+    const todayDateFormatted =
+        todayDay && /^\d{4}-\d{2}-\d{2}$/.test(todayDay)
+            ? new Intl.DateTimeFormat(dateLocale, {
+                  weekday: "long",
+                  year: "numeric",
+                  month: "long",
+                  day: "numeric",
+                  timeZone: "UTC",
+              }).format(new Date(`${todayDay}T12:00:00Z`))
+            : todayAlmanax
+              ? new Date(todayAlmanax.date).toLocaleDateString(dateLocale, {
+                    weekday: "long",
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
+                })
+              : t.almanaxPage.today;
 
     const faqItems = getAlmanaxFaq(locale);
 
@@ -96,7 +131,7 @@ export default async function AlmanaxPublicPage() {
                     <header>
                         <p className="reg-eyebrow">{t.almanaxPage.breadcrumbAlmanax}</p>
                         <h1 className="mt-3 text-[clamp(1.6rem,2.8vw,2rem)] font-bold tracking-tight text-foreground">
-                            {t.almanaxPage.title}
+                            {todayAlmanax ? `${t.almanaxPage.title} — ${todayDateFormatted}` : t.almanaxPage.title}
                         </h1>
                         <p className="mt-3 max-w-[62ch] text-sm text-muted-foreground leading-relaxed">
                             {t.almanaxPage.subtitle}

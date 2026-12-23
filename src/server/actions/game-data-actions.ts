@@ -638,6 +638,12 @@ export interface BestiaryHubMonster {
     /** Niveau du premier palier (`0` = non renseigné par le bestiaire local). */
     level: number;
     monsterId: number;
+    /**
+     * `true` seulement pour les fiches **documentées** (siphonnées, donc indexables et au sitemap).
+     * Les autres sont servies en `noindex, follow` : le client ne doit pas émettre de `<a href>`
+     * crawlable vers elles (bouton + navigation JS, même rendu pour tous).
+     */
+    indexable: boolean;
 }
 
 /** Famille du sommaire : ses fiches documentées, sous leur libellé officiel DofusDB. */
@@ -679,7 +685,7 @@ const BESTIARY_HUB_MAX_LINKS = 6000;
  * (« ça fait lagger notre site »). La donnée ne change qu'au siphon ⇒ 1 h de cache est sûre, et
  * `withCache` retombe sur la source si Redis est indisponible (jamais d'écran vide, jamais d'erreur).
  */
-const BESTIARY_HUB_CACHE_KEY = "bestiary:hub:v1";
+const BESTIARY_HUB_CACHE_KEY = "bestiary:hub:v2";
 const BESTIARY_HUB_TTL_SECONDS = 3600;
 
 /**
@@ -753,6 +759,7 @@ function buildBestiaryHubPayload(
             name: monster.name,
             level: monster.level,
             monsterId: monster.monsterId,
+            indexable: documented.has(slug),
         });
         listed += 1;
     }

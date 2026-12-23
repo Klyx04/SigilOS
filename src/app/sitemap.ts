@@ -147,7 +147,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             if (!day) continue;
             routes.push({
                 url: `${baseUrl}/almanax/${day}`,
-                lastModified: now,
+                // Pas de lastmod artificiel : la page du jour suit le calendrier, pas une
+                // réécriture à chaque passage robot (Google ignore un lastmod non fiable).
                 changeFrequency: "daily",
                 priority: 0.5,
             });
@@ -188,18 +189,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         if (monsters.length > 0) {
             routes.push({
                 url: `${baseUrl}/bestiaire`,
-                lastModified: now,
                 changeFrequency: "weekly",
                 priority: 0.7,
             });
         }
         for (const monster of monsters) {
-            routes.push({
+            const entry: MetadataRoute.Sitemap[number] = {
                 url: `${baseUrl}/bestiaire/${monster.slug}`,
-                lastModified: clampLastModified(monster.lastSyncedAt ?? now, now),
                 changeFrequency: "yearly",
                 priority: 0.3,
-            });
+            };
+            // Date réelle uniquement : `lastSyncedAt` est nullable, publier `now` pour les
+            // NULL recréait un lastmod artificiel à chaque passage robot.
+            if (monster.lastSyncedAt) {
+                entry.lastModified = clampLastModified(monster.lastSyncedAt, now);
+            }
+            routes.push(entry);
         }
     } catch (error) {
         logger.error("[Sitemap] Error fetching monster pages", { error });

@@ -8,7 +8,7 @@ import { GalacticFooter } from "@/components/layout/galactic-footer";
 import { JsonLd } from "@/components/shared/json-ld";
 import { auth } from "@/auth";
 import { getAppBaseUrl } from "@/lib/utils";
-import { clampSerpDescription, composeSerpTitle } from "@/lib/seo";
+import { clampSerpDescription, composeBossTitle } from "@/lib/seo";
 import { db } from "@/lib/prisma";
 import { bountyIdFromLegacySlug } from "@/lib/bounty";
 import { getMonsterStats, getDungeonMonsters } from "@/server/actions/game-data-actions";
@@ -85,15 +85,22 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   /** Segment canonique (slug prioritaire, repli identifiant) : canonical + Open Graph. */
   const canonicalSegment = dungeon?.slug || titan?.slug || bounty?.slug || key;
   const canonicalUrl = `${getAppBaseUrl()}/boss/${canonicalSegment}`;
+  // Fiches homonymes `…-2` : préciser le donjon (ou sa variante entre parenthèses) dans le
+  // suffixe de niveau pour ne pas publier deux titres SERP identiques (11 pages, 389 impr., 0 clic).
+  const variantShortLabel = /-2$/.test(canonicalSegment)
+    ? (dungeonLabel.match(/\(([^)]+)\)/)?.[1] ?? dungeonLabel)
+    : null;
   if (bounty) {
     return {
       // `absolute` : on maîtrise la longueur SERP — le template du layout ajouterait
       // « | SigilOS » et repousserait le titre au-delà de ce que Google affiche.
       title: {
-        absolute: composeSerpTitle(
+        absolute: composeBossTitle(
           bossName,
-          `(${t.bossPage.levelShort} ${level})`,
+          level,
+          t.bossPage.levelShort,
           locale === "en" ? "wanted bounty" : "avis de recherche",
+          variantShortLabel,
         ),
       },
       description: clampSerpDescription(locale === "en"
@@ -115,10 +122,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     // `absolute` : même raison que pour l'avis — la longueur SERP est tenue par le composeur.
     title: {
-      absolute: composeSerpTitle(
+      absolute: composeBossTitle(
         bossName,
-        `(${t.bossPage.levelShort} ${level})`,
+        level,
+        t.bossPage.levelShort,
         locale === "en" ? "spells, ranges & resistances" : "sorts, portées, résistances",
+        variantShortLabel,
       ),
     },
     description: clampSerpDescription(locale === "en"

@@ -5,6 +5,8 @@
 > Complète `docs/CONTEXT.md` (global) et ne remplace pas les audits détaillés (`docs/audits/`).
 >
 > **Contrôle 17/12/2026 (audit 360°)** : la mesure « 58 fiches bestiaire au sitemap » du 11/10 est périmée : bêta = **1 264 URL** dont **1 071 `/bestiaire/*`** ; titre dupliqué `... — SigilOS | SigilOS` sur les fiches bestiaire ; prod `/llms.txt` = **200 `text/html`** et `/sitemap.xml` = 404 (attendu avant ouverture) ; `www → apex` 301. Détail : rapport local non versionné dans `docs/audits/`.
+>
+> **Contrôle 23/12/2026 (exports GSC bêta + live — source de vérité de ce fichier)** : 3 mois = **293 clics / ~21,8 k impressions / CTR 1,4 % / position 10,3** ; 49 pages font tous les clics, 744 pages font 0 clic ; guides = **55 % des clics** (Élevage seul 114 clics = 39 %), Almanax 36, Boss 21, Bestiaire 10. Sitemap = **1 307 URL** : **1 114 bestiaire**, 163 boss, 8 guides, 7 almanax, 1 guilde, 14 statiques. Les 2 780 « Exclue par noindex » viennent du hub `/bestiaire` qui liait **3 326 fiches noindex** (et pesait 4,09 Mo / 7 548 liens dont un bloc `sr-only` caché) ; les 2 428 « Bloquée par robots.txt » sont **100 % des assets d'images `/api/assets-dofus/*`** (échantillon 1 000/1 000), pas des pages. Correctifs 23/12 : `/_next/` débloqué, `/api/assets-dofus/` autorisé **après durcissement** (id borné, cache-miss rate-limité), hub bestiaire sans lien caché (liens `<a>` réservés aux fiches indexables, boutons JS pour les noindex), titres `/boss` bornés, fiches `-2` différenciées, titre/H1 Almanax datés, `lastmod` artificiels retirés, skill `.agents/skills/seo/SKILL.md` créé. Re-mesure à **21–30 jours**.
 
 ---
 
@@ -54,6 +56,10 @@
   (familles officielles + sprite + niveau), lié depuis `/boss` et depuis chaque fiche. Il ne lie **que**
   les fiches du sitemap (même source `getBestiaryHub` → `listSiphonedNormalMonsterSlugs`) : aucune page
   `noindex` ne gaspille du budget de crawl, aucun lien ne mène à un 404.
+  **⚠️ Dérive mesurée le 12/10 puis corrigée le 23/12/2026** : le hub listait en réalité toutes les
+  espèces (5 129) en `<a href>` + un bloc `sr-only` caché (7 548 liens, 4,09 Mo) → 3 326 liens vers
+  des pages `noindex`. Depuis le 23/12, seules les fiches **indexables** sont des `<a href>` ; les
+  autres sont des boutons (navigation JS, même rendu pour tous, zéro lien caché).
 - **Volume mesuré (11/10)** : `sitemap.xml` → **145** `/boss/` + **58** `/bestiaire/` + **1** sommaire
   `/bestiaire` (aucun boss / avis / titan dupliqué) ; les URLs du bestiaire du sitemap **répondent 200**
   et sont **exactement** celles listées par le sommaire. La règle grandit avec le **siphon**, jamais avec
@@ -221,6 +227,7 @@ QUESTION : quel est le plan précis pour cette session ? (attente retour IA → 
 
 | Fichier | Rôle |
 |---|---|
+| `.agents/skills/seo/SKILL.md` | **Règle opérationnelle SEO** : mesure GSC beta/prod, périmètre indexable, garde-fous anti-cloaking/sécurité, recette de lot, mesure 21–30 j |
 | `docs/audits/SEO_GROWTH_2026-08-02.md` | Audit SEO détaillé (local, NON versionné) — backlog, 20 sujets, netlinking, KPIs |
 | `docs/CONTEXT.md` | Contexte global projet (à référencer aussi) |
 | `docs/RULES.md` | Conventions de dev + sécurité non-négociables |

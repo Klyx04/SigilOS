@@ -1010,8 +1010,8 @@ export const en: Translations = {
 
     // Boss & Bestiary
     bossPage: {
-        metaTitle: "Dofus Unity Boss & Dungeon Sheets: Spells, Ranges & Strategies | SigilOS",
-        metaDesc: "Explore all Dofus Unity dungeons and bosses: isometric spell range grids, line of sight, resistances, and detachable overlay mini-window over your game. 100% free and no sign-up.",
+        metaTitle: "Dofus Unity Boss & Dungeons: spells, ranges, strategies",
+        metaDesc: "Dofus Unity boss and dungeon sheets: spells, ranges, resistances, placement and in-game overlay. Free, no account required.",
         breadcrumbBoss: "Boss & Dungeon Guides",
         backHome: "Home",
         freeBadge: "Free access · No sign-up required",

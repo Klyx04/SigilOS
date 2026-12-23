@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Search, X, Sparkles, ArrowRight, Filter } from "lucide-react";
 import type { BestiaryHubResponse } from "@/server/actions/game-data-actions";
 import { monsterSpriteUrl } from "@/lib/monster-fiche";
@@ -23,6 +24,7 @@ const FAMILIES_PER_PAGE = 16;
 const MONSTERS_PER_PAGE = 36;
 
 export function BestiaryHubClient({ hub, labels }: BestiaryHubClientProps) {
+    const router = useRouter();
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedSuperRace, setSelectedSuperRace] = useState<string>("ALL");
     const [visibleFamiliesCount, setVisibleFamiliesCount] = useState(FAMILIES_PER_PAGE);
@@ -55,6 +57,7 @@ export function BestiaryHubClient({ hub, labels }: BestiaryHubClientProps) {
             name: string;
             slug: string;
             level: number;
+            indexable: boolean;
             familyName: string;
             superRaceName?: string | null;
         }> = [];
@@ -180,12 +183,9 @@ export function BestiaryHubClient({ hub, labels }: BestiaryHubClientProps) {
                         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
                             {matchedMonsters.slice(0, visibleMonstersCount).map((monster) => {
                                 const sprite = monsterSpriteUrl(monster.monsterId);
-                                return (
-                                    <Link
-                                        key={monster.slug}
-                                        href={`/bestiaire/${monster.slug}`}
-                                        className="flex items-center gap-2.5 rounded-xl border border-border bg-surface/50 hover:bg-surface hover:border-border-strong p-2.5 transition-colors group"
-                                    >
+                                const cardClass = "flex items-center gap-2.5 rounded-xl border border-border bg-surface/50 hover:bg-surface hover:border-border-strong p-2.5 transition-colors group";
+                                const content = (
+                                    <>
                                         {sprite ? (
                                             <img
                                                 src={sprite}
@@ -210,6 +210,22 @@ export function BestiaryHubClient({ hub, labels }: BestiaryHubClientProps) {
                                                 <span className="truncate opacity-75">· {monster.familyName}</span>
                                             </div>
                                         </div>
+                                    </>
+                                );
+                                // Fiches non documentées (noindex) : bouton + navigation JS, aucun <a href>
+                                // crawlable ; rendu identique pour l'utilisateur et pour Googlebot.
+                                return monster.indexable === false ? (
+                                    <button
+                                        key={monster.slug}
+                                        type="button"
+                                        onClick={() => router.push(`/bestiaire/${monster.slug}`)}
+                                        className={`${cardClass} w-full text-left cursor-pointer`}
+                                    >
+                                        {content}
+                                    </button>
+                                ) : (
+                                    <Link key={monster.slug} href={`/bestiaire/${monster.slug}`} className={cardClass}>
+                                        {content}
                                     </Link>
                                 );
                             })}
@@ -270,34 +286,47 @@ export function BestiaryHubClient({ hub, labels }: BestiaryHubClientProps) {
                                 <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
                                     {family.monsters.map((monster) => {
                                         const sprite = monsterSpriteUrl(monster.monsterId);
+                                        const cardClass = "flex items-center gap-2 rounded-lg border border-border/80 bg-background/50 hover:bg-surface hover:border-border-strong p-2 transition-colors group";
+                                        const content = (
+                                            <>
+                                                {sprite ? (
+                                                    <img
+                                                        src={sprite}
+                                                        alt=""
+                                                        width={30}
+                                                        height={30}
+                                                        decoding="async"
+                                                        loading="lazy"
+                                                        className="h-7.5 w-7.5 shrink-0 object-contain"
+                                                    />
+                                                ) : null}
+                                                <div className="min-w-0 flex-1">
+                                                    <span className="block truncate text-xs font-medium text-foreground group-hover:text-foreground">
+                                                        {monster.name}
+                                                    </span>
+                                                    {monster.level > 0 && (
+                                                        <span className="block font-mono text-[10px] text-muted-foreground">
+                                                            {labels.levelShort} {monster.level}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </>
+                                        );
                                         return (
                                             <li key={monster.slug}>
-                                                <Link
-                                                    href={`/bestiaire/${monster.slug}`}
-                                                    className="flex items-center gap-2 rounded-lg border border-border/80 bg-background/50 hover:bg-surface hover:border-border-strong p-2 transition-colors group"
-                                                >
-                                                    {sprite ? (
-                                                        <img
-                                                            src={sprite}
-                                                            alt=""
-                                                            width={30}
-                                                            height={30}
-                                                            decoding="async"
-                                                            loading="lazy"
-                                                            className="h-7.5 w-7.5 shrink-0 object-contain"
-                                                        />
-                                                    ) : null}
-                                                    <div className="min-w-0 flex-1">
-                                                        <span className="block truncate text-xs font-medium text-foreground group-hover:text-foreground">
-                                                            {monster.name}
-                                                        </span>
-                                                        {monster.level > 0 && (
-                                                            <span className="block font-mono text-[10px] text-muted-foreground">
-                                                                {labels.levelShort} {monster.level}
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                </Link>
+                                                {monster.indexable === false ? (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => router.push(`/bestiaire/${monster.slug}`)}
+                                                        className={`${cardClass} w-full text-left cursor-pointer`}
+                                                    >
+                                                        {content}
+                                                    </button>
+                                                ) : (
+                                                    <Link href={`/bestiaire/${monster.slug}`} className={cardClass}>
+                                                        {content}
+                                                    </Link>
+                                                )}
                                             </li>
                                         );
                                     })}

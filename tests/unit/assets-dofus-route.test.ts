@@ -39,6 +39,11 @@ vi.mock("@/lib/safe-fetch", () => ({
     safeFetch: (...args: unknown[]) => mockSafeFetch(...args),
 }));
 
+const mockRateLimit = vi.fn();
+vi.mock("@/lib/ratelimit", () => ({
+    rateLimit: (...args: unknown[]) => mockRateLimit(...args),
+}));
+
 import { NextRequest } from "next/server";
 import { GET } from "@/app/api/assets-dofus/[type]/[id]/route";
 
@@ -69,6 +74,7 @@ function jsonResponse(body: unknown) {
 
 beforeEach(() => {
     vi.clearAllMocks();
+    mockRateLimit.mockResolvedValue({ success: true, remaining: 119, reset: Date.now() + 60_000 });
     // Les téléchargements d'URL externe passent par `safeFetch` : on délègue au `fetch`
     // stubé par chaque cas, pour que les assertions existantes restent valables.
     mockSafeFetch.mockImplementation((input: unknown, init?: unknown) =>
@@ -89,7 +95,24 @@ describe("GET /api/assets-dofus/[type]/[id] — garde-fous", () => {
         expect(res.status).toBe(400);
     });
 
-    it("webp local présent → 200 image/webp sans fetch distant", async () => {
+    it("id trop long (anti-abus cache/Sharp) → 400", async () => {
+        const res = await GET(req("http://localhost/api/assets-dofus/monsters/" + "9".repeat(81)), ctx("monsters", "9".repeat(81)));
+        expect(res.status).toBe(400);
+    });
+
+    it("id sanitizé trop long (> 64) → 400", async () => {
+        const id = "a".repeat(65);
+        const res = await GET(req("http://localhost/api/assets-dofus/monsters/" + id), ctx("monsters", id));
+        expect(res.status).toBe(400);
+    });
+
+    it("id numérique > 12 chiffres → 400 (anti-précision/abus)", async () => {
+        const id = "9".repeat(13);
+        const res = await GET(req("http://localhost/api/assets-dofus/monsters/" + id), ctx("monsters", id));
+        expect(res.status).toBe(400);
+    });
+
+    it("webp local présent → 200 image/webp sans fetch distant ni rate limit", async () => {
         const fetchMock = vi.fn();
         vi.stubGlobal("fetch", fetchMock);
         mockExistsSync.mockReturnValue(true);
@@ -100,6 +123,25 @@ describe("GET /api/assets-dofus/[type]/[id] — garde-fous", () => {
         expect(res.status).toBe(200);
         expect(res.headers.get("content-type")).toBe("image/webp");
         expect(fetchMock).not.toHaveBeenCalled();
+        expect(mockRateLimit).not.toHaveBeenCalled();
+    });
+
+    it("cache-miss : rate limit consulté (120/min) et refus → placeholder sans fetch", async () => {
+        const fetchMock = vi.fn();
+        vi.stubGlobal("fetch", fetchMock);
+        mockExistsSync.mockReturnValue(false);
+        mockRateLimit.mockResolvedValueOnce({ success: false, remaining: 0, reset: Date.now() + 60_000 });
+
+        const res = await GET(
+            req("http://localhost/api/assets-dofus/items/456?url=" + encodeURIComponent("https://api.dofusdb.fr/img/items/456.png")),
+            ctx("items", "456"),
+        );
+
+        expect(res.status).toBe(200);
+        expect(res.headers.get("content-type")).toContain("image/png");
+        expect(res.headers.get("x-sigilos-placeholder")).toBe("1");
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(mockRateLimit).toHaveBeenCalledWith(expect.stringContaining("asset-fetch:"), 120, 60000);
     });
 
     it("?url= hors allowlist + id non numérique → placeholder PNG 200 (jamais 404)", async () => {

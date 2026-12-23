@@ -122,3 +122,70 @@ export function clampSerpDescription(
 ): string {
     return truncateAtWord(text, max);
 }
+
+/**
+ * Suffixe de niveau d'une fiche boss. Les fiches `…-2` (11 donjons homonymes au 23/12/2026,
+ * 389 impressions / 0 clic) portent le même nom de boss qu'une autre fiche : on ajoute la
+ * précision courte du donjon (ex. « Aventure ») pour ne pas cannibaliser le titre de base.
+ */
+export function composeBossLevelSuffix(
+    level: number | string,
+    levelShort: string,
+    variantLabel?: string | null,
+): string {
+    const base = `(${normalizeSerpText(levelShort)} ${level})`;
+    const variant = normalizeSerpText(variantLabel ?? "");
+    if (!variant) return base;
+    return `(${normalizeSerpText(levelShort)} ${level} — ${variant})`;
+}
+
+/**
+ * Titre SERP d'une fiche boss. Pour un homonyme `…-2`, le suffixe (niveau + variante) est
+ * raccourci pour tenir sous 60 caractères avec le nom : jamais de retour au nom seul qui
+ * recréerait le doublon de titre entre les deux fiches.
+ */
+export function composeBossTitle(
+    bossName: string,
+    level: number | string,
+    levelShort: string,
+    qualifier: string,
+    variantLabel?: string | null,
+): string {
+    const name = normalizeSerpText(bossName);
+    const variant = normalizeSerpText(variantLabel ?? "");
+    if (!variant) return composeSerpTitle(name, composeBossLevelSuffix(level, levelShort), qualifier);
+    const fullSuffix = composeBossLevelSuffix(level, levelShort, variant);
+    const room = SERP_TITLE_MAX_LENGTH - name.length - 1;
+    if (fullSuffix.length <= room) return composeSerpTitle(name, fullSuffix, qualifier);
+    const shortSuffix = truncateAtWord(fullSuffix, Math.max(8, room));
+    if (shortSuffix.length > 0 && shortSuffix.length <= room) {
+        return composeSerpTitle(name, shortSuffix, qualifier);
+    }
+    return composeSerpTitle(name, composeBossLevelSuffix(level, levelShort), qualifier);
+}
+
+/**
+ * Titre SERP du hub `/almanax` : la requête mesurée est « almanax du jour » (1 262 impressions,
+ * 1 clic, position 8,67 sur 3 mois au 21/12/2026). On ajoute la date du jour quand elle est
+ * connue, sans dépasser la borne SERP ; si la date manque (source indisponible), on garde le
+ * titre de base intact (fail-soft, jamais de titre vide).
+ */
+export function buildAlmanaxTitle(
+    baseTitle: string,
+    dateLabel: string | null | undefined,
+    options?: { prefix?: string; qualifier?: string },
+): string {
+    const base = normalizeSerpText(baseTitle);
+    const label = normalizeSerpText(dateLabel ?? "");
+    if (!label) return base;
+    // Préfixe localisé (FR par défaut ; EN fourni par l'appelant) — jamais de français codé en
+    // dur dans un titre anglais. Si le préfixe n'est pas fourni et que le titre n'est pas FR,
+    // on garde le titre de base tel quel (fail-soft).
+    const providedPrefix = normalizeSerpText(options?.prefix ?? "");
+    const prefix = providedPrefix || (/^almanax du jour/i.test(base) ? "Almanax du jour" : base);
+    const qualifier = normalizeSerpText(options?.qualifier ?? "offrande et bonus");
+    const full = `${prefix} (${label}) — ${qualifier}`;
+    if (full.length <= SERP_TITLE_MAX_LENGTH) return full;
+    const short = `${prefix} (${label})`;
+    return short.length <= SERP_TITLE_MAX_LENGTH ? short : base;
+}

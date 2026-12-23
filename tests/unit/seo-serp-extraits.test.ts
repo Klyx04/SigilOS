@@ -93,7 +93,8 @@ describe("fiches boss — plus de titre tronqué à 91 caractères", () => {
     const page = () => readFileSync("src/app/boss/[dungeonId]/page.tsx", "utf8");
 
     it("compose ses deux titres avec le borneur", () => {
-        expect(page().match(/composeSerpTitle\(/g)?.length).toBe(2);
+        // Les deux titres passent par composeBossTitle (variante -2 incluse), qui délègue à composeSerpTitle.
+        expect(page().match(/composeBossTitle\(/g)?.length).toBe(2);
     });
 
     it("borne ses deux descriptions", () => {

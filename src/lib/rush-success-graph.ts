@@ -129,6 +129,93 @@ export function parseRushSuccessMeta(raw: unknown): RushSuccessMeta {
   return { overrides, notes };
 }
 
+/**
+ * 👑 Challenges de donjon (seed `game-data.json` → `data.challenges`). Un succès
+ * sans Qf/OA/objet dont le libellé finit par « (Zombie) », « (Duo) »… est un
+ * succès de donjon (ex. Guerre (Zombie), L'Art de la Guerre) : il n'a rien à
+ * faire dans les « succès imbriqués » d'un succès de quête (il n'est pas
+ * vérifiable depuis le guide). Les succès qui portent une quête, un prérequis
+ * réel ou un objet ne sont JAMAIS filtrés.
+ */
+const DUNGEON_CHALLENGE_NAMES = new Set(
+  [
+    "Barbare",
+    "Blitzkrieg",
+    "Chrono",
+    "Circulez",
+    "Collant",
+    "Compagnon",
+    "Dernier",
+    "Duel",
+    "Duo",
+    "En ligne de mire",
+    "Focus",
+    "Hardi",
+    "Liberte",
+    "Liberté",
+    "Mains Propres",
+    "Misanthrope",
+    "Mystique",
+    "Nomade",
+    "Premier",
+    "Prudent",
+    "Quatuor",
+    "Spécial",
+    "Statue",
+    "Survivant",
+    "Trio",
+    "Versatile",
+    "Zombie",
+    "conquérant",
+  ].map((name) =>
+    name
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim()
+  )
+);
+
+export function isDungeonChallengeSuccess(row: RushSuccessCatalogRow): boolean {
+  if (row.questIds.length > 0 || row.successIds.length > 0 || (row.itemIds?.length ?? 0) > 0) {
+    return false;
+  }
+  const match = row.name.match(/\(([^()]+)\)\s*$/);
+  if (!match) return false;
+  const challenge = match[1]
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+  return DUNGEON_CHALLENGE_NAMES.has(challenge);
+}
+
+/**
+ * Succès de donjon pur : la feuille challenge elle-même, ou un méta-succès vide
+ * dont TOUS les prérequis sont de purs succès de donjon (ex. L'Art de la Guerre).
+ */
+export function isDungeonOnlySuccess(
+  id: number,
+  input: {
+    catalog: RushSuccessCatalog;
+    overrides?: Readonly<Record<string, readonly number[]>>;
+  },
+  visiting: Set<number> = new Set()
+): boolean {
+  if (input.overrides && input.overrides[String(id)]?.length) return false;
+  const row = input.catalog.get(id);
+  if (!row) return false;
+  if (row.questIds.length > 0 || (row.itemIds?.length ?? 0) > 0) return false;
+  if (isDungeonChallengeSuccess(row)) return true;
+  if (row.successIds.length === 0 || visiting.has(id)) return false;
+  visiting.add(id);
+  const allChildrenDungeon = row.successIds.every((childId) =>
+    isDungeonOnlySuccess(childId, input, visiting)
+  );
+  visiting.delete(id);
+  return allChildrenDungeon;
+}
+
 /** Index questId → succès parent (le premier déclaré), pour les séries. */
 export function buildSuccessByQuestId(
   catalog: RushSuccessCatalog
@@ -163,21 +250,27 @@ export function effectiveSuccessIds(
   const out = new Set<number>();
   for (const successId of row.successIds) out.add(successId);
   for (const successId of input.overrides?.[String(id)] ?? []) out.add(successId);
-  if (!input.questCriteria) return [...out];
-
-  const byQuest =
-    input.successByQuestId ?? buildSuccessByQuestId(input.catalog);
-  for (const questId of row.questIds) {
-    const criteria = input.questCriteria.get(questId);
-    if (!criteria) continue;
-    for (const successId of criteria.successIds) out.add(successId);
-    for (const requiredQuestId of criteria.questIds) {
-      const parent = byQuest.get(requiredQuestId);
-      if (parent != null && parent !== id) out.add(parent);
+  if (input.questCriteria) {
+    const byQuest =
+      input.successByQuestId ?? buildSuccessByQuestId(input.catalog);
+    for (const questId of row.questIds) {
+      const criteria = input.questCriteria.get(questId);
+      if (!criteria) continue;
+      for (const successId of criteria.successIds) out.add(successId);
+      for (const requiredQuestId of criteria.questIds) {
+        const parent = byQuest.get(requiredQuestId);
+        if (parent != null && parent !== id) out.add(parent);
+      }
     }
   }
   out.delete(id);
-  return [...out];
+  return [...out].filter(
+    (successId) =>
+      !isDungeonOnlySuccess(successId, {
+        catalog: input.catalog,
+        overrides: input.overrides,
+      })
+  );
 }
 
 /**

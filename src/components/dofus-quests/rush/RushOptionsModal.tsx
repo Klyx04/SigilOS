@@ -166,10 +166,10 @@ export function RushOptionsModal({
               <div className="space-y-1.5">
                 {hideDone ? (
                   <SwitchRow
-                    label={en ? "Hide completed steps" : "Masquer les étapes faites"}
+                    label={en ? "Hide completed blocks & steps" : "Masquer les blocs et étapes terminés"}
                     hint={en
-                      ? "Only show quests that are still to do."
-                      : "N'affiche que les quêtes restant à faire."}
+                      ? "Hides fully completed blocks and validated quests; search still shows everything."
+                      : "Masque les blocs entièrement terminés et les quêtes validées ; la recherche montre tout."}
                     checked={hideDone.enabled}
                     onChange={hideDone.onToggle}
                   />

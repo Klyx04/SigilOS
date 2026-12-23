@@ -1,12 +1,13 @@
 "use client";
 
 import React, { memo, useEffect, useState } from "react";
-import { Check, Flag, BookmarkCheck, Info, ChevronRight } from "lucide-react";
+import { Check, Flag, BookmarkCheck, Info, ChevronRight, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getSequenceCoord, getDungeons, isDungeonSequence, type DungeonInfo } from "./overlay-utils";
 import { RushOverlayPrereqModal } from "./RushOverlayPrereqModal";
 import { RushCoordinateChip } from "@/components/dofus-quests/rush/RushCoordinateChip";
 import { RushOverlayMemberBubbles, type OverlayBubbleMember } from "./RushOverlayMemberBubbles";
+import { questOwnerSummaries, type RushQuestCharacter } from "@/lib/rush-dofus-progress";
 import { RushOverlayDungeonPopover } from "./RushOverlayDungeonPopover";
 import { RushOverlayQuestLinksModal } from "./RushOverlayQuestLinksModal";
 import { safeExternalUrl, safeImageUrl } from "@/lib/security";
@@ -67,6 +68,10 @@ interface RushOverlayQuestListItemProps {
   onGoToPrereq?: (seqId: string, milestoneId: string, origin?: OverlayJumpOrigin) => void;
   /** Ouvre la modale listant les membres en attente ici (avatars cliquables). */
   onOpenBookmarkers?: () => void;
+  /** Personnages (principal + mules) et leur état par séquence : pastille membres. */
+  questCharacters?: readonly RushQuestCharacter[];
+  /** Ouvre la modale « Membres sur cette quête » (une ligne par personnage). */
+  onOpenQuestMembers?: () => void;
   /** Guilde de la surface : sert à construire le lien de la fiche donjon du module. */
   guildId?: string;
   /**
@@ -128,6 +133,8 @@ export const RushOverlayQuestListItem = memo(function RushOverlayQuestListItem({
   missingDungeons = [],
   onGoToPrereq,
   onOpenBookmarkers,
+  questCharacters = [],
+  onOpenQuestMembers,
   guildId,
   isNext = false,
   dungeonActions,
@@ -173,6 +180,19 @@ export const RushOverlayQuestListItem = memo(function RushOverlayQuestListItem({
     () => (hasDungeon ? sequenceDungeonProgress(seq).requiredBlocks : 0),
     [hasDungeon, seq]
   );
+  // Pastille membres : une seule bulle par compte (`profileId`), mules dans la modale.
+  const questMembers = React.useMemo(
+    () =>
+      questCharacters.length > 0
+        ? questOwnerSummaries(questCharacters, seq.id)
+        : null,
+    [questCharacters, seq.id]
+  );
+  const ownerDoneCount =
+    questMembers?.owners.filter((owner) => owner.state === "done").length ?? 0;
+  const ownerTotal = questMembers?.owners.length ?? 0;
+  const ownerBubbleStack =
+    questMembers?.owners.filter((owner) => owner.state === "done" || owner.state === "here") ?? [];
   const name = seq.subGuideName || seq.subGuideRef || "—";
   const alignmentSet = getAlignmentSet(seq);
   const alignLabel = alignmentSet
@@ -343,6 +363,67 @@ export const RushOverlayQuestListItem = memo(function RushOverlayQuestListItem({
    */
   const rowActions = (
     <>
+      {questMembers && ownerTotal > 0 && onOpenQuestMembers ? (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenQuestMembers();
+          }}
+          title={`Membres sur cette quête : ${ownerDoneCount} compte${
+            ownerDoneCount > 1 ? "s" : ""
+          } validé${ownerDoneCount > 1 ? "s" : ""} sur ${ownerTotal} — détail par personnage (mules incluses)`}
+          aria-label={`Membres sur cette quête : ${ownerDoneCount} validé${
+            ownerDoneCount > 1 ? "s" : ""
+          } sur ${ownerTotal}`}
+          className={cn(
+            "inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-[3px] border px-1 text-[10px] font-semibold tabular-nums transition-colors",
+            ownerDoneCount > 0
+              ? "border-success/40 bg-success/10 text-success hover:bg-success/15"
+              : "border-border bg-surface text-muted-foreground hover:bg-elevated hover:text-foreground"
+          )}
+        >
+          {ownerBubbleStack.length > 0 ? (
+            <span className="flex items-center -space-x-1">
+              {ownerBubbleStack.slice(0, 3).map((owner) => {
+                const done = owner.state === "done";
+                return owner.avatar ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    key={owner.ownerKey}
+                    src={owner.avatar}
+                    alt=""
+                    loading="lazy"
+                    className={cn(
+                      "h-3.5 w-3.5 rounded-full border object-cover",
+                      done ? "border-success/60" : "border-warning/60"
+                    )}
+                    title={`${owner.ownerLabel} — ${done ? "validée" : "en cours"}`}
+                  />
+                ) : (
+                  <span
+                    key={owner.ownerKey}
+                    className={cn(
+                      "grid h-3.5 w-3.5 place-items-center rounded-full border text-[7px] font-bold",
+                      done
+                        ? "border-success/60 bg-success/15 text-success"
+                        : "border-warning/60 bg-warning/15 text-warning"
+                    )}
+                    title={`${owner.ownerLabel} — ${done ? "validée" : "en cours"}`}
+                  >
+                    {(owner.ownerLabel || "?").charAt(0).toUpperCase()}
+                  </span>
+                );
+              })}
+            </span>
+          ) : (
+            <Users className="h-3 w-3" aria-hidden="true" />
+          )}
+          <span>
+            {ownerDoneCount}/{ownerTotal}
+          </span>
+        </button>
+      ) : null}
       {successes.length > 0 && (
         <SuccessChip
           compact

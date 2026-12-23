@@ -77,8 +77,12 @@ export async function getDofusBossFiche(input: {
 }) {
     const parsed = bossFicheSchema.safeParse(input);
     if (!parsed.success) return { success: false as const, error: "Requête invalide" };
-    const ctx = await requireQuestViewer(parsed.data.guildId);
-    if (!ctx) return { success: false as const, error: "Accès refusé" };
+    // La fiche boss est une donnée de jeu publique : le guide public / l'overlay public
+    // (guildId "public") l'ouvre dans la même modale que le guide interne, sans compte.
+    if (parsed.data.guildId !== "public") {
+        const ctx = await requireQuestViewer(parsed.data.guildId);
+        if (!ctx) return { success: false as const, error: "Accès refusé" };
+    }
 
     try {
         const or: Array<Record<string, unknown>> = [];

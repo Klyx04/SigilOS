@@ -109,6 +109,8 @@ import { RushInfoSequenceBanner } from "@/components/dofus-quests/rush/RushInfoS
 import { getNextObjective, aggregateRushResources, nextBlockIndex, bannersForChapter } from "./components/overlay-utils";
 import { RushOverlayResourcesModal } from "./components/RushOverlayResourcesModal";
 import { RushOverlayMembersModal, type OverlayMember } from "./components/RushOverlayMembersModal";
+import { RushOverlayQuestMembersModal } from "./components/RushOverlayQuestMembersModal";
+import type { RushQuestCharacter } from "@/lib/rush-dofus-progress";
 import { RushOverlayLiveToast } from "@/components/dofus-quests/rush/RushOverlayLiveToast";
 import { useGuidePresence } from "@/hooks/use-guide-presence";
 import { type OverlayBubbleMember } from "./components/RushOverlayMemberBubbles";
@@ -124,6 +126,7 @@ const EMPTY_OVERLAY_COMMUNITY: RushOverlayCommunity = {
   members: [],
   bookmarkersBySeq: {},
   membersByMilestone: {},
+  characters: [],
 };
 
 // Dofus defs pour récupération des visuels d'œufs — SOURCE UNIQUE
@@ -375,6 +378,7 @@ export default function GuideOverlayClient({
   // Alignement (vue guilde + mon choix) : panneau maison, jamais un Dialog Radix en PiP.
   const [showAlignment, setShowAlignment] = useState<boolean>(false);
   const [membersModal, setMembersModal] = useState<{ title: string; members: OverlayMember[]; liveMembers?: OverlayMember[] } | null>(null);
+  const [questMembersModal, setQuestMembersModal] = useState<{ seq: RushSequence } | null>(null);
   const [showTutorial, setShowTutorial] = useState<boolean>(false);
   // F11 : le panneau de retour est monté ICI (fin de racine), plus dans l'en-tête.
   const [feedbackOpen, setFeedbackOpen] = useState<boolean>(false);
@@ -1010,8 +1014,16 @@ export default function GuideOverlayClient({
   // Progression de guilde projetée : l'overlay reçoit `community` (compact) et ne
   // transporte plus tout `allProgress`. Le repli projette les lignes legacy une fois.
   const fallbackCommunity = useMemo(
-    () => (community ? null : buildRushOverlayCommunity(allProgress)),
-    [community, allProgress]
+    () =>
+      community
+        ? null
+        : buildRushOverlayCommunity(allProgress, {
+            milestones: milestones as unknown as Array<{
+              id: string;
+              sequences?: Array<{ id: string }>;
+            }>,
+          }),
+    [community, allProgress, milestones]
   );
   const overlayCommunity = community ?? fallbackCommunity ?? EMPTY_OVERLAY_COMMUNITY;
 
@@ -1074,6 +1086,29 @@ export default function GuideOverlayClient({
     }
     return map;
   }, [overlayCommunity.bookmarkersBySeq, validSeqIds]);
+
+  // Personnages de la guilde projetés par la page/sync (tableaux JSON → Sets pour la règle
+  // partagée `questOwnerSummaries`). Une seule bulle par compte, mules dans la modale.
+  const questCharacters = useMemo<RushQuestCharacter[]>(
+    () =>
+      (overlayCommunity.characters ?? []).map((entry) => ({
+        key: entry.key,
+        profileId: entry.profileId,
+        characterSlot: entry.characterSlot,
+        name: entry.name,
+        ownerName: entry.ownerName,
+        isMule: entry.isMule,
+        avatar: entry.avatar,
+        dofusClass: entry.dofusClass ?? null,
+        isViewer: !!character?.pseudo && entry.name === character.pseudo,
+        doneSeqIds: new Set(entry.doneSeqIds),
+        currentSeqIds: new Set(entry.currentSeqIds),
+      })),
+    [overlayCommunity.characters, character?.pseudo]
+  );
+  const openSeqQuestMembers = useCallback((seq: RushSequence) => {
+    setQuestMembersModal({ seq });
+  }, []);
 
   /** Bulles « ici » d'une quête → mini-modale des membres (liste défilante). */
   const openSeqMembers = useCallback(
@@ -2281,6 +2316,8 @@ export default function GuideOverlayClient({
         onOpenDetail={() => setDetailSeq({ ms: currentMs, seq })}
         bookmarkers={bookmarkersBySeq.get(seq.id) || []}
         onOpenBookmarkers={() => openSeqMembers(seq)}
+        questCharacters={questCharacters}
+        onOpenQuestMembers={() => openSeqQuestMembers(seq)}
         capturedOcreNames={capturedOcreNames}
         onOpenOcre={openOcre}
         alignmentLabel={alignmentSeries.get(seq.id)?.label ?? null}
@@ -2712,6 +2749,8 @@ export default function GuideOverlayClient({
                         onOpenDetail={() => setDetailSeq({ ms, seq })}
                         bookmarkers={bookmarkersBySeq.get(seq.id) || []}
                         onOpenBookmarkers={() => openSeqMembers(seq)}
+                        questCharacters={questCharacters}
+                        onOpenQuestMembers={() => openSeqQuestMembers(seq)}
                         capturedOcreNames={capturedOcreNames}
                         onOpenOcre={openOcre}
                         alignmentLabel={alignmentSeries.get(seq.id)?.label ?? null}
@@ -2830,6 +2869,14 @@ export default function GuideOverlayClient({
             handleGoToDungeonStep(sequenceId);
           }}
           onClose={() => setMembersModal(null)}
+        />
+      )}
+
+      {questMembersModal && (
+        <RushOverlayQuestMembersModal
+          seq={questMembersModal.seq}
+          characters={questCharacters}
+          onClose={() => setQuestMembersModal(null)}
         />
       )}
 

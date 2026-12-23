@@ -102,7 +102,9 @@ describe("chronologie des Dofus — déclencheur succinct + modale arbre", () =>
     expect(src).toContain("Requis = Dofus à obtenir pour le rush");
     expect(src).toContain("stateLabel(state)");
     expect(src).toContain("onSelect?.(item.id)");
-    expect(src).toContain("closeAfterSelect");
+    // La fiche Dofus s'ouvre par-dessus l'arbre : cliquer un Dofus ne ferme plus le graphe.
+    expect(src).not.toContain("closeAfterSelect");
+    expect(src).toContain("detailOpen");
     expect(src).not.toContain("showOptional");
     // Un Dofus traversé a une barre neutre, jamais verte comme un obtenu.
     expect(read("src/app/dashboard/[guildId]/quetes-dofus/guide/[slug]/GuildStatusPanel.tsx")).toContain(

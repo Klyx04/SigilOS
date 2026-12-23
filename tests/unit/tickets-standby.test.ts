@@ -255,6 +255,14 @@ describe("stand-by — câblage serveur, migration et dashboard", () => {
         const route = codeOnly(read(ROUTE));
         expect(route).toContain('action === "standby"');
         expect(route).toContain("internalHandleTicketStandby(");
+        // Le stand-by générique (DJ/Songes/Calendrier) ne doit pas avaler `tb:standby:<ticket>`.
+        expect(route).toMatch(/action === "standby"\s*&&\s*prefix !== "tb"/);
+        const genericIdx = route.indexOf('action === "standby" && prefix !== "tb"');
+        const ticketIdx = route.indexOf('prefix === "tb"');
+        const ticketHandlerIdx = route.indexOf("internalHandleTicketStandby(");
+        expect(genericIdx).toBeGreaterThan(-1);
+        expect(ticketIdx).toBeGreaterThan(-1);
+        expect(ticketHandlerIdx).toBeGreaterThan(ticketIdx);
     });
 
     it("l'action dashboard est autorisée, limitée en fréquence et isole la guilde", () => {

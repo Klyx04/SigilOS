@@ -318,6 +318,21 @@ export type RushOverlayCommunityMilestoneMember = {
   stepId?: string;
 };
 
+export type RushOverlayCommunityCharacter = {
+  key: string;
+  profileId: string;
+  characterSlot: string;
+  name: string;
+  ownerName: string | null;
+  isMule: boolean;
+  avatar?: string;
+  dofusClass?: string | null;
+  /** Séquences validées (ids, tableaux JSON — jamais de `Set` dans le payload). */
+  doneSeqIds: string[];
+  /** Séquences en cours (repère `currentStep`). */
+  currentSeqIds: string[];
+};
+
 export type RushOverlayCommunity = {
   /** Un profil par membre (alignement de guilde + présence). */
   members: RushOverlayCommunityMember[];
@@ -325,15 +340,20 @@ export type RushOverlayCommunity = {
   bookmarkersBySeq: Record<string, RushOverlayCommunityRef[]>;
   /** Membres présents par bloc (identités + repère éventuel), dédupliqués par membre. */
   membersByMilestone: Record<string, RushOverlayCommunityMilestoneMember[]>;
+  /** Personnages (principal + mules) avec leur état par séquence — pastille membres overlay. */
+  characters: RushOverlayCommunityCharacter[];
 };
 
 /** Forme minimale lue par la projection (compatible `GuideProgressRow` et DTO dashboard). */
 export type RushOverlayCommunityRow = {
   profileId?: string | null;
   milestoneId?: string | null;
+  characterSlot?: string | null;
   userName?: string | null;
   userAvatar?: string;
   dofusClass?: string | null;
+  isCompleted?: boolean;
+  completedSteps?: readonly string[] | null;
   currentStep?: string | null;
   alignment?: string | null;
   alignmentOrder?: string | null;
@@ -356,6 +376,10 @@ export function buildRushOverlayCommunity(
   options: {
     validSeqIds?: ReadonlySet<string>;
     validMilestoneIds?: ReadonlySet<string>;
+    milestones?: ReadonlyArray<{
+      id: string;
+      sequences?: ReadonlyArray<{ id: string }>;
+    }>;
   } = {}
 ): RushOverlayCommunity {
   const members: RushOverlayCommunityMember[] = [];
@@ -364,12 +388,71 @@ export function buildRushOverlayCommunity(
   const seenBookmarkers = new Map<string, Set<string>>();
   const membersByMilestone: Record<string, RushOverlayCommunityMilestoneMember[]> = {};
   const seenMilestoneProfiles = new Map<string, Set<string>>();
+  const charactersByKey = new Map<string, RushOverlayCommunityCharacter>();
+  const seqIdsByMilestone = new Map<string, string[]>();
+  const knownSeqIds = new Set<string>();
+  for (const milestone of options.milestones ?? []) {
+    const ids = (milestone.sequences ?? []).map((sequence) => sequence.id);
+    seqIdsByMilestone.set(milestone.id, ids);
+    for (const id of ids) knownSeqIds.add(id);
+  }
+  if (options.validSeqIds) {
+    for (const id of options.validSeqIds) knownSeqIds.add(id);
+  }
+  const acceptsSeq = (id: string) =>
+    options.validSeqIds ? options.validSeqIds.has(id) : knownSeqIds.size === 0 || knownSeqIds.has(id);
 
   for (const row of rows) {
     if (!row?.profileId && !row?.userName) continue;
     const profileId = row.profileId ?? "";
     const userName = row.userName || "Voyageur";
     const profileKey = profileId || userName;
+
+    // Personnages (principal + mules) : état validé/en cours par séquence.
+    if (profileId) {
+      const slot = String(row.characterSlot || "PRINCIPAL");
+      const characterKey = `${profileId}::${slot}`;
+      let character = charactersByKey.get(characterKey);
+      if (!character) {
+        const isMule = slot !== "PRINCIPAL";
+        const baseName = isMule ? slot : userName;
+        character = {
+          key: characterKey,
+          profileId,
+          characterSlot: slot,
+          name: isMule && baseName === userName ? `${baseName} (mule)` : baseName,
+          ownerName: isMule ? userName : null,
+          isMule,
+          avatar: row.userAvatar,
+          dofusClass: row.dofusClass ?? null,
+          doneSeqIds: [],
+          currentSeqIds: [],
+        };
+        charactersByKey.set(characterKey, character);
+      }
+      const doneSet = new Set(character.doneSeqIds);
+      if (row.isCompleted && row.milestoneId) {
+        for (const id of seqIdsByMilestone.get(String(row.milestoneId)) ?? []) {
+          if (acceptsSeq(id)) doneSet.add(id);
+        }
+      } else if (Array.isArray(row.completedSteps)) {
+        for (const step of row.completedSteps) {
+          if (typeof step !== "string") continue;
+          const normalized = normalizeBookmarkSeqId(step);
+          if (normalized && acceptsSeq(normalized)) doneSet.add(normalized);
+        }
+      }
+      character.doneSeqIds = [...doneSet];
+      const currentSeqId = normalizeBookmarkSeqId(row.currentStep);
+      if (
+        currentSeqId &&
+        acceptsSeq(currentSeqId) &&
+        !doneSet.has(currentSeqId) &&
+        !character.currentSeqIds.includes(currentSeqId)
+      ) {
+        character.currentSeqIds.push(currentSeqId);
+      }
+    }
 
     if (!seenProfiles.has(profileKey)) {
       seenProfiles.add(profileKey);
@@ -411,5 +494,10 @@ export function buildRushOverlayCommunity(
     membersByMilestone[row.milestoneId] = milestoneList;
   }
 
-  return { members, bookmarkersBySeq, membersByMilestone };
+  return {
+    members,
+    bookmarkersBySeq,
+    membersByMilestone,
+    characters: [...charactersByKey.values()],
+  };
 }

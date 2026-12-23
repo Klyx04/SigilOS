@@ -87,7 +87,6 @@
     "@tiptap/starter-kit": "^3.35.2",
     "@tiptap/suggestion": "^3.35.2",
     "bullmq": "^5.81.6",
-    "cheerio": "^1.2.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
@@ -104,6 +103,7 @@
     "next-auth": "^5.0.0-beta.32",
     "next-themes": "0.4.6",
     "nsfwjs": "^4.4.0",
+    "parse5": "8.1.1",
     "pg": "^8.23.1",
     "radix-ui": "^1.9.1",
     "react": "19.3.1",
@@ -142,6 +142,7 @@
     "@types/uuid": "^11.0.0",
     "@vitejs/plugin-react": "^5.2.0",
     "axios": "^1.22.0",
+    "cheerio": "^1.2.0",
     "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
     "eslint-config-next": "^16.5.3",
@@ -179,6 +180,7 @@
     "parse5": "8.1.1",
     "parse5-htmlparser2-tree-adapter": "8.0.2",
     "parse5-parser-stream": "8.1.1",
+    "es-toolkit": "^1.54.0",
     "@typescript-eslint/typescript-estree": {
       "minimatch": "^11.0.1"
     },

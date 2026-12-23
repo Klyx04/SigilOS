@@ -291,6 +291,7 @@ export type DungeonInfo = {
   name: string | undefined;
   bossName: string | undefined;
   imageUrl: string | undefined;
+  level?: number | null;
   isOcre: boolean;
   /**
    * V-H — drapeau **fiable** de la table `Dungeon` (le donjon fait partie de la Quête Ocre).
@@ -449,6 +450,7 @@ export function getDungeons(seq: RushSequence): DungeonInfo[] {
       name: seq.dungeon.name,
       bossName: seq.dungeon.bossName,
       imageUrl: seq.dungeon.imageUrl ?? undefined,
+      level: (seq.dungeon as any).level ?? null,
       isOcre: isOcreQuest || isOcreTagged(seq.dungeon as any),
       isOcreQuest,
       isOptional: seq.dungeon.isOptional === true,
@@ -466,6 +468,7 @@ export function getDungeons(seq: RushSequence): DungeonInfo[] {
           name: d.name,
           bossName: d.bossName,
           imageUrl: d.imageUrl,
+          level: (d as any).level ?? null,
           isOcre: isOcreQuest || isOcreTagged(d),
           isOcreQuest,
           isOptional: (d as any).isOptional === true,

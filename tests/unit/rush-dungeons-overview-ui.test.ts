@@ -46,7 +46,7 @@ describe("bloc J — entrée dans les trois surfaces", () => {
     const header = read(HEADER);
     const metamob = header.indexOf("onOpenMetamob");
     const button = header.indexOf("onOpenDungeons &&");
-    const eye = header.indexOf("Masquer les quêtes terminées");
+    const eye = header.indexOf("Masquer les étapes faites");
     expect(metamob).toBeGreaterThan(-1);
     expect(button).toBeGreaterThan(metamob);
     expect(eye).toBeGreaterThan(button);

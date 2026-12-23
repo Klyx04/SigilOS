@@ -78,6 +78,7 @@ export type RushAlignmentProgressSummary = {
 export type RushAlignmentOrderProgress = {
   orderId: string;
   orderName: string;
+  orderIcon?: string | null;
   doneRanks: number[];
   lastDoneRank: number | null;
   gaps: number[];
@@ -305,6 +306,7 @@ function orderProgress(
   return {
     orderId: order.orderId,
     orderName: order.orderName,
+    orderIcon: order.orderIcon ?? null,
     doneRanks,
     lastDoneRank,
     gaps,

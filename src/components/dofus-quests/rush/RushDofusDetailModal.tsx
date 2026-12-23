@@ -146,8 +146,8 @@ export function RushDofusDetailModal({
         <Dialog open={open && !!dofus} onOpenChange={(next) => { if (!next) onClose(); }}>
             <DialogContent
                 {...daScope}
-                overlayClassName="da-modal-scrim"
-                className="da-modal da-portal gap-0 p-0 sm:max-w-xl"
+                overlayClassName="da-modal-scrim z-[130]"
+                className="da-modal da-portal z-[130] gap-0 p-0 sm:max-w-xl"
             >
                 {dofus ? (
                     <>

@@ -16,7 +16,6 @@ import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/comp
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { DofusSpellsTab } from "@/components/dofus/dofus-spells-tab";
-import { DofusbookSimulationTab } from "@/components/dofus/dofusbook-simulation-tab";
 import type { BuildStatsForSpells } from "@/lib/dofus-spells";
 import { getRuneForStat } from "@/lib/dofus-runes";
 import { ItemVariantModal } from "@/components/dofus/item-variant-modal";
@@ -34,7 +33,6 @@ const BUILD_TABS = [
     { id: "build", label: "Build", icon: "/assets/dofus/game-icons/crossed-swords.png" },
     { id: "sorts", label: "Sorts", icon: "/assets/dofus-ui/pictos/sort.png" },
     { id: "equipement", label: "Équipement", icon: "/assets/dofus/game-icons/chest.png" },
-    { id: "simulation", label: "Simulation", icon: "/assets/dofus-ui/pictos/combat-tactique.png" },
 ] as const;
 
 type BuildTabId = (typeof BUILD_TABS)[number]["id"];
@@ -738,7 +736,7 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
     const effectiveData = variantShown ? variantResult.data : data;
 
     /**
-     * Stats du build pour les sorts & la simulation — recalculées instantanément avec les variantes.
+     * Stats du build pour les sorts — recalculées instantanément avec les variantes.
      */
     const buildForSpells = useMemo(() => spellsBuild((effectiveData ?? {}) as DofusbookPreviewData), [effectiveData]);
 
@@ -1974,14 +1972,6 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
                                         build={buildForSpells}
                                     />
                                 </div>
-                            ) : activeTab === "simulation" ? (
-                                <DofusbookSimulationTab
-                                    classId={data?.classId || guessedClassId}
-                                    level={data?.level || 200}
-                                    casterName={title || data?.name}
-                                    casterIcon={(data?.classId || guessedClassId) > 0 ? `/assets/dofus/classes/${getIconId(data?.classId || guessedClassId)}.png` : undefined}
-                                    build={buildForSpells}
-                                />
                             ) : (
                                 <div className="flex flex-col gap-4">
                                     <div className="flex items-center justify-between border-b border-border pb-4">

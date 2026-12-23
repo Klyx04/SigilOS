@@ -110,8 +110,8 @@ export function RushOverlayQuestFilter({
           type="button"
           onClick={onToggleHideCompleted}
           aria-pressed={hideCompleted}
-          aria-label={hideCompleted ? "Afficher les quêtes faites" : "Masquer les quêtes faites"}
-          title={hideCompleted ? "Afficher les quêtes faites" : "Masquer les quêtes faites"}
+          aria-label={hideCompleted ? "Afficher les étapes faites" : "Masquer les étapes faites"}
+          title={hideCompleted ? "Afficher les étapes faites" : "Masquer les étapes faites"}
           className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] border border-border bg-surface text-muted-foreground transition-colors hover:text-foreground"
         >
           {hideCompleted ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
@@ -147,7 +147,7 @@ export function RushOverlayQuestFilter({
           type="button"
           onClick={onToggleHideCompleted}
           aria-pressed={hideCompleted}
-          title={hideCompleted ? "Afficher les quêtes faites" : "Masquer les quêtes faites"}
+          title={hideCompleted ? "Afficher les étapes faites" : "Masquer les étapes faites"}
           className="ml-auto flex h-7 cursor-pointer items-center gap-1 text-[12px] font-semibold text-muted-foreground transition-colors hover:text-foreground motion-reduce:transition-none"
         >
           {hideCompleted ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}

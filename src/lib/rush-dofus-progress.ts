@@ -629,6 +629,105 @@ export function questCharactersForSequence(
     return { done, here, todo };
 }
 
+export type RushQuestMemberState = "done" | "here" | "todo";
+
+export type RushQuestOwnerCharacter = {
+    character: RushQuestCharacter;
+    state: RushQuestMemberState;
+};
+
+export type RushQuestOwnerSummary = {
+    ownerKey: string;
+    ownerLabel: string;
+    avatar?: string;
+    /** État du compte : validée dès qu'un personnage l'a validée, sinon en cours. */
+    state: RushQuestMemberState;
+    /** Personnage représentatif de la bulle (principal de préférence). */
+    representative: RushQuestCharacter;
+    characters: RushQuestOwnerCharacter[];
+};
+
+const QUEST_STATE_ORDER: Record<RushQuestMemberState, number> = {
+    done: 0,
+    here: 1,
+    todo: 2,
+};
+
+/**
+ * Regroupe les personnages d'une quête **par compte** (`profileId`) : une seule
+ * entrée par personne pour les bulles, les mules restent dans `characters` pour
+ * le détail (modale). Le représentant préfère le personnage principal.
+ */
+export function questOwnerSummaries(
+    characters: readonly RushQuestCharacter[],
+    seqId: string
+): {
+    owners: RushQuestOwnerSummary[];
+    done: RushQuestCharacter[];
+    here: RushQuestCharacter[];
+    todo: RushQuestCharacter[];
+} {
+    const { done, here, todo } = questCharactersForSequence(characters, seqId);
+    const byOwner = new Map<string, RushQuestOwnerSummary>();
+    const push = (character: RushQuestCharacter, state: RushQuestMemberState) => {
+        const ownerKey = character.profileId;
+        let owner = byOwner.get(ownerKey);
+        if (!owner) {
+            owner = {
+                ownerKey,
+                ownerLabel: character.ownerName ?? character.name,
+                avatar: character.avatar,
+                state,
+                representative: character,
+                characters: [],
+            };
+            byOwner.set(ownerKey, owner);
+        }
+        owner.characters.push({ character, state });
+        if (QUEST_STATE_ORDER[state] < QUEST_STATE_ORDER[owner.state]) owner.state = state;
+        if (state === owner.state) {
+            const prefersCandidate =
+                (owner.representative.isMule && !character.isMule) ||
+                (owner.representative.isMule === character.isMule &&
+                    !owner.representative.isViewer &&
+                    character.isViewer);
+            if (prefersCandidate) owner.representative = character;
+        }
+    };
+    for (const character of done) push(character, "done");
+    for (const character of here) push(character, "here");
+    for (const character of todo) push(character, "todo");
+
+    const owners = [...byOwner.values()].map((owner) => {
+        const sorted = [...owner.characters].sort(
+            (a, b) =>
+                QUEST_STATE_ORDER[a.state] - QUEST_STATE_ORDER[b.state] ||
+                Number(b.character.isMule) - Number(a.character.isMule) ||
+                Number(b.character.isViewer) - Number(a.character.isViewer) ||
+                a.character.name.localeCompare(b.character.name, "fr")
+        );
+        const principal =
+            owner.characters.find((entry) => !entry.character.isMule && entry.state === owner.state) ??
+            owner.characters.find((entry) => !entry.character.isMule) ??
+            owner.characters[0];
+        const rep = principal?.character ?? owner.representative;
+        return {
+            ...owner,
+            ownerLabel: rep.ownerName ?? rep.name,
+            avatar: rep.avatar ?? owner.avatar,
+            representative: rep,
+            characters: sorted,
+        };
+    });
+    owners.sort(
+        (a, b) =>
+            QUEST_STATE_ORDER[a.state] - QUEST_STATE_ORDER[b.state] ||
+            Number(b.representative.isViewer) - Number(a.representative.isViewer) ||
+            a.ownerLabel.localeCompare(b.ownerLabel, "fr")
+    );
+    return { owners, done, here, todo };
+}
+
 /**
  * Écarte seulement les **profils hérités du même compte** (même `userId`, `profileId`
  * différent), sans toucher aux autres slots du profil courant : le panneau doit montrer

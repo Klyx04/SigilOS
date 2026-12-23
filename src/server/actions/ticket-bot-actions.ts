@@ -53,6 +53,23 @@ import {
 import { normalizeTicketIcon } from "@/lib/tickets/ticket-icons";
 import { isDiscordSnowflake } from "@/lib/discord-ids";
 import { raceWithDeadline } from "@/lib/discord/deadline";
+import { syncTicketChannelOrderForGuild } from "@/server/tickets/channel-order";
+
+/**
+ * 🎫 Réordonnancement des salons de tickets par état, best-effort et **après**
+ * la réponse (jamais dans le budget de 3 s d'une interaction Discord).
+ */
+function scheduleTicketChannelOrderSync(discordGuildId: string | null | undefined): void {
+    if (!discordGuildId) return;
+    try {
+        after(() => {
+            void syncTicketChannelOrderForGuild(discordGuildId);
+        });
+    } catch {
+        // Hors requête (script/test) : la passe reste tentée sans bloquer.
+        void syncTicketChannelOrderForGuild(discordGuildId);
+    }
+}
 import {
     renameTicketChannelOnClose,
     renameTicketChannelOnStandby,
@@ -893,6 +910,7 @@ export async function claimTicketAction(guildId: string, ticketId: string): Prom
             ).catch(() => {});
         }
 
+        scheduleTicketChannelOrderSync(guildId);
         revalidatePath(`/dashboard/${guildId}/tickets`);
         return { success: true, data: updated };
     } catch (error: any) {
@@ -983,6 +1001,7 @@ export async function unclaimTicketAction(guildId: string, ticketId: string): Pr
             ).catch(() => {});
         }
 
+        scheduleTicketChannelOrderSync(guildId);
         revalidatePath(`/dashboard/${guildId}/tickets`);
         return { success: true, data: updated };
     } catch (error: any) {
@@ -1295,6 +1314,7 @@ export async function closeTicketAction(
             });
         }
 
+        scheduleTicketChannelOrderSync(ticket.discordGuildId || guildId);
         revalidatePath(`/dashboard/${guildId}/tickets`);
         return { success: true, data: updated };
     } catch (error: any) {
@@ -1452,6 +1472,10 @@ async function applyTicketStandbyState(input: {
             const [renameRes] = outcome.value;
             if (renameRes && !renameRes.renamed && renameRes.error) warning = renameRes.error;
         }
+    }
+
+    if (updated.discordChannelId) {
+        scheduleTicketChannelOrderSync(updated.discordGuildId);
     }
 
     return { success: true, changed, ticket: updated, warning };
@@ -3281,6 +3305,7 @@ async function createTicketFromJourney(input: {
             });
     }
 
+    scheduleTicketChannelOrderSync(params.discordGuildId);
     return { success: true, channelId: channelRes.channelId };
 }
 /**
@@ -3657,6 +3682,7 @@ export async function internalHandleTicketClaim(params: {
             ).catch(() => {});
         }
 
+        scheduleTicketChannelOrderSync(params.discordGuildId);
         return { success: true, message: `Ticket #${ticket.ticketNumber} pris en charge avec succès !` };
     } catch (error: any) {
         logger.error("[internalHandleTicketClaim] Error:", error);
@@ -3971,6 +3997,7 @@ export async function internalHandleTicketClose(params: {
             }
         }
 
+        scheduleTicketChannelOrderSync(params.discordGuildId);
         return { success: true, message: `Ticket #${ticket.ticketNumber} clôturé avec succès.` };
     } catch (error: any) {
         logger.error("[internalHandleTicketClose] Error:", error);
@@ -4054,6 +4081,7 @@ export async function internalHandleTicketRelease(params: {
             ).catch(() => {});
         }
 
+        scheduleTicketChannelOrderSync(params.discordGuildId);
         return { success: true, message: `Ticket #${ticket.ticketNumber} remis en file.` };
     } catch (error: any) {
         logger.error("[internalHandleTicketRelease] Error:", error);
@@ -4335,6 +4363,7 @@ export async function internalHandleTicketReopen(params: {
             `🔓 Ticket #${ticket.ticketNumber} rouvert par **${params.discordUserName}**. / reopened.`
         ).catch(() => {});
 
+        scheduleTicketChannelOrderSync(params.discordGuildId);
         return { success: true, message: `Ticket #${ticket.ticketNumber} rouvert.` };
     } catch (error: any) {
         logger.error("[internalHandleTicketReopen] Error:", error);

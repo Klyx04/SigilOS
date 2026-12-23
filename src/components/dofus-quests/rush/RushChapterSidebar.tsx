@@ -13,9 +13,11 @@ import { copyToClipboard } from "@/lib/clipboard";
 import { ResourceImage } from "@/components/dofus-quests/ResourceImage";
 // UNE SEULE agrégation des ressources pour tout le module (V-A) : ce rail appelle la
 // MÊME source que l'overlay, la modale, les guides public/interne et le pré-chauffage.
-import { aggregateRushResources } from "@/app/overlay/guide/[guildId]/[slug]/components/overlay-utils";
+import { aggregateRushResources, getDungeons } from "@/app/overlay/guide/[guildId]/[slug]/components/overlay-utils";
 import { isRushNonQuestBlock } from "@/lib/rush-block-types";
-import { mergeRushChapterDungeons, type RushChapterDungeon } from "@/lib/rush-chapter-dungeons";
+import { rushDungeonBaseKey } from "@/lib/rush-chapter-dungeons";
+import { RushBossFicheButton } from "@/components/dofus-quests/rush/RushBossFicheButton";
+import { RushMetierMembersModal } from "@/components/dofus-quests/rush/RushMetierMembersModal";
 import type { RushMilestone } from "@/types/rush-guide-types";
 
 type Sequence = {
@@ -77,6 +79,8 @@ interface RushChapterSidebarProps {
    * passe rien, rend exactement ce qu'il rendait (parité public ↔ interne).
    */
   hideChapters?: boolean;
+  /** Guilde de la surface (`"public"` côté guide public) : fiches boss + artisans. */
+  guildId?: string | null;
 }
 
 export function RushChapterSidebar({
@@ -89,7 +93,9 @@ export function RushChapterSidebar({
   selectedMilestoneId,
   hideProvidedResources = false,
   hideChapters = false,
+  guildId = null,
 }: RushChapterSidebarProps) {
+  const [metierTarget, setMetierTarget] = useState<{ name: string; level?: number } | null>(null);
   // Liste des chapitres distincts
   const chapters = useMemo(() => {
     const map = new Map<number, { chapter: number; label: string; milestones: Milestone[] }>();
@@ -170,24 +176,73 @@ export function RushChapterSidebar({
   // ─── S7 : « Ce qu'il faut prévoir » — donjons & métiers requis du chapitre ────
   // Dérivés des séquences déjà passées au composant (aucun fetch supplémentaire).
   const chapterDungeons = useMemo(() => {
-    const entries: RushChapterDungeon[] = [];
+    const byKey = new Map<
+      string,
+      {
+        id?: string;
+        slug?: string;
+        name: string;
+        imageUrl?: string;
+        bossName?: string;
+        level?: number | null;
+        choiceGroup: string | null;
+        choiceLabel: string | null;
+      }
+    >();
     for (const ms of currentMilestones) {
       for (const seq of ms.sequences) {
-        const list: { id?: string; name?: string; imageUrl?: string; bossName?: string }[] =
-          seq.dungeons && seq.dungeons.length > 0 ? seq.dungeons : seq.dungeon ? [seq.dungeon] : [];
-        for (const d of list) {
-          if (d?.name) entries.push({ id: d.id, name: d.name, imageUrl: (d as any).imageUrl, bossName: (d as any).bossName });
-        }
-        // donjons aussi via tag type "donjon"
-        for (const tag of seq.activityTags || []) {
-          if (tag.type === "donjon" && tag.name) entries.push({ name: tag.name });
+        // Source canonique : `getDungeons` découpe les tags multi « A / B / C »,
+        // rattache les groupes « au choix » et résout les variantes (niv. N) — fini
+        // les lignes brutes « A / B / C » et les placeholders sans image.
+        for (const d of getDungeons(seq as any)) {
+          const rawName = (d.name || d.bossName || "").trim();
+          if (!rawName) continue;
+          const groupKey = d.choiceGroup ? `${seq.id}:${d.choiceGroup}` : null;
+          const key = `${groupKey ?? ""}::${rushDungeonBaseKey(rawName)}`;
+          const previous = byKey.get(key);
+          if (!previous) {
+            byKey.set(key, {
+              id: d.id,
+              slug: d.slug,
+              name: rawName,
+              imageUrl: d.imageUrl,
+              bossName: d.bossName,
+              level: d.level ?? null,
+              choiceGroup: groupKey,
+              choiceLabel: d.choiceLabel ?? null,
+            });
+          } else {
+            if (!previous.imageUrl && d.imageUrl) previous.imageUrl = d.imageUrl;
+            if (!previous.bossName && d.bossName) previous.bossName = d.bossName;
+            if (!previous.id && d.id) previous.id = d.id;
+            if (!previous.slug && d.slug) previous.slug = d.slug;
+            if (previous.level == null && d.level != null) previous.level = d.level;
+            if (previous.name.length > rawName.length) previous.name = rawName;
+          }
         }
       }
     }
-    // Une seule ligne par donjon : la variante « (niv. 50) » ne double plus la liste
-    // et ne remplace plus l'image par un picto de repli (mesure du 20/11/2026).
-    return mergeRushChapterDungeons(entries);
+    return [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name, "fr"));
   }, [currentMilestones]);
+
+  const chapterDungeonGroups = useMemo(() => {
+    const solo = chapterDungeons.filter((entry) => !entry.choiceGroup);
+    const groups = new Map<
+      string,
+      { key: string; label: string; dungeons: typeof chapterDungeons }
+    >();
+    for (const entry of chapterDungeons) {
+      if (!entry.choiceGroup) continue;
+      const group = groups.get(entry.choiceGroup) ?? {
+        key: entry.choiceGroup,
+        label: entry.choiceLabel || "Au choix",
+        dungeons: [],
+      };
+      group.dungeons.push(entry);
+      groups.set(entry.choiceGroup, group);
+    }
+    return { solo, groups: [...groups.values()] };
+  }, [chapterDungeons]);
 
   const chapterMetiers = useMemo(() => {
     const seen = new Map<string, { name: string; level?: number }>();
@@ -355,18 +410,53 @@ export function RushChapterSidebar({
               <div>
                 <p className="text-[11px] text-muted-foreground mb-1">Donjons à prévoir</p>
                 <div className="flex flex-col gap-1.5">
-                  {chapterDungeons.map((d) => (
-                    <span key={d.id || d.name} className="inline-flex items-center gap-2 text-xs text-foreground min-w-0 max-w-full">
+                  {chapterDungeonGroups.solo.map((d) => (
+                    <RushBossFicheButton
+                      key={d.id || d.name}
+                      dungeon={d}
+                      guildId={guildId}
+                      title={`Ouvrir la fiche de ${d.bossName || d.name}`}
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-[4px] text-left text-xs text-foreground min-w-0 max-w-full transition-colors hover:text-success focus-visible:outline-2 focus-visible:outline-success/50"
+                    >
                       {d.imageUrl ? (
-                        /* Picto de boss/donjon du jeu, posé NU et LISIBLE (7 = 28 px). */
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={d.imageUrl} alt="" title={d.bossName || d.name} className="w-7 h-7 object-contain shrink-0" />
+                        <img src={d.imageUrl} alt="" title={d.name} className="w-7 h-7 object-contain shrink-0" />
                       ) : (
                         <DoorOpen className="w-5 h-5 text-muted-foreground shrink-0" />
                       )}
-                      <span className="min-w-0 break-words">{d.name}</span>
-                      {d.bossName ? <span className="text-[10px] text-muted-foreground shrink-0 max-w-[45%] break-words">{d.bossName}</span> : null}
-                    </span>
+                      <span className="min-w-0 break-words underline decoration-transparent underline-offset-2 hover:decoration-current">
+                        {d.name}
+                      </span>
+                    </RushBossFicheButton>
+                  ))}
+                  {chapterDungeonGroups.groups.map((group) => (
+                    <div
+                      key={group.key}
+                      className="rounded-[5px] border border-border/70 bg-surface/60 px-2 py-1.5"
+                    >
+                      <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                        {group.label} — un seul suffit
+                      </p>
+                      <div className="flex flex-wrap gap-1">
+                        {group.dungeons.map((d) => (
+                          <RushBossFicheButton
+                            key={`${group.key}-${d.id || d.name}`}
+                            dungeon={d}
+                            guildId={guildId}
+                            title={`Ouvrir la fiche de ${d.bossName || d.name}`}
+                            className="inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-[4px] border border-border bg-elevated px-1.5 py-1 text-left text-[11px] text-foreground transition-colors hover:border-success/40 hover:text-success focus-visible:outline-2 focus-visible:outline-success/50"
+                          >
+                            {d.imageUrl ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={d.imageUrl} alt="" title={d.name} className="h-5 w-5 object-contain shrink-0" />
+                            ) : (
+                              <DoorOpen className="h-4 w-4 text-muted-foreground shrink-0" />
+                            )}
+                            <span className="min-w-0 break-words">{d.name}</span>
+                          </RushBossFicheButton>
+                        ))}
+                      </div>
+                    </div>
                   ))}
                 </div>
               </div>
@@ -376,19 +466,32 @@ export function RushChapterSidebar({
                 <p className="text-[11px] text-muted-foreground mb-1">Métiers requis</p>
                 <div className="flex flex-col gap-1.5">
                   {chapterMetiers.map((m) => (
-                    <span key={m.name} className="inline-flex items-center gap-2 text-xs text-foreground min-w-0 max-w-full">
+                    <button
+                      key={m.name}
+                      type="button"
+                      onClick={() => setMetierTarget({ name: m.name, level: m.level })}
+                      title={`Voir qui a ${m.name}${m.level ? ` au niveau ${m.level}+` : ""} dans la guilde`}
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-[4px] text-left text-xs text-foreground min-w-0 max-w-full transition-colors hover:text-success focus-visible:outline-2 focus-visible:outline-success/50"
+                    >
                       {/* Picto du métier réel (référentiel des 20 métiers), posé NU. */}
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={getMetierIconPath(m.name)} alt="" title={m.name} className="w-5 h-5 object-contain shrink-0" />
-                      <span className="min-w-0 break-words">{m.name}</span>
+                      <span className="min-w-0 break-words underline decoration-transparent underline-offset-2 hover:decoration-current">{m.name}</span>
                       {m.level ? <b className="font-mono font-medium text-muted-foreground shrink-0">{m.level}</b> : null}
-                    </span>
+                    </button>
                   ))}
                 </div>
               </div>
             )}
         </div>
       )}
+      <RushMetierMembersModal
+        open={!!metierTarget}
+        onClose={() => setMetierTarget(null)}
+        guildId={guildId}
+        metierName={metierTarget?.name ?? ""}
+        requiredLevel={metierTarget?.level ?? null}
+      />
 
       {/* ─── Objets & Ressources nécessaires ─── */}
       {/* ─── Objets & Ressources nécessaires — MASQUÉ sous `xl` ───

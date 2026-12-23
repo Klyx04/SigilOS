@@ -10,7 +10,7 @@
  * pointillée), et chaque nœud ouvre la fiche Dofus existante.
  */
 
-import { useState, type MouseEvent, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { ChevronRight, GitBranch } from "lucide-react";
 import {
   Dialog,
@@ -46,6 +46,7 @@ export function RushDofusTimeline({
   optionalHint,
   onSelect,
   en = false,
+  detailOpen = false,
 }: {
   items: readonly RushDofusTimelineItem[];
   /** Classes de grille de la liste mobile (source unique des cartes Dofus). */
@@ -54,6 +55,8 @@ export function RushDofusTimeline({
   /** Clic sur une icône Dofus validée inline : ouvre sa fiche sans ouvrir l'arbre. */
   onSelect?: (id: string) => void;
   en?: boolean;
+  /** Une fiche Dofus est ouverte par-dessus : l'arbre reste ouvert et ne se ferme pas. */
+  detailOpen?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const daScope = daScopeProps(useDaTheme());
@@ -112,30 +115,29 @@ export function RushDofusTimeline({
         : [];
     })(),
   ].filter((entry) => entry.items.length > 0);
-  // Ferme l'arbre APRÈS que le clic du nœud a ouvert la fiche Dofus (même événement),
-  // sinon le démontage du Dialog avale le clic (mesuré le 22/12/2026).
-  const closeAfterSelect = (event: MouseEvent<HTMLDivElement>) => {
-    if ((event.target as HTMLElement | null)?.closest("button")) {
-      window.setTimeout(() => setOpen(false), 0);
-    }
-  };
-
   return (
     <>
-      <div className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-[5px] border border-border bg-background/40 px-2.5 py-1.5 transition-colors hover:border-success/40">
+      <div className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-[5px] border border-border bg-background/40 px-2.5 py-1.5">
         <button
           type="button"
           onClick={() => setOpen(true)}
           aria-haspopup="dialog"
-          title={optionalHint}
-          className="group flex shrink-0 items-center gap-2 rounded-[3px] text-left focus-visible:outline-2 focus-visible:outline-success/50"
+          aria-expanded={open}
+          title={
+            en
+              ? "Open the Dofus tree (timeline by level tier)"
+              : "Ouvrir la chronologie des Dofus (arbre par paliers de niveau)"
+          }
+          className="group inline-flex min-h-8 shrink-0 cursor-pointer items-center gap-2 rounded-[4px] border border-success/50 bg-success/10 px-2.5 py-1 text-left transition-colors hover:border-success/70 hover:bg-success/15 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-success/50"
         >
-          <GitBranch className="h-4 w-4 shrink-0 text-success/80" aria-hidden="true" />
+          <span className="grid h-5 w-5 shrink-0 place-items-center rounded-[3px] bg-success/15 text-success">
+            <GitBranch className="h-3.5 w-3.5" aria-hidden="true" />
+          </span>
           <span className="min-w-0 truncate text-xs font-semibold text-foreground">
             {en ? "Open the Dofus tree" : "Voir la chronologie des Dofus"}
           </span>
           <ChevronRight
-            className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+            className="h-3.5 w-3.5 shrink-0 text-success transition-transform group-hover:translate-x-0.5"
             aria-hidden="true"
           />
         </button>
@@ -187,7 +189,10 @@ export function RushDofusTimeline({
         ) : (
           <span className="min-w-0 flex-1" />
         )}
-        <span className="ml-auto shrink-0 font-mono text-[10px] tabular-nums text-muted-foreground">
+        <span
+          className="ml-auto shrink-0 font-mono text-[10px] tabular-nums text-muted-foreground"
+          title={optionalHint}
+        >
           {obtainedCount}/{mainItems.length} {en ? "obtained" : "obtenus"}
           {traversedCount > 0
             ? ` · ${traversedCount} ${en ? "traversed" : "traversés"}`
@@ -200,6 +205,15 @@ export function RushDofusTimeline({
           {...daScope}
           overlayClassName="da-modal-scrim"
           className="da-modal da-portal flex max-h-[min(90svh,calc(100dvh-1.5rem))] w-[min(960px,calc(100vw-1.5rem))] flex-col gap-0 overflow-hidden p-0"
+          onPointerDownOutside={(event) => {
+            if (detailOpen) event.preventDefault();
+          }}
+          onInteractOutside={(event) => {
+            if (detailOpen) event.preventDefault();
+          }}
+          onEscapeKeyDown={(event) => {
+            if (detailOpen) event.preventDefault();
+          }}
         >
           <DialogHeader className="da-modal-head shrink-0">
             <DialogTitle className="da-modal-title flex items-center gap-2">
@@ -261,7 +275,6 @@ export function RushDofusTimeline({
                         {bandItems.map((item) => (
                           <div
                             key={item.id}
-                            onClickCapture={closeAfterSelect}
                             className="relative min-w-0 before:absolute before:-left-8 before:top-1/2 before:h-px before:w-8 before:bg-border/70"
                           >
                             {renderNode(item)}
@@ -284,7 +297,7 @@ export function RushDofusTimeline({
                   </p>
                   <div className={gridClassName}>
                     {bandItems.map((item) => (
-                      <div key={item.id} onClickCapture={closeAfterSelect}>
+                      <div key={item.id}>
                         {renderNode(item)}
                       </div>
                     ))}

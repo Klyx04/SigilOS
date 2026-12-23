@@ -72,6 +72,12 @@ function manifest(version: string, sha: string) {
         created_at: "2026-12-23T11:55:00Z",
         snapshot_sha256: sha,
         client: { version, environment: version === "3.8.4.9" ? "release" : "beta" },
+        datasets: [
+            {
+                name: "items",
+                sha256: "c".repeat(64),
+            },
+        ],
     };
 }
 
@@ -243,6 +249,7 @@ describe("runGameDataAudit", () => {
             divergent: 1,
             snapshotFreshness: SNAP_DATE,
             databaseFreshness: REF_DATE.toISOString(),
+            snapshotHash: "c".repeat(64),
         });
         expect(items?.missingSample).toEqual([{ id: "11", name: "Nouveau" }]);
         expect(items?.orphanSample).toEqual([{ id: "99", name: "Vieux", detail: "déprécié" }]);

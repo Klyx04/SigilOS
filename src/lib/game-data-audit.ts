@@ -29,6 +29,8 @@ export interface GameDataAuditFamily {
     note?: string;
     snapshotCount: number;
     databaseCount: number;
+    /** Hash canonique du dataset dans le snapshot de référence (manifeste). */
+    snapshotHash?: string | null;
     snapshotFreshness: string | null;
     databaseFreshness: string | null;
     missingInDb: number;

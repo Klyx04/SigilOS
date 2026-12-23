@@ -391,6 +391,9 @@ export function GameDataClientSnapshotsPanel({
                                                 <p className="mt-0.5 text-[11px] text-muted-foreground">
                                                     fraîcheur snapshot {formatWhen(family.snapshotFreshness)} · base{" "}
                                                     {formatWhen(family.databaseFreshness)}
+                                                    {family.snapshotHash
+                                                        ? ` · sha ${family.snapshotHash.slice(0, 12)}`
+                                                        : ""}
                                                 </p>
                                             </div>
                                             <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">

@@ -60,6 +60,14 @@ function isoOrNull(date: Date | null | undefined): string | null {
     return date ? date.toISOString() : null;
 }
 
+function snapshotDatasetHash(snapshot: SnapshotForAudit, dataset: string): string | null {
+    const manifest = snapshot.manifest as { datasets?: { name?: unknown; sha256?: unknown }[] } | null;
+    const entry = Array.isArray(manifest?.datasets)
+        ? manifest.datasets.find((candidate) => candidate?.name === dataset)
+        : undefined;
+    return typeof entry?.sha256 === "string" ? entry.sha256 : null;
+}
+
 function snapshotExtractedAt(snapshot: SnapshotForAudit, _dataset: string): string | null {
     const manifest = snapshot.manifest as { generated_at?: unknown; created_at?: unknown } | null;
     const generated = typeof manifest?.generated_at === "string" && manifest.generated_at.trim() ? manifest.generated_at : null;
@@ -722,6 +730,8 @@ export async function runGameDataAudit(): Promise<GameDataAuditReport> {
     const dungeons = await auditDungeons(snapshot);
     const classSpellbook = await auditClassSpellbook(snapshot);
     const dofusGuide = await auditDofusGuide(snapshot, snapshotQuestIds);
+    // Le hash du dataset de référence vient du manifeste (les familles combinées ou
+     // éditoriales pointent vers le dataset source correspondant).
     const families = [
         items,
         itemSets,
@@ -732,7 +742,13 @@ export async function runGameDataAudit(): Promise<GameDataAuditReport> {
         dungeons,
         classSpellbook,
         dofusGuide,
-    ];
+    ].map((family) => ({
+        ...family,
+        snapshotHash: snapshotDatasetHash(
+            snapshot,
+            family.dataset === "spells + spell_levels" ? "spells" : family.dataset,
+        ),
+    }));
     const report: GameDataAuditReport = {
         schema: AUDIT_SCHEMA,
         generatedAt: new Date().toISOString(),

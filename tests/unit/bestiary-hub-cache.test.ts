@@ -25,7 +25,7 @@ describe("sommaire /bestiaire — donnée mise en cache, hors-écran ignoré", (
     const actions = read("src/server/actions/game-data-actions.ts");
 
     it("`getBestiaryHub` passe par `withCache` avec un TTL d'une heure", () => {
-        expect(actions).toContain('const BESTIARY_HUB_CACHE_KEY = "bestiary:hub:v1";');
+        expect(actions).toContain('const BESTIARY_HUB_CACHE_KEY = "bestiary:hub:v2";');
         expect(actions).toContain('const BESTIARY_HUB_TTL_SECONDS = 3600;');
         expect(actions).toContain("withCache(BESTIARY_HUB_CACHE_KEY, BESTIARY_HUB_TTL_SECONDS");
     });

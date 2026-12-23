@@ -52,7 +52,22 @@ export default async function BestiaryHubPage() {
     const baseUrl = getAppBaseUrl();
     const hubUrl = `${baseUrl}/bestiaire`;
 
-    const listedMonsters = hub.families.flatMap((family) => family.monsters).slice(0, 100);
+    // JSON-LD : uniquement des fiches réellement indexables (les noindex ne doivent pas être
+    // exposées dans un ItemList public) et visibles dans l'index plus bas.
+    const indexableMonsters = hub.families.flatMap((family) =>
+        family.monsters.filter((monster) => monster.indexable),
+    );
+    const listedMonsters = indexableMonsters.slice(0, 100);
+    // Le client rend les 16 premières familles (liens pour les indexables) ; le reste des fiches
+    // indexables est rendu côté serveur dans un index visible (maillage HTML complet, sans lien caché).
+    const INITIAL_RENDERED_FAMILIES = 16;
+    const laterIndexableFamilies = hub.families
+        .slice(INITIAL_RENDERED_FAMILIES)
+        .map((family) => ({
+            ...family,
+            monsters: family.monsters.filter((monster) => monster.indexable),
+        }))
+        .filter((family) => family.monsters.length > 0);
     const jsonLdData = [
         {
             "@context": "https://schema.org",
@@ -73,7 +88,7 @@ export default async function BestiaryHubPage() {
             isPartOf: { "@type": "WebSite", name: "SigilOS", url: baseUrl },
             mainEntity: {
                 "@type": "ItemList",
-                numberOfItems: hub.listed,
+                numberOfItems: indexableMonsters.length,
                 itemListElement: listedMonsters.map((monster, index) => ({
                     "@type": "ListItem",
                     position: index + 1,
@@ -144,6 +159,40 @@ export default async function BestiaryHubPage() {
                 </header>
 
                 <BestiaryHubClient hub={hub} labels={labels} />
+
+                {laterIndexableFamilies.length > 0 && (
+                    <section aria-labelledby="bestiaire-index-documente" className="mt-10 border-t border-border pt-6">
+                        <h2 id="bestiaire-index-documente" className="text-base font-bold text-foreground">
+                            {fr ? "Toutes les fiches documentées" : "All documented sheets"}
+                        </h2>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            {fr
+                                ? "Index complet des fiches indexables, par famille (sans contenu caché)."
+                                : "Complete index of indexable sheets, by family (no hidden content)."}
+                        </p>
+                        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                            {laterIndexableFamilies.map((family) => (
+                                <div key={family.raceId} className="rounded-xl border border-border bg-surface/30 p-4">
+                                    <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                                        {family.name ?? labels.otherFamily}
+                                    </h3>
+                                    <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1.5">
+                                        {family.monsters.map((monster) => (
+                                            <li key={monster.slug}>
+                                                <Link
+                                                    href={`/bestiaire/${monster.slug}`}
+                                                    className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                                                >
+                                                    {monster.name}
+                                                </Link>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            ))}
+                        </div>
+                    </section>
+                )}
             </main>
 
             <GalacticFooter isMember={userContext.isMember} />

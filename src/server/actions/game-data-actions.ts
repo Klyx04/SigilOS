@@ -685,7 +685,7 @@ const BESTIARY_HUB_MAX_LINKS = 6000;
  * (« ça fait lagger notre site »). La donnée ne change qu'au siphon ⇒ 1 h de cache est sûre, et
  * `withCache` retombe sur la source si Redis est indisponible (jamais d'écran vide, jamais d'erreur).
  */
-const BESTIARY_HUB_CACHE_KEY = "bestiary:hub:v1";
+const BESTIARY_HUB_CACHE_KEY = "bestiary:hub:v2";
 const BESTIARY_HUB_TTL_SECONDS = 3600;
 
 /**

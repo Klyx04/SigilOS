@@ -313,8 +313,12 @@ describe("fiche publique et onglet interne — même source, même rendu", () =>
         expect(hub).toContain("alternates: { canonical: `${getAppBaseUrl()}/bestiaire` }");
         // Un lien RÉEL par fiche, rendu côté serveur, plus le balisage `CollectionPage`/`ItemList`.
         expect(client).toContain("href={`/bestiaire/${monster.slug}`}");
+        expect(client).toContain("monster.indexable === false");
         expect(hub).not.toContain("sr-only");
         expect(hub).not.toContain('aria-hidden="true"');
+        // Index visible côté serveur pour les familles au-delà des 16 premières (maillage complet).
+        expect(hub).toContain("laterIndexableFamilies");
+        expect(hub).toContain("Toutes les fiches documentées");
         expect(hub).toContain('"@type": "CollectionPage"');
         expect(hub).toContain('"@type": "ItemList"');
         expect(hub).not.toMatch(/^"use client"/m);

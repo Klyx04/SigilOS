@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { SERP_TITLE_MAX_LENGTH, SERP_DESCRIPTION_MAX_LENGTH, buildAlmanaxTitle, composeBossLevelSuffix, composeSerpTitle } from "@/lib/seo";
+import { SERP_TITLE_MAX_LENGTH, SERP_DESCRIPTION_MAX_LENGTH, buildAlmanaxTitle, composeBossLevelSuffix, composeBossTitle } from "@/lib/seo";
 
 const ROOT = path.resolve(__dirname, "../..");
 const read = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8");
@@ -68,22 +68,38 @@ describe("SEO 2027 — assainissement indexation, assets et garde-fous", () => {
             .toBeLessThanOrEqual(60);
         expect(buildAlmanaxTitle("Almanax du jour : offrande, bonus et calendrier", null))
             .toBe("Almanax du jour : offrande, bonus et calendrier");
+        // EN : pas de français codé en dur ; préfixe/qualificatif localisés fournis par l'appelant.
+        const en = buildAlmanaxTitle("Daily Dofus Almanax: tribute, bonus & calendar", "23 December 2026", {
+            prefix: "Daily Dofus Almanax",
+            qualifier: "tribute & bonus",
+        });
+        expect(en).toMatch(/^Daily Dofus Almanax \(23 December 2026\)/);
+        expect(en).not.toMatch(/offrande|bonus et/);
+        expect(en.length).toBeLessThanOrEqual(60);
     });
 
-    it("les fiches boss homonymes -2 reçoivent un suffixe distinct (fin de cannibalisation)", () => {
+    it("les fiches boss homonymes -2 reçoivent un titre distinct même avec un libellé long", () => {
         expect(composeBossLevelSuffix(30, "Niv.", "Aventure")).toBe("(Niv. 30 — Aventure)");
         expect(composeBossLevelSuffix(200, "Niv.", null)).toBe("(Niv. 200)");
-        const title = composeSerpTitle("Fardeau de l'Historienne", composeBossLevelSuffix(30, "Niv.", "Aventure"), "sorts, portées, résistances");
+        const title = composeBossTitle("Fardeau de l'Historienne", 30, "Niv.", "sorts, portées, résistances", "Aventure");
         expect(title).toBe("Fardeau de l'Historienne (Niv. 30 — Aventure)");
+        expect(title.length).toBeLessThanOrEqual(60);
+        // Même avec un libellé de variante très long, le suffixe reste distinct et borné.
+        const longLabel = composeBossTitle("Fardeau de l'Historienne", 30, "Niv.", "sorts", "Archives d'Écorce Aventure Spéciale Très Longue");
+        expect(longLabel).not.toBe(composeBossTitle("Fardeau de l'Historienne", 200, "Niv.", "sorts"));
+        expect(longLabel).toContain("Fardeau de l'Historienne");
+        expect(longLabel.length).toBeLessThanOrEqual(60);
         const page = read("src/app/boss/[dungeonId]/page.tsx");
-        expect(page).toContain("composeBossLevelSuffix");
+        expect(page).toContain("composeBossTitle");
         expect(page).toMatch(/\/-2\$\//);
     });
 
-    it("le sitemap ne publie plus de lastmod artificiel sur le hub bestiaire et les dates Almanax", () => {
+    it("le sitemap ne publie plus de lastmod artificiel (hub, Almanax, monstres non synchronisés)", () => {
         const sitemap = read("src/app/sitemap.ts");
         expect(sitemap).not.toMatch(/almanax[\s\S]{0,400}lastModified:\s*now/);
         expect(sitemap).not.toMatch(/url:\s*`\$\{baseUrl\}\/bestiaire`[\s\S]{0,200}lastModified:\s*now/);
+        expect(sitemap).not.toMatch(/monster\.lastSyncedAt\s*\?\?\s*now/);
+        expect(sitemap).toContain("if (monster.lastSyncedAt)");
     });
 
     it("un skill SEO projet documente mesure, indexation, sécurité et anti-cloaking", () => {

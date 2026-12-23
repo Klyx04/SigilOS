@@ -13,6 +13,7 @@ import { getClientIp } from '@/lib/client-ip';
 // Bornes anti-abus du proxy public d'images (Googlebot explore ces URLs depuis 2026-12).
 const MAX_ASSET_RAW_ID_LENGTH = 80;
 const MAX_ASSET_ID_LENGTH = 64;
+const MAX_NUMERIC_ASSET_ID_LENGTH = 12;
 const ASSET_MISS_RATE_LIMIT = 120; // requêtes/min/IP, uniquement sur cache-miss distant
 const ASSET_MISS_RATE_WINDOW_MS = 60_000;
 
@@ -110,7 +111,11 @@ export async function GET(
 
         // Un id purement numérique est adressable sur DofusDB (fiche + asset) ; un CUID Prisma
         // ne l'est pas → aucun lookup devinable (fail-closed, plus bas).
-        const isNumericId = /^\d+$/.test(safeId);
+        const isAllDigits = /^\d+$/.test(safeId);
+        if (isAllDigits && safeId.length > MAX_NUMERIC_ASSET_ID_LENGTH) {
+            return new NextResponse('ID invalide', { status: 400 });
+        }
+        const isNumericId = isAllDigits;
 
         // ESPACE D ICONE (parametre explicite des appelants qui envoient un iconId,
         // cf. Dofusbook `item.picture`) : la valeur est un iconId DofusDB, PAS un id d objet.
@@ -167,7 +172,8 @@ export async function GET(
             ASSET_MISS_RATE_WINDOW_MS,
         );
         if (!missLimit.success) {
-            logger.warn('[assets-dofus] cache-miss rate limit atteint', { type: assetType });
+            // Pas de log par requête : sous abus/rafale, cela inonderait les logs (le compteur
+            // Redis reste la source d'observation). Réponse neutre fail-closed.
             return placeholderResponse();
         }
 

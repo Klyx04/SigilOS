@@ -15,7 +15,6 @@ import { buildAlmanaxTitle } from "@/lib/seo";
 export const revalidate = 3600; // Cache ISR 1h
 
 export async function generateMetadata(): Promise<Metadata> {
-    const { getServerI18n } = await import("@/lib/i18n/server");
     const { t, locale } = await getServerI18n();
     const dateLocale = locale === "en" ? "en-US" : "fr-FR";
     let dateLabel: string | null = null;
@@ -37,7 +36,15 @@ export async function generateMetadata(): Promise<Metadata> {
     return {
         // `absolute` : ce titre porte déjà la marque — sans lui, le template du layout
         // racine (`%s | SigilOS`) produirait « … | SigilOS | SigilOS » dans Google.
-        title: { absolute: buildAlmanaxTitle(t.almanaxPage.metaTitle, dateLabel) },
+        title: {
+            absolute:
+                locale === "en"
+                    ? buildAlmanaxTitle(t.almanaxPage.metaTitle, dateLabel, {
+                          prefix: "Daily Dofus Almanax",
+                          qualifier: "tribute & bonus",
+                      })
+                    : buildAlmanaxTitle(t.almanaxPage.metaTitle, dateLabel),
+        },
         description: t.almanaxPage.metaDesc,
         alternates: {
             canonical: `${getAppBaseUrl()}/almanax`,
@@ -67,14 +74,26 @@ export default async function AlmanaxPublicPage() {
 
     const dateLocale = locale === "en" ? "en-US" : "fr-FR";
 
-    const todayDateFormatted = todayAlmanax
-        ? new Date(todayAlmanax.date).toLocaleDateString(dateLocale, {
-              weekday: "long",
-              year: "numeric",
-              month: "long",
-              day: "numeric",
-          })
-        : t.almanaxPage.today;
+    // Même jour civil que le titre metadata : midi UTC sur `YYYY-MM-DD` (pas de décalage de
+    // fuseau serveur entre le <title> et le H1).
+    const todayDay = todayAlmanax?.date?.slice(0, 10);
+    const todayDateFormatted =
+        todayDay && /^\d{4}-\d{2}-\d{2}$/.test(todayDay)
+            ? new Intl.DateTimeFormat(dateLocale, {
+                  weekday: "long",
+                  year: "numeric",
+                  month: "long",
+                  day: "numeric",
+                  timeZone: "UTC",
+              }).format(new Date(`${todayDay}T12:00:00Z`))
+            : todayAlmanax
+              ? new Date(todayAlmanax.date).toLocaleDateString(dateLocale, {
+                    weekday: "long",
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
+                })
+              : t.almanaxPage.today;
 
     const faqItems = getAlmanaxFaq(locale);
 

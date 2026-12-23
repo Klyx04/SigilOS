@@ -194,12 +194,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             });
         }
         for (const monster of monsters) {
-            routes.push({
+            const entry: MetadataRoute.Sitemap[number] = {
                 url: `${baseUrl}/bestiaire/${monster.slug}`,
-                lastModified: clampLastModified(monster.lastSyncedAt ?? now, now),
                 changeFrequency: "yearly",
                 priority: 0.3,
-            });
+            };
+            // Date réelle uniquement : `lastSyncedAt` est nullable, publier `now` pour les
+            // NULL recréait un lastmod artificiel à chaque passage robot.
+            if (monster.lastSyncedAt) {
+                entry.lastModified = clampLastModified(monster.lastSyncedAt, now);
+            }
+            routes.push(entry);
         }
     } catch (error) {
         logger.error("[Sitemap] Error fetching monster pages", { error });

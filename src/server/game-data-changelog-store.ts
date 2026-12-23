@@ -47,6 +47,8 @@ export interface GameDataChangelogEdition {
     overflowByCategory: Partial<Record<ChangelogCategoryId, number>>;
     categories: { id: ChangelogCategoryId; count: number }[];
     pages: Partial<Record<ChangelogCategoryId, ChangelogMessagePayload[]>>;
+    /** Comparaison de deux branches différentes du client (stable ↔ bêta) : auto bloquée. */
+    branchMismatch?: boolean;
 }
 
 function isCategoryId(value: unknown): value is ChangelogCategoryId {
@@ -76,6 +78,7 @@ export function isChangelogEditionShape(
     if (record.publishedAt !== null && typeof record.publishedAt !== "string") return false;
     if (record.lastError !== null && typeof record.lastError !== "string") return false;
     if (typeof record.totalCount !== "number" || !Number.isFinite(record.totalCount)) return false;
+    if (record.branchMismatch !== undefined && typeof record.branchMismatch !== "boolean") return false;
     if (!Array.isArray(record.categories)) return false;
     for (const category of record.categories) {
         if (!category || typeof category !== "object") return false;
@@ -135,6 +138,7 @@ export async function readChangelogEditionSummary(snapshotId: string): Promise<G
         publishedAt: edition.publishedAt,
         lastError: edition.lastError,
         totalCount: edition.totalCount,
+        branchMismatch: edition.branchMismatch === true,
     };
 }
 

@@ -475,6 +475,7 @@ describe("rétention et vue God", () => {
             publishedAt: "2026-12-23T18:20:00.000Z",
             lastError: null,
             totalCount: 12,
+            branchMismatch: false,
         });
         const [view] = await listClientSnapshotsForGod(10);
         expect(view.changelog).toEqual({
@@ -482,6 +483,7 @@ describe("rétention et vue God", () => {
             publishedAt: "2026-12-23T18:20:00.000Z",
             lastError: null,
             totalCount: 12,
+            branchMismatch: false,
         });
         expect(view.anomalies).toEqual([{ dataset: "achievements", reason: "trop de suppressions" }]);
         expect(view.diffDatasets.map((row) => row.name)).toEqual(["monsters", "items"]);

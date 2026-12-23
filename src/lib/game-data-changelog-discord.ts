@@ -15,7 +15,7 @@
  *   · custom_id unique par composant, 1–100 car.
  */
 
-import type { GameDataClientDatasetName } from "@/lib/game-data-client-snapshots";
+import { GAME_DATA_CLIENT_DATASET_LABEL, type GameDataClientDatasetName } from "@/lib/game-data-client-snapshots";
 
 export const GAME_DATA_CHANGELOG_CHANNEL_ENV = "GAME_DATA_CHANGELOG_CHANNEL_ID";
 export const DISCORD_COMPONENTS_V2_FLAG = 1 << 15;
@@ -1017,6 +1017,45 @@ export function buildChangelogCard(input: CardInput): ChangelogCard | null {
         beforeBlock,
         afterBlock,
     });
+}
+
+/** Seuil au-delà duquel les entrées RETIRÉES d'un dataset sont regroupées en une carte. */
+export const CHANGELOG_REMOVED_GROUP_THRESHOLD = 8;
+export const CHANGELOG_REMOVED_GROUP_NAMES = 12;
+
+/**
+ * Regroupe des suppressions massives (ex. 755 succès retirés d'un bundle bêta) en **une**
+ * carte lisible : titre chiffré + premiers noms + renvoi vers God, au lieu de dizaines de
+ * cartes « Retiré » identiques.
+ */
+export function buildRemovedGroupCard(
+    dataset: GameDataClientDatasetName,
+    category: ChangelogCategoryId,
+    cards: readonly ChangelogCard[],
+): ChangelogCard {
+    const count = cards.length;
+    const label = GAME_DATA_CLIENT_DATASET_LABEL[dataset];
+    const plural = count > 1 ? "s" : "";
+    const names = cards
+        .slice(0, CHANGELOG_REMOVED_GROUP_NAMES)
+        .map((card) => `• ${escapeDiscordText(card.title)}`);
+    const extra = count - names.length;
+    return {
+        key: `removed-group-${dataset}-${category}`,
+        dataset,
+        category,
+        changeType: "REMOVED",
+        // Formulation neutre (évite les accords masculin/féminin : « quêtes retirés »).
+        title: shortText(`${count} retrait${plural} — ${label}`, 100),
+        subtitle: null,
+        thumbnailUrl: null,
+        summaryLines: [
+            ...names,
+            ...(extra > 0 ? [`… +${extra} autre${extra > 1 ? "s" : ""} (voir God)`] : []),
+        ],
+        beforeBlock: null,
+        afterBlock: null,
+    };
 }
 
 // ---------------------------------------------------------------------------

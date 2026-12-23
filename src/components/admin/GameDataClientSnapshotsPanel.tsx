@@ -651,6 +651,11 @@ export function GameDataClientSnapshotsPanel({
                                                                 Publication automatique bloquée (anomalie) — publication
                                                                 manuelle requise
                                                             </span>
+                                                        ) : snapshot.changelog.branchMismatch ? (
+                                                            <span className="text-warning">
+                                                                Publication automatique bloquée (changement de branche
+                                                                stable ↔ bêta) — publication manuelle requise
+                                                            </span>
                                                         ) : !channelConfigured ? (
                                                             <span className="text-warning">
                                                                 Brouillon prêt — salon Discord non configuré
@@ -663,12 +668,17 @@ export function GameDataClientSnapshotsPanel({
                                                     )}
                                                 </p>
                                             </div>
-                                            {snapshot.anomaly && anomalyConfirm?.id === snapshot.id ? (
+                                            {(snapshot.anomaly || snapshot.changelog?.branchMismatch === true) &&
+                                            anomalyConfirm?.id === snapshot.id ? (
                                                 <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
                                                     <span className="text-[11px] font-bold text-warning">
-                                                        {anomalyConfirm.refresh
-                                                            ? "Confirmer la mise à jour malgré l'anomalie ?"
-                                                            : "Confirmer la publication malgré l'anomalie ?"}
+                                                        {snapshot.anomaly
+                                                            ? anomalyConfirm.refresh
+                                                                ? "Confirmer la mise à jour malgré l'anomalie ?"
+                                                                : "Confirmer la publication malgré l'anomalie ?"
+                                                            : anomalyConfirm.refresh
+                                                              ? "Confirmer la mise à jour malgré le changement de branche ?"
+                                                              : "Confirmer la publication malgré le changement de branche ?"}
                                                     </span>
                                                     <button
                                                         type="button"
@@ -701,7 +711,7 @@ export function GameDataClientSnapshotsPanel({
                                                 <button
                                                     type="button"
                                                     onClick={() => {
-                                                        if (snapshot.anomaly) {
+                                                        if (snapshot.anomaly || snapshot.changelog?.branchMismatch === true) {
                                                             setAnomalyConfirm({ id: snapshot.id, refresh: false });
                                                         } else {
                                                             void publishChangelog(snapshot, false, false);
@@ -715,7 +725,7 @@ export function GameDataClientSnapshotsPanel({
                                                     }
                                                     className={cn(
                                                         "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition-colors disabled:opacity-50",
-                                                        snapshot.anomaly
+                                                        snapshot.anomaly || snapshot.changelog?.branchMismatch
                                                             ? "border-warning/50 bg-warning/10 text-warning hover:bg-warning/20"
                                                             : "border-primary/50 bg-primary/10 text-primary hover:bg-primary/20",
                                                     )}
@@ -726,15 +736,17 @@ export function GameDataClientSnapshotsPanel({
                                                           ? snapshot.changelog?.status === "FAILED"
                                                               ? "Réessayer malgré l'anomalie"
                                                               : "Publier malgré l'anomalie"
-                                                          : snapshot.changelog?.status === "FAILED"
-                                                            ? "Réessayer la publication"
-                                                            : "Publier le changelog"}
+                                                          : snapshot.changelog?.branchMismatch
+                                                            ? "Publier malgré le changement de branche"
+                                                            : snapshot.changelog?.status === "FAILED"
+                                                              ? "Réessayer la publication"
+                                                              : "Publier le changelog"}
                                                 </button>
                                             ) : (
                                                 <button
                                                     type="button"
                                                     onClick={() => {
-                                                        if (snapshot.anomaly) {
+                                                        if (snapshot.anomaly || snapshot.changelog?.branchMismatch === true) {
                                                             setAnomalyConfirm({ id: snapshot.id, refresh: true });
                                                         } else {
                                                             void publishChangelog(snapshot, false, true);

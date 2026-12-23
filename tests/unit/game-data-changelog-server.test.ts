@@ -227,6 +227,7 @@ describe("buildClientSnapshotChangelogEdition", () => {
             publishedAt: null,
             lastError: null,
             totalCount: 3,
+            branchMismatch: false,
         });
         expect(clientChangelogEditionPath(SNAPSHOT_ID)).toContain("game-data");
     });
@@ -262,6 +263,134 @@ describe("buildClientSnapshotChangelogEdition", () => {
         const resourcesText = JSON.stringify(edition.pages.resources);
         expect(resourcesText).toContain("Ressource 0");
         expect(resourcesText).toContain("Ressource 1");
+    });
+
+    it("retraits massifs : 15 succès retirés → une seule carte regroupée « 15 retraits — Succès »", async () => {
+        const oldSnap = { version: "3.8.4.9", sha: SHA_OLD };
+        const newSnap = { version: "3.8.8.17", sha: SHA_NEW };
+        writeGz(
+            oldSnap,
+            "achievements",
+            Array.from({ length: 15 }, (_, index) => ({ id: index + 1, name: `Succès ${index + 1}` })),
+        );
+        writeGz(newSnap, "achievements", []);
+        const base = manifest();
+        const withAchievements = {
+            ...base,
+            datasets: [
+                ...base.datasets,
+                {
+                    name: "achievements",
+                    key: "id",
+                    schema_version: 1,
+                    count: 0,
+                    sha256: SHA_NEW,
+                    content_sha256: SHA_NEW,
+                    gzip_sha256: SHA_OLD,
+                    gzip_bytes: 100,
+                    ndjson_bytes: 100,
+                },
+            ],
+            diff: {
+                ...base.diff,
+                datasets: {
+                    ...base.diff.datasets,
+                    achievements: { old_count: 15, new_count: 0, added: 0, removed: 15, modified: 0 },
+                },
+            },
+        };
+        const previousImpl = mockDb.gameDataSnapshot.findUnique.getMockImplementation();
+        mockDb.gameDataSnapshot.findUnique.mockImplementation(
+            async ({ where }: { where: Record<string, unknown> }) => {
+                if (where.id === SNAPSHOT_ID) {
+                    return {
+                        id: SNAPSHOT_ID,
+                        clientVersion: "3.8.8.17",
+                        environment: "release",
+                        snapshotSha256: SHA_NEW,
+                        status: "COMPLETE",
+                        hasChanges: true,
+                        anomaly: false,
+                        completedAt: new Date("2026-12-23T18:12:00Z"),
+                        manifest: withAchievements,
+                    };
+                }
+                if (where.snapshotSha256 === SHA_OLD) {
+                    return {
+                        id: "snap_old",
+                        clientVersion: "3.8.4.9",
+                        environment: "release",
+                        snapshotSha256: SHA_OLD,
+                        status: "COMPLETE",
+                        hasChanges: false,
+                        anomaly: false,
+                        manifest: { ...base, snapshot_sha256: SHA_OLD, diff: null, changes: null },
+                    };
+                }
+                return previousImpl ? previousImpl({ where }) : null;
+            },
+        );
+        const edition = await buildClientSnapshotChangelogEdition(SNAPSHOT_ID);
+        expect(edition).not.toBeNull();
+        if (!edition) throw new Error("édition attendue");
+        expect(edition.categories).toContainEqual({ id: "achievements", count: 15 });
+        expect(edition.overflowByCategory.achievements ?? 0).toBe(0);
+        const payloads = edition.pages.achievements ?? [];
+        expect(payloads).toHaveLength(1);
+        const text = JSON.stringify(payloads[0]);
+        expect(text).toContain("15 retraits — Succès");
+        expect(text).toContain("… +3 autres (voir God)");
+        expect(text).not.toContain("715");
+    });
+
+    it("diff inter-branches (release → beta) : auto bloquée en brouillon, manuel exige allowBranchMismatch", async () => {
+        const base = manifest();
+        const previousImpl = mockDb.gameDataSnapshot.findUnique.getMockImplementation();
+        mockDb.gameDataSnapshot.findUnique.mockImplementation(
+            async ({ where }: { where: Record<string, unknown> }) => {
+                if (where.id === SNAPSHOT_ID) {
+                    return {
+                        id: SNAPSHOT_ID,
+                        clientVersion: "3.8.8.17",
+                        environment: "beta",
+                        snapshotSha256: SHA_NEW,
+                        status: "COMPLETE",
+                        hasChanges: true,
+                        anomaly: false,
+                        completedAt: new Date("2026-12-23T18:12:00Z"),
+                        manifest: base,
+                    };
+                }
+                if (where.snapshotSha256 === SHA_OLD) {
+                    return {
+                        id: "snap_old",
+                        clientVersion: "3.8.4.9",
+                        environment: "release",
+                        snapshotSha256: SHA_OLD,
+                        status: "COMPLETE",
+                        hasChanges: false,
+                        anomaly: false,
+                        manifest: { ...base, snapshot_sha256: SHA_OLD, diff: null, changes: null },
+                    };
+                }
+                return previousImpl ? previousImpl({ where }) : null;
+            },
+        );
+        const auto = await ensurePublishedClientChangelog(SNAPSHOT_ID, { auto: true });
+        expect(auto.status).toBe("draft");
+        expect(auto.reason).toBe("branch-mismatch");
+        expect(mockPost).not.toHaveBeenCalled();
+        expect((await readChangelogEditionSummary(SNAPSHOT_ID))?.branchMismatch).toBe(true);
+        await expect(ensurePublishedClientChangelog(SNAPSHOT_ID, { auto: false })).rejects.toThrow(
+            /Changement de branche/,
+        );
+        expect(mockPost).not.toHaveBeenCalled();
+        const manual = await ensurePublishedClientChangelog(SNAPSHOT_ID, {
+            auto: false,
+            allowBranchMismatch: true,
+        });
+        expect(manual.status).toBe("published");
+        expect(mockPost).toHaveBeenCalledTimes(1);
     });
 
     it("rafraîchissement d'une édition publiée : reconstruit les pages et patche le message existant", async () => {

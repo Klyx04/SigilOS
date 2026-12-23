@@ -231,6 +231,55 @@ describe("buildClientSnapshotChangelogEdition", () => {
         expect(clientChangelogEditionPath(SNAPSHOT_ID)).toContain("game-data");
     });
 
+    it("plafond par dataset + catégorie : les équipements ne volent plus les cartes des ressources", async () => {
+        const oldSnap = { version: "3.8.4.9", sha: SHA_OLD };
+        const newSnap = { version: "3.8.8.17", sha: SHA_NEW };
+        const oldEquipment = Array.from({ length: 45 }, (_, index) => ({
+            id: 100 + index,
+            name: `Équipement ${index}`,
+            level: 10,
+            type_id: 9,
+            price: 1,
+            effects: [],
+        }));
+        const newEquipment = oldEquipment.map((item) => ({ ...item, price: 2 }));
+        const newResources = [0, 1].map((index) => ({
+            id: 200 + index,
+            name: `Ressource ${index}`,
+            level: 1,
+            type_id: 1,
+            effects: [],
+        }));
+        writeGz(oldSnap, "items", oldEquipment);
+        writeGz(newSnap, "items", [...newEquipment, ...newResources]);
+        const edition = await buildClientSnapshotChangelogEdition(SNAPSHOT_ID);
+        expect(edition).not.toBeNull();
+        if (!edition) throw new Error("édition attendue");
+        expect(edition.categories).toContainEqual({ id: "equipment", count: 45 });
+        expect(edition.categories).toContainEqual({ id: "resources", count: 2 });
+        expect(edition.overflowByCategory.equipment).toBe(5);
+        expect(edition.overflowByCategory.resources ?? 0).toBe(0);
+        const resourcesText = JSON.stringify(edition.pages.resources);
+        expect(resourcesText).toContain("Ressource 0");
+        expect(resourcesText).toContain("Ressource 1");
+    });
+
+    it("rafraîchissement d'une édition publiée : reconstruit les pages et patche le message existant", async () => {
+        const first = await ensurePublishedClientChangelog(SNAPSHOT_ID, { auto: true });
+        expect(first.status).toBe("published");
+        const before = await readChangelogEdition(SNAPSHOT_ID);
+        const refreshed = await ensurePublishedClientChangelog(SNAPSHOT_ID, { auto: false, refresh: true });
+        expect(refreshed.status).toBe("published");
+        expect(mockPatchOutcome).toHaveBeenCalledWith(
+            CHANNEL_ID,
+            MESSAGE_ID,
+            expect.objectContaining({ flags: 1 << 15 }),
+        );
+        expect(mockPost).toHaveBeenCalledTimes(1); // pas de nouveau post
+        expect((await readChangelogEdition(SNAPSHOT_ID))?.status).toBe("PUBLISHED");
+        expect(before?.messageId).toBe(MESSAGE_ID);
+    });
+
     it("changements uniquement « bruit » (name_id/drop… ) : aucune édition, skipped en auto, erreur claire en manuel", async () => {
         const oldSnap = { version: "3.8.4.9", sha: SHA_OLD };
         const newSnap = { version: "3.8.8.17", sha: SHA_NEW };

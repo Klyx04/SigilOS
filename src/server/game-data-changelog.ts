@@ -234,7 +234,9 @@ function compareKeys(a: unknown, b: unknown): number {
 }
 
 interface CardAccumulator {
-    keptByDataset: Map<GameDataClientDatasetName, number>;
+    /** Clé `dataset:catégorie` — un dataset partagé (items → équipements/ressources) ne
+     *  doit pas affamer une catégorie avec le quota d'une autre. */
+    keptByDataset: Map<string, number>;
     keptByCategory: Map<ChangelogCategoryId, number>;
     cardsByCategory: Map<ChangelogCategoryId, ChangelogCard[]>;
     allCards: ChangelogCard[];
@@ -256,13 +258,14 @@ function createAccumulator(): CardAccumulator {
 function pushCard(acc: CardAccumulator, dataset: GameDataClientDatasetName, card: ChangelogCard): void {
     const category = card.category;
     acc.totalByCategory.set(category, (acc.totalByCategory.get(category) ?? 0) + 1);
-    const keptDataset = acc.keptByDataset.get(dataset) ?? 0;
+    const datasetKey = `${dataset}:${category}`;
+    const keptDataset = acc.keptByDataset.get(datasetKey) ?? 0;
     const keptCategory = acc.keptByCategory.get(category) ?? 0;
     if (keptDataset >= CHANGELOG_MAX_CARDS_PER_DATASET || keptCategory >= CHANGELOG_MAX_CARDS_PER_CATEGORY) {
         acc.overflowByCategory.set(category, (acc.overflowByCategory.get(category) ?? 0) + 1);
         return;
     }
-    acc.keptByDataset.set(dataset, keptDataset + 1);
+    acc.keptByDataset.set(datasetKey, keptDataset + 1);
     acc.keptByCategory.set(category, keptCategory + 1);
     acc.allCards.push(card);
     const list = acc.cardsByCategory.get(category) ?? [];
@@ -368,6 +371,7 @@ export function pickDefaultChangelogCategory(edition: GameDataChangelogEdition):
  *  Renvoie `null` si aucun changement **affichable** ne reste après filtrage du bruit. */
 export async function buildClientSnapshotChangelogEdition(
     snapshotId: string,
+    opts: { force?: boolean } = {},
 ): Promise<GameDataChangelogEdition | null> {
     const snapshot = await db.gameDataSnapshot.findUnique({ where: { id: snapshotId } });
     if (!snapshot) throw new Error("Snapshot introuvable");
@@ -375,7 +379,7 @@ export async function buildClientSnapshotChangelogEdition(
     if (!snapshot.hasChanges) throw new Error("Aucun changement à publier");
 
     const existing = await readChangelogEdition(snapshotId);
-    if (existing?.status === "PUBLISHED") return existing;
+    if (existing?.status === "PUBLISHED" && !opts.force) return existing;
 
     const manifest = clientSnapshotTransportManifestSchema.parse(snapshot.manifest);
     const fromSha = manifest.diff?.from?.snapshot_sha256 ?? null;
@@ -480,9 +484,11 @@ export async function buildClientSnapshotChangelogEdition(
         snapshotSha256: snapshot.snapshotSha256,
         generatedAt: new Date().toISOString(),
         status: "DRAFT",
-        channelId: null,
-        messageId: null,
-        publishedAt: null,
+        // Rafraîchissement d'un message déjà publié : on conserve channelId/messageId pour
+        // patcher le message existant au lieu d'en reposter un.
+        channelId: opts.force && existing ? existing.channelId : null,
+        messageId: opts.force && existing ? existing.messageId : null,
+        publishedAt: opts.force && existing ? existing.publishedAt : null,
         lastError: null,
         totalCount: totalAll,
         overflowByCategory,
@@ -525,8 +531,9 @@ function boundedError(error: unknown): string {
  */
 export async function ensurePublishedClientChangelog(
     snapshotId: string,
-    opts: { auto: boolean },
+    opts: { auto: boolean; refresh?: boolean },
 ): Promise<ChangelogEnsureResult> {
+    const refresh = opts.refresh === true && !opts.auto;
     const snapshot = await db.gameDataSnapshot.findUnique({
         where: { id: snapshotId },
         select: { id: true, status: true, hasChanges: true, anomaly: true, clientVersion: true },
@@ -538,7 +545,7 @@ export async function ensurePublishedClientChangelog(
     }
 
     const existingBeforeLock = await readChangelogEdition(snapshotId);
-    if (existingBeforeLock?.status === "PUBLISHED") {
+    if (existingBeforeLock?.status === "PUBLISHED" && !refresh) {
         return { status: "already-published", edition: existingBeforeLock, messageId: existingBeforeLock.messageId };
     }
 
@@ -553,13 +560,15 @@ export async function ensurePublishedClientChangelog(
     try {
         // Relecture sous verrou : un autre processus a pu publier juste avant.
         const existing = await readChangelogEdition(snapshotId);
-        if (existing?.status === "PUBLISHED") {
+        if (existing?.status === "PUBLISHED" && !refresh) {
             return { status: "already-published", edition: existing, messageId: existing.messageId };
         }
 
         const channelId = getConfiguredChangelogChannelId();
         const ensureDraft = async (): Promise<GameDataChangelogEdition | null> =>
-            existing ?? (await buildClientSnapshotChangelogEdition(snapshotId));
+            refresh || !existing
+                ? await buildClientSnapshotChangelogEdition(snapshotId, { force: refresh })
+                : existing;
 
         if (opts.auto && snapshot.anomaly) {
             const edition = await ensureDraft();

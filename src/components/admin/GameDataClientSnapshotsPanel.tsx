@@ -84,7 +84,7 @@ export function GameDataClientSnapshotsPanel({
     const [journal, setJournal] = useState<{ dataset: GameDataJournalDataset; label: string } | null>(null);
     const [channelConfigured, setChannelConfigured] = useState<boolean | null>(null);
     const [publishingId, setPublishingId] = useState<string | null>(null);
-    const [anomalyConfirmId, setAnomalyConfirmId] = useState<string | null>(null);
+    const [anomalyConfirm, setAnomalyConfirm] = useState<{ id: string; refresh: boolean } | null>(null);
 
     const load = useCallback(async () => {
         setBusy(true);
@@ -105,13 +105,17 @@ export function GameDataClientSnapshotsPanel({
         }
     }, [variant]);
 
-    const publishChangelog = async (snapshot: GameDataClientSnapshotView, allowAnomaly: boolean) => {
+    const publishChangelog = async (
+        snapshot: GameDataClientSnapshotView,
+        allowAnomaly: boolean,
+        refresh = false,
+    ) => {
         setPublishingId(snapshot.id);
         try {
-            const res = await publishGameDataChangelogAction(snapshot.id, { allowAnomaly });
+            const res = await publishGameDataChangelogAction(snapshot.id, { allowAnomaly, refresh });
             if (res.success) {
-                toast.success("Changelog publié sur Discord.");
-                setAnomalyConfirmId(null);
+                toast.success(refresh ? "Message Discord mis à jour." : "Changelog publié sur Discord.");
+                setAnomalyConfirm(null);
                 await load();
             } else {
                 toast.error(res.error || "Publication impossible");
@@ -394,63 +398,90 @@ export function GameDataClientSnapshotsPanel({
                                                     )}
                                                 </p>
                                             </div>
-                                            {snapshot.changelog?.status !== "PUBLISHED" ? (
-                                                snapshot.anomaly && anomalyConfirmId === snapshot.id ? (
-                                                    <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
-                                                        <span className="text-[11px] font-bold text-warning">
-                                                            Confirmer la publication malgré l&apos;anomalie ?
-                                                        </span>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => void publishChangelog(snapshot, true)}
-                                                            disabled={publishingId === snapshot.id}
-                                                            className="inline-flex items-center gap-1.5 rounded-lg border border-warning/60 bg-warning/15 px-2.5 py-1.5 text-[11px] font-bold text-warning transition-colors hover:bg-warning/25 disabled:opacity-50"
-                                                        >
-                                                            {publishingId === snapshot.id
-                                                                ? "Publication…"
-                                                                : "Confirmer la publication"}
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setAnomalyConfirmId(null)}
-                                                            disabled={publishingId === snapshot.id}
-                                                            className="rounded-lg border border-border px-2.5 py-1.5 text-[11px] font-bold text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground disabled:opacity-50"
-                                                        >
-                                                            Annuler
-                                                        </button>
-                                                    </div>
-                                                ) : (
+                                            {snapshot.anomaly && anomalyConfirm?.id === snapshot.id ? (
+                                                <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+                                                    <span className="text-[11px] font-bold text-warning">
+                                                        {anomalyConfirm.refresh
+                                                            ? "Confirmer la mise à jour malgré l'anomalie ?"
+                                                            : "Confirmer la publication malgré l'anomalie ?"}
+                                                    </span>
                                                     <button
                                                         type="button"
-                                                        onClick={() => {
-                                                            if (snapshot.anomaly) setAnomalyConfirmId(snapshot.id);
-                                                            else void publishChangelog(snapshot, false);
-                                                        }}
-                                                        disabled={publishingId === snapshot.id || channelConfigured !== true}
-                                                        title={
-                                                            channelConfigured === false
-                                                                ? "Définir GAME_DATA_CHANGELOG_CHANNEL_ID sur la bêta"
-                                                                : undefined
+                                                        onClick={() =>
+                                                            void publishChangelog(
+                                                                snapshot,
+                                                                true,
+                                                                anomalyConfirm.refresh,
+                                                            )
                                                         }
-                                                        className={cn(
-                                                            "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition-colors disabled:opacity-50",
-                                                            snapshot.anomaly
-                                                                ? "border-warning/50 bg-warning/10 text-warning hover:bg-warning/20"
-                                                                : "border-primary/50 bg-primary/10 text-primary hover:bg-primary/20",
-                                                        )}
+                                                        disabled={publishingId === snapshot.id}
+                                                        className="inline-flex items-center gap-1.5 rounded-lg border border-warning/60 bg-warning/15 px-2.5 py-1.5 text-[11px] font-bold text-warning transition-colors hover:bg-warning/25 disabled:opacity-50"
                                                     >
                                                         {publishingId === snapshot.id
                                                             ? "Publication…"
-                                                            : snapshot.anomaly
-                                                              ? snapshot.changelog?.status === "FAILED"
-                                                                  ? "Réessayer malgré l'anomalie"
-                                                                  : "Publier malgré l'anomalie"
-                                                              : snapshot.changelog?.status === "FAILED"
-                                                                ? "Réessayer la publication"
-                                                                : "Publier le changelog"}
+                                                            : anomalyConfirm.refresh
+                                                              ? "Confirmer la mise à jour"
+                                                              : "Confirmer la publication"}
                                                     </button>
-                                                )
-                                            ) : null}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setAnomalyConfirm(null)}
+                                                        disabled={publishingId === snapshot.id}
+                                                        className="rounded-lg border border-border px-2.5 py-1.5 text-[11px] font-bold text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground disabled:opacity-50"
+                                                    >
+                                                        Annuler
+                                                    </button>
+                                                </div>
+                                            ) : snapshot.changelog?.status !== "PUBLISHED" ? (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        if (snapshot.anomaly) {
+                                                            setAnomalyConfirm({ id: snapshot.id, refresh: false });
+                                                        } else {
+                                                            void publishChangelog(snapshot, false, false);
+                                                        }
+                                                    }}
+                                                    disabled={publishingId === snapshot.id || channelConfigured !== true}
+                                                    title={
+                                                        channelConfigured === false
+                                                            ? "Définir GAME_DATA_CHANGELOG_CHANNEL_ID sur la bêta"
+                                                            : undefined
+                                                    }
+                                                    className={cn(
+                                                        "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition-colors disabled:opacity-50",
+                                                        snapshot.anomaly
+                                                            ? "border-warning/50 bg-warning/10 text-warning hover:bg-warning/20"
+                                                            : "border-primary/50 bg-primary/10 text-primary hover:bg-primary/20",
+                                                    )}
+                                                >
+                                                    {publishingId === snapshot.id
+                                                        ? "Publication…"
+                                                        : snapshot.anomaly
+                                                          ? snapshot.changelog?.status === "FAILED"
+                                                              ? "Réessayer malgré l'anomalie"
+                                                              : "Publier malgré l'anomalie"
+                                                          : snapshot.changelog?.status === "FAILED"
+                                                            ? "Réessayer la publication"
+                                                            : "Publier le changelog"}
+                                                </button>
+                                            ) : (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        if (snapshot.anomaly) {
+                                                            setAnomalyConfirm({ id: snapshot.id, refresh: true });
+                                                        } else {
+                                                            void publishChangelog(snapshot, false, true);
+                                                        }
+                                                    }}
+                                                    disabled={publishingId === snapshot.id || channelConfigured !== true}
+                                                    title="Reconstruire l'édition et mettre à jour le message Discord existant"
+                                                    className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-[11px] font-bold text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground disabled:opacity-50"
+                                                >
+                                                    {publishingId === snapshot.id ? "Mise à jour…" : "Mettre à jour le message"}
+                                                </button>
+                                            )}
                                         </div>
                                     </div>
                                 ) : null}

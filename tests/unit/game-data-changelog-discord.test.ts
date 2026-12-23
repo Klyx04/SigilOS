@@ -93,6 +93,21 @@ describe("formatage des effets client", () => {
         expect(formatEffectLine({ effect_id: 213, dice_num: 2, dice_side: 3 }, lookups)).toContain("2 à 3% Résistance Feu");
     });
 
+    it("effet sans valeur numérique (ex. Statut légendaire) : libellé seul, jamais « +0 »", () => {
+        const lookups = buildLookups();
+        lookups.effects.set(400, {
+            id: 400,
+            description: "Statut légendaire",
+            characteristic: 0,
+            isInPercent: false,
+            operator: null,
+        });
+        const line = formatEffectLine({ effect_id: 400, dice_num: 0, dice_side: 0 }, lookups);
+        expect(line).toContain("Statut légendaire");
+        expect(line).not.toContain("+0");
+        expect(line).not.toContain("−0");
+    });
+
     it("effet à valeur négative : un seul signe (jamais de double « −- »)", () => {
         const lookups = buildLookups();
         lookups.effects.set(300, {
@@ -387,6 +402,53 @@ describe("pagination et payload Components V2", () => {
         expect(parseChangelogCustomId("gd:snap_1:p:inconnu:1:next")).toBeNull();
         expect(parseChangelogCustomId("gd:snap_1:p:maps:1:autre")).toBeNull();
         expect(parseChangelogCustomId("autre:snap_1:p:maps:1")).toBeNull();
+    });
+
+    it("les cartes gardent leurs retours à la ligne (titre, sous-titre, effets en blocs séparés)", () => {
+        const card: ChangelogCard = {
+            key: "10",
+            dataset: "items",
+            category: "resources",
+            changeType: "NEW",
+            title: "Reflet de Babamute",
+            subtitle: "Niveau 200 · Nourriture pour familier",
+            thumbnailUrl: null,
+            summaryLines: ["**Niveau** : 200", "**Type** : Nourriture pour familier"],
+            beforeBlock: null,
+            afterBlock: { heading: "Effets", lines: ["🏆 Statut légendaire"] },
+        };
+        const payload = buildChangelogMessagePayload(
+            {
+                snapshotId: "snap_1",
+                fromVersion: "3.8.4.9",
+                toVersion: "3.8.8.17",
+                dateIso: "2026-12-23T18:12:00Z",
+                baseUrl: "https://beta.sigilos.fr",
+                category: "resources",
+                categories: [{ id: "resources", count: 1 }],
+                pageIndex: 0,
+                pageCount: 1,
+                totalCount: 1,
+                overflowCount: 0,
+            },
+            [card],
+        );
+        const container = payload.components[0] as unknown as {
+            components: { type: number; content?: string }[];
+        };
+        const cardText = container.components.find(
+            (component) => component.type === 10 && component.content?.includes("Reflet de Babamute"),
+        )?.content;
+        expect(cardText).toBeTruthy();
+        expect(cardText?.split("\n")).toEqual(
+            expect.arrayContaining([
+                "**Reflet de Babamute** · 🆕 Nouveau",
+                "-# Niveau 200 · Nourriture pour familier",
+                "**Niveau** : 200",
+                "**Effets**",
+                "• 🏆 Statut légendaire",
+            ]),
+        );
     });
 
     it("catégorie vide : message dédié, boutons désactivés", () => {

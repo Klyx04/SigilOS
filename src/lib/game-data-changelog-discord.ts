@@ -159,6 +159,11 @@ export function shortText(value: string, max: number): string {
     return clean.length <= max ? clean : `${clean.slice(0, Math.max(1, max - 1))}…`;
 }
 
+/** Tronque sans écraser les retours à la ligne (rendu multi-lignes des cartes Discord). */
+function truncatePreservingLines(value: string, max: number): string {
+    return value.length <= max ? value : `${value.slice(0, Math.max(1, max - 1))}…`;
+}
+
 function asRecord(value: unknown): Record<string, unknown> | null {
     return value && typeof value === "object" && !Array.isArray(value)
         ? (value as Record<string, unknown>)
@@ -258,6 +263,10 @@ export function formatEffectLine(effect: unknown, lookups: ChangelogLookups): st
     }
     if (!label) label = `Effet #${effectId}`;
     label = shortText(label, 80);
+    // Effet sans valeur numérique (ex. « Statut légendaire ») : libellé seul, jamais « +0 ».
+    if (!/#\d+/.test(description)) {
+        return `${emojiForLabel(label)} ${escapeDiscordText(label)}`;
+    }
     const negative = description.trimStart().startsWith("-") || definition?.operator === "-" || min < 0 || max < 0;
     const sign = negative ? "−" : "+";
     const separator = label.startsWith("%") ? "" : " ";
@@ -1064,7 +1073,7 @@ export function cardMarkdown(card: ChangelogCard): string {
 const CARD_TEXT_MAX = 2500;
 
 function cardComponents(card: ChangelogCard): DiscordComponentPayload[] {
-    const text = shortText(cardMarkdown(card), CARD_TEXT_MAX);
+    const text = truncatePreservingLines(cardMarkdown(card), CARD_TEXT_MAX);
     if (card.thumbnailUrl) {
         return [
             {
@@ -1085,7 +1094,7 @@ export function paginateChangelogCards(cards: readonly ChangelogCard[]): Changel
     let textSize = 0;
     let componentSize = 0;
     for (const card of cards) {
-        const markdown = shortText(cardMarkdown(card), CARD_TEXT_MAX);
+        const markdown = truncatePreservingLines(cardMarkdown(card), CARD_TEXT_MAX);
         const textCost = markdown.length + 2;
         const compCost = card.thumbnailUrl ? 4 : 2; // section+texte+thumbnail / texte + séparateur
         if (

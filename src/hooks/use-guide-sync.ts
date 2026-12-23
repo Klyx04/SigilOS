@@ -35,7 +35,9 @@ export function useGuideProgressSync(
   guildId: string,
   guideSlug: string,
   state: GuideProgressState,
-  setters: GuideProgressSetters
+  setters: GuideProgressSetters,
+  /** Scope compte::personnage (interne). Absent = canal public déjà scopé par préfixe. */
+  scope?: string | null
 ) {
   const applyingRemoteRef = useRef<boolean>(false);
 
@@ -47,7 +49,7 @@ export function useGuideProgressSync(
     }
     if (typeof window === "undefined" || typeof BroadcastChannel === "undefined") return;
     try {
-      const ch = new BroadcastChannel(guideSyncChannel(guildId, guideSlug));
+      const ch = new BroadcastChannel(guideSyncChannel(guildId, guideSlug, scope));
       ch.postMessage(
         encodeGuideSnapshot(state.completedIds, state.completedStepsByMs, state.bookmarksByMs)
       );
@@ -57,14 +59,14 @@ export function useGuideProgressSync(
     }
     // deps volontairement sur les trois structures de progression
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.completedIds, state.completedStepsByMs, state.bookmarksByMs, guildId, guideSlug]);
+  }, [state.completedIds, state.completedStepsByMs, state.bookmarksByMs, guildId, guideSlug, scope]);
 
   // Listen to other windows (dashboard / overlay) and apply their snapshot.
   useEffect(() => {
     if (typeof window === "undefined" || typeof BroadcastChannel === "undefined") return;
     let ch: BroadcastChannel | null = null;
     try {
-      ch = new BroadcastChannel(guideSyncChannel(guildId, guideSlug));
+      ch = new BroadcastChannel(guideSyncChannel(guildId, guideSlug, scope));
     } catch {
       return;
     }
@@ -83,5 +85,5 @@ export function useGuideProgressSync(
     };
     // setters sont stables (useState) — on ne les ré-écoute pas.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [guildId, guideSlug]);
+  }, [guildId, guideSlug, scope]);
 }

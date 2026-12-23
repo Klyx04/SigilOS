@@ -171,6 +171,15 @@ export function createGuidePresence(config: GuidePresenceConfig) {
   function hasActiveGuideSocket(key: string): boolean {
     return (activeGuideSockets.get(key)?.size ?? 0) > 0;
   }
+  /** Vrai si au moins un AUTRE socket du même personnage porte encore cette surface. */
+  function hasActiveGuideSocketForSurface(key: string, surface: string): boolean {
+    const sockets = activeGuideSockets.get(key);
+    if (!sockets) return false;
+    for (const activeSurface of sockets.values()) {
+      if (activeSurface === surface) return true;
+    }
+    return false;
+  }
 
   function queueEvent(room: string, event: GuideRealtimeEvent) {
     const list = eventQueue.get(room) ?? [];
@@ -289,8 +298,15 @@ export function createGuidePresence(config: GuidePresenceConfig) {
     }
     const surface = normalizePresenceSurface(data.surface);
     const characterSlot = data.characterSlot?.trim().slice(0, 80) || "PRINCIPAL";
-    socket.data.guideSurface = surface;
-    socket.data.guideCharacterSlot = characterSlot;
+    // Un même socket peut se ré-abonner avec un autre personnage / une autre surface
+    // (changement de mule sans reconnexion complète) : on retient l'ancien état pour
+    // retirer sa présence fantôme au lieu de le laisser 45 s dans le Set Redis.
+    const previousSurface = socket.data.guideSurface as string | undefined;
+    const previousSlot = socket.data.guideCharacterSlot as string | undefined;
+    const previousKey = socket.data.guideActiveKey as string | undefined;
+    const previousProfile = (socket.data.guideIdentity as { profileId?: string } | undefined)?.profileId;
+    const previousGuildId = socket.data.guideGuildId as string | undefined;
+    const previousGuideSlug = socket.data.guideSlugKey as string | undefined;
     socket.join(guideRoom(data.guildId, data.guideSlug));
     logger.info(`[GuidePresence] 👥 ${socket.id} rejoint ${guideRoom(data.guildId, data.guideSlug)} (${surface})`);
     // Notif d'arrivée : l'overlay s'annonce même s'il connaît déjà son jalon ; le
@@ -298,16 +314,32 @@ export function createGuidePresence(config: GuidePresenceConfig) {
     if (wsAuthEnabled && userId) {
       const identity = await resolveActiveProfileIdentity(userId, data.guildId);
       if (identity) {
+        const nextKey = activeGuideKey(data.guildId, data.guideSlug, identity.profileId, characterSlot);
+        if (previousKey && (previousKey !== nextKey || previousSurface !== surface)) {
+          unregisterActiveGuideSocket(socket);
+          if (
+            previousProfile &&
+            previousSlot &&
+            previousSurface &&
+            !hasActiveGuideSocketForSurface(previousKey, previousSurface)
+          ) {
+            await clearPresenceSurface(
+              previousGuildId ?? data.guildId,
+              previousGuideSlug ?? data.guideSlug,
+              previousProfile,
+              previousSlot,
+              previousSurface
+            );
+          }
+        }
         // P1 : on mémorise l'identité résolue sur le socket → les heartbeats suivants
         // ne font AUCUNE requête DB (gros gain à 300+ clients, heartbeat toutes les 20s).
         socket.data.guideIdentity = identity;
         socket.data.guideGuildId = data.guildId;
         socket.data.guideSlugKey = data.guideSlug;
-        registerActiveGuideSocket(
-          socket,
-          activeGuideKey(data.guildId, data.guideSlug, identity.profileId, characterSlot),
-          surface
-        );
+        socket.data.guideSurface = surface;
+        socket.data.guideCharacterSlot = characterSlot;
+        registerActiveGuideSocket(socket, nextKey, surface);
         // Le join porte le jalon : on écrit la présence TOUT DE SUITE pour que le
         // snapshot initial contienne le personnage (et pas seulement le heartbeat 0 ms).
         if (data.milestoneId) {
@@ -340,7 +372,36 @@ export function createGuidePresence(config: GuidePresenceConfig) {
         // Le snapshot doit inclure le nouveau venu pour les AUTRES surfaces
         // (overlay ouvert → compteur et pastilles à jour en < 1 s).
         queuePresenceBroadcast(guideRoom(data.guildId, data.guideSlug), data.guildId, data.guideSlug);
+      } else {
+        // Fail-closed : identité introuvable ⇒ on retire l'ancienne présence de ce socket
+        // et on ne laisse pas de clé active orpheline.
+        if (previousKey) {
+          unregisterActiveGuideSocket(socket);
+          if (
+            previousProfile &&
+            previousSlot &&
+            previousSurface &&
+            !hasActiveGuideSocketForSurface(previousKey, previousSurface)
+          ) {
+            await clearPresenceSurface(
+              previousGuildId ?? data.guildId,
+              previousGuideSlug ?? data.guideSlug,
+              previousProfile,
+              previousSlot,
+              previousSurface
+            );
+          }
+        }
+        socket.data.guideSurface = surface;
+        socket.data.guideCharacterSlot = characterSlot;
+        socket.data.guideGuildId = data.guildId;
+        socket.data.guideSlugKey = data.guideSlug;
       }
+    } else {
+      socket.data.guideSurface = surface;
+      socket.data.guideCharacterSlot = characterSlot;
+      socket.data.guideGuildId = data.guildId;
+      socket.data.guideSlugKey = data.guideSlug;
     }
     // État présent initial (snapshot) pour le nouveau venu uniquement
     const members = await getPresenceMembers(data.guildId, data.guideSlug);
@@ -400,9 +461,13 @@ export function createGuidePresence(config: GuidePresenceConfig) {
     const surface = (socket.data.guideSurface as string | undefined) ?? "dashboard";
     const characterSlot =
       (socket.data.guideCharacterSlot as string | undefined) ?? "PRINCIPAL";
-    await clearPresenceSurface(guildId, guideSlug, identity.profileId, characterSlot, surface);
     const key = activeGuideKey(guildId, guideSlug, identity.profileId, characterSlot);
     const stillPresent = hasActiveGuideSocket(key);
+    // Deux onglets du même personnage : le départ de l'un ne retire pas la présence
+    // tant qu'un autre socket de la même surface reste ouvert.
+    if (!hasActiveGuideSocketForSurface(key, surface)) {
+      await clearPresenceSurface(guildId, guideSlug, identity.profileId, characterSlot, surface);
+    }
     queueEvent(guideRoom(guildId, guideSlug), {
       type: "presence:leave",
       profileId: identity.profileId,
@@ -453,10 +518,42 @@ export function createGuidePresence(config: GuidePresenceConfig) {
       typeof data.characterSlot === "string" && data.characterSlot.trim()
         ? data.characterSlot.trim().slice(0, 80)
         : (socket.data.guideCharacterSlot as string | undefined) ?? "PRINCIPAL";
-    const surface =
-      (socket.data.guideSurface as string | undefined) ?? normalizePresenceSurface(data.surface);
+    const previousSurface = socket.data.guideSurface as string | undefined;
+    const previousSlot = socket.data.guideCharacterSlot as string | undefined;
+    const previousKey = socket.data.guideActiveKey as string | undefined;
+    const previousGuildId = socket.data.guideGuildId as string | undefined;
+    const previousGuideSlug = socket.data.guideSlugKey as string | undefined;
+    const previousProfile =
+      (socket.data.guideIdentity as { profileId?: string } | undefined)?.profileId ?? profileId;
+    const incomingSurface =
+      typeof data.surface === "string" ? normalizePresenceSurface(data.surface) : undefined;
+    const surface = incomingSurface ?? previousSurface ?? "dashboard";
+    const nextKey = activeGuideKey(data.guildId, data.guideSlug, profileId, characterSlot);
+    if (previousKey && (previousKey !== nextKey || previousSurface !== surface)) {
+      // Le socket a changé de personnage/surface (voire de guide) sans repasser par un
+      // join : on retire l'ancienne entrée Redis (si aucun autre socket ne la porte)
+      // et on réenregistre le socket sous la nouvelle clé.
+      unregisterActiveGuideSocket(socket);
+      if (
+        previousProfile &&
+        previousSlot &&
+        previousSurface &&
+        !hasActiveGuideSocketForSurface(previousKey, previousSurface)
+      ) {
+        await clearPresenceSurface(
+          previousGuildId ?? data.guildId,
+          previousGuideSlug ?? data.guideSlug,
+          previousProfile,
+          previousSlot,
+          previousSurface
+        );
+      }
+      registerActiveGuideSocket(socket, nextKey, surface);
+    }
     socket.data.guideSurface = surface;
     socket.data.guideCharacterSlot = characterSlot;
+    socket.data.guideGuildId = data.guildId;
+    socket.data.guideSlugKey = data.guideSlug;
 
     await touchPresence(data.guildId, data.guideSlug, {
       profileId,

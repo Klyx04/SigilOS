@@ -4132,10 +4132,24 @@ details.da-conseil[open] .da-conseil-body {
   font-size: 8px;
 }
 
+/* Compteur Rush Live : mêmes hauteur, padding et taille de texte que les autres
+   contrôles de la barre (filtre, Reprendre, ressources). Sans cette règle, `.da-btn`
+   imposait son padding de 13 px : le bouton débordait de la rangée de 30 px. */
+.da-toolbar .da-toolbar-live {
+  flex: none;
+  justify-content: center;
+  height: 30px;
+  min-width: 30px;
+  padding: 0 .45rem;
+  gap: .25rem;
+  font-size: 10.5px;
+}
+
 .da-toolbar-members {
   display: flex;
   flex: none;
   align-items: center;
+  min-height: 30px;
   margin-left: auto;
   border: 0;
   background: none;

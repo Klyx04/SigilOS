@@ -20,13 +20,19 @@ export function RushOverlayHost() {
 
   if (!win || !payload) return null;
 
+  // Un overlay = un personnage : changer de mule (ou de compte) remonte le client
+  // pour relire complètement SA progression, ses repères et son canal de synchro.
+  const overlayKey = `${payload.guildId}:${payload.guide.id}:${payload.profileId ?? ""}:${payload.altPseudo ?? "PRINCIPAL"}`;
+
   return createPortal(
     // Le provider + le Toaster sont **dans** le portail : les notifications de l'overlay
     // s'affichent dans SA fenêtre. Sans ça, sonner rend dans le Toaster du document hôte
     // et le message apparaît hors du PiP (mesure du 22/10/2026).
     <OverlayToastProvider>
       <GuideOverlayClient
+        key={overlayKey}
         guildId={payload.guildId}
+        profileId={payload.profileId ?? null}
         canViewSucces={payload.canViewSucces ?? false}
         guide={payload.guide}
         milestones={payload.milestones}

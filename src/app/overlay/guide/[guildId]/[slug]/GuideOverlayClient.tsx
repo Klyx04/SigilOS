@@ -25,6 +25,7 @@ import { planOverlayJump, releaseOverlayFilters, type OverlayJumpOrigin } from "
 import { ALIGNMENTS, ORDERS, getClass } from "@/lib/dofus-assets";
 import { cn } from "@/lib/utils";
 import { useGuideProgressSync } from "@/hooks/use-guide-sync";
+import { guideCharacterScope } from "@/lib/guide-sync";
 import { MemberAvatar } from "@/components/shared/member-avatar";
 import { RushOverlayHeader } from "./components/RushOverlayHeader";
 import { RushDungeonsOverviewModal } from "@/components/dofus-quests/rush/RushDungeonsOverviewModal";
@@ -77,6 +78,7 @@ import { RushOverlayToolbar } from "./components/RushOverlayToolbar";
 import { DaThemeProvider } from "@/components/da/da-theme";
 import { resolveRushDaTheme } from "@/lib/rush-da-theme";
 import { describeRushLiveLocation } from "@/lib/rush-live-location";
+import { groupRushLiveAccounts } from "@/lib/rush-live-accounts";
 import { useDaRail } from "@/components/da/use-da-rail";
 import { OverlayToaster } from "@/components/rush/overlay-toast";
 import { RushOverlayQuestFilter } from "./components/RushOverlayQuestFilter";
@@ -147,6 +149,8 @@ function alignmentSummary(camp: string, orderId?: string | null): string {
 
 type Props = {
   guildId?: string;
+  /** Profil interne du membre : isole le canal de synchro par compte + personnage. */
+  profileId?: string | null;
   guide: { id: string; name: string; slug: string; description?: string; imageUrl?: string };
   milestones: RushMilestone[];
   /**
@@ -238,6 +242,7 @@ type Props = {
 
 export default function GuideOverlayClient({
   guildId = "public",
+  profileId = null,
   guide,
   milestones: rawMilestones,
   community = null,
@@ -695,12 +700,13 @@ export default function GuideOverlayClient({
   // ─── Synchro dashboard ↔ overlay (BroadcastChannel, même navigateur) ─────
   // Aligne « ce qui est coché » entre la fenêtre du module et l'overlay.
   useGuideProgressSync(
-    // Invité : canal par PERSONNAGE (même identifiant que la page publique, qui
-    // transmet son préfixe) ; membre : canal de guilde habituel.
+    // Invité : préfixe par PERSONNAGE déjà porté par la page publique ;
+    // membre : guilde + scope compte::personnage (jamais partagé entre mules).
     isGuest ? storagePrefix : guildId,
     guide.slug,
     { completedIds, completedStepsByMs, bookmarksByMs },
-    { setCompletedIds, setCompletedStepsByMs, setBookmarksByMs }
+    { setCompletedIds, setCompletedStepsByMs, setBookmarksByMs },
+    isGuest ? undefined : guideCharacterScope(profileId, effectiveAltPseudo ?? "PRINCIPAL")
   );
 
   const [loadingIds, setLoadingIds] = useState<Set<string>>(new Set());
@@ -837,6 +843,7 @@ export default function GuideOverlayClient({
           ...locationParts,
         ].filter(Boolean);
         return {
+          profileId: m.profileId,
           name: m.userName,
           avatar: m.userAvatar,
           subtitle: parts.length ? parts.join(" · ") : undefined,
@@ -851,9 +858,13 @@ export default function GuideOverlayClient({
           surfaces: m.surfaces ?? [],
           dofusClass: m.dofusClass ?? null,
           characterSlot: m.characterSlot ?? "PRINCIPAL",
+          isViewer:
+            !!profileId &&
+            m.profileId === profileId &&
+            (m.characterSlot ?? "PRINCIPAL") === (effectiveAltPseudo ?? "PRINCIPAL"),
         };
       }),
-    [guideLive.presence, milestones]
+    [guideLive.presence, milestones, profileId, effectiveAltPseudo]
   );
 
   /** Seulement les personnages dont une surface `overlay` émet : c'est le « Rush Live » de la PiP. */
@@ -1026,6 +1037,21 @@ export default function GuideOverlayClient({
     [community, allProgress, milestones]
   );
   const overlayCommunity = community ?? fallbackCommunity ?? EMPTY_OVERLAY_COMMUNITY;
+
+  /** Libellé de compte pour la modale Rush Live (pseudo principal même si seule une mule est là). */
+  const overlayOwnerLabelByProfile = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const member of overlayCommunity.members) {
+      if (member.profileId && member.userName) map.set(member.profileId, member.userName);
+    }
+    return map;
+  }, [overlayCommunity.members]);
+
+  /** Compteurs et cartes du Rush Live : une entrée par COMPTE, mules dans le détail. */
+  const overlayLiveAccounts = useMemo(
+    () => groupRushLiveAccounts(overlayLiveMembers, { ownerLabelByProfile: overlayOwnerLabelByProfile }),
+    [overlayLiveMembers, overlayOwnerLabelByProfile]
+  );
 
   // Alignement de la guilde : `community.members` porte déjà camp / Ordre / tranche,
   // et la présence live dit qui est connecté — zéro requête.
@@ -2566,7 +2592,11 @@ export default function GuideOverlayClient({
               total={chapterResources.length}
               members={chapterMembers}
               onOpenMembers={handleOpenChapterMembers}
-              liveMembers={overlayLiveMembers}
+              liveMembers={overlayLiveAccounts.accounts.map((account) => ({
+                name: account.ownerLabel,
+                avatar: account.avatar,
+              }))}
+              liveCharactersCount={overlayLiveMembers.length}
               onOpenLive={handleOpenLiveMembers}
             />
           ) : (
@@ -2610,11 +2640,11 @@ export default function GuideOverlayClient({
           {/* ══ PRÉSENCE COMMUNAUTÉ ══
               En tight, les avatars sont DANS le toolbar (une seule rangée) ; cette
               ligne ne reste que pour les modes large/normal. */}
-          {!isTight && overlayLiveMembers.length > 0 && (
+          {!isTight && overlayLiveAccounts.accounts.length > 0 && (
             <button
               type="button"
               onClick={handleOpenLiveMembers}
-              title={`Rush Live : ${overlayLiveMembers.length} personnage${overlayLiveMembers.length > 1 ? "s" : ""} sur l'overlay`}
+              title={`Rush Live : ${overlayLiveAccounts.accounts.length} joueur${overlayLiveAccounts.accounts.length > 1 ? "s" : ""} sur l'overlay${overlayLiveAccounts.characterCount > overlayLiveAccounts.accounts.length ? ` · ${overlayLiveAccounts.characterCount} personnages` : ""}`}
               className="px-3 pt-2 flex items-center gap-2 text-left"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
@@ -2622,16 +2652,16 @@ export default function GuideOverlayClient({
                 Rush Live
               </span>
               <span className="text-[11px] font-semibold tabular-nums text-foreground">
-                {overlayLiveMembers.length} sur l'overlay
+                {overlayLiveAccounts.accounts.length} sur l'overlay
               </span>
               <span className="flex items-center -space-x-1.5">
-                {overlayLiveMembers.slice(0, 4).map((m, i) => (
+                {overlayLiveAccounts.accounts.slice(0, 4).map((account) => (
                   <MemberAvatar
-                    key={`${m.name}-${i}`}
-                    src={m.avatar}
-                    name={m.name}
-                    alt={m.name}
-                    title={m.name}
+                    key={account.profileId}
+                    src={account.avatar}
+                    name={account.ownerLabel}
+                    alt={account.ownerLabel}
+                    title={`${account.ownerLabel}${account.characters.length > 1 ? ` · ${account.characters.length} personnages` : ""}`}
                     className="w-5 h-5 rounded-full border border-success/40"
                     fallbackClassName="bg-success/20 text-success text-[8px] font-bold uppercase"
                   />
@@ -2864,6 +2894,7 @@ export default function GuideOverlayClient({
           title={membersModal.title}
           members={membersModal.members}
           liveMembers={membersModal.liveMembers ?? liveMembers}
+          ownerLabelByProfile={overlayOwnerLabelByProfile}
           onGoToSequence={(sequenceId) => {
             setMembersModal(null);
             handleGoToDungeonStep(sequenceId);

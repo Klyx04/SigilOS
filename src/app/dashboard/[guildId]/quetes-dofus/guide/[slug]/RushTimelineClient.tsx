@@ -42,6 +42,7 @@ import AlignmentModal from "@/components/dofus-quests/AlignmentModal";
 import type { AlignmentMember } from "@/components/dofus-quests/rush/GuildAlignmentPanel";
 import { useGuidePresence } from "@/hooks/use-guide-presence";
 import { useGuideProgressSync } from "@/hooks/use-guide-sync";
+import { guideCharacterScope } from "@/lib/guide-sync";
 import { isDocumentPipSupported, openPipWindow, openFallbackPopup } from "@/hooks/use-guide-pip";
 import { useRushOverlayStore, type RushOverlayPayload } from "@/store/rush-overlay-store";
 import GuideParticles from "@/components/dofus-quests/GuideParticles";
@@ -148,6 +149,8 @@ import { RushBlockChild } from "@/components/dofus-quests/rush/RushBlockChild";
 import { RUSH_CHILD_POSITION_END } from "@/lib/rush-block-children";
 import { pickBlockBookmarkSequence } from "@/lib/rush-block-bookmark";
 import { describeRushLiveLocation, type RushLiveLocation } from "@/lib/rush-live-location";
+import { groupRushLiveAccounts, type RushLiveAccount } from "@/lib/rush-live-accounts";
+import { RushLiveAccountCard } from "@/components/dofus-quests/rush/RushLiveAccountCard";
 import { RushStartHerePanel } from "@/components/dofus-quests/rush/RushStartHerePanel";
 import { getPrereqChoiceGroups } from "@/lib/rush-prereq-expr";
 import {
@@ -1229,33 +1232,26 @@ const SequenceRow = memo(function SequenceRow({ seq, ms, isSeqCompleted, focused
   );
 });
 
-// ─── RushLiveMemberRow — une ligne de la modale Rush Live ─────────────────────
-/**
- * Ligne de la modale « Rush Live » : présence RÉELLE (point vert) ou dernière position
- * connue d'un membre hors ligne. Les deux cas ne disent pas la même chose, donc ils ne se
- * peignent pas pareil — c'est tout l'objet du correctif du 08/10/2026.
- */
-function RushLiveMemberRow({
+// ─── Rush Live — comptes, repères et lignes de la modale ────────────────────
+type RushLiveMemberRowMember = {
+  profileId?: string;
+  userName?: string | null;
+  userAvatar?: string | null;
+  characterSlot?: string | null;
+  surfaces?: string[];
+  dofusClass?: string | null;
+  alignment?: string | null;
+  alignmentLevel?: number | null;
+  location: RushLiveLocation;
+  isViewer?: boolean;
+};
+
+function RushLiveAlignmentBadge({
   member,
-  online,
-  onGoToSequence,
 }: {
-  member: {
-    userName?: string | null;
-    userAvatar?: string | null;
-    characterSlot?: string | null;
-    surfaces?: string[];
-    dofusClass?: string | null;
-    alignment?: string | null;
-    alignmentLevel?: number | null;
-    location: RushLiveLocation;
-    isViewer?: boolean;
-  };
-  online: boolean;
-  onGoToSequence?: (sequenceId: string) => void;
+  member: Pick<RushLiveMemberRowMember, "alignment" | "alignmentLevel">;
 }) {
   const level = Number(member.alignmentLevel ?? 0);
-  const cls = member.dofusClass ? getClass(member.dofusClass) : null;
   const alignLabel =
     member.alignment === "brakmarien"
       ? "Brakmarien"
@@ -1263,7 +1259,31 @@ function RushLiveMemberRow({
         ? "Bontarien"
         : member.alignment;
   const showAlign = !!member.alignment && member.alignment !== "neutre" && level > 0;
+  if (!showAlign) return null;
+  return (
+    <span
+      className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border border-info/40 bg-info/10 px-1.5 py-0.5 text-[10px] font-bold text-info"
+      title={`Alignement : ${alignLabel} ${level}`}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={member.alignment === "brakmarien" ? "/ordres/brakmar.png" : "/ordres/bonta.png"}
+        alt=""
+        className="h-3 w-3 object-contain"
+      />
+      {alignLabel} {level}
+    </span>
+  );
+}
 
+/** Repères cliquables d'un personnage (source unique : ligne live, carte compte, hors ligne). */
+function RushLiveBookmarks({
+  location,
+  onGoToSequence,
+}: {
+  location: RushLiveLocation;
+  onGoToSequence?: (sequenceId: string) => void;
+}) {
   const renderBookmark = (bookmark: RushLiveLocation["bookmarks"][number], index: number) => {
     const questIcon = bookmark.sequenceIcon
       ? safeImageUrl(resolveRushSeqIcon(bookmark.sequenceIcon) ?? "") || "/assets/icons/icone-quete.png"
@@ -1323,6 +1343,86 @@ function RushLiveMemberRow({
   };
 
   return (
+    <>
+      {location.bookmarks.slice(0, 4).map((bookmark, index) => renderBookmark(bookmark, index))}
+      {location.bookmarks.length > 4 && (
+        <span className="block text-[10px] leading-snug text-muted-foreground">
+          + {location.bookmarks.length - 4} autres repères
+        </span>
+      )}
+      {location.bookmarks.length === 0 && (
+        <>
+          <span className="mt-0.5 block break-words text-[11px] leading-snug text-foreground/90">
+            {location.primary}
+          </span>
+          {location.secondary && (
+            <span className="block break-words text-[10px] leading-snug text-muted-foreground">
+              {location.secondary}
+            </span>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+/**
+ * Compte en ligne : une seule carte (un seul avatar) même quand le joueur a plusieurs
+ * mules connectées ; les personnages restent détaillés avec leur classe et leurs repères.
+ */
+function RushLiveAccountRow({
+  account,
+  onGoToSequence,
+}: {
+  account: RushLiveAccount<RushLiveMemberRowMember>;
+  onGoToSequence?: (sequenceId: string) => void;
+}) {
+  const representative =
+    account.characters.find((entry) => entry.isMain)?.member ?? account.characters[0]?.member;
+  if (!representative) return null;
+  return (
+    <RushLiveAccountCard
+      account={{
+        profileId: account.profileId,
+        ownerLabel: account.ownerLabel,
+        avatar: account.avatar,
+        isViewer: account.isViewer,
+        trailing: <RushLiveAlignmentBadge member={representative} />,
+        characters: account.characters.map((entry) => ({
+          key: entry.key,
+          name: entry.name,
+          classe: entry.member.dofusClass,
+          isMain: entry.isMain,
+          isViewer: entry.isViewer,
+          onOverlay: entry.surfaces.includes("overlay"),
+          detail: (
+            <RushLiveBookmarks
+              location={entry.member.location}
+              onGoToSequence={onGoToSequence}
+            />
+          ),
+        })),
+      }}
+    />
+  );
+}
+
+/**
+ * Ligne de la modale « Rush Live » hors ligne : dernière position connue d'un compte.
+ * Les deux cas (en ligne / hors ligne) ne disent pas la même chose, donc ils ne se
+ * peignent pas pareil — c'est tout l'objet du correctif du 08/10/2026.
+ */
+function RushLiveMemberRow({
+  member,
+  online,
+  onGoToSequence,
+}: {
+  member: RushLiveMemberRowMember;
+  online: boolean;
+  onGoToSequence?: (sequenceId: string) => void;
+}) {
+  const cls = member.dofusClass ? getClass(member.dofusClass) : null;
+  return (
     <div className="flex items-center gap-3 rounded-lg border border-border/60 bg-surface/40 p-2.5 transition-colors hover:bg-elevated">
       <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-success/20">
         <MemberAvatar
@@ -1360,32 +1460,9 @@ function RushLiveMemberRow({
             </span>
           )}
         </span>
-        {member.location.bookmarks.slice(0, 4).map((bookmark, index) => renderBookmark(bookmark, index))}
-        {member.location.bookmarks.length > 4 && (
-          <span className="block text-[10px] leading-snug text-muted-foreground">
-            + {member.location.bookmarks.length - 4} autres repères
-          </span>
-        )}
-        {member.location.bookmarks.length === 0 && (
-          <>
-            <span className="mt-0.5 block break-words text-[11px] leading-snug text-foreground/90">
-              {member.location.primary}
-            </span>
-            {member.location.secondary && (
-              <span className="block break-words text-[10px] leading-snug text-muted-foreground">
-                {member.location.secondary}
-              </span>
-            )}
-          </>
-        )}
+        <RushLiveBookmarks location={member.location} onGoToSequence={onGoToSequence} />
       </span>
-      {showAlign && (
-        <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-info/10 border border-info/40 text-info" title={`Alignement : ${alignLabel} ${level}`}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={member.alignment === "brakmarien" ? "/ordres/brakmar.png" : "/ordres/bonta.png"} alt="" className="w-3 h-3 object-contain" />
-          {alignLabel} {level}
-        </span>
-      )}
+      <RushLiveAlignmentBadge member={member} />
     </div>
   );
 }
@@ -2163,6 +2240,11 @@ const capturedMonsterSet=useMemo(()=>new Set(capturedOcreMonsterIds||[]),[captur
       alignment?: string | null;
       alignmentOrder?: string | null;
     }>).find((m) => m.pseudo === selectedCharacter) ?? null;
+  // Local copy of profile for optimistic alignment updates (sync profile<->rush)
+  const [localProfile, setLocalProfile] = useState(currentUserProfile);
+  useEffect(() => { setLocalProfile(currentUserProfile); }, [currentUserProfile]);
+  /** Slot canonique (`PRINCIPAL` ou mule déclarée) : jamais le pseudo brut du principal. */
+  const effectiveAltPseudo=useMemo(()=>resolveRushCharacterSlot({altPseudo,mainPseudo:localProfile?.pseudoDofus,mules}),[altPseudo,localProfile?.pseudoDofus,mules]);
   /**
    * Données de l'overlay, construites UNE fois : à l'ouverture (`open`) puis à chaque
    * rafraîchissement de la page (`sync`). L'instantané du PiP doit suivre les props —
@@ -2175,6 +2257,7 @@ const capturedMonsterSet=useMemo(()=>new Set(capturedOcreMonsterIds||[]),[captur
       mules: (mules as Array<{ pseudo?: string | null; classe?: string | null }>) ?? [],
     });
     const overlayMultiState = pruneRushMulti(currentUserProfile?.rushMulti, overlayDeclaredMulti);
+    const overlaySlot = effectiveAltPseudo ?? "PRINCIPAL";
     const overlayMulti = overlayMultiState
       ? {
           characters: overlayMultiState.characterSlots.map((slot) => {
@@ -2186,8 +2269,8 @@ const capturedMonsterSet=useMemo(()=>new Set(capturedOcreMonsterIds||[]),[captur
               isMain: slot === "PRINCIPAL",
             };
           }),
-          activeSlot: overlayMultiState.characterSlots.includes(selectedCharacter)
-            ? selectedCharacter
+          activeSlot: overlayMultiState.characterSlots.includes(overlaySlot)
+            ? overlaySlot
             : overlayMultiState.activeSlot,
         }
       : null;
@@ -2198,6 +2281,7 @@ const capturedMonsterSet=useMemo(()=>new Set(capturedOcreMonsterIds||[]),[captur
     const overlayMilestoneIds = new Set((milestones as RushMilestone[]).map((ms) => ms.id));
     return {
     guildId,
+    profileId: currentProfileId ?? null,
     canViewSucces,
     guide: {
       id: guide.id,
@@ -2212,18 +2296,18 @@ const capturedMonsterSet=useMemo(()=>new Set(capturedOcreMonsterIds||[]),[captur
       validMilestoneIds: overlayMilestoneIds,
       milestones: milestones as RushMilestone[],
     }),
-    altPseudo: altPseudo ?? null,
+    altPseudo: effectiveAltPseudo ?? null,
     // Cité / Ordre du personnage actif : la modale d'alignement du PiP les pré-remplit,
     // et la resynchronisation les met à jour après un enregistrement.
-    selfAlignment: selectedCharacter === "PRINCIPAL"
-      ? currentUserProfile?.alignment ?? null
-      : selectedMuleSlot?.alignment ?? null,
-    selfOrder: selectedCharacter === "PRINCIPAL"
-      ? currentUserProfile?.alignmentOrder ?? null
-      : selectedMuleSlot?.alignmentOrder ?? null,
-    character: selectedCharacter === "PRINCIPAL"
-      ? { pseudo: currentUserProfile?.pseudoDofus || "Principal", classe: currentUserProfile?.dofusClass || null, isMain: true }
-      : { pseudo: selectedCharacter, classe: selectedMuleSlot?.classe || null, isMain: false },
+    selfAlignment: effectiveAltPseudo
+      ? selectedMuleSlot?.alignment ?? null
+      : currentUserProfile?.alignment ?? null,
+    selfOrder: effectiveAltPseudo
+      ? selectedMuleSlot?.alignmentOrder ?? null
+      : currentUserProfile?.alignmentOrder ?? null,
+    character: effectiveAltPseudo
+      ? { pseudo: effectiveAltPseudo, classe: selectedMuleSlot?.classe || null, isMain: false }
+      : { pseudo: currentUserProfile?.pseudoDofus || "Principal", classe: currentUserProfile?.dofusClass || null, isMain: true },
     multi: overlayMulti,
     // Quête Ocre : figée avec le reste du payload (aucun fetch dans la fenêtre PiP).
     ocre: toOcrePanelData(
@@ -2243,7 +2327,7 @@ const capturedMonsterSet=useMemo(()=>new Set(capturedOcreMonsterIds||[]),[captur
         : null
     ),
     };
-  }, [guildId, canViewSucces, guide, milestones, guildProgress, altPseudo, selectedCharacter, mules, currentUserProfile, ocreStats, ocreMonsters]);
+  }, [guildId, currentProfileId, canViewSucces, guide, milestones, guildProgress, effectiveAltPseudo, mules, currentUserProfile, ocreStats, ocreMonsters]);
 
   const handleOverlayClick = useCallback(async () => {
     // Déjà ouvert → on le referme.
@@ -2274,14 +2358,29 @@ const capturedMonsterSet=useMemo(()=>new Set(capturedOcreMonsterIds||[]),[captur
   }, [overlayData, openOverlay, closeOverlay]);
 
   // Page rafraîchie (alignement enregistré, personnage changé) → l'overlay OUVERT suit.
+  // ⚠️ Un overlay resté sur un AUTRE personnage (choisi dans le multi de la PiP) ne doit
+  // pas être réécrit par un simple rafraîchissement du dashboard : on ne pousse alors que
+  // la communauté (guilde). En revanche, quand le DASHBOARD change lui-même de personnage
+  // (URL `?character=`, composant remonté ou scope changé), l'overlay suit.
+  const lastDashboardScopeRef = useRef<string | null>(null);
   useEffect(() => {
-    if (useRushOverlayStore.getState().payload) {
-      useRushOverlayStore.getState().sync(overlayData);
+    const current = useRushOverlayStore.getState().payload;
+    const dashboardScope = guideCharacterScope(currentProfileId, effectiveAltPseudo ?? "PRINCIPAL");
+    if (!current) {
+      lastDashboardScopeRef.current = dashboardScope;
+      return;
     }
-  }, [overlayData]);
-  // Local copy of profile for optimistic alignment updates (sync profile<->rush)
-  const [localProfile,setLocalProfile]=useState(currentUserProfile);
-  useEffect(()=>{setLocalProfile(currentUserProfile);},[currentUserProfile]);
+    const overlayScope = guideCharacterScope(current.profileId, current.altPseudo ?? "PRINCIPAL");
+    const dashboardCharacterChanged =
+      lastDashboardScopeRef.current === null ||
+      lastDashboardScopeRef.current !== dashboardScope;
+    lastDashboardScopeRef.current = dashboardScope;
+    if (dashboardCharacterChanged || overlayScope === dashboardScope) {
+      useRushOverlayStore.getState().sync(overlayData);
+      return;
+    }
+    useRushOverlayStore.getState().sync({ community: overlayData.community });
+  }, [overlayData, currentProfileId, effectiveAltPseudo]);
   // Complétude d'un bloc **pour la route visible** : les séquences affichées (camp /
   // Ordre) et les étapes cochées. Le drapeau serveur `isCompleted` reste celui du bloc
   // entier (toutes branches) ; il ne doit pas cocher un bloc d'Ordre à la place du joueur.
@@ -2334,7 +2433,8 @@ const capturedMonsterSet=useMemo(()=>new Set(capturedOcreMonsterIds||[]),[captur
     guildId,
     guide.slug,
     { completedIds, completedStepsByMs, bookmarksByMs },
-    { setCompletedIds, setCompletedStepsByMs, setBookmarksByMs }
+    { setCompletedIds, setCompletedStepsByMs, setBookmarksByMs },
+    guideCharacterScope(currentProfileId, effectiveAltPseudo ?? "PRINCIPAL")
   );
 
   useEffect(() => {
@@ -2457,7 +2557,6 @@ const capturedMonsterSet=useMemo(()=>new Set(capturedOcreMonsterIds||[]),[captur
   // unique est le profil du personnage (`currentUserProfile` / `localProfile`), édité
   // sur la page Profil ; une quête d'alignement cochée met le profil à jour via
   // `applyRushAlignmentFromSequence` (jamais un écran d'édition ici).
-  const effectiveAltPseudo=useMemo(()=>resolveRushCharacterSlot({altPseudo,mainPseudo:localProfile?.pseudoDofus,mules}),[altPseudo,localProfile?.pseudoDofus,mules]);
   // ── Donjons : états par OCCURRENCE, chargés au montage (pastilles + panneaux) ──
   // Chargés ici (et pas à l'ouverture de la fenêtre) parce qu'une coche de quête doit
   // être bloquée AVANT l'aller-retour serveur. Le serveur reste l'autorité : ce n'est
@@ -3695,6 +3794,23 @@ const timelineItems=useMemo(()=>{
     });
   }, [guideLive.connectionStatus, guideLive.presence, alignmentByProfile, milestones, currentProfileId, effectiveAltPseudo, blockProgressByProfile]);
 
+  /** Libellé de compte (pseudo principal) pour regrouper plusieurs mules sous un seul joueur. */
+  const ownerNameByProfile = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const row of (guildProgress || []) as any[]) {
+      const profileId = String(row?.profileId || "");
+      const ownerName = String(row?.userName || "").trim();
+      if (profileId && ownerName && !map.has(profileId)) map.set(profileId, ownerName);
+    }
+    return map;
+  }, [guildProgress]);
+
+  /** Rush Live : une entrée par COMPTE (les mules restent dans le détail). */
+  const liveAccounts = useMemo(
+    () => groupRushLiveAccounts(liveMembers, { ownerLabelByProfile: ownerNameByProfile }),
+    [liveMembers, ownerNameByProfile]
+  );
+
   /** Dernière position CONNUE (progression en base) — des membres hors ligne, dits comme tels. */
   const offlineMembers = useMemo(() => {
     const rows: any[] = guildProgress || [];
@@ -4139,14 +4255,18 @@ const timelineItems=useMemo(()=>{
                     un « N en ligne » calculé sur la base serait un mensonge. */}
                 <span className={`text-xs font-semibold ${guideLive.connectionStatus === "connected" ? "text-success" : "text-muted-foreground"}`}>
                   {guideLive.connectionStatus === "connected"
-                    ? `${liveMembers.length} en ligne`
+                    ? `${liveAccounts.accounts.length} en ligne`
                     : "présence indisponible"}
                 </span>
-                {liveMembers.length > 0 && (
+                {liveAccounts.accounts.length > 0 && (
                   <span className="flex -space-x-1.5 ml-1">
-                    {liveMembers.slice(0, 4).map((m) => (
-                      <span key={m.profileId || m.userName} className="w-5 h-5 rounded-full overflow-hidden bg-success/20 flex items-center justify-center border border-background flex-shrink-0" title={m.userName}>
-                        <MemberAvatar src={m.userAvatar} name={m.userName} fallbackClassName="text-caption font-semibold text-success" />
+                    {liveAccounts.accounts.slice(0, 4).map((account) => (
+                      <span
+                        key={account.profileId}
+                        className="w-5 h-5 rounded-full overflow-hidden bg-success/20 flex items-center justify-center border border-background flex-shrink-0"
+                        title={`${account.ownerLabel}${account.characters.length > 1 ? ` · ${account.characters.length} personnages` : ""}`}
+                      >
+                        <MemberAvatar src={account.avatar} name={account.ownerLabel} fallbackClassName="text-caption font-semibold text-success" />
                       </span>
                     ))}
                   </span>
@@ -4230,9 +4350,12 @@ const timelineItems=useMemo(()=>{
             <Users className="w-4 h-4 text-success" />
             Rush Live
             <span className="ml-auto text-[11px] font-semibold tabular-nums text-muted-foreground">
-              {liveMembers.length} en ligne
-              {liveMembers.some((m) => m.surfaces?.includes("overlay"))
-                ? ` · ${liveMembers.filter((m) => m.surfaces?.includes("overlay")).length} sur l'overlay`
+              {liveAccounts.accounts.length} en ligne
+              {liveAccounts.characterCount > liveAccounts.accounts.length
+                ? ` · ${liveAccounts.characterCount} personnages`
+                : ""}
+              {liveAccounts.overlayAccountCount > 0
+                ? ` · ${liveAccounts.overlayAccountCount} sur l'overlay`
                 : ""}
             </span>
           </DialogTitle>
@@ -4246,22 +4369,21 @@ const timelineItems=useMemo(()=>{
               Connexion temps réel indisponible — seules les dernières positions connues s&apos;affichent.
             </p>
           )}
-          {liveMembers.length === 0 && offlineMembers.length === 0 ? (
+          {liveAccounts.accounts.length === 0 && offlineMembers.length === 0 ? (
             <p className="text-xs text-muted-foreground px-1">Aucun membre sur le guide pour l&apos;instant</p>
           ) : (
             <>
-              {/* Groupe 1 : connectés à cette seconde (WebSocket). */}
+              {/* Groupe 1 : connectés à cette seconde (WebSocket), une carte par compte. */}
               <p className="px-1 pb-0.5 pt-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                En ligne maintenant ({liveMembers.length})
+                En ligne maintenant ({liveAccounts.accounts.length})
               </p>
-              {liveMembers.length === 0 ? (
+              {liveAccounts.accounts.length === 0 ? (
                 <p className="px-1 text-[11px] text-muted-foreground">Personne n&apos;est connecté à cette seconde.</p>
               ) : (
-                liveMembers.map((m) => (
-                  <RushLiveMemberRow
-                    key={`${m.profileId}:${m.characterSlot}`}
-                    member={m}
-                    online
+                liveAccounts.accounts.map((account) => (
+                  <RushLiveAccountRow
+                    key={account.profileId}
+                    account={account}
                     onGoToSequence={handleLiveGoToSequence}
                   />
                 ))

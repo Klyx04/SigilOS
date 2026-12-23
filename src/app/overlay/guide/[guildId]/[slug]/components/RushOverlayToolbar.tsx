@@ -32,6 +32,7 @@ export function RushOverlayToolbar({
     members = [],
     onOpenMembers,
     liveMembers = [],
+    liveCharactersCount,
     onOpenLive,
     className,
 }: {
@@ -44,13 +45,21 @@ export function RushOverlayToolbar({
     total: number;
     members?: RushOverlayToolbarMember[];
     onOpenMembers?: () => void;
-    /** Personnages réellement sur l'overlay (présence WebSocket, surface = overlay). */
+    /** Comptes réellement sur l'overlay (un membre = un joueur ; mules regroupées). */
     liveMembers?: RushOverlayToolbarMember[];
+    /** Nombre de personnages derrière ces comptes (détail du survol / lecteur d'écran). */
+    liveCharactersCount?: number;
     onOpenLive?: () => void;
     className?: string;
 }) {
     const shown = members.slice(0, 3);
     const extra = Math.max(0, members.length - shown.length);
+    const liveCount = liveMembers.length;
+    const liveCharacters = Math.max(liveCount, liveCharactersCount ?? liveCount);
+    const liveSuffix =
+        liveCharacters > liveCount
+            ? ` · ${liveCharacters} personnage${liveCharacters > 1 ? "s" : ""}`
+            : "";
 
     return (
         <div className={cn("da-toolbar", className)} data-testid="rush-overlay-toolbar">
@@ -94,16 +103,16 @@ export function RushOverlayToolbar({
                 )}
             </button>
 
-            {liveMembers.length > 0 && onOpenLive && (
+            {liveCount > 0 && onOpenLive && (
                 <button
                     type="button"
                     onClick={onOpenLive}
-                    title={`Rush Live : ${liveMembers.length} sur l'overlay`}
-                    aria-label={`Rush Live : ${liveMembers.length} personnage${liveMembers.length > 1 ? "s" : ""} sur l'overlay`}
-                    className="da-btn da-toolbar-live gap-1 px-2 py-1 text-[11px]"
+                    title={`Rush Live : ${liveMembers.length} joueur${liveMembers.length > 1 ? "s" : ""} sur l'overlay${liveSuffix}`}
+                    aria-label={`Rush Live : ${liveMembers.length} joueur${liveMembers.length > 1 ? "s" : ""} sur l'overlay${liveSuffix}`}
+                    className="da-btn da-toolbar-live"
                 >
                     <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-success" aria-hidden="true" />
-                    <span className="tabular-nums">{liveMembers.length}</span>
+                    <span className="tabular-nums">{liveCount}</span>
                 </button>
             )}
 

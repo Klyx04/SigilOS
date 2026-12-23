@@ -158,15 +158,18 @@ describe("présence honnête — en ligne ne veut dire qu'une chose", () => {
 
   it("la modale sépare les connectés de la dernière position connue", () => {
     const code = codeOf(DASHBOARD);
-    expect(code).toMatch(/En ligne maintenant \(\{liveMembers\.length\}\)/);
+    // Une entrée par COMPTE en ligne (les mules sont dans la carte), hors ligne inchangé.
+    expect(code).toMatch(/En ligne maintenant \(\{liveAccounts\.accounts\.length\}\)/);
     expect(code).toMatch(/Hors ligne — dernière position connue \(\{offlineMembers\.length\}\)/);
     expect(code).toMatch(/function RushLiveMemberRow\(/);
+    expect(code).toMatch(/<RushLiveAccountRow/);
   });
 
   it("la modale des membres de l'overlay a le même groupe « en ligne » et ferme en PiP", () => {
     const code = codeOf(MEMBERS_MODAL);
     expect(code).toMatch(/liveMembers\?: OverlayMember\[\]/);
-    expect(code).toMatch(/En ligne maintenant \(\{liveMembers\.length\}\)/);
+    expect(code).toMatch(/En ligne maintenant \(\{liveAccounts\.accounts\.length\}\)/);
+    expect(code).toMatch(/<RushLiveAccountCard/);
     // Échap sur la fenêtre du document PROPRIÉTAIRE (sinon rien ne ferme dans la PiP).
     expect(code).toMatch(/ownerDocument\.defaultView/);
     expect(code).not.toMatch(/window\.addEventListener\("keydown", onKey\)/);

@@ -10,6 +10,7 @@ import { MissionXpOverrideControl } from "@/components/missions/mission-xp-overr
 import { getDofusConfig, getMissionConfig } from "@/server/actions/admin-actions";
 import { getWeekMissions } from "@/server/actions/mission-actions";
 import { getDofusWeek } from "@/lib/date-utils";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 export const dynamic = 'force-dynamic';
 
@@ -43,14 +44,15 @@ export default async function MissionsManagePage({ params }: { params: Promise<{
     const targetTier = missionTierFromPublished !== null ? missionTierFromPublished : configTier;
 
     return (
-        <div className="space-y-6 pb-12">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal space-y-6 pb-12">
             <div data-tour="admin-missions-header">
                 <UnifiedModuleHeader
                     title="Gestion des Missions"
                     description="Préparez et publiez les missions de la semaine pour la guilde."
-                    imageSrc="/assets/icons/icone-quete.png"
+                    imageSrc="/assets/illustrations/missions/entete-missions.webp"
                     backHref={`/dashboard/${guildId}/missions`}
                     actions={<AdminTourReplay phase="adminMissions" />}
+                    gouache
                 />
             </div>
 

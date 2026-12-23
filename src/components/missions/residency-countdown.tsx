@@ -41,18 +41,18 @@ export function ResidencyCountdown({ availableAt, className }: ResidencyCountdow
 
     return (
         <div className={cn(
-            "relative overflow-hidden bg-warning/5 border border-warning/20 rounded-2xl p-6 md:p-8 flex flex-col md:flex-row items-center gap-6 text-center md:text-left",
+            "relative overflow-hidden bg-warning/5 border border-warning/20 rounded-lg p-6 md:p-8 flex flex-col md:flex-row items-center gap-6 text-center md:text-left",
             className
         )}>
             
-            <div className="relative shrink-0 p-4 rounded-2xl bg-warning/10 border border-warning/20">
-                <Timer className="w-8 h-8 text-warning animate-pulse" />
+            <div className="relative shrink-0 p-4 rounded-lg bg-warning/10 border border-warning/20">
+                <Timer className="w-8 h-8 text-warning" />
             </div>
 
             <div className="relative flex-1 space-y-2">
                 <div className="flex items-center justify-center md:justify-start gap-2">
                     <AlertTriangle className="w-4 h-4 text-warning" />
-                    <h3 className="text-sm font-black text-warning uppercase tracking-widest">Accès Restreint</h3>
+                    <h3 className="text-sm font-semibold text-warning">Accès Restreint</h3>
                 </div>
                 <p className="text-muted-foreground text-xs md:text-sm max-w-xl leading-relaxed">
                     Pour garantir l'intégrité des missions, les nouveaux arrivants doivent attendre <span className="text-foreground font-bold">24 heures</span> après leur arrivée sur le Dashboard avant d'envoyer leurs preuves.
@@ -61,24 +61,24 @@ export function ResidencyCountdown({ availableAt, className }: ResidencyCountdow
 
             <div className="relative shrink-0 flex items-center gap-3">
                 <div className="flex flex-col items-center">
-                    <span className="text-2xl md:text-3xl font-black text-foreground tabular-nums tracking-tighter">
+                    <span className="text-2xl md:text-3xl font-bold text-foreground tabular-nums">
                         {String(timeLeft.hours).padStart(2, '0')}
                     </span>
-                    <span className="text-caption font-bold text-warning/60 uppercase tracking-tighter">Heures</span>
+                    <span className="text-caption font-semibold text-warning/60">Heures</span>
                 </div>
-                <span className="text-xl md:text-2xl font-black text-muted-foreground animate-pulse">:</span>
+                <span className="text-xl md:text-2xl font-bold text-muted-foreground">:</span>
                 <div className="flex flex-col items-center">
-                    <span className="text-2xl md:text-3xl font-black text-foreground tabular-nums tracking-tighter">
+                    <span className="text-2xl md:text-3xl font-bold text-foreground tabular-nums">
                         {String(timeLeft.minutes).padStart(2, '0')}
                     </span>
-                    <span className="text-caption font-bold text-warning/60 uppercase tracking-tighter">Minutes</span>
+                    <span className="text-caption font-semibold text-warning/60">Minutes</span>
                 </div>
-                <span className="text-xl md:text-2xl font-black text-muted-foreground animate-pulse">:</span>
+                <span className="text-xl md:text-2xl font-bold text-muted-foreground">:</span>
                 <div className="flex flex-col items-center">
-                    <span className="text-2xl md:text-3xl font-black text-foreground tabular-nums tracking-tighter">
+                    <span className="text-2xl md:text-3xl font-bold text-foreground tabular-nums">
                         {String(timeLeft.seconds).padStart(2, '0')}
                     </span>
-                    <span className="text-caption font-bold text-warning/60 uppercase tracking-tighter">Secondes</span>
+                    <span className="text-caption font-semibold text-warning/60">Secondes</span>
                 </div>
             </div>
         </div>

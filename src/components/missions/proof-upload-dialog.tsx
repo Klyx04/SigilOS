@@ -40,6 +40,7 @@ import { type MissionCategory, type MissionPayload } from "@/types/missions";
 import { analyzeImageSafety } from "@/lib/safety-client";
 import { MemberSelector } from "./member-selector"; // Import MemberSelector
 import { Honeypot } from "@/components/shared/honeypot";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 interface ProofUploadDialogProps {
     open: boolean;
@@ -122,12 +123,7 @@ export function ProofUploadDialog({
                 setPreview(null);
                 toast.error("INFRACTION DÉTECTÉE : Contenu inapproprié.", {
                     description: "Ce type de contenu est strictement interdit sur la plateforme. L'incident a été enregistré.",
-                    duration: 8000,
-                    style: {
-                        borderColor: '#ef4444',
-                        backgroundColor: '#450a0a',
-                        color: '#fca5a5'
-                    }
+                    duration: 8000
                 });
 
                 // Logging the incident (côté guilde)
@@ -273,24 +269,30 @@ export function ProofUploadDialog({
 
     return (
         <Dialog open={open} onOpenChange={handleClose}>
-            <DialogContent className="sm:max-w-lg bg-background border-border">
-                <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <Upload className="w-5 h-5 text-info" />
-                        Soumettre une preuve
-                    </DialogTitle>
-                    <DialogDescription className="text-muted-foreground">
-                        {missionTitle}
-                    </DialogDescription>
-                </DialogHeader>
+            <DialogContent
+                {...DA_DASHBOARD_SCOPE}
+                overlayClassName="da-modal-scrim"
+                className="da-modal da-portal w-[min(95vw,32rem)] gap-0 border-border bg-background sm:max-w-lg"
+            >
+                <div className="da-modal-head">
+                    <DialogHeader>
+                        <DialogTitle className="da-modal-title flex items-center gap-2">
+                            <Upload className="w-5 h-5 text-info" />
+                            Soumettre une preuve
+                        </DialogTitle>
+                        <DialogDescription className="da-modal-sub text-muted-foreground">
+                            {missionTitle}
+                        </DialogDescription>
+                    </DialogHeader>
+                </div>
 
-                <div className="space-y-4">
+                <div className="da-modal-body space-y-4">
                     <Honeypot />
                     {/* ═══════════════════════════════════════ */}
                     {/* CONTRIBUTOR SECTION — Always visible in idle/preview */}
                     {/* ═══════════════════════════════════════ */}
                     {(state === "idle") && (
-                        <div className="relative rounded-xl border border-warning/30 bg-warning/5 p-4 space-y-3 ">
+                        <div className="relative rounded-lg border border-warning/30 bg-warning/5 p-4 space-y-3 ">
 
                             <div className="flex items-start gap-3">
                                 <div className="mt-0.5 p-2 rounded-lg bg-warning/20 border border-warning/30 shrink-0">
@@ -298,12 +300,12 @@ export function ProofUploadDialog({
                                 </div>
                                 <div className="flex-1 min-w-0 space-y-1">
                                     <div className="flex items-center gap-2">
-                                        <h3 className="text-sm font-black text-warning uppercase tracking-wider">Contributeurs</h3>
-                                        <span className="text-caption font-bold px-2 py-0.5 rounded-full bg-warning/20 text-warning border border-warning/30">OPTIONNEL</span>
+                                        <h3 className="text-sm font-semibold text-warning">Contributeurs</h3>
+                                        <span className="text-caption font-bold px-2 py-0.5 rounded-full bg-warning/20 text-warning border border-warning/30">Optionnel</span>
                                     </div>
                                     <p className="text-xs text-warning/80 leading-relaxed">
                                         Ils vous ont aidé ? Sélectionnez-les — ils recevront{" "}
-                                        <span className="font-black text-warning">des points de contribution</span>{" "}
+                                        <span className="font-semibold text-warning">des points de contribution</span>{" "}
                                         dès validation de votre preuve !
                                     </p>
                                 </div>
@@ -381,8 +383,8 @@ export function ProofUploadDialog({
 
                             {/* Analyzing overlay with progress */}
                             {state === "analyzing" && (
-                                <div className="absolute inset-0 bg-black/80 flex flex-col items-center justify-center gap-3">
-                                    <Eye className="w-8 h-8 text-info animate-pulse" />
+                                <div className="absolute inset-0 bg-background/85 flex flex-col items-center justify-center gap-3">
+                                    <Eye className="w-8 h-8 text-info" />
                                     <p className="text-xs text-muted-foreground">Processing...</p>
 
                                 </div>
@@ -390,7 +392,7 @@ export function ProofUploadDialog({
 
                             {/* Uploading overlay */}
                             {state === "uploading" && (
-                                <div className="absolute inset-0 bg-black/70 flex items-center justify-center">
+                                <div className="absolute inset-0 bg-background/85 flex items-center justify-center">
                                     <div className="text-center">
                                         <Loader2 className="w-8 h-8 animate-spin text-info mx-auto mb-2" />
                                         <p className="text-sm text-foreground">Upload en cours...</p>
@@ -400,7 +402,7 @@ export function ProofUploadDialog({
 
                             {/* Success overlay */}
                             {state === "success" && (
-                                <div className="absolute inset-0 bg-black/70 flex items-center justify-center">
+                                <div className="absolute inset-0 bg-background/85 flex items-center justify-center">
                                     <div className="text-center">
                                         <Clock className="w-12 h-12 text-warning mx-auto mb-2" />
                                         <p className="text-sm text-warning font-medium">Envoyée à la modération</p>
@@ -420,7 +422,7 @@ export function ProofUploadDialog({
                     )}
                 </div>
 
-                <DialogFooter className="gap-2">
+                <DialogFooter className="da-modal-foot gap-2">
                     {state === "success" ? (
                         <>
                             <Button variant="ghost" onClick={handleClose}>
@@ -464,7 +466,7 @@ export function ProofUploadDialog({
                             >
                                 {state === "analyzing" ? (
                                     <>
-                                        <Eye className="w-4 h-4 mr-2 animate-pulse" />
+                                        <Eye className="w-4 h-4 mr-2" />
                                         Analyse...
                                     </>
 

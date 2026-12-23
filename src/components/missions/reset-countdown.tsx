@@ -51,7 +51,7 @@ export function ResetCountdown() {
 
     return (
         <div className="flex items-center gap-4 bg-info/20 px-3 py-1.5 rounded-full border border-info/10 group hover:bg-info/40 transition-colors">
-            <div className="flex items-center gap-2 text-caption font-semibold text-info uppercase tracking-widest">
+            <div className="flex items-center gap-2 text-caption font-semibold text-info">
                 <Timer className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Prochain Reset</span>
             </div>
@@ -60,7 +60,7 @@ export function ResetCountdown() {
                 <span className="font-bold">{timeLeft.days}j</span>
                 <span className="opacity-60">{timeLeft.hours.toString().padStart(2, '0')}h</span>
                 <span className="opacity-60">{timeLeft.minutes.toString().padStart(2, '0')}m</span>
-                <span className="text-info font-bold w-[18px] text-center animate-pulse">
+                <span className="text-info font-bold w-[18px] text-center">
                     {timeLeft.seconds.toString().padStart(2, '0')}s
                 </span>
             </div>

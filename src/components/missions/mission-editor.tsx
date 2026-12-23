@@ -17,6 +17,7 @@ import { validateMissionDraft } from "@/lib/mission-validation";
 import { expeditionModeLabel } from "@/lib/mission-payloads";
 import { MissionCategoryIcon } from "@/components/shared/mission-category-icon";
 import { GameIcon } from "@/components/shared/game-icon";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { getDofusWeek } from "@/lib/date-utils";
 import { useRouter } from "next/navigation";
 import { BonusMenuButton } from "@/components/admin/BonusMenuButton";
@@ -316,12 +317,12 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
     return (
         <div className="space-y-6">
             {!isDiscordConfigured && (
-                <div className="flex items-start gap-4 rounded-xl border border-warning/20 bg-warning/10 p-4">
+                <div className="flex items-start gap-4 rounded-lg border border-warning/20 bg-warning/10 p-4">
                     <div className="rounded-lg bg-warning/20 p-2 text-warning">
                         <AlertTriangle className="w-5 h-5" aria-hidden="true" />
                     </div>
                     <div className="flex-1">
-                        <h4 className="text-sm font-semibold text-warning uppercase tracking-wider mb-1">Configuration Discord Absente</h4>
+                        <h4 className="text-sm font-semibold text-warning   mb-1">Configuration Discord Absente</h4>
                         <p className="text-xs text-warning/70 leading-relaxed font-medium">
                             Le salon de notification des missions n&apos;est pas configuré dans les paramètres de la guilde.
                             <span className="text-warning font-bold ml-1 italic text-caption sm:text-xs">
@@ -333,7 +334,7 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
             )}
 
             {/* Toolbar */}
-            <div className="flex flex-col md:flex-row items-center justify-between bg-surface border border-border p-4 rounded-xl gap-4">
+            <div className="flex flex-col md:flex-row items-center justify-between bg-surface border border-border p-4 rounded-lg gap-4">
                 <div className="flex flex-wrap items-center gap-4">
                     <div className="flex items-center gap-2">
                         <span className="text-sm text-muted-foreground">Semaine</span>
@@ -360,7 +361,7 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                             <SelectTrigger aria-labelledby="mission-week-tier" className="h-9 w-32 rounded-lg text-sm">
                                 <SelectValue />
                             </SelectTrigger>
-                            <SelectContent>
+                            <SelectContent {...DA_DASHBOARD_SCOPE} className="da-portal border-border bg-background">
                                 {[1, 2, 3, 4, 5].map(t => (
                                     <SelectItem key={t} value={String(t)}>Palier {t}</SelectItem>
                                 ))}
@@ -375,7 +376,7 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                     {isLoading && <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />}
                 </div>
 
-                <div className="flex items-center gap-2 rounded-xl border border-border bg-surface p-1">
+                <div className="flex items-center gap-2 rounded-lg border border-border bg-surface p-1">
                     <div data-tour="admin-missions-bonus">
                         <BonusMenuButton guildId={guildId} />
                     </div>
@@ -396,7 +397,7 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                         <Home className="w-3.5 h-3.5" />
                         <span className="hidden sm:inline">Hall</span>
                         {(hallPosX !== null && hallPosY !== null) && (
-                            <span className="w-1.5 h-1.5 rounded-full bg-info animate-pulse" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-info " />
                         )}
                     </button>
 
@@ -426,7 +427,7 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                             <Button 
                                 onClick={() => setConfirmPublishOpen(true)} 
                                 variant="sigil" 
-                                className="h-9 px-6 font-semibold rounded-lg shadow-sm" 
+                                className="h-9 px-6 font-semibold rounded-lg"
                                 size="sm"
                                 disabled={isLoading}
                             >
@@ -449,7 +450,7 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
 
             {/* Guild Hall Config Panel */}
             {hallPanelOpen && (
-                <div className="rounded-xl border border-info/20 bg-info/5 p-5 space-y-4 animate-in fade-in slide-in-from-top-2 duration-200">
+                <div className="rounded-lg border border-info/20 bg-info/5 p-5 space-y-4    duration-200">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                             <div className="p-1.5 rounded-lg bg-info/10 border border-info/20">
@@ -467,32 +468,32 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
 
                     <div className="grid grid-cols-3 gap-3">
                         <div>
-                            <label className="text-caption font-semibold text-info uppercase tracking-wider block mb-1">Position X</label>
+                            <label className="text-caption font-semibold text-info   block mb-1">Position X</label>
                             <input
                                 type="number"
                                 value={hallPosX ?? ""}
                                 onChange={(e) => setHallPosX(e.target.value ? Number(e.target.value) : null)}
                                 placeholder="Ex: -3"
-                                className="w-full bg-background/60 border border-border hover:border-info/30 focus:border-info rounded-xl px-3 py-2 text-sm font-bold text-foreground text-center outline-none transition-all"
+                                className="w-full bg-background/60 border border-border hover:border-info/30 focus:border-info rounded-lg px-3 py-2 text-sm font-bold text-foreground text-center outline-none transition-all"
                             />
                         </div>
                         <div>
-                            <label className="text-caption font-semibold text-info uppercase tracking-wider block mb-1">Position Y</label>
+                            <label className="text-caption font-semibold text-info   block mb-1">Position Y</label>
                             <input
                                 type="number"
                                 value={hallPosY ?? ""}
                                 onChange={(e) => setHallPosY(e.target.value ? Number(e.target.value) : null)}
                                 placeholder="Ex: -56"
-                                className="w-full bg-background/60 border border-border hover:border-info/30 focus:border-info rounded-xl px-3 py-2 text-sm font-bold text-foreground text-center outline-none transition-all"
+                                className="w-full bg-background/60 border border-border hover:border-info/30 focus:border-info rounded-lg px-3 py-2 text-sm font-bold text-foreground text-center outline-none transition-all"
                             />
                         </div>
                         <div>
-                            <label id="mission-hall-world" className="text-caption font-semibold text-info uppercase tracking-wider block mb-1">Monde</label>
+                            <label id="mission-hall-world" className="text-caption font-semibold text-info   block mb-1">Monde</label>
                             <Select value={String(hallWorldId)} onValueChange={(value) => setHallWorldId(Number(value))}>
                                 <SelectTrigger aria-labelledby="mission-hall-world" className="h-9 w-full rounded-lg text-caption">
                                     <SelectValue />
                                 </SelectTrigger>
-                                <SelectContent>
+                                <SelectContent {...DA_DASHBOARD_SCOPE} className="da-portal border-border bg-background">
                                     {DOFUS_WORLDS.map(w => (
                                         <SelectItem key={w.id} value={String(w.id)}>{w.name}</SelectItem>
                                     ))}
@@ -537,7 +538,7 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
 
             {/* Pool Toggle — Dofus 3.5 Classiques / Spéciales */}
             <div className="flex items-center gap-3 flex-wrap w-full">
-                <div className="flex items-center gap-1 p-1 bg-surface border border-border rounded-xl flex-wrap sm:flex-nowrap w-full sm:w-auto">
+                <div className="flex items-center gap-1 p-1 bg-surface border border-border rounded-lg flex-wrap sm:flex-nowrap w-full sm:w-auto">
                     {(['CLASSIQUES', 'SPECIALES'] as MissionPool[]).map(pool => {
                         const isActive = missionPool === pool;
                         const count = pool === 'CLASSIQUES' ? missions.slice(0, 12).filter(m => m.title).length : missions.slice(12, 20).filter(m => m.title).length;
@@ -548,7 +549,7 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                                 onClick={() => setMissionPool(pool)}
                                 aria-pressed={isActive}
                                 className={cn(
-                                    "flex-1 sm:flex-none relative flex items-center justify-center gap-1.5 sm:gap-2 px-2 py-2 sm:px-5 text-caption sm:text-xs font-semibold rounded-lg transition-colors uppercase tracking-wide min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
+                                    "flex-1 sm:flex-none relative flex items-center justify-center gap-1.5 sm:gap-2 px-2 py-2 sm:px-5 text-caption sm:text-xs font-semibold rounded-lg transition-colors   min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
                                     isActive
                                         ? pool === 'CLASSIQUES'
                                             ? "bg-info text-info-foreground "
@@ -667,7 +668,7 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                         <Card
                             key={mission.slotIndex}
                             className={cn(
-                                "relative group transition-colors duration-200 flex flex-col h-full rounded-xl",
+                                "relative group transition-colors duration-200 flex flex-col h-full rounded-lg",
                                 "bg-surface",
                                 isEmpty
                                     ? "bg-background/50 border-border/60 border-dashed hover:bg-surface/80"
@@ -688,7 +689,7 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                                     )}>
                                         #{mission.slotIndex + 1}
                                     </span>
-                                    <Badge variant="outline" className={cn("text-caption h-5 px-1.5 transition-colors uppercase tracking-tight", isEmpty ? "border-border text-muted-foreground" : badgeStyle)}>
+                                    <Badge variant="outline" className={cn("text-caption h-5 px-1.5 transition-colors  ", isEmpty ? "border-border text-muted-foreground" : badgeStyle)}>
                                         {mission.category}
                                     </Badge>
                                 </div>
@@ -723,7 +724,7 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                                             <div className="w-10 h-10 rounded-lg bg-surface/50 border border-border flex items-center justify-center transition-colors duration-200 group-hover:border-foreground/20">
                                                 <Edit2 className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors" />
                                             </div>
-                                            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground group-hover:text-foreground transition-colors">Configurer</span>
+                                            <span className="text-[11px] font-semibold   text-muted-foreground group-hover:text-foreground transition-colors">Configurer</span>
                                         </div>
                                     ) : (
                                         <>
@@ -751,7 +752,7 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                                                         <Badge variant="outline" className="text-[10px] h-4 px-1.5 font-bold font-mono border-border bg-background/50">
                                                             R{mission.rank}
                                                         </Badge>
-                                                        <span className={cn("text-[10px] font-bold uppercase tracking-wider", config.color)}>
+                                                        <span className={cn("text-[10px] font-bold  ", config.color)}>
                                                             {config.label}
                                                         </span>
                                                     </div>
@@ -786,10 +787,14 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
 
             {/* Editing Dialog */}
             <Dialog open={editingSlot !== null} onOpenChange={(open) => !open && setEditingSlot(null)}>
-                <DialogContent className="grid max-h-[calc(100dvh-2rem)] w-full grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden border-border bg-surface p-0 text-foreground shadow-lg sm:max-w-4xl lg:max-w-5xl">
-                    <DialogHeader className="shrink-0 border-b border-border/60 px-4 py-3 sm:px-6 sm:py-4">
+                <DialogContent
+                    {...DA_DASHBOARD_SCOPE}
+                    overlayClassName="da-modal-scrim"
+                    className="da-modal da-portal grid max-h-[calc(100dvh-2rem)] w-full grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden border-border bg-surface p-0 text-foreground sm:max-w-4xl lg:max-w-5xl"
+                >
+                    <DialogHeader className="da-modal-head shrink-0 border-b border-border/60 px-4 py-3 sm:px-6 sm:py-4">
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <DialogTitle className="flex flex-wrap items-center gap-2 text-lg font-semibold sm:text-xl">
+                            <DialogTitle className="da-modal-title flex flex-wrap items-center gap-2 text-lg font-semibold sm:text-xl">
                                 {editingSlot !== null && editingSlot >= 12
                                     ? <><MissionCategoryIcon category="EVENT" className="w-5 h-5" /> Éditer Slot Spécial #{editingSlot - 11}</>
                                     : <>Éditer Slot #{editingSlot !== null ? editingSlot + 1 : ''}</>}
@@ -801,7 +806,7 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                             </DialogTitle>
 
                             {/* Bascule Mode Catalogue vs Personnalisé */}
-                            <div className="flex w-full items-center gap-1 rounded-xl border border-border bg-background/80 p-1 sm:w-auto sm:shrink-0">
+                            <div className="flex w-full items-center gap-1 rounded-lg border border-border bg-background/80 p-1 sm:w-auto sm:shrink-0">
                                 <button
                                     type="button"
                                     onClick={() => setEditorMode('CATALOG')}
@@ -840,14 +845,14 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                     </DialogHeader>
 
                     {currentMission && (
-                        <div className="min-h-0 overflow-y-auto lg:overflow-hidden">
+                        <div className="da-modal-body min-h-0 overflow-y-auto p-0 lg:overflow-hidden">
                             {/* Deux panneaux indépendants à partir de lg ; un seul scroll avant. */}
                             <div className="grid grid-cols-1 gap-4 p-4 sm:p-5 lg:h-full lg:grid-cols-12 lg:items-start">
                                 {/* COLONNE GAUCHE (5 cols) : Paramètres clés + Live Preview */}
-                                <section className="flex min-h-0 flex-col justify-between gap-4 rounded-xl border border-border bg-background/40 p-4 lg:col-span-5 lg:h-full lg:overflow-y-auto lg:pr-3 premium-scrollbar">
+                                <section className="flex min-h-0 flex-col justify-between gap-4 rounded-lg border border-border bg-background/40 p-4 lg:col-span-5 lg:h-full lg:overflow-y-auto lg:pr-3 premium-scrollbar">
                                     <div className="space-y-3.5">
                                         <div className="flex items-center justify-between">
-                                            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                            <h3 className="text-xs font-semibold   text-muted-foreground">
                                                 Configuration du Slot
                                             </h3>
                                             <span className="text-[10px] text-muted-foreground font-mono">
@@ -857,7 +862,7 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
 
                                         {/* Catégorie */}
                                         <div className="space-y-1.5">
-                                            <label id="mission-category-label" className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                            <label id="mission-category-label" className="text-[11px] font-semibold   text-muted-foreground">
                                                 Catégorie
                                             </label>
                                             <Select
@@ -874,7 +879,7 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                                                 >
                                                     <SelectValue />
                                                 </SelectTrigger>
-                                                <SelectContent>
+                                                <SelectContent {...DA_DASHBOARD_SCOPE} className="da-portal border-border bg-background">
                                                     {MISSION_CATEGORIES.map(c => (
                                                         <SelectItem key={c} value={c}>{CATEGORY_CONFIG[c].label}</SelectItem>
                                                     ))}
@@ -884,7 +889,7 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
 
                                         {/* Rang (Difficulté 1 à 5) */}
                                         <div className="space-y-1.5">
-                                            <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                            <span className="block text-[11px] font-semibold   text-muted-foreground">
                                                 Rang (Difficulté)
                                             </span>
                                             <div className="grid grid-cols-5 gap-1.5">
@@ -911,7 +916,7 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                                         {/* XP & Guildatons */}
                                         <div className="grid grid-cols-2 gap-3 pt-2 border-t border-border/50">
                                             <div className="space-y-1.5">
-                                                <label htmlFor="mission-xp-reward" className="text-[11px] font-semibold uppercase tracking-wider text-info">XP Guilde</label>
+                                                <label htmlFor="mission-xp-reward" className="text-[11px] font-semibold   text-info">XP Guilde</label>
                                                 <Input
                                                     id="mission-xp-reward"
                                                     type="number"
@@ -923,7 +928,7 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                                                 />
                                             </div>
                                             <div className="space-y-1.5">
-                                                <label htmlFor="mission-guildatons-reward" className="text-[11px] font-semibold uppercase tracking-wider text-warning">Guildatons</label>
+                                                <label htmlFor="mission-guildatons-reward" className="text-[11px] font-semibold   text-warning">Guildatons</label>
                                                 <Input
                                                     id="mission-guildatons-reward"
                                                     type="number"
@@ -951,11 +956,11 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                                 </section>
 
                                 {/* COLONNE DROITE (7 cols) : Soit Catalogue Inline, Soit Formulaire Personnalisé */}
-                                <section className="flex min-h-0 flex-col rounded-xl border border-border bg-background/30 p-4 lg:col-span-7 lg:h-full lg:overflow-hidden">
+                                <section className="flex min-h-0 flex-col rounded-lg border border-border bg-background/30 p-4 lg:col-span-7 lg:h-full lg:overflow-hidden">
                                     {editorMode === 'CATALOG' ? (
                                         <div className="flex min-h-0 flex-col gap-3 lg:h-full">
                                             <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-                                                <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                                <h3 className="flex items-center gap-1.5 text-xs font-semibold   text-muted-foreground">
                                                     <MissionCategoryIcon category="ALL" className="w-3.5 h-3.5" />
                                                     Sélectionner parmi les {OFFICIAL_MISSIONS_TOTAL} missions officielles
                                                 </h3>
@@ -977,7 +982,7 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                                         </div>
                                     ) : (
                                         <div className="min-h-0 space-y-4 lg:flex-1 lg:overflow-y-auto lg:pr-1 premium-scrollbar">
-                                            <h3 className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                            <h3 className="flex items-center justify-between text-xs font-semibold   text-muted-foreground">
                                                 <span>Configuration Manuelle</span>
                                                 <span className="text-[10px] font-normal normal-case tracking-normal text-muted-foreground">
                                                     Créez votre objectif sur-mesure
@@ -1010,7 +1015,7 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                                             )}
                                             {currentMission.category === 'SONGES' && (
                                                 <>
-                                                    <div className="flex items-center gap-2 mb-4 bg-elevated/30 rounded-xl p-1">
+                                                    <div className="flex items-center gap-2 mb-4 bg-elevated/30 rounded-lg p-1">
                                                         <button
                                                             type="button"
                                                             onClick={() => updateMission(currentMission.slotIndex, { 
@@ -1018,7 +1023,7 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                                                                 title: ''
                                                             })}
                                                             className={cn(
-                                                                "flex-1 py-2 rounded-lg text-caption font-semibold uppercase tracking-wider transition-all",
+                                                                "flex-1 py-2 rounded-lg text-caption font-semibold   transition-all",
                                                                 !currentMission.payload?.epreuve
                                                                     ? "bg-info/20 text-info border border-info/30"
                                                                     : "text-muted-foreground hover:text-foreground"
@@ -1033,7 +1038,7 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                                                                 title: ''
                                                             })}
                                                             className={cn(
-                                                                "flex-1 py-2 rounded-lg text-caption font-semibold uppercase tracking-wider transition-all",
+                                                                "flex-1 py-2 rounded-lg text-caption font-semibold   transition-all",
                                                                 currentMission.payload?.epreuve
                                                                     ? "bg-info/20 text-info border border-info/30"
                                                                     : "text-muted-foreground hover:text-foreground"
@@ -1080,7 +1085,7 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                             </div>
                         </div>
                     )}
-                    <DialogFooter className="shrink-0 flex-col items-stretch gap-2 border-t border-border px-4 py-3 sm:flex-row sm:items-center sm:px-6">
+                    <DialogFooter className="da-modal-foot shrink-0 flex-col items-stretch gap-2 border-t border-border px-4 py-3 sm:flex-row sm:items-center sm:px-6">
                         {currentMission && (() => {
                             const err = validateMission(currentMission);
                             return err ? (

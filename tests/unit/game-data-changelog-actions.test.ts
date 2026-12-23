@@ -94,7 +94,7 @@ describe("publishGameDataChangelogAction", () => {
 
         const accepted = await publishGameDataChangelogAction(SNAPSHOT_ID, { allowAnomaly: true });
         expect(accepted.success).toBe(true);
-        expect(mockEnsure).toHaveBeenCalledWith(SNAPSHOT_ID, { auto: false });
+        expect(mockEnsure).toHaveBeenCalledWith(SNAPSHOT_ID, { auto: false, refresh: false });
         expect(mockRevalidate).toHaveBeenCalledWith("/god");
         expect(accepted.data).toEqual({
             messageId: "999888777666555444",

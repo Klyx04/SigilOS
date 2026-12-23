@@ -36,7 +36,7 @@ export async function getGameDataChangelogConfigAction(): Promise<{
 
 export async function publishGameDataChangelogAction(
     snapshotId: string,
-    opts: { allowAnomaly?: boolean } = {},
+    opts: { allowAnomaly?: boolean; refresh?: boolean } = {},
 ): Promise<{ success: boolean; error?: string; data?: { messageId: string | null; channelId: string | null } }> {
     if (!(await canAccessGameData())) return { success: false, error: "Non autorisé" };
     if (typeof snapshotId !== "string" || !SNAPSHOT_ID_RE.test(snapshotId)) {
@@ -66,7 +66,10 @@ export async function publishGameDataChangelogAction(
                 error: "Snapshot en anomalie : confirme la publication manuelle (allowAnomaly).",
             };
         }
-        const result = await ensurePublishedClientChangelog(snapshotId, { auto: false });
+        const result = await ensurePublishedClientChangelog(snapshotId, {
+            auto: false,
+            refresh: opts.refresh === true,
+        });
         revalidatePath("/god");
         return {
             success: true,

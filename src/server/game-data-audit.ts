@@ -197,6 +197,16 @@ function normalizeSetId(value: number | null | undefined): number {
 }
 
 /**
+ * Niveau d'objet : le client met `0` pour un objet sans exigence de niveau, la table
+ * `GameItem.level` a un défaut `1`. On normalise les deux côtés (`0` → `1`) pour ne pas
+ * signaler 17 faux divergents ; un vrai écart (ex. 1 vs 50) reste détecté.
+ */
+function normalizeItemLevel(value: unknown): number {
+    const level = normalizeInt(value);
+    return level === null || level < 1 ? 1 : level;
+}
+
+/**
  * Signature canonique des effets d'un objet — le client expose `snake_case`
  * (`effect_id`, `dice_num`, `dice_side`, `value`), la base le payload DofusDB
  * (`effectId`, `diceNum`, `diceSide`, `value`). On compare les plages (id + dés + valeur)
@@ -242,7 +252,7 @@ async function auditItems(snapshot: SnapshotForAudit): Promise<GameDataAuditFami
         if (id === null) return;
         snapshotItems.set(id, {
             name: asText(record.name),
-            level: normalizeInt(record.level) ?? 0,
+            level: normalizeItemLevel(record.level),
             typeId: normalizeInt(record.type_id),
             itemSetId: normalizeSetId(normalizeInt(record.item_set_id)),
             price: normalizeInt(record.price) ?? 0,
@@ -265,6 +275,7 @@ async function auditItems(snapshot: SnapshotForAudit): Promise<GameDataAuditFami
     const missingSample: GameDataAuditSample[] = [];
     const orphanSample: GameDataAuditSample[] = [];
     const divergentSample: GameDataAuditSample[] = [];
+    const orphanTypes = new Map<string, number>();
     let cursor: number | undefined;
     for (;;) {
         const rows = await db.gameItem.findMany({
@@ -276,6 +287,7 @@ async function auditItems(snapshot: SnapshotForAudit): Promise<GameDataAuditFami
                 name: true,
                 level: true,
                 typeId: true,
+                typeName: true,
                 itemSetId: true,
                 isDeprecated: true,
                 priceNpc: true,
@@ -290,17 +302,22 @@ async function auditItems(snapshot: SnapshotForAudit): Promise<GameDataAuditFami
             const snap = snapshotItems.get(row.ankamaId);
             if (!snap) {
                 orphanInDb += 1;
+                const typeLabel = row.typeName?.trim() || "Type inconnu";
+                orphanTypes.set(typeLabel, (orphanTypes.get(typeLabel) ?? 0) + 1);
+                const details: string[] = [];
+                if (row.typeName?.trim()) details.push(row.typeName.trim());
+                if (row.isDeprecated) details.push("déprécié");
                 pushSample(orphanSample, {
                     id: String(row.ankamaId),
                     name: row.name,
-                    detail: row.isDeprecated ? "déprécié" : undefined,
+                    detail: details.length > 0 ? details.join(" · ") : undefined,
                 });
                 continue;
             }
             seen.add(row.ankamaId);
             const mismatches: string[] = [];
             if ((snap.name ?? "") !== row.name) mismatches.push("name");
-            if (snap.level !== row.level) mismatches.push("level");
+            if (snap.level !== normalizeItemLevel(row.level)) mismatches.push("level");
             if (snap.typeId !== row.typeId) mismatches.push("type");
             if (snap.itemSetId !== normalizeSetId(row.itemSetId)) mismatches.push("itemSet");
             if (snap.price !== (row.priceNpc ?? 0)) mismatches.push("price");
@@ -330,11 +347,20 @@ async function auditItems(snapshot: SnapshotForAudit): Promise<GameDataAuditFami
         pushSample(missingSample, { id: String(id), name: snap.name ?? undefined });
     }
 
+    const topOrphanTypes = [...orphanTypes.entries()]
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        .slice(0, 5)
+        .map(([type, count]) => `${type} (${count})`)
+        .join(", ");
+    const metrics = [{ label: "Dépréciés en base", value: String(deprecated) }];
+    if (orphanInDb > 0) {
+        metrics.push({ label: "Orphelins — types principaux", value: topOrphanTypes || "Type inconnu" });
+    }
     return {
         dataset: "items",
         label: "Objets & ressources",
         table: "GameItem",
-        note: "Comparaison sur id Ankama : nom, niveau, type, panoplie, prix PNJ, poids et signature des effets (id + dés + valeur, source client vs payload DofusDB).",
+        note: "Comparaison sur id Ankama : nom, niveau (0 = 1, sans exigence), type, panoplie, prix PNJ, poids et signature des effets (id + dés + valeur, source client vs payload DofusDB). Les orphelins (présents en base, absents du client stable) sont classés par type et jamais supprimés automatiquement.",
         snapshotCount,
         databaseCount,
         snapshotFreshness: snapshotExtractedAt(snapshot, "items"),
@@ -345,7 +371,7 @@ async function auditItems(snapshot: SnapshotForAudit): Promise<GameDataAuditFami
         orphanSample,
         divergent,
         divergentSample,
-        metrics: [{ label: "Dépréciés en base", value: String(deprecated) }],
+        metrics,
     };
 }
 

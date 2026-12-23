@@ -16,9 +16,13 @@ export default function robots(): MetadataRoute.Robots {
             // `/bestiaire` est **crawlable** volontairement : ses fiches portent un `noindex, follow`
             // **par page** (seules les fiches siphonnées sont indexables, cf. `normal-monster-scope`).
             // Un `Disallow` ici empêcherait Google de *lire* ce noindex et figerait les URL dans l'index.
-            allow: isIndexable ? ['/', '/almanax', '/guilds', '/guides', '/boss', '/bestiaire', '/legal/', '/status', '/llms.txt'] : [],
+            // `/api/assets-dofus/` : seules les images publiques du jeu (allowlist de types, id borné,
+            // cache-miss rate-limité). Le reste de `/api/` reste bloqué par la règle plus générale.
+            allow: isIndexable ? ['/', '/almanax', '/guilds', '/guides', '/boss', '/bestiaire', '/legal/', '/status', '/llms.txt', '/api/assets-dofus/'] : [],
             disallow: isIndexable
-                ? ['/dashboard/', '/espace-visiteur/', '/api/', '/god/', '/mng-', '/docs/', '/_next/', '/onboarding/', '/auth/', '/overlay/'] // Hide sensitive, internal, auth-gated, and overlay routes
+                // `/_next/` n'est PLUS bloqué : Googlebot doit pouvoir charger CSS/JS pour rendre
+                // les pages (et la GSC remontait des ressources bloquées). Aucun secret n'y vit.
+                ? ['/dashboard/', '/espace-visiteur/', '/api/', '/god/', '/mng-', '/docs/', '/onboarding/', '/auth/', '/overlay/'] // Hide sensitive, internal, auth-gated, and overlay routes
                 : '/', // Full block for search engines on non-prod
         },
         sitemap: `${baseUrl}/sitemap.xml`,

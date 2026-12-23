@@ -89,6 +89,17 @@ describe("GET /api/assets-dofus/[type]/[id] — garde-fous", () => {
         expect(res.status).toBe(400);
     });
 
+    it("id trop long (anti-abus cache/Sharp) → 400", async () => {
+        const res = await GET(req("http://localhost/api/assets-dofus/monsters/" + "9".repeat(81)), ctx("monsters", "9".repeat(81)));
+        expect(res.status).toBe(400);
+    });
+
+    it("id sanitizé trop long (> 64) → 400", async () => {
+        const id = "a".repeat(65);
+        const res = await GET(req("http://localhost/api/assets-dofus/monsters/" + id), ctx("monsters", id));
+        expect(res.status).toBe(400);
+    });
+
     it("webp local présent → 200 image/webp sans fetch distant", async () => {
         const fetchMock = vi.fn();
         vi.stubGlobal("fetch", fetchMock);

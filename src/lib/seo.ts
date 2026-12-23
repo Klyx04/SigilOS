@@ -122,3 +122,37 @@ export function clampSerpDescription(
 ): string {
     return truncateAtWord(text, max);
 }
+
+/**
+ * Suffixe de niveau d'une fiche boss. Les fiches `…-2` (11 donjons homonymes au 23/12/2026,
+ * 389 impressions / 0 clic) portent le même nom de boss qu'une autre fiche : on ajoute la
+ * précision courte du donjon (ex. « Aventure ») pour ne pas cannibaliser le titre de base.
+ */
+export function composeBossLevelSuffix(
+    level: number | string,
+    levelShort: string,
+    variantLabel?: string | null,
+): string {
+    const base = `(${normalizeSerpText(levelShort)} ${level})`;
+    const variant = normalizeSerpText(variantLabel ?? "");
+    if (!variant) return base;
+    return `(${normalizeSerpText(levelShort)} ${level} — ${variant})`;
+}
+
+/**
+ * Titre SERP du hub `/almanax` : la requête mesurée est « almanax du jour » (1 262 impressions,
+ * 1 clic, position 8,67 sur 3 mois au 21/12/2026). On ajoute la date du jour quand elle est
+ * connue, sans dépasser la borne SERP ; si la date manque (source indisponible), on garde le
+ * titre de base intact (fail-soft, jamais de titre vide).
+ */
+export function buildAlmanaxTitle(baseTitle: string, dateLabel: string | null | undefined): string {
+    const base = normalizeSerpText(baseTitle);
+    const label = normalizeSerpText(dateLabel ?? "");
+    if (!label) return base;
+    // Remplace le qualificatif générique par la date, en gardant « almanax du jour » en tête.
+    const prefix = /^almanax du jour/i.test(base) ? "Almanax du jour" : base;
+    const full = `${prefix} (${label}) : offrande et bonus`;
+    if (full.length <= SERP_TITLE_MAX_LENGTH) return full;
+    const short = `${prefix} (${label})`;
+    return short.length <= SERP_TITLE_MAX_LENGTH ? short : base;
+}

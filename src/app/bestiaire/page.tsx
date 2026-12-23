@@ -144,30 +144,6 @@ export default async function BestiaryHubPage() {
                 </header>
 
                 <BestiaryHubClient hub={hub} labels={labels} />
-
-                {/* Liens de maillage interne et rendu serveur optimisé pour les moteurs */}
-                <div
-                    className="sr-only"
-                    aria-hidden="true"
-                    style={{ contentVisibility: "auto", containIntrinsicSize: "auto 600px" }}
-                >
-                    {hub.families.map((family) =>
-                        family.monsters.map((monster) => (
-                            <Link key={monster.slug} href={`/bestiaire/${monster.slug}`}>
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img
-                                    src=""
-                                    alt=""
-                                    width={32}
-                                    height={32}
-                                    decoding="async"
-                                    loading="lazy"
-                                />
-                                {monster.name}
-                            </Link>
-                        ))
-                    )}
-                </div>
             </main>
 
             <GalacticFooter isMember={userContext.isMember} />

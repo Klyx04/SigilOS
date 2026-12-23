@@ -301,17 +301,20 @@ describe("fiche publique et onglet interne — même source, même rendu", () =>
         expect(robots).not.toMatch(/disallow:[\s\S]*?'\/bestiaire/);
     });
 
-    it("le sommaire `/bestiaire` porte les liens des fiches (maillage interne), une seule fois", () => {
+    it("le sommaire `/bestiaire` porte les liens des fiches (maillage interne), sans lien caché", () => {
         // 🎯 Mesure user (11/10/2026) : « un hub `/bestiaire` (serveur) : familles + fiches
         // siphonnées listées en HTML → 1 page qui pousse 59 fiches ». Sans lui : 0 lien
         // `/bestiaire/` dans le HTML de `/boss` (liste chargée côté client) et `/bestiaire` → 404.
         const hub = readSource("src/app/bestiaire/page.tsx");
+        const client = readSource("src/app/bestiaire/_components/bestiary-hub-client.tsx");
         expect(hub).toContain("getBestiaryHub");
         // Indexable (≠ les ~5 000 fiches auto-générées en noindex) + canonical unique.
         expect(hub).toContain("robots: hasContent ? { index: true, follow: true }");
         expect(hub).toContain("alternates: { canonical: `${getAppBaseUrl()}/bestiaire` }");
         // Un lien RÉEL par fiche, rendu côté serveur, plus le balisage `CollectionPage`/`ItemList`.
-        expect(hub).toContain("href={`/bestiaire/${monster.slug}`}");
+        expect(client).toContain("href={`/bestiaire/${monster.slug}`}");
+        expect(hub).not.toContain("sr-only");
+        expect(hub).not.toContain('aria-hidden="true"');
         expect(hub).toContain('"@type": "CollectionPage"');
         expect(hub).toContain('"@type": "ItemList"');
         expect(hub).not.toMatch(/^"use client"/m);

@@ -7,6 +7,14 @@ import { ASSET_DIRS, ensureAssetDirsExist } from '@/lib/dofus-asset-siphon';
 import { safeFetch } from '@/lib/safe-fetch';
 import { isRemoteSpriteFetchEnabled } from '@/lib/dofus-monster-assets';
 import { logger } from '@/lib/logger';
+import { rateLimit } from '@/lib/ratelimit';
+import { getClientIp } from '@/lib/client-ip';
+
+// Bornes anti-abus du proxy public d'images (Googlebot explore ces URLs depuis 2026-12).
+const MAX_ASSET_RAW_ID_LENGTH = 80;
+const MAX_ASSET_ID_LENGTH = 64;
+const ASSET_MISS_RATE_LIMIT = 120; // requêtes/min/IP, uniquement sur cache-miss distant
+const ASSET_MISS_RATE_WINDOW_MS = 60_000;
 
 // 🛡️ Garde-fou mémoire : limite Sharp pour éviter tout crash V8 OOM lors de rafales
 if (typeof (sharp as any)?.cache === 'function') {
@@ -92,8 +100,13 @@ export async function GET(
         }
 
         const assetType = type as AssetType;
+        if (typeof rawId !== 'string' || rawId.length === 0 || rawId.length > MAX_ASSET_RAW_ID_LENGTH) {
+            return new NextResponse('ID invalide', { status: 400 });
+        }
         const safeId = rawId.replace(/[^a-zA-Z0-9_-]/g, '').replace(/\.webp$/, '');
-        if (!safeId) return new NextResponse('ID invalide', { status: 400 });
+        if (!safeId || safeId.length > MAX_ASSET_ID_LENGTH) {
+            return new NextResponse('ID invalide', { status: 400 });
+        }
 
         // Un id purement numérique est adressable sur DofusDB (fiche + asset) ; un CUID Prisma
         // ne l'est pas → aucun lookup devinable (fail-closed, plus bas).
@@ -144,6 +157,18 @@ export async function GET(
             } catch {
                 // Re-téléchargement si corrompu
             }
+        }
+
+        // Cache-miss uniquement (les hits disque ci-dessus ne sont jamais throttlés) : borne les
+        // fetchs distants + Sharp + écritures disque. Fail-closed : au-delà, placeholder neutre.
+        const missLimit = await rateLimit(
+            `asset-fetch:${getClientIp(req)}`,
+            ASSET_MISS_RATE_LIMIT,
+            ASSET_MISS_RATE_WINDOW_MS,
+        );
+        if (!missLimit.success) {
+            logger.warn('[assets-dofus] cache-miss rate limit atteint', { type: assetType });
+            return placeholderResponse();
         }
 
         // 1bis. Espace d'APPARENCE (`sprite=1`) : on sert le fichier amont **tel quel**, jamais un

@@ -54,7 +54,7 @@
 | 22 | `deslop` (L) | Déslop global : dashboard, admin, modales, ressources, missions, ladder, worldmap | ouvert · aligner les nouveautés · landing Gouache livrée 20/12 (rang 69) | L-1 → L-4 | — (à créer) | — |
 | 23 | `guildes-admin` (M) | Guildes & admin : calendrier, profil, stuff, édition staff, logs | volet `membres` livré (05/10) · **inventaire des mules** et **pseudo vérifié au ladder + embed « fin d'essai »** livrés le 25/10 | M-1 reste (calendrier/profil/stuff) → M-2 → M-3 | `docs/plans/PLAN-DESLOP-ANNUAIRE.md` | — |
 | 24 | `god-refonte` (O) | Refonte God « Guildes & Users » ; tickets d'exploitation : signalements fusionnés le 14/11, **G4 livré le 15/11** (panneau dédié, catégories libres, runtime, CSAT) | plan vivant ; **tickets clos** | G1 → G12 | `docs/plans/PLAN-REFONTE-GOD-GUILDES.md` | — |
-| 25 | `acquisition` (E) | SEO / contenu : autorité avant volume | #1683–#1688 : guides 3.7/3.8, sitemap, Rush, DA Gouache, raids | E-1 → E-2 → E-3 ; backfill `MonsterStat` | `docs/plans/SEO_REPRISE.md` | **D6** |
+| 25 | `acquisition` (E) | SEO / contenu : autorité avant volume | 23/12 : assainissement (robots, hub, -2, almanax, skill) | E-1 → E-2 → E-3 ; backfill `MonsterStat` | `docs/plans/SEO_REPRISE.md` | **D6** |
 | 27 | `salons-vocaux` (Q) | Module « salons vocaux temporaires » (cahier V2.1) | idée neuve, **à cadrer** | cadrage → lots | `docs/plans/PLAN-SALONS-VOCAUX.md` | **D4** |
 | 28 | `onboarding` (ONB) | Onboarding & acquisition (prospect → guilde) | proposition du 06/09 | valider la proposition + migration | `docs/plans/PLAN-REFONTE-ONBOARDING.md` | **D5** |
 | 29 | `reseau` (NET) | Durcissement réseau : Cloudflare/WAF devant `sigilos.fr` ? | à décider | décision + DPA + pages RGPD | — | **D8** |
@@ -197,7 +197,7 @@
 
 | ID | Chantier | Livré |
 |---|---|---|
-| `GUIDES-SEO-RAIDS` | Guides, SEO, Rush, overlays raids, outils PWR/Brisage, énigmes coop (#1683–#1691) — verrous `guides-*`, `raid-*`, `*-lot7` | 22/12/2026 |
+| `GUIDES-SEO-RAIDS` | Guides, SEO, Rush, overlays raids, outils PWR/Brisage, énigmes coop (#1683–#1691 SEO 23/12) — verrous `guides-*`, `raid-*`, `*-lot7` | 23/12/2026 |
 | `UI-MISSIONS` | Missions — Gouache (2 pages, visuel, 5 modales) — verrou `missions-da-gouache` | 23/12/2026 |
 | `UI-CALENDAR` | Calendrier — DA Gouache (en-tête illustré Gouache, grille, cartes, 7 modales) — verrou `calendar-da-gouache` (5) | 21/12/2026 |
 | `UI-SERVICES` | Services — DA Gouache (9 modales) — verrou `services-da-gouache` (8) | 21/12/2026 |

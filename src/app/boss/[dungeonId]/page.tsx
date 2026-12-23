@@ -8,7 +8,7 @@ import { GalacticFooter } from "@/components/layout/galactic-footer";
 import { JsonLd } from "@/components/shared/json-ld";
 import { auth } from "@/auth";
 import { getAppBaseUrl } from "@/lib/utils";
-import { clampSerpDescription, composeSerpTitle } from "@/lib/seo";
+import { clampSerpDescription, composeBossLevelSuffix, composeSerpTitle } from "@/lib/seo";
 import { db } from "@/lib/prisma";
 import { bountyIdFromLegacySlug } from "@/lib/bounty";
 import { getMonsterStats, getDungeonMonsters } from "@/server/actions/game-data-actions";
@@ -85,6 +85,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   /** Segment canonique (slug prioritaire, repli identifiant) : canonical + Open Graph. */
   const canonicalSegment = dungeon?.slug || titan?.slug || bounty?.slug || key;
   const canonicalUrl = `${getAppBaseUrl()}/boss/${canonicalSegment}`;
+  // Fiches homonymes `…-2` : préciser le donjon (ou sa variante entre parenthèses) dans le
+  // suffixe de niveau pour ne pas publier deux titres SERP identiques (11 pages, 389 impr., 0 clic).
+  const variantShortLabel = /-2$/.test(canonicalSegment)
+    ? (dungeonLabel.match(/\(([^)]+)\)/)?.[1] ?? dungeonLabel)
+    : null;
+  const bossLevelSuffix = composeBossLevelSuffix(level, t.bossPage.levelShort, variantShortLabel);
   if (bounty) {
     return {
       // `absolute` : on maîtrise la longueur SERP — le template du layout ajouterait
@@ -92,7 +98,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       title: {
         absolute: composeSerpTitle(
           bossName,
-          `(${t.bossPage.levelShort} ${level})`,
+          bossLevelSuffix,
           locale === "en" ? "wanted bounty" : "avis de recherche",
         ),
       },
@@ -117,7 +123,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title: {
       absolute: composeSerpTitle(
         bossName,
-        `(${t.bossPage.levelShort} ${level})`,
+        bossLevelSuffix,
         locale === "en" ? "spells, ranges & resistances" : "sorts, portées, résistances",
       ),
     },

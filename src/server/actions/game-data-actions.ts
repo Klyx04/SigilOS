@@ -638,6 +638,12 @@ export interface BestiaryHubMonster {
     /** Niveau du premier palier (`0` = non renseigné par le bestiaire local). */
     level: number;
     monsterId: number;
+    /**
+     * `true` seulement pour les fiches **documentées** (siphonnées, donc indexables et au sitemap).
+     * Les autres sont servies en `noindex, follow` : le client ne doit pas émettre de `<a href>`
+     * crawlable vers elles (bouton + navigation JS, même rendu pour tous).
+     */
+    indexable: boolean;
 }
 
 /** Famille du sommaire : ses fiches documentées, sous leur libellé officiel DofusDB. */
@@ -753,6 +759,7 @@ function buildBestiaryHubPayload(
             name: monster.name,
             level: monster.level,
             monsterId: monster.monsterId,
+            indexable: documented.has(slug),
         });
         listed += 1;
     }

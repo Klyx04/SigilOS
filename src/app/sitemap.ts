@@ -147,7 +147,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             if (!day) continue;
             routes.push({
                 url: `${baseUrl}/almanax/${day}`,
-                lastModified: now,
+                // Pas de lastmod artificiel : la page du jour suit le calendrier, pas une
+                // réécriture à chaque passage robot (Google ignore un lastmod non fiable).
                 changeFrequency: "daily",
                 priority: 0.5,
             });
@@ -188,7 +189,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         if (monsters.length > 0) {
             routes.push({
                 url: `${baseUrl}/bestiaire`,
-                lastModified: now,
                 changeFrequency: "weekly",
                 priority: 0.7,
             });

@@ -1023,8 +1023,8 @@ export const fr = {
 
     // Boss & Bestiaire
     bossPage: {
-        metaTitle: "Fiches Boss & Donjons Dofus Unity : Sorts, Portées & Stratégies | SigilOS",
-        metaDesc: "Explorez tous les donjons et boss de Dofus Unity : grilles isométriques de portée des sorts, lignes de vue, résistances et mini-fenêtre overlay détachable par-dessus votre jeu. 100% gratuit et sans inscription.",
+        metaTitle: "Boss & Donjons Dofus Unity : sorts, portées et stratégies",
+        metaDesc: "Fiches boss et donjons Dofus Unity : sorts, portées, résistances, placement et overlay en jeu. Gratuit, sans compte.",
         breadcrumbBoss: "Fiches Boss & Donjons",
         backHome: "Accueil",
         freeBadge: "Accès libre · sans inscription",

@@ -53,9 +53,9 @@ export async function runGameDataAuditAction(): Promise<{
         logger.error("[god] audit game-data:", {
             error: error instanceof Error ? error.message : String(error),
         });
-        return {
-            success: false,
-            error: (error instanceof Error ? error.message : "Audit impossible").slice(0, 160),
-        };
+        if (error instanceof Error && error.name === "GameDataAuditBusyError") {
+            return { success: false, error: "Audit déjà en cours, réessaie dans un instant." };
+        }
+        return { success: false, error: "Audit impossible" };
     }
 }

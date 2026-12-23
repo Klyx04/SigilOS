@@ -10,7 +10,7 @@
  * (Lot 2 bis phase 2) fera l'objet d'un lot séparé, après lecture de ce rapport.
  */
 
-import { readFile } from "fs/promises";
+import { mkdir, open, readFile, rm, stat } from "fs/promises";
 import path from "path";
 import { db } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
@@ -30,6 +30,15 @@ import {
 import { streamNdjsonRecords } from "@/server/game-data-ndjson";
 
 const AUDIT_SCHEMA = 1;
+const AUDIT_LOCK_STALE_MS = 120_000;
+
+/** Un audit est déjà en cours (verrou fichier partagé app ↔ worker). */
+export class GameDataAuditBusyError extends Error {
+    constructor(message = "Audit déjà en cours") {
+        super(message);
+        this.name = "GameDataAuditBusyError";
+    }
+}
 
 interface SnapshotForAudit {
     id: string;
@@ -81,7 +90,11 @@ async function forEachSnapshotRecord(
     onRecord: (record: JsonRecord) => void,
 ): Promise<number> {
     const filePath = clientSnapshotDatasetPath(snapshot.clientVersion, snapshot.snapshotSha256, dataset);
-    if (!(await clientSnapshotFileExists(filePath))) return 0;
+    // Fail-closed : un fichier de dataset absent produirait des « orphelins » massifs faux
+    // (toute la table paraîtrait absente du snapshot) — on refuse le rapport.
+    if (!(await clientSnapshotFileExists(filePath))) {
+        throw new Error(`Dataset ${dataset} absent du snapshot ${snapshot.clientVersion} : audit impossible.`);
+    }
     let count = 0;
     for await (const record of streamNdjsonRecords(filePath)) {
         count += 1;
@@ -92,6 +105,38 @@ async function forEachSnapshotRecord(
 
 export function auditReportFilePath(): string {
     return path.join(gameDataPrivateUploadsRoot(), "game-data", "audits", "latest.json");
+}
+
+/** Verrou exclusif d'audit (fichier `.lock`, `wx` atomique) ; `null` si un audit tourne déjà. */
+async function acquireGameDataAuditLock(): Promise<(() => Promise<void>) | null> {
+    const lockPath = `${auditReportFilePath()}.lock`;
+    await mkdir(path.dirname(lockPath), { recursive: true });
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+            const handle = await open(lockPath, "wx");
+            try {
+                await handle.writeFile(JSON.stringify({ pid: process.pid, at: Date.now() }), "utf8");
+            } finally {
+                await handle.close();
+            }
+            return async () => {
+                await rm(lockPath, { force: true }).catch(() => undefined);
+            };
+        } catch (error) {
+            if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+            try {
+                const info = await stat(lockPath);
+                if (Date.now() - info.mtimeMs > AUDIT_LOCK_STALE_MS) {
+                    await rm(lockPath, { force: true }).catch(() => undefined);
+                    continue;
+                }
+            } catch {
+                continue;
+            }
+            return null;
+        }
+    }
+    return null;
 }
 
 export async function readGameDataAuditReport(): Promise<GameDataAuditReport | null> {
@@ -112,24 +157,37 @@ export async function writeGameDataAuditReport(report: GameDataAuditReport): Pro
     );
 }
 
-/** Snapshot de référence : dernier snapshot COMPLETE **stable** (`release`), sinon le dernier. */
+const REFERENCE_SNAPSHOT_SELECT = {
+    id: true,
+    clientVersion: true,
+    environment: true,
+    snapshotSha256: true,
+    completedAt: true,
+    manifest: true,
+} as const;
+
+/**
+ * Snapshot de référence : dernier COMPLETE **stable** (`environment` ≠ `beta`), sinon le
+ * dernier COMPLETE (bêta seule). Deux requêtes dédiées : une bêta plus récente ne peut
+ * jamais masquer un snapshot stable plus ancien.
+ */
 async function selectReferenceSnapshot(): Promise<SnapshotForAudit> {
-    const snapshots = await db.gameDataSnapshot.findMany({
-        where: { status: "COMPLETE" },
-        orderBy: [{ completedAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
-        select: {
-            id: true,
-            clientVersion: true,
-            environment: true,
-            snapshotSha256: true,
-            completedAt: true,
-            manifest: true,
-        },
-        take: 10,
+    const orderBy = [{ completedAt: { sort: "desc" as const, nulls: "last" as const } }, { createdAt: "desc" as const }];
+    const stable = await db.gameDataSnapshot.findMany({
+        where: { status: "COMPLETE", environment: { not: "beta" } },
+        orderBy,
+        select: REFERENCE_SNAPSHOT_SELECT,
+        take: 1,
     });
-    if (snapshots.length === 0) throw new Error("Aucun snapshot COMPLETE : envoyer un snapshot d'abord.");
-    const stable = snapshots.find((snapshot) => snapshot.environment !== "beta");
-    return (stable ?? snapshots[0]) as SnapshotForAudit;
+    if (stable.length > 0) return stable[0] as SnapshotForAudit;
+    const latest = await db.gameDataSnapshot.findMany({
+        where: { status: "COMPLETE" },
+        orderBy,
+        select: REFERENCE_SNAPSHOT_SELECT,
+        take: 1,
+    });
+    if (latest.length === 0) throw new Error("Aucun snapshot COMPLETE : envoyer un snapshot d'abord.");
+    return latest[0] as SnapshotForAudit;
 }
 
 const ITEM_BATCH_SIZE = 1000;
@@ -463,8 +521,13 @@ async function auditQuests(
     const max = await db.gameQuest.aggregate({ _max: { updatedAt: true } });
     const dbMap = new Map<number, (typeof rows)[number]>();
     let withoutId = 0;
+    let duplicateDbIds = 0;
     for (const row of rows) {
-        if (row.dofusDbId === null) withoutId += 1;
+        if (row.dofusDbId === null) {
+            withoutId += 1;
+            continue;
+        }
+        if (dbMap.has(row.dofusDbId)) duplicateDbIds += 1;
         else dbMap.set(row.dofusDbId, row);
     }
     const snapshotQuestIds = new Set<number>();
@@ -497,20 +560,20 @@ async function auditQuests(
     const orphanSample: GameDataAuditSample[] = [];
     let orphanInDb = 0;
     for (const row of rows) {
-        if (row.dofusDbId === null || !snapshotQuestIds.has(row.dofusDbId)) {
-            orphanInDb += 1;
-            pushSample(orphanSample, {
-                id: row.dofusDbId !== null ? String(row.dofusDbId) : "(sans dofusDbId)",
-                name: row.name,
-            });
-        }
+        if (row.dofusDbId === null) continue;
+        if (snapshotQuestIds.has(row.dofusDbId)) continue;
+        orphanInDb += 1;
+        pushSample(orphanSample, { id: String(row.dofusDbId), name: row.name });
     }
+    const metrics: { label: string; value: string }[] = [];
+    if (withoutId > 0) metrics.push({ label: "Lignes sans dofusDbId", value: String(withoutId) });
+    if (duplicateDbIds > 0) metrics.push({ label: "Doublons dofusDbId", value: String(duplicateDbIds) });
     return {
         family: {
             dataset: "quests",
             label: "Quêtes",
             table: "GameQuest",
-            note: "Comparaison par `dofusDbId` (name, levelMin, levelMax).",
+            note: "Comparaison par `dofusDbId` (name, levelMin, levelMax) ; lignes sans `dofusDbId` comptées à part (pas des orphelines).",
             snapshotCount,
             databaseCount: rows.length,
             snapshotFreshness: snapshotExtractedAt(snapshot, "quests"),
@@ -521,7 +584,7 @@ async function auditQuests(
             orphanSample,
             divergent,
             divergentSample,
-            metrics: withoutId > 0 ? [{ label: "Lignes sans dofusDbId", value: String(withoutId) }] : undefined,
+            metrics: metrics.length > 0 ? metrics : undefined,
         },
         snapshotQuestIds,
     };
@@ -586,8 +649,13 @@ async function auditDungeons(snapshot: SnapshotForAudit): Promise<GameDataAuditF
     const max = await db.dungeon.aggregate({ _max: { updatedAt: true } });
     const dbByDofusDbId = new Map<number, (typeof rows)[number]>();
     let withoutDofusdbId = 0;
+    let duplicateDofusdbIds = 0;
     for (const row of rows) {
-        if (row.dofusdbId === null) withoutDofusdbId += 1;
+        if (row.dofusdbId === null) {
+            withoutDofusdbId += 1;
+            continue;
+        }
+        if (dbByDofusDbId.has(row.dofusdbId)) duplicateDofusdbIds += 1;
         else dbByDofusDbId.set(row.dofusdbId, row);
     }
     const seen = new Set<number>();
@@ -635,7 +703,12 @@ async function auditDungeons(snapshot: SnapshotForAudit): Promise<GameDataAuditF
         orphanSample,
         divergent,
         divergentSample,
-        metrics: [{ label: "Lignes sans dofusdbId", value: String(withoutDofusdbId) }],
+        metrics: [
+            { label: "Lignes sans dofusdbId", value: String(withoutDofusdbId) },
+            ...(duplicateDofusdbIds > 0
+                ? [{ label: "Doublons dofusdbId", value: String(duplicateDofusdbIds) }]
+                : []),
+        ],
     };
 }
 
@@ -657,6 +730,8 @@ async function auditClassSpellbook(snapshot: SnapshotForAudit): Promise<GameData
             return count;
         })(),
     ]);
+    const spellHash = snapshotDatasetHash(snapshot, "spells");
+    const levelHash = snapshotDatasetHash(snapshot, "spell_levels");
     return {
         dataset: "spells + spell_levels",
         label: "Grimoires de classes",
@@ -672,7 +747,11 @@ async function auditClassSpellbook(snapshot: SnapshotForAudit): Promise<GameData
         orphanSample: [],
         divergent: 0,
         divergentSample: [],
-        metrics: [{ label: "Niveaux de sorts (snapshot)", value: String(levelCount) }],
+        metrics: [
+            { label: "Niveaux de sorts (snapshot)", value: String(levelCount) },
+            ...(spellHash ? [{ label: "Hash spells", value: spellHash.slice(0, 12) }] : []),
+            ...(levelHash ? [{ label: "Hash spell_levels", value: levelHash.slice(0, 12) }] : []),
+        ],
     };
 }
 
@@ -699,7 +778,7 @@ async function auditDofusGuide(snapshot: SnapshotForAudit, snapshotQuestIds: Set
         dataset: "quests",
         label: "Guide des Dofus (curation)",
         table: "DofusItem + DofusQuestEntry",
-        note: "Contenu éditorial (jamais écrasé par un import) : on signale seulement les entrées dont la quête `dofusdbId` n'existe plus dans le snapshot.",
+        note: "Contenu éditorial (jamais écrasé par un import) : on signale seulement les entrées dont la quête `dofusdbId` n'existe plus dans le snapshot. `DofusQuestEntry` n'a pas d'horodatage : fraîcheur = `DofusItem.updatedAt`.",
         snapshotCount: snapshotQuestIds.size,
         databaseCount: entries.length,
         snapshotFreshness: snapshotExtractedAt(snapshot, "quests"),
@@ -718,59 +797,65 @@ async function auditDofusGuide(snapshot: SnapshotForAudit, snapshotQuestIds: Set
     };
 }
 
-/** Exécute l'audit complet (lecture seule) et renvoie le rapport (non écrit ici). */
+/** Exécute l'audit complet (lecture seule, verrou exclusif) et renvoie le rapport (non écrit ici). */
 export async function runGameDataAudit(): Promise<GameDataAuditReport> {
-    const snapshot = await selectReferenceSnapshot();
-    const items = await auditItems(snapshot);
-    const itemSets = await auditItemSets(snapshot);
-    const effects = await auditEffects(snapshot);
-    const characteristics = await auditCharacteristics(snapshot);
-    const { family: quests, snapshotQuestIds } = await auditQuests(snapshot);
-    const monsters = await auditMonsters(snapshot);
-    const dungeons = await auditDungeons(snapshot);
-    const classSpellbook = await auditClassSpellbook(snapshot);
-    const dofusGuide = await auditDofusGuide(snapshot, snapshotQuestIds);
-    // Le hash du dataset de référence vient du manifeste (les familles combinées ou
-     // éditoriales pointent vers le dataset source correspondant).
-    const families = [
-        items,
-        itemSets,
-        effects,
-        characteristics,
-        quests,
-        monsters,
-        dungeons,
-        classSpellbook,
-        dofusGuide,
-    ].map((family) => ({
-        ...family,
-        snapshotHash: snapshotDatasetHash(
-            snapshot,
-            family.dataset === "spells + spell_levels" ? "spells" : family.dataset,
-        ),
-    }));
-    const report: GameDataAuditReport = {
-        schema: AUDIT_SCHEMA,
-        generatedAt: new Date().toISOString(),
-        snapshot: {
-            id: snapshot.id,
-            clientVersion: snapshot.clientVersion,
-            environment: snapshot.environment,
-            snapshotSha256: snapshot.snapshotSha256,
-            completedAt: isoOrNull(snapshot.completedAt),
-        },
-        families,
-        summary: {
-            missingInDb: families.reduce((sum, family) => sum + family.missingInDb, 0),
-            orphanInDb: families.reduce((sum, family) => sum + family.orphanInDb, 0),
-            divergent: families.reduce((sum, family) => sum + family.divergent, 0),
-        },
-    };
-    logger.info("[GameDataAudit] audit lecture seule terminé", {
-        snapshotVersion: snapshot.clientVersion,
-        missing: report.summary.missingInDb,
-        orphans: report.summary.orphanInDb,
-        divergent: report.summary.divergent,
-    });
-    return report;
+    const release = await acquireGameDataAuditLock();
+    if (!release) throw new GameDataAuditBusyError("Audit déjà en cours");
+    try {
+        const snapshot = await selectReferenceSnapshot();
+        const items = await auditItems(snapshot);
+        const itemSets = await auditItemSets(snapshot);
+        const effects = await auditEffects(snapshot);
+        const characteristics = await auditCharacteristics(snapshot);
+        const { family: quests, snapshotQuestIds } = await auditQuests(snapshot);
+        const monsters = await auditMonsters(snapshot);
+        const dungeons = await auditDungeons(snapshot);
+        const classSpellbook = await auditClassSpellbook(snapshot);
+        const dofusGuide = await auditDofusGuide(snapshot, snapshotQuestIds);
+        // Le hash du dataset de référence vient du manifeste ; les familles composites
+        // (`spells + spell_levels`) exposent leurs deux hashes dans leurs métriques.
+        const families = [
+            items,
+            itemSets,
+            effects,
+            characteristics,
+            quests,
+            monsters,
+            dungeons,
+            classSpellbook,
+            dofusGuide,
+        ].map((family) => ({
+            ...family,
+            snapshotHash:
+                family.dataset === "spells + spell_levels"
+                    ? null
+                    : snapshotDatasetHash(snapshot, family.dataset),
+        }));
+        const report: GameDataAuditReport = {
+            schema: AUDIT_SCHEMA,
+            generatedAt: new Date().toISOString(),
+            snapshot: {
+                id: snapshot.id,
+                clientVersion: snapshot.clientVersion,
+                environment: snapshot.environment,
+                snapshotSha256: snapshot.snapshotSha256,
+                completedAt: isoOrNull(snapshot.completedAt),
+            },
+            families,
+            summary: {
+                missingInDb: families.reduce((sum, family) => sum + family.missingInDb, 0),
+                orphanInDb: families.reduce((sum, family) => sum + family.orphanInDb, 0),
+                divergent: families.reduce((sum, family) => sum + family.divergent, 0),
+            },
+        };
+        logger.info("[GameDataAudit] audit lecture seule terminé", {
+            snapshotVersion: snapshot.clientVersion,
+            missing: report.summary.missingInDb,
+            orphans: report.summary.orphanInDb,
+            divergent: report.summary.divergent,
+        });
+        return report;
+    } finally {
+        await release();
+    }
 }

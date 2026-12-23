@@ -155,6 +155,7 @@ export function GameDataClientSnapshotsPanel({
     }, [variant]);
 
     const runAudit = async () => {
+        if (auditBusy) return;
         setAuditBusy(true);
         try {
             const res = await runGameDataAuditAction();
@@ -368,8 +369,9 @@ export function GameDataClientSnapshotsPanel({
                             </div>
                         </div>
                         <ul className="space-y-2">
-                            {audit.families.map((family) => {
+                            {audit.families.map((family, familyIndex) => {
                                 const familyKey = `${family.dataset}:${family.table}`;
+                                const sampleListId = `audit-samples-${familyIndex}`;
                                 const open = auditOpenFamily === familyKey;
                                 const hasSamples =
                                     family.missingSample.length > 0 ||
@@ -451,6 +453,8 @@ export function GameDataClientSnapshotsPanel({
                                                     onClick={() =>
                                                         setAuditOpenFamily(open ? null : familyKey)
                                                     }
+                                                    aria-expanded={open}
+                                                    aria-controls={sampleListId}
                                                     className="inline-flex items-center gap-1 text-[11px] font-bold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                                                 >
                                                     {open ? (
@@ -461,7 +465,10 @@ export function GameDataClientSnapshotsPanel({
                                                     {open ? "Masquer" : "Voir"} les échantillons
                                                 </button>
                                                 {open ? (
-                                                    <div className="mt-1.5 grid grid-cols-1 gap-2 md:grid-cols-3">
+                                                    <div
+                                                        id={sampleListId}
+                                                        className="mt-1.5 grid grid-cols-1 gap-2 md:grid-cols-3"
+                                                    >
                                                         <AuditSampleList
                                                             title="Manquants dans la base"
                                                             count={family.missingInDb}

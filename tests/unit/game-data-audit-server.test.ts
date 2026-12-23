@@ -81,9 +81,9 @@ function manifest(version: string, sha: string) {
     };
 }
 
-function writeSnapshots() {
-    const release = { version: "3.8.4.9", sha: SHA_RELEASE };
-    writeGz(release, "items", [
+function writeSnapshots(version = "3.8.4.9", sha = SHA_RELEASE) {
+    const snapshot = { version, sha };
+    writeGz(snapshot, "items", [
         {
             id: 10,
             name: "Sceau",
@@ -96,31 +96,31 @@ function writeSnapshots() {
         },
         { id: 11, name: "Nouveau", level: 1, type_id: 1, item_set_id: -1, price: 0, real_weight: 0, effects: [] },
     ]);
-    writeGz(release, "item_sets", [{ id: 1107, name: "Panoplie", items: [10, 12] }]);
-    writeGz(release, "effects", [
+    writeGz(snapshot, "item_sets", [{ id: 1107, name: "Panoplie", items: [10, 12] }]);
+    writeGz(snapshot, "effects", [
         { id: 125, description: "Vitalité" },
         { id: 126, description: "Force" },
     ]);
-    writeGz(release, "characteristics", [
+    writeGz(snapshot, "characteristics", [
         { id: 11, name: "Vitalité" },
         { id: 12, name: "Force" },
     ]);
-    writeGz(release, "quests", [
+    writeGz(snapshot, "quests", [
         { id: 18, name: "Quête", level_min: 70, level_max: 70 },
         { id: 19, name: "Nouvelle", level_min: 1, level_max: 10 },
     ]);
-    writeGz(release, "monsters", [
+    writeGz(snapshot, "monsters", [
         { id: 1, name: "Bouftou" },
         { id: 2, name: "Nouveau monstre" },
     ]);
-    writeGz(release, "dungeons", [{ id: 1, name: "Cour du Bouftou Royal" }]);
-    writeGz(release, "spells", [{ id: 1 }, { id: 2 }]);
-    writeGz(release, "spell_levels", [{ id: 1 }, { id: 2 }, { id: 3 }]);
+    writeGz(snapshot, "dungeons", [{ id: 1, name: "Cour du Bouftou Royal" }]);
+    writeGz(snapshot, "spells", [{ id: 1 }, { id: 2 }]);
+    writeGz(snapshot, "spell_levels", [{ id: 1 }, { id: 2 }, { id: 3 }]);
 }
 
 function setupDatabase() {
     const maxDate = { _max: { updatedAt: REF_DATE } };
-    mockDb.gameDataSnapshot.findMany.mockResolvedValue([
+    const snapshots = [
         {
             id: "snap_beta",
             clientVersion: "3.8.8.17",
@@ -137,7 +137,12 @@ function setupDatabase() {
             completedAt: new Date("2026-12-23T12:05:00Z"),
             manifest: manifest("3.8.4.9", SHA_RELEASE),
         },
-    ]);
+    ];
+    mockDb.gameDataSnapshot.findMany.mockImplementation(async (args: { where?: { environment?: { not?: string } }; take?: number }) =>
+        snapshots
+            .filter((snapshot) => !args?.where?.environment?.not || snapshot.environment !== args.where.environment.not)
+            .slice(0, args?.take ?? 10),
+    );
 
     mockDb.gameItem.findMany.mockResolvedValue([
         {
@@ -282,8 +287,8 @@ describe("runGameDataAudit", () => {
 
         const spellbook = byDataset.get("spells + spell_levels");
         expect(spellbook).toBeDefined();
-        expect(spellbook).toMatchObject({ snapshotCount: 2, databaseCount: 20 });
-        expect(spellbook?.metrics).toEqual([{ label: "Niveaux de sorts (snapshot)", value: "3" }]);
+        expect(spellbook).toMatchObject({ snapshotCount: 2, databaseCount: 20, snapshotHash: null });
+        expect(spellbook?.metrics).toContainEqual({ label: "Niveaux de sorts (snapshot)", value: "3" });
 
         const guideFamily = report.families.find((family) => family.dataset === "quests" && family.table.startsWith("Dofus"));
         expect(guideFamily?.label).toBe("Guide des Dofus (curation)");
@@ -316,6 +321,128 @@ describe("runGameDataAudit", () => {
         expect(effects?.missingSample).toHaveLength(15);
     });
 
+    it("choisit le stable même au-delà des 10 snapshots bêta les plus récents", async () => {
+        const betaRows = Array.from({ length: 10 }, (_, index) => ({
+            id: `snap_beta_${index}`,
+            clientVersion: "3.8.8.17",
+            environment: "beta",
+            snapshotSha256: SHA_BETA,
+            completedAt: new Date(Date.UTC(2026, 11, 23, 18, index)),
+            manifest: manifest("3.8.8.17", SHA_BETA),
+        }));
+        const releaseRow = {
+            id: "snap_release_old",
+            clientVersion: "3.8.4.9",
+            environment: "release",
+            snapshotSha256: SHA_RELEASE,
+            completedAt: new Date("2026-12-23T10:00:00Z"),
+            manifest: manifest("3.8.4.9", SHA_RELEASE),
+        };
+        mockDb.gameDataSnapshot.findMany.mockImplementation(
+            async (args: { where?: { environment?: { not?: string } }; take?: number }) => {
+                const all = [...betaRows, releaseRow];
+                return all
+                    .filter(
+                        (snapshot) =>
+                            !args?.where?.environment?.not || snapshot.environment !== args.where.environment.not,
+                    )
+                    .slice(0, args?.take ?? 10);
+            },
+        );
+        const report = await runGameDataAudit();
+        expect(report.snapshot).toMatchObject({
+            id: "snap_release_old",
+            clientVersion: "3.8.4.9",
+            environment: "release",
+        });
+    });
+
+    it("repli sur le dernier snapshot bêta quand aucun stable n'existe", async () => {
+        writeSnapshots("3.8.8.17", SHA_BETA);
+        const betaRow = {
+            id: "snap_beta_only",
+            clientVersion: "3.8.8.17",
+            environment: "beta",
+            snapshotSha256: SHA_BETA,
+            completedAt: new Date("2026-12-23T18:00:00Z"),
+            manifest: manifest("3.8.8.17", SHA_BETA),
+        };
+        mockDb.gameDataSnapshot.findMany.mockImplementation(
+            async (args: { where?: { environment?: { not?: string } } }) =>
+                args?.where?.environment?.not === "beta" ? [] : [betaRow],
+        );
+        const report = await runGameDataAudit();
+        expect(report.snapshot).toMatchObject({
+            clientVersion: "3.8.8.17",
+            environment: "beta",
+        });
+    });
+
+    it("refuse un snapshot dont un dataset est absent (pas de faux orphelins)", async () => {
+        rmSync(clientSnapshotDatasetPath("3.8.4.9", SHA_RELEASE, "effects"));
+        await expect(runGameDataAudit()).rejects.toThrow(/Dataset effects absent du snapshot/);
+        expect(isGameDataAuditReport(await readGameDataAuditReport())).toBe(false);
+    });
+
+    it("refuse un second audit concurrent (verrou fichier)", async () => {
+        const lockPath = `${auditReportFilePath()}.lock`;
+        mkdirSync(dirname(lockPath), { recursive: true });
+        writeFileSync(lockPath, "{}", "utf8");
+        await expect(runGameDataAudit()).rejects.toMatchObject({ name: "GameDataAuditBusyError" });
+    });
+
+    it("lit les objets de la base par lots (curseur) sans doublon ni omission", async () => {
+        const total = 1005;
+        writeGz(
+            { version: "3.8.4.9", sha: SHA_RELEASE },
+            "items",
+            Array.from({ length: total }, (_, index) => ({
+                id: index + 1,
+                name: `Objet ${index + 1}`,
+                level: 1,
+                type_id: 1,
+                item_set_id: -1,
+                price: 0,
+                real_weight: 0,
+                effects: [],
+            })),
+        );
+        const dbRows = Array.from({ length: total }, (_, index) => ({
+            ankamaId: index + 1,
+            name: index === total - 1 ? "Objet 1005 modifié" : `Objet ${index + 1}`,
+            level: 1,
+            typeId: 1,
+            itemSetId: null,
+            isDeprecated: false,
+            priceNpc: 0,
+            realWeight: 0,
+            effects: [],
+        }));
+        mockDb.gameItem.findMany.mockImplementation(
+            async (args: { cursor?: { ankamaId?: number }; take?: number }) => {
+                const cursor = args?.cursor?.ankamaId;
+                const start = cursor !== undefined ? dbRows.findIndex((row) => row.ankamaId === cursor) + 1 : 0;
+                return dbRows.slice(start, start + (args?.take ?? 1000));
+            },
+        );
+        const report = await runGameDataAudit();
+        const items = report.families.find((family) => family.dataset === "items");
+        expect(items).toMatchObject({
+            snapshotCount: total,
+            databaseCount: total,
+            missingInDb: 0,
+            orphanInDb: 0,
+            divergent: 1,
+        });
+        expect(items?.divergentSample).toEqual([{ id: "1005", name: "Objet 1005", detail: "name" }]);
+        expect(mockDb.gameItem.findMany).toHaveBeenCalledTimes(2);
+        expect(mockDb.gameItem.findMany.mock.calls[1]?.[0]).toMatchObject({
+            skip: 1,
+            cursor: { ankamaId: 1000 },
+            take: 1000,
+        });
+    });
+
     it("échoue explicitement s'il n'existe aucun snapshot complet", async () => {
         mockDb.gameDataSnapshot.findMany.mockResolvedValue([]);
         await expect(runGameDataAudit()).rejects.toThrow(/Aucun snapshot COMPLETE/);
@@ -333,11 +460,21 @@ describe("rapport JSON sur disque", () => {
         expect(await readGameDataAuditReport()).toBeNull();
     });
 
-    it("isGameDataAuditReport rejette une forme invalide", () => {
+    it("isGameDataAuditReport valide la forme complète et rejette les rapports incomplets", async () => {
         expect(isGameDataAuditReport(null)).toBe(false);
         expect(isGameDataAuditReport({ schema: 2 })).toBe(false);
         expect(isGameDataAuditReport({ schema: 1, generatedAt: "x", snapshot: {}, families: [], summary: {} })).toBe(
-            true,
+            false,
+        );
+        const report = await runGameDataAudit();
+        expect(isGameDataAuditReport(report)).toBe(true);
+        expect(
+            isGameDataAuditReport({ ...report, summary: { ...report.summary, missingInDb: -1 } }),
+        ).toBe(false);
+        const badFamily = { ...report.families[0], missingSample: [{ id: 3 }] };
+        expect(isGameDataAuditReport({ ...report, families: [badFamily] })).toBe(false);
+        expect(isGameDataAuditReport({ ...report, families: [{ ...report.families[0], metrics: [{ label: 1 }] }] })).toBe(
+            false,
         );
     });
 });

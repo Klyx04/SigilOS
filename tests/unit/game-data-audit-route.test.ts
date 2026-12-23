@@ -73,18 +73,24 @@ afterEach(() => {
 });
 
 describe("POST /api/game-data/ingest/audit", () => {
-    it("refuse sans secret (401) sans lancer l'audit", async () => {
-        const res = await auditRoute(post());
-        expect(res.status).toBe(401);
+    it("refuse sans secret ou avec un mauvais secret (401) sans lancer l'audit", async () => {
+        const without = await auditRoute(post());
+        expect(without.status).toBe(401);
+        const wrongSameLength = await auditRoute(post({ "x-game-data-secret": "f".repeat(SECRET.length) }));
+        expect(wrongSameLength.status).toBe(401);
+        const wrongLength = await auditRoute(post({ "x-game-data-secret": "abc" }));
+        expect(wrongLength.status).toBe(401);
+        expect(mockRateLimit).not.toHaveBeenCalled();
         expect(mockRunAudit).not.toHaveBeenCalled();
         expect(mockWriteReport).not.toHaveBeenCalled();
     });
 
-    it("refuse au-delà du quota (429 + Retry-After)", async () => {
+    it("refuse au-delà du quota (429 + Retry-After numérique)", async () => {
         mockRateLimit.mockResolvedValueOnce({ success: false, remaining: 0, reset: Date.now() + 30_000 });
         const res = await auditRoute(post({ "x-game-data-secret": SECRET }));
         expect(res.status).toBe(429);
-        expect(res.headers.get("Retry-After")).toBeTruthy();
+        const retryAfter = Number(res.headers.get("Retry-After"));
+        expect(Number.isFinite(retryAfter) && retryAfter >= 1).toBe(true);
         expect(mockRunAudit).not.toHaveBeenCalled();
         expect(mockRateLimit).toHaveBeenCalledWith("game-data-ingest:audit", 4, 60_000);
     });
@@ -118,6 +124,15 @@ describe("POST /api/game-data/ingest/audit", () => {
         const res = await auditRoute(post({ "x-game-data-secret": SECRET }));
         expect(res.status).toBe(500);
         expect(await res.json()).toEqual({ error: "Audit impossible" });
+        expect(mockWriteReport).not.toHaveBeenCalled();
+    });
+
+    it("répond 409 si un audit est déjà en cours", async () => {
+        const busy = Object.assign(new Error("Audit déjà en cours"), { name: "GameDataAuditBusyError" });
+        mockRunAudit.mockRejectedValueOnce(busy);
+        const res = await auditRoute(post({ "x-game-data-secret": SECRET }));
+        expect(res.status).toBe(409);
+        expect(await res.json()).toEqual({ error: "Audit déjà en cours" });
         expect(mockWriteReport).not.toHaveBeenCalled();
     });
 });

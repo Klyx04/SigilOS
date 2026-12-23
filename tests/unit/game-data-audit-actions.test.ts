@@ -118,13 +118,22 @@ describe("runGameDataAuditAction", () => {
         expect(mockRevalidate).toHaveBeenCalledWith("/god");
     });
 
-    it("propage une erreur bornée si l'audit échoue", async () => {
+    it("ne fuit pas le message d'erreur interne si l'audit échoue", async () => {
         mockRunAudit.mockRejectedValueOnce(new Error("Aucun snapshot COMPLETE : envoyer un snapshot d'abord."));
         const res = await runGameDataAuditAction();
         expect(res.success).toBe(false);
-        expect(res.error).toContain("Aucun snapshot COMPLETE");
-        expect(res.error?.length).toBeLessThanOrEqual(160);
+        expect(res.error).toBe("Audit impossible");
+        expect(res.error).not.toContain("snapshot");
         expect(mockWriteReport).not.toHaveBeenCalled();
         expect(mockLoggerError).toHaveBeenCalled();
+    });
+
+    it("signale un audit déjà en cours (verrou) avec un message dédié", async () => {
+        const busy = Object.assign(new Error("Audit déjà en cours"), { name: "GameDataAuditBusyError" });
+        mockRunAudit.mockRejectedValueOnce(busy);
+        const res = await runGameDataAuditAction();
+        expect(res.success).toBe(false);
+        expect(res.error).toContain("Audit déjà en cours");
+        expect(mockWriteReport).not.toHaveBeenCalled();
     });
 });

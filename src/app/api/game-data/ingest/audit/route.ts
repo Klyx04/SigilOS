@@ -36,6 +36,9 @@ export async function POST(req: Request) {
         logger.error("[GameDataAudit] route audit:", {
             error: error instanceof Error ? error.message : String(error),
         });
+        if (error instanceof Error && error.name === "GameDataAuditBusyError") {
+            return NextResponse.json({ error: "Audit déjà en cours" }, { status: 409 });
+        }
         return NextResponse.json({ error: "Audit impossible" }, { status: 500 });
     }
 }

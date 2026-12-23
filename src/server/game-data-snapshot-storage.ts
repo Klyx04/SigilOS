@@ -48,6 +48,15 @@ export function clientSnapshotManifestPath(clientVersion: string, snapshotSha256
     return path.join(clientSnapshotDir(clientVersion, snapshotSha256), GAME_DATA_SNAPSHOT_MANIFEST_FILENAME);
 }
 
+/** Fichier d'édition du changelog Discord (Lot 2 ter) : `game-data/changelogs/<snapshotId>.json`. */
+export function clientChangelogEditionPath(snapshotId: string): string {
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(snapshotId)) throw new Error("snapshotId invalide");
+    const root = gameDataPrivateUploadsRoot();
+    const dir = path.resolve(root, "game-data", "changelogs");
+    if (!dir.startsWith(root + path.sep)) throw new Error("Chemin de changelog hors de private_uploads");
+    return path.join(dir, `${snapshotId}.json`);
+}
+
 /** Écriture atomique : fichier temporaire unique dans le même dossier puis rename. */
 export async function writeClientSnapshotFileAtomic(targetPath: string, data: Buffer): Promise<void> {
     await mkdir(path.dirname(targetPath), { recursive: true });

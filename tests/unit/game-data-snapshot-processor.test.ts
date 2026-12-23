@@ -16,6 +16,7 @@ const mockChangeDeleteMany = vi.fn();
 const mockSnapshotUpdateMany = vi.fn();
 const mockRecordChanges = vi.fn();
 const mockNotifyGod = vi.fn();
+const mockEnsureChangelog = vi.fn();
 let currentChangesPath = "";
 
 vi.mock("@/lib/prisma", () => ({
@@ -42,6 +43,9 @@ vi.mock("@/server/god-notifications", () => ({
 }));
 vi.mock("@/server/game-data-snapshot-storage", () => ({
     clientSnapshotChangesPath: () => currentChangesPath,
+}));
+vi.mock("@/server/game-data-changelog", () => ({
+    ensurePublishedClientChangelog: (...args: unknown[]) => mockEnsureChangelog(...args),
 }));
 
 import { processClientSnapshotCompletion } from "@/server/game-data-client-snapshot-processor";
@@ -169,6 +173,7 @@ beforeEach(() => {
     mockRecordChanges.mockImplementation(async (_dataset: string, entries: unknown[]) => entries.length);
     mockSnapshotUpdateMany.mockResolvedValue({ count: 1 });
     mockNotifyGod.mockResolvedValue({ success: true });
+    mockEnsureChangelog.mockResolvedValue({ status: "skipped", edition: null, messageId: null, reason: "no-changes" });
 });
 
 afterEach(() => {
@@ -220,6 +225,16 @@ describe("processClientSnapshotCompletion", () => {
             where: { id: "snap_1", journaledAt: null },
             data: { journaledAt: expect.any(Date), journaledCount: 2 },
         });
+        expect(mockEnsureChangelog).toHaveBeenCalledWith("snap_1", { auto: true });
+    });
+
+    it("un échec du changelog Discord ne défait pas le snapshot journalisé", async () => {
+        const changes = writeChanges(VALID_LINES);
+        mockFindUnique.mockResolvedValue(snapshotRow({ manifest: baseManifest(changes) }));
+        mockEnsureChangelog.mockRejectedValueOnce(new Error("Discord indisponible"));
+        const result = await processClientSnapshotCompletion("snap_1");
+        expect(result.journaled).toBe(2);
+        expect(mockSnapshotUpdateMany).toHaveBeenCalledTimes(1);
     });
 
     it("ligne invalide dans changes.ndjson.gz : rejette (fail-closed), rien n'est marqué traité", async () => {

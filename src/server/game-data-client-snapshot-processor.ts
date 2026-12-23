@@ -256,6 +256,23 @@ export async function processClientSnapshotCompletion(snapshotId: string): Promi
         where: { id: snapshot.id, journaledAt: null },
         data: { journaledAt: new Date(), journaledCount: journaled },
     });
+    // Lot 2 ter — édition changelog Discord pré-rendue (brouillon si anomalie/sans salon,
+    // publication auto seulement si vrais changements + zéro anomalie + salon configuré).
+    // Isolé du journal : un échec changelog ne défait pas le snapshot déjà journalisé.
+    try {
+        const { ensurePublishedClientChangelog } = await import("@/server/game-data-changelog");
+        const changelog = await ensurePublishedClientChangelog(snapshot.id, { auto: true });
+        logger.info("[GameDataSnapshot] changelog Discord traité", {
+            snapshotId,
+            status: changelog.status,
+            reason: changelog.reason ?? null,
+        });
+    } catch (error) {
+        logger.warn("[GameDataSnapshot] changelog Discord impossible (snapshot journalisé)", {
+            snapshotId,
+            error: error instanceof Error ? error.message : String(error),
+        });
+    }
     logger.info("[GameDataSnapshot] snapshot traité", {
         snapshotId,
         clientVersion: snapshot.clientVersion,

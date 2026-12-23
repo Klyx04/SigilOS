@@ -575,6 +575,19 @@ export async function POST(request: NextRequest) {
             // #26 multi-donjons : custom_id = dj:join:{postId}:{idx} → index du donjon
             const dungeonIndex = extra !== undefined && extra !== "" ? Number(extra) : undefined;
 
+            // Lot 2 ter — changelog Discord riche (`gd:`) : lecture seule publique (pages
+            // pré-rendues), aucun compte SigilOS ni permission requis — traité avant la garde compte.
+            if (prefix === "gd") {
+                const { handleGameDataChangelogComponentInteraction } = await import(
+                    "@/server/game-data-changelog-interactions"
+                );
+                const reply = await handleGameDataChangelogComponentInteraction(
+                    custom_id,
+                    payload.data?.values,
+                );
+                return NextResponse.json(reply);
+            }
+
             // Les tickets (v1 `ticket:`, v2 `tb:` et `tb_pick:`) et les rôles-réactions (`rr:`)
             // ne requièrent aucun compte SigilOS (un candidat ou visiteur doit pouvoir postuler/ouvrir un ticket).
             const isTicketInteraction = isTicketCustomId(custom_id) || prefix === "ticket" || prefix === "support";

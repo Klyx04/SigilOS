@@ -382,6 +382,12 @@ annonces de **prod**) avec `> /dev/null` (⇒ **aucun log**, donc invisible dans
 - **God** : onglet **Données de jeu → Outil client** (version client, snapshots, anomalies, diff par
   dataset, journal) + badge « Version client » dans le Tableau ; alerte Discord God sur vrais changements
   ou anomalie uniquement (aucune alerte sur un passage sans changement).
+- **Changelog Discord riche (Lot 2 ter, Components V2)** : un post par version dans un salon dédié
+  (`GAME_DATA_CHANGELOG_CHANNEL_ID` dans `.env.beta` + recréer `app-beta`, comme le secret) —
+  catégories avec compteurs, cartes vignette + avant/après, pagination par boutons (interactions
+  `gd:` lecture seule, pages pré-rendues `private_uploads/game-data/changelogs/<snapshotId>.json`).
+  Publication **automatique** seulement si changements réels + **zéro anomalie** ; anomalie ou salon
+  absent ⇒ brouillon dans God, bouton **Publier le changelog** (manuel, confirmation anomalie).
 
 > ⚠️ **Les totaux d'un build ne viennent pas de `GameItem`** : ils viennent du **payload Dofusbook**
 > enregistré avec le build (c'est lui qui est recalculé quand une variante est appliquée). Notre

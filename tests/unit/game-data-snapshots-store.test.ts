@@ -31,6 +31,9 @@ const { db, mockWriteAtomic, mockFileExists, mockRemoveDir } = vi.hoisted(() => 
 
 vi.mock("@/lib/prisma", () => ({ db }));
 vi.mock("@/lib/logger", () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
+vi.mock("@/server/game-data-changelog-store", () => ({
+    readChangelogEditionSummary: vi.fn().mockResolvedValue(null),
+}));
 vi.mock("@/server/game-data-snapshot-storage", () => ({
     clientSnapshotChangesPath: (version: string, sha: string) => `/fake/${version}/${sha}/changes.ndjson.gz`,
     clientSnapshotDatasetPath: (version: string, sha: string, name: string) =>

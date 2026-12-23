@@ -14,7 +14,7 @@ import {
   sanitizeConstraints,
 } from "@/lib/rush-constraints";
 import { cn } from "@/lib/utils";
-import { searchMonstersForDefi } from "@/server/actions/defi-admin-actions";
+import { searchMonstersForDefi } from "@/server/actions/defi-actions";
 import { searchDungeonsLocal } from "@/server/actions/dofus-search-actions";
 import type {
   RushBashMob,

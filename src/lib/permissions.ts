@@ -31,6 +31,9 @@ export const PERMISSIONS = {
     MISSIONS_PLAY: "missions:play",
     MISSIONS_OFFICER: "missions:officer",
 
+    // Défis PvM de guilde (onglet Défi)
+    CHALLENGES_MANAGE: "challenges:manage",
+
     // Game & Activities
     GAME_VIEW: "game:view",
     GAME_OPERATIONS: "game:operations",
@@ -185,6 +188,12 @@ export const PERMISSION_DETAILS: Record<PermissionId, { label: string; descripti
         module: "missions",
         modules: ["Gestion Missions", "Validation", "Boutique", "Bonus"]
     },
+    [PERMISSIONS.CHALLENGES_MANAGE]: {
+        label: "Gérer les défis PvM",
+        description: "Créer, modifier et supprimer les défis PvM personnalisés de la guilde (critères, donjons, succès, classes, stuff, textes).",
+        module: "game",
+        modules: ["Défis PvM", "Onglet Défi"],
+    },
 
     // Game
     [PERMISSIONS.GAME_VIEW]: { 
@@ -334,6 +343,7 @@ export const PERMISSION_GUILD_MODULES: Record<string, string[]> = {
     [PERMISSIONS.GAME_VIEW]: ["songes", "donjons", "quests", "ocre", "minigames", "worldmap", "ladder", "services"],
     [PERMISSIONS.GAME_OPERATIONS]: ["songes", "donjons", "quests", "services"],
     [PERMISSIONS.SUCCESS_VIEW]: ["succes"],
+    [PERMISSIONS.CHALLENGES_MANAGE]: ["succes"],
     [PERMISSIONS.RAID_OFFICER]: ["missions", "donjons", "calendar"],
     [PERMISSIONS.RAID_MEMBER]: ["missions", "donjons", "calendar"],
     [PERMISSIONS.POINTS_MANAGE]: ["missions", "donjons"],

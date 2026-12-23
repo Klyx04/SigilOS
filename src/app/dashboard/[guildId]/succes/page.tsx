@@ -50,6 +50,7 @@ export default async function SuccesPage({
                     guildId={guildId}
                     canEditOwnSucces={user.canEditOwnSucces}
                     canViewGuildSucces={user.canViewGuildSucces}
+                    canManageChallenges={user.canManageChallenges}
                 />
             </Suspense>
         </div>

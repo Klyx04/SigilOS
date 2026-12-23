@@ -64,6 +64,8 @@ REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM cline_ro;
 --    jeu ne demande jamais de lire une personne.
 --
 --    Ajouter une table = l'ajouter ici, justifier dans la PR, relancer le test.
+--    `Defi` en est exclu depuis le 23/12/2026 : chaque défi appartient désormais à
+--    une guilde (`Defi.guildId`) — ce n'est plus une table de référence.
 GRANT SELECT ON
   "Dungeon",
   "DungeonAchievement",
@@ -80,7 +82,6 @@ GRANT SELECT ON
   "DofusQuestPrerequisite",
   "DreamFloor",
   "DreamBonus",
-  "Defi",
   "Titan"
 TO cline_ro;
 

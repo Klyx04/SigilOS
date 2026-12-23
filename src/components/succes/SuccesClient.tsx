@@ -18,6 +18,7 @@ interface SuccesClientProps {
     currentProfileId?: string;
     canEditOwnSucces: boolean;
     canViewGuildSucces: boolean;
+    canManageChallenges?: boolean;
 }
 
 /** Les 6 types de fiches sont regroupés derrière un seul bloc « Fiches » (sous-sélecteur). */
@@ -55,6 +56,7 @@ export function SuccesClient({
     guildId,
     canEditOwnSucces,
     canViewGuildSucces,
+    canManageChallenges = false,
 }: SuccesClientProps) {
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -108,7 +110,7 @@ export function SuccesClient({
             { id: "guilde" as const, label: "Succès Commun", eyebrow: "Guilde", desc: "Qui dans la guilde a validé quoi — pour monter ton groupe.", cta: "Voir la guilde", icon: "/assets/dofus/icons/guild.png", tour: "succes-view-commun", disabled: !canViewGuildSucces },
             { id: "avis" as const, label: "Avis de recherche", eyebrow: "Guilde", desc: "Qui a fait quel avis — et qui le cherche encore.", cta: "Voir les avis", icon: "/assets/avis/avitons.png", tour: "succes-view-avis", disabled: !canViewGuildSucces },
             { id: "fiches" as const, label: "Fiches", eyebrow: "Encyclopédie", desc: "Boss, anomalies, avis de recherche, titans, raids et monstres — sorts, quêtes et simulation.", cta: "Ouvrir les fiches", icon: "/assets/dofus/icons/boss.png", tour: "succes-view-fiches", disabled: false },
-            { id: "defi" as const, label: "Défi", eyebrow: "Communauté", desc: "Événements & one-shot communautaires.", cta: "Voir les défis", icon: "/assets/dofus/icons/challenges.png", tour: "succes-view-defi", disabled: false },
+            { id: "defi" as const, label: "Défi", eyebrow: "Communauté", desc: "Défis PvM personnalisés de la guilde — donjons, succès, classes et stuff.", cta: "Voir les défis", icon: "/assets/dofus/icons/challenges.png", tour: "succes-view-defi", disabled: false },
         ],
         [canEditOwnSucces, canViewGuildSucces]
     );
@@ -219,7 +221,7 @@ export function SuccesClient({
             ) : view === "fiches" && activeFiche === "monstres" ? (
                 <SuccesMonstresTab />
             ) : view === "defi" ? (
-                <SuccesDefiTab guildId={guildId} canEdit={canEditOwnSucces} />
+                <SuccesDefiTab guildId={guildId} canEdit={canEditOwnSucces} canManage={canManageChallenges} />
             ) : view === "guilde" ? (
                 <SuccesDirectory guildId={guildId} />
             ) : view === "avis" ? (

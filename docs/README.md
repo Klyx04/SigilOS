@@ -70,6 +70,7 @@ docs/
 │   ├── PLAN-DONNEES-JEU-CLIENT.md   pipeline client Dofus, fiches encyclopédie, 6 onglets Ressources, éjection providers (rangs 31/70)
 │   ├── PLAN-STATS-MEMBRE.md         stats membre, présences/no-show, vocal/co-présence, entraide, essai (rang 72)
 │   ├── PLAN-REFONTE-BONUS.md        module Bonus + sélecteur de rôles DA Gouache (rang 74)
+│   ├── PLAN-DEFIS-PVM.md            défis PvM de guilde : critères, éditeur staff, preuves, ladder, Discord (rang 76)
 │   ├── PLAN-PUBLIC-V2.md            landing V2, /boss, /bestiaire, annuaire /guilds, illustrations (rang 69)
 │   ├── PLAN-REFONTE-PROFIL-DASHBOARD.md profil dashboard : déslop, accent, onglets (reste P2-ter)
 │   ├── PLAN-REFONTE-TICKETS-V2.md  module Tickets : état mesuré + ce qui reste pour le boucler

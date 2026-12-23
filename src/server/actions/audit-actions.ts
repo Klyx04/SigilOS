@@ -94,6 +94,10 @@ export type AuditAction =
     | "RAID_CLOSED"             // Clôture raid (score + présents sélectionnés)
     | "RAID_CLOSURE_UNDONE"     // Annulation de clôture raid (remboursement XP + Kamas)
     | "RAID_PRESENCE_CORRECTED" // Correction d'un statut de présence par un officier (R1)
+    // Défis PvM de guilde (éditeur staff de l'onglet Défi)
+    | "DEFI_CREATED"
+    | "DEFI_UPDATED"
+    | "DEFI_DELETED"
     // Verrou God d'un module par guilde (fiche guilde `/god/guilds/[id]`)
     | "GOD_MODULE_LOCK"
     // Guilde effacée définitivement — écrit par la purge (cron ou God), journal **plateforme**
@@ -122,6 +126,7 @@ export type AuditTargetType =
     | "MAINTENANCE"
     | "NEWS"
     | "GUILD_EVENT"
+    | "DEFI"
     | "DATA_SYNC";
 
 export type AuditLogEntry = {

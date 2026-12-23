@@ -11,7 +11,7 @@ import {
 import { DEFI_PRESETS, applyDefiPreset } from "@/lib/defi-presets";
 import { defiWriteSchema, normalizeDefiWindow } from "@/lib/defi-form";
 
-const read = (path: string) => readFileSync(path, "utf8");
+const read = (path: string) => readFileSync(path, "utf8").replace(/\r\n/g, "\n");
 
 describe("critères PvM — schéma borné (source unique client/serveur)", () => {
     it("parse un défi libre sans critère avec des valeurs par défaut sûres", () => {

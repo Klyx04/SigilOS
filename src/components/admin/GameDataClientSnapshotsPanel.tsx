@@ -7,7 +7,9 @@ import {
     ChevronDown,
     ChevronUp,
     Clock,
+    Copy,
     Database,
+    FileSearch,
     HardDrive,
     RefreshCw,
     ScrollText,
@@ -19,7 +21,12 @@ import {
     getGameDataChangelogConfigAction,
     publishGameDataChangelogAction,
 } from "@/server/actions/game-data-changelog-actions";
+import {
+    getGameDataAuditReportAction,
+    runGameDataAuditAction,
+} from "@/server/actions/game-data-audit-actions";
 import type { GameDataClientSnapshotView } from "@/lib/game-data-client-snapshots";
+import type { GameDataAuditReport, GameDataAuditSample } from "@/lib/game-data-audit";
 import type { GameDataJournalDataset } from "@/lib/game-data-changelog";
 import { GameDataChangeLogModal } from "./GameDataChangeLogModal";
 
@@ -70,6 +77,43 @@ function AnomalyChip() {
     );
 }
 
+function AuditSampleList({
+    title,
+    count,
+    samples,
+}: {
+    title: string;
+    count: number;
+    samples: GameDataAuditSample[];
+}) {
+    if (count <= 0) return null;
+    return (
+        <div className="min-w-0">
+            <p className="text-[11px] font-bold text-foreground">
+                {title} ({count.toLocaleString("fr-FR")})
+            </p>
+            {samples.length > 0 ? (
+                <ul className="mt-1 space-y-0.5 text-[11px] text-muted-foreground">
+                    {samples.map((sample, index) => (
+                        <li key={`${sample.id}-${index}`} className="break-words">
+                            <span className="font-mono text-foreground">{sample.id}</span>
+                            {sample.name ? ` — ${sample.name}` : ""}
+                            {sample.detail ? ` (${sample.detail})` : ""}
+                        </li>
+                    ))}
+                </ul>
+            ) : (
+                <p className="mt-1 text-[11px] text-muted-foreground">Aucun échantillon.</p>
+            )}
+            {count > samples.length ? (
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    + {(count - samples.length).toLocaleString("fr-FR")} autre(s) (voir JSON).
+                </p>
+            ) : null}
+        </div>
+    );
+}
+
 export function GameDataClientSnapshotsPanel({
     variant = "full",
     onOpenClient,
@@ -85,15 +129,20 @@ export function GameDataClientSnapshotsPanel({
     const [channelConfigured, setChannelConfigured] = useState<boolean | null>(null);
     const [publishingId, setPublishingId] = useState<string | null>(null);
     const [anomalyConfirm, setAnomalyConfirm] = useState<{ id: string; refresh: boolean } | null>(null);
+    const [audit, setAudit] = useState<GameDataAuditReport | null>(null);
+    const [auditBusy, setAuditBusy] = useState(false);
+    const [auditOpenFamily, setAuditOpenFamily] = useState<string | null>(null);
 
     const load = useCallback(async () => {
         setBusy(true);
         try {
-            const [res, config] = await Promise.all([
+            const [res, config, auditRes] = await Promise.all([
                 getGameDataClientSnapshotsAction(variant === "compact" ? 1 : 10),
                 getGameDataChangelogConfigAction(),
+                variant === "full" ? getGameDataAuditReportAction() : Promise.resolve({ success: false } as const),
             ]);
             if (config.success && config.data) setChannelConfigured(config.data.channelConfigured);
+            if (auditRes && auditRes.success && "data" in auditRes) setAudit(auditRes.data ?? null);
             if (res.success && res.data) {
                 setSnapshots(res.data);
                 setError(null);
@@ -104,6 +153,32 @@ export function GameDataClientSnapshotsPanel({
             setBusy(false);
         }
     }, [variant]);
+
+    const runAudit = async () => {
+        if (auditBusy) return;
+        setAuditBusy(true);
+        try {
+            const res = await runGameDataAuditAction();
+            if (res.success && res.data) {
+                setAudit(res.data);
+                toast.success("Audit terminé (lecture seule).");
+            } else {
+                toast.error(res.error || "Audit impossible");
+            }
+        } finally {
+            setAuditBusy(false);
+        }
+    };
+
+    const copyAuditJson = async () => {
+        if (!audit) return;
+        try {
+            await navigator.clipboard.writeText(JSON.stringify(audit, null, 2));
+            toast.success("Rapport JSON copié.");
+        } catch {
+            toast.error("Copie impossible depuis ce navigateur.");
+        }
+    };
 
     const publishChangelog = async (
         snapshot: GameDataClientSnapshotView,
@@ -222,6 +297,206 @@ export function GameDataClientSnapshotsPanel({
             {error ? (
                 <p className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-xs text-danger">{error}</p>
             ) : null}
+
+            <section className="min-w-0 space-y-3 rounded-xl border border-border/70 bg-card/60 p-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                        <h4 className="flex items-center gap-2 text-sm font-bold text-foreground">
+                            <FileSearch className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                            Audit d&apos;obsolescence base ↔ snapshot
+                        </h4>
+                        <p className="mt-1 max-w-3xl text-[11px] leading-relaxed text-muted-foreground">
+                            Compare les tables du site au dernier snapshot stable (ou sinon le dernier reçu) :
+                            manquants dans la base, orphelins en base, champs divergents.{" "}
+                            <strong>Lecture seule — aucune écriture dans les données de jeu.</strong>
+                        </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {audit ? (
+                            <button
+                                type="button"
+                                onClick={() => void copyAuditJson()}
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-[11px] font-bold text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                            >
+                                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                                Copier le JSON
+                            </button>
+                        ) : null}
+                        <button
+                            type="button"
+                            onClick={() => void runAudit()}
+                            disabled={auditBusy}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-primary/50 bg-primary/10 px-2.5 py-1.5 text-[11px] font-bold text-primary transition-colors hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:opacity-50"
+                        >
+                            <RefreshCw
+                                className={cn("h-3.5 w-3.5", auditBusy && "animate-spin")}
+                                aria-hidden="true"
+                            />
+                            {auditBusy ? "Audit en cours…" : audit ? "Relancer l'audit" : "Lancer l'audit"}
+                        </button>
+                    </div>
+                </div>
+
+                {audit ? (
+                    <>
+                        <p className="text-[11px] text-muted-foreground">
+                            Snapshot{" "}
+                            <strong className="text-foreground">{audit.snapshot.clientVersion}</strong> (
+                            {audit.snapshot.environment}) · rapport généré le {formatWhen(audit.generatedAt)}
+                        </p>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                            <div className="rounded-lg border border-danger/40 bg-danger/10 px-2.5 py-1.5">
+                                <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                                    Manquants en base
+                                </p>
+                                <p className="text-sm font-bold text-danger">
+                                    {audit.summary.missingInDb.toLocaleString("fr-FR")}
+                                </p>
+                            </div>
+                            <div className="rounded-lg border border-warning/40 bg-warning/10 px-2.5 py-1.5">
+                                <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                                    Orphelins en base
+                                </p>
+                                <p className="text-sm font-bold text-warning">
+                                    {audit.summary.orphanInDb.toLocaleString("fr-FR")}
+                                </p>
+                            </div>
+                            <div className="rounded-lg border border-primary/40 bg-primary/10 px-2.5 py-1.5">
+                                <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Divergents</p>
+                                <p className="text-sm font-bold text-primary">
+                                    {audit.summary.divergent.toLocaleString("fr-FR")}
+                                </p>
+                            </div>
+                        </div>
+                        <ul className="space-y-2">
+                            {audit.families.map((family, familyIndex) => {
+                                const familyKey = `${family.dataset}:${family.table}`;
+                                const sampleListId = `audit-samples-${familyIndex}`;
+                                const open = auditOpenFamily === familyKey;
+                                const hasSamples =
+                                    family.missingSample.length > 0 ||
+                                    family.orphanSample.length > 0 ||
+                                    family.divergentSample.length > 0;
+                                return (
+                                    <li
+                                        key={familyKey}
+                                        className="min-w-0 rounded-lg border border-border/60 bg-surface/40 p-2.5"
+                                    >
+                                        <div className="flex flex-wrap items-start justify-between gap-2">
+                                            <div className="min-w-0">
+                                                <p className="text-xs font-bold text-foreground">{family.label}</p>
+                                                <p className="break-all text-[11px] text-muted-foreground">
+                                                    {family.dataset} · {family.table} · snapshot{" "}
+                                                    {family.snapshotCount.toLocaleString("fr-FR")} vs base{" "}
+                                                    {family.databaseCount.toLocaleString("fr-FR")}
+                                                </p>
+                                                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                                                    fraîcheur snapshot {formatWhen(family.snapshotFreshness)} · base{" "}
+                                                    {formatWhen(family.databaseFreshness)}
+                                                    {family.snapshotHash
+                                                        ? ` · sha ${family.snapshotHash.slice(0, 12)}`
+                                                        : ""}
+                                                </p>
+                                            </div>
+                                            <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
+                                                <span
+                                                    className={cn(
+                                                        "rounded-lg border px-2 py-0.5",
+                                                        family.missingInDb > 0
+                                                            ? "border-danger/40 bg-danger/10 text-danger"
+                                                            : "border-border text-muted-foreground",
+                                                    )}
+                                                >
+                                                    Manquants {family.missingInDb.toLocaleString("fr-FR")}
+                                                </span>
+                                                <span
+                                                    className={cn(
+                                                        "rounded-lg border px-2 py-0.5",
+                                                        family.orphanInDb > 0
+                                                            ? "border-warning/40 bg-warning/10 text-warning"
+                                                            : "border-border text-muted-foreground",
+                                                    )}
+                                                >
+                                                    Orphelins {family.orphanInDb.toLocaleString("fr-FR")}
+                                                </span>
+                                                <span
+                                                    className={cn(
+                                                        "rounded-lg border px-2 py-0.5",
+                                                        family.divergent > 0
+                                                            ? "border-primary/40 bg-primary/10 text-primary"
+                                                            : "border-border text-muted-foreground",
+                                                    )}
+                                                >
+                                                    Divergents {family.divergent.toLocaleString("fr-FR")}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        {family.metrics && family.metrics.length > 0 ? (
+                                            <ul className="mt-1.5 space-y-0.5 text-[11px] text-muted-foreground">
+                                                {family.metrics.map((metric, index) => (
+                                                    <li key={`${metric.label}-${index}`} className="break-words">
+                                                        <strong className="text-foreground">{metric.label} :</strong>{" "}
+                                                        {metric.value}
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        ) : null}
+                                        {family.note ? (
+                                            <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
+                                                {family.note}
+                                            </p>
+                                        ) : null}
+                                        {hasSamples ? (
+                                            <div className="mt-1.5">
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setAuditOpenFamily(open ? null : familyKey)
+                                                    }
+                                                    aria-expanded={open}
+                                                    aria-controls={sampleListId}
+                                                    className="inline-flex items-center gap-1 text-[11px] font-bold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                                                >
+                                                    {open ? (
+                                                        <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                                                    ) : (
+                                                        <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                                                    )}
+                                                    {open ? "Masquer" : "Voir"} les échantillons
+                                                </button>
+                                                {open ? (
+                                                    <div
+                                                        id={sampleListId}
+                                                        className="mt-1.5 grid grid-cols-1 gap-2 md:grid-cols-3"
+                                                    >
+                                                        <AuditSampleList
+                                                            title="Manquants dans la base"
+                                                            count={family.missingInDb}
+                                                            samples={family.missingSample}
+                                                        />
+                                                        <AuditSampleList
+                                                            title="Orphelins en base"
+                                                            count={family.orphanInDb}
+                                                            samples={family.orphanSample}
+                                                        />
+                                                        <AuditSampleList
+                                                            title="Divergents"
+                                                            count={family.divergent}
+                                                            samples={family.divergentSample}
+                                                        />
+                                                    </div>
+                                                ) : null}
+                                            </div>
+                                        ) : null}
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </>
+                ) : (
+                    <p className="text-[11px] text-muted-foreground">Aucun audit exécuté pour l&apos;instant.</p>
+                )}
+            </section>
 
             {snapshots === null ? (
                 <p className="text-xs text-muted-foreground">

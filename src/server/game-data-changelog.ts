@@ -22,7 +22,6 @@ import {
     type GameDataClientDatasetName,
 } from "@/lib/game-data-client-snapshots";
 import {
-    CHANGELOG_CATEGORIES,
     CHANGELOG_CATEGORY_IDS,
     CHANGELOG_MAX_CARDS_PER_CATEGORY,
     CHANGELOG_MAX_CARDS_PER_DATASET,
@@ -30,7 +29,6 @@ import {
     buildChangelogCard,
     buildChangelogMessagePayload,
     emptyChangelogLookups,
-    isChangelogCategoryId,
     paginateChangelogCards,
     validateChangelogPayload,
     type ChangelogCard,
@@ -39,8 +37,13 @@ import {
     type ChangelogLookups,
 } from "@/lib/game-data-changelog-discord";
 import { clientSnapshotDatasetPath, clientSnapshotFileExists } from "@/server/game-data-snapshot-storage";
-import { readChangelogEdition, writeChangelogEdition, type GameDataChangelogEdition } from "@/server/game-data-changelog-store";
-import { patchChannelMessage, postChannelMessage } from "@/server/discord";
+import {
+    acquireChangelogPublishLock,
+    readChangelogEdition,
+    writeChangelogEdition,
+    type GameDataChangelogEdition,
+} from "@/server/game-data-changelog-store";
+import { patchChannelMessageOutcome, postChannelMessage } from "@/server/discord";
 import { isDiscordSnowflake } from "@/lib/discord-ids";
 import { getAppBaseUrl } from "@/lib/utils";
 
@@ -361,8 +364,11 @@ export function pickDefaultChangelogCategory(edition: GameDataChangelogEdition):
     return edition.categories[0]?.id ?? "all";
 }
 
-/** Construit (ou relit) l'édition pré-rendue d'un snapshot COMPLETE avec changements. */
-export async function buildClientSnapshotChangelogEdition(snapshotId: string): Promise<GameDataChangelogEdition> {
+/** Construit (ou relit) l'édition pré-rendue d'un snapshot COMPLETE avec changements.
+ *  Renvoie `null` si aucun changement **affichable** ne reste après filtrage du bruit. */
+export async function buildClientSnapshotChangelogEdition(
+    snapshotId: string,
+): Promise<GameDataChangelogEdition | null> {
     const snapshot = await db.gameDataSnapshot.findUnique({ where: { id: snapshotId } });
     if (!snapshot) throw new Error("Snapshot introuvable");
     if (snapshot.status !== "COMPLETE") throw new Error("Snapshot non clôturé");
@@ -413,6 +419,13 @@ export async function buildClientSnapshotChangelogEdition(snapshotId: string): P
     }
 
     const totalAll = acc.allCards.length + Array.from(acc.overflowByCategory.values()).reduce((sum, value) => sum + value, 0);
+    if (totalAll === 0) {
+        logger.info("[GameDataChangelog] aucun changement affichable après filtrage du bruit", {
+            snapshotId,
+            clientVersion: snapshot.clientVersion,
+        });
+        return null;
+    }
     const categories: { id: ChangelogCategoryId; count: number }[] = [{ id: "all", count: totalAll }];
     for (const id of CHANGELOG_CATEGORY_IDS) {
         if (id === "all") continue;
@@ -490,7 +503,7 @@ export type ChangelogEnsureResult = {
     status: "published" | "already-published" | "draft" | "skipped";
     edition: GameDataChangelogEdition | null;
     messageId: string | null;
-    reason?: "no-changes" | "anomaly" | "no-channel";
+    reason?: "no-changes" | "no-visible-changes" | "anomaly" | "no-channel" | "locked";
 };
 
 function boundedError(error: unknown): string {
@@ -501,6 +514,14 @@ function boundedError(error: unknown): string {
 /**
  * Construit l'édition si besoin puis publie (auto : bloquée si anomalie ou salon absent ;
  * manuelle : salon obligatoire, anomalie autorisée car action humaine explicite).
+ *
+ * Verrou fichier par snapshot (`acquireChangelogPublishLock`) : le worker (auto) et le bouton
+ * God (manuel) ne peuvent pas poster deux messages en parallèle. Si le verrou est pris :
+ *   · auto → `skipped` (`locked`) sans bruit ;
+ *   · manuel → erreur explicite « publication déjà en cours ».
+ *
+ * `buildClientSnapshotChangelogEdition` peut renvoyer `null` (changements uniquement « bruit »
+ * après filtrage) : auto → `skipped` (`no-visible-changes`), manuel → erreur claire.
  */
 export async function ensurePublishedClientChangelog(
     snapshotId: string,
@@ -516,79 +537,105 @@ export async function ensurePublishedClientChangelog(
         return { status: "skipped", edition: null, messageId: null, reason: "no-changes" };
     }
 
-    const existing = await readChangelogEdition(snapshotId);
-    if (existing?.status === "PUBLISHED") {
-        return { status: "already-published", edition: existing, messageId: existing.messageId };
+    const existingBeforeLock = await readChangelogEdition(snapshotId);
+    if (existingBeforeLock?.status === "PUBLISHED") {
+        return { status: "already-published", edition: existingBeforeLock, messageId: existingBeforeLock.messageId };
     }
 
-    const channelId = getConfiguredChangelogChannelId();
-    if (opts.auto && snapshot.anomaly) {
-        const edition = existing ?? (await buildClientSnapshotChangelogEdition(snapshotId));
-        return { status: "draft", edition, messageId: null, reason: "anomaly" };
+    const release = await acquireChangelogPublishLock(snapshotId);
+    if (!release) {
+        if (opts.auto) {
+            return { status: "skipped", edition: existingBeforeLock, messageId: null, reason: "locked" };
+        }
+        throw new Error("Publication du changelog déjà en cours — réessaie dans un instant.");
     }
-    if (opts.auto && !channelId) {
-        const edition = existing ?? (await buildClientSnapshotChangelogEdition(snapshotId));
-        return { status: "draft", edition, messageId: null, reason: "no-channel" };
-    }
-    if (!channelId) {
-        throw new Error(`Salon changelog non configuré (${GAME_DATA_CHANGELOG_CHANNEL_ENV})`);
-    }
-
-    const edition = existing ?? (await buildClientSnapshotChangelogEdition(snapshotId));
-    const defaultCategory = pickDefaultChangelogCategory(edition);
-    const payload = edition.pages[defaultCategory]?.[0];
-    if (!payload) throw new Error("Pages du changelog absentes");
 
     try {
-        let messageId = edition.messageId;
-        if (messageId && edition.channelId !== channelId) messageId = null;
-        if (messageId) {
-            const patched = await patchChannelMessage(
-                channelId,
-                messageId,
-                payload as unknown as Record<string, unknown>,
-            );
-            if (!patched) {
+        // Relecture sous verrou : un autre processus a pu publier juste avant.
+        const existing = await readChangelogEdition(snapshotId);
+        if (existing?.status === "PUBLISHED") {
+            return { status: "already-published", edition: existing, messageId: existing.messageId };
+        }
+
+        const channelId = getConfiguredChangelogChannelId();
+        const ensureDraft = async (): Promise<GameDataChangelogEdition | null> =>
+            existing ?? (await buildClientSnapshotChangelogEdition(snapshotId));
+
+        if (opts.auto && snapshot.anomaly) {
+            const edition = await ensureDraft();
+            if (!edition) {
+                return { status: "skipped", edition: null, messageId: null, reason: "no-visible-changes" };
+            }
+            return { status: "draft", edition, messageId: null, reason: "anomaly" };
+        }
+        if (opts.auto && !channelId) {
+            const edition = await ensureDraft();
+            if (!edition) {
+                return { status: "skipped", edition: null, messageId: null, reason: "no-visible-changes" };
+            }
+            return { status: "draft", edition, messageId: null, reason: "no-channel" };
+        }
+        if (!channelId) {
+            throw new Error(`Salon changelog non configuré (${GAME_DATA_CHANGELOG_CHANNEL_ENV})`);
+        }
+
+        const edition = await ensureDraft();
+        if (!edition) {
+            if (opts.auto) {
+                return { status: "skipped", edition: null, messageId: null, reason: "no-visible-changes" };
+            }
+            throw new Error("Aucun changement affichable à publier (seuls des champs techniques ont changé).");
+        }
+        const defaultCategory = pickDefaultChangelogCategory(edition);
+        const payload = edition.pages[defaultCategory]?.[0];
+        if (!payload) throw new Error("Pages du changelog absentes");
+
+        try {
+            let messageId = edition.messageId;
+            if (messageId && edition.channelId !== channelId) messageId = null;
+            if (messageId) {
+                const outcome = await patchChannelMessageOutcome(
+                    channelId,
+                    messageId,
+                    payload as unknown as Record<string, unknown>,
+                );
+                if (!outcome.ok) {
+                    if (!outcome.notFound) {
+                        // Échec transitoire (5xx/réseau/403) : NE PAS reposter (doublon) —
+                        // statut FAILED, le retry re-patchera le même message.
+                        throw new Error(
+                            `Édition du message Discord impossible${outcome.status ? ` (HTTP ${outcome.status})` : ""}`,
+                        );
+                    }
+                    // 404 = message supprimé manuellement → nouveau message autorisé.
+                    const posted = await postChannelMessage(channelId, payload as unknown as Record<string, unknown>);
+                    if (!posted) throw new Error("Discord n'a pas renvoyé d'identifiant de message");
+                    messageId = posted;
+                }
+            } else {
                 const posted = await postChannelMessage(channelId, payload as unknown as Record<string, unknown>);
                 if (!posted) throw new Error("Discord n'a pas renvoyé d'identifiant de message");
                 messageId = posted;
             }
-        } else {
-            const posted = await postChannelMessage(channelId, payload as unknown as Record<string, unknown>);
-            if (!posted) throw new Error("Discord n'a pas renvoyé d'identifiant de message");
-            messageId = posted;
+            edition.channelId = channelId;
+            edition.messageId = messageId;
+            edition.status = "PUBLISHED";
+            edition.publishedAt = new Date().toISOString();
+            edition.lastError = null;
+            await writeChangelogEdition(edition);
+            logger.info("[GameDataChangelog] édition publiée", {
+                snapshotId,
+                clientVersion: snapshot.clientVersion,
+                category: defaultCategory,
+            });
+            return { status: "published", edition, messageId };
+        } catch (error) {
+            edition.status = "FAILED";
+            edition.lastError = boundedError(error);
+            await writeChangelogEdition(edition).catch(() => undefined);
+            throw error;
         }
-        edition.channelId = channelId;
-        edition.messageId = messageId;
-        edition.status = "PUBLISHED";
-        edition.publishedAt = new Date().toISOString();
-        edition.lastError = null;
-        await writeChangelogEdition(edition);
-        logger.info("[GameDataChangelog] édition publiée", {
-            snapshotId,
-            clientVersion: snapshot.clientVersion,
-            category: defaultCategory,
-        });
-        return { status: "published", edition, messageId };
-    } catch (error) {
-        edition.status = "FAILED";
-        edition.lastError = boundedError(error);
-        await writeChangelogEdition(edition).catch(() => undefined);
-        throw error;
+    } finally {
+        await release();
     }
 }
-
-/** Publie une page précise (test/debug) — vérifie custom id et index. */
-export async function resolveChangelogPageForInteraction(
-    snapshotId: string,
-    category: ChangelogCategoryId,
-    pageIndex: number,
-): Promise<ChangelogMessagePayload | null> {
-    if (!isChangelogCategoryId(category)) return null;
-    const edition = await readChangelogEdition(snapshotId);
-    const pages = edition?.pages[category];
-    if (!pages || pages.length === 0) return null;
-    return pages[Math.min(Math.max(0, pageIndex), pages.length - 1)] ?? null;
-}
-
-export { CHANGELOG_CATEGORIES };

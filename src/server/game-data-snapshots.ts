@@ -32,7 +32,7 @@ import {
     removeClientSnapshotDir,
     writeClientSnapshotFileAtomic,
 } from "@/server/game-data-snapshot-storage";
-import { readChangelogEditionSummary } from "@/server/game-data-changelog-store";
+import { deleteChangelogEdition, readChangelogEditionSummary } from "@/server/game-data-changelog-store";
 
 export function sha256Hex(data: Buffer): string {
     return createHash("sha256").update(data).digest("hex");
@@ -144,6 +144,7 @@ export async function pruneClientSnapshots(now: Date = new Date()): Promise<numb
         await db.gameDataSnapshot.deleteMany({ where: { id: { in: toPrune.map((row) => row.id) } } });
         for (const row of toPrune) {
             await removeClientSnapshotDir(row.clientVersion, row.snapshotSha256);
+            await deleteChangelogEdition(row.id);
         }
         return toPrune.length;
     } catch (error) {

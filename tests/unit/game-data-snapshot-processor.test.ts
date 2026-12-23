@@ -228,13 +228,13 @@ describe("processClientSnapshotCompletion", () => {
         expect(mockEnsureChangelog).toHaveBeenCalledWith("snap_1", { auto: true });
     });
 
-    it("un échec du changelog Discord ne défait pas le snapshot journalisé", async () => {
+    it("un échec du changelog Discord laisse le snapshot journalisé et remonte pour retry BullMQ", async () => {
         const changes = writeChanges(VALID_LINES);
         mockFindUnique.mockResolvedValue(snapshotRow({ manifest: baseManifest(changes) }));
         mockEnsureChangelog.mockRejectedValueOnce(new Error("Discord indisponible"));
-        const result = await processClientSnapshotCompletion("snap_1");
-        expect(result.journaled).toBe(2);
+        await expect(processClientSnapshotCompletion("snap_1")).rejects.toThrow("Discord indisponible");
         expect(mockSnapshotUpdateMany).toHaveBeenCalledTimes(1);
+        expect(mockNotifyGod).toHaveBeenCalledTimes(1);
     });
 
     it("ligne invalide dans changes.ndjson.gz : rejette (fail-closed), rien n'est marqué traité", async () => {
@@ -333,10 +333,25 @@ describe("processClientSnapshotCompletion", () => {
         expect(String(mockNotifyGod.mock.calls[0][0].message)).toContain("anomalie");
     });
 
-    it("idempotent : un snapshot déjà journalisé ne refait rien", async () => {
+    it("idempotent : un snapshot déjà journalisé ne refait ni journal ni alerte (retente seulement le changelog)", async () => {
         mockFindUnique.mockResolvedValue(snapshotRow({ journaledAt: new Date("2026-12-23T12:05:00Z") }));
         const result = await processClientSnapshotCompletion("snap_1");
         expect(result.skipped).toBe(true);
+        expect(mockRecordChanges).not.toHaveBeenCalled();
+        expect(mockNotifyGod).not.toHaveBeenCalled();
+        expect(mockSnapshotUpdateMany).not.toHaveBeenCalled();
+        expect(mockEnsureChangelog).toHaveBeenCalledWith("snap_1", { auto: true });
+    });
+
+    it("retry après échec changelog : journaledAt posé → seul le changelog est retenté", async () => {
+        mockFindUnique.mockResolvedValue(snapshotRow({ journaledAt: new Date("2026-12-23T12:05:00Z") }));
+        mockEnsureChangelog
+            .mockRejectedValueOnce(new Error("Discord down"))
+            .mockResolvedValueOnce({ status: "published", edition: null, messageId: "msg_1" });
+        await expect(processClientSnapshotCompletion("snap_1")).rejects.toThrow("Discord down");
+        const result = await processClientSnapshotCompletion("snap_1");
+        expect(result.skipped).toBe(true);
+        expect(mockEnsureChangelog).toHaveBeenCalledTimes(2);
         expect(mockRecordChanges).not.toHaveBeenCalled();
         expect(mockNotifyGod).not.toHaveBeenCalled();
         expect(mockSnapshotUpdateMany).not.toHaveBeenCalled();

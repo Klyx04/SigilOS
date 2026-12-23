@@ -211,6 +211,15 @@ const STAT_EMOJIS: [RegExp, string][] = [
     [/taux de coup critique|critique/i, "💥"],
 ];
 
+/** Comparaison d'effets insensible à l'ordre (un simple réordonnancement n'est pas un changement). */
+function sameEffectSet(a: unknown, b: unknown): boolean {
+    const norm = (value: unknown): string[] =>
+        Array.isArray(value) ? value.map((effect) => JSON.stringify(effect)).sort() : [];
+    const left = norm(a);
+    const right = norm(b);
+    return left.length === right.length && left.every((item, index) => item === right[index]);
+}
+
 function emojiForLabel(label: string): string {
     for (const [pattern, emoji] of STAT_EMOJIS) {
         if (pattern.test(label)) return emoji;
@@ -238,7 +247,9 @@ export function formatEffectLine(effect: unknown, lookups: ChangelogLookups): st
     const rawValue = asNumber(record.value) ?? 0;
     const min = diceNum !== 0 ? diceNum : rawValue;
     const max = diceSide;
-    const amount = max > 0 && max !== min ? `${min} à ${max}` : `${min}`;
+    const absMin = Math.abs(min);
+    const absMax = Math.abs(max);
+    const amount = absMax > 0 && absMax !== absMin ? `${absMin} à ${absMax}` : `${absMin}`;
     const description = definition?.description ?? "";
     let label: string | null = stripEffectTemplate(description);
     if (!label) {
@@ -247,7 +258,7 @@ export function formatEffectLine(effect: unknown, lookups: ChangelogLookups): st
     }
     if (!label) label = `Effet #${effectId}`;
     label = shortText(label, 80);
-    const negative = description.trimStart().startsWith("-") || definition?.operator === "-";
+    const negative = description.trimStart().startsWith("-") || definition?.operator === "-" || min < 0 || max < 0;
     const sign = negative ? "−" : "+";
     const separator = label.startsWith("%") ? "" : " ";
     return `${emojiForLabel(label)} ${sign}${amount}${separator}${escapeDiscordText(label)}`;
@@ -392,10 +403,10 @@ function buildItemCard(input: CardInput): ChangelogCard | null {
         if (asString(before.description) !== asString(after.description)) {
             summaryLines.push(summaryLine("Description", asString(before.description), asString(after.description), "MODIFIED"));
         }
-        if ((asNumber(before.price) ?? 0) !== (asNumber(after.price) ?? 0) && (asNumber(after.price) ?? 0) > 0) {
+        if ((asNumber(before.price) ?? 0) !== (asNumber(after.price) ?? 0)) {
             summaryLines.push(summaryLine("Prix PNJ", String(asNumber(before.price) ?? 0), String(asNumber(after.price) ?? 0), "MODIFIED"));
         }
-        if (JSON.stringify(before.effects ?? []) !== JSON.stringify(after.effects ?? [])) {
+        if (!sameEffectSet(before.effects, after.effects)) {
             beforeBlock = { heading: "Anciens effets", lines: formatEffectList(before.effects, input.lookups) };
             afterBlock = { heading: "Nouveaux effets", lines: formatEffectList(after.effects, input.lookups) };
         }
@@ -458,7 +469,7 @@ function buildItemSetCard(input: CardInput): ChangelogCard | null {
         const removed = beforeIds.filter((itemId) => !afterIds.includes(itemId));
         if (added.length > 0) summaryLines.push(`**Pièce(s) ajoutée(s)** : ${namesFromIds(added, input.lookups.items)}`);
         if (removed.length > 0) summaryLines.push(`**Pièce(s) retirée(s)** : ${namesFromIds(removed, input.lookups.items)}`);
-        if (JSON.stringify(before.effects ?? []) !== JSON.stringify(after.effects ?? [])) {
+        if (!sameEffectSet(before.effects, after.effects)) {
             beforeBlock = { heading: "Anciens paliers", lines: formatTierLines(before, input.lookups) };
             afterBlock = { heading: "Nouveaux paliers", lines: formatTierLines(after, input.lookups) };
         }
@@ -509,7 +520,7 @@ function buildSpellLevelCard(input: CardInput): ChangelogCard | null {
         if ((asNumber(before.range) ?? 0) !== (asNumber(after.range) ?? 0)) {
             summaryLines.push(summaryLine("Portée", String(asNumber(before.range) ?? 0), String(asNumber(after.range) ?? 0), "MODIFIED"));
         }
-        if (JSON.stringify(before.effects ?? []) !== JSON.stringify(after.effects ?? [])) {
+        if (!sameEffectSet(before.effects, after.effects)) {
             beforeBlock = { heading: "Anciens effets", lines: formatEffectList(before.effects, input.lookups) };
             afterBlock = { heading: "Nouveaux effets", lines: formatEffectList(after.effects, input.lookups) };
         }

@@ -9,11 +9,13 @@
  */
 
 import { revalidatePath } from "next/cache";
+import { auth } from "@/auth";
 import { isSuperAdmin, canAccessBrick } from "@/server/actions/super-admin-actions";
 import {
     ensurePublishedClientChangelog,
     getConfiguredChangelogChannelId,
 } from "@/server/game-data-changelog";
+import { rateLimit } from "@/lib/ratelimit";
 import { logger } from "@/lib/logger";
 
 const SNAPSHOT_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
@@ -39,6 +41,14 @@ export async function publishGameDataChangelogAction(
     if (!(await canAccessGameData())) return { success: false, error: "Non autorisé" };
     if (typeof snapshotId !== "string" || !SNAPSHOT_ID_RE.test(snapshotId)) {
         return { success: false, error: "Snapshot invalide" };
+    }
+    // Rate-limit de mutation (invariant §5.8) : la publication construit une édition (fusion
+    // en flux des snapshots) + écrit sur Discord ; 6/min par admin God.
+    const session = await auth();
+    if (!session?.user?.id) return { success: false, error: "Non autorisé" };
+    const rl = await rateLimit(`god-game-data-changelog:${session.user.id}`, 6, 60_000);
+    if (!rl.success) {
+        return { success: false, error: "Trop de publications, réessaie dans un instant." };
     }
     try {
         // Contrôle fin dans l'action (fail-closed : anomalie = intention explicite requise).

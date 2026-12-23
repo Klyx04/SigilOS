@@ -13,16 +13,16 @@ import { tmpdir } from "os";
 import { dirname, join } from "path";
 import { clientSnapshotDatasetPath } from "@/server/game-data-snapshot-storage";
 
-const { mockDb, mockPost, mockPatch } = vi.hoisted(() => ({
+const { mockDb, mockPost, mockPatchOutcome } = vi.hoisted(() => ({
     mockDb: { gameDataSnapshot: { findUnique: vi.fn() } },
     mockPost: vi.fn(),
-    mockPatch: vi.fn(),
+    mockPatchOutcome: vi.fn(),
 }));
 vi.mock("@/lib/prisma", () => ({ db: mockDb }));
 vi.mock("@/lib/logger", () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 vi.mock("@/server/discord", () => ({
     postChannelMessage: (...args: unknown[]) => mockPost(...args),
-    patchChannelMessage: (...args: unknown[]) => mockPatch(...args),
+    patchChannelMessageOutcome: (...args: unknown[]) => mockPatchOutcome(...args),
 }));
 
 import {
@@ -30,7 +30,7 @@ import {
     ensurePublishedClientChangelog,
     getConfiguredChangelogChannelId,
 } from "@/server/game-data-changelog";
-import { readChangelogEdition, readChangelogEditionSummary } from "@/server/game-data-changelog-store";
+import { acquireChangelogPublishLock, readChangelogEdition, readChangelogEditionSummary } from "@/server/game-data-changelog-store";
 import { handleGameDataChangelogComponentInteraction } from "@/server/game-data-changelog-interactions";
 import { navCustomId, selectCustomId } from "@/lib/game-data-changelog-discord";
 import { clientChangelogEditionPath } from "@/server/game-data-snapshot-storage";
@@ -183,7 +183,7 @@ beforeEach(() => {
         return null;
     });
     mockPost.mockResolvedValue(MESSAGE_ID);
-    mockPatch.mockResolvedValue(true);
+    mockPatchOutcome.mockResolvedValue({ ok: true });
     vi.stubEnv("GAME_DATA_CHANGELOG_CHANNEL_ID", CHANNEL_ID);
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://beta.sigilos.fr");
 });
@@ -197,6 +197,8 @@ afterEach(() => {
 describe("buildClientSnapshotChangelogEdition", () => {
     it("fusionne les NDJSON gz, filtre les champs utiles, classe et pré-rend les pages", async () => {
         const edition = await buildClientSnapshotChangelogEdition(SNAPSHOT_ID);
+        expect(edition).not.toBeNull();
+        if (!edition) throw new Error("édition attendue");
         expect(edition.status).toBe("DRAFT");
         expect(edition.fromVersion).toBe("3.8.4.9");
         expect(edition.totalCount).toBe(3);
@@ -227,6 +229,21 @@ describe("buildClientSnapshotChangelogEdition", () => {
             totalCount: 3,
         });
         expect(clientChangelogEditionPath(SNAPSHOT_ID)).toContain("game-data");
+    });
+
+    it("changements uniquement « bruit » (name_id/drop… ) : aucune édition, skipped en auto, erreur claire en manuel", async () => {
+        const oldSnap = { version: "3.8.4.9", sha: SHA_OLD };
+        const newSnap = { version: "3.8.8.17", sha: SHA_NEW };
+        writeGz(oldSnap, "items", [{ id: 10, name: "A", level: 1, type_id: 9, effects: [], drop_monster_ids: [1], name_id: 1 }]);
+        writeGz(newSnap, "items", [{ id: 10, name: "A", level: 1, type_id: 9, effects: [], drop_monster_ids: [2], name_id: 2 }]);
+        expect(await buildClientSnapshotChangelogEdition(SNAPSHOT_ID)).toBeNull();
+        const auto = await ensurePublishedClientChangelog(SNAPSHOT_ID, { auto: true });
+        expect(auto.status).toBe("skipped");
+        expect(auto.reason).toBe("no-visible-changes");
+        await expect(ensurePublishedClientChangelog(SNAPSHOT_ID, { auto: false })).rejects.toThrow(
+            /Aucun changement affichable/,
+        );
+        expect(mockPost).not.toHaveBeenCalled();
     });
 });
 
@@ -304,18 +321,50 @@ describe("ensurePublishedClientChangelog", () => {
 
     it("republication après échec : patche le message existant (pas de nouveau post)", async () => {
         const edition = await buildClientSnapshotChangelogEdition(SNAPSHOT_ID);
+        if (!edition) throw new Error("édition attendue");
         edition.status = "FAILED";
         edition.channelId = CHANNEL_ID;
         edition.messageId = MESSAGE_ID;
         edition.lastError = "Erreur réseau";
         const { writeChangelogEdition } = await import("@/server/game-data-changelog-store");
         await writeChangelogEdition(edition);
-        mockPatch.mockResolvedValue(true);
+        mockPatchOutcome.mockResolvedValue({ ok: true });
         const result = await ensurePublishedClientChangelog(SNAPSHOT_ID, { auto: false });
         expect(result.status).toBe("published");
-        expect(mockPatch).toHaveBeenCalledWith(CHANNEL_ID, MESSAGE_ID, expect.objectContaining({ flags: 1 << 15 }));
+        expect(mockPatchOutcome).toHaveBeenCalledWith(
+            CHANNEL_ID,
+            MESSAGE_ID,
+            expect.objectContaining({ flags: 1 << 15 }),
+        );
         expect(mockPost).not.toHaveBeenCalled();
         expect((await readChangelogEdition(SNAPSHOT_ID))?.lastError).toBeNull();
+    });
+
+    it("patch 404 (message supprimé) → nouveau message autorisé ; patch transitoire → FAILED sans doublon", async () => {
+        const edition = await buildClientSnapshotChangelogEdition(SNAPSHOT_ID);
+        if (!edition) throw new Error("édition attendue");
+        edition.status = "FAILED";
+        edition.channelId = CHANNEL_ID;
+        edition.messageId = MESSAGE_ID;
+        const { writeChangelogEdition } = await import("@/server/game-data-changelog-store");
+
+        // Échec transitoire (503) : on NE repost PAS, statut FAILED, erreur propagée.
+        await writeChangelogEdition(edition);
+        mockPatchOutcome.mockResolvedValueOnce({ ok: false, notFound: false, status: 503 });
+        await expect(ensurePublishedClientChangelog(SNAPSHOT_ID, { auto: false })).rejects.toThrow(/HTTP 503/);
+        expect(mockPost).not.toHaveBeenCalled();
+        expect((await readChangelogEdition(SNAPSHOT_ID))?.status).toBe("FAILED");
+
+        // 404 : le message n'existe plus → un nouveau message est posté et publié.
+        const failed = await readChangelogEdition(SNAPSHOT_ID);
+        if (!failed) throw new Error("édition attendue");
+        await writeChangelogEdition({ ...failed, status: "FAILED", messageId: MESSAGE_ID });
+        mockPatchOutcome.mockResolvedValueOnce({ ok: false, notFound: true });
+        mockPost.mockResolvedValueOnce("111222333444555666");
+        const result = await ensurePublishedClientChangelog(SNAPSHOT_ID, { auto: false });
+        expect(result.status).toBe("published");
+        expect(mockPost).toHaveBeenCalledTimes(1);
+        expect((await readChangelogEdition(SNAPSHOT_ID))?.messageId).toBe("111222333444555666");
     });
 
     it("échec Discord : édition marquée FAILED avec lastError borné, erreur propagée", async () => {
@@ -324,6 +373,38 @@ describe("ensurePublishedClientChangelog", () => {
         const edition = await readChangelogEdition(SNAPSHOT_ID);
         expect(edition?.status).toBe("FAILED");
         expect(edition?.lastError?.length).toBeLessThanOrEqual(300);
+    });
+
+    it("verrou : deux publications concurrentes ne postent qu'une fois ; manuel concurrent = erreur explicite", async () => {
+        mockPost.mockImplementation(
+            async () => new Promise<string>((resolve) => setTimeout(() => resolve(MESSAGE_ID), 40)),
+        );
+        const [first, second] = await Promise.all([
+            ensurePublishedClientChangelog(SNAPSHOT_ID, { auto: true }),
+            ensurePublishedClientChangelog(SNAPSHOT_ID, { auto: true }),
+        ]);
+        expect([first.status, second.status].sort()).toEqual(["published", "skipped"]);
+        expect(mockPost).toHaveBeenCalledTimes(1);
+
+        // Verrou déjà tenu (autre processus) : auto = skipped locked, manuel = erreur.
+        const release = await acquireChangelogPublishLock(SNAPSHOT_ID);
+        expect(release).not.toBeNull();
+        try {
+            const locked = await ensurePublishedClientChangelog(SNAPSHOT_ID, { auto: true });
+            expect(locked.status).toBe("already-published"); // déjà publié par le test ci-dessus
+            // Nouvelle édition non publiée pour tester le verrou manuel :
+            const { writeChangelogEdition } = await import("@/server/game-data-changelog-store");
+            const edition = await readChangelogEdition(SNAPSHOT_ID);
+            if (!edition) throw new Error("édition attendue");
+            await writeChangelogEdition({ ...edition, status: "FAILED", messageId: null });
+            await expect(ensurePublishedClientChangelog(SNAPSHOT_ID, { auto: false })).rejects.toThrow(
+                /déjà en cours/,
+            );
+            const autoLocked = await ensurePublishedClientChangelog(SNAPSHOT_ID, { auto: true });
+            expect(autoLocked).toMatchObject({ status: "skipped", reason: "locked" });
+        } finally {
+            await release?.();
+        }
     });
 });
 
@@ -342,6 +423,7 @@ describe("route d'interactions Discord", () => {
 describe("interactions gd:", () => {
     it("bouton / sélection : renvoie une page pré-rendue en UPDATE_MESSAGE (type 7)", async () => {
         const edition = await buildClientSnapshotChangelogEdition(SNAPSHOT_ID);
+        if (!edition) throw new Error("édition attendue");
         const selectReply = await handleGameDataChangelogComponentInteraction(
             selectCustomId(SNAPSHOT_ID, "equipment", 0),
             ["resources"],
@@ -373,5 +455,20 @@ describe("interactions gd:", () => {
             ["inconnue"],
         );
         expect(badCategory.type).toBe(4);
+    });
+
+    it("édition corrompue : réponse éphémère (jamais de payload invalide vers Discord)", async () => {
+        const filePath = clientChangelogEditionPath("snap_corrupt");
+        mkdirSync(dirname(filePath), { recursive: true });
+        writeFileSync(filePath, "{ pas du json");
+        const reply = await handleGameDataChangelogComponentInteraction(
+            navCustomId("snap_corrupt", "maps", 0, "next"),
+        );
+        expect(reply.type).toBe(4);
+        writeFileSync(filePath, JSON.stringify({ schema: 1, snapshotId: "snap_corrupt", status: "PUBLISHED" }));
+        const reply2 = await handleGameDataChangelogComponentInteraction(
+            navCustomId("snap_corrupt", "maps", 0, "next"),
+        );
+        expect(reply2.type).toBe(4);
     });
 });

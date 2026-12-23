@@ -93,6 +93,21 @@ describe("formatage des effets client", () => {
         expect(formatEffectLine({ effect_id: 213, dice_num: 2, dice_side: 3 }, lookups)).toContain("2 à 3% Résistance Feu");
     });
 
+    it("effet à valeur négative : un seul signe (jamais de double « −- »)", () => {
+        const lookups = buildLookups();
+        lookups.effects.set(300, {
+            id: 300,
+            description: "-#1 Vitalité",
+            characteristic: 11,
+            isInPercent: false,
+            operator: "-",
+        });
+        const line = formatEffectLine({ effect_id: 300, dice_num: -5, dice_side: 0 }, lookups);
+        expect(line).toContain("−5 Vitalité");
+        expect(line).not.toContain("−−");
+        expect(line).not.toContain("−-");
+    });
+
     it("borne la liste d'effets et marque le reste", () => {
         const lookups = buildLookups();
         const effects = Array.from({ length: 10 }, () => ({ effect_id: 125, dice_num: 1, dice_side: 1 }));
@@ -130,6 +145,19 @@ describe("cartes avant/après", () => {
         expect(card?.afterBlock?.lines.join("\n")).toContain("−5% Résistance Eau");
         // Le réordonnancement de drop_monster_ids n'est jamais présenté comme un changement.
         expect(cardMarkdown(card as ChangelogCard)).not.toContain("drop_monster");
+    });
+
+    it("objet : une baisse de prix jusqu'à 0 (objet non achetable) est signalée", () => {
+        const card = buildChangelogCard({
+            dataset: "items",
+            key: "34720",
+            changeType: "MODIFIED",
+            before: { ...ITEM_BEFORE, price: 100 },
+            after: { ...ITEM_BEFORE, price: 0 },
+            lookups: buildLookups(),
+            baseUrl: "https://beta.sigilos.fr",
+        });
+        expect(card?.summaryLines.join("\n")).toContain("**Prix PNJ** : 100 → 0");
     });
 
     it("filtre le bruit : un objet dont seuls des champs techniques changent ne produit aucune carte", () => {

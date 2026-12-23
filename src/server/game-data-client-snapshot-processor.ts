@@ -174,6 +174,18 @@ export async function processClientSnapshotCompletion(snapshotId: string): Promi
     if (!snapshot) throw new Error("Snapshot introuvable");
     if (snapshot.status !== "COMPLETE") throw new Error("Snapshot non clôturé");
     if (snapshot.journaledAt) {
+        // Retry BullMQ après un échec de publication Discord : le journal et l'alerte sont
+        // déjà faits (aucun doublon), on retente uniquement le changelog auto.
+        try {
+            const { ensurePublishedClientChangelog } = await import("@/server/game-data-changelog");
+            await ensurePublishedClientChangelog(snapshotId, { auto: true });
+        } catch (error) {
+            logger.warn("[GameDataSnapshot] retry changelog Discord échoué", {
+                snapshotId,
+                error: error instanceof Error ? error.message : String(error),
+            });
+            throw error;
+        }
         return { snapshotId, skipped: true, journaled: 0, invalidLines: 0, alerted: false };
     }
 
@@ -258,21 +270,16 @@ export async function processClientSnapshotCompletion(snapshotId: string): Promi
     });
     // Lot 2 ter — édition changelog Discord pré-rendue (brouillon si anomalie/sans salon,
     // publication auto seulement si vrais changements + zéro anomalie + salon configuré).
-    // Isolé du journal : un échec changelog ne défait pas le snapshot déjà journalisé.
-    try {
-        const { ensurePublishedClientChangelog } = await import("@/server/game-data-changelog");
-        const changelog = await ensurePublishedClientChangelog(snapshot.id, { auto: true });
-        logger.info("[GameDataSnapshot] changelog Discord traité", {
-            snapshotId,
-            status: changelog.status,
-            reason: changelog.reason ?? null,
-        });
-    } catch (error) {
-        logger.warn("[GameDataSnapshot] changelog Discord impossible (snapshot journalisé)", {
-            snapshotId,
-            error: error instanceof Error ? error.message : String(error),
-        });
-    }
+    // Un échec de publication laisse le snapshot journalisé (`journaledAt` déjà posé) et
+    // remonte pour que BullMQ réessaie : le retry ne refait QUE le changelog (branche
+    // `journaledAt` ci-dessus), jamais le journal ni l'alerte.
+    const { ensurePublishedClientChangelog } = await import("@/server/game-data-changelog");
+    const changelog = await ensurePublishedClientChangelog(snapshot.id, { auto: true });
+    logger.info("[GameDataSnapshot] changelog Discord traité", {
+        snapshotId,
+        status: changelog.status,
+        reason: changelog.reason ?? null,
+    });
     logger.info("[GameDataSnapshot] snapshot traité", {
         snapshotId,
         clientVersion: snapshot.clientVersion,

@@ -5,16 +5,28 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockIsSuperAdmin, mockCanAccessBrick, mockEnsure, mockConfigChannel, mockFindUnique, mockRevalidate } =
-    vi.hoisted(() => ({
-        mockIsSuperAdmin: vi.fn(),
-        mockCanAccessBrick: vi.fn(),
-        mockEnsure: vi.fn(),
-        mockConfigChannel: vi.fn(),
-        mockFindUnique: vi.fn(),
-        mockRevalidate: vi.fn(),
-    }));
+const {
+    mockIsSuperAdmin,
+    mockCanAccessBrick,
+    mockEnsure,
+    mockConfigChannel,
+    mockFindUnique,
+    mockRevalidate,
+    mockAuth,
+    mockRateLimit,
+} = vi.hoisted(() => ({
+    mockIsSuperAdmin: vi.fn(),
+    mockCanAccessBrick: vi.fn(),
+    mockEnsure: vi.fn(),
+    mockConfigChannel: vi.fn(),
+    mockFindUnique: vi.fn(),
+    mockRevalidate: vi.fn(),
+    mockAuth: vi.fn(),
+    mockRateLimit: vi.fn(),
+}));
 
+vi.mock("@/auth", () => ({ auth: (...args: unknown[]) => mockAuth(...args) }));
+vi.mock("@/lib/ratelimit", () => ({ rateLimit: (...args: unknown[]) => mockRateLimit(...args) }));
 vi.mock("@/server/actions/super-admin-actions", () => ({
     isSuperAdmin: (...args: unknown[]) => mockIsSuperAdmin(...args),
     canAccessBrick: (...args: unknown[]) => mockCanAccessBrick(...args),
@@ -47,6 +59,8 @@ beforeEach(() => {
         messageId: "999888777666555444",
         edition: { channelId: "123456789012345678" },
     });
+    mockAuth.mockResolvedValue({ user: { id: "admin_1" } });
+    mockRateLimit.mockResolvedValue({ success: true, remaining: 5, reset: Date.now() + 60_000 });
 });
 
 describe("publishGameDataChangelogAction", () => {
@@ -93,6 +107,23 @@ describe("publishGameDataChangelogAction", () => {
         const res = await publishGameDataChangelogAction(SNAPSHOT_ID, {});
         expect(res.success).toBe(false);
         expect(res.error).toContain("GAME_DATA_CHANGELOG_CHANNEL_ID");
+    });
+
+    it("rate-limit de mutation : refuse au-delà du quota (clé par admin God)", async () => {
+        mockRateLimit.mockResolvedValueOnce({ success: false, remaining: 0, reset: Date.now() + 30_000 });
+        const res = await publishGameDataChangelogAction(SNAPSHOT_ID, {});
+        expect(res.success).toBe(false);
+        expect(res.error).toContain("Trop de publications");
+        expect(mockRateLimit).toHaveBeenCalledWith("god-game-data-changelog:admin_1", 6, 60_000);
+        expect(mockEnsure).not.toHaveBeenCalled();
+    });
+
+    it("refuse si aucune session (clé de rate-limit impossible)", async () => {
+        mockAuth.mockResolvedValueOnce(null);
+        const res = await publishGameDataChangelogAction(SNAPSHOT_ID, {});
+        expect(res.success).toBe(false);
+        expect(mockRateLimit).not.toHaveBeenCalled();
+        expect(mockEnsure).not.toHaveBeenCalled();
     });
 
     it("autorise un sous-god porteur de la brique game-data", async () => {

@@ -31,8 +31,13 @@ const { db, mockWriteAtomic, mockFileExists, mockRemoveDir } = vi.hoisted(() => 
 
 vi.mock("@/lib/prisma", () => ({ db }));
 vi.mock("@/lib/logger", () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
+const { mockReadSummary, mockDeleteEdition } = vi.hoisted(() => ({
+    mockReadSummary: vi.fn(),
+    mockDeleteEdition: vi.fn(),
+}));
 vi.mock("@/server/game-data-changelog-store", () => ({
-    readChangelogEditionSummary: vi.fn().mockResolvedValue(null),
+    readChangelogEditionSummary: (...args: unknown[]) => mockReadSummary(...args),
+    deleteChangelogEdition: (...args: unknown[]) => mockDeleteEdition(...args),
 }));
 vi.mock("@/server/game-data-snapshot-storage", () => ({
     clientSnapshotChangesPath: (version: string, sha: string) => `/fake/${version}/${sha}/changes.ndjson.gz`,
@@ -156,6 +161,8 @@ beforeEach(() => {
     mockWriteAtomic.mockResolvedValue(undefined);
     mockFileExists.mockResolvedValue(true);
     mockRemoveDir.mockResolvedValue(undefined);
+    mockReadSummary.mockResolvedValue(null);
+    mockDeleteEdition.mockResolvedValue(undefined);
 });
 
 describe("initClientSnapshot", () => {
@@ -428,6 +435,8 @@ describe("rétention et vue God", () => {
         expect(count).toBe(1);
         expect(db.gameDataSnapshot.deleteMany).toHaveBeenCalledWith({ where: { id: { in: ["old"] } } });
         expect(mockRemoveDir).toHaveBeenCalledWith("3.8.4.9", SHA_A);
+        // Lot 2 ter : le fichier d'édition changelog du snapshot purgé est supprimé aussi.
+        expect(mockDeleteEdition).toHaveBeenCalledWith("old");
     });
 
     it("liste God : anomalies, diff trié et datasets libellés", async () => {
@@ -461,7 +470,19 @@ describe("rétention et vue God", () => {
                 ],
             },
         ]);
+        mockReadSummary.mockResolvedValueOnce({
+            status: "PUBLISHED",
+            publishedAt: "2026-12-23T18:20:00.000Z",
+            lastError: null,
+            totalCount: 12,
+        });
         const [view] = await listClientSnapshotsForGod(10);
+        expect(view.changelog).toEqual({
+            status: "PUBLISHED",
+            publishedAt: "2026-12-23T18:20:00.000Z",
+            lastError: null,
+            totalCount: 12,
+        });
         expect(view.anomalies).toEqual([{ dataset: "achievements", reason: "trop de suppressions" }]);
         expect(view.diffDatasets.map((row) => row.name)).toEqual(["monsters", "items"]);
         expect(view.diffDatasets[0]).toMatchObject({ label: "Monstres", modified: 3 });

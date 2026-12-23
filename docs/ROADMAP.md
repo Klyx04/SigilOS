@@ -10,11 +10,10 @@
 
 ## 0. Reprise immédiate
 
-- 🎯 **Rush** : **29 blocs / 522 séq.** (local + bêta) ; lot 23/12 : alignement/overlay, tri tickets, pense-bête/donjons, succès donjon filtrés, Simulation retirée ; reste : `RUSH-DEVELOPPEMENT-SUITE.md` « ⚡ Restes — fiche unique ».
+- 🎯 **Rush** : **29 blocs / 522 séq.** (local + bêta) ; reste : `RUSH-DEVELOPPEMENT-SUITE.md` « ⚡ Restes — fiche unique ».
 - 📌 **Données jeu** : Lot 0 (#1657) + ITEMS (#1660) ; bêta #34720 OK, local 23 panoplies manquantes ; Lot 1a extraction privée hors dépôt fait ; reste Lot 1b, audit d'obsolescence, fiches, 6 onglets, éjection → `PLAN-DONNEES-JEU-CLIENT.md` (rang 70).
 - 🧭 **Guides autonomes / DofusPlanet** : cadrés, aucun code produit → `PLAN-GUIDES-AUTONOMES.md` (rang 71) ; DofusDex v2 → `PLAN-REFONTE-OBJECTIF-DOFUS.md` §6 bis.
 - 📊 **Stats membre / présences-no-show / vocal / entraide / essai** : cadrés, aucun code → `PLAN-STATS-MEMBRE.md` (rang 72).
-- 🎯 **Défis PvM** : lot 1 livré (rang 76) → `PLAN-DEFIS-PVM.md`.
 - ⚡ **Perf web / audit 360°** : P0→B-3, #1485-#1487, #1630/#1631 livrés ; P2/P3 : `PERF-WEB.md` ; vagues 2+ : rang **4i**.
 - 🛠️ **Prod** : `main` = release 13/11 (`508d04d3`), **standby**. Ops, migrations, crons et fenêtre VPS en attente : `docs/MAINTENANCE.md`.
 - **Décisions ouvertes (§4)** : `D1`, `D2`, `D4`, `D5`, `D6`, `D8`, `D-R1`, `D-M1`, `D-P1`, `D-H1`, `D-SIM1`, `D-GUIDES1`, `D-STATS1`, `D-ENTRAIDE1`, `D-ANNUAIRE1`, `D-GOUACHE1`, `D-CV2` ; `D7` tranché (landing React, vitrine et landing en Gouache).
@@ -74,7 +73,7 @@
 | 72 | `stats-membre` | Stats membre, présences/no-show, vocal/co-présence, entraide, essai | cadré 20/12, aucun code ; `HelpCredit` dormant ; bot vocal incomplet | Lot 1 agrégateur + onglets Statistiques/Bilan ; Lot 2 no-show ; Lot 3 collecte + bot ; Lot 4 co-présence ; entraide E1→E3 reconnaissance seule ; essai à cadrer | `docs/plans/PLAN-STATS-MEMBRE.md` | **D-STATS1**, **D-ENTRAIDE1** |
 | 73 | `guildes-ux` | Cycle de vie : lots 3 (simplification UX Staff/Pilotage/Onboarding/God) et 4 (Gouache) | Lots 1/2/2 bis #1659/#1663/#1667 livrés ; reste nettoyage orphelins à lancer, lots 3/4 ; plan à jour | lancer God Stockage orphelins ; un onboarding/menu admin, D5, écrans honnêtes, God Guildes ; Gouache + contrôles ; D-C/D-D/D-E, 4.1-4.3 | `docs/plans/PLAN-GUILDES-CYCLE-DE-VIE.md` | **D5**, **D-CV2** |
 | 74 | `bonus-ui` | Module Bonus + sélecteur de rôles DA Gouache | demande 20/12 ; sélecteur de rôles sans recherche, styles hors DA | sélecteur partagé avec recherche + refonte du module Bonus | `docs/plans/PLAN-REFONTE-BONUS.md` | — |
-| 76 | `defis-pvm` | Défis PvM | Lot 1 livré 23/12 (migration, critères, éditeur, liste directe Défi/DJ) | Lots 2-5 | `PLAN-DEFIS-PVM.md` | migration bêta |
+| 76 | `defis-pvm` | Défis PvM | Lot 1 livré 23/12 | Lots 2-5 | `PLAN-DEFIS-PVM.md` | — |
 
 
 ## 2 bis. God — rétention, télémétrie, vue d'ensemble (cadré le 16/11/2026 — lots A, B et C livrés)

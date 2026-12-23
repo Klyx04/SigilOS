@@ -12,9 +12,6 @@
  *     manuelle depuis God. Re-publication = édition du message existant (`patchChannelMessage`).
  */
 
-import { createReadStream } from "fs";
-import { compose } from "stream";
-import { createGunzip } from "zlib";
 import { db } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import {
@@ -37,6 +34,7 @@ import {
     type ChangelogLookups,
 } from "@/lib/game-data-changelog-discord";
 import { clientSnapshotDatasetPath, clientSnapshotFileExists } from "@/server/game-data-snapshot-storage";
+import { streamNdjsonRecords } from "@/server/game-data-ndjson";
 import {
     acquireChangelogPublishLock,
     readChangelogEdition,
@@ -84,8 +82,6 @@ const DATASET_ORDER: readonly GameDataClientDatasetName[] = [
     "breeds",
 ];
 
-const MAX_JSON_LINE_BYTES = 4 * 1024 * 1024;
-
 /** Origine unique du site (`getAppBaseUrl` — jamais de lecture directe de l'env ni d'URL en dur). */
 export function resolveChangelogBaseUrl(): string {
     return getAppBaseUrl().replace(/\/+$/, "");
@@ -96,45 +92,6 @@ export function getConfiguredChangelogChannelId(
 ): string | null {
     const raw = String(env[GAME_DATA_CHANGELOG_CHANNEL_ENV] ?? "").trim();
     return isDiscordSnowflake(raw) ? raw : null;
-}
-
-async function* streamNdjsonRecords(filePath: string): AsyncGenerator<JsonRecord> {
-    const stream = compose(createReadStream(filePath), createGunzip());
-    let buffer: Buffer = Buffer.alloc(0);
-    let oversized = false;
-    const parseLine = (lineBuffer: Buffer): JsonRecord | null => {
-        let line = lineBuffer;
-        if (line.length > 0 && line[line.length - 1] === 0x0d) line = line.subarray(0, line.length - 1);
-        if (line.length === 0) return null;
-        try {
-            const parsed: unknown = JSON.parse(line.toString("utf8"));
-            return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as JsonRecord) : null;
-        } catch {
-            return null;
-        }
-    };
-    for await (const chunk of stream) {
-        const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as Uint8Array);
-        buffer = buffer.length > 0 ? Buffer.concat([buffer, buf]) : buf;
-        let newline = buffer.indexOf(0x0a);
-        while (newline !== -1) {
-            if (!oversized) {
-                const record = parseLine(buffer.subarray(0, newline));
-                if (record) yield record;
-            }
-            oversized = false;
-            buffer = buffer.subarray(newline + 1);
-            newline = buffer.indexOf(0x0a);
-        }
-        if (buffer.length > MAX_JSON_LINE_BYTES) {
-            oversized = true;
-            buffer = Buffer.alloc(0);
-        }
-    }
-    if (!oversized && buffer.length > 0) {
-        const record = parseLine(buffer);
-        if (record) yield record;
-    }
 }
 
 function asNumber(value: unknown): number | null {

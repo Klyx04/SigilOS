@@ -126,7 +126,10 @@ describe("getPermissionsHiddenByModules", () => {
         expect(getPermissionsForGuildModule("missions")).toEqual(
             expect.arrayContaining([PERMISSIONS.MISSIONS_PLAY, PERMISSIONS.MISSIONS_OFFICER])
         );
-        expect(getPermissionsForGuildModule("succes")).toEqual([PERMISSIONS.SUCCESS_VIEW]);
+        expect(getPermissionsForGuildModule("succes")).toEqual([
+            PERMISSIONS.SUCCESS_VIEW,
+            PERMISSIONS.CHALLENGES_MANAGE,
+        ]);
         expect(getPermissionsForGuildModule("admin")).toEqual([]);
         expect(getPermissionsForGuildModule("inconnu")).toEqual([]);
         expect(GUILD_MODULE_LABELS["missions"]).toBe("Missions");

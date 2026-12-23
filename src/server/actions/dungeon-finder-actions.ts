@@ -1858,6 +1858,21 @@ export async function createDjPost(
             finalQuestUrl = await getVerifiedDPLNUrl(rest.questName);
         }
 
+        // Mode Défi : fail-closed sur l'existence du défi DANS la guilde + snapshot du nom.
+        // (isolation tenant : un defiId d'une autre guilde ou un ancien défi global God est refusé)
+        if (rest.mode === "DEFI") {
+            if (!rest.defiId) return { success: false, error: "Défi requis" };
+            const defi = await db.defi.findFirst({
+                where: { id: rest.defiId, guildId: guildConfig.id },
+                select: { id: true, name: true },
+            });
+            if (!defi) return { success: false, error: "Défi introuvable" };
+            rest.defiName = defi.name;
+        } else {
+            rest.defiId = null;
+            rest.defiName = null;
+        }
+
         // Mode Titan : fail-closed sur l'existence du titan + snapshot canonique du nom.
         if (rest.mode === "TITAN") {
             if (!rest.titanId) return { success: false, error: "Titan requis" };
@@ -2446,11 +2461,19 @@ async function applySuccessValidations(opts: {
  * Mode Défi — clôture : valide le défi « je l'ai fait » pour les profils présents.
  * Idempotent (skipDuplicates) et fail-closed : ne crée rien si le défi n'existe pas.
  */
-async function applyDefiValidation(profileIds: string[], defiId: string): Promise<{ created: number }> {
+async function applyDefiValidation(
+    profileIds: string[],
+    defiId: string,
+    guildId: string,
+): Promise<{ created: number }> {
     const uniqueProfiles = Array.from(new Set(profileIds));
     if (uniqueProfiles.length === 0) return { created: 0 };
     try {
-        const defi = await (db as any).defi.findUnique({ where: { id: defiId }, select: { id: true } });
+        // Le défi doit appartenir à la guilde du post (jamais un défi d'une autre guilde / global).
+        const defi = await (db as any).defi.findFirst({
+            where: { id: defiId, guildId },
+            select: { id: true },
+        });
         if (!defi) return { created: 0 };
         const data = uniqueProfiles.map((profileId) => ({ profileId, defiId, source: "GROUP" }));
         const res = await (db as any).userDefiProgress.createMany({ data, skipDuplicates: true });
@@ -3079,7 +3102,7 @@ export async function closeDjPost(
 
         // Mode Défi — clôture : tout le groupe présent valide le défi (« je l'ai fait »).
         if (post.defiId && successProfiles.length > 0) {
-            await applyDefiValidation(successProfiles, post.defiId);
+            await applyDefiValidation(successProfiles, post.defiId, post.guildId);
         }
 
         disableDjDiscordEmbed(guildId, post.discordChannelId, post.discordMessageId).catch(() => { });

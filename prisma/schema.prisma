@@ -480,6 +480,7 @@ model GuildConfig {
   blacklistEntries                 BlacklistEntry[]
   contentCreators                  ContentCreator[]
   djSearchPosts                    DjSearchPost[]
+  defis                            Defi[]
 
   guildActivities                  GuildActivity[]
   guildBonuses                     GuildBonus[]
@@ -2333,9 +2334,19 @@ model UserDungeonProgress {
 /// Côté membre : l'onglet « Défi » de /succes permet de cocher « je l'ai fait » et « qui a quoi ».
 model Defi {
   id           String   @id @default(cuid())
+  /// Guilde propriétaire. `null` = ancien défi global God (copié par guilde lors de
+  /// la migration du 23/12/2026, conservé en filet invisible — jamais listé).
+  guildId      String?
+  guild        GuildConfig? @relation(fields: [guildId], references: [id], onDelete: Cascade)
   name         String
   slug         String   @unique
   description  String?
+  /// Icône/emblème du défi (URL locale ou asset Dofus), distincte de l'illustration.
+  iconUrl      String?
+  /// Critères PvM structurés (mêmes clés que `src/lib/defi-criteria.ts`) : cibles
+  /// donjons/monstres, succès, taille de groupe 1–8, classes req/interdites/mono/compo,
+  /// cap de niveau, tours max, items/panoplies, textes libres (stratégie, conditions…).
+  criteria     Json?
   zone         String?
   level        Int?
   imageUrl     String?
@@ -2355,6 +2366,7 @@ model Defi {
   userProgress UserDefiProgress[]
   djPosts     DjSearchPost[]
 
+  @@index([guildId])
   @@index([name])
   @@index([zone])
   @@index([level])

@@ -21,7 +21,7 @@ import { MemberMultiPicker } from "@/components/shared/member-multi-picker";
 import { DjMultiDungeonModal, type MultiDungeonSelection } from "./DjMultiDungeonModal";
 import { getDungeonsWithAchievements } from "@/server/actions/game-data-actions";
 import { AchievementIcon } from "@/components/ui/achievement-icon";
-import { getDefis } from "@/server/actions/defi-admin-actions";
+import { getGuildDefisForPicker } from "@/server/actions/defi-actions";
 import { getTitans } from "@/server/actions/titan-admin-actions";
 import { getDiscordRolesAction } from "@/server/actions/user-actions";
 import { PingEstimate } from "@/components/shared/ping-estimate";
@@ -92,6 +92,7 @@ interface Defi {
     zone?: string | null;
     level?: number | null;
     imageUrl?: string | null;
+    iconUrl?: string | null;
     bossNames?: { name: string }[] | null;
 }
 
@@ -333,11 +334,11 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
         }
     }, [isOpen, dungeons.length]);
 
-    // Fetch Défis on open (mode Défi)
+    // Fetch Défis on open (mode Défi) — liste directe des défis de la guilde.
     useEffect(() => {
         if (isOpen && defis.length === 0) {
             setLoadingDefis(true);
-            getDefis()
+            getGuildDefisForPicker(guildId)
                 .then(res => { if (res.success && res.data) setDefis(res.data as Defi[]); })
                 .catch((err) => {
                     if (recoverFromStaleDeployment(err)) return;
@@ -345,7 +346,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                 })
                 .finally(() => setLoadingDefis(false));
         }
-    }, [isOpen, defis.length]);
+    }, [isOpen, guildId, defis.length]);
 
     // Fetch Titans on open (mode Titan)
     useEffect(() => {
@@ -742,43 +743,46 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                                         <Button variant="ghost" size="sm" onClick={() => setSelectedDefi(null)} className="text-muted-foreground hover:text-foreground shrink-0 ml-2">Modifier</Button>
                                                     </div>
                                                 ) : (
-                                                    <div className="relative">
-                                                        <Search className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                                                        <input
-                                                            autoFocus
-                                                            type="text"
-                                                            value={defiSearch}
-                                                            onChange={(e) => setDefiSearch(e.target.value)}
-                                                            placeholder="Rechercher un défi..."
-                                                            className="w-full bg-surface/60 hover:bg-surface/80 border border-border focus:border-warning/50 rounded-lg pl-9 pr-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-warning/10 transition-all placeholder:text-muted-foreground"
-                                                        />
-                                                        {defiSearch.trim().length > 0 && (
-                                                            <div className="mt-3 bg-surface/50 border border-border rounded-lg overflow-hidden premium-scrollbar max-h-64 overflow-y-auto relative ">
-                                                                {loadingDefis ? (
-                                                                    <div className="p-4 text-sm text-muted-foreground">Chargement…</div>
-                                                                ) : filteredDefis.length === 0 ? (
-                                                                    <div className="p-4 text-sm text-muted-foreground">Aucun défi trouvé pour “{defiSearch}”.</div>
-                                                                ) : filteredDefis.map((d) => (
-                                                                    <button
-                                                                        key={d.id}
-                                                                        onClick={() => { setSelectedDefi(d); setDefiSearch(""); }}
-                                                                        className="w-full flex items-center gap-3 p-3 hover:bg-elevated/60 border-b border-border/50 last:border-0 text-left transition-colors"
-                                                                    >
-                                                                        <div className="w-14 h-10 rounded-lg overflow-hidden bg-background border border-border shrink-0">
-                                                                            {d.imageUrl ? (
-                                                                                <img src={d.imageUrl} alt={d.name} className="w-full h-full object-cover" />
-                                                                            ) : (
-                                                                                <div className="w-full h-full flex items-center justify-center"><Zap className="w-4 h-4 text-warning" /></div>
-                                                                            )}
-                                                                        </div>
-                                                                        <div className="flex-1 min-w-0">
-                                                                            <p className="text-sm font-bold text-foreground truncate">{d.name}</p>
-                                                                            <p className="text-caption text-muted-foreground truncate">{d.zone || "Zone inconnue"}{d.level ? ` · Lvl ${d.level}` : ""}</p>
-                                                                        </div>
-                                                                    </button>
-                                                                ))}
-                                                            </div>
-                                                        )}
+                                                    <div className="space-y-3">
+                                                        <div className="relative">
+                                                            <Search className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                                                            <input
+                                                                type="text"
+                                                                value={defiSearch}
+                                                                onChange={(e) => setDefiSearch(e.target.value)}
+                                                                placeholder="Filtrer les défis (optionnel)..."
+                                                                className="w-full bg-surface/60 hover:bg-surface/80 border border-border focus:border-warning/50 rounded-lg pl-9 pr-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-warning/10 transition-all placeholder:text-muted-foreground"
+                                                            />
+                                                        </div>
+                                                        <div className="bg-surface/50 border border-border rounded-lg overflow-hidden premium-scrollbar max-h-64 overflow-y-auto relative">
+                                                            {loadingDefis ? (
+                                                                <div className="p-4 text-sm text-muted-foreground">Chargement…</div>
+                                                            ) : defis.length === 0 ? (
+                                                                <div className="p-4 text-sm text-muted-foreground">
+                                                                    Aucun défi configuré pour la guilde. Crée-le dans l&apos;onglet Défi du module Succès.
+                                                                </div>
+                                                            ) : filteredDefis.length === 0 ? (
+                                                                <div className="p-4 text-sm text-muted-foreground">Aucun défi trouvé pour “{defiSearch}”.</div>
+                                                            ) : filteredDefis.map((d) => (
+                                                                <button
+                                                                    key={d.id}
+                                                                    onClick={() => { setSelectedDefi(d); setDefiSearch(""); }}
+                                                                    className="w-full flex items-center gap-3 p-3 hover:bg-elevated/60 border-b border-border/50 last:border-0 text-left transition-colors"
+                                                                >
+                                                                    <div className="w-14 h-10 rounded-lg overflow-hidden bg-background border border-border shrink-0">
+                                                                        {d.iconUrl || d.imageUrl ? (
+                                                                            <img src={(d.iconUrl || d.imageUrl) as string} alt={d.name} className="w-full h-full object-contain p-1" />
+                                                                        ) : (
+                                                                            <div className="w-full h-full flex items-center justify-center"><Zap className="w-4 h-4 text-warning" /></div>
+                                                                        )}
+                                                                    </div>
+                                                                    <div className="flex-1 min-w-0">
+                                                                        <p className="text-sm font-bold text-foreground truncate">{d.name}</p>
+                                                                        <p className="text-caption text-muted-foreground truncate">{d.zone || "Zone inconnue"}{d.level ? ` · Lvl ${d.level}` : ""}</p>
+                                                                    </div>
+                                                                </button>
+                                                            ))}
+                                                        </div>
                                                     </div>
                                                 )}
                                             </div>

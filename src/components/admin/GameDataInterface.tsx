@@ -18,7 +18,6 @@ import BountyManager from "./BountyManager";
 import { DofusDbHarvestSyncManager } from "./DofusDbHarvestSyncManager";
 import { GameDataSiphonPanel } from "./GameDataSiphonPanel";
 import { GameItemSiphonPanel } from "./GameItemSiphonPanel";
-import DefiManager from "./DefiManager";
 import TitanManager from "./TitanManager";
 import { GameDataSyncStatePanel } from "./GameDataSyncStatePanel";
 import { GameDataLocalToolsPanel } from "./GameDataLocalToolsPanel";
@@ -57,13 +56,13 @@ interface EditorEntry {
     render: () => React.ReactNode;
 }
 
-/** Les 10 référentiels éditables — une entrée = un dataset = un écran. */
+/** Les 9 référentiels éditables — une entrée = un dataset = un écran.
+ *  Les défis PvM ne sont plus ici : chaque guilde gère les siens dans l'onglet Défi. */
 const EDITORS: EditorEntry[] = [
     { id: "families", label: "Familles", caption: "Familles de monstres, résistances, zones", render: () => <MonsterFamilyManager /> },
     { id: "zones", label: "Zones", caption: "Zones, sous-zones, arches", render: () => <ZoneManager /> },
     { id: "challenges", label: "Succès", caption: "Succès de combat & points", render: () => <ChallengeManager /> },
     { id: "dungeons", label: "Donjons", caption: "Donjons, salles, boss", render: () => <DungeonManager /> },
-    { id: "defis", label: "Défis boss", caption: "Défis de guilde (boss, paliers)", render: () => <DefiManager /> },
     { id: "titans", label: "Titans", caption: "Titans & conditions", render: () => <TitanManager /> },
     { id: "legendary", label: "Légendaires", caption: "Objets légendaires", render: () => <LegendaryManager /> },
     { id: "archimonstres", label: "Archis & Boss", caption: "Archimonstres & boss d'anomalie", render: () => <ArchimonstreManager /> },

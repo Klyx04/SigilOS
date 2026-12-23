@@ -238,6 +238,8 @@ export type UserContext = {
     canViewSucces: boolean;
     canEditOwnSucces: boolean;
     canViewGuildSucces: boolean;
+    /** Éditeur staff des défis PvM de guilde (`challenges:manage` ou admin). */
+    canManageChallenges: boolean;
     canViewServices: boolean;
     /** Marché — voir le catalogue / publier / réserver (module `marche` + `market:trade`). */
     canViewMarket: boolean;
@@ -582,6 +584,7 @@ async function _getUserContext(targetGuildId?: string): Promise<UserContext> {
         canViewSucces: false,
         canEditOwnSucces: false,
         canViewGuildSucces: false,
+        canManageChallenges: false,
         canViewServices: false,
         canViewMarket: false,
         canManageMarket: false,
@@ -1275,6 +1278,7 @@ async function _getUserContext(targetGuildId?: string): Promise<UserContext> {
     const canViewSucces = permissionSet.has(PERMISSIONS.SUCCESS_VIEW) || isAdminFinal;
     const canEditOwnSucces = canViewSucces;
     const canViewGuildSucces = canViewSucces;
+    const canManageChallenges = permissionSet.has(PERMISSIONS.CHALLENGES_MANAGE) || isAdminFinal;
     const canViewServices = permissionSet.has(PERMISSIONS.GAME_OPERATIONS) || isAdminFinal;
     // Marché — une permission unique porte « participer » (voir, publier, réserver,
     // offrir) ; `market:moderate` est réservée à la modération (sensible).
@@ -1386,6 +1390,7 @@ async function _getUserContext(targetGuildId?: string): Promise<UserContext> {
         canViewSucces: !!applyModule(!!mod?.succes, !!canViewSucces),
         canEditOwnSucces: !!applyModule(!!mod?.succes, !!canEditOwnSucces),
         canViewGuildSucces: !!applyModule(!!mod?.succes, !!canViewGuildSucces),
+        canManageChallenges: !!applyModule(!!mod?.succes, !!canManageChallenges),
         canViewServices: !!applyModule(!!mod?.services, !!canViewServices),
         canViewMarket: !!applyModule(!!mod?.marche, !!canViewMarket),
         canManageMarket: !!applyModule(!!mod?.marche, !!canManageMarket),
@@ -1480,6 +1485,7 @@ async function _getUserContext(targetGuildId?: string): Promise<UserContext> {
         finalContext.canViewSucces = false;
         finalContext.canEditOwnSucces = false;
         finalContext.canViewGuildSucces = false;
+        finalContext.canManageChallenges = false;
         finalContext.canViewServices = false;
         finalContext.canViewMarket = false;
         finalContext.canManageMarket = false;

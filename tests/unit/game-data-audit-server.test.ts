@@ -161,6 +161,7 @@ function setupDatabase() {
             name: "Vieux",
             level: 5,
             typeId: 9,
+            typeName: "Épée",
             itemSetId: null,
             isDeprecated: true,
             priceNpc: 0,
@@ -257,7 +258,8 @@ describe("runGameDataAudit", () => {
             snapshotHash: "c".repeat(64),
         });
         expect(items?.missingSample).toEqual([{ id: "11", name: "Nouveau" }]);
-        expect(items?.orphanSample).toEqual([{ id: "99", name: "Vieux", detail: "déprécié" }]);
+        expect(items?.orphanSample).toEqual([{ id: "99", name: "Vieux", detail: "Épée · déprécié" }]);
+        expect(items?.metrics).toContainEqual({ label: "Orphelins — types principaux", value: "Épée (1)" });
         expect(items?.divergentSample?.[0]).toMatchObject({ id: "10", detail: "price, effects" });
 
         const itemSets = byDataset.get("item_sets");
@@ -389,6 +391,48 @@ describe("runGameDataAudit", () => {
         mkdirSync(dirname(lockPath), { recursive: true });
         writeFileSync(lockPath, "{}", "utf8");
         await expect(runGameDataAudit()).rejects.toMatchObject({ name: "GameDataAuditBusyError" });
+    });
+
+    it("normalise le niveau client 0 en 1 (pas de faux divergent)", async () => {
+        writeGz(
+            { version: "3.8.4.9", sha: SHA_RELEASE },
+            "items",
+            [
+                {
+                    id: 10,
+                    name: "Sceau",
+                    level: 0,
+                    type_id: 9,
+                    item_set_id: 1107,
+                    price: 1,
+                    real_weight: 1,
+                    effects: [{ effect_id: 125, dice_num: 15, dice_side: 0, value: 0 }],
+                },
+            ],
+        );
+        mockDb.gameItem.findMany.mockResolvedValue([
+            {
+                ankamaId: 10,
+                name: "Sceau",
+                level: 1,
+                typeId: 9,
+                typeName: "Arme",
+                itemSetId: 1107,
+                isDeprecated: false,
+                priceNpc: 1,
+                realWeight: 1,
+                effects: [{ effectId: 125, diceNum: 15, diceSide: 0, value: 0 }],
+            },
+        ]);
+        const report = await runGameDataAudit();
+        const items = report.families.find((family) => family.dataset === "items");
+        expect(items).toMatchObject({
+            snapshotCount: 1,
+            databaseCount: 1,
+            missingInDb: 0,
+            orphanInDb: 0,
+            divergent: 0,
+        });
     });
 
     it("lit les objets de la base par lots (curseur) sans doublon ni omission", async () => {

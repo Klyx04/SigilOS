@@ -3740,8 +3740,10 @@ details.da-conseil[open] .da-conseil-body {
 }
 
 /* Une modale à grille explicite (`grid-rows-[auto_minmax(0,1fr)_auto]`, ex. éditeur
-   Missions) garde sa grille : `.da-modal` est hors @layer et écraserait `display: grid`. */
-.da-modal.grid { display: grid; }
+   Missions) garde sa grille via un marqueur DÉDIÉ : `.grid` seul est porté par le
+   socle `DialogContent` de TOUTES les modales — le cibler forçait `display: grid`
+   sur les modales flex (`da-modal-body` ne défilait plus, constat 23/12/2026). */
+.da-modal.da-modal-grid { display: grid; }
 
 /* Liseré de fenêtre : réservé à la portée (hors DA, `--da-outline` garde sa
    valeur `@property` et peindrait un cadre vert sombre sur un thème clair). */

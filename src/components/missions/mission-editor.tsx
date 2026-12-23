@@ -790,7 +790,7 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                 <DialogContent
                     {...DA_DASHBOARD_SCOPE}
                     overlayClassName="da-modal-scrim"
-                    className="da-modal da-portal grid max-h-[calc(100dvh-2rem)] w-full grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden border-border bg-surface p-0 text-foreground sm:max-w-4xl lg:max-w-5xl"
+                    className="da-modal da-modal-grid da-portal grid max-h-[calc(100dvh-2rem)] w-full grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden border-border bg-surface p-0 text-foreground sm:max-w-4xl lg:max-w-5xl"
                 >
                     <DialogHeader className="da-modal-head shrink-0 border-b border-border/60 px-4 py-3 sm:px-6 sm:py-4">
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

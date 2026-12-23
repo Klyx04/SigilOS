@@ -23,6 +23,7 @@ import { Loader2, ExternalLink, Skull, MapPin, CheckCircle2, Sparkles, Check } f
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { describeAnomalyObjective } from "@/lib/mission-description";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 // --- Types ---
 
@@ -475,7 +476,7 @@ export function AnomalieForm({ payload, onPayloadChange, onTitleChange, onRankCh
                         <SelectTrigger className="bg-background border-border rounded-lg">
                             <SelectValue />
                         </SelectTrigger>
-                        <SelectContent className="bg-background border-border">
+                        <SelectContent {...DA_DASHBOARD_SCOPE} className="da-portal bg-background border-border">
                             {ANOMALIE_LEVEL_RANGES.map(range => (
                                 <SelectItem key={range} value={range}>{range}</SelectItem>
                             ))}
@@ -506,7 +507,7 @@ export function AnomalieForm({ payload, onPayloadChange, onTitleChange, onRankCh
                         <SelectTrigger className="bg-background border-border rounded-lg">
                             <SelectValue />
                         </SelectTrigger>
-                        <SelectContent className="bg-background border-border">
+                        <SelectContent {...DA_DASHBOARD_SCOPE} className="da-portal bg-background border-border">
                             <SelectItem value="aucun">Sans élixir (Simple)</SelectItem>
                             <SelectItem value="uchronique">Élixir uchronique (sans niveau)</SelectItem>
                             <SelectItem value="mineur">Élixir uchronique mineur</SelectItem>

@@ -477,9 +477,9 @@ export function MissionPublishFlowDialog({
                                 )}
                             </div>
                         </div>
+                    </div>
 
-                        {/* Actions */}
-                        <div className="da-modal-foot items-center justify-between">
+                    <div className="da-modal-foot items-center justify-between">
                             <Button
                                 variant="ghost"
                                 onClick={() => onOpenChange(false)}
@@ -512,7 +512,6 @@ export function MissionPublishFlowDialog({
                                         : "Enregistrer & Repinger sur Discord"}
                                 </Button>
                             )}
-                        </div>
                     </div>
                     </>
                 ) : (
@@ -751,9 +750,9 @@ export function MissionPublishFlowDialog({
                                 </div>
                             </div>
                         </div>
+                    </div>
 
-                        {/* Actions bar */}
-                        <div className="da-modal-foot items-center justify-between">
+                    <div className="da-modal-foot items-center justify-between">
                             <Button
                                 variant="ghost"
                                 onClick={() => onOpenChange(false)}
@@ -782,7 +781,6 @@ export function MissionPublishFlowDialog({
                                     ? "Publier l'annonce Discord (sans mention)"
                                     : "Publier & Notifier sur Discord"}
                             </Button>
-                        </div>
                     </div>
                     </>
                 )}

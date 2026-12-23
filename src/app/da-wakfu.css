@@ -3809,6 +3809,9 @@ details.da-conseil[open] .da-conseil-body {
 /* Les éditeurs qui portent leur propre grille défilante (ex. Missions) annulent
    le padding du corps : même mécanisme hors @layer que `pr-8/10/12`. */
 .da-modal-body.p-0 { padding: 0; }
+@media (min-width: 1024px) {
+  .da-modal-body.lg\:overflow-hidden { overflow: hidden; }
+}
 
 .da-modal-foot {
   display: flex;
@@ -3821,6 +3824,7 @@ details.da-conseil[open] .da-conseil-body {
 }
 
 .da-modal-foot.gap-3 { gap: .75rem; }
+.da-modal-foot.justify-between { justify-content: space-between; }
 
 /* ── PiP compacte (densité tight) — 22/11/2026 ─────────────────────────────
    À 310–390 px, le chrome (header, recherche, filtres, actions) mangeait la

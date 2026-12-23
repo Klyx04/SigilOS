@@ -198,17 +198,17 @@
 | ID | Chantier | Livré |
 |---|---|---|
 | `GUIDES-SEO-RAIDS` | Guides, SEO, Rush, overlays raids, outils PWR/Brisage, énigmes coop (#1683–#1691) — verrous `guides-*`, `raid-*`, `*-lot7` | 22/12/2026 |
-| `UI-MISSIONS` | Missions — DA Gouache (2 pages, en-tête illustré, éditeur/catalogue, 5 modales) — verrou `missions-da-gouache` (7) | 23/12/2026 |
+| `UI-MISSIONS` | Missions — Gouache (2 pages, visuel, 5 modales) — verrou `missions-da-gouache` | 23/12/2026 |
 | `UI-CALENDAR` | Calendrier — DA Gouache (en-tête illustré Gouache, grille, cartes, 7 modales) — verrou `calendar-da-gouache` (5) | 21/12/2026 |
 | `UI-SERVICES` | Services — DA Gouache (9 modales) — verrou `services-da-gouache` (8) | 21/12/2026 |
 | `UI-DJ` | Donjons & Quêtes — DA Gouache : en-tête `gouache`, fiche détail en modale, clôture Radix (Terminer), carte quête HD compacte, filtres refondus, cartes mémoïsées, scope `DA_DASHBOARD_SCOPE` — verrous `dj-da-gouache` (5), `dj-module-complet` (7), `dj-detail-cloture-et-carte` (6) | 21/12/2026 |
-| `DASH-SOCLE · DASH-BENTO` | Dashboard — données allégées (stats 47→7, sections streamées) · Bento (stats/Aujourd'hui, Agenda+Groupes / Activité, grille adaptative, flux regroupé, vitrine, validation staff) — verrous `dashboard-*` (9) | 21/12/2026 |
+| `DASH-SOCLE · DASH-BENTO` | Dashboard — données allégées (stats 47→7, croissance réelle, sondages/focus légers, Almanax borné, sections streamées) · Bento (stats/Aujourd'hui, Agenda+Groupes / Activité, grille adaptative, flux libellé/regroupé, vitrine, validation staff, composant mort retiré) — verrous `dashboard-*` (9) | 21/12/2026 |
 | `ACCUEIL-GOUACHE` | Vitrine `sigilos.fr` en DA Gouache (hero + 3 illustrations, clair/sombre, verrou `vitrine-accueil-gouache`) | 21/12/2026 |
 | `GAME-DATA-LISIBILITE` | Avis `isBounty` + curation protégée, icône succès « Donjon validé », crons silencieux sans neuf, data-watch vs passage précédent, journal Ladder par guilde, veille Discord jour J unique | 20/12/2026 |
 | `NOM-DOFUSBOOK` | Nom retiré (#1635 + historique) ; relais = dofusbook-relay | 20/12/2026 |
 | `HARNAIS-RENFORTS` | Boucle de vérification des tests, budgets de contexte testés, MCP Sentry lecture seule, note OpenCode V2 — verrou `harness-config` | 16/12/2026 |
 | `OPS-RUNBOOK` · `RUSH-REVALIDATIONS` · `RUSH-UI-LIVE` | Ops VPS · 20 actions revalidées · UI (icônes, blocs ouverts, projection, temps réel, bloc sans verrou) — verrous **10 + 5 + 7** | 20/11/2026 |
-| `MISSIONS-SONDAGES` | Visuels (Songes/Anomalies/familles), « Sans ping » publie l'annonce, embeds supprimés à la clôture, modale 3xl, éditeur UI (tokens/responsive/a11y) — verrous 18/6/4/9 | 17/11/2026 |
+| `MISSIONS-SONDAGES` | Visuels (Songes/Anomalies/familles), « Sans ping » publie l'annonce, embeds supprimés à la clôture, modale 3xl, éditeur UI (tokens/responsive/a11y) — verrous 18/6/4/9 · DofusDex 31/31, Ocre + parcours guidé & overlay 18/12 | 17/11/2026 · 3.8 + DA Dofus 18/12 |
 | `ESSAI-NOTIF-DASHBOARD` | Fin d'essai — deux chemins couverts, idempotence corrigée (clé durable 90 j écrite après un envoi réussi), embed « Dashboard présent / pas de compte » (`buildTrialEndNotice`) — verrou `trial-end` **14** | 16/11/2026 |
 | `STATS-RESTES-404` | Stats Guilde — 4 restes morts retirés (refresh `/stats`, RBAC, libellé, embed) · **308** `/stats` → accueil · `getGuildStats` autorise avant cache · **404** chartés (public/dashboard/visiteur) + log `warn` échantillonné — verrous `stats-page-removal` **15**, `not-found-log` **14**, `not-found-pages` **7** | 16/11/2026 |
 | `TOUR-PUBLIC` | Tours publics — moteur unique (`TourProvider` : `scope="public"`, `storageScope`, phases `rushPublic`/`visitorSpace`) · règle pure `public-tour` · **15 ancres** `data-tour` guide Rush, **11** espace visiteur · profil visité une fois + rejeu dans Réglages, guide rejouable · bulle déslopée — verrous `public-tour` **19** + `tour-overlay-viewport` **7** | 16/11/2026 |
@@ -218,7 +218,7 @@
 | `RUSH-PREREQ-JUMP` | Overlay — saut vers un prérequis : cible par `milestoneId` + `seqId` (fail-closed), changement de bloc, focus dans le document PiP, toast « Revenir » (10 s), action de toast aux tokens DA — verrou `rush-overlay-jump` **11** | 22/11/2026 |
 
 | `VISITEUR-NIVEAU` | Annuaire des visiteurs — filtre **métier + niveau minimum** (`?niveau=`, `level: { gte }`, bornes 1..200), 3ᵉ menu rendu **seulement** avec un métier, URL qui retire le niveau avec le métier · **UX** : option active marquée (fond `elevated`, coche, `aria-current`), menu refermé au clic — verrou `visitor-directory` **27** | 10/11/2026 |
-| `AUDIT-13/11 · CSP · DURCISSEMENTS` | #1361 (actions God/storage), #1362 (AUD/SEC), #1363 (ladder messages), #1364 (sans cAdvisor), #1367 (WS révocation), #1485-#1487 (guards/Caddy/game-data), #1631 (CSP enforce prod) — détails `SECURITY.md` / journal | 13/11–18/12/2026 |
+| `AUDIT-13/11 · CSP · DURCISSEMENTS` | #1361 God/storage, #1362 AUD/SEC, #1363 ladder, #1364 cAdvisor, #1367 WS, #1485-#1487 guards/Caddy, #1631 CSP prod — détails `SECURITY.md` / journal | 13/11–18/12/2026 |
 | `ESPACE-VISITEUR` (PV) | V1a→V1i, V2a/V2c/V2e/V2f, hub Communauté, échanges Metamob, Ocre ISO, Oméga, tour guidé, accueil Rush, V3 God visiteurs ; V2d abandonné | 15–18/12/2026 |
 | `NOTIFICATIONS` | Centre de notifications du compte (signalements, changelog, news), N1→N4 + N2-bis | 15/11/2026 |
 | `INSCRIPTIONS-CREATEUR` | Inscriptions par le créateur (#1613) : `QuickAddMember`/`MemberMultiPicker`, RBAC/Zod/rate-limit/notifications ; **21/12** : menu sans recherche, classe par membre icônée (validée roster, stockée) — 50 tests | 16/12 · 21/12/2026 |
@@ -283,7 +283,7 @@
 | `rush-ressources` | Rush — ressources par quête : 81 séquences, 252 tags, 390 → 485 (`mergeItemTags`, script dry-run/`--sql`) | 04/11/2026 |
 | `songes-cloture` | Songes — clôture : `abandonDreamRun` (garde d'état + purge du post Discord), calendrier J+7/15/20/21 réparé (activité réelle, `updatedAt` figé, `IN_PROGRESS` inclus), rattrapage des embeds orphelins, refus par cause + garde avant la modale | 05/11/2026 |
 | `RUSH-MOVE` | Rush — déplacement de quête : action `moveRushSequence` (Zod borné 60/min, bloc cible relu dans le **même** guide, séparateur et bloc Conseil refusés, no-op si même bloc) qui n'écrit **que** `milestoneId` + `order` ; règle pure `nextSequenceOrder`, studio rebranché — verrou `rush-move-sequence` **10** | 05/11/2026 |
-| `RUSH-NOTES-25` | Conseils — cibles calculées sur **deux jeux** (dataset + base, `NoteTarget.questIds`, `scripts/correlate-rush-notes.ts`) : **25 notes** écrites (19 Brâkmarien, 6 Bontarien), **2ᵉ passage = 0** ; reste **194** (98 Brâkmarien sans source) | 04/11/2026 |
+| `RUSH-NOTES-25` | Conseils — cibles sur **deux jeux** (dataset + base, `NoteTarget.questIds`, `scripts/correlate-rush-notes.ts`) : **25 notes** (19 Brâkmarien, 6 Bontarien), **2ᵉ passage = 0** ; reste **194** (98 Brâkmarien sans source) | 04/11/2026 |
 | `BOSS-DOUBLE` | Succès — les doubles boss redeviennent cochables (`visibleDungeonAchievements`, rendu seulement s'il est le **seul** succès du donjon) + rattrapage idempotent `backfill-dungeon-completion` — verrous `dungeon-completion` **7** · `succes-ui-deslop` **4** | 25/10/2026 |
 | `DOFUS-CAPS` | Builds — plafonds **12 PA / 6 PM / 6 PO / 6 invocations** (`src/lib/dofus-caps.ts`) appliqués à l'affichage, point excédentaire **dit** ; refus de variante motivé (`explainVariantRefusal`, 3 causes) — verrou `dofus-caps` **6** | 26/10/2026 |
 | `DOFUSBOOK-FORCE` | Dofusbook — `force` de bout en bout (worker sans cache, TTL 60 s, `changed` renvoyé, stats `ii`/`ic` comptées) puis relais **redéployé** (`175b2e54`, en-tête `X-SigilOS-Cache`) — verrou `dofusbook-sync-force` **7** | 25-26/10/2026 |

@@ -142,6 +142,37 @@ describe("DA Gouache — en-tête et portée du module Missions", () => {
             expect(src, `${name} : pied DA`).toContain("da-modal-foot");
         }
     });
+
+    it("le pied des modales est frère du corps, jamais imbriqué dedans", () => {
+        const publish = read(`${C}/mission-publish-flow-dialog.tsx`);
+        expect(publish, "pied publié après la fermeture du corps").toMatch(
+            /<\/div>\s*<div className="da-modal-foot/,
+        );
+        // Les deux branches (republication et première publication) ferment le corps avant le pied.
+        expect((publish.match(/<\/div>\s*<div className="da-modal-foot/g) ?? []).length).toBe(2);
+        expect(read(`${C}/interest-modal.tsx`)).toMatch(/<\/div>\s*<div className="da-modal-foot/);
+        for (const file of ["proof-upload-dialog.tsx", "mission-editor.tsx"]) {
+            const src = read(`${C}/${file}`);
+            const body = src.lastIndexOf("da-modal-body");
+            const foot = src.indexOf("da-modal-foot");
+            expect(body, `${file} : corps avant le pied`).toBeGreaterThanOrEqual(0);
+            expect(foot, `${file} : pied après le corps`).toBeGreaterThan(body);
+        }
+    });
+
+    it("les portails Radix du module (Popover, Select) portent la portée DA", () => {
+        const popover = read(`${C}/member-selector.tsx`).match(/<PopoverContent\b[\s\S]*?>/)?.[0] ?? "";
+        expect(popover, "PopoverContent : portée DA").toContain("...DA_DASHBOARD_SCOPE");
+        expect(popover, "PopoverContent : pont des jetons").toMatch(/\bda-portal\b/);
+        for (const file of ["mission-editor.tsx", "category-forms.tsx"]) {
+            const tags = read(`${C}/${file}`).match(/<SelectContent\b[\s\S]*?>/g) ?? [];
+            expect(tags.length, `${file} : SelectContent présents`).toBeGreaterThan(0);
+            for (const tag of tags) {
+                expect(tag, `${file} : SelectContent portée DA`).toContain("...DA_DASHBOARD_SCOPE");
+                expect(tag, `${file} : SelectContent pont des jetons`).toMatch(/\bda-portal\b/);
+            }
+        }
+    });
 });
 
 describe("DA Gouache — aucun motif hors DA mesuré ne subsiste", () => {

@@ -132,7 +132,6 @@ export function InterestModal({
                     )}
                 </div>
 
-                {/* Action buttons */}
                 <div className="da-modal-foot flex gap-2 border-t border-border">
                     <Button
                         variant="ghost"

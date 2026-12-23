@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/popover";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { searchGuildMembers } from "@/server/actions/user-actions";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 // Simple debounce hook implementation if not available
 function useDebounceValue<T>(value: T, delay: number): T {
@@ -113,7 +114,11 @@ export function MemberSelector({ guildId, selectedIds, onSelect, maxSelection = 
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-[min(300px,calc(100vw-2rem))] p-0 bg-surface border-border text-foreground" align="start">
+                <PopoverContent
+                    {...DA_DASHBOARD_SCOPE}
+                    className="da-portal w-[min(300px,calc(100vw-2rem))] border-border bg-surface p-0 text-foreground"
+                    align="start"
+                >
                     <Command shouldFilter={false}>
                         <CommandInput
                             placeholder="Pseudo Dofus ou Discord..."

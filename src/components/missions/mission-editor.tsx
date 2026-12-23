@@ -361,7 +361,7 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                             <SelectTrigger aria-labelledby="mission-week-tier" className="h-9 w-32 rounded-lg text-sm">
                                 <SelectValue />
                             </SelectTrigger>
-                            <SelectContent>
+                            <SelectContent {...DA_DASHBOARD_SCOPE} className="da-portal border-border bg-background">
                                 {[1, 2, 3, 4, 5].map(t => (
                                     <SelectItem key={t} value={String(t)}>Palier {t}</SelectItem>
                                 ))}
@@ -493,7 +493,7 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                                 <SelectTrigger aria-labelledby="mission-hall-world" className="h-9 w-full rounded-lg text-caption">
                                     <SelectValue />
                                 </SelectTrigger>
-                                <SelectContent>
+                                <SelectContent {...DA_DASHBOARD_SCOPE} className="da-portal border-border bg-background">
                                     {DOFUS_WORLDS.map(w => (
                                         <SelectItem key={w.id} value={String(w.id)}>{w.name}</SelectItem>
                                     ))}
@@ -879,7 +879,7 @@ export function MissionEditor({ guildId, isDiscordConfigured }: { guildId: strin
                                                 >
                                                     <SelectValue />
                                                 </SelectTrigger>
-                                                <SelectContent>
+                                                <SelectContent {...DA_DASHBOARD_SCOPE} className="da-portal border-border bg-background">
                                                     {MISSION_CATEGORIES.map(c => (
                                                         <SelectItem key={c} value={c}>{CATEGORY_CONFIG[c].label}</SelectItem>
                                                     ))}

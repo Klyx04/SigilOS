@@ -579,7 +579,11 @@ async function auditQuests(
             return;
         }
         const mismatches: string[] = [];
-        if ((asText(record.name) ?? "") !== dbRow.name) mismatches.push("name");
+        const snapshotName = asText(record.name) ?? "";
+        // Le siphon suffixe les homonymes ` (#dofusDbId)` (nom unique en base) : ce suffixe
+        // conventionnel n'est pas une divergence de contenu.
+        const collisionName = `${snapshotName} (#${id})`;
+        if (snapshotName !== dbRow.name && dbRow.name !== collisionName) mismatches.push("name");
         if ((normalizeInt(record.level_min) ?? 0) !== (dbRow.levelMin ?? 0)) mismatches.push("levelMin");
         if ((normalizeInt(record.level_max) ?? 0) !== (dbRow.levelMax ?? 0)) mismatches.push("levelMax");
         if (mismatches.length > 0) {
@@ -603,7 +607,7 @@ async function auditQuests(
             dataset: "quests",
             label: "Quêtes",
             table: "GameQuest",
-            note: "Comparaison par `dofusDbId` (name, levelMin, levelMax) ; lignes sans `dofusDbId` comptées à part (pas des orphelines).",
+            note: "Comparaison par `dofusDbId` (name, levelMin, levelMax ; suffixe d'homonymie ` (#id)` du siphon toléré) ; lignes sans `dofusDbId` comptées à part (pas des orphelines).",
             snapshotCount,
             databaseCount: rows.length,
             snapshotFreshness: snapshotExtractedAt(snapshot, "quests"),

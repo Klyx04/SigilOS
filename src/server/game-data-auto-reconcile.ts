@@ -34,10 +34,11 @@ export type AutoReconcileSkipReason = "prod" | "disabled" | "beta-preview" | "an
 export type AutoReconcileDecision = { run: true } | { run: false; reason: AutoReconcileSkipReason };
 
 export function isBetaRuntime(env: NodeJS.ProcessEnv = process.env): boolean {
-    const appUrl = String(env.NEXT_PUBLIC_APP_URL ?? "").toLowerCase();
+    // Détection d'environnement uniquement (jamais utilisée pour construire une URL).
+    const isBetaAppUrl = String(env.NEXT_PUBLIC_APP_URL ?? "").toLowerCase();
     const domain = String(env.DOMAIN_NAME ?? "").toLowerCase();
     const sentry = String(env.SENTRY_ENVIRONMENT ?? "").toLowerCase();
-    return appUrl.includes("beta.sigilos.fr") || domain.includes("beta") || sentry === "beta";
+    return isBetaAppUrl.includes("beta.sigilos.fr") || domain.includes("beta") || sentry === "beta";
 }
 
 export function decideAutoReconcile(

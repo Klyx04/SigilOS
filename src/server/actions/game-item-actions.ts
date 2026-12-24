@@ -27,6 +27,7 @@ import {
 } from '@/lib/market/item-families';
 import { buildMarketFamilyWhere } from '@/lib/market/family-where';
 import { assertGameDataProviderEnabled } from '@/lib/game-data-providers';
+import { isLegacyWriterDormant } from '@/lib/game-data-source-mode';
 import { Prisma } from '@prisma/client';
 import crypto from 'crypto';
 
@@ -609,6 +610,10 @@ export async function siphonGameItemByAnkamaId(
     if (!Number.isInteger(ankamaId) || ankamaId <= 0) {
         return { success: false, error: 'ID invalide' };
     }
+    if (isLegacyWriterDormant('items')) {
+        // Secours dormant : le tooling client possède les items (aucun appel DofusDB, aucune écriture).
+        return { success: false, error: 'Catalogue local incomplet (source client propriétaire)' };
+    }
     try {
         assertGameDataProviderEnabled('dofusdb');
         const res = await dofusDbFetch(`https://api.dofusdb.fr/items/${ankamaId}`, {
@@ -733,6 +738,9 @@ export async function previewVanishedGameItems(): Promise<ActionResponse<Vanishe
     if (!(await canManageGameItems())) {
         return { success: false, error: 'Non autorisé' };
     }
+    if (isLegacyWriterDormant('items')) {
+        return { success: false, error: 'Source client propriétaire — veille DofusDB en veille' };
+    }
     try {
         const remoteIds = await fetchAllRemoteItemIds();
         if (!remoteIds) return { success: false, error: 'DofusDB injoignable' };
@@ -764,6 +772,9 @@ export async function flagVanishedGameItems(): Promise<
 > {
     if (!(await canManageGameItems())) {
         return { success: false, error: 'Non autorisé' };
+    }
+    if (isLegacyWriterDormant('items')) {
+        return { success: false, error: 'Source client propriétaire — flag DofusDB en veille' };
     }
     try {
         const preview = await previewVanishedGameItems();

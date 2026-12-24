@@ -110,7 +110,9 @@ export interface ReconcileItem {
     priceNpc: number | null;
     itemSetId: number | null;
     itemSetName: string | null;
+    /** `null` = aucune condition ; `criterionsKnown=false` = champ absent du snapshot → ne pas écraser. */
     criterions: string | null;
+    criterionsKnown: boolean;
     dataHash: string;
 }
 
@@ -417,7 +419,8 @@ export function buildItemFromSnapshot(
     const itemSetId = setRaw !== null && setRaw > 0 ? setRaw : null;
     const itemSetName = itemSetId !== null ? (context.setNames.get(itemSetId) ?? null) : null;
     const description = toText(record.description);
-    const criterionsRaw = toText(record.criterions);
+    const criterionsKnown = record.criterions !== undefined;
+    const criterionsRaw = criterionsKnown ? toText(record.criterions) : null;
     const criterions = criterionsRaw ? criterionsRaw.slice(0, 500) : null;
     const recipe = context.recipe?.stored ?? null;
 
@@ -442,7 +445,7 @@ export function buildItemFromSnapshot(
         criterions,
     };
     const dataHash = crypto.createHash("md5").update(stableStringify(base)).digest("hex");
-    return { ok: true, item: { ...base, dataHash } };
+    return { ok: true, item: { ...base, criterionsKnown, dataHash } };
 }
 
 /** Construit un chemin de dataset sous `private_uploads/game-data/snapshots/...` (borné). */

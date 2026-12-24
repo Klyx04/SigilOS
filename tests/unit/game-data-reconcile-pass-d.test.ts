@@ -84,7 +84,7 @@ function setupSnapshot() {
             item_set_id: 1107,
             price: 110,
             real_weight: 1,
-            criteria: "",
+            criterions: "",
             effects: [{ effect_id: 125, dice_num: 15, dice_side: 0, value: 0 }],
         },
         {
@@ -202,6 +202,54 @@ describe("runPassD — objets & recettes", () => {
         );
         expect(mockDb.gameItem.delete).not.toHaveBeenCalled();
         expect(mockDb.gameItem.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it("préserve criterions (champ absent du snapshot) et itemSetName non résolu", async () => {
+        writeDataset("item_types", [{ id: 10, name: "Ceinture", super_type_id: 4 }]);
+        writeDataset("item_sets", []); // nom de panoplie introuvable
+        writeDataset("recipes", []);
+        writeDataset("items", [
+            {
+                id: 10,
+                name: "Sceau",
+                level: 13,
+                description: "Un sceau.",
+                type_id: 10,
+                item_set_id: 1107,
+                price: 2,
+                real_weight: 1,
+                effects: [{ effect_id: 125, dice_num: 15, dice_side: 0, value: 0 }],
+            },
+        ]);
+        const existing = {
+            ...EXISTING_ROW,
+            description: "Un sceau.",
+            criterions: "CI>10",
+            recipe: null,
+            hasRecipe: false,
+        };
+        mockDb.gameItem.count.mockResolvedValue(1);
+        mockDb.gameItem.findMany.mockImplementation(
+            async (args: { distinct?: string[]; where?: { ankamaId?: { in?: number[] } } }) => {
+                if (Array.isArray(args?.distinct) && args.distinct.includes("superTypeId")) {
+                    return [{ superTypeId: 4, superTypeName: "Équipement" }];
+                }
+                const ids: number[] = args?.where?.ankamaId?.in ?? [];
+                return ids.includes(10) ? [existing] : [];
+            },
+        );
+
+        const report = await runGameDataReconciliation({
+            db: mockDb as never,
+            baseDir: tmpDir,
+            pass: "d",
+            apply: true,
+        });
+        expect(report.passes[0]).toMatchObject({ updated: 1 });
+        const updateArg = mockDb.gameItem.update.mock.calls[0][0];
+        expect(updateArg.data).not.toHaveProperty("criterions");
+        expect(updateArg.data).not.toHaveProperty("itemSetName");
+        expect(updateArg.data).toMatchObject({ itemSetId: 1107, hasRecipe: false });
     });
 
     it("refuse explicitement un snapshot sans dataset recettes", async () => {

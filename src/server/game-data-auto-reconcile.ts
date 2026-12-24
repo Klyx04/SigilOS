@@ -7,7 +7,7 @@
  *     n'écrit jamais automatiquement ; désactivable par `GAME_DATA_AUTO_RECONCILE=off` ;
  *   · snapshot stable uniquement (`environment !== "beta"`), sans anomalie, avec changements ;
  *   · délègue à `runGameDataReconciliation` (verrou partagé, journal `GameDataChangeLog`,
- *     aucune suppression, curation God préservée, passes A/B/C idempotentes) ;
+ *     aucune suppression, curation God préservée, passes A/B/C/D idempotentes) ;
  *   · rafraîchit le rapport d'audit puis notifie God (succès, partiel/refus ou échec) ;
  *   · ne fait jamais échouer le job de snapshot : erreurs journalisées + alerte God.
  */

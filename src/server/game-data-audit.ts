@@ -246,6 +246,13 @@ interface SnapshotItemLite {
 }
 
 async function auditItems(snapshot: SnapshotForAudit): Promise<GameDataAuditFamily> {
+    // Le super-type d'un objet vit dans `item_types` (id → super_type_id), pas dans `items`.
+    const typeSuperType = new Map<number, number | null>();
+    await forEachSnapshotRecord(snapshot, "item_types", (record) => {
+        const id = normalizeInt(record.id);
+        if (id === null || id <= 0) return;
+        typeSuperType.set(id, normalizeInt(record.super_type_id));
+    });
     // Snapshot lu en flux → index léger en mémoire (pas les effets bruts) ; base lue par lots
     // ordonnés par id (curseur) pour borner la mémoire du serveur.
     const snapshotItems = new Map<number, SnapshotItemLite>();
@@ -254,12 +261,17 @@ async function auditItems(snapshot: SnapshotForAudit): Promise<GameDataAuditFami
         snapshotCount += 1;
         const id = normalizeInt(record.id);
         if (id === null) return;
+        const typeId = normalizeInt(record.type_id);
+        const superTypeId =
+            typeId !== null && typeSuperType.has(typeId)
+                ? (typeSuperType.get(typeId) ?? null)
+                : normalizeInt(record.super_type_id);
         snapshotItems.set(id, {
             name: asText(record.name),
             level: normalizeItemLevel(record.level),
             description: asText(record.description),
-            typeId: normalizeInt(record.type_id),
-            superTypeId: normalizeInt(record.super_type_id),
+            typeId,
+            superTypeId,
             itemSetId: normalizeSetId(normalizeInt(record.item_set_id)),
             price: normalizeInt(record.price) ?? 0,
             realWeight: normalizeInt(record.real_weight) ?? 0,

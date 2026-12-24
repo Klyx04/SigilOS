@@ -680,10 +680,20 @@ function itemMismatches(existing: ExistingItemRow, item: ReconcileItem): Record<
     push("realWeight", existing.realWeight ?? 0, item.realWeight ?? 0);
     push("priceNpc", existing.priceNpc ?? 0, item.priceNpc ?? 0);
     push("itemSetId", normalizeSetIdForCompare(existing.itemSetId), item.itemSetId);
-    push("itemSetName", existing.itemSetName ?? null, item.itemSetName);
+    // Nom de panoplie non résolu (absent d'`item_sets`) : on garde le nom existant plutôt que
+    // de l'effacer ; panoplie supprimée (`itemSetId=null`) : on nettoie le nom.
+    if (item.itemSetName !== null || item.itemSetId === null) {
+        push("itemSetName", existing.itemSetName ?? null, item.itemSetName);
+    }
     push("superTypeId", existing.superTypeId ?? null, item.superTypeId);
     if (item.superTypeName !== null) push("superTypeName", existing.superTypeName ?? null, item.superTypeName);
-    push("criterions", existing.criterions ?? null, item.criterions);
+    // Champ `criterions` absent du snapshot : jamais écrasé (les conditions DSL des variantes
+    // sont précieuses) ; présent et vide = suppression légitime des conditions.
+    if (item.criterionsKnown) push("criterions", existing.criterions ?? null, item.criterions);
+    // Comparaison **sémantique** des effets (id + dés + valeur) : une simple différence de
+    // représentation (champs enrichis `characteristic`/`category` ou `nativeEffects` absents)
+    // ne déclenche pas de réécriture de masse ; les lecteurs retombent sur `effects`
+    // (`resolveNativeEffects`). Un objet mis à jour pour un autre motif reçoit la forme compacte.
     if (itemEffectsSignature(existing.effects) !== itemEffectsSignature(item.effects)) {
         fields.effects = { before: existing.effects ?? null, after: item.effects };
     }
@@ -705,9 +715,7 @@ function buildItemUpdateData(item: ReconcileItem): Prisma.GameItemUpdateInput {
         realWeight: item.realWeight,
         priceNpc: item.priceNpc,
         itemSetId: item.itemSetId,
-        itemSetName: item.itemSetName,
         superTypeId: item.superTypeId,
-        criterions: item.criterions,
         nativeEffects: item.nativeEffects
             ? (item.nativeEffects as unknown as Prisma.InputJsonValue)
             : Prisma.DbNull,
@@ -715,6 +723,8 @@ function buildItemUpdateData(item: ReconcileItem): Prisma.GameItemUpdateInput {
         isDeprecated: false,
     };
     if (item.superTypeName !== null) data.superTypeName = item.superTypeName;
+    if (item.itemSetName !== null || item.itemSetId === null) data.itemSetName = item.itemSetName;
+    if (item.criterionsKnown) data.criterions = item.criterions;
     return data;
 }
 

@@ -96,6 +96,10 @@ function writeSnapshots(version = "3.8.4.9", sha = SHA_RELEASE) {
         },
         { id: 11, name: "Nouveau", level: 1, type_id: 1, item_set_id: -1, price: 0, real_weight: 0, effects: [] },
     ]);
+    writeGz(snapshot, "item_types", [
+        { id: 9, name: "Anneau", super_type_id: 3 },
+        { id: 1, name: "Amulette", super_type_id: 1 },
+    ]);
     writeGz(snapshot, "item_sets", [{ id: 1107, name: "Panoplie", items: [10, 12] }]);
     writeGz(snapshot, "recipes", [
         {
@@ -160,6 +164,7 @@ function setupDatabase() {
             name: "Sceau",
             level: 13,
             typeId: 9,
+            superTypeId: 3,
             itemSetId: 1107,
             isDeprecated: false,
             priceNpc: 1,
@@ -410,6 +415,29 @@ describe("runGameDataAudit", () => {
         expect(recipes?.orphanSample).toEqual([{ id: "20", name: "Orpheline" }]);
     });
 
+    it("résout le super-type d'un objet via item_types (pas depuis items)", async () => {
+        writeGz({ version: "3.8.4.9", sha: SHA_RELEASE }, "item_types", [
+            { id: 9, name: "Anneau", super_type_id: 3 },
+        ]);
+        mockDb.gameItem.findMany.mockResolvedValue([
+            {
+                ankamaId: 10,
+                name: "Sceau",
+                level: 13,
+                typeId: 9,
+                superTypeId: 4,
+                itemSetId: 1107,
+                isDeprecated: false,
+                priceNpc: 1,
+                realWeight: 1,
+                effects: [{ effectId: 125, diceNum: 15, diceSide: 0, value: 0 }],
+            },
+        ]);
+        const report = await runGameDataAudit();
+        const items = report.families.find((family) => family.dataset === "items");
+        expect(items?.divergentSample?.some((sample) => sample.detail?.includes("superType"))).toBe(true);
+    });
+
     it("rapport borné : les échantillons sont limités à 15 éléments", async () => {
         const release = { version: "3.8.4.9", sha: SHA_RELEASE };
         writeGz(
@@ -517,6 +545,7 @@ describe("runGameDataAudit", () => {
                 name: "Sceau",
                 level: 1,
                 typeId: 9,
+                superTypeId: 3,
                 typeName: "Arme",
                 itemSetId: 1107,
                 isDeprecated: false,
@@ -607,6 +636,7 @@ describe("runGameDataAudit", () => {
             name: index === total - 1 ? "Objet 1005 modifié" : `Objet ${index + 1}`,
             level: 1,
             typeId: 1,
+            superTypeId: 1,
             itemSetId: null,
             isDeprecated: false,
             priceNpc: 0,

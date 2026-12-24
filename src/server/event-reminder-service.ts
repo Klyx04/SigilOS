@@ -22,6 +22,7 @@ import { getAppBaseUrl } from "@/lib/utils";
 import { sendChannelMessage } from "@/server/discord";
 import { buildRaidReminderMentions, raidReminderLeadLabel, resolveRaidReminderLeadMinutes, RAID_REMINDER_MANUAL_MUTE_MS } from "@/lib/raid-reminder";
 import { isStandByActive, STAND_BY_SKIP_REASON } from "@/lib/group-standby";
+import { inactiveGuildMemberIds } from "@/server/reminder-recipients";
 
 /** Fenêtre de scan : 24 h max (couvre tous les notifyBefore possibles). */
 const SCAN_HORIZON_MS = 24 * 60 * 60 * 1000;
@@ -167,10 +168,12 @@ async function deliverEventReminder(args: {
         return { sent: false, reason: decision.reason, pinged: 0, leadMinutes: decision.leadMinutes };
     }
 
-    // Discord IDs des inscrits + organisateur (créateur de l'événement)
+    // Discord IDs des inscrits + organisateur (créateur de l'événement), hors membres partis/exclus
     const targetUserIds = Array.from(new Set([...event.participants.map((p) => p.userId), event.creatorId].filter(Boolean)));
-    const accounts = await db.account.findMany({
-        where: { userId: { in: targetUserIds }, provider: "discord" },
+    const inactive = await inactiveGuildMemberIds(guildConfig.id, targetUserIds);
+    const activeTargetUserIds = targetUserIds.filter((id) => !inactive.has(id));
+    const accounts = activeTargetUserIds.length === 0 ? [] : await db.account.findMany({
+        where: { userId: { in: activeTargetUserIds }, provider: "discord" },
         select: { providerAccountId: true },
     });
     const mentions = buildRaidReminderMentions(accounts.map((a) => a.providerAccountId));

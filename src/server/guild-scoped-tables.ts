@@ -11,7 +11,9 @@
  * Les modèles sont référencés explicitement (`db.dreamRun`, etc.) : un renommage Prisma
  * casse `tsc` au lieu de devenir un échec silencieux.
  *
- * Exceptions : `SupportTicket` (archive support plateforme) n'est pas dans cette liste.
+ * Exceptions : `SupportTicket` n'est pas dans cette liste — il est supprimé explicitement
+ * par `guild-purge-core.ts` lors de la suppression d'une guilde (et conservé par le
+ * nettoyage orphelin heuristique).
  * `GodDelegate` / `GodAccessGrant` sont purgés uniquement lors de la suppression explicite
  * d'une guilde (`deleteForGuildIds`) : leur `guildId` est libre et leurs scopes God ne le
  * consultent pas — le nettoyage orphelin ne doit pas révoquer un accès God par heuristique.

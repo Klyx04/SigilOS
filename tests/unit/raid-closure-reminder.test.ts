@@ -98,13 +98,15 @@ describe("Service — le rappel de clôture ne ping QUE le capitaine actuel", ()
         expect(CLOSURE_CODE).toMatch(/isDiscordSnowflake\(leadDiscordId\)/);
     });
 
-    it("ne ping ni les inscrits, ni un rôle, ni tout le monde", () => {
+    it("ne ping ni les inscrits ni tout le monde ; repli staff uniquement si le capitaine est parti", () => {
         expect(CLOSURE_CODE, "les inscrits ne sont pas chargés par le rappel de clôture").not.toMatch(
             /participants: \{/
         );
-        expect(CLOSURE_CODE).not.toMatch(/<@&/);
         expect(CLOSURE_CODE).not.toMatch(/@everyone/);
         expect(CLOSURE_CODE).not.toMatch(/@here/);
+        // Repli staff (24/12/2026) : mention de rôle via resolveStaffMentions, jamais en dur.
+        expect(CLOSURE_CODE).toContain("resolveStaffMentions(guildConfig.rolesMapping)");
+        expect(CLOSURE_CODE).toContain("leadInactive");
     });
 
     it("réutilise le salon de l'embed, avec repli sur le salon raid configuré", () => {

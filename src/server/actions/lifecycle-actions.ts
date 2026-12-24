@@ -367,15 +367,22 @@ export async function deleteProfileByAdmin(guildId: string, profileId: string) {
         // les embeds Discord AVANT de supprimer le profil (les posts cascade au delete).
         await closeMemberPublishedContent(guildId, profileId, targetUserId, "MEMBER_DELETED");
 
-        // 1. Delete the UserProfile — cascades to all guild-scoped data
-        await db.userProfile.delete({ where: { id: profileId } });
-
-        // Les événements de guilde survivent au compte (option C : « Ancien membre »).
+        // Les événements de guilde survivent au compte (option C : « Ancien membre »),
+        // AVANT la suppression atomique profil + compte.
         if (!hasOtherProfiles) {
             await reattributeGuildEvents(targetUserId).catch((err) => {
                 logger.warn("[Lifecycle] reattribution des événements impossible", { err: String(err) });
             });
         }
+
+        // 1. Profil + compte (si dernier profil) supprimés dans la MÊME transaction :
+        //    jamais de profil effacé sans son compte (ou l'inverse) en cas d'échec.
+        await db.$transaction(async (tx) => {
+            await tx.userProfile.delete({ where: { id: profileId } });
+            if (!hasOtherProfiles) {
+                await tx.user.delete({ where: { id: targetUserId } });
+            }
+        });
 
         // Révocation temps réel (lot 4f) : le socket encore ouvert est coupé.
         // Publié APRÈS la suppression : un échec de la base ne révoque personne.
@@ -423,10 +430,8 @@ export async function deleteProfileByAdmin(guildId: string, profileId: string) {
         // (sans ça, le cache 60s laissait le membre supprimé garder un accès complet)
         await invalidateUserContextCache(targetUserId, guildId, target.guildId).catch(() => { });
 
-        // 3. If no other guild profiles → full account wipe (User + Account OAuth + Notifications)
+        // 3. Révocation Discord best-effort si le compte a été supprimé (tokens capturés avant).
         if (!hasOtherProfiles) {
-            await db.user.delete({ where: { id: targetUserId } });
-            // Révocation Discord best-effort après la suppression locale (tokens capturés avant).
             await revokeDiscordOAuthToken({
                 accessToken: target.user.accounts[0]?.access_token,
                 refreshToken: target.user.accounts[0]?.refresh_token,
@@ -922,30 +927,6 @@ export async function handleGdprDeletionRequest() {
         }
 
         // ✅ L'utilisateur n'est propriétaire d'aucune guilde : la suppression est autorisée.
-        // On peut maintenant envoyer les notifications Discord et créer les audit logs.
-        for (const profile of userProfiles) {
-            // Notification Discord de suppression de compte
-            await sendLifecycleNotification(profile.guild.discordGuildId, profile, "DELETED", "RGPD (Suppression de compte)");
-
-            // Audit log de suppression RGPD
-            try {
-                await createAuditLog({
-                    guildId: profile.guild.discordGuildId,
-                    actorUserId: userId,
-                    actorName: profile.pseudoDofus || "Unknown User",
-                    action: "USER_GDPR_DELETE" as any,
-                    targetType: "USER",
-                    targetId: userId,
-                    metadata: {
-                        reason: "RGPD Deletion Request",
-                        discordId: discordId,
-                        guildName: profile.guild.name
-                    }
-                });
-            } catch (auditErr) {
-                logger.error(`[GDPR Deletion] Audit log failed for guild ${profile.guild.name}:`, auditErr);
-            }
-        }
 
         // Les événements de guilde survivent au compte (option C : « Ancien membre »).
         await reattributeGuildEvents(userId).catch((err) => {
@@ -988,6 +969,29 @@ export async function handleGdprDeletionRequest() {
         // révocation OAuth Discord best-effort (tokens décryptés capturés avant suppression).
         await revokeUserSessions(userId);
         await revokeDiscordOAuthToken(discordTokens);
+
+        // Notifications Discord + audit APRÈS l'effacement effectif : jamais de faux message
+        // « membre supprimé » si la suppression en base a échoué.
+        for (const profile of userProfiles) {
+            await sendLifecycleNotification(profile.guild.discordGuildId, profile, "DELETED", "RGPD (Suppression de compte)");
+            try {
+                await createAuditLog({
+                    guildId: profile.guild.discordGuildId,
+                    actorUserId: userId,
+                    actorName: profile.pseudoDofus || "Unknown User",
+                    action: "USER_GDPR_DELETE" as any,
+                    targetType: "USER",
+                    targetId: userId,
+                    metadata: {
+                        reason: "RGPD Deletion Request",
+                        discordId: discordId,
+                        guildName: profile.guild.name
+                    }
+                });
+            } catch (auditErr) {
+                logger.error(`[GDPR Deletion] Audit log failed for guild ${profile.guild.name}:`, auditErr);
+            }
+        }
 
         // Révocation temps réel (lot 4f) : tous les sockets des guildes quittées.
         for (const profile of userProfiles) {

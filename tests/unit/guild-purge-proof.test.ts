@@ -1,70 +1,74 @@
 /**
- * Purge d'une guilde — **preuve de suppression** (D-B, décision du 02/11/2026 : 90 jours).
- *
- * Ce que ce verrou protège :
- * 1. la preuve est écrite **avant** l'effacement (après, il n'y a plus rien à décrire) ;
- * 2. elle vit au journal **plateforme** (`guildId` absent, `isGodLog: true`) : elle survit donc à
- *    la cascade qui emporte le journal de la guilde ;
- * 3. **fail-closed** : preuve impossible ⇒ la guilde n'est pas effacée ;
- * 4. après la suppression, la preuve est confirmée — mais une confirmation ratée la laisse en
- *    « tentative », elle ne ment jamais.
+ * Purge définitive d'une guilde — « 0 trace » (décision user 24/12/2026) :
+ * - plus de preuve `AuditLog GUILD_PURGED` conservant l'identité de la guilde ;
+ * - config + cascades, whitelist, tables cloisonnées, stockage, tickets support ;
+ * - images de docs partagées : seules celles que plus aucune autre doc ne référence ;
+ * - un échec secondaire n'annule pas la purge DB mais alerte God.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/prisma", () => {
-    const deleteManyMock = () => ({ deleteMany: vi.fn().mockResolvedValue({ count: 1 }) });
-    return {
-        db: {
-            guildConfig: { findUnique: vi.fn(), delete: vi.fn() },
-            allowedGuild: { deleteMany: vi.fn() },
-            auditLog: { create: vi.fn(), update: vi.fn() },
-            // Tables sans clé étrangère vers `GuildConfig` : supprimées explicitement par la purge.
-            dreamRun: deleteManyMock(),
-            raidLiveSession: deleteManyMock(),
-            imageHash: deleteManyMock(),
-            timedRoleGrant: deleteManyMock(),
-            guildRecoveryClaim: deleteManyMock(),
-            rushPresence: deleteManyMock(),
-            bombRank: deleteManyMock(),
-            bombScore: deleteManyMock(),
-            geoguesserRank: deleteManyMock(),
-            geoguesserScore: deleteManyMock(),
-            geoguesserSession: deleteManyMock(),
-            buildVote: deleteManyMock(),
-            memberRegistryComment: deleteManyMock(),
-            marketAuditLog: deleteManyMock(),
-            telemetryEvent: deleteManyMock(),
-            godDelegate: deleteManyMock(),
-            godAccessGrant: deleteManyMock(),
-            docPage: deleteManyMock(),
-        },
-    };
-});
+function deleteManyMock() {
+    return { deleteMany: vi.fn().mockResolvedValue({ count: 1 }) };
+}
+
+vi.mock("@/lib/prisma", () => ({
+    db: {
+        guildConfig: { findUnique: vi.fn(), delete: vi.fn() },
+        allowedGuild: deleteManyMock(),
+        auditLog: { create: vi.fn(), update: vi.fn() },
+        docPage: { findMany: vi.fn(), deleteMany: vi.fn().mockResolvedValue({ count: 1 }) },
+        supportTicket: deleteManyMock(),
+        dreamRun: deleteManyMock(),
+        raidLiveSession: deleteManyMock(),
+        imageHash: deleteManyMock(),
+        timedRoleGrant: deleteManyMock(),
+        guildRecoveryClaim: deleteManyMock(),
+        rushPresence: deleteManyMock(),
+        bombRank: deleteManyMock(),
+        bombScore: deleteManyMock(),
+        geoguesserRank: deleteManyMock(),
+        geoguesserScore: deleteManyMock(),
+        geoguesserSession: deleteManyMock(),
+        buildVote: deleteManyMock(),
+        memberRegistryComment: deleteManyMock(),
+        marketAuditLog: deleteManyMock(),
+        telemetryEvent: deleteManyMock(),
+        godDelegate: deleteManyMock(),
+        godAccessGrant: deleteManyMock(),
+    },
+}));
 vi.mock("@/lib/logger", () => ({
     logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+}));
+vi.mock("@/lib/storage-utils", () => ({
+    deleteStoredFile: vi.fn().mockResolvedValue("deleted"),
 }));
 vi.mock("@/server/actions/god-lifecycle-actions", () => ({ purgeGuildCaches: vi.fn() }));
 vi.mock("@/server/discord", () => ({ leaveGuild: vi.fn() }));
 vi.mock("@/server/god-notifications", () => ({ notifyGod: vi.fn().mockResolvedValue(undefined) }));
-vi.mock("@/server/guild-purge-storage", () => ({
-    purgeGuildStorage: vi.fn().mockResolvedValue({
-        ok: true,
-        directoriesDeleted: 2,
-        filesDeleted: 3,
-        bytesFreed: 1024,
-        failed: 0,
-        skipped: 0,
-    }),
-}));
+vi.mock("@/server/guild-purge-storage", async () => {
+    const actual = await vi.importActual<any>("@/server/guild-purge-storage");
+    return {
+        ...actual,
+        purgeGuildStorage: vi.fn().mockResolvedValue({
+            ok: true,
+            directoriesDeleted: 2,
+            filesDeleted: 3,
+            bytesFreed: 1024,
+            failed: 0,
+            skipped: 0,
+        }),
+    };
+});
 
 import { db } from "@/lib/prisma";
 import { purgeGuildById } from "@/server/guild-purge-core";
 import { purgeGuildStorage } from "@/server/guild-purge-storage";
+import { deleteStoredFile } from "@/lib/storage-utils";
 import { notifyGod } from "@/server/god-notifications";
 
 const mockDb = db as any;
 const NOW = new Date("2026-11-02T05:00:00.000Z");
-
 const CONFIG = {
     id: "cfg-1",
     name: "Kamas & Co",
@@ -81,8 +85,8 @@ beforeEach(() => {
     mockDb.guildConfig.findUnique.mockResolvedValue({ ...CONFIG });
     mockDb.guildConfig.delete.mockResolvedValue({});
     mockDb.allowedGuild.deleteMany.mockResolvedValue({ count: 1 });
-    mockDb.auditLog.create.mockResolvedValue({ id: "proof-1" });
-    mockDb.auditLog.update.mockResolvedValue({});
+    mockDb.supportTicket.deleteMany.mockResolvedValue({ count: 2 });
+    mockDb.docPage.findMany.mockResolvedValue([]);
     mockDb.dreamRun.deleteMany.mockResolvedValue({ count: 1 });
     (purgeGuildStorage as any).mockResolvedValue({
         ok: true,
@@ -92,38 +96,20 @@ beforeEach(() => {
         failed: 0,
         skipped: 0,
     });
+    (deleteStoredFile as any).mockResolvedValue("deleted");
     (notifyGod as any).mockResolvedValue(undefined);
 });
 
-describe("purge d'une guilde — preuve plateforme", () => {
-    it("écrit la preuve AVANT de supprimer la config", async () => {
+describe("purge d'une guilde — zéro trace d'identité", () => {
+    it("n'écrit AUCUNE preuve d'audit plateforme (nom/snowflake/ownerId non conservés)", async () => {
         await purgeGuildById("cfg-1", { now: NOW });
 
-        expect(mockDb.auditLog.create).toHaveBeenCalledTimes(1);
-        expect(mockDb.auditLog.create.mock.invocationCallOrder[0]).toBeLessThan(
-            mockDb.guildConfig.delete.mock.invocationCallOrder[0],
-        );
+        expect(mockDb.guildConfig.delete).toHaveBeenCalledWith({ where: { id: "cfg-1" } });
+        expect(mockDb.auditLog.create).not.toHaveBeenCalled();
+        expect(mockDb.auditLog.update).not.toHaveBeenCalled();
     });
 
-    it("la preuve est **plateforme** et porte l'identité de la guilde disparue", async () => {
-        await purgeGuildById("cfg-1", { now: NOW });
-
-        const data = mockDb.auditLog.create.mock.calls[0][0].data;
-        expect(data.guildId).toBeUndefined();
-        expect(data.isGodLog).toBe(true);
-        expect(data.action).toBe("GUILD_PURGED");
-        expect(data.targetType).toBe("GUILD");
-        expect(data.targetId).toBe("cfg-1");
-        expect(data.oldValue).toMatchObject({
-            name: "Kamas & Co",
-            discordGuildId: "123456789012345678",
-            ownerId: "owner-1",
-            deletionReason: "OWNER_REQUEST",
-        });
-        expect(data.newValue).toMatchObject({ purged: false, trigger: "CRON" });
-    });
-
-    it("une guilde non échue n'écrit aucune preuve et n'est pas effacée", async () => {
+    it("refuse une guilde non échue sans rien supprimer", async () => {
         mockDb.guildConfig.findUnique.mockResolvedValue({
             ...CONFIG,
             scheduledDeletion: new Date("2027-01-01T00:00:00.000Z"),
@@ -132,109 +118,26 @@ describe("purge d'une guilde — preuve plateforme", () => {
         const result = await purgeGuildById("cfg-1", { now: NOW });
 
         expect(result).toMatchObject({ purged: false, reason: "not_due" });
-        expect(mockDb.auditLog.create).not.toHaveBeenCalled();
         expect(mockDb.guildConfig.delete).not.toHaveBeenCalled();
+        expect(mockDb.docPage.findMany).not.toHaveBeenCalled();
     });
 
-    it("preuve impossible ⇒ la guilde n'est pas effacée (fail-closed)", async () => {
-        mockDb.auditLog.create.mockRejectedValue(new Error("db down"));
-
-        const result = await purgeGuildById("cfg-1", { now: NOW });
-
-        expect(result).toMatchObject({ purged: false, reason: "proof_write_failed" });
-        expect(mockDb.guildConfig.delete).not.toHaveBeenCalled();
-        expect(mockDb.allowedGuild.deleteMany).not.toHaveBeenCalled();
-    });
-
-    it("God : l'acteur et le déclencheur sont dans la preuve, pas devinés", async () => {
-        await purgeGuildById("cfg-1", {
-            force: true,
-            now: NOW,
-            actor: { userId: "user-god", name: "Klyx", source: "GOD" },
-        });
-
-        const data = mockDb.auditLog.create.mock.calls[0][0].data;
-        expect(data.actorUserId).toBe("user-god");
-        expect(data.actorName).toBe("Klyx");
-        expect(data.newValue.trigger).toBe("GOD_FORCE");
-    });
-
-    it("après la suppression, la preuve est confirmée", async () => {
-        const result = await purgeGuildById("cfg-1", { now: NOW });
-
-        expect(result.purged).toBe(true);
-        expect(mockDb.auditLog.update).toHaveBeenCalledTimes(1);
-        const update = mockDb.auditLog.update.mock.calls[0][0];
-        expect(update.where).toEqual({ id: "proof-1" });
-        expect(update.data.newValue).toMatchObject({ purged: true });
-        expect(typeof update.data.newValue.confirmedAt).toBe("string");
-    });
-
-    it("une confirmation impossible laisse la preuve en « tentative » — la purge reste faite", async () => {
-        mockDb.auditLog.update.mockRejectedValue(new Error("boom"));
-
-        const result = await purgeGuildById("cfg-1", { now: NOW });
-
-        expect(result.purged).toBe(true);
-        expect(mockDb.guildConfig.delete).toHaveBeenCalledTimes(1);
-    });
-});
-
-describe("purge d'une guilde — stockage VPS et tables sans cascade", () => {
-    it("supprime les fichiers de la guilde APRÈS la suppression en base", async () => {
+    it("supprime la whitelist, les tickets support et toutes les tables cloisonnées", async () => {
         await purgeGuildById("cfg-1", { now: NOW });
 
-        expect(purgeGuildStorage).toHaveBeenCalledWith("cfg-1", "123456789012345678");
-        const supprBase = mockDb.guildConfig.delete.mock.invocationCallOrder[0];
-        const supprFichiers = (purgeGuildStorage as any).mock.invocationCallOrder[0];
-        expect(supprFichiers).toBeGreaterThan(supprBase);
-        expect(notifyGod).not.toHaveBeenCalled();
-    });
-
-    it("un échec du stockage est tracé dans la preuve et alerte God", async () => {
-        (purgeGuildStorage as any).mockResolvedValueOnce({
-            ok: false,
-            directoriesDeleted: 0,
-            filesDeleted: 0,
-            bytesFreed: 0,
-            failed: 1,
-            skipped: 0,
+        expect(mockDb.allowedGuild.deleteMany).toHaveBeenCalledWith({
+            where: { discordGuildId: CONFIG.discordGuildId },
         });
-
-        const result = await purgeGuildById("cfg-1", { now: NOW });
-
-        expect(result.purged).toBe(true);
-        const data = mockDb.auditLog.update.mock.calls[0][0].data;
-        expect(data.newValue.storage).toMatchObject({ ok: false, failed: 1 });
-        expect(notifyGod).toHaveBeenCalledWith(
-            expect.objectContaining({
-                title: expect.stringContaining("incomplète"),
-                metadata: expect.objectContaining({
-                    operation: "GUILD_PURGE_CLEANUP_FAILED",
-                    storageFailed: 1,
-                    orphanFailed: 0,
-                }),
-            }),
-        );
-    });
-
-    it("la preuve confirmée porte le résultat du nettoyage du stockage", async () => {
-        await purgeGuildById("cfg-1", { now: NOW });
-
-        const data = mockDb.auditLog.update.mock.calls[0][0].data;
-        expect(data.newValue.storage).toMatchObject({
-            ok: true,
-            directoriesDeleted: 2,
-            filesDeleted: 3,
-            bytesFreed: 1024,
-            failed: 0,
+        expect(mockDb.supportTicket.deleteMany).toHaveBeenCalledWith({
+            where: {
+                OR: [
+                    { guildId: { in: ["cfg-1", CONFIG.discordGuildId] } },
+                    { discordGuildId: CONFIG.discordGuildId },
+                    { targetGuildId: CONFIG.discordGuildId },
+                ],
+            },
         });
-    });
-
-    it("efface les tables cloisonnées guilde sans cascade, sur l'id interne ET le snowflake", async () => {
-        await purgeGuildById("cfg-1", { now: NOW });
-
-        const scope = { guildId: { in: ["cfg-1", "123456789012345678"] } };
+        const scope = { guildId: { in: ["cfg-1", CONFIG.discordGuildId] } };
         for (const table of [
             "dreamRun",
             "raidLiveSession",
@@ -253,30 +156,91 @@ describe("purge d'une guilde — stockage VPS et tables sans cascade", () => {
             "telemetryEvent",
             "godDelegate",
             "godAccessGrant",
-            "docPage",
         ]) {
-            expect(mockDb[table].deleteMany, `${table} doit être purgée`).toHaveBeenCalledWith({
-                where: scope,
-            });
+            expect(mockDb[table].deleteMany, `${table} doit être purgée`).toHaveBeenCalledWith({ where: scope });
         }
+        expect(mockDb.docPage.deleteMany).toHaveBeenCalledWith({ where: scope });
+        expect(purgeGuildStorage).toHaveBeenCalledWith("cfg-1", CONFIG.discordGuildId);
     });
 
-    it("un nettoyage de table en échec n'annule ni la purge ni les autres tables, et alerte God", async () => {
-        mockDb.dreamRun.deleteMany.mockRejectedValue(new Error("table absente"));
+    it("force = true (God) purge même une guilde dont l'échéance est future", async () => {
+        mockDb.guildConfig.findUnique.mockResolvedValue({
+            ...CONFIG,
+            scheduledDeletion: new Date("2027-01-01T00:00:00.000Z"),
+        });
+
+        const result = await purgeGuildById("cfg-1", { force: true, now: NOW });
+
+        expect(result.purged).toBe(true);
+        expect(mockDb.guildConfig.delete).toHaveBeenCalledWith({ where: { id: "cfg-1" } });
+    });
+
+    it("nettoie le stockage APRÈS la suppression en base", async () => {
+        await purgeGuildById("cfg-1", { now: NOW });
+
+        const supprBase = mockDb.guildConfig.delete.mock.invocationCallOrder[0];
+        const supprFichiers = (purgeGuildStorage as any).mock.invocationCallOrder[0];
+        expect(supprFichiers).toBeGreaterThan(supprBase);
+    });
+
+    it("un échec de lecture des docs est compté et alerte God", async () => {
+        mockDb.docPage.findMany.mockRejectedValueOnce(new Error("db down"));
+        await purgeGuildById("cfg-1", { now: NOW });
+
+        expect(notifyGod).toHaveBeenCalledWith(
+            expect.objectContaining({
+                metadata: expect.objectContaining({ docsFailed: 1 }),
+            }),
+        );
+    });
+
+    it("ne supprime que les images de docs de la guilde non référencées ailleurs", async () => {
+        mockDb.docPage.findMany
+            .mockResolvedValueOnce([
+                { content: '<img src="/uploads/docs/guilde-a.webp"> <img src="/api/storage/docs/partagee.webp">' },
+            ])
+            .mockResolvedValueOnce([
+                { content: '<img src="/uploads/docs/partagee.webp">' },
+            ]);
+
+        await purgeGuildById("cfg-1", { now: NOW });
+
+        expect(deleteStoredFile).toHaveBeenCalledTimes(1);
+        expect(deleteStoredFile).toHaveBeenCalledWith("/uploads/docs/guilde-a.webp");
+    });
+
+    it("un échec du stockage est alerté à God mais la purge reste acquise", async () => {
+        (purgeGuildStorage as any).mockResolvedValueOnce({
+            ok: false,
+            directoriesDeleted: 0,
+            filesDeleted: 0,
+            bytesFreed: 0,
+            failed: 1,
+            skipped: 0,
+        });
 
         const result = await purgeGuildById("cfg-1", { now: NOW });
 
         expect(result.purged).toBe(true);
-        expect(purgeGuildStorage).toHaveBeenCalledTimes(1);
-        expect(mockDb.raidLiveSession.deleteMany).toHaveBeenCalledTimes(1);
-        const data = mockDb.auditLog.update.mock.calls[0][0].data;
-        expect(data.newValue.orphanCleanup.failed).toBeGreaterThanOrEqual(1);
         expect(notifyGod).toHaveBeenCalledWith(
             expect.objectContaining({
-                metadata: expect.objectContaining({
-                    operation: "GUILD_PURGE_CLEANUP_FAILED",
-                    orphanFailed: expect.any(Number),
-                }),
+                title: expect.stringContaining("incomplète"),
+                metadata: expect.objectContaining({ storageFailed: 1 }),
+            }),
+        );
+    });
+
+    it("un échec de table ou de tickets n'annule pas la purge et alerte God", async () => {
+        mockDb.dreamRun.deleteMany.mockRejectedValue(new Error("table absente"));
+        mockDb.supportTicket.deleteMany.mockRejectedValue(new Error("ticket lock"));
+
+        const result = await purgeGuildById("cfg-1", { now: NOW });
+
+        expect(result.purged).toBe(true);
+        expect(mockDb.raidLiveSession.deleteMany).toHaveBeenCalledTimes(1);
+        expect(notifyGod).toHaveBeenCalledWith(
+            expect.objectContaining({
+                metadata: expect.objectContaining({ orphanFailed: 1, ticketsFailed: true }),
             }),
         );
     });

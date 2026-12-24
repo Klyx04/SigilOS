@@ -12,21 +12,20 @@
  * Ce qui part avec : la config et **toutes** les relations en cascade (profils, événements, tickets,
  * marché…), la ligne `AllowedGuild`, les caches, et le bot quitte le serveur Discord.
  * S'y ajoutent le **stockage disque** de la guilde (`guild-purge-storage.ts` : `private_uploads`
- * et ancien `public/uploads/proofs`) et les **tables cloisonnées sans cascade** (courses Songes,
+ * et ancien `public/uploads/proofs`), les **images de docs** de la guilde non partagées,
+ * les **tickets support** liés, et les **tables cloisonnées sans cascade** (courses Songes,
  * mini-jeux, empreintes d'images, journal marché…), supprimées explicitement sur `guildId IN
- * (id interne, snowflake Discord)` selon la clé réellement écrite par chaque module (best-effort
- * tracé dans la preuve, alerte God en cas d'échec).
+ * (id interne, snowflake Discord)` selon la clé réellement écrite par chaque module.
  *
- * 🧾 **Preuve de suppression (D-B, 02/11/2026)** : avant d'effacer, on écrit une ligne
- * `AuditLog` **plateforme** (`guildId: null`, `isGodLog: true`, action `GUILD_PURGED`) qui porte
- * l'identité de la guilde disparue. Elle survit à la cascade, et suit la rétention du journal
- * plateforme (90 j, `src/lib/audit-retention-policy.ts`) — on ne garde pas des données
- * indéfiniment. Si la preuve ne peut pas être écrite, **la purge est annulée** (fail-closed).
+ * 🧹 **Zéro trace (décision user 24/12/2026)** : plus de ligne `AuditLog GUILD_PURGED`
+ * conservant l'identité de la guilde. Un échec de nettoyage secondaire (stockage, tables,
+ * images docs, tickets) n'annule pas la purge DB mais déclenche une alerte God best-effort.
  */
 import { db } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { isGuildPurgeDue, GUILD_DELETION_GRACE_DAYS } from "@/lib/guild-deletion";
-import { purgeGuildStorage } from "@/server/guild-purge-storage";
+import { purgeGuildStorage, selectUnreferencedDocImageFilenames } from "@/server/guild-purge-storage";
+import { deleteStoredFile } from "@/lib/storage-utils";
 import { GUILD_SCOPED_TABLES } from "@/server/guild-scoped-tables";
 
 type OrphanCleanupResult = { tables: number; failed: number; failedTables: string[] };
@@ -60,7 +59,7 @@ async function purgeGuildScopedOrphanRows(
 
 export type GuildPurgeResult =
     | { purged: true; guildId: string; name: string; discordGuildId: string }
-    | { purged: false; guildId: string; reason: "not_found" | "not_due" | "proof_write_failed" };
+    | { purged: false; guildId: string; reason: "not_found" | "not_due" };
 
 export async function purgeGuildById(
     guildConfigId: string,
@@ -94,49 +93,27 @@ export async function purgeGuildById(
         return { purged: false, guildId: config.id, reason: "not_due" };
     }
 
-    // 0. La **preuve**, avant tout effacement (D-B, décision du 02/11/2026 : 90 jours, comme tout
-    //    le journal plateforme). Écrite en `AuditLog` **sans `guildId`** : elle survit donc à la
-    //    cascade qui emporte le journal de la guilde. Jamais via `createGodAuditLog` : il exige une
-    //    session, et le cron n'en a pas (l'audit de `account-retention` en cron est vide pour cette
-    //    raison). Échec d'écriture ⇒ **on n'efface pas** (fail-closed) : le cron repasse demain.
-    const attemptedAt = now.toISOString();
-    let proofId: string;
-    try {
-        const proof = await db.auditLog.create({
-            data: {
-                guildId: undefined,
-                isGodLog: true,
-                actorUserId: options.actor?.userId ?? "SYSTEM",
-                actorName: options.actor?.name ?? "SigilOS (cron guild-purge)",
-                action: "GUILD_PURGED",
-                targetType: "GUILD",
-                targetId: config.id,
-                oldValue: {
-                    name: config.name,
-                    discordGuildId: config.discordGuildId,
-                    ownerId: config.ownerId,
-                    createdAt: config.createdAt?.toISOString() ?? null,
-                    deletedAt: config.deletedAt?.toISOString() ?? null,
-                    deletionReason: config.deletionReason,
-                    scheduledDeletion: config.scheduledDeletion?.toISOString() ?? null,
-                },
-                newValue: {
-                    purged: false,
-                    attemptedAt,
-                    trigger: options.force ? "GOD_FORCE" : "CRON",
-                },
-                metadata: { source: "guild-purge-core", force: Boolean(options.force) },
-            },
-            select: { id: true },
+    const ids = [config.id, config.discordGuildId];
+
+    // Images de docs de la guilde (dossier partagé `private_uploads/docs`) : on note
+    // leurs références AVANT de supprimer les DocPage, pour ne retirer ensuite que
+    // celles qu'aucune autre doc ne référence.
+    let docsFailed = 0;
+    let docsDeleted = 0;
+    const guildDocContents = await db.docPage
+        .findMany({
+            where: { guildId: { in: ids } },
+            select: { content: true },
+        })
+        .then((rows) => rows.map((row) => row.content))
+        .catch((error) => {
+            docsFailed++;
+            logger.warn("[guild-purge] lecture des docs de guilde impossible", {
+                guildId: config.id,
+                err: error instanceof Error ? error.message : String(error),
+            });
+            return null;
         });
-        proofId = proof.id;
-    } catch (error) {
-        logger.error("[guild-purge] preuve de suppression impossible — purge annulée", {
-            guildId: config.id,
-            err: error instanceof Error ? error.message : String(error),
-        });
-        return { purged: false, guildId: config.id, reason: "proof_write_failed" };
-    }
 
     // 1. La config et tout ce qui en dépend (cascades Prisma déclarées sur chaque relation).
     await db.guildConfig.delete({ where: { id: config.id } });
@@ -144,40 +121,62 @@ export async function purgeGuildById(
     // 1ter. Stockage disque (volume `private_uploads`) + tables cloisonnées sans cascade.
     //       Best-effort : la purge en base est déjà faite, un échec est compté et tracé.
     const storage = await purgeGuildStorage(config.id, config.discordGuildId);
-    const orphanCleanup = await purgeGuildScopedOrphanRows(config.id, [config.id, config.discordGuildId]);
+    const orphanCleanup = await purgeGuildScopedOrphanRows(config.id, ids);
 
-    // 1bis. La preuve devient « confirmée » — si l'update échoue, la ligne reste « tentative » :
-    //       elle ne ment jamais sur une suppression qui n'a pas eu lieu.
+    // 1quater. Images de docs : supprimer uniquement celles qui ne sont plus référencées.
+    if (guildDocContents && guildDocContents.length > 0) {
+        try {
+            const remainingDocs = await db.docPage.findMany({ select: { content: true } });
+            const files = selectUnreferencedDocImageFilenames(
+                guildDocContents,
+                remainingDocs.map((row) => row.content),
+            );
+            for (const file of files) {
+                const outcome = await deleteStoredFile(`/uploads/docs/${file}`);
+                if (outcome === "deleted") docsDeleted++;
+                else if (outcome === "failed" || outcome === "blocked") docsFailed++;
+            }
+        } catch (error) {
+            docsFailed++;
+            logger.warn("[guild-purge] purge des images de docs impossible", {
+                guildId: config.id,
+                err: error instanceof Error ? error.message : String(error),
+            });
+        }
+    }
+
+    // 1quinquies. Tickets support liés à la guilde : supprimés avec elle.
+    let ticketsFailed = false;
+    let ticketsDeleted = 0;
     try {
-        await db.auditLog.update({
-            where: { id: proofId },
-            data: {
-                newValue: {
-                    purged: true,
-                    attemptedAt,
-                    confirmedAt: new Date().toISOString(),
-                    trigger: options.force ? "GOD_FORCE" : "CRON",
-                    storage,
-                    orphanCleanup,
-                },
+        const removedTickets = await db.supportTicket.deleteMany({
+            where: {
+                OR: [
+                    { guildId: { in: ids } },
+                    { discordGuildId: config.discordGuildId },
+                    { targetGuildId: config.discordGuildId },
+                ],
             },
         });
+        ticketsDeleted = removedTickets.count;
     } catch (error) {
-        logger.warn("[guild-purge] preuve non confirmée", {
+        ticketsFailed = true;
+        logger.warn("[guild-purge] suppression des tickets support impossible", {
+            guildId: config.id,
             err: error instanceof Error ? error.message : String(error),
         });
     }
 
-    // 1quater. Un nettoyage secondaire en échec (disque ou table) n'annule pas la purge déjà
-    //           faite en base, mais ne doit pas rester silencieux : alerte God best-effort.
-    if (!storage.ok || storage.failed > 0 || orphanCleanup.failed > 0) {
+    // 1sexies. Un nettoyage secondaire en échec (disque, tables, docs, tickets) n'annule pas
+    //           la purge déjà faite en base, mais alerte God en best-effort.
+    if (!storage.ok || storage.failed > 0 || orphanCleanup.failed > 0 || docsFailed > 0 || ticketsFailed) {
         try {
             const { notifyGod } = await import("@/server/god-notifications");
             await notifyGod({
                 title: "⚠️ Purge de guilde incomplète",
                 message:
-                    `La guilde « ${config.name} » a été supprimée, mais le nettoyage de ses fichiers ou données secondaires a échoué ` +
-                    `(stockage : ${storage.failed} échec(s), tables : ${orphanCleanup.failed}). Vérifie le VPS et les journaux.`,
+                    `La guilde « ${config.name} » a été supprimée, mais le nettoyage secondaire a échoué ` +
+                    `(stockage : ${storage.failed}, tables : ${orphanCleanup.failed}, images docs : ${docsFailed}, tickets : ${ticketsFailed ? 1 : 0}).`,
                 type: "SYSTEM",
                 success: false,
                 metadata: {
@@ -186,6 +185,10 @@ export async function purgeGuildById(
                     storageOk: storage.ok,
                     storageFailed: storage.failed,
                     orphanFailed: orphanCleanup.failed,
+                    docsDeleted,
+                    docsFailed,
+                    ticketsDeleted,
+                    ticketsFailed,
                 },
             });
         } catch (error) {

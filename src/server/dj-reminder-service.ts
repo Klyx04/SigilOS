@@ -21,6 +21,7 @@ import { sendChannelMessage } from "@/server/discord";
 import { buildRaidReminderMentions, raidReminderLeadLabel } from "@/lib/raid-reminder";
 import { shouldSendScheduledH1Reminder } from "@/lib/h1-reminder";
 import { isStandByActive, STAND_BY_SKIP_REASON } from "@/lib/group-standby";
+import { inactiveGuildMemberIds } from "@/server/reminder-recipients";
 import { getMultiDungeons, isDjDungeonClosed, withDjDungeonReminder } from "@/lib/dungeon-finder-utils";
 
 const SCAN_HORIZON_MS = 24 * 60 * 60 * 1000;
@@ -208,8 +209,10 @@ export async function sendDjReminders(
 
         try {
             const targetUserIds = Array.from(new Set([...session.participantUserIds, post.profile?.userId].filter(Boolean)));
-            const accounts = await db.account.findMany({
-                where: { userId: { in: targetUserIds }, provider: "discord" },
+            const inactive = await inactiveGuildMemberIds(post.guildId, targetUserIds);
+            const activeTargetUserIds = targetUserIds.filter((id) => !inactive.has(id));
+            const accounts = activeTargetUserIds.length === 0 ? [] : await db.account.findMany({
+                where: { userId: { in: activeTargetUserIds }, provider: "discord" },
                 select: { providerAccountId: true },
             });
             const mentions = buildRaidReminderMentions(accounts.map((a) => a.providerAccountId));

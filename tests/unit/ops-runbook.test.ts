@@ -31,11 +31,12 @@ describe("ops-runbook — image et services", () => {
     expect(COMPOSE).toMatch(/profiles: \["ops"\]/);
   });
 
-  it("ops-beta lit le volume des snapshots bêta en lecture seule (réconciliation)", () => {
+  it("ops-beta monte le volume des snapshots bêta (lecture + verrou de réconciliation)", () => {
     const start = COMPOSE.indexOf("ops-beta:");
     const end = COMPOSE.indexOf("ops-prod:");
     const block = COMPOSE.slice(start, end);
-    expect(block).toContain("uploads-beta-data:/app/private_uploads:ro");
+    expect(block).toContain("uploads-beta-data:/app/private_uploads");
+    expect(block).not.toContain("uploads-beta-data:/app/private_uploads:ro");
     expect(block).not.toContain("uploads-prod-data");
   });
 

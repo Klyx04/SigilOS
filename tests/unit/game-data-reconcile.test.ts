@@ -168,15 +168,23 @@ describe("buildQuestFromSnapshot", () => {
     });
 });
 
-describe("scripts/reconcile-game-data.ts — garde-fous", () => {
+describe("scripts/reconcile-game-data.ts + cœur serveur — garde-fous", () => {
     const script = readFileSync("scripts/reconcile-game-data.ts", "utf8");
+    const runner = readFileSync("src/server/game-data-reconcile.ts", "utf8");
 
-    it("est dry-run par défaut, journalise dans GameDataChangeLog et ne supprime jamais", () => {
+    it("le script est dry-run par défaut et délègue au cœur partagé", () => {
         expect(script).toContain('const APPLY = ARGS.includes("--apply")');
-        expect(script).toContain("gameDataChangeLog.createMany");
+        expect(script).toContain("runGameDataReconciliation");
         expect(script).not.toMatch(/\.delete(?:Many)?\(/);
         expect(script).not.toMatch(/\bTRUNCATE\b/i);
-        expect(script).toContain("skipDuplicates: true");
+    });
+
+    it("le cœur journalise dans GameDataChangeLog, utilise un verrou et ne supprime jamais", () => {
+        expect(runner).toContain("gameDataChangeLog.createMany");
+        expect(runner).toContain("acquireReconcileLock");
+        expect(runner).not.toMatch(/\.delete(?:Many)?\(/);
+        expect(runner).not.toMatch(/\bTRUNCATE\b/i);
+        expect(runner).toContain("skipDuplicates: true");
     });
 });
 

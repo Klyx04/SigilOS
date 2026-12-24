@@ -17,6 +17,7 @@ const mockSnapshotUpdateMany = vi.fn();
 const mockRecordChanges = vi.fn();
 const mockNotifyGod = vi.fn();
 const mockEnsureChangelog = vi.fn();
+const mockAutoReconcile = vi.fn();
 let currentChangesPath = "";
 
 vi.mock("@/lib/prisma", () => ({
@@ -46,6 +47,9 @@ vi.mock("@/server/game-data-snapshot-storage", () => ({
 }));
 vi.mock("@/server/game-data-changelog", () => ({
     ensurePublishedClientChangelog: (...args: unknown[]) => mockEnsureChangelog(...args),
+}));
+vi.mock("@/server/game-data-auto-reconcile", () => ({
+    maybeAutoReconcileClientSnapshot: (...args: unknown[]) => mockAutoReconcile(...args),
 }));
 
 import { processClientSnapshotCompletion } from "@/server/game-data-client-snapshot-processor";
@@ -134,6 +138,7 @@ function snapshotRow(overrides: Record<string, unknown> = {}) {
     return {
         id: "snap_1",
         clientVersion: "3.8.8.17",
+        environment: "release",
         snapshotSha256: SHA_A,
         status: "COMPLETE",
         hasChanges: true,
@@ -174,6 +179,7 @@ beforeEach(() => {
     mockSnapshotUpdateMany.mockResolvedValue({ count: 1 });
     mockNotifyGod.mockResolvedValue({ success: true });
     mockEnsureChangelog.mockResolvedValue({ status: "skipped", edition: null, messageId: null, reason: "no-changes" });
+    mockAutoReconcile.mockResolvedValue({ status: "skipped", reason: "prod" });
 });
 
 afterEach(() => {
@@ -226,6 +232,22 @@ describe("processClientSnapshotCompletion", () => {
             data: { journaledAt: expect.any(Date), journaledCount: 2 },
         });
         expect(mockEnsureChangelog).toHaveBeenCalledWith("snap_1", { auto: true });
+        expect(mockAutoReconcile).toHaveBeenCalledWith({
+            id: "snap_1",
+            clientVersion: "3.8.8.17",
+            environment: "release",
+            anomaly: false,
+            hasChanges: true,
+        });
+    });
+
+    it("un échec de la réconciliation auto ne fait pas échouer le snapshot (journal + changelog conservés)", async () => {
+        const changes = writeChanges(VALID_LINES);
+        mockFindUnique.mockResolvedValue(snapshotRow({ manifest: baseManifest(changes) }));
+        mockAutoReconcile.mockRejectedValueOnce(new Error("reconcile down"));
+        const result = await processClientSnapshotCompletion("snap_1");
+        expect(result).toMatchObject({ skipped: false, journaled: 2, alerted: true });
+        expect(mockAutoReconcile).toHaveBeenCalledTimes(1);
     });
 
     it("un échec du changelog Discord laisse le snapshot journalisé et remonte pour retry BullMQ", async () => {
@@ -355,6 +377,7 @@ describe("processClientSnapshotCompletion", () => {
         expect(mockRecordChanges).not.toHaveBeenCalled();
         expect(mockNotifyGod).not.toHaveBeenCalled();
         expect(mockSnapshotUpdateMany).not.toHaveBeenCalled();
+        expect(mockAutoReconcile).toHaveBeenCalledTimes(1);
     });
 
     it("refuse un snapshot absent ou non clôturé", async () => {

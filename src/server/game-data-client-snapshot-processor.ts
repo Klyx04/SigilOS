@@ -160,6 +160,27 @@ function buildDiffFields(manifest: ClientSnapshotTransportManifest): { name: str
     }));
 }
 
+async function triggerAutoReconcile(snapshot: {
+    id: string;
+    clientVersion: string;
+    environment: string;
+    anomaly: boolean;
+    hasChanges: boolean;
+}): Promise<void> {
+    try {
+        const { maybeAutoReconcileClientSnapshot } = await import("@/server/game-data-auto-reconcile");
+        await maybeAutoReconcileClientSnapshot(snapshot);
+    } catch (error) {
+        // La réconciliation auto ne doit jamais faire échouer le traitement du snapshot
+        // (journal + changelog déjà faits) ; l'erreur est journalisée, l'alerte God est
+        // gérée par le module lui-même.
+        logger.warn("[GameDataSnapshot] réconciliation automatique bêta impossible", {
+            snapshotId: snapshot.id,
+            error: error instanceof Error ? error.message : String(error),
+        });
+    }
+}
+
 /**
  * Traite un snapshot COMPLETE : journal + alerte. Idempotent (un snapshot déjà journalisé
  * ne refait rien ; un retry après échec supprime les entrées du même `runId` avant réécriture).
@@ -186,6 +207,13 @@ export async function processClientSnapshotCompletion(snapshotId: string): Promi
             });
             throw error;
         }
+        await triggerAutoReconcile({
+            id: snapshot.id,
+            clientVersion: snapshot.clientVersion,
+            environment: snapshot.environment,
+            anomaly: snapshot.anomaly,
+            hasChanges: snapshot.hasChanges,
+        });
         return { snapshotId, skipped: true, journaled: 0, invalidLines: 0, alerted: false };
     }
 
@@ -246,7 +274,7 @@ export async function processClientSnapshotCompletion(snapshotId: string): Promi
                 `Le client Dofus ${snapshot.clientVersion} a été reçu (${summary.datasetCount} datasets, ` +
                 `${summary.totalRecords} enregistrements). ` +
                 `${manifest.diff?.from ? `Diff depuis ${manifest.diff.from.version} : ` : ""}` +
-                `${journaled} changement(s) journalisé(s). Aucune donnée de jeu n'est modifiée par cette réception.`,
+                `${journaled} changement(s) journalisé(s). Réconciliation automatique bêta déclenchée si version stable sans anomalie.`,
             type: "SYSTEM",
             success: true,
             fields: [
@@ -279,6 +307,13 @@ export async function processClientSnapshotCompletion(snapshotId: string): Promi
         snapshotId,
         status: changelog.status,
         reason: changelog.reason ?? null,
+    });
+    await triggerAutoReconcile({
+        id: snapshot.id,
+        clientVersion: snapshot.clientVersion,
+        environment: snapshot.environment,
+        anomaly: snapshot.anomaly,
+        hasChanges: snapshot.hasChanges,
     });
     logger.info("[GameDataSnapshot] snapshot traité", {
         snapshotId,

@@ -1532,7 +1532,11 @@ export async function deletePublicProfile(raw: unknown): Promise<DeletePublicPro
         }
 
         const { reattributeGuildEvents } = await import("@/server/deleted-member");
-        await reattributeGuildEvents(account.userId).catch(() => null);
+        try {
+            await reattributeGuildEvents(account.userId);
+        } catch {
+            /* best-effort : ne bloque pas la suppression */
+        }
 
         await db.user.delete({ where: { id: account.userId } });
 

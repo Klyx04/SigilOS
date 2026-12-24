@@ -120,7 +120,11 @@ export async function deleteGodVisitorUser(raw: unknown): Promise<GodVisitorDele
         // 2) Suppression complète du User (cascades Prisma) — événements préservés,
         //    sessions et tokens révoqués.
         const { reattributeGuildEvents } = await import("@/server/deleted-member");
-        await reattributeGuildEvents(profile.userId).catch(() => null);
+        try {
+            await reattributeGuildEvents(profile.userId);
+        } catch {
+            /* best-effort : ne bloque pas la suppression */
+        }
         await db.user.delete({ where: { id: profile.userId } });
         const { revokeUserSessions } = await import("@/lib/session-revocation");
         await revokeUserSessions(profile.userId);

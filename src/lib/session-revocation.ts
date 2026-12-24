@@ -17,6 +17,17 @@
 import { logger } from "@/lib/logger";
 
 export const SESSION_REVOCATION_TTL_SECONDS = 7 * 24 * 60 * 60;
+const REDIS_OP_TIMEOUT_MS = 800;
+
+function withRedisTimeout<T>(promise: Promise<T>, ms = REDIS_OP_TIMEOUT_MS): Promise<T> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("redis timeout")), ms);
+    });
+    return Promise.race([promise, timeout]).finally(() => {
+        if (timer) clearTimeout(timer);
+    });
+}
 
 export function sessionRevocationKey(userId: string): string {
     return `auth:revoked:user:${userId}`;
@@ -27,7 +38,7 @@ export async function revokeUserSessions(userId: string): Promise<void> {
     if (!userId) return;
     try {
         const { redis } = await import("@/lib/redis");
-        await redis.set(sessionRevocationKey(userId), "1", "EX", SESSION_REVOCATION_TTL_SECONDS);
+        await withRedisTimeout(redis.set(sessionRevocationKey(userId), "1", "EX", SESSION_REVOCATION_TTL_SECONDS));
     } catch (error) {
         logger.warn("[SessionRevocation] marqueur non posé", { err: String(error) });
     }
@@ -38,7 +49,7 @@ export async function clearUserSessionRevocation(userId: string): Promise<void> 
     if (!userId) return;
     try {
         const { redis } = await import("@/lib/redis");
-        await redis.del(sessionRevocationKey(userId));
+        await withRedisTimeout(redis.del(sessionRevocationKey(userId)));
     } catch (error) {
         logger.warn("[SessionRevocation] marqueur non effacé", { err: String(error) });
     }
@@ -54,7 +65,8 @@ export async function isUserSessionRevoked(userId: string): Promise<boolean> {
     if (!userId) return false;
     try {
         const { redis } = await import("@/lib/redis");
-        return (await redis.get(sessionRevocationKey(userId))) !== null;
+        const value = await withRedisTimeout(redis.get(sessionRevocationKey(userId)));
+        return value !== null;
     } catch (error) {
         logger.error("[SessionRevocation] lecture impossible — session refusée (fail-closed)", { err: String(error) });
         return true;

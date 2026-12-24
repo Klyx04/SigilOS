@@ -90,7 +90,7 @@ ssh …sigilos-agent-ops "game-reconcile --apply a" # applique la passe a|b|c|al
 
 `game-reconcile` est **bêta uniquement**, dry-run par défaut, passes `a` (référentiels),
 `b` (panoplies), `c` (quêtes) ; aucune suppression et journal `GameDataChangeLog` pour chaque écriture.
-Le conteneur `ops-beta` monte le volume bêta `uploads-beta-data` en **lecture seule** pour lire les snapshots.
+Le conteneur `ops-beta` monte le volume bêta `uploads-beta-data` pour lire les snapshots et partager le **verrou fichier** de réconciliation avec le worker.
 
 `deploy-beta <sha7>` refuse un SHA absent d'`origin/dev`, une CI non verte ou un tag non
 publié sur les 4 images GHCR. `~/backups/agent-ops.log` trace chaque `START`, `END`, `rc`

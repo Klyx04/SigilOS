@@ -215,6 +215,7 @@ export default async function AdminMembersPage({ params, searchParams }: AdminMe
                         canManageMembers={!!(ctx.canManageMembers || ctx.isAdmin)}
                         canDeleteMembers={!!ctx.canDeleteMembers}
                         currentUserId={ctx.id || ""}
+                        currentUserDiscordId={ctx.discordId ?? ""}
                         ownerId={guildConfig?.ownerId ?? null}
                         initialTab={tab === "anciennete" ? "anciennete" : tab === "registre" ? "registre" : undefined}
                     />

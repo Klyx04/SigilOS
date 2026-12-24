@@ -22,6 +22,7 @@ import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { describeMemberTrial, type MemberTrialTone } from "@/lib/member-registry";
 import { formatSeniority } from "@/lib/ladder-utils";
+import { matchesGuildOwner } from "@/lib/god-guild-owner";
 import { toast } from "sonner";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -349,7 +350,10 @@ export function MemberDetailDialog({
     const current: RosterRow = snapshot ? applyRosterSnapshot(row, snapshot) : row;
 
     const isSelf = current.userId !== null && current.userId === currentUserId;
-    const isOwner = !!current.discordId && !!ownerId && current.discordId === ownerId;
+    const isOwner = matchesGuildOwner(ownerId, {
+        userId: current.userId,
+        discordId: current.discordId,
+    });
     const isDashboard = current.dashboard && !!current.profileId;
     /** B-2 : les **deux** natures de lignes sont éditables (profil dashboard ou membre Discord). */
     const canEdit = canManageMembers && (isDashboard || !!current.discordId) && !isOwner;

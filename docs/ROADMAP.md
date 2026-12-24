@@ -198,6 +198,7 @@
 
 | ID | Chantier | Livré |
 |---|---|---|
+| `AUDIT-SUPPRESSIONS` | Audit 24/12 (suppressions, JWT, e-mail, essais) | 24/12/2026 |
 | `GUIDES-SEO-RAIDS` | Guides, SEO, Rush, overlays raids, outils PWR/Brisage, énigmes coop (#1683–#1691 SEO 23/12) — verrous `guides-*`, `raid-*`, `*-lot7` | 23/12/2026 |
 | `UI-MISSIONS` | Missions — Gouache (2 pages, visuel, 5 modales) — verrou `missions-da-gouache` | 23/12/2026 |
 | `UI-CALENDAR` | Calendrier — DA Gouache (en-tête illustré Gouache, grille, cartes, 7 modales) — verrou `calendar-da-gouache` (5) | 21/12/2026 |
@@ -242,7 +243,7 @@
 | `RUSH-DA` | DA « Carnet de campagne » de l'overlay (matières, en-tête serif, chapitre, cartes, fiche, filtre Toutes/En cours/Verrouillées) + coches de ressources dans la fiche (valider coche tout, invalider décoche) — branche `feat/rush-da-carnet` | 02/11/2026 |
 | `BOSS-BUTIN` | Fiches boss : butin le plus complet (`pickBestMonsterStatRow`), garde d'écriture, succès « Spécial » résolus, lot B (quêtes, Titan, raid, bloc de stats unique) — PR #1167/#1168 | 30/10/2026 |
 | `RUSH-CONSTRUCTION` | Rush : drapeaux « En construction » **membres** vs **public** (`isPublicUnderConstruction`) + fondation du bloc B (`publicSlug`, `isPublished`) — PR #1152 | 29/10/2026 |
-| `guildes-cycle-de-vie` | Suppression d'une guilde : bouton propriétaire, purge par cron, écran honnête, propriétaire resynchronisé ; **preuve de purge 90 j + activité réelle** le 02/11 · purge + orphelins + aperçu 21/12 (stockage, tables, réactivation) | 02/11/2026 |
+| `guildes-cycle-de-vie` | Suppression d'une guilde : bouton propriétaire, purge par cron, écran honnête, propriétaire resynchronisé ; **preuve de purge 90 j + activité réelle** le 02/11 | 02/11/2026 |
 | `limite-guildes` (LG) | Plafond de **2 guildes par utilisateur** : règle pure, migration, gardes G1→G6, écran + bandeau du portail, tiroir « Mes guildes », annonce du bot ; ordre autorisation → plafond → whitelist | 06/11/2026 |
 | `G-STAND`/`G-ORPH` | Stand-by des groupes **+ contenu fantôme** (fermeture auto, reprise de lead, anonymisation à la purge) | 30/10/2026 |
 | `RUSH-S1` | Siphon Tougli + trame Rush (outil hors dépôt : 530 quêtes, 99 donjons, export God) | 26/10/2026 |

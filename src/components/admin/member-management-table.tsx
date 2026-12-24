@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo, useCallback } from "react";
+import { matchesGuildOwner } from "@/lib/god-guild-owner";
 import {
     Select,
     SelectContent,
@@ -117,13 +118,14 @@ interface MemberManagementTableProps {
     isAdmin?: boolean; // Guild admin (canManageMembers) — can delete & reactivate
     ownerId?: string | null;
     currentUserId?: string; // NextAuth user ID of the logged-in admin
+    currentUserDiscordId?: string; // Discord ID (ownerId snowflake transitoire)
     /** Affiche les colonnes d'ID (Discord / Ankama). Faux quand le Registre les porte déjà. */
     showIds?: boolean;
     /** Serveur Dofus de la guilde : sert au lien ladder du membre. */
     dofusServerId?: number | null;
 }
 
-export function MemberManagementTable({ initialMembers, guildId, welcomeBadgeName, isSuperAdmin = false, isAdmin = false, ownerId = null, currentUserId = "", showIds = true, dofusServerId = null }: MemberManagementTableProps) {
+export function MemberManagementTable({ initialMembers, guildId, welcomeBadgeName, isSuperAdmin = false, isAdmin = false, ownerId = null, currentUserId = "", currentUserDiscordId = "", showIds = true, dofusServerId = null }: MemberManagementTableProps) {
     const [search, setSearch] = useState("");
     const [members, setMembers] = useState(initialMembers);
     const [activeTab, setActiveTab] = useState<"ALL" | "ACTIVE" | "ARCHIVED" | "BANNED" | "EXCLUDED">("ACTIVE");
@@ -602,7 +604,10 @@ export function MemberManagementTable({ initialMembers, guildId, welcomeBadgeNam
                             ) : paginatedMembers.map((member) => {
                                 // 🔒 Block destructive actions for self and Discord guild owner
                                 const isSelf = !!currentUserId && member.userId === currentUserId;
-                                const isOwner = !!ownerId && member.user.accounts[0]?.providerAccountId === ownerId;
+                                const isOwner = matchesGuildOwner(ownerId, {
+                                    userId: member.userId,
+                                    discordId: member.user.accounts[0]?.providerAccountId,
+                                });
                                 const isProtected = isSelf || isOwner;
                                 // Ladder : pseudo Dofus (ladder) + niveau + points + lien Ankama.
                                 const dofusPseudo =
@@ -627,7 +632,7 @@ export function MemberManagementTable({ initialMembers, guildId, welcomeBadgeNam
                                         <div className="flex min-w-0 flex-col leading-tight">
                                             <div className="flex flex-wrap items-center gap-2 text-base font-semibold text-foreground">
                                                 {getGameDisplayName(member)}
-                                                {member.user.accounts[0]?.providerAccountId === ownerId && (
+                                                {isOwner && (
                                                     <Crown className="h-3.5 w-3.5 text-warning" aria-label="Propriétaire" />
                                                 )}
                                             </div>
@@ -823,7 +828,7 @@ export function MemberManagementTable({ initialMembers, guildId, welcomeBadgeNam
                                                     <DropdownMenuLabel className="px-2 py-1.5 text-xs font-medium text-danger">
                                                         Danger
                                                     </DropdownMenuLabel>
-                                                    {(isSuperAdmin || (ownerId && currentUserId === ownerId)) && !isProtected && member.status === "ACTIVE" && (
+                                                    {(isSuperAdmin || matchesGuildOwner(ownerId, { userId: currentUserId, discordId: currentUserDiscordId })) && !isProtected && member.status === "ACTIVE" && (
                                                         <DropdownMenuItem onClick={() => handleOpenTransferModal(member.userId, getGameDisplayName(member) || "Membre")} className="cursor-pointer gap-2 text-sm text-warning focus:bg-warning/15 focus:text-warning">
                                                             <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
                                                             Transférer la propriété

@@ -46,6 +46,8 @@ leurs éditeurs.
   proxy est un **filet de second rang, en mémoire par process** : il refuse les nouvelles IP quand sa
   table est saturée, mais ne coordonne pas plusieurs instances — le plafond amont est tenu par Caddy.
 - **Révocation d'accès temps réel** : un membre exclu ou banni est retiré de sa guilde côté WebSocket (canal `guild:member:revoked` + vérification d'appartenance toutes les 60 s) — il ne reçoit plus les événements de la guilde, même onglet ouvert.
+- **Révocation de session immédiate** : en stratégie JWT, les suppressions/bans/déautorisations posent un marqueur Redis lu par le callback `jwt` (`src/lib/session-revocation.ts`) et `getUserContext` refuse une session dont le `User` n'existe plus ; `db.session.deleteMany` seul ne déconnecte pas.
+- **Aucun e-mail Discord en base** : le mapping du profil Discord (`src/lib/discord-auth-profile.ts`) force `email: null` — même un ancien octroi `email` conservé par Discord ne réécrit plus `User.email`.
 - Le **rapport interne de durcissement** (mesures détaillées, état de l'infrastructure, écarts
   connus) est **volontairement non publié** : publié, il indiquerait à un attaquant où chercher.
   Une demande motivée peut être adressée par le canal privé ci-dessus.

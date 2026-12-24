@@ -22,6 +22,10 @@
 
 import { logger } from "@/lib/logger";
 import { publishGuildMemberRevoked } from "@/lib/guild-access-realtime";
+import { matchesGuildOwner } from "@/lib/god-guild-owner";
+import { revokeUserSessions } from "@/lib/session-revocation";
+import { revokeDiscordOAuthToken } from "@/lib/discord-token-revoke";
+import { reattributeGuildEvents } from "@/server/deleted-member";
 
 import { db } from '@/lib/prisma';
 import { isSuperAdmin, canGodAccess, canAccessBrick } from './super-admin-actions';
@@ -248,6 +252,31 @@ export async function softDeleteProfile(
         const session = await auth();
         const adminName = session?.user?.name || "Super Admin";
 
+        const target = await db.userProfile.findUnique({
+            where: { id: profileId },
+            select: {
+                id: true,
+                userId: true,
+                guild: { select: { ownerId: true } },
+                user: {
+                    select: {
+                        accounts: {
+                            where: { provider: "discord" },
+                            select: { providerAccountId: true },
+                        },
+                    },
+                },
+            },
+        });
+        if (!target) return { success: false, error: 'Profile not found' };
+        const targetDiscordId = target.user.accounts[0]?.providerAccountId;
+        if (matchesGuildOwner(target.guild.ownerId, { userId: target.userId, discordId: targetDiscordId })) {
+            return {
+                success: false,
+                error: "Le propriétaire du serveur Discord ne peut pas être archivé depuis SigilOS. Transférez la propriété d'abord.",
+            };
+        }
+
         const scheduledDeletion = new Date();
         scheduledDeletion.setDate(scheduledDeletion.getDate() + graceDays);
 
@@ -261,6 +290,8 @@ export async function softDeleteProfile(
             },
             include: { guild: { select: { discordGuildId: true } } }
         });
+
+        await revokeUserSessions(profile.userId);
 
         // Révocation temps réel (lot 4f) : le socket du membre est coupé côté WS.
         void publishGuildMemberRevoked({
@@ -343,12 +374,28 @@ export async function hardDeleteProfile(profileId: string) {
             select: {
                 guildId: true,
                 userId: true,
-                guild: { select: { discordGuildId: true } },
+                guild: { select: { discordGuildId: true, ownerId: true } },
+                user: {
+                    select: {
+                        accounts: {
+                            where: { provider: "discord" },
+                            select: { providerAccountId: true },
+                        },
+                    },
+                },
             }
         });
 
         if (!profile) {
             return { success: false, error: 'Profile not found' };
+        }
+
+        const targetDiscordId = profile.user.accounts[0]?.providerAccountId;
+        if (matchesGuildOwner(profile.guild.ownerId, { userId: profile.userId, discordId: targetDiscordId })) {
+            return {
+                success: false,
+                error: "Le propriétaire du serveur Discord ne peut pas être supprimé depuis SigilOS. Transférez la propriété d'abord.",
+            };
         }
 
         // Skip guild-level audit logging if the action is deemed "God-level stealth"
@@ -357,9 +404,51 @@ export async function hardDeleteProfile(profileId: string) {
         // This means we intentionally do NOT log this action to the guild's audit log.
         // If we wanted to log it to a *platform-level* audit log, that would be a separate implementation.
 
+        const discordAccount = await db.account.findFirst({
+            where: { userId: profile.userId, provider: "discord" },
+            select: { providerAccountId: true },
+        });
+
         await db.userProfile.delete({
             where: { id: profileId }
         });
+
+        // Tombstone : un profil supprimé par God ne doit pas être recréé silencieusement
+        // au prochain accès (le membre a peut-être encore son rôle Discord).
+        if (discordAccount?.providerAccountId) {
+            try {
+                await db.guildMemberBan.upsert({
+                    where: {
+                        guildId_discordId: {
+                            guildId: profile.guildId,
+                            discordId: discordAccount.providerAccountId,
+                        },
+                    },
+                    create: {
+                        guildId: profile.guildId,
+                        discordId: discordAccount.providerAccountId,
+                        reason: "MEMBER_DELETED",
+                        bannedBy: session?.user?.id ?? "god",
+                        bannedByName: adminName,
+                        memberName: null,
+                    },
+                    update: {
+                        reason: "MEMBER_DELETED",
+                        liftedAt: null,
+                        liftedBy: null,
+                        liftedByName: null,
+                    },
+                });
+            } catch (banErr) {
+                logger.warn("[GOD] hardDeleteProfile tombstone impossible", { err: String(banErr) });
+            }
+        }
+
+        // Révocation des sessions (DB + marqueur JWT) + caches du membre.
+        await db.session.deleteMany({ where: { userId: profile.userId } });
+        await revokeUserSessions(profile.userId);
+        const { invalidateUserContextCache } = await import("./user-actions");
+        await invalidateUserContextCache(profile.userId, profile.guildId, profile.guild?.discordGuildId).catch(() => {});
 
         // Révocation temps réel (lot 4f) : le socket encore ouvert est coupé.
         const discordGuildId = profile.guild?.discordGuildId;
@@ -571,6 +660,7 @@ export async function banEntity(type: 'GUILD' | 'USER', discordId: string, reaso
 
             if (account?.userId) {
                 await db.session.deleteMany({ where: { userId: account.userId } });
+                await revokeUserSessions(account.userId);
                 try {
                     const { invalidateUserContextCache } = await import("./user-actions");
                     for (const profile of account.user.profiles) {
@@ -759,7 +849,10 @@ export async function godPurgeMemberFromGuild(
                 user: {
                     select: {
                         name: true,
-                        accounts: { where: { provider: "discord" }, select: { providerAccountId: true } },
+                        accounts: {
+                            where: { provider: "discord" },
+                            select: { providerAccountId: true, access_token: true, refresh_token: true },
+                        },
                     },
                 },
             },
@@ -767,10 +860,10 @@ export async function godPurgeMemberFromGuild(
         if (!target) return { success: false, error: "Profil introuvable dans cette guilde" };
 
         const targetDiscordId = target.user.accounts[0]?.providerAccountId;
-        if (guild.ownerId && targetDiscordId && guild.ownerId === targetDiscordId) {
+        if (matchesGuildOwner(guild.ownerId, { userId: target.userId, discordId: targetDiscordId })) {
             return {
                 success: false,
-                error: "Le propriétaire du serveur Discord ne peut pas être supprimé depuis SigilOS.",
+                error: "Le propriétaire du serveur Discord ne peut pas être supprimé depuis SigilOS. Transférez la propriété d'abord.",
             };
         }
 
@@ -792,13 +885,22 @@ export async function godPurgeMemberFromGuild(
         if (wantAccount) {
             const remaining = await db.userProfile.count({ where: { userId: target.userId } });
             if (remaining === 0) {
+                const discordTokens = {
+                    accessToken: target.user.accounts[0]?.access_token,
+                    refreshToken: target.user.accounts[0]?.refresh_token,
+                };
+                await reattributeGuildEvents(target.userId).catch((err) => {
+                    logger.warn("[GOD] reattribution des événements impossible", { err: String(err) });
+                });
                 await db.user.delete({ where: { id: target.userId } });
+                await revokeDiscordOAuthToken(discordTokens);
                 accountDeleted = true;
             }
         }
 
-        // Révocation immédiate : sessions + caches.
+        // Révocation immédiate : sessions (DB + marqueur JWT) + caches.
         await db.session.deleteMany({ where: { userId: target.userId } });
+        await revokeUserSessions(target.userId);
         const { invalidateUserContextCache } = await import("./user-actions");
         await invalidateUserContextCache(target.userId, target.guildId, guild.discordGuildId).catch(() => {});
 

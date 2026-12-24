@@ -1,15 +1,19 @@
 import { db } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
+import { revokeUserSessions } from "@/lib/session-revocation";
 
 /**
  * #223 P3.2 — Révocation de session Auth.js sur `APPLICATION_DEAUTHORIZED`.
  *
  * Quand un utilisateur retire l'autorisation SigilOS depuis Discord, le webhook
  * events reçoit `APPLICATION_DEAUTHORIZED`. On fait alors de l'hygiène de compte :
- *   1. Dé-liaison OAuth : suppression du lien Account (provider discord) → le
- *      refresh / re-signin via Discord échoue (`invalid_grant` équivaut à un
- *      deauthorized, cf. doc résilience §5.3).
- *   2. Invalidation des sessions Auth.js (pattern `lifecycle-actions.ts`).
+ *   1. On **efface les tokens** OAuth du `Account` Discord sans supprimer la ligne :
+ *      le lien Discord → `User` survit, donc une réautorisation ultérieure retrouve
+ *      le même compte et ses profils (une suppression de `Account` recréait un
+ *      second `User` orphelin au prochain login).
+ *   2. On révoque les sessions Auth.js (table + marqueur Redis lu par le JWT).
+ *   3. On n'archive **plus** les profils ACTIVE : un simple retrait d'autorisation
+ *      Discord n'est pas un départ de guilde.
  *
  * BEST-EFFORT : ne throw jamais (l'ACK 204 du webhook doit toujours partir).
  */
@@ -38,30 +42,22 @@ export async function revokeDiscordAccountSession(discordUserId: string): Promis
 
         const userId = account.userId;
 
-        // #8 validé : sans ça la fiche reste ACTIVE fantôme (plus de Account lié,
-        // donc les syncs la sautent en `skipped` et ne l'archivent jamais).
-        // On archive tous les profils ACTIVE → ARCHIVED 12 mois, best-effort.
-        try {
-            const twelveMonthsFromNow = new Date();
-            twelveMonthsFromNow.setFullYear(twelveMonthsFromNow.getFullYear() + 1);
-            await db.userProfile.updateMany({
-                where: { userId, status: "ACTIVE" },
-                data: {
-                    status: "ARCHIVED",
-                    archivedAt: new Date(),
-                    archiveReason: "DEAUTHORIZED",
-                    scheduledDeletion: twelveMonthsFromNow,
-                },
-            });
-        } catch (archiveErr) {
-            logger.error("[DiscordAccountHygiene] Archivage profils après DEAUTHORIZED échoué:", { error: String(archiveErr) });
-        }
+        // 1. Effacer les tokens sans supprimer la ligne Account (le lien vers User reste,
+        //    donc une reconnexion retrouve le même compte au lieu d'en recréer un).
+        await db.account.updateMany({
+            where: { userId, provider: "discord" },
+            data: {
+                access_token: null,
+                refresh_token: null,
+                id_token: null,
+                expires_at: null,
+                scope: null,
+            },
+        });
 
-        // 1. Dé-liaison OAuth (supprime aussi les tokens chiffrés via le cascade Prisma).
-        await db.account.deleteMany({ where: { userId, provider: "discord" } });
-
-        // 2. Invalidation des sessions (même pattern que deleteProfileByAdmin / reactivateProfile).
+        // 2. Invalidation des sessions (DB + marqueur JWT lu par le callback `jwt`).
         await db.session.deleteMany({ where: { userId } });
+        await revokeUserSessions(userId);
 
         logger.warn("[DiscordAccountHygiene] Session Discord révoquée", { discordUserId, userId });
         return { revoked: true, userId };

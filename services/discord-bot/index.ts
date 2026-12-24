@@ -854,6 +854,16 @@ client.on(Events.GuildMemberRemove, async (member) => {
             displayName: serverNickname,
         });
 
+        // Fiche registre staff (membre jamais entré sur le dashboard) : elle ne doit pas
+        // rester fantôme (alertes d'essai / roster) après un départ Discord — y compris
+        // pour un membre sans compte SigilOS ou banni Discord (returns plus bas).
+        await db.memberRegistryEntry.deleteMany({
+            where: { guildId: guildConfig.id, discordId: member.user.id },
+        }).catch(() => null);
+        await db.memberRegistryComment.deleteMany({
+            where: { guildId: guildConfig.id, discordId: member.user.id },
+        }).catch(() => null);
+
         // Find user account (peut être absent : owner snowflake sans profil SigilOS)
         const account = await db.account.findFirst({
             where: {
@@ -946,6 +956,7 @@ client.on(Events.GuildMemberRemove, async (member) => {
         // (`/api/cron/sync-members`, ≤ 1 h) — lot B du 30/10/2026.
         const twelveMonthsFromNow = new Date();
         twelveMonthsFromNow.setFullYear(twelveMonthsFromNow.getFullYear() + 1);
+
         const result = await db.userProfile.updateMany({
             where: {
                 userId: account.userId,

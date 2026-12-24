@@ -37,6 +37,7 @@ interface MemberManagementProps {
     canManageMembers: boolean;
     canDeleteMembers: boolean;
     currentUserId: string;
+    currentUserDiscordId?: string;
     ownerId: string | null;
     /** Lien profond historique `?tab=registre` (le registre est désormais dans la liste unique). */
     initialTab?: string;
@@ -64,6 +65,7 @@ export default function MemberManagement({
     canManageMembers,
     canDeleteMembers,
     currentUserId,
+    currentUserDiscordId,
     ownerId,
     initialTab,
 }: MemberManagementProps) {

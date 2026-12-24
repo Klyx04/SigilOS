@@ -46,6 +46,14 @@ vi.mock("next/cache", () => ({
     revalidatePath: vi.fn(),
 }));
 
+vi.mock("@/lib/session-revocation", () => ({
+    revokeUserSessions: vi.fn().mockResolvedValue(undefined),
+}));
+
+vi.mock("@/server/deleted-member", () => ({
+    reattributeGuildEvents: vi.fn().mockResolvedValue({ moved: 0, cancelled: 0, captainScrubbed: 0 }),
+}));
+
 import { db } from "@/lib/prisma";
 import { isSuperAdmin } from "@/server/actions/super-admin-actions";
 import {

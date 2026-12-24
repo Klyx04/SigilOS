@@ -35,6 +35,7 @@ import { describe, it, expect, vi, beforeEach, beforeAll, afterAll } from "vites
 vi.mock("@/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({
     db: {
+        user: { findUnique: vi.fn().mockResolvedValue({ id: "user-1" }) },
         userProfile: { findFirst: vi.fn(), findUnique: vi.fn(), count: vi.fn() },
         guildConfig: { findFirst: vi.fn() },
         account: { findFirst: vi.fn() },

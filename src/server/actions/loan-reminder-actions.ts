@@ -4,6 +4,7 @@ import { db } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { sendChannelMessage, validateChannelBelongsToGuild } from "@/server/discord";
 import { getAppBaseUrl } from "@/lib/utils";
+import { inactiveGuildMemberIds } from "@/server/reminder-recipients";
 
 /**
  * Chantier #71 (résiduel) — rappel automatique des prêts non clos.
@@ -45,7 +46,7 @@ export async function sendLoanReminders(): Promise<{ total: number; reminded: nu
             ],
         },
         include: {
-            guild: { select: { discordGuildId: true, loansNotifyChannelId: true, name: true } },
+            guild: { select: { id: true, discordGuildId: true, loansNotifyChannelId: true, name: true } },
             borrower: { select: { userId: true, pseudoDofus: true, discordNickname: true } },
             lender: { select: { userId: true, pseudoDofus: true, discordNickname: true } },
         },
@@ -65,8 +66,9 @@ export async function sendLoanReminders(): Promise<{ total: number; reminded: nu
             const valid = await validateChannelBelongsToGuild(channelId, loan.guild.discordGuildId);
             if (!valid) continue;
 
-            const lenderDiscordId = await getDiscordId(loan.lender.userId);
-            const borrowerDiscordId = await getDiscordId(loan.borrower.userId);
+            const inactive = await inactiveGuildMemberIds(loan.guild.id, [loan.lender.userId, loan.borrower.userId]);
+            const lenderDiscordId = inactive.has(loan.lender.userId) ? null : await getDiscordId(loan.lender.userId);
+            const borrowerDiscordId = inactive.has(loan.borrower.userId) ? null : await getDiscordId(loan.borrower.userId);
             const lenderName = loan.lender.pseudoDofus || loan.lender.discordNickname || "Prêteur";
             const borrowerName = loan.borrower.pseudoDofus || loan.borrower.discordNickname || "Emprunteur";
             const lenderMention = lenderDiscordId ? `<@${lenderDiscordId}>` : lenderName;

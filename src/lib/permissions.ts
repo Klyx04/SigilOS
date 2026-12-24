@@ -51,6 +51,20 @@ export const PERMISSION_IDS = PERMISSIONS;
 
 export type PermissionId = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
 
+/**
+ * Modèle « Pilote de guilde » : délègue le pilotage complet du dashboard
+ * (membres, réglages, RBAC) à un rôle Discord sans donner la permission native
+ * Administrateur Discord. `system:god` couvre toutes les permissions du
+ * dashboard, `system:rbac` ouvre la matrice (sans pouvoir octroyer les
+ * permissions sensibles : garde anti-escalade côté serveur).
+ * Réservé à l'application par un admin Discord natif (ou God).
+ */
+export const GUILD_PILOT_ROLE_PERMISSIONS: PermissionId[] = [
+    PERMISSIONS.DASHBOARD_LOGIN,
+    PERMISSIONS.SYSTEM_GOD,
+    PERMISSIONS.SYSTEM_RBAC,
+];
+
 export type PermissionModule = "access" | "admin" | "missions" | "game" | "community" | "info";
 
 export const MODULE_ORDER: PermissionModule[] = ["access", "admin", "missions", "game", "community", "info"];

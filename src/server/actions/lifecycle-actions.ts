@@ -367,17 +367,13 @@ export async function deleteProfileByAdmin(guildId: string, profileId: string) {
         // les embeds Discord AVANT de supprimer le profil (les posts cascade au delete).
         await closeMemberPublishedContent(guildId, profileId, targetUserId, "MEMBER_DELETED");
 
-        // Les événements de guilde survivent au compte (option C : « Ancien membre »),
-        // AVANT la suppression atomique profil + compte.
-        if (!hasOtherProfiles) {
-            await reattributeGuildEvents(targetUserId).catch((err) => {
-                logger.warn("[Lifecycle] reattribution des événements impossible", { err: String(err) });
-            });
-        }
-
-        // 1. Profil + compte (si dernier profil) supprimés dans la MÊME transaction :
-        //    jamais de profil effacé sans son compte (ou l'inverse) en cas d'échec.
+        // 1. Réattribution des événements + suppression profil + compte dans la MÊME
+        //    transaction : si quoi que ce soit échoue, rien n'est modifié (pas d'événements
+        //    réattribués pour un profil conservé, pas de profil supprimé sans son compte).
         await db.$transaction(async (tx) => {
+            if (!hasOtherProfiles) {
+                await reattributeGuildEvents(targetUserId, tx as unknown as Prisma.TransactionClient);
+            }
             await tx.userProfile.delete({ where: { id: profileId } });
             if (!hasOtherProfiles) {
                 await tx.user.delete({ where: { id: targetUserId } });

@@ -143,6 +143,7 @@ export default async function PermissionsPage({
                                     usersMappingEnabled={rbacUsersMappingEnabled}
                                     hiddenPermissions={hiddenPermissions}
                                     moduleStates={effectiveModules as unknown as Record<string, boolean>}
+                                    canGrantSensitive={!!user.isDiscordAdmin}
                                 />
             </div>
 

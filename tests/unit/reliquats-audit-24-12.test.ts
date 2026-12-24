@@ -55,17 +55,43 @@ describe("purge de guilde — zéro trace", () => {
     });
 });
 
-describe("rappels — membres partis filtrés", () => {
-    it("event, raid et DJ importent le filtre de destinataires", () => {
+describe("rappels — membres partis filtrés (les 7 crons)", () => {
+    it("event, raid, DJ, Songes, runs inactives, services et prêts utilisent le filtre", () => {
         expect(read("src/server/event-reminder-service.ts")).toContain("inactiveGuildMemberIds");
         expect(read("src/server/raid-reminder-service.ts")).toContain("inactiveGuildMemberIds");
         expect(read("src/server/dj-reminder-service.ts")).toContain("inactiveGuildMemberIds");
+        expect(read("src/server/songes-reminder-service.ts")).toContain("inactiveGuildMemberIds");
+        expect(read("src/server/inactive-posts.ts")).toContain("inactiveGuildMemberIds");
+        expect(read("src/server/actions/service-request-cleanup-actions.ts")).toContain("inactiveGuildMemberIds");
+        expect(read("src/server/actions/loan-reminder-actions.ts")).toContain("inactiveGuildMemberIds");
     });
 
     it("la clôture de raid bascule sur les rôles staff si le capitaine est parti", () => {
         const raid = codeOnly("src/server/raid-reminder-service.ts");
         expect(raid).toContain("resolveStaffMentions");
         expect(raid).toContain("leadInactive");
+    });
+
+    it("une run Songes dont le meneur est parti est abandonnée sans rappel", () => {
+        const inactive = codeOnly("src/server/inactive-posts.ts");
+        expect(inactive).toContain("leaderInactive");
+        expect(inactive).toMatch(/leaderInactive[\s\S]*abandonDreamRun\(/);
+    });
+});
+
+describe("preset « Pilote de guilde »", () => {
+    it("déclare un modèle déléguant le pilotage complet sans être admin Discord", async () => {
+        const { PERMISSIONS, GUILD_PILOT_ROLE_PERMISSIONS } = await import("@/lib/permissions");
+        expect(GUILD_PILOT_ROLE_PERMISSIONS).toEqual(
+            expect.arrayContaining([PERMISSIONS.DASHBOARD_LOGIN, PERMISSIONS.SYSTEM_GOD, PERMISSIONS.SYSTEM_RBAC]),
+        );
+    });
+
+    it("le modèle est proposé dans la matrice aux seuls admins Discord/God", () => {
+        expect(read("src/app/dashboard/[guildId]/admin/permissions/page.tsx")).toContain("canGrantSensitive={!!user.isDiscordAdmin}");
+        const ui = read("src/app/dashboard/[guildId]/admin/_components/permissions-manager.tsx");
+        expect(ui).toContain("Modèle « Pilote de guilde »");
+        expect(ui).toContain("if (!pilotRoleId || !canGrantSensitive) return;");
     });
 });
 

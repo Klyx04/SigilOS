@@ -24,6 +24,12 @@
 import { db } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { isAgendaMirror } from "@/lib/agenda-mirror";
+import type { Prisma } from "@prisma/client";
+
+// Client Prisma minimal (global ou transaction). Le client étendu $extends n'est pas
+// structurellement assignable à TransactionClient : on passe par le client de base.
+type DeletedMemberDb = Prisma.TransactionClient;
+const defaultClient = () => db as unknown as Prisma.TransactionClient;
 
 /** Identifiant **fixe** du compte technique — jamais généré, jamais deviné. */
 export const DELETED_MEMBER_USER_ID = "system-deleted-member";
@@ -40,8 +46,8 @@ export function isDeletedMemberUser(userId: string | null | undefined): boolean 
  * Crée (ou répare) le compte technique. Idempotent.
  * Il n'a **ni e-mail, ni compte OAuth, ni profil de guilde** : il n'est pas connectable.
  */
-export async function ensureDeletedMemberUser(): Promise<string> {
-    await db.user.upsert({
+export async function ensureDeletedMemberUser(client: DeletedMemberDb = defaultClient()): Promise<string> {
+    await client.user.upsert({
         where: { id: DELETED_MEMBER_USER_ID },
         create: { id: DELETED_MEMBER_USER_ID, name: DELETED_MEMBER_NAME },
         // Le nom est **réaffirmé** : un renommage manuel ne doit pas réafficher un pseudo.
@@ -73,10 +79,10 @@ export type ReattributeOutcome = {
  *
  * Best-effort : un échec est journalisé et l'appelant décide (la purge ne doit pas casser).
  */
-export async function reattributeGuildEvents(userId: string): Promise<ReattributeOutcome> {
-    const target = await ensureDeletedMemberUser();
+export async function reattributeGuildEvents(userId: string, client: DeletedMemberDb = defaultClient()): Promise<ReattributeOutcome> {
+    const target = await ensureDeletedMemberUser(client);
 
-    const events = await db.guildEvent.findMany({
+    const events = await client.guildEvent.findMany({
         where: { creatorId: userId },
         select: { id: true, status: true, metadata: true },
     });
@@ -86,7 +92,7 @@ export async function reattributeGuildEvents(userId: string): Promise<Reattribut
         .filter((event) => (event.status === "DRAFT" || event.status === "PUBLISHED") && !isAgendaMirror(event.metadata))
         .map((event) => event.id);
     const cancelled = liveIds.length
-        ? (await db.guildEvent.updateMany({
+        ? (await client.guildEvent.updateMany({
               where: { id: { in: liveIds }, status: { in: ["DRAFT", "PUBLISHED"] } },
               data: { status: "CANCELLED" },
           })).count
@@ -99,7 +105,7 @@ export async function reattributeGuildEvents(userId: string): Promise<Reattribut
         if (!meta || typeof meta !== "object" || Array.isArray(meta)) continue;
         const record = meta as Record<string, unknown>;
         if (!("raidCaptain" in record) && !("raidCaptainId" in record)) continue;
-        await db.guildEvent.update({
+        await client.guildEvent.update({
             where: { id: event.id },
             data: {
                 metadata: { ...record, raidCaptain: DELETED_MEMBER_NAME, raidCaptainId: null } as never,
@@ -109,7 +115,7 @@ export async function reattributeGuildEvents(userId: string): Promise<Reattribut
     }
 
     // 3. Les événements restent, signés « Ancien membre ».
-    const moved = await db.guildEvent.updateMany({
+    const moved = await client.guildEvent.updateMany({
         where: { creatorId: userId },
         data: { creatorId: target },
     });

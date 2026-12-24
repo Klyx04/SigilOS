@@ -11,6 +11,7 @@ import { abandonDreamRun, deleteDiscordRunEmbed } from "@/server/songes-service"
 import { getMultiDungeons } from "@/lib/dungeon-finder-utils";
 import { isStandByActive } from "@/lib/group-standby";
 import { resolveSongesReminderStep, SONGES_CLOSE_AFTER_DAYS } from "@/lib/songes/run-status";
+import { inactiveGuildMemberIds } from "@/server/reminder-recipients";
 
 export interface InactivePostsConfig {
     inactivityDays: number;     // Jours d'inactivité avant premier rappel / entre rappels (défaut: 3)
@@ -300,6 +301,14 @@ export async function processInactivePostsRemindersAndAutoClose(): Promise<{
                 : Infinity;
 
             const reminderCount = run.reminders?.length || 0;
+            // Meneur parti/exclu (profil non ACTIVE ou absent de la guilde) : la run
+            // est abandonnée comme un contenu orphelin, sans rappel ni ping.
+            const leaderInactive = (await inactiveGuildMemberIds(guildConfig.id, [run.leaderId])).has(run.leaderId);
+            if (leaderInactive) {
+                const closed = await abandonDreamRun(guildConfig.discordGuildId, run.id);
+                if (closed) songesRunsClosed++;
+                continue;
+            }
             const leaderDiscordId = await getDiscordIdByUserId(run.leaderId);
             const leaderMention = leaderDiscordId ? `<@${leaderDiscordId}>` : "Chef de groupe";
             const runLink = `${getAppBaseUrl()}/dashboard/${guildConfig.discordGuildId}/songes`;

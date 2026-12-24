@@ -6,12 +6,12 @@
 > Historique complet (171 blocs) : `docs/agents/journal-sessions-2026.md` — **à la demande**, jamais au démarrage.
 > **Tenue.** Un chantier livré quitte le tableau et rejoint le §5. Aucun récit de session ici.
 > **Plus aucun fichier d'amorce** (15/11/2026) : l'ordre et l'état vivent ici ; `docs/plans/` ne porte que les références de module (décisions, mesures).
-> **Dernière MàJ** : 23/12/2026 · SHA courant injecté par `/reprise`.
+> **Dernière MàJ** : 24/12/2026 · SHA courant injecté par `/reprise`.
 
 ## 0. Reprise immédiate
 
 - 🎯 **Rush** : **29 blocs / 522 séq.** (local + bêta) ; reste : `RUSH-DEVELOPPEMENT-SUITE.md` « ⚡ Restes — fiche unique ».
-- 📌 **Données jeu** : Lot 0 + ITEMS ; bêta #34720 OK ; Lots 1a/1b + Lot 2 + changelog + Lot 2 bis (audit + réconciliation A/B/C bêta) livrés ; reste passe D manuelle, fiches, 6 onglets, éjection → `PLAN-DONNEES-JEU-CLIENT.md` (rang 70).
+- 📌 **Données jeu** : Lots 1a→2 bis livrés (A/B/C auto bêta) ; couverture client 31/207 ; reste **Passe D objets+recettes → Passe E bestiaire**, nettoyage module God (3 vagues), puis lots suivants → `PLAN-DONNEES-JEU-CLIENT.md` (rang 70) ; rendus parqués (rang 77).
 - 🧭 **Guides autonomes / DofusPlanet** : cadrés, aucun code produit → `PLAN-GUIDES-AUTONOMES.md` (rang 71) ; DofusDex v2 → `PLAN-REFONTE-OBJECTIF-DOFUS.md` §6 bis.
 - 📊 **Stats membre / présences-no-show / vocal / entraide / essai** : cadrés, aucun code → `PLAN-STATS-MEMBRE.md` (rang 72).
 - ⚡ **Perf web / audit 360°** : P0→B-3, #1485-#1487, #1630/#1631 livrés ; P2/P3 : `PERF-WEB.md` ; vagues 2+ : rang **4i**.
@@ -68,12 +68,13 @@
 | 61 | `souverainete-images` (SO) | Souveraineté 100 % des visuels | S1 + S1b + S2 livrés ; 2 294 apparences (`remaining: 0`) ; hybride `ASSETS_REMOTE_FETCH` désactivé | S3 (couverture) → S4 (cron + alerte) | `docs/plans/PLAN-SOUVERAINETE-IMAGES.md` | — |
 | 68 | `harnais-restes` | Harnais après #1601 | QW4 protocole de dérive/reprise (OpenCode V2) ; M1 confinement/modèle de menace ; kit portable multi-projets | QW4 → décision M1 → kit portable | `docs/agents/harnais.md` | — |
 | 69 | `landing-gouache` | Landing + pages publiques Gouache | L1-2/C landing V2, overlays, Communauté (#1648/#1645/#1649) | lots A `/boss`, B `/bestiaire`, D `/guilds`, E finitions + illustrations | `docs/plans/PLAN-PUBLIC-V2.md` | — |
-| 70 | `donnees-jeu-client` | Pipeline client Dofus, fiches encyclopédie, 6 onglets Ressources, éjection | Lot 0 + ITEMS ; Lots 1a/1b extraction privée (31 datasets, snapshots 3.8.4.9/3.8.8.17) ; Lot 2 ingestion #1704 + changelog #1707/#1710 ; Lot 2 bis audit #1711/#1713 + réconciliation bêta #1716/#1717/#1719 (A/B/C auto sur stable sans anomalie ; panoplies/effets/quêtes à 0 écart) | Passe D manuelle (orphelins + 1 donjon) ; Lot 3 fiches ; Lot 4 Gouache ; Lot 5 éjection ; placements §5 | `docs/plans/PLAN-DONNEES-JEU-CLIENT.md` | — |
+| 70 | `donnees-jeu-client` | Pipeline client Dofus, fiches, Ressources, éjection, nettoyage module God | Lot 0 + ITEMS ; Lots 1a/1b (31 datasets) ; Lot 2 #1704 + changelog #1707/#1710 ; Lot 2 bis #1711/#1713/#1716/#1717/#1719 (A/B/C auto bêta ; panoplies/effets/quêtes à 0 écart) ; couverture 31/207 | **Passe D objets+recettes → Passe E bestiaire** (Lot 2 quater) ; nettoyage module God (3 vagues) ; puis quêtes/PNJ/Almanax/missions/icônes/tuiles, Lot 3 fiches, Lot 4 Gouache, Lot 5 éjection ; placements §5 | `docs/plans/PLAN-DONNEES-JEU-CLIENT.md` | — |
 | 71 | `guides-autonomes` | Guides autonomes DofusPlanet + DofusDex v2 | cadrés 20/12, aucun code produit ; dump dans `src/temp/dofusplanet` non versionné | trancher D6/progression/moteur ; normaliser dataset ; POC Bonta/Brâkmar ; zones/dimensions ; DofusDex v2 §6 bis ; public A/B/D/E, réfugiés avant févr. 2027 | `docs/plans/PLAN-GUIDES-AUTONOMES.md` · `PLAN-REFONTE-OBJECTIF-DOFUS.md` §6 bis | **D6**, **D-GUIDES1** |
 | 72 | `stats-membre` | Stats membre, présences/no-show, vocal/co-présence, entraide, essai | cadré 20/12, aucun code ; `HelpCredit` dormant ; bot vocal incomplet | Lot 1 agrégateur + onglets Statistiques/Bilan ; Lot 2 no-show ; Lot 3 collecte + bot ; Lot 4 co-présence ; entraide E1→E3 reconnaissance seule ; essai à cadrer | `docs/plans/PLAN-STATS-MEMBRE.md` | **D-STATS1**, **D-ENTRAIDE1** |
 | 73 | `guildes-ux` | Cycle de vie : lots 3 (simplification UX Staff/Pilotage/Onboarding/God) et 4 (Gouache) | Lots 1/2/2 bis #1659/#1663/#1667 livrés ; reste nettoyage orphelins à lancer, lots 3/4 ; plan à jour | lancer God Stockage orphelins ; un onboarding/menu admin, D5, écrans honnêtes, God Guildes ; Gouache + contrôles ; D-C/D-D/D-E, 4.1-4.3 | `docs/plans/PLAN-GUILDES-CYCLE-DE-VIE.md` | **D5**, **D-CV2** |
 | 74 | `bonus-ui` | Module Bonus + sélecteur de rôles DA Gouache | demande 20/12 ; sélecteur de rôles sans recherche, styles hors DA | sélecteur partagé avec recherche + refonte du module Bonus | `docs/plans/PLAN-REFONTE-BONUS.md` | — |
 | 76 | `defis-pvm` | Défis PvM | Lot 1 livré 23/12 | Lots 2-5 | `PLAN-DEFIS-PVM.md` | — |
+| 77 | `rendus-personnages` | Rendus de classes & skinator | POC 24/12 (3 classes, idle 49 images, marche + familier/montilier ; local hors dépôt) | socle multi-skins + pack 20 classes → catalogue objet→skin → UI | `docs/plans/PLAN-RENDUS-PERSONNAGES.md` | parking (rang 70) |
 
 
 ## 2 bis. God — rétention, télémétrie, vue d'ensemble (cadré le 16/11/2026 — lots A, B et C livrés)
@@ -215,7 +216,7 @@
 | `STATS-RESTES-404` | Stats Guilde — 4 restes morts retirés (refresh `/stats`, RBAC, libellé, embed) · **308** `/stats` → accueil · `getGuildStats` autorise avant cache · **404** chartés (public/dashboard/visiteur) + log `warn` échantillonné — verrous `stats-page-removal` **15**, `not-found-log` **14**, `not-found-pages` **7** | 16/11/2026 |
 | `TOUR-PUBLIC` | Tours publics — moteur unique (`TourProvider` : `scope="public"`, `storageScope`, phases `rushPublic`/`visitorSpace`) · règle pure `public-tour` · **15 ancres** `data-tour` guide Rush, **11** espace visiteur · profil visité une fois + rejeu dans Réglages, guide rejouable · bulle déslopée — verrous `public-tour` **19** + `tour-overlay-viewport` **7** | 16/11/2026 |
 | `FUSION-SIGNALEMENTS` | Signalements — fusion `SystemIssue` → `SupportTicket` (`TicketOrigin`, `publicRef` `SIG-<n>`, backfill idempotent + filet SQL, tracker membre anonymisé, visiteur connecté, onglet Signalements, refonte tokens, drop `20270202000000`) — verrous **36** | 14/11/2026 |
-| `RUSH-OCRE-DONJONS` | Rush — donjons ocre « capturé / à capturer » : règle pure `ocre-dungeons` (nom de boss normalisé, `unknown` sans capture), badge + bouton dans la carte partagée, ouverture de `OcreProgressModal` (dashboard) et `RushOverlayOcreModal` (overlay), `getDungeons` par donjon · **corrections 10/11** : `Dungeon.isOcreQuest` prioritaire (Meulou sans tag), `Fait / À faire` dans la fiche détail, pont `PublicOcreDungeonBridge`, modale publique portée dans la PiP, toasts d'overlay — verrou `ocre-dungeons` **19** | 10/11/2026 |
+| `RUSH-OCRE-DONJONS` | Rush — donjons ocre « capturé / à capturer » (règle `ocre-dungeons`, badge + modales dashboard/overlay, `Dungeon.isOcreQuest` prioritaire) — verrou `ocre-dungeons` 19 | 10/11/2026 |
 | `OVERLAY-NOTIFS` | Overlay — un seul endroit pour les notifications : `OverlayToastProvider` monté dans le portail public (Toaster dédié sous `data-da`), `portalContainer` sur `DialogContent` pour la modale Ocre publique dans la PiP, `notifyBlockDone` (bloc validé / Dofus obtenu) — verrou `overlay-notifications` **4** | 10/11/2026 |
 | `RUSH-PREREQ-JUMP` | Overlay — saut vers un prérequis : cible par `milestoneId` + `seqId` (fail-closed), changement de bloc, focus dans le document PiP, toast « Revenir » (10 s), action de toast aux tokens DA — verrou `rush-overlay-jump` **11** | 22/11/2026 |
 
@@ -240,7 +241,7 @@
 | `RUSH-S5-1` | `DofusProgressStrip` **supprimé** (0 import), `alignOrderReq` **ni lu ni écrit** (colonne conservée), un **rang ≠ une cité** (route fail-closed) — branche `fix/rush-code-mort-legacy` | 27/10/2026 |
 | `RUSH-L3` | Modale d'accueil en **DA « Carnet »**, **3 étapes** (page « membres » retirée), **bloc « Métiers requis » supprimé**, classe manquante **dite et cliquable** (défaut 7), actions dans le contenu + fermeture (croix/Échap/fond) — PR #1228 / #1229 / #1230 | 02/11/2026 |
 | `RUSH-L2` | Route **cité → Ordre → classe** (dashboard + overlay autonome), **chaîne des rangs** (`previousOrderRank`), **changement d'Ordre** (5 quêtes décochées, `resetRushOrderProgress`) — branche `feat/rush-route-l2` | 02/11/2026 |
-| `RUSH-DA` | DA « Carnet de campagne » de l'overlay (matières, en-tête serif, chapitre, cartes, fiche, filtre Toutes/En cours/Verrouillées) + coches de ressources dans la fiche (valider coche tout, invalider décoche) — branche `feat/rush-da-carnet` | 02/11/2026 |
+| `RUSH-DA` | DA « Carnet de campagne » de l'overlay + coches de ressources dans la fiche — branche `feat/rush-da-carnet` | 02/11/2026 |
 | `BOSS-BUTIN` | Fiches boss : butin le plus complet (`pickBestMonsterStatRow`), garde d'écriture, succès « Spécial » résolus, lot B (quêtes, Titan, raid, bloc de stats unique) — PR #1167/#1168 | 30/10/2026 |
 | `RUSH-CONSTRUCTION` | Rush : drapeaux « En construction » **membres** vs **public** (`isPublicUnderConstruction`) + fondation du bloc B (`publicSlug`, `isPublished`) — PR #1152 | 29/10/2026 |
 | `guildes-cycle-de-vie` | Suppression d'une guilde : bouton propriétaire, purge par cron, écran honnête, propriétaire resynchronisé ; purge **0 trace** (tickets/docs inclus) 24/12 | 02/11/2026 |
@@ -258,7 +259,7 @@
 | `V-A/V-B` | Rush Sylvestre — agrégation unique + ids/icônes | 10/10/2026 |
 | `R-1 → R-4` | Raccord DofusDB (résistances, tacle/fuite, critiques, icônes) | 15/10/2026 |
 | `STATS-1` | Socle de lecture des stats + 4 bugs d'exploitation (montures 5401, panoplies 9 406 PV, placeholder vert, inventaire siphon, statut PARTIAL, sorts communs officiels) — `fix/socle-stats-siphons`, **0 migration** | 26/10/2026 |
-| `STATS-2` | Encyclopédie + Marché branchés sur le socle (`nativeEffects` résolus transmis par `/api/dofusdb/search`, `% Do Sorts/Armes/Mêlée` avec asset, `isStatBearingNativeEffect` écarte les métadonnées à valeur) **+ carte de build : les codes Dofusbook non-stat (`at` = attitude, `sp`) sortent de la liste chiffrée** — **0 migration** | 26/10/2026 |
+| `STATS-2` | Encyclopédie + Marché sur le socle (`nativeEffects` résolus, % Do Sorts/Armes/Mêlée, codes Dofusbook non-stat exclus de la carte) — 0 migration | 26/10/2026 |
 | `DOFUSBOOK-2` | Stats Dofusbook : initiative et socles secondaires (détail dans `journal-sessions-2026.md`) | 25/10/2026 |
 | `CAL-1` | Calendrier : statut décidé à un seul endroit + messages Discord | 25/10/2026 |
 | `SLASH-1` | Commandes slash alignées sur Discord (2 PR) | 24/10/2026 |

@@ -25,7 +25,8 @@ poste de travail, ni empreinte machine (chemin local, ID Discord, métadonnée d
 | Besoin | Source de vérité |
 |---|---|
 | **Quoi faire / dans quel ordre** | `docs/ROADMAP.md` — **backlog et ordre uniques** (à lire en premier en mode plan) |
-| **Données de jeu (client Dofus, fiches, 6 onglets Ressources)** | `docs/plans/PLAN-DONNEES-JEU-CLIENT.md` (rangs 31/70 ; placements §5) |
+| **Données de jeu (client Dofus, fiches, 6 onglets Ressources)** | `docs/plans/PLAN-DONNEES-JEU-CLIENT.md` (rangs 31/70 ; placements §5 ; nettoyage module God) |
+| **Rendus de classes / skinator (parking)** | `docs/plans/PLAN-RENDUS-PERSONNAGES.md` (rang 77 ; POC, étapes, limites) |
 | **Guides autonomes / DofusPlanet / DofusDex v2** | `docs/plans/PLAN-GUIDES-AUTONOMES.md` + `docs/plans/PLAN-REFONTE-OBJECTIF-DOFUS.md` §6 bis |
 | **Stats membre, présences/no-show, vocal, entraide, essai** | `docs/plans/PLAN-STATS-MEMBRE.md` |
 | **Module Bonus + sélecteur de rôles** | `docs/plans/PLAN-REFONTE-BONUS.md` |

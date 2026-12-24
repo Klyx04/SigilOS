@@ -11,7 +11,7 @@
  *
  * Garde-fous (dans le cœur) : dry-run par défaut, aucune suppression, journal
  * `GameDataChangeLog`, verrou fichier partagé, curation God préservée, idempotent.
- * Sur la bêta : via la passerelle ops uniquement (`game-reconcile [--apply] [a|b|c|all]`).
+ * Sur la bêta : via la passerelle ops uniquement (`game-reconcile [--apply] [a|b|c|d|all]`).
  */
 import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
@@ -22,8 +22,8 @@ import { runGameDataReconciliation, type GameDataReconcilePass } from "../src/se
 const ARGS = process.argv.slice(2);
 const APPLY = ARGS.includes("--apply");
 const PASS_RAW = (ARGS.find((arg) => arg !== "--apply") ?? "all").toLowerCase();
-if (PASS_RAW !== "a" && PASS_RAW !== "b" && PASS_RAW !== "c" && PASS_RAW !== "all") {
-    throw new Error(`Passe inconnue : ${PASS_RAW} (attendu a|b|c|all)`);
+if (PASS_RAW !== "a" && PASS_RAW !== "b" && PASS_RAW !== "c" && PASS_RAW !== "d" && PASS_RAW !== "all") {
+    throw new Error(`Passe inconnue : ${PASS_RAW} (attendu a|b|c|d|all)`);
 }
 const PASS: GameDataReconcilePass = PASS_RAW;
 

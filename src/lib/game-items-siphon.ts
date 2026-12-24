@@ -35,6 +35,7 @@ import { toNativeEffects } from '@/lib/market/effects';
 import { resolveMarketItemFamily } from '@/lib/market/item-families';
 import { diffFields, recordGameDataChanges, type GameDataChangeEntry } from '@/lib/game-data-changelog';
 import { assertGameDataProviderEnabled } from '@/lib/game-data-providers';
+import { isLegacyWriterDormant } from '@/lib/game-data-source-mode';
 
 /**
  * 🔍 Champs d'item comparés par le **journal des changements** (`diffFields`) : répond à
@@ -64,6 +65,7 @@ export interface SiphonedRecipe {
  */
 export async function siphonGameItemRecipeCore(ankamaId: number): Promise<SiphonedRecipe | null> {
     if (!Number.isInteger(ankamaId) || ankamaId <= 0) return null;
+    if (isLegacyWriterDormant("items")) return null;
     assertGameDataProviderEnabled("dofusdb");
     const res = await dofusDbFetch(`https://api.dofusdb.fr/recipes/${ankamaId}`, {
         headers: {
@@ -171,6 +173,10 @@ export async function siphonGameItemsBatchCore(
     limit = GAME_ITEMS_BATCH_SIZE,
     since: string | null = null,
 ): Promise<GameItemsBatchResult> {
+    if (isLegacyWriterDormant("items")) {
+        // Secours dormant : le tooling client est propriétaire des items (aucun appel réseau).
+        return { inserted: 0, updated: 0, totalProcessed: 0, hasMore: false, nextSkip: skip, total: 0, maxUpdatedAt: null };
+    }
     assertGameDataProviderEnabled("dofusdb");
     const safeLimit = Math.min(Math.max(limit, 10), DOFUSDB_PAGE_MAX);
     const baseUrl = `https://api.dofusdb.fr/items?$limit=${safeLimit}&$skip=${skip}`;
@@ -487,6 +493,10 @@ export async function siphonAllGameItemsCore(
 ): Promise<GameItemsFullPassResult> {
     const rawStart = Number(options.startSkip);
     let skip = Number.isFinite(rawStart) ? Math.max(0, Math.floor(rawStart)) : 0;
+    if (isLegacyWriterDormant("items")) {
+        logger.info("[game-items-siphon] écrivain DofusDB dormant — items appartiennent au client (GAME_DATA_SOURCE_ITEMS=secours pour reprendre)");
+        return { inserted: 0, updated: 0, processed: 0, batches: 0, recipesFilled: 0, deferred: false, nextSkip: skip };
+    }
     let hasMore = true;
     let inserted = 0;
     let updated = 0;
@@ -575,6 +585,7 @@ export interface MissingRecipesResult {
 }
 
 export async function fillMissingItemRecipesCore(opts: { take?: number } = {}): Promise<MissingRecipesResult> {
+    if (isLegacyWriterDormant("items")) return { filled: 0, remaining: 0, waitedMs: 0 };
     const take = Math.min(Math.max(opts.take ?? 25, 1), 100);
     // `recipe: null` direct est refusé par le typage (`JsonNullableFilter`) :
     // `DbNull` = colonne SQL NULL (jamais siphonnée), distinct de `JsonNull`.
@@ -676,6 +687,10 @@ export async function siphonGameItemsIncrementalCore(
     maxItems = GAME_ITEMS_INCREMENTAL_MAX_ITEMS,
 ): Promise<GameItemsIncrementalResult> {
     let skip = Math.max(0, startSkip);
+    if (isLegacyWriterDormant("items")) {
+        logger.info("[game-items-siphon] veille DofusDB dormante — items appartiennent au client");
+        return { inserted: 0, updated: 0, processed: 0, batches: 0, truncated: false, deferred: false, nextWatermark: null, nextSkip: skip };
+    }
     let processed = 0;
     let inserted = 0;
     let updated = 0;

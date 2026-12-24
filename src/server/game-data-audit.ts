@@ -28,6 +28,7 @@ import {
     writeClientSnapshotFileAtomic,
 } from "@/server/game-data-snapshot-storage";
 import { streamNdjsonRecords } from "@/server/game-data-ndjson";
+import { buildRecipeFromSnapshot, storedRecipeComparable } from "@/lib/game-data-reconcile";
 
 const AUDIT_SCHEMA = 1;
 const AUDIT_LOCK_STALE_MS = 120_000;
@@ -234,10 +235,13 @@ function normalizeEffectsSignature(
 interface SnapshotItemLite {
     name: string | null;
     level: number;
+    description: string | null;
     typeId: number | null;
+    superTypeId: number | null;
     itemSetId: number;
     price: number;
     realWeight: number;
+    criterions: string | null;
     effectsSig: string;
 }
 
@@ -253,10 +257,13 @@ async function auditItems(snapshot: SnapshotForAudit): Promise<GameDataAuditFami
         snapshotItems.set(id, {
             name: asText(record.name),
             level: normalizeItemLevel(record.level),
+            description: asText(record.description),
             typeId: normalizeInt(record.type_id),
+            superTypeId: normalizeInt(record.super_type_id),
             itemSetId: normalizeSetId(normalizeInt(record.item_set_id)),
             price: normalizeInt(record.price) ?? 0,
             realWeight: normalizeInt(record.real_weight) ?? 0,
+            criterions: asText(record.criterions),
             effectsSig: normalizeEffectsSignature(record.effects, {
                 id: "effect_id",
                 num: "dice_num",
@@ -286,12 +293,15 @@ async function auditItems(snapshot: SnapshotForAudit): Promise<GameDataAuditFami
                 ankamaId: true,
                 name: true,
                 level: true,
+                description: true,
                 typeId: true,
                 typeName: true,
+                superTypeId: true,
                 itemSetId: true,
                 isDeprecated: true,
                 priceNpc: true,
                 realWeight: true,
+                criterions: true,
                 effects: true,
             },
         });
@@ -318,10 +328,13 @@ async function auditItems(snapshot: SnapshotForAudit): Promise<GameDataAuditFami
             const mismatches: string[] = [];
             if ((snap.name ?? "") !== row.name) mismatches.push("name");
             if (snap.level !== normalizeItemLevel(row.level)) mismatches.push("level");
-            if (snap.typeId !== row.typeId) mismatches.push("type");
+            if (snap.description !== asText(row.description)) mismatches.push("description");
+            if (snap.typeId !== (row.typeId ?? null)) mismatches.push("type");
+            if (snap.superTypeId !== (row.superTypeId ?? null)) mismatches.push("superType");
             if (snap.itemSetId !== normalizeSetId(row.itemSetId)) mismatches.push("itemSet");
             if (snap.price !== (row.priceNpc ?? 0)) mismatches.push("price");
             if (snap.realWeight !== (row.realWeight ?? 0)) mismatches.push("weight");
+            if (snap.criterions !== asText(row.criterions)) mismatches.push("criterions");
             const dbEffectsSig = normalizeEffectsSignature(row.effects, {
                 id: "effectId",
                 num: "diceNum",
@@ -360,7 +373,7 @@ async function auditItems(snapshot: SnapshotForAudit): Promise<GameDataAuditFami
         dataset: "items",
         label: "Objets & ressources",
         table: "GameItem",
-        note: "Comparaison sur id Ankama : nom, niveau (0 = 1, sans exigence), type, panoplie, prix PNJ, poids et signature des effets (id + dés + valeur, source client vs payload DofusDB). Les orphelins (présents en base, absents du client stable) sont classés par type et jamais supprimés automatiquement.",
+        note: "Comparaison sur id Ankama : nom, niveau (0 = 1, sans exigence), description, type, super-type, panoplie, prix PNJ, poids, critères et signature des effets (id + dés + valeur, source client vs payload DofusDB). Les recettes ont leur propre famille. Les orphelins (présents en base, absents du client stable) sont classés par type et jamais supprimés automatiquement.",
         snapshotCount,
         databaseCount,
         snapshotFreshness: snapshotExtractedAt(snapshot, "items"),
@@ -372,6 +385,88 @@ async function auditItems(snapshot: SnapshotForAudit): Promise<GameDataAuditFami
         divergent,
         divergentSample,
         metrics,
+    };
+}
+
+async function auditRecipes(snapshot: SnapshotForAudit): Promise<GameDataAuditFamily> {
+    const snapshotRecipes = new Map<number, { name: string | null; sig: string }>();
+    let snapshotCount = 0;
+    await forEachSnapshotRecord(snapshot, "recipes", (record) => {
+        snapshotCount += 1;
+        const recipe = buildRecipeFromSnapshot(record);
+        if (!recipe) return;
+        snapshotRecipes.set(recipe.resultId, {
+            name: recipe.resultName,
+            sig: storedRecipeComparable(recipe.stored),
+        });
+    });
+    const max = await db.gameItem.aggregate({ _max: { updatedAt: true } });
+    const seen = new Set<number>();
+    let databaseCount = 0;
+    let missingInDb = 0;
+    let orphanInDb = 0;
+    let divergent = 0;
+    const missingSample: GameDataAuditSample[] = [];
+    const orphanSample: GameDataAuditSample[] = [];
+    const divergentSample: GameDataAuditSample[] = [];
+    let cursor: number | undefined;
+    for (;;) {
+        const rows = await db.gameItem.findMany({
+            ...(cursor !== undefined ? { skip: 1, cursor: { ankamaId: cursor } } : {}),
+            orderBy: { ankamaId: "asc" },
+            take: ITEM_BATCH_SIZE,
+            select: { ankamaId: true, name: true, hasRecipe: true, recipe: true },
+        });
+        if (rows.length === 0) break;
+        for (const row of rows) {
+            const dbSig = storedRecipeComparable(row.recipe);
+            const carriesRecipe = row.hasRecipe || dbSig !== "";
+            if (carriesRecipe) databaseCount += 1;
+            const snap = snapshotRecipes.get(row.ankamaId);
+            if (!snap) {
+                if (carriesRecipe) {
+                    orphanInDb += 1;
+                    pushSample(orphanSample, { id: String(row.ankamaId), name: row.name });
+                }
+                continue;
+            }
+            seen.add(row.ankamaId);
+            if (!row.hasRecipe || dbSig === "" || dbSig !== snap.sig) {
+                divergent += 1;
+                pushSample(divergentSample, {
+                    id: String(row.ankamaId),
+                    name: snap.name ?? row.name,
+                    detail: !row.hasRecipe
+                        ? "hasRecipe"
+                        : dbSig === ""
+                          ? "recette absente"
+                          : "ingrédients/quantités/niveau",
+                });
+            }
+        }
+        cursor = rows[rows.length - 1].ankamaId;
+        if (rows.length < ITEM_BATCH_SIZE) break;
+    }
+    for (const [id, snap] of snapshotRecipes) {
+        if (seen.has(id)) continue;
+        missingInDb += 1;
+        pushSample(missingSample, { id: String(id), name: snap.name ?? undefined });
+    }
+    return {
+        dataset: "recipes",
+        label: "Recettes d'artisanat",
+        table: "GameItem.recipe",
+        note: "Compare les recettes client (`result_id` → ingrédients, quantités, niveau) à `GameItem.recipe`/`hasRecipe` : un objet absent de la base est manquant, une recette absente ou divergente sur un objet existant est divergente, une recette en base sans recette client est orpheline. Aucune suppression automatique.",
+        snapshotCount,
+        databaseCount,
+        snapshotFreshness: snapshotExtractedAt(snapshot, "recipes"),
+        databaseFreshness: isoOrNull(max._max.updatedAt),
+        missingInDb,
+        missingSample,
+        orphanInDb,
+        orphanSample,
+        divergent,
+        divergentSample,
     };
 }
 
@@ -838,6 +933,7 @@ export async function runGameDataAudit(): Promise<GameDataAuditReport> {
     try {
         const snapshot = await selectReferenceSnapshot();
         const items = await auditItems(snapshot);
+        const recipes = await auditRecipes(snapshot);
         const itemSets = await auditItemSets(snapshot);
         const effects = await auditEffects(snapshot);
         const characteristics = await auditCharacteristics(snapshot);
@@ -850,6 +946,7 @@ export async function runGameDataAudit(): Promise<GameDataAuditReport> {
         // (`spells + spell_levels`) exposent leurs deux hashes dans leurs métriques.
         const families = [
             items,
+            recipes,
             itemSets,
             effects,
             characteristics,

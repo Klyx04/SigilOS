@@ -31,6 +31,8 @@ import {
     type RaidChannelConfig,
 } from "@/lib/raid-reminder";
 import { isStandByActive, STAND_BY_SKIP_REASON } from "@/lib/group-standby";
+import { resolveStaffMentions } from "@/lib/trial-end";
+import { inactiveGuildMemberIds } from "@/server/reminder-recipients";
 
 export type RaidReminderOutcome = {
     sent: boolean;
@@ -89,7 +91,7 @@ type Raid24hEventRow = {
     participants: { userId: string }[];
 };
 
-type GuildRow = RaidChannelConfig & { id: string; name: string | null };
+type GuildRow = RaidChannelConfig & { id: string; name: string | null; rolesMapping?: unknown };
 
 /** Nombre de mentions dans un `content` de ping (séparateur espace). */
 function countMentions(mentions: string): number {
@@ -131,8 +133,10 @@ async function deliverRaidReminder(args: {
     // Inscrits = REGISTERED + CONFIRMED + organisateur (créateur du raid).
     // La file d'attente n'est pas pingée : elle n'est pas inscrite.
     const targetUserIds = Array.from(new Set([...event.participants.map((p) => p.userId), event.creatorId].filter(Boolean)));
-    const accounts = await db.account.findMany({
-        where: { userId: { in: targetUserIds }, provider: "discord" },
+    const inactive = await inactiveGuildMemberIds(guildConfig.id, targetUserIds);
+    const activeTargetUserIds = targetUserIds.filter((id) => !inactive.has(id));
+    const accounts = activeTargetUserIds.length === 0 ? [] : await db.account.findMany({
+        where: { userId: { in: activeTargetUserIds }, provider: "discord" },
         select: { providerAccountId: true },
     });
     const mentions = buildRaidReminderMentions(accounts.map((a) => a.providerAccountId));
@@ -225,6 +229,7 @@ export async function sendRaidReminderForEvent(
             raidGigalodonNotifyChannelId: true,
             raidSanctuaireNotifyChannelId: true,
             calendarNotifyChannelId: true,
+            rolesMapping: true,
         },
     });
     if (!guildConfig) return { sent: false, reason: "guild-not-found", pinged: 0 };
@@ -331,6 +336,7 @@ export async function sendRaidReminders(
                     raidGigalodonNotifyChannelId: true,
                     raidSanctuaireNotifyChannelId: true,
                     calendarNotifyChannelId: true,
+            rolesMapping: true,
                 },
             });
             guildCache.set(event.guildId, guildConfig);
@@ -403,8 +409,10 @@ async function deliverRaid24hReminder(args: {
     }
 
     const targetUserIds = Array.from(new Set([...event.participants.map((p) => p.userId), event.creatorId].filter(Boolean)));
-    const accounts = await db.account.findMany({
-        where: { userId: { in: targetUserIds }, provider: "discord" },
+    const inactive = await inactiveGuildMemberIds(guildConfig.id, targetUserIds);
+    const activeTargetUserIds = targetUserIds.filter((id) => !inactive.has(id));
+    const accounts = activeTargetUserIds.length === 0 ? [] : await db.account.findMany({
+        where: { userId: { in: activeTargetUserIds }, provider: "discord" },
         select: { providerAccountId: true },
     });
     const mentions = buildRaidReminderMentions(accounts.map((a) => a.providerAccountId));
@@ -492,6 +500,7 @@ export async function sendRaid24hReminderForEvent(
             raidGigalodonNotifyChannelId: true,
             raidSanctuaireNotifyChannelId: true,
             calendarNotifyChannelId: true,
+            rolesMapping: true,
         },
     });
     if (!guildConfig) return { sent: false, reason: "guild-not-found", pinged: 0 };
@@ -595,6 +604,7 @@ export async function sendRaid24hReminders(
                     raidGigalodonNotifyChannelId: true,
                     raidSanctuaireNotifyChannelId: true,
                     calendarNotifyChannelId: true,
+            rolesMapping: true,
                 },
             });
             guildCache.set(event.guildId, guildConfig);
@@ -688,18 +698,22 @@ async function deliverRaidClosureReminder(args: {
     if (!decision.send) return { sent: false, reason: decision.reason, pinged: false };
 
     // Lead actuel = `creatorId` (nouveau capitaine après un transfert de capitanat).
-    const leadAccount = await db.account.findFirst({
+    // S'il a quitté la guilde, on bascule sur les rôles staff autorisés.
+    const leadInactive = (await inactiveGuildMemberIds(guildConfig.id, [event.creatorId])).has(event.creatorId);
+    const leadAccount = leadInactive ? null : await db.account.findFirst({
         where: { userId: event.creatorId, provider: "discord" },
         select: { providerAccountId: true },
     });
     const leadDiscordId = leadAccount?.providerAccountId ?? null;
     const leadMention = isDiscordSnowflake(leadDiscordId) ? `<@${leadDiscordId}>` : "";
+    const staffMentions = leadMention ? "" : resolveStaffMentions(guildConfig.rolesMapping);
+    const mention = leadMention || staffMentions;
 
     const dashboardUrl = `${getAppBaseUrl()}/dashboard/${guildId}/calendar?event=${event.id}`;
     const ageLabel = raidReminderLeadLabel(decision.ageMinutes);
     const raidLabel = typeof meta.raidLabel === "string" && meta.raidLabel ? meta.raidLabel : event.title;
     const headline = `📋 **${raidLabel} terminé il y a ${ageLabel}** — il reste à clôturer : présents + score → XP/Kamas.`;
-    const content = leadMention ? `${leadMention}\n${headline}` : headline;
+    const content = mention ? `${mention}\n${headline}` : headline;
 
     // Clé Redis unique par message (outbox) : le worker y ancre le vrai snowflake, sans
     // quoi la suppression à la clôture appellerait Discord avec un `outbox:<jobId>`.
@@ -708,12 +722,16 @@ async function deliverRaidClosureReminder(args: {
         embedTitle: `📋 ${event.title} — à clôturer`,
         embedColor: 0xf59e0b,
         embedUrl: dashboardUrl,
-        embedFooter: `SigilOS • ${guildConfig.name ?? "Guilde"} • Seul le capitaine est notifié`,
+        embedFooter: `SigilOS • ${guildConfig.name ?? "Guilde"} • Capitaine (ou staff) notifié`,
         fields: [
             { name: "🗓️ Terminé", value: `<t:${Math.floor(event.endDate.getTime() / 1000)}:R>`, inline: true },
             {
                 name: "👑 À clôturer par",
-                value: leadDiscordId ? `<@${leadDiscordId}>` : "Capitaine (compte Discord non lié)",
+                value: leadDiscordId
+                    ? `<@${leadDiscordId}>`
+                    : leadInactive
+                      ? "Capitaine parti — relais staff"
+                      : "Capitaine (compte Discord non lié)",
                 inline: true,
             },
             { name: "🔗 Ouvrir le raid", value: `[Tableau de bord](${dashboardUrl})`, inline: true },
@@ -822,6 +840,7 @@ export async function sendRaidClosureReminders(
                     raidGigalodonNotifyChannelId: true,
                     raidSanctuaireNotifyChannelId: true,
                     calendarNotifyChannelId: true,
+            rolesMapping: true,
                 },
             });
             guildCache.set(event.guildId, guildConfig);

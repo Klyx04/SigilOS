@@ -409,15 +409,11 @@ export async function hardDeleteProfile(profileId: string) {
             select: { providerAccountId: true },
         });
 
-        await db.userProfile.delete({
-            where: { id: profileId }
-        });
-
-        // Tombstone : un profil supprimé par God ne doit pas être recréé silencieusement
-        // au prochain accès (le membre a peut-être encore son rôle Discord).
-        if (discordAccount?.providerAccountId) {
-            try {
-                await db.guildMemberBan.upsert({
+        // Tombstone + suppression du profil dans la MÊME transaction : un profil supprimé
+        // par God ne doit pas pouvoir être recréé silencieusement si le tombstone échoue.
+        await db.$transaction(async (tx) => {
+            if (discordAccount?.providerAccountId) {
+                await tx.guildMemberBan.upsert({
                     where: {
                         guildId_discordId: {
                             guildId: profile.guildId,
@@ -439,10 +435,9 @@ export async function hardDeleteProfile(profileId: string) {
                         liftedByName: null,
                     },
                 });
-            } catch (banErr) {
-                logger.warn("[GOD] hardDeleteProfile tombstone impossible", { err: String(banErr) });
             }
-        }
+            await tx.userProfile.delete({ where: { id: profileId } });
+        });
 
         // Révocation des sessions (DB + marqueur JWT) + caches du membre.
         await db.session.deleteMany({ where: { userId: profile.userId } });

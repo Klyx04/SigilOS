@@ -32,6 +32,31 @@ export type GuildStoragePurgeResult = {
 
 const SAFE_GUILD_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const SNOWFLAKE = /^\d{17,20}$/;
+const DOC_IMAGE_REF = /(?:\/uploads\/docs\/|\/api\/storage\/docs\/)([A-Za-z0-9_-]+\.(?:webp|png|jpe?g|gif))/gi;
+
+/** Fichiers d'images de docs référencés par des contenus `DocPage` (dossier partagé `private_uploads/docs`). */
+export function extractDocImageFilenames(contents: readonly string[]): string[] {
+    const files = new Set<string>();
+    for (const content of contents) {
+        if (!content) continue;
+        for (const match of content.matchAll(DOC_IMAGE_REF)) {
+            if (match[1]) files.add(match[1]);
+        }
+    }
+    return [...files];
+}
+
+/**
+ * Images des docs de la guilde à supprimer : uniquement celles qui ne sont
+ * référencées par AUCUNE autre doc restante (plateforme ou autre guilde).
+ */
+export function selectUnreferencedDocImageFilenames(
+    guildContents: readonly string[],
+    remainingContents: readonly string[],
+): string[] {
+    const referencedElsewhere = new Set(extractDocImageFilenames(remainingContents));
+    return extractDocImageFilenames(guildContents).filter((file) => !referencedElsewhere.has(file));
+}
 
 type Target = {
     root: string;

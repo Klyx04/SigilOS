@@ -12,7 +12,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdtemp, mkdir, writeFile, access, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { purgeGuildStorage } from "@/server/guild-purge-storage";
+import {
+    purgeGuildStorage,
+    extractDocImageFilenames,
+    selectUnreferencedDocImageFilenames,
+} from "@/server/guild-purge-storage";
 
 const CUID = "cm5guildconfig0001abcd";
 const DISCORD_ID = "123456789012345678";
@@ -113,5 +117,23 @@ describe("purgeGuildStorage — supprime le stockage de la guilde, rien d'autre"
             failed: 0,
             skipped: 0,
         });
+    });
+});
+
+describe("images de docs partagées — seules les orphelines partent", () => {
+    it("extrait les références /uploads/docs et /api/storage/docs sans doublon", () => {
+        const files = extractDocImageFilenames([
+            '<img src="/uploads/docs/a.webp"> <img src="/api/storage/docs/b.png">',
+            '<img src="/uploads/docs/a.webp"> <img src="/uploads/guides/guide.webp">',
+            '<img src="/uploads/docs/../secret.webp">',
+        ]);
+        expect(files).toEqual(["a.webp", "b.png"]);
+    });
+
+    it("ne garde que les images de la guilde non référencées par une autre doc", () => {
+        const guildDocs = ['<img src="/uploads/docs/unique.webp"><img src="/uploads/docs/partagee.webp">'];
+        const remainingDocs = ['<img src="/api/storage/docs/partagee.webp">'];
+
+        expect(selectUnreferencedDocImageFilenames(guildDocs, remainingDocs)).toEqual(["unique.webp"]);
     });
 });

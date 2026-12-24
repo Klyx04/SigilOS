@@ -8,10 +8,13 @@ import { readFileSync } from "node:fs";
 import {
     buildCharacteristicFromSnapshot,
     buildEffectFromSnapshot,
+    buildItemFromSnapshot,
     buildItemSetFromSnapshot,
     buildQuestFromSnapshot,
+    buildRecipeFromSnapshot,
     buildSnapshotDatasetFilePath,
     itemSetTiersEqual,
+    storedRecipeComparable,
 } from "@/lib/game-data-reconcile";
 
 const SHA = "a".repeat(64);
@@ -165,6 +168,161 @@ describe("buildQuestFromSnapshot", () => {
         });
         expect(buildQuestFromSnapshot({ id: 19, name: " ", level_min: 1 }, categories)).toBeNull();
         expect(buildQuestFromSnapshot({ id: 0, name: "Zéro" }, categories)).toBeNull();
+    });
+});
+
+describe("buildRecipeFromSnapshot", () => {
+    it("mappe une recette client vers la forme persistée attendue par l'encyclopédie", () => {
+        const recipe = buildRecipeFromSnapshot({
+            result_id: 34737,
+            result_name: "Sari de Guira",
+            result_level: 200,
+            job_id: 15,
+            ingredients: [
+                { id: 34719, name: "Sari des Charbosaures", quantity: 20 },
+                { id: 34878, name: "Queue de Charbosaure", quantity: 80 },
+            ],
+            quantities: [20, 80],
+        });
+        expect(recipe).not.toBeNull();
+        if (!recipe) return;
+        expect(recipe).toMatchObject({
+            resultId: 34737,
+            resultName: "Sari de Guira",
+            resultLevel: 200,
+            stored: {
+                job: { id: 15 },
+                resultLevel: 200,
+                ingredients: [
+                    { id: 34719, name: { fr: "Sari des Charbosaures" } },
+                    { id: 34878, name: { fr: "Queue de Charbosaure" } },
+                ],
+                quantities: [20, 80],
+            },
+        });
+        // Signature neutre sur l'ordre des ingrédients et le job.
+        const reordered = buildRecipeFromSnapshot({
+            result_id: 34737,
+            result_level: 200,
+            ingredients: [
+                { id: 34878, name: "Queue de Charbosaure", quantity: 80 },
+                { id: 34719, name: "Sari des Charbosaures", quantity: 20 },
+            ],
+        });
+        expect(reordered).not.toBeNull();
+        if (!reordered) return;
+        expect(storedRecipeComparable(recipe.stored)).toBe(storedRecipeComparable(reordered.stored));
+    });
+
+    it("refuse une recette sans résultat ou sans ingrédient valide", () => {
+        expect(buildRecipeFromSnapshot({ result_id: 0, ingredients: [{ id: 1, quantity: 1 }] })).toBeNull();
+        expect(buildRecipeFromSnapshot({ result_id: 10, ingredients: [] })).toBeNull();
+        expect(buildRecipeFromSnapshot({ result_id: 10, ingredients: [{ id: 0, quantity: 1 }] })).toBeNull();
+    });
+});
+
+describe("buildItemFromSnapshot", () => {
+    const context = {
+        types: new Map([[10, { name: "Ceinture", superTypeId: 4 }]]),
+        setNames: new Map([[1107, "Panoplie des Charbosaures"]]),
+        effectDefinitions: new Map<number, { characteristic: number | null; category: number | null }>([
+            [125, { characteristic: 11, category: 2 }],
+            [213, { characteristic: 33, category: 2 }],
+        ]),
+        superTypeNames: new Map([[4, "Équipement"]]),
+        recipe: buildRecipeFromSnapshot({
+            result_id: 34719,
+            result_level: 11,
+            job_id: 1,
+            ingredients: [{ id: 303, name: "Bois de Frêne", quantity: 3 }],
+            quantities: [3],
+        }),
+    };
+
+    it("mappe un objet client complet (effets enrichis, nativeEffects, panoplie, recette, hash)", () => {
+        const built = buildItemFromSnapshot(
+            {
+                id: 34719,
+                name: "Sari des Charbosaures",
+                level: 11,
+                description: "  Les Charbosaures sont des créatures…  ",
+                type_id: 10,
+                item_set_id: 1107,
+                price: 1,
+                real_weight: 1,
+                criterions: "  ",
+                effects: [
+                    { effect_id: 125, dice_num: 11, dice_side: 15, value: 0 },
+                    { effect_id: 213, dice_num: 3, dice_side: 0, value: 0 },
+                ],
+            },
+            context,
+        );
+        expect(built.ok).toBe(true);
+        if (!built.ok) return;
+        expect(built.item).toMatchObject({
+            ankamaId: 34719,
+            name: "Sari des Charbosaures",
+            level: 11,
+            description: "Les Charbosaures sont des créatures…",
+            typeId: 10,
+            typeName: "Ceinture",
+            superTypeId: 4,
+            superTypeName: "Équipement",
+            category: "equipment",
+            itemSetId: 1107,
+            itemSetName: "Panoplie des Charbosaures",
+            realWeight: 1,
+            priceNpc: 1,
+            hasRecipe: true,
+            criterions: null,
+            effects: [
+                { effectId: 125, characteristic: 11, diceNum: 11, diceSide: 15, value: 0, category: 2, elementId: null },
+                { effectId: 213, characteristic: 33, diceNum: 3, diceSide: 0, value: 0, category: 2, elementId: null },
+            ],
+            recipe: {
+                job: { id: 1 },
+                resultLevel: 11,
+                ingredients: [{ id: 303, name: { fr: "Bois de Frêne" } }],
+                quantities: [3],
+            },
+        });
+        expect(built.item.nativeEffects).toEqual(
+            expect.arrayContaining([
+                expect.objectContaining({ effectId: 125, characteristic: 11, from: 11, to: 15 }),
+            ]),
+        );
+        expect(built.item.dataHash).toMatch(/^[a-f0-9]{32}$/);
+    });
+
+    it("normalise niveau 0 → 1, déduit les catégories et refuse id/nom invalides", () => {
+        const built = buildItemFromSnapshot(
+            {
+                id: 20,
+                name: "Bois de Frêne",
+                level: 0,
+                type_id: 999,
+                item_set_id: -1,
+                effects: [],
+            },
+            { ...context, recipe: null },
+        );
+        expect(built.ok).toBe(true);
+        if (!built.ok) return;
+        expect(built.item).toMatchObject({
+            level: 1,
+            typeName: "Item",
+            superTypeId: null,
+            category: "resources",
+            itemSetId: null,
+            itemSetName: null,
+            hasRecipe: false,
+            recipe: null,
+            effects: [],
+            nativeEffects: null,
+        });
+        expect(buildItemFromSnapshot({ id: 0, name: "Zéro" }, context)).toMatchObject({ ok: false, reason: "id invalide" });
+        expect(buildItemFromSnapshot({ id: 5, name: " " }, context)).toMatchObject({ ok: false, reason: "nom absent" });
     });
 });
 

@@ -13,26 +13,31 @@
 import { existsSync } from "fs";
 import { mkdir, open, rm, stat } from "fs/promises";
 import path from "path";
-import type { Prisma, PrismaClient } from "@prisma/client";
+import { Prisma, type PrismaClient } from "@prisma/client";
 import { streamNdjsonRecords } from "./game-data-ndjson";
 import {
     buildCharacteristicFromSnapshot,
     buildEffectFromSnapshot,
+    buildItemFromSnapshot,
     buildItemSetFromSnapshot,
     buildQuestFromSnapshot,
+    buildRecipeFromSnapshot,
     buildSnapshotDatasetFilePath,
     itemSetTiersEqual,
+    storedRecipeComparable,
     type ReconcileCharacteristic,
     type ReconcileEffect,
+    type ReconcileItem,
     type ReconcileItemSet,
     type ReconcileQuest,
+    type ReconcileRecipe,
     type ReconcileUnmappedEffect,
 } from "../lib/game-data-reconcile";
 
-export type GameDataReconcilePass = "a" | "b" | "c" | "all";
+export type GameDataReconcilePass = "a" | "b" | "c" | "d" | "all";
 
 export interface GameDataReconcilePassSummary {
-    pass: "a" | "b" | "c";
+    pass: "a" | "b" | "c" | "d";
     created: number;
     updated: number;
     skipped: number;
@@ -615,6 +620,322 @@ async function runPassC(
     return { pass: "c", created, updated, skipped: skipped.length, ignoredEffects: 0 };
 }
 
+function itemEffectsSignature(effects: unknown): string {
+    if (!Array.isArray(effects)) return "";
+    const parts: string[] = [];
+    for (const raw of effects) {
+        if (!raw || typeof raw !== "object") continue;
+        const fx = raw as Record<string, unknown>;
+        const id = toInt(fx.effectId ?? fx.effect_id);
+        if (id === null) continue;
+        parts.push(
+            `${id}:${toInt(fx.diceNum ?? fx.dice_num) ?? 0}:${toInt(fx.diceSide ?? fx.dice_side) ?? 0}:${toInt(fx.value) ?? 0}`,
+        );
+    }
+    parts.sort();
+    return parts.join("|");
+}
+
+function normalizeSetIdForCompare(value: number | null | undefined): number | null {
+    return value !== null && value !== undefined && value > 0 ? value : null;
+}
+
+interface ExistingItemRow {
+    id: string;
+    ankamaId: number;
+    name: string;
+    level: number;
+    description: string | null;
+    typeId: number | null;
+    typeName: string;
+    category: string;
+    hasRecipe: boolean;
+    recipe: unknown;
+    realWeight: number | null;
+    priceNpc: number | null;
+    itemSetId: number | null;
+    itemSetName: string | null;
+    superTypeId: number | null;
+    superTypeName: string | null;
+    effects: unknown;
+    criterions: string | null;
+    isDeprecated: boolean;
+}
+
+function itemMismatches(existing: ExistingItemRow, item: ReconcileItem): Record<string, { before: unknown; after: unknown }> {
+    const fields: Record<string, { before: unknown; after: unknown }> = {};
+    const push = (name: string, before: unknown, after: unknown) => {
+        if (JSON.stringify(before) !== JSON.stringify(after)) fields[name] = { before, after };
+    };
+    push("name", existing.name, item.name);
+    push("level", Math.max(1, existing.level), item.level);
+    push("description", existing.description ?? null, item.description);
+    push("typeId", existing.typeId ?? null, item.typeId);
+    push("typeName", existing.typeName, item.typeName);
+    push("category", existing.category, item.category);
+    push("hasRecipe", existing.hasRecipe, item.hasRecipe);
+    if (storedRecipeComparable(existing.recipe) !== storedRecipeComparable(item.recipe)) {
+        fields.recipe = { before: existing.recipe ?? null, after: item.recipe };
+    }
+    push("realWeight", existing.realWeight ?? 0, item.realWeight ?? 0);
+    push("priceNpc", existing.priceNpc ?? 0, item.priceNpc ?? 0);
+    push("itemSetId", normalizeSetIdForCompare(existing.itemSetId), item.itemSetId);
+    // Nom de panoplie non résolu (absent d'`item_sets`) : on garde le nom existant plutôt que
+    // de l'effacer ; panoplie supprimée (`itemSetId=null`) : on nettoie le nom.
+    if (item.itemSetName !== null || item.itemSetId === null) {
+        push("itemSetName", existing.itemSetName ?? null, item.itemSetName);
+    }
+    push("superTypeId", existing.superTypeId ?? null, item.superTypeId);
+    if (item.superTypeName !== null) push("superTypeName", existing.superTypeName ?? null, item.superTypeName);
+    // Champ `criterions` absent du snapshot : jamais écrasé (les conditions DSL des variantes
+    // sont précieuses) ; présent et vide = suppression légitime des conditions.
+    if (item.criterionsKnown) push("criterions", existing.criterions ?? null, item.criterions);
+    // Comparaison **sémantique** des effets (id + dés + valeur) : une simple différence de
+    // représentation (champs enrichis `characteristic`/`category` ou `nativeEffects` absents)
+    // ne déclenche pas de réécriture de masse ; les lecteurs retombent sur `effects`
+    // (`resolveNativeEffects`). Un objet mis à jour pour un autre motif reçoit la forme compacte.
+    if (itemEffectsSignature(existing.effects) !== itemEffectsSignature(item.effects)) {
+        fields.effects = { before: existing.effects ?? null, after: item.effects };
+    }
+    if (existing.isDeprecated) fields.isDeprecated = { before: true, after: false };
+    return fields;
+}
+
+function buildItemUpdateData(item: ReconcileItem): Prisma.GameItemUpdateInput {
+    const data: Prisma.GameItemUpdateInput = {
+        name: item.name,
+        level: item.level,
+        description: item.description,
+        typeId: item.typeId,
+        typeName: item.typeName,
+        category: item.category,
+        effects: item.effects as unknown as Prisma.InputJsonValue,
+        hasRecipe: item.hasRecipe,
+        recipe: item.recipe ? (item.recipe as unknown as Prisma.InputJsonValue) : Prisma.DbNull,
+        realWeight: item.realWeight,
+        priceNpc: item.priceNpc,
+        itemSetId: item.itemSetId,
+        superTypeId: item.superTypeId,
+        nativeEffects: item.nativeEffects
+            ? (item.nativeEffects as unknown as Prisma.InputJsonValue)
+            : Prisma.DbNull,
+        dataHash: item.dataHash,
+        isDeprecated: false,
+    };
+    if (item.superTypeName !== null) data.superTypeName = item.superTypeName;
+    if (item.itemSetName !== null || item.itemSetId === null) data.itemSetName = item.itemSetName;
+    if (item.criterionsKnown) data.criterions = item.criterions;
+    return data;
+}
+
+async function runPassD(
+    db: PrismaClient,
+    snapshot: SnapshotRef,
+    baseDir: string,
+    runId: string,
+    apply: boolean,
+    log: (line: string) => void,
+): Promise<GameDataReconcilePassSummary> {
+    log("── Passe D — objets & recettes (GameItem) ──");
+    const types = new Map<number, { name: string; superTypeId: number | null }>();
+    await readDataset(snapshot, baseDir, "item_types", (record) => {
+        const id = toInt(record.id);
+        if (id === null || id <= 0) return;
+        types.set(id, {
+            name: toText(record.name) ?? "Item",
+            superTypeId: toInt(record.super_type_id),
+        });
+    });
+    const setNames = new Map<number, string>();
+    await readDataset(snapshot, baseDir, "item_sets", (record) => {
+        const id = toInt(record.id);
+        const name = toText(record.name);
+        if (id !== null && id > 0 && name) setNames.set(id, name);
+    });
+    const effectDefinitions = new Map<number, { characteristic: number | null; category: number | null }>();
+    await readDataset(snapshot, baseDir, "effects", (record) => {
+        const id = toInt(record.id);
+        if (id === null || id <= 0) return;
+        effectDefinitions.set(id, {
+            characteristic: toInt(record.characteristic),
+            category: toInt(record.category),
+        });
+    });
+    const recipes = new Map<number, ReconcileRecipe>();
+    await readDataset(snapshot, baseDir, "recipes", (record) => {
+        const recipe = buildRecipeFromSnapshot(record);
+        if (recipe) recipes.set(recipe.resultId, recipe);
+    });
+
+    const superTypeNames = new Map<number, string>();
+    const superRows = await db.gameItem.findMany({
+        where: { superTypeId: { not: null }, superTypeName: { not: null } },
+        select: { superTypeId: true, superTypeName: true },
+        distinct: ["superTypeId"],
+    });
+    for (const row of superRows) {
+        if (row.superTypeId !== null && row.superTypeName) superTypeNames.set(row.superTypeId, row.superTypeName);
+    }
+
+    const itemsFile = buildSnapshotDatasetFilePath(baseDir, snapshot.clientVersion, snapshot.snapshotSha256, "items");
+    if (!existsSync(itemsFile)) {
+        throw new Error(`Dataset items absent du snapshot ${snapshot.clientVersion} : ${itemsFile}`);
+    }
+
+    const databaseTotal = await db.gameItem.count();
+    const chunkSize = 400;
+    type Pending = { built: ReturnType<typeof buildItemFromSnapshot> };
+    let chunk: Pending[] = [];
+    let snapshotCount = 0;
+    let skipped = 0;
+    let createsPlanned = 0;
+    let updatesPlanned = 0;
+    let created = 0;
+    let updated = 0;
+    let existingSeen = 0;
+    let createsLogged = 0;
+    let updatesLogged = 0;
+    let journalEntries: JournalEntry[] = [];
+
+    const flush = async () => {
+        if (chunk.length === 0) return;
+        const ids = chunk
+            .map((entry) => (entry.built.ok ? entry.built.item.ankamaId : null))
+            .filter((id): id is number => id !== null);
+        const existingRows = ids.length
+            ? await db.gameItem.findMany({
+                  where: { ankamaId: { in: ids } },
+                  select: {
+                      id: true,
+                      ankamaId: true,
+                      name: true,
+                      level: true,
+                      description: true,
+                      typeId: true,
+                      typeName: true,
+                      category: true,
+                      hasRecipe: true,
+                      recipe: true,
+                      realWeight: true,
+                      priceNpc: true,
+                      itemSetId: true,
+                      itemSetName: true,
+                      superTypeId: true,
+                      superTypeName: true,
+                      effects: true,
+                      criterions: true,
+                      isDeprecated: true,
+                  },
+              })
+            : [];
+        const existingByAnkamaId = new Map<number, ExistingItemRow>(existingRows.map((row) => [row.ankamaId, row]));
+        for (const { built } of chunk) {
+            snapshotCount += 1;
+            if (!built.ok) {
+                skipped += 1;
+                if (skipped <= 20) log(`  ! ${built.id ?? "?"} ${built.name ?? "(sans nom)"} : ${built.reason}`);
+                continue;
+            }
+            const item = built.item;
+            const existing = existingByAnkamaId.get(item.ankamaId) ?? null;
+            if (!existing) {
+                createsPlanned += 1;
+                if (createsLogged < 20) {
+                    log(`  + ${item.ankamaId} ${item.name}`);
+                    createsLogged += 1;
+                }
+                if (!apply) continue;
+                const createData: Prisma.GameItemCreateInput = {
+                    ankamaId: item.ankamaId,
+                    name: item.name,
+                    level: item.level,
+                    typeId: item.typeId,
+                    typeName: item.typeName,
+                    category: item.category,
+                    description: item.description,
+                    effects: item.effects as unknown as Prisma.InputJsonValue,
+                    hasRecipe: item.hasRecipe,
+                    iconUrl: `/uploads/assets-dofus/items/${item.ankamaId}.webp`,
+                    dataHash: item.dataHash,
+                    isDeprecated: false,
+                    realWeight: item.realWeight,
+                    priceNpc: item.priceNpc,
+                    itemSetId: item.itemSetId,
+                    itemSetName: item.itemSetName,
+                    superTypeId: item.superTypeId,
+                    superTypeName: item.superTypeName,
+                    criterions: item.criterions,
+                };
+                if (item.nativeEffects) createData.nativeEffects = item.nativeEffects as unknown as Prisma.InputJsonValue;
+                if (item.recipe) createData.recipe = item.recipe as unknown as Prisma.InputJsonValue;
+                await db.gameItem.create({ data: createData });
+                created += 1;
+                journalEntries.push({
+                    entityType: "item",
+                    entityId: String(item.ankamaId),
+                    entityName: item.name,
+                    changeType: "NEW",
+                });
+                continue;
+            }
+            existingSeen += 1;
+            const fields = itemMismatches(existing, item);
+            if (Object.keys(fields).length === 0) continue;
+            updatesPlanned += 1;
+            if (updatesLogged < 20) {
+                log(`  ~ ${item.ankamaId} ${item.name} → ${Object.keys(fields).join(", ")}`);
+                updatesLogged += 1;
+            }
+            if (!apply) continue;
+            await db.gameItem.update({ where: { ankamaId: item.ankamaId }, data: buildItemUpdateData(item) });
+            updated += 1;
+            journalEntries.push({
+                entityType: "item",
+                entityId: String(item.ankamaId),
+                entityName: item.name,
+                changeType: "MODIFIED",
+                fields,
+            });
+        }
+        chunk = [];
+        if (apply && journalEntries.length >= 500) {
+            await writeJournal(db, "items", journalEntries, runId);
+            journalEntries = [];
+        }
+    };
+
+    for await (const record of streamNdjsonRecords(itemsFile)) {
+        const id = toInt(record.id);
+        const recipe = id !== null ? (recipes.get(id) ?? null) : null;
+        chunk.push({
+            built: buildItemFromSnapshot(record, {
+                types,
+                setNames,
+                effectDefinitions,
+                superTypeNames,
+                recipe,
+            }),
+        });
+        if (chunk.length >= chunkSize) await flush();
+    }
+    await flush();
+    if (apply && journalEntries.length > 0) {
+        await writeJournal(db, "items", journalEntries, runId);
+        journalEntries = [];
+    }
+
+    const orphans = Math.max(0, databaseTotal - existingSeen);
+    log(
+        `[D] objets : snapshot ${snapshotCount} · base ${databaseTotal} · à créer ${createsPlanned} · divergents ${updatesPlanned} · orphelins ${orphans} · refusés ${skipped}`,
+    );
+    if (!apply) {
+        log("[D] dry-run — aucune écriture.");
+        return { pass: "d", created: createsPlanned, updated: updatesPlanned, skipped, ignoredEffects: 0 };
+    }
+    log(`[D] appliqué : ${created} objet(s) créé(s), ${updated} mis à jour.`);
+    return { pass: "d", created, updated, skipped, ignoredEffects: 0 };
+}
+
 /**
  * Exécute la réconciliation (une passe ou `all`) sur le snapshot stable de référence.
  * Verrou exclusif partagé par volume ; `apply=false` = dry-run strict (aucune écriture DB).
@@ -644,6 +965,9 @@ export async function runGameDataReconciliation(
         }
         if (options.pass === "c" || options.pass === "all") {
             passes.push(await runPassC(options.db, snapshot, options.baseDir, runId, options.apply, log));
+        }
+        if (options.pass === "d" || options.pass === "all") {
+            passes.push(await runPassD(options.db, snapshot, options.baseDir, runId, options.apply, log));
         }
         const totals = passes.reduce(
             (acc, pass) => ({

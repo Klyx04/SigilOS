@@ -96,7 +96,21 @@ function writeSnapshots(version = "3.8.4.9", sha = SHA_RELEASE) {
         },
         { id: 11, name: "Nouveau", level: 1, type_id: 1, item_set_id: -1, price: 0, real_weight: 0, effects: [] },
     ]);
+    writeGz(snapshot, "item_types", [
+        { id: 9, name: "Anneau", super_type_id: 3 },
+        { id: 1, name: "Amulette", super_type_id: 1 },
+    ]);
     writeGz(snapshot, "item_sets", [{ id: 1107, name: "Panoplie", items: [10, 12] }]);
+    writeGz(snapshot, "recipes", [
+        {
+            result_id: 10,
+            result_name: "Sceau",
+            result_level: 13,
+            job_id: 1,
+            ingredients: [{ id: 1, name: "Ingrédient", quantity: 2 }],
+            quantities: [2],
+        },
+    ]);
     writeGz(snapshot, "effects", [
         { id: 125, description: "Vitalité" },
         { id: 126, description: "Force" },
@@ -150,10 +164,18 @@ function setupDatabase() {
             name: "Sceau",
             level: 13,
             typeId: 9,
+            superTypeId: 3,
             itemSetId: 1107,
             isDeprecated: false,
             priceNpc: 1,
             realWeight: 1,
+            hasRecipe: true,
+            recipe: {
+                job: { id: 1 },
+                resultLevel: 13,
+                ingredients: [{ id: 1, name: { fr: "Ingrédient" } }],
+                quantities: [2],
+            },
             effects: [{ effectId: 125, diceNum: 15, diceSide: 0, value: 0 }],
         },
         {
@@ -262,6 +284,16 @@ describe("runGameDataAudit", () => {
         expect(items?.metrics).toContainEqual({ label: "Orphelins — types principaux", value: "Épée (1)" });
         expect(items?.divergentSample?.[0]).toMatchObject({ id: "10", detail: "price, effects" });
 
+        const recipes = byDataset.get("recipes");
+        expect(recipes).toMatchObject({
+            table: "GameItem.recipe",
+            snapshotCount: 1,
+            databaseCount: 1,
+            missingInDb: 0,
+            orphanInDb: 0,
+            divergent: 0,
+        });
+
         const itemSets = byDataset.get("item_sets");
         expect(itemSets).toMatchObject({ missingInDb: 0, orphanInDb: 1, divergent: 0 });
         expect(itemSets?.orphanSample[0]?.id).toBe("50");
@@ -307,6 +339,103 @@ describe("runGameDataAudit", () => {
                 .map(([name]) => name);
             expect(methods.every((name) => ["findMany", "aggregate", "count"].includes(name))).toBe(true);
         }
+    });
+
+    it("audite les recettes : manquante, divergente et orpheline sans écriture", async () => {
+        const release = { version: "3.8.4.9", sha: SHA_RELEASE };
+        writeGz(release, "recipes", [
+            {
+                result_id: 10,
+                result_name: "Sceau",
+                result_level: 13,
+                ingredients: [{ id: 1, name: "Ingrédient", quantity: 2 }],
+                quantities: [2],
+            },
+            {
+                result_id: 11,
+                result_name: "Divergent",
+                result_level: 20,
+                ingredients: [{ id: 2, name: "Autre", quantity: 5 }],
+                quantities: [5],
+            },
+            {
+                result_id: 12,
+                result_name: "Manquant",
+                result_level: 1,
+                ingredients: [{ id: 3, name: "Rien", quantity: 1 }],
+                quantities: [1],
+            },
+        ]);
+        mockDb.gameItem.findMany.mockResolvedValue([
+            {
+                ankamaId: 10,
+                name: "Sceau",
+                hasRecipe: true,
+                recipe: {
+                    job: { id: 1 },
+                    resultLevel: 13,
+                    ingredients: [{ id: 1, name: { fr: "Ingrédient" } }],
+                    quantities: [2],
+                },
+            },
+            {
+                ankamaId: 11,
+                name: "Divergent",
+                hasRecipe: true,
+                recipe: {
+                    job: { id: 1 },
+                    resultLevel: 20,
+                    ingredients: [{ id: 2, name: { fr: "Autre" } }],
+                    quantities: [1],
+                },
+            },
+            {
+                ankamaId: 20,
+                name: "Orpheline",
+                hasRecipe: true,
+                recipe: {
+                    job: { id: 1 },
+                    resultLevel: 1,
+                    ingredients: [{ id: 9, name: { fr: "Orpheline" } }],
+                    quantities: [1],
+                },
+            },
+        ]);
+        const report = await runGameDataAudit();
+        const recipes = report.families.find((family) => family.dataset === "recipes");
+        expect(recipes).toMatchObject({
+            snapshotCount: 3,
+            databaseCount: 3,
+            missingInDb: 1,
+            orphanInDb: 1,
+            divergent: 1,
+        });
+        expect(recipes?.missingSample).toEqual([{ id: "12", name: "Manquant" }]);
+        expect(recipes?.divergentSample?.[0]).toMatchObject({ id: "11", name: "Divergent" });
+        expect(recipes?.orphanSample).toEqual([{ id: "20", name: "Orpheline" }]);
+    });
+
+    it("résout le super-type d'un objet via item_types (pas depuis items)", async () => {
+        writeGz({ version: "3.8.4.9", sha: SHA_RELEASE }, "item_types", [
+            { id: 9, name: "Anneau", super_type_id: 3 },
+        ]);
+        mockDb.gameItem.findMany.mockResolvedValue([
+            {
+                ankamaId: 10,
+                name: "Sceau",
+                level: 13,
+                typeId: 9,
+                superTypeId: 4,
+                itemSetId: 1107,
+                isDeprecated: false,
+                priceNpc: 1,
+                realWeight: 1,
+                effects: [{ effectId: 125, diceNum: 15, diceSide: 0, value: 0 }],
+            },
+        ]);
+        const report = await runGameDataAudit();
+        const items = report.families.find((family) => family.dataset === "items");
+        expect(items?.divergentSample?.some((sample) => sample.detail?.includes("superType"))).toBe(true);
     });
 
     it("rapport borné : les échantillons sont limités à 15 éléments", async () => {
@@ -416,6 +545,7 @@ describe("runGameDataAudit", () => {
                 name: "Sceau",
                 level: 1,
                 typeId: 9,
+                superTypeId: 3,
                 typeName: "Arme",
                 itemSetId: 1107,
                 isDeprecated: false,
@@ -506,6 +636,7 @@ describe("runGameDataAudit", () => {
             name: index === total - 1 ? "Objet 1005 modifié" : `Objet ${index + 1}`,
             level: 1,
             typeId: 1,
+            superTypeId: 1,
             itemSetId: null,
             isDeprecated: false,
             priceNpc: 0,
@@ -529,8 +660,11 @@ describe("runGameDataAudit", () => {
             divergent: 1,
         });
         expect(items?.divergentSample).toEqual([{ id: "1005", name: "Objet 1005", detail: "name" }]);
-        expect(mockDb.gameItem.findMany).toHaveBeenCalledTimes(2);
-        expect(mockDb.gameItem.findMany.mock.calls[1]?.[0]).toMatchObject({
+        const itemCalls = mockDb.gameItem.findMany.mock.calls.filter(
+            (call) => (call[0] as { select?: { effects?: boolean } })?.select?.effects === true,
+        );
+        expect(itemCalls).toHaveLength(2);
+        expect(itemCalls[1]?.[0]).toMatchObject({
             skip: 1,
             cursor: { ankamaId: 1000 },
             take: 1000,

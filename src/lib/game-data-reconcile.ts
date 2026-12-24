@@ -17,6 +17,8 @@ import path from "path";
 import { normalizeItemSetTiers, type ItemSetTier } from "./dofus-set-bonuses";
 import { isNonStatEffectId, resolveStatLineCode } from "./dofus-stat-lines";
 import { stableStringify } from "./stable-json";
+import { toNativeEffects, type DofusItemEffectLike, type MarketNativeEffect } from "./market/effects";
+import { resolveMarketItemFamily } from "./market/item-families";
 
 export interface ReconcileCharacteristic {
     id: number;
@@ -62,6 +64,64 @@ export interface ReconcileQuest {
     levelMin: number | null;
     levelMax: number | null;
     category: string | null;
+}
+
+/** Effet d'objet stocké dans `GameItem.effects` (forme compacte compatible UI historique). */
+export interface ReconcileItemEffect {
+    effectId: number;
+    characteristic: number | null;
+    diceNum: number;
+    diceSide: number;
+    value: number;
+    category: number | null;
+    elementId: number | null;
+}
+
+/** Recette persistée dans `GameItem.recipe` (même forme que `SiphonedRecipe`). */
+export interface ReconcileStoredRecipe {
+    job: { id: number } | null;
+    resultLevel: number | null;
+    ingredients: Array<{ id: number; name: { fr: string } }>;
+    quantities: number[];
+}
+
+export interface ReconcileRecipe {
+    resultId: number;
+    resultName: string | null;
+    resultLevel: number | null;
+    stored: ReconcileStoredRecipe;
+}
+
+export interface ReconcileItem {
+    ankamaId: number;
+    name: string;
+    level: number;
+    description: string | null;
+    typeId: number | null;
+    typeName: string;
+    superTypeId: number | null;
+    superTypeName: string | null;
+    category: "equipment" | "resources" | "consumables" | "cosmetics";
+    effects: ReconcileItemEffect[];
+    nativeEffects: MarketNativeEffect[] | null;
+    hasRecipe: boolean;
+    recipe: ReconcileStoredRecipe | null;
+    realWeight: number | null;
+    priceNpc: number | null;
+    itemSetId: number | null;
+    itemSetName: string | null;
+    /** `null` = aucune condition ; `criterionsKnown=false` = champ absent du snapshot → ne pas écraser. */
+    criterions: string | null;
+    criterionsKnown: boolean;
+    dataHash: string;
+}
+
+export interface ReconcileItemBuildContext {
+    types: ReadonlyMap<number, { name: string; superTypeId: number | null }>;
+    setNames: ReadonlyMap<number, string>;
+    effectDefinitions: ReadonlyMap<number, { characteristic: number | null; category: number | null }>;
+    superTypeNames: ReadonlyMap<number, string>;
+    recipe: ReconcileRecipe | null;
 }
 
 export interface ReconcileUnmappedEffect {
@@ -220,6 +280,172 @@ export function buildQuestFromSnapshot(
         levelMax: toInt(record.level_max),
         category,
     };
+}
+
+const MAX_RECIPE_INGREDIENTS = 50;
+const MAX_EFFECTS_PER_ITEM = 80;
+
+/** Recette d'artisanat client (`recipes`) → forme persistée `GameItem.recipe`. */
+export function buildRecipeFromSnapshot(record: Record<string, unknown>): ReconcileRecipe | null {
+    const resultId = toInt(record.result_id);
+    if (resultId === null || resultId <= 0) return null;
+    const rawIngredients = Array.isArray(record.ingredients) ? record.ingredients : [];
+    if (rawIngredients.length === 0) return null;
+    const rawQuantities = Array.isArray(record.quantities) ? record.quantities : [];
+    const ingredientIds = Array.isArray(record.ingredient_ids) ? record.ingredient_ids : [];
+    const ingredients: Array<{ id: number; name: { fr: string } }> = [];
+    const quantities: number[] = [];
+    for (let index = 0; index < rawIngredients.length && ingredients.length < MAX_RECIPE_INGREDIENTS; index += 1) {
+        const raw = rawIngredients[index];
+        if (!raw || typeof raw !== "object") continue;
+        const entry = raw as Record<string, unknown>;
+        const id = toInt(entry.id ?? ingredientIds[index]);
+        if (id === null || id <= 0) continue;
+        const name = (toText(entry.name) ?? `Ingrédient ${id}`).slice(0, 120);
+        const quantity = Math.min(Math.max(toInt(entry.quantity) ?? toInt(rawQuantities[index]) ?? 1, 1), 9999);
+        ingredients.push({ id, name: { fr: name } });
+        quantities.push(quantity);
+    }
+    if (ingredients.length === 0) return null;
+    const jobId = toInt(record.job_id);
+    const stored: ReconcileStoredRecipe = {
+        job: jobId !== null && jobId > 0 ? { id: jobId } : null,
+        resultLevel: toInt(record.result_level),
+        ingredients,
+        quantities,
+    };
+    return {
+        resultId,
+        resultName: toText(record.result_name)?.slice(0, 160) ?? null,
+        resultLevel: stored.resultLevel,
+        stored,
+    };
+}
+
+/** Signature comparable d'une recette persistée (ordre des ingrédients neutralisé). */
+export function storedRecipeComparable(recipe: unknown): string {
+    if (!recipe || typeof recipe !== "object" || Array.isArray(recipe)) return "";
+    const entry = recipe as Record<string, unknown>;
+    const ingredients = Array.isArray(entry.ingredients) ? entry.ingredients : [];
+    const quantities = Array.isArray(entry.quantities) ? entry.quantities : [];
+    const pairs: string[] = [];
+    for (let index = 0; index < ingredients.length; index += 1) {
+        const ing = ingredients[index];
+        if (!ing || typeof ing !== "object") continue;
+        const id = toInt((ing as Record<string, unknown>).id);
+        const qty = toInt(quantities[index]) ?? 1;
+        if (id === null || id <= 0) continue;
+        pairs.push(`${id}:${Math.max(qty, 1)}`);
+    }
+    pairs.sort();
+    return JSON.stringify({ level: toInt(entry.resultLevel), items: pairs });
+}
+
+function mapClientItemEffect(
+    raw: unknown,
+    effectDefinitions: ReadonlyMap<number, { characteristic: number | null; category: number | null }>,
+): ReconcileItemEffect | null {
+    if (!raw || typeof raw !== "object") return null;
+    const fx = raw as Record<string, unknown>;
+    const effectId = toInt(fx.effect_id ?? fx.effectId);
+    if (effectId === null || effectId <= 0) return null;
+    const definition = effectDefinitions.get(effectId);
+    const element = toInt(fx.effect_element ?? fx.elementId);
+    return {
+        effectId,
+        characteristic: toInt(fx.characteristic) ?? definition?.characteristic ?? null,
+        diceNum: toInt(fx.dice_num ?? fx.diceNum) ?? 0,
+        diceSide: toInt(fx.dice_side ?? fx.diceSide) ?? 0,
+        value: toInt(fx.value) ?? 0,
+        category: toInt(fx.category) ?? definition?.category ?? null,
+        elementId: element !== null && element >= 0 ? element : null,
+    };
+}
+
+function isConsumableTypeName(typeName: string): boolean {
+    const typeLower = typeName.toLowerCase();
+    return (
+        typeLower.includes("consommable") ||
+        typeLower.includes("potion") ||
+        typeLower.includes("pain") ||
+        typeLower.includes("viande") ||
+        typeLower.includes("bière") ||
+        typeLower.includes("boisson") ||
+        typeLower.includes("friandise") ||
+        typeLower.includes("nourriture")
+    );
+}
+
+/**
+ * Objet client (`items` + `item_types` + `effects` + `item_sets` + `recipes`) → `GameItem`.
+ * Les flags `twoHanded`/`isLegendary`/`isSaleable` et `conditions` ne sont **pas** exposés
+ * par le client : ils ne sont jamais écrasés (conservés côté base / défauts à la création).
+ */
+export function buildItemFromSnapshot(
+    record: Record<string, unknown>,
+    context: ReconcileItemBuildContext,
+): { ok: true; item: ReconcileItem } | { ok: false; id: number | null; name: string | null; reason: string } {
+    const ankamaId = toInt(record.id);
+    if (ankamaId === null || ankamaId <= 0) return { ok: false, id: null, name: toText(record.name), reason: "id invalide" };
+    const name = toText(record.name);
+    if (!name) return { ok: false, id: ankamaId, name: null, reason: "nom absent" };
+
+    const typeId = toInt(record.type_id);
+    const type = typeId !== null ? context.types.get(typeId) : undefined;
+    const typeName = type?.name?.trim() || "Item";
+    const superTypeId = type?.superTypeId ?? null;
+    const superTypeName = superTypeId !== null ? (context.superTypeNames.get(superTypeId) ?? null) : null;
+
+    const family = resolveMarketItemFamily({ typeId, superTypeId, typeName });
+    const category: ReconcileItem["category"] =
+        family === "EQUIPMENT"
+            ? "equipment"
+            : family === "COSMETIC"
+              ? "cosmetics"
+              : isConsumableTypeName(typeName)
+                ? "consumables"
+                : "resources";
+
+    const rawEffects = Array.isArray(record.effects) ? record.effects : [];
+    const effects: ReconcileItemEffect[] = [];
+    for (const raw of rawEffects) {
+        if (effects.length >= MAX_EFFECTS_PER_ITEM) break;
+        const mapped = mapClientItemEffect(raw, context.effectDefinitions);
+        if (mapped) effects.push(mapped);
+    }
+    const nativeEffects = toNativeEffects({ effects: effects as unknown as DofusItemEffectLike[] });
+
+    const setRaw = toInt(record.item_set_id);
+    const itemSetId = setRaw !== null && setRaw > 0 ? setRaw : null;
+    const itemSetName = itemSetId !== null ? (context.setNames.get(itemSetId) ?? null) : null;
+    const description = toText(record.description);
+    const criterionsKnown = record.criterions !== undefined;
+    const criterionsRaw = criterionsKnown ? toText(record.criterions) : null;
+    const criterions = criterionsRaw ? criterionsRaw.slice(0, 500) : null;
+    const recipe = context.recipe?.stored ?? null;
+
+    const base = {
+        ankamaId,
+        name: name.slice(0, 200),
+        level: Math.max(1, toInt(record.level) ?? 1),
+        description,
+        typeId,
+        typeName: typeName.slice(0, 120),
+        superTypeId,
+        superTypeName: superTypeName ? superTypeName.slice(0, 120) : null,
+        category,
+        effects,
+        nativeEffects,
+        hasRecipe: recipe !== null,
+        recipe,
+        realWeight: toInt(record.real_weight),
+        priceNpc: toInt(record.price),
+        itemSetId,
+        itemSetName: itemSetName ? itemSetName.slice(0, 160) : null,
+        criterions,
+    };
+    const dataHash = crypto.createHash("md5").update(stableStringify(base)).digest("hex");
+    return { ok: true, item: { ...base, criterionsKnown, dataHash } };
 }
 
 /** Construit un chemin de dataset sous `private_uploads/game-data/snapshots/...` (borné). */

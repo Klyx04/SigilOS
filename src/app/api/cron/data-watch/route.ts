@@ -3,6 +3,7 @@ import { verifyCronSecret } from "@/lib/cron-auth";
 import { db } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { boundCronList } from "@/lib/cron-metrics";
+import { isLegacyWriterDormant } from "@/lib/game-data-source-mode";
 
 export const dynamic = 'force-dynamic';
 
@@ -48,8 +49,11 @@ export async function GET(req: Request) {
     const startedAt = Date.now();
 
     try {
+        // Secours dormant : quand le tooling client possède les items, la veille DofusDB
+        // des items n'appelle même pas l'API (les autres familles restent inchangées).
+        const itemsDormant = isLegacyWriterDormant("items");
         const [remoteItems, remoteQuests, remoteDungeons] = await Promise.all([
-            remoteTotal("items"),
+            itemsDormant ? Promise.resolve(null) : remoteTotal("items"),
             remoteTotal("quests"),
             remoteTotal("dungeons"),
         ]);
@@ -172,6 +176,7 @@ export async function GET(req: Request) {
             remoteItems !== null && previousTotals?.items != null && remoteItems > previousTotals.items;
         for (const dataset of GAME_DATA_AUTO_SYNC_DATASETS) {
             if (!isBackgroundDataset(dataset)) continue;
+            if (dataset === "ITEMS" && itemsDormant) continue;
             const { jobId, outcome } =
                 dataset === "ITEMS" && itemsFullBackfill
                     ? await enqueueGameDataSync(dataset, { incremental: false })

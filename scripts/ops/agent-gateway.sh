@@ -16,7 +16,7 @@
 #   class-watch [--apply]          veille classes bêta (dry-run par défaut)
 #   rush-fix-added [--apply]       corrige les données des quêtes ajoutées (dry-run par défaut)
 #   rush-audit [--apply]           audit + restructuration du guide Rush (dry-run par défaut)
-#   game-reconcile [--apply] [a|b|c|all]  réconciliation données de jeu bêta (dry-run par défaut)
+#   game-reconcile [--apply] [a|b|c|d|all]  réconciliation données de jeu bêta (dry-run par défaut)
 #
 # Aucun verbe prod, aucune suppression, aucun shell libre.
 # =============================================================================
@@ -40,7 +40,7 @@ Verbes autorisés (bêta uniquement) :
   class-watch [--apply]
   rush-fix-added [--apply]
   rush-audit [--apply]
-  game-reconcile [--apply] [a|b|c|all]
+  game-reconcile [--apply] [a|b|c|d|all]
 EOF
 }
 
@@ -225,7 +225,7 @@ case "$VERB" in
         fi
         if [[ -n "$ARG2" ]]; then
             case "$ARG2" in
-                a|b|c|all) ;;
+                a|b|c|d|all) ;;
                 *) die "passe inconnue pour game-reconcile : $ARG2" ;;
             esac
         fi

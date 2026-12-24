@@ -107,6 +107,7 @@ beforeEach(() => {
 
 afterEach(() => {
     delete process.env.CRON_SECRET;
+    vi.unstubAllEnvs();
 });
 
 describe("GET /api/cron/data-watch", () => {
@@ -318,6 +319,29 @@ describe("GET /api/cron/data-watch", () => {
         expect(call.title).toContain("Changements");
         expect(call.message).toContain("3 donjon(s) retiré(s)");
         expect(call.message).toContain("Aucune suppression n'est automatique");
+    });
+
+    it("items en veille gardée (source client) : aucun appel DofusDB items et aucun job ITEMS", async () => {
+        vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://beta.sigilos.fr");
+        vi.stubEnv("GAME_DATA_SOURCE_ITEMS", "client");
+        const fetchMock = vi.fn()
+            .mockResolvedValueOnce(totalsJson(100)) // quests
+            .mockResolvedValueOnce(totalsJson(150)); // dungeons
+        vi.stubGlobal("fetch", fetchMock);
+        mockGameItemCount.mockResolvedValue(19000);
+        mockDungeonCount.mockResolvedValue(140);
+
+        const res = await GET(authedReq());
+        const data = await res.json();
+        vi.unstubAllEnvs();
+
+        expect(res.status).toBe(200);
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        for (const call of fetchMock.mock.calls) {
+            expect(String(call[0])).not.toContain("/items");
+        }
+        expect(mockEnqueue).not.toHaveBeenCalledWith("ITEMS", expect.anything());
+        expect(data.hasNews).toBe(false);
     });
 
     it("premier passage (aucune référence) : silencieux, mais enregistre les totaux distants", async () => {

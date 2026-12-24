@@ -17,6 +17,7 @@ import {
 } from "../server/game-data-sync-state-store";
 import { logger } from "../lib/logger";
 import { formatGameDataErrorLines } from "../lib/game-data-error-causes";
+import { isLegacyWriterDormant } from "../lib/game-data-source-mode";
 
 /**
  * 🔢 **Lot d'erreurs → cause** (chantier A3, 28/09/2026) : les passes qui produisent des erreurs
@@ -254,6 +255,19 @@ async function runBackgroundDataset(
     // (mesuré : 46 items sur 30 jours au lieu de 21 776). Le filigrane est amorcé par la
     // première passe complète et n'avance **que** sur une passe non tronquée.
     if (dataset === "ITEMS") {
+        if (isLegacyWriterDormant("items")) {
+            // Secours dormant : aucun appel réseau, aucune écriture et **filigrane inchangé**
+            // (sinon les changements DofusDB survenus pendant la veille seraient sautés au retour).
+            await beginGameDataRun("ITEMS", { message: "Source client — DofusDB dormant" });
+            await finishGameDataRun("ITEMS", {
+                ok: true,
+                message:
+                    "source client propriétaire des items — écrivain DofusDB dormant " +
+                    "(GAME_DATA_SOURCE_ITEMS=secours pour reprendre)",
+                counts: { inserted: 0, updated: 0, unchanged: 0 },
+            });
+            return { inserted: 0, updated: 0, processed: 0, batches: 0, recipesFilled: 0, deferred: false, nextSkip: 0 };
+        }
         const { siphonAllGameItemsCore, siphonGameItemsIncrementalCore } = await import("../lib/game-items-siphon");
         const watch = await getGameDataWatchState("ITEMS");
 

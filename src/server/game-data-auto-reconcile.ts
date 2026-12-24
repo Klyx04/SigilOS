@@ -7,7 +7,7 @@
  *     n'écrit jamais automatiquement ; désactivable par `GAME_DATA_AUTO_RECONCILE=off` ;
  *   · snapshot stable uniquement (`environment !== "beta"`), sans anomalie, avec changements ;
  *   · délègue à `runGameDataReconciliation` (verrou partagé, journal `GameDataChangeLog`,
- *     aucune suppression, curation God préservée, passes A/B/C idempotentes) ;
+ *     aucune suppression, curation God préservée, passes A/B/C/D idempotentes) ;
  *   · rafraîchit le rapport d'audit puis notifie God (succès, partiel/refus ou échec) ;
  *   · ne fait jamais échouer le job de snapshot : erreurs journalisées + alerte God.
  */
@@ -15,6 +15,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { db } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
+import { isBetaRuntimeEnv } from "@/lib/game-data-source-mode";
 import { notifyGod } from "@/server/god-notifications";
 import {
     runGameDataReconciliation,
@@ -35,10 +36,8 @@ export type AutoReconcileDecision = { run: true } | { run: false; reason: AutoRe
 
 export function isBetaRuntime(env: NodeJS.ProcessEnv = process.env): boolean {
     // Détection d'environnement uniquement (jamais utilisée pour construire une URL).
-    const isBetaAppUrl = String(env.NEXT_PUBLIC_APP_URL ?? "").toLowerCase();
-    const domain = String(env.DOMAIN_NAME ?? "").toLowerCase();
-    const sentry = String(env.SENTRY_ENVIRONMENT ?? "").toLowerCase();
-    return isBetaAppUrl.includes("beta.sigilos.fr") || domain.includes("beta") || sentry === "beta";
+    // Règle partagée avec le mode source (`src/lib/game-data-source-mode.ts`).
+    return isBetaRuntimeEnv(env);
 }
 
 export function decideAutoReconcile(

@@ -10,8 +10,19 @@
  */
 
 import { PrismaClient } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { Pool } from "pg";
 
-const prisma = new PrismaClient();
+// Prisma 7 exige un driver adapter (comme `src/lib/prisma.ts`) : sans lui,
+// `new PrismaClient()` lève `PrismaClientInitializationError` dans ops-*.
+const connectionString = (process.env.DATABASE_URL || "").trim();
+if (!connectionString) {
+    console.error("DATABASE_URL manquant — impossible de se connecter à la base.");
+    process.exit(1);
+}
+
+const pool = new Pool({ connectionString });
+const prisma = new PrismaClient({ adapter: new PrismaPg(pool as never) });
 const isDryRun = !process.argv.includes("--commit");
 
 async function main() {
@@ -77,4 +88,7 @@ main()
         console.error("❌ Error during purge:", e);
         process.exit(1);
     })
-    .finally(() => prisma.$disconnect());
+    .finally(async () => {
+        await prisma.$disconnect();
+        await pool.end();
+    });

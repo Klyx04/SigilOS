@@ -8,6 +8,11 @@
  *
  * TTL = 7 jours : au-delà, le token Discord lui-même est expiré et le callback
  * `jwt` force déjà la reconnexion.
+ *
+ * Portée : la révocation vaut **jusqu'à la prochaine connexion réussie** de
+ * l'utilisateur (le login efface le marqueur pour les comptes conservés, ex.
+ * déauth Discord ou archivage de guilde). Une suppression de `User` crée un
+ * nouveau CUID : l'ancien cookie reste bloqué.
  */
 import { logger } from "@/lib/logger";
 
@@ -41,9 +46,9 @@ export async function clearUserSessionRevocation(userId: string): Promise<void> 
 
 /**
  * La session de cet utilisateur est-elle révoquée ?
- * En cas de panne Redis, on ne déconnecte pas tout le monde (fail-open sur la
- * disponibilité) mais on journalise ; les suppressions de compte restent
- * bloquées par le contrôle d'existence dans `getUserContext`.
+ * Fail-closed (AGENTS §5.4) : si Redis est injoignable, on refuse la session
+ * plutôt que de laisser passer un éventuel cookie révoqué. La reconnexion
+ * repose sur Redis disponible (même dépendance que le rate-limit).
  */
 export async function isUserSessionRevoked(userId: string): Promise<boolean> {
     if (!userId) return false;
@@ -51,7 +56,7 @@ export async function isUserSessionRevoked(userId: string): Promise<boolean> {
         const { redis } = await import("@/lib/redis");
         return (await redis.get(sessionRevocationKey(userId))) !== null;
     } catch (error) {
-        logger.warn("[SessionRevocation] lecture impossible (fail-open disponibilité)", { err: String(error) });
-        return false;
+        logger.error("[SessionRevocation] lecture impossible — session refusée (fail-closed)", { err: String(error) });
+        return true;
     }
 }

@@ -846,6 +846,19 @@ export async function handleGdprDeletionRequest() {
         });
         const discordId = account?.providerAccountId;
 
+        // 🔒 Propriétaire d'une guilde (même profil ARCHIVED/BANNED ou absent) : on bloque
+        // la suppression du compte, sinon la guilde reste orpheline. Les deux formats
+        // d'ownerId (User.id interne et snowflake transitoire) sont couverts.
+        const ownedGuildConfigs = await db.guildConfig.findMany({
+            where: {
+                OR: [
+                    { ownerId: userId },
+                    ...(discordId ? [{ ownerId: discordId }] : []),
+                ],
+            },
+            select: { name: true },
+        });
+
         // Get all guilds where this user is active
         const userProfiles = await db.userProfile.findMany({
             where: { userId, status: "ACTIVE" },
@@ -898,11 +911,13 @@ export async function handleGdprDeletionRequest() {
         }
 
         // Si l'utilisateur possède au moins une guilde, on BLOQUE IMMÉDIATEMENT sans AUCUNE notification
-        if (ownedCount > 0) {
-            logger.warn(`[GDPR Deletion] Blocked: User is technical owner of ${ownedCount} guilds (ex: ${blockedGuildName})`);
+        const ownedTotal = Math.max(ownedCount, ownedGuildConfigs.length);
+        if (ownedTotal > 0) {
+            const blockedName = blockedGuildName || ownedGuildConfigs[0]?.name || "guilde";
+            logger.warn(`[GDPR Deletion] Blocked: User is technical owner of ${ownedTotal} guilds (ex: ${blockedName})`);
             return {
                 success: false,
-                error: `Impossible de supprimer : vous êtes propriétaire de ${ownedCount} guilde(s) (ex: ${blockedGuildName}). Transférez la propriété sur Discord d'abord.`
+                error: `Impossible de supprimer : vous êtes propriétaire de ${ownedTotal} guilde(s) (ex: ${blockedName}). Transférez la propriété sur Discord d'abord.`
             };
         }
 

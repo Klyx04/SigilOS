@@ -23,9 +23,14 @@ describe("notifications de fin d'essai — membres partis exclus", () => {
     });
 
     it("retire les fiches registre quand le membre quitte (bot et synchro)", () => {
-        expect(fs.readFileSync("services/discord-bot/index.ts", "utf8")).toMatch(
-            /memberRegistryEntry\.deleteMany/,
-        );
+        const bot = fs.readFileSync("services/discord-bot/index.ts", "utf8");
+        expect(bot).toMatch(/memberRegistryEntry\.deleteMany/);
+        // Le nettoyage doit couvrir les membres SANS compte SigilOS (return plus bas)
+        // et les bans Discord (return de la branche isBan).
+        const cleanupAt = bot.indexOf("memberRegistryEntry.deleteMany");
+        const noAccountReturnAt = bot.indexOf("if (!account) return;", cleanupAt);
+        expect(cleanupAt).toBeGreaterThan(-1);
+        expect(noAccountReturnAt).toBeGreaterThan(cleanupAt);
         expect(fs.readFileSync("src/server/actions/sync-actions.ts", "utf8")).toMatch(
             /memberRegistryEntry\.deleteMany/,
         );

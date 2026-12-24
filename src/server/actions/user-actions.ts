@@ -527,6 +527,22 @@ async function _getUserContext(targetGuildId?: string): Promise<UserContext> {
     // Session marquée en erreur (token expiré ou révoqué côté serveur) : accès refusé.
     if ((session as any).error) return { isAuthenticated: false } as any;
 
+    // Fail-closed AVANT le cache Redis : un cookie JWT encore valide ne doit pas
+    // ouvrir un contexte (même en cache 60 s) si le compte a été supprimé.
+    const existingUser = await db.user.findUnique({
+        where: { id: session.user.id },
+        select: { id: true },
+    }).catch((error) => {
+        logger.error("[UserContext] Vérification d'existence utilisateur impossible", {
+            error: error instanceof Error ? error.message : String(error),
+        });
+        return null;
+    });
+    if (!existingUser) {
+        logger.warn("[UserContext] Session sans User en base — accès refusé");
+        return { isAuthenticated: false } as any;
+    }
+
     // D-A (02/11/2026) : mesure d'activité réelle, au plus une écriture par heure et par personne
     // (throttle Redis). Best-effort — ne bloque jamais le contexte, ne jette jamais.
     try {
@@ -620,17 +636,6 @@ async function _getUserContext(targetGuildId?: string): Promise<UserContext> {
     };
 
     if (!session?.user?.id) return { ...baseContext, isAuthenticated: false };
-
-    // Fail-closed : un cookie JWT encore valide ne doit pas ouvrir un contexte si le
-    // compte a été supprimé entre-temps (suppression admin/God, RGPD).
-    const existingUser = await db.user.findUnique({
-        where: { id: session.user.id },
-        select: { id: true },
-    }).catch(() => null);
-    if (!existingUser) {
-        logger.warn("[UserContext] Session sans User en base — accès refusé");
-        return { ...baseContext, isAuthenticated: false };
-    }
 
     // Common data for authenticated users (to avoid crashes in TopNav/NotificationBell)
     const authPartial = {
@@ -2341,7 +2346,12 @@ export async function internalUpdateMemberProfileStatus(
         if (matchesGuildOwner(guildOwnerCheck?.ownerId, { userId: profile.userId, discordId: targetDiscordId }) && status !== "ACTIVE") {
             return { success: false, error: "Le propriétaire du serveur Discord ne peut pas être banni ou archivé depuis SigilOS." };
         }
-    } catch { /* non-blocking: skip owner check on error */ }
+    } catch (ownerErr) {
+        logger.error("[GuildOwner] vérification propriétaire impossible — mutation refusée", {
+            error: ownerErr instanceof Error ? ownerErr.message : String(ownerErr),
+        });
+        return { success: false, error: "Vérification du propriétaire impossible. Réessaie dans un instant." };
+    }
 
     // 4. Update with retention policy
     let scheduledDeletion = null;

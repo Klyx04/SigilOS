@@ -50,6 +50,14 @@ describe("gardes de suppression — protection propriétaire et rôles", () => {
     it("getUserContext refuse une session dont le User a été supprimé", () => {
         expect(userActions).toContain("existingUser");
         expect(userActions).toContain("Échec critique de création du profil");
+        // Le contrôle d'existence passe AVANT le cache Redis (sinon 60 s de contexte fantôme).
+        expect(userActions.indexOf("const existingUser")).toBeLessThan(userActions.indexOf("redis.get(redisKey)"));
+    });
+
+    it("la suppression RGPD bloque aussi un propriétaire dont le profil est archivé/banni", () => {
+        expect(lifecycle).toContain("ownedGuildConfigs");
+        expect(godLifecycle).toMatch(/softDeleteProfile[\s\S]*matchesGuildOwner\(/);
+        expect(godLifecycle).toMatch(/hardDeleteProfile[\s\S]*matchesGuildOwner\(/);
     });
 });
 

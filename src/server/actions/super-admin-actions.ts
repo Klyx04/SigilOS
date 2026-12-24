@@ -765,6 +765,8 @@ export async function cleanupGhostUsers(isTestMode = false) {
 
         // Execute Delete
         await db.user.delete({ where: { id: user.id } });
+        const { revokeUserSessions } = await import("@/lib/session-revocation");
+        await revokeUserSessions(user.id);
         deletedCount++;
     }
 
@@ -890,6 +892,8 @@ export async function deleteGhostUser(userId: string) {
     if (hasEvents > 0) throw new Error("Cet utilisateur possède des événements et ne peut pas être purgé.");
 
     await db.user.delete({ where: { id: user.id } });
+    const { revokeUserSessions } = await import("@/lib/session-revocation");
+    await revokeUserSessions(user.id);
 
     // 📝 LOG ACTION
     const currentSession = await auth();

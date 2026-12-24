@@ -252,6 +252,31 @@ export async function softDeleteProfile(
         const session = await auth();
         const adminName = session?.user?.name || "Super Admin";
 
+        const target = await db.userProfile.findUnique({
+            where: { id: profileId },
+            select: {
+                id: true,
+                userId: true,
+                guild: { select: { ownerId: true } },
+                user: {
+                    select: {
+                        accounts: {
+                            where: { provider: "discord" },
+                            select: { providerAccountId: true },
+                        },
+                    },
+                },
+            },
+        });
+        if (!target) return { success: false, error: 'Profile not found' };
+        const targetDiscordId = target.user.accounts[0]?.providerAccountId;
+        if (matchesGuildOwner(target.guild.ownerId, { userId: target.userId, discordId: targetDiscordId })) {
+            return {
+                success: false,
+                error: "Le propriétaire du serveur Discord ne peut pas être archivé depuis SigilOS. Transférez la propriété d'abord.",
+            };
+        }
+
         const scheduledDeletion = new Date();
         scheduledDeletion.setDate(scheduledDeletion.getDate() + graceDays);
 
@@ -265,6 +290,8 @@ export async function softDeleteProfile(
             },
             include: { guild: { select: { discordGuildId: true } } }
         });
+
+        await revokeUserSessions(profile.userId);
 
         // Révocation temps réel (lot 4f) : le socket du membre est coupé côté WS.
         void publishGuildMemberRevoked({
@@ -347,12 +374,28 @@ export async function hardDeleteProfile(profileId: string) {
             select: {
                 guildId: true,
                 userId: true,
-                guild: { select: { discordGuildId: true } },
+                guild: { select: { discordGuildId: true, ownerId: true } },
+                user: {
+                    select: {
+                        accounts: {
+                            where: { provider: "discord" },
+                            select: { providerAccountId: true },
+                        },
+                    },
+                },
             }
         });
 
         if (!profile) {
             return { success: false, error: 'Profile not found' };
+        }
+
+        const targetDiscordId = profile.user.accounts[0]?.providerAccountId;
+        if (matchesGuildOwner(profile.guild.ownerId, { userId: profile.userId, discordId: targetDiscordId })) {
+            return {
+                success: false,
+                error: "Le propriétaire du serveur Discord ne peut pas être supprimé depuis SigilOS. Transférez la propriété d'abord.",
+            };
         }
 
         // Skip guild-level audit logging if the action is deemed "God-level stealth"
@@ -400,6 +443,12 @@ export async function hardDeleteProfile(profileId: string) {
                 logger.warn("[GOD] hardDeleteProfile tombstone impossible", { err: String(banErr) });
             }
         }
+
+        // Révocation des sessions (DB + marqueur JWT) + caches du membre.
+        await db.session.deleteMany({ where: { userId: profile.userId } });
+        await revokeUserSessions(profile.userId);
+        const { invalidateUserContextCache } = await import("./user-actions");
+        await invalidateUserContextCache(profile.userId, profile.guildId, profile.guild?.discordGuildId).catch(() => {});
 
         // Révocation temps réel (lot 4f) : le socket encore ouvert est coupé.
         const discordGuildId = profile.guild?.discordGuildId;

@@ -1511,7 +1511,40 @@ export async function deletePublicProfile(raw: unknown): Promise<DeletePublicPro
             return { success: true, scope: "PUBLIC_ONLY" };
         }
 
+        const discordAccount = await db.account.findFirst({
+            where: { userId: account.userId, provider: "discord" },
+            select: { providerAccountId: true, access_token: true, refresh_token: true },
+        });
+        const ownedGuild = await db.guildConfig.findFirst({
+            where: {
+                OR: [
+                    { ownerId: account.userId },
+                    ...(discordAccount?.providerAccountId ? [{ ownerId: discordAccount.providerAccountId }] : []),
+                ],
+            },
+            select: { id: true },
+        });
+        if (ownedGuild) {
+            return {
+                success: false,
+                error: "Impossible de supprimer ce compte : il est propriétaire d'une guilde. Transférez la propriété d'abord.",
+            };
+        }
+
+        const { reattributeGuildEvents } = await import("@/server/deleted-member");
+        await reattributeGuildEvents(account.userId).catch(() => null);
+
         await db.user.delete({ where: { id: account.userId } });
+
+        const [{ revokeUserSessions }, { revokeDiscordOAuthToken }] = await Promise.all([
+            import("@/lib/session-revocation"),
+            import("@/lib/discord-token-revoke"),
+        ]);
+        await revokeUserSessions(account.userId);
+        await revokeDiscordOAuthToken({
+            accessToken: discordAccount?.access_token,
+            refreshToken: discordAccount?.refresh_token,
+        });
         return { success: true, scope: "ACCOUNT" };
     } catch (error) {
         logger.error("[Espace visiteur] Suppression impossible", { error });

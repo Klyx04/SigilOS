@@ -126,6 +126,8 @@ export async function purgeOrphanAccountsCore(opts?: {
             await reattributeGuildEvents(user.id);
 
             await db.user.delete({ where: { id: user.id } });
+            const { revokeUserSessions } = await import("@/lib/session-revocation");
+            await revokeUserSessions(user.id);
             deleted++;
         } catch (e) {
             logger.warn(`[AccountRetention] Échec purge user ${user.id}:`, e);

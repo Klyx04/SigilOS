@@ -13,7 +13,8 @@
 "use server";
 
 import { db } from "@/lib/prisma";
-import { getUserContext } from "./user-actions";
+import { getUserContext, invalidateUserContextCache } from "./user-actions";
+import { revokeUserSessions } from "@/lib/session-revocation";
 import { logger } from "@/lib/logger";
 import { publishGuildMemberRevoked } from "@/lib/guild-access-realtime";
 import { createAuditLog } from "./audit-actions";
@@ -48,11 +49,18 @@ async function cleanupDepartedRegistryEntries(guildId: string, presentIds: Set<s
             where: { guildId },
             select: { id: true, discordId: true },
         });
-        const staleIds = entries.filter((entry) => !presentIds.has(entry.discordId)).map((entry) => entry.id);
+        const stale = entries.filter((entry) => !presentIds.has(entry.discordId));
+        const staleIds = stale.map((entry) => entry.id);
+        const staleDiscordIds = [...new Set(stale.map((entry) => entry.discordId))];
         if (staleIds.length === 0) return 0;
         const removed = await db.memberRegistryEntry.deleteMany({
             where: { guildId, id: { in: staleIds } },
         });
+        if (staleDiscordIds.length > 0) {
+            await db.memberRegistryComment.deleteMany({
+                where: { guildId, discordId: { in: staleDiscordIds } },
+            }).catch(() => null);
+        }
         return removed.count;
     } catch (error) {
         logger.warn("[Sync] nettoyage des fiches registre impossible", { err: String(error) });
@@ -220,6 +228,8 @@ export async function syncMembershipStatus(
                         }
                     });
                 }
+                await revokeUserSessions(profile.userId);
+                await invalidateUserContextCache(profile.userId, guild.id, discordGuildId).catch(() => {});
                 result.archived++;
             }
             else if (profile.status === "ARCHIVED" && !isInGuild && bannedUserIds.has(discordUserId)) {
@@ -525,6 +535,8 @@ async function syncMembershipStatusInternal(discordGuildId: string): Promise<Syn
                         }
                     });
                 }
+                await revokeUserSessions(profile.userId);
+                await invalidateUserContextCache(profile.userId, guild.id, discordGuildId).catch(() => {});
                 result.archived++;
             } else if (profile.status === "ARCHIVED" && !isInGuild && bannedUserIds.has(discordUserId)) {
                 // Banni Discord APRÈS le départ → promotion ARCHIVED → BANNED.

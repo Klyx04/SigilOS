@@ -435,6 +435,26 @@ describe("runGameDataAudit", () => {
         });
     });
 
+    it("tolère le suffixe d'homonymie (#id) du siphon sur les quêtes, mais pas un autre suffixe", async () => {
+        writeGz(
+            { version: "3.8.4.9", sha: SHA_RELEASE },
+            "quests",
+            [{ id: 496, name: "Joyeux Nowel", level_min: 20, level_max: 50 }],
+        );
+        mockDb.gameQuest.findMany.mockResolvedValue([
+            { dofusDbId: 496, name: "Joyeux Nowel (#496)", levelMin: 20, levelMax: 50 },
+        ]);
+        const report = await runGameDataAudit();
+        const quests = report.families.find((family) => family.table === "GameQuest");
+        expect(quests).toMatchObject({ missingInDb: 0, orphanInDb: 0, divergent: 0 });
+
+        mockDb.gameQuest.findMany.mockResolvedValue([
+            { dofusDbId: 496, name: "Joyeux Nowel (#999)", levelMin: 20, levelMax: 50 },
+        ]);
+        const wrongSuffix = await runGameDataAudit();
+        expect(wrongSuffix.families.find((family) => family.table === "GameQuest")?.divergent).toBe(1);
+    });
+
     it("ignore les ids techniques <= 0 des référentiels (pas des effets/caractéristiques manquants)", async () => {
         writeGz(
             { version: "3.8.4.9", sha: SHA_RELEASE },

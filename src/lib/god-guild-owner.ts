@@ -16,6 +16,26 @@ export function isDiscordSnowflake(value: string | null | undefined): boolean {
     return !!value && /^\d{17,20}$/.test(value.trim());
 }
 
+/**
+ * Le `ownerId` stocké désigne-t-il cette personne ?
+ *
+ * D7 écrit l'identifiant interne `User.id` (CUID), mais des guildes portent
+ * encore un snowflake Discord **transitoire**. Une seule règle pour les deux
+ * formats — côté serveur comme côté UI — évite les contournements de la
+ * protection du propriétaire (archive, ban, wipe, purge, suppression).
+ */
+export function matchesGuildOwner(
+    ownerId: string | null | undefined,
+    owner: { userId?: string | null; discordId?: string | null },
+): boolean {
+    const value = ownerId?.trim();
+    if (!value) return false;
+    if (isDiscordSnowflake(value)) {
+        return !!owner.discordId && value === owner.discordId.trim();
+    }
+    return !!owner.userId && value === owner.userId;
+}
+
 export type GuildOwnerLookup = { by: "user" | "discord"; value: string };
 
 export function resolveGuildOwnerLookup(ownerId: string | null | undefined): GuildOwnerLookup | null {

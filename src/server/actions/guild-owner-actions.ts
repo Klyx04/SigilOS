@@ -9,6 +9,7 @@ import { getUserContext, invalidateUserContextCache } from "@/server/actions/use
 import { fetchGuild, sendChannelMessage } from "@/server/discord";
 import { createAuditLog } from "@/server/actions/audit-actions";
 import { notifyGod } from "@/server/god-notifications";
+import { matchesGuildOwner } from "@/lib/god-guild-owner";
 
 /**
  * 👑 Transférer manuellement la propriété d'une guilde (Propriétaire actuel ou SuperAdmin)
@@ -47,8 +48,11 @@ export async function transferGuildOwnershipAction(
             return { success: false, error: "Guilde introuvable." };
         }
 
-        // Autorisation : SuperAdmin OU Propriétaire actuel de la guilde
-        const isCurrentOwner = guild.ownerId === session.user.id || (ctx.isAdmin && guild.ownerId === session.user.id);
+        // Autorisation : SuperAdmin OU Propriétaire actuel (interne ou snowflake transitoire)
+        const isCurrentOwner = matchesGuildOwner(guild.ownerId, {
+            userId: session.user.id,
+            discordId: (ctx as any).discordId ?? null,
+        });
         if (!callerIsGod && !isCurrentOwner) {
             return { success: false, error: "Seul le propriétaire actuel ou un SuperAdmin peut transférer la guilde." };
         }

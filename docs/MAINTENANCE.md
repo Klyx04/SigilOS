@@ -590,6 +590,28 @@ sudo docker compose -f docker-compose.prod.yml --env-file .env.beta exec -T app-
 
 ---
 
+## 🧹 Purge des e-mails — one-shot bêta (24/12/2026)
+
+L'audit du 24/12/2026 a mesuré **2 `User.email`** en bêta (0 en prod) et **18 `Account.scope`**
+contenant encore `email` : Discord conserve les scopes de l'ancien octroi, mais le provider
+`profile()` ne mappe plus jamais l'e-mail (`src/lib/discord-auth-profile.ts`). Après déploiement
+bêta, purger les 2 lignes restantes (le script est en dry-run par défaut) :
+
+```bash
+cd ~/SigilOS
+./scripts/ops/vps.sh dump beta
+sudo docker compose -f docker-compose.prod.yml --env-file .env.beta run --rm -T --no-deps ops-beta \
+  npx -y tsx scripts/purge-emails.ts          # dry-run : compteurs seulement
+sudo docker compose -f docker-compose.prod.yml --env-file .env.beta run --rm -T --no-deps ops-beta \
+  npx -y tsx scripts/purge-emails.ts --commit # écrit email/emailVerified/emailBackup = NULL
+```
+
+Preuve attendue : la requête de comptage `User` (colonnes `avec_email`, `avec_email_backup`,
+`avec_email_verified`) renvoie **0** en bêta comme en prod. Ne pas toucher aux `Account` :
+les tokens restent valides pour le login, seul le stockage de l'e-mail est interdit.
+
+---
+
 ## 🔍 Monitoring
 
 ### Check Hardening

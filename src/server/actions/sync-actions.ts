@@ -37,6 +37,29 @@ interface SyncResult {
     };
 }
 
+/**
+ * Nettoie les fiches du registre staff dont le membre n'est plus sur le Discord.
+ * Un membre parti avant d'avoir créé son profil dashboard ne doit pas rester
+ * une fiche fantôme (notifications d'essai, roster).
+ */
+async function cleanupDepartedRegistryEntries(guildId: string, presentIds: Set<string>): Promise<number> {
+    try {
+        const entries = await db.memberRegistryEntry.findMany({
+            where: { guildId },
+            select: { id: true, discordId: true },
+        });
+        const staleIds = entries.filter((entry) => !presentIds.has(entry.discordId)).map((entry) => entry.id);
+        if (staleIds.length === 0) return 0;
+        const removed = await db.memberRegistryEntry.deleteMany({
+            where: { guildId, id: { in: staleIds } },
+        });
+        return removed.count;
+    } catch (error) {
+        logger.warn("[Sync] nettoyage des fiches registre impossible", { err: String(error) });
+        return 0;
+    }
+}
+
 
 
 /**
@@ -315,6 +338,8 @@ export async function syncMembershipStatus(
             }
             // Note: BANNED + hors guilde + toujours banni → on ne touche à rien
         }
+
+        await cleanupDepartedRegistryEntries(guild.id, discordMemberIds);
 
         result.details = {
             totalDiscordMembers: discordMemberIds.size,
@@ -604,6 +629,8 @@ async function syncMembershipStatusInternal(discordGuildId: string): Promise<Syn
                 result.reactivated++;
             }
         }
+
+        await cleanupDepartedRegistryEntries(guild.id, discordMemberIds);
 
         result.details = {
             totalDiscordMembers: discordMemberIds.size,

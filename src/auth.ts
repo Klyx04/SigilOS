@@ -6,6 +6,8 @@ import { fetchGuildMember } from "@/server/discord"
 import { logger } from "@/lib/logger"
 import { describeAuthError, isBenignAuthCallbackError, isUnknownAuthAction } from "@/lib/auth-log-filter"
 import { decideSignInAccess, isVisitorEntryEnabled } from "@/lib/sign-in-policy"
+import { mapDiscordProfileToAuthUser } from "@/lib/discord-auth-profile"
+import { clearUserSessionRevocation, isUserSessionRevoked } from "@/lib/session-revocation"
 
 import Discord from "next-auth/providers/discord"
 
@@ -22,7 +24,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             // (incident prod + bêta du 06/10/2026). Valeur = issuer de
             // https://discord.com/.well-known/openid-configuration
             issuer: "https://discord.com",
-            authorization: { params: { scope: "identify guilds" } }
+            authorization: { params: { scope: "identify guilds" } },
+            // Ne JAMAIS mapper l'e-mail Discord : un ancien octroi `email` conservé
+            // par Discord renvoie encore `profile.email` malgré le scope réduit.
+            profile(profile) {
+                return mapDiscordProfileToAuthUser(profile as any)
+            },
         })
     ],
     // Logs Auth.js → logger applicatif. Sans ce branchement, les erreurs d'auth
@@ -246,9 +253,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
                 token.discordId = account.providerAccountId;
                 // Clear any previous error on fresh sign-in
                 delete (token as any).error;
+                // Un nouveau login légitime efface un éventuel marqueur de révocation.
+                if (token.sub) await clearUserSessionRevocation(token.sub as string);
             }
             if (user) {
                 token.role = (user as any).role;
+            }
+
+            // Révocation serveur (suppression de compte, ban, déauth Discord, purge) :
+            // la table Session n'est pas utilisée en stratégie JWT → marqueur Redis.
+            if (token.sub && await isUserSessionRevoked(token.sub as string)) {
+                logger.warn(`[Auth] Session révoquée pour un utilisateur — cookie nettoyé`);
+                return null
             }
 
             // SECURITY FIX: Check if Discord OAuth token has expired

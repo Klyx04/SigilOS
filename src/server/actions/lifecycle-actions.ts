@@ -22,6 +22,10 @@ import { rateLimit } from "@/lib/ratelimit";
 import { formatDofusPseudo, getAppBaseUrl } from "@/lib/utils";
 import { getDefaultDiscordAvatar, normalizeDiscordAvatarUrl } from "@/lib/discord-avatars";
 import { isAgendaMirror } from "@/lib/agenda-mirror";
+import { matchesGuildOwner } from "@/lib/god-guild-owner";
+import { revokeUserSessions } from "@/lib/session-revocation";
+import { revokeDiscordOAuthToken } from "@/lib/discord-token-revoke";
+import { reattributeGuildEvents } from "@/server/deleted-member";
 import { deleteEventDiscordMessage, deleteReminderMessageRefs, type ReminderMessageRef } from "@/server/calendar-message-cleanup";
 import { syncDjMirror, syncSongesMirror } from "@/server/agenda-mirror-sync";
 
@@ -62,7 +66,7 @@ export async function archiveProfile(guildId: string, profileId?: string, durati
 
     if (targetProfile) {
         const targetDiscordId = targetProfile.user.accounts[0]?.providerAccountId;
-        if (guildConfig?.ownerId && targetDiscordId && guildConfig.ownerId === targetDiscordId) {
+        if (matchesGuildOwner(guildConfig?.ownerId, { userId: targetProfile.userId, discordId: targetDiscordId })) {
             return { success: false, error: "Le propriétaire du serveur Discord ne peut pas être archivé. Transférez la propriété sur Discord d'abord." };
         }
     }
@@ -325,7 +329,10 @@ export async function deleteProfileByAdmin(guildId: string, profileId: string) {
                 user: {
                     include: {
                         profiles: { select: { id: true } },
-                        accounts: { where: { provider: "discord" }, select: { providerAccountId: true } }
+                        accounts: {
+                            where: { provider: "discord" },
+                            select: { providerAccountId: true, access_token: true, refresh_token: true },
+                        }
                     }
                 }
             }
@@ -338,21 +345,23 @@ export async function deleteProfileByAdmin(guildId: string, profileId: string) {
             return { success: false, error: "Vous ne pouvez pas supprimer votre propre profil." };
         }
 
-        // 🔒 Prevent deletion of the Discord guild owner
+        // 🔒 Prevent deletion of the Discord guild owner (interne OU snowflake transitoire)
         const guildConfig = await db.guildConfig.findUnique({
             where: { discordGuildId: guildId },
-            select: { ownerId: true }
+            select: { id: true, ownerId: true }
         });
         const targetDiscordId = target.user.accounts[0]?.providerAccountId;
-        if (guildConfig?.ownerId && targetDiscordId && guildConfig.ownerId === targetDiscordId) {
-            return { success: false, error: "Le propriétaire du serveur Discord ne peut pas être supprimé depuis SigilOS." };
+        if (matchesGuildOwner(guildConfig?.ownerId, { userId: target.userId, discordId: targetDiscordId })) {
+            return { success: false, error: "Le propriétaire du serveur Discord ne peut pas être supprimé depuis SigilOS. Transférez la propriété d'abord." };
         }
-
-        // Send notification BEFORE deletion while we still have the profile data
-        await sendLifecycleNotification(guildId, target, "DELETED", ctx.name ?? "Un administrateur");
 
         const targetUserId = target.userId;
         const hasOtherProfiles = target.user.profiles.length > 1;
+
+        // Suppression d'un profil ACTIVE = God/SuperAdmin uniquement (l'UI le masque déjà).
+        if (target.status === "ACTIVE" && !ctx.isSuperAdmin) {
+            return { success: false, error: "La suppression d'un membre actif est réservée au God." };
+        }
 
         // ── Chantier #31 : fermer le contenu publié (posts DJ + runs songes) + supprimer
         // les embeds Discord AVANT de supprimer le profil (les posts cascade au delete).
@@ -360,6 +369,13 @@ export async function deleteProfileByAdmin(guildId: string, profileId: string) {
 
         // 1. Delete the UserProfile — cascades to all guild-scoped data
         await db.userProfile.delete({ where: { id: profileId } });
+
+        // Les événements de guilde survivent au compte (option C : « Ancien membre »).
+        if (!hasOtherProfiles) {
+            await reattributeGuildEvents(targetUserId).catch((err) => {
+                logger.warn("[Lifecycle] reattribution des événements impossible", { err: String(err) });
+            });
+        }
 
         // Révocation temps réel (lot 4f) : le socket encore ouvert est coupé.
         // Publié APRÈS la suppression : un échec de la base ne révoque personne.
@@ -369,8 +385,9 @@ export async function deleteProfileByAdmin(guildId: string, profileId: string) {
             reason: "KICKED",
         });
 
-        // 2. Invalidate ALL active sessions (force re-auth immediately)
+        // 2. Invalider les sessions (ligne DB pour compatibilité + marqueur Redis lu par le callback JWT)
         await db.session.deleteMany({ where: { userId: targetUserId } });
+        await revokeUserSessions(targetUserId);
 
         // ── F-01 : Tombstone guild-scopé — le membre supprimé ne peut PAS être
         // ré-provisionné automatiquement au prochain accès (il a encore son rôle
@@ -409,15 +426,16 @@ export async function deleteProfileByAdmin(guildId: string, profileId: string) {
         // 3. If no other guild profiles → full account wipe (User + Account OAuth + Notifications)
         if (!hasOtherProfiles) {
             await db.user.delete({ where: { id: targetUserId } });
+            // Révocation Discord best-effort après la suppression locale (tokens capturés avant).
+            await revokeDiscordOAuthToken({
+                accessToken: target.user.accounts[0]?.access_token,
+                refreshToken: target.user.accounts[0]?.refresh_token,
+            });
+            await revokeUserSessions(targetUserId);
         }
 
-        // 3bis. Succession automatique si l'utilisateur supprimé était le propriétaire de la guilde (#230)
-        if (guildConfig?.ownerId === targetUserId || (targetDiscordId && guildConfig?.ownerId === targetDiscordId)) {
-            const { handleGuildOwnerSuccession } = await import("./guild-owner-actions");
-            await handleGuildOwnerSuccession(target.guildId, targetUserId).catch(err => {
-                logger.error("[Lifecycle] Failed auto-succession after owner deletion:", err);
-            });
-        }
+        // Notification après suppression réussie (pas de faux message si la DB a échoué).
+        await sendLifecycleNotification(guildId, target, "DELETED", ctx.name ?? "Un administrateur");
 
         await createAuditLog({
             guildId,
@@ -515,10 +533,10 @@ export async function purgeMemberFromGuild(
 
         // 🔒 Le propriétaire du serveur Discord n'est jamais supprimé depuis SigilOS.
         const targetDiscordId = target.user.accounts[0]?.providerAccountId;
-        if (guild.ownerId && targetDiscordId && guild.ownerId === targetDiscordId) {
+        if (matchesGuildOwner(guild.ownerId, { userId: target.userId, discordId: targetDiscordId })) {
             return {
                 success: false,
-                error: "Le propriétaire du serveur Discord ne peut pas être supprimé depuis SigilOS.",
+                error: "Le propriétaire du serveur Discord ne peut pas être supprimé depuis SigilOS. Transférez la propriété d'abord.",
             };
         }
 
@@ -539,6 +557,7 @@ export async function purgeMemberFromGuild(
 
         // Révocation immédiate : sessions + caches (sinon le membre garde un accès résiduel).
         await db.session.deleteMany({ where: { userId: target.userId } });
+        await revokeUserSessions(target.userId);
         await invalidateUserContextCache(target.userId, target.guildId, guildId).catch(() => {});
 
         await createAuditLog({
@@ -656,6 +675,7 @@ export async function reactivateProfileByAdmin(
 
         // Invalidate sessions so they must re-auth (picks up new ACTIVE status)
         await db.session.deleteMany({ where: { userId: profile.userId } });
+        await revokeUserSessions(profile.userId);
 
         await createAuditLog({
             guildId,
@@ -912,6 +932,11 @@ export async function handleGdprDeletionRequest() {
             }
         }
 
+        // Les événements de guilde survivent au compte (option C : « Ancien membre »).
+        await reattributeGuildEvents(userId).catch((err) => {
+            logger.warn("[GDPR Deletion] reattribution des événements impossible", { err: String(err) });
+        });
+
         // Supprimons simplement le user (Cascade s'occupe du reste)
         // Mais invalidons d'abord les caches pour éviter les sessions fantômes
         for (const profile of userProfiles) {
@@ -935,9 +960,19 @@ export async function handleGdprDeletionRequest() {
             }
         }
 
+        const discordTokens = {
+            accessToken: account?.access_token,
+            refreshToken: account?.refresh_token,
+        };
+
         await db.user.delete({
             where: { id: userId }
         });
+
+        // Révocation réelle des sessions JWT (cookie encore valide sur un autre appareil) +
+        // révocation OAuth Discord best-effort (tokens décryptés capturés avant suppression).
+        await revokeUserSessions(userId);
+        await revokeDiscordOAuthToken(discordTokens);
 
         // Révocation temps réel (lot 4f) : tous les sockets des guildes quittées.
         for (const profile of userProfiles) {
@@ -991,7 +1026,7 @@ export async function wipeUserProfile(profileId: string, discordGuildId: string)
             select: { ownerId: true }
         });
         const targetDiscordId = profile.user?.accounts[0]?.providerAccountId;
-        if (guildConfig?.ownerId && targetDiscordId && guildConfig.ownerId === targetDiscordId) {
+        if (matchesGuildOwner(guildConfig?.ownerId, { userId: profile.userId, discordId: targetDiscordId })) {
             return { success: false, error: "Le propriétaire du serveur Discord ne peut pas être nettoyé depuis SigilOS." };
         }
 
@@ -1324,6 +1359,7 @@ export async function liftGuildMemberBan(guildId: string, discordId: string) {
         if (account) {
             await invalidateUserContextCache(account.userId, guild.id, guildId);
             await db.session.deleteMany({ where: { userId: account.userId } });
+            await revokeUserSessions(account.userId);
         }
 
         revalidatePath(`/dashboard/${guildId}/admin/members`);

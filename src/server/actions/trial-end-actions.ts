@@ -4,7 +4,7 @@ import { db } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { redis } from "@/lib/redis";
 import { getUserContext, type ActionResponse } from "./user-actions";
-import { validateChannelBelongsToGuild } from "@/server/discord";
+import { validateChannelBelongsToGuild, fetchAllGuildMembers } from "@/server/discord";
 import { postServiceMessage } from "@/server/discord-services";
 import { getAppBaseUrl } from "@/lib/utils";
 import {
@@ -182,16 +182,35 @@ async function notifyTrialsForGuild(
     const now = new Date();
     const appUrl = getAppBaseUrl();
 
-    // Deux sources : profils dashboard et lignes de registre des membres hors dashboard.
+    // Présence Discord live : un membre parti (profil ARCHIVED ou fiche registre jamais
+    // nettoyée) ne doit plus déclencher d'alerte staff « fin d'essai ». En cas d'échec
+    // Discord, on n'envoie rien (fail-closed) plutôt que de notifier des fantômes.
+    const presentDiscordIds = await fetchAllGuildMembers(discordGuildId).catch((error) => {
+        logger.warn("[trial-end] présence Discord indisponible — notifications ignorées", {
+            err: error instanceof Error ? error.message : String(error),
+        });
+        return null;
+    });
+    if (!presentDiscordIds) return result;
+
+    // Deux sources : profils dashboard ACTIVE et lignes de registre des membres hors dashboard.
     const [profiles, entries] = await Promise.all([
         db.userProfile.findMany({
-            where: { guildId: guild.id, trialValidated: false, trialEndsAt: { not: null } },
+            where: { guildId: guild.id, status: "ACTIVE", trialValidated: false, trialEndsAt: { not: null } },
             select: {
                 id: true,
                 pseudoDofus: true,
                 discordNickname: true,
                 trialEndsAt: true,
-                user: { select: { name: true } },
+                user: {
+                    select: {
+                        name: true,
+                        accounts: {
+                            where: { provider: "discord" },
+                            select: { providerAccountId: true },
+                        },
+                    },
+                },
             },
         }),
         db.memberRegistryEntry.findMany({
@@ -201,23 +220,30 @@ async function notifyTrialsForGuild(
     ]);
 
     const candidates = [
-        ...profiles.map((profile) => ({
-            memberKey: profile.id,
-            displayName: profile.pseudoDofus || profile.discordNickname || profile.user?.name || "Membre",
-            endsAt: profile.trialEndsAt,
-            scope: "Profil dashboard",
-            // Invariant : la ligne de registre est SUPPRIMÉE quand le profil dashboard est
-            // créé (`user-actions.ts`, reprise du registre) — un candidat profil est donc
-            // toujours « présent sur le dashboard », un candidat registre jamais.
-            hasDashboardProfile: true,
-        })),
-        ...entries.map((entry) => ({
-            memberKey: entry.discordId,
-            displayName: entry.pseudoDofus || entry.discordId,
-            endsAt: entry.trialEndsAt,
-            scope: "Registre staff",
-            hasDashboardProfile: false,
-        })),
+        ...profiles
+            .filter((profile) => {
+                const discordId = profile.user?.accounts?.[0]?.providerAccountId;
+                return !!discordId && presentDiscordIds.has(discordId);
+            })
+            .map((profile) => ({
+                memberKey: profile.id,
+                displayName: profile.pseudoDofus || profile.discordNickname || profile.user?.name || "Membre",
+                endsAt: profile.trialEndsAt,
+                scope: "Profil dashboard",
+                // Invariant : la ligne de registre est SUPPRIMÉE quand le profil dashboard est
+                // créé (`user-actions.ts`, reprise du registre) — un candidat profil est donc
+                // toujours « présent sur le dashboard », un candidat registre jamais.
+                hasDashboardProfile: true,
+            })),
+        ...entries
+            .filter((entry) => presentDiscordIds.has(entry.discordId))
+            .map((entry) => ({
+                memberKey: entry.discordId,
+                displayName: entry.pseudoDofus || entry.discordId,
+                endsAt: entry.trialEndsAt,
+                scope: "Registre staff",
+                hasDashboardProfile: false,
+            })),
     ];
 
     for (const candidate of candidates) {

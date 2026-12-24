@@ -946,6 +946,12 @@ client.on(Events.GuildMemberRemove, async (member) => {
         // (`/api/cron/sync-members`, ≤ 1 h) — lot B du 30/10/2026.
         const twelveMonthsFromNow = new Date();
         twelveMonthsFromNow.setFullYear(twelveMonthsFromNow.getFullYear() + 1);
+        // Fiche registre staff (membre jamais entré sur le dashboard) : elle ne doit pas
+        // rester fantôme (alertes d'essai / roster) après un départ Discord.
+        await db.memberRegistryEntry.deleteMany({
+            where: { guildId: guildConfig.id, discordId: member.user.id },
+        }).catch(() => null);
+
         const result = await db.userProfile.updateMany({
             where: {
                 userId: account.userId,

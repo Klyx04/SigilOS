@@ -19,6 +19,8 @@ import { PresenceManager } from "@/lib/presence";
 import { isSuperAdmin, isGuildAllowed } from "@/server/actions/super-admin-actions";
 import { buildDiscordAvatarUrl, buildGuildAvatarUrl, isDiscordAvatarUrl } from "@/lib/discord-avatars";
 import { resolveIsMember } from "@/lib/guild-membership";
+import { matchesGuildOwner } from "@/lib/god-guild-owner";
+import { revokeUserSessions } from "@/lib/session-revocation";
 
 import { redis } from "@/lib/redis";
 import { withSpan } from "@/lib/perf-span";
@@ -522,6 +524,8 @@ async function getCachedGuildConfig(effectiveGuildId: string): Promise<CachedGui
 async function _getUserContext(targetGuildId?: string): Promise<UserContext> {
     const session = await auth();
     if (!session?.user?.id) return { isAuthenticated: false } as any;
+    // Session marquée en erreur (token expiré ou révoqué côté serveur) : accès refusé.
+    if ((session as any).error) return { isAuthenticated: false } as any;
 
     // D-A (02/11/2026) : mesure d'activité réelle, au plus une écriture par heure et par personne
     // (throttle Redis). Best-effort — ne bloque jamais le contexte, ne jette jamais.
@@ -616,6 +620,17 @@ async function _getUserContext(targetGuildId?: string): Promise<UserContext> {
     };
 
     if (!session?.user?.id) return { ...baseContext, isAuthenticated: false };
+
+    // Fail-closed : un cookie JWT encore valide ne doit pas ouvrir un contexte si le
+    // compte a été supprimé entre-temps (suppression admin/God, RGPD).
+    const existingUser = await db.user.findUnique({
+        where: { id: session.user.id },
+        select: { id: true },
+    }).catch(() => null);
+    if (!existingUser) {
+        logger.warn("[UserContext] Session sans User en base — accès refusé");
+        return { ...baseContext, isAuthenticated: false };
+    }
 
     // Common data for authenticated users (to avoid crashes in TopNav/NotificationBell)
     const authPartial = {
@@ -1168,6 +1183,14 @@ async function _getUserContext(targetGuildId?: string): Promise<UserContext> {
                     profile = await db.userProfile.findUnique({
                         where: { userId_guildId: { userId: session.user.id, guildId: guildConfig.id } }
                     });
+                } else {
+                    // Ne jamais poursuivre avec un profil absent sur une erreur DB/FK :
+                    // le contexte accordait sinon les permissions sur les seuls rôles Discord.
+                    logger.error("[UserContext] Échec critique de création du profil", {
+                        code: e?.code ?? null,
+                        error: e?.message ?? String(e),
+                    });
+                    return { ...baseContext, isAuthenticated: false };
                 }
             }
         } else {
@@ -2315,7 +2338,7 @@ export async function internalUpdateMemberProfileStatus(
             select: { ownerId: true }
         });
         const targetDiscordId = profile.user?.accounts?.find((a: any) => a.provider === "discord")?.providerAccountId;
-        if (guildOwnerCheck?.ownerId && targetDiscordId && guildOwnerCheck.ownerId === targetDiscordId && status !== "ACTIVE") {
+        if (matchesGuildOwner(guildOwnerCheck?.ownerId, { userId: profile.userId, discordId: targetDiscordId }) && status !== "ACTIVE") {
             return { success: false, error: "Le propriétaire du serveur Discord ne peut pas être banni ou archivé depuis SigilOS." };
         }
     } catch { /* non-blocking: skip owner check on error */ }
@@ -2346,6 +2369,7 @@ export async function internalUpdateMemberProfileStatus(
     // Invalidate Redis cache (⚠️ 2ᵉ arg = UUID interne de la guilde, sinon la clé mémoire
     // `profile:{userId}:{internalGuildId}` que lit getUserContext reste périmée 60s)
     await invalidateUserContextCache(updated.userId, profile.guildId, profile.guild.discordGuildId);
+    if (status !== "ACTIVE") await revokeUserSessions(updated.userId);
 
     // ── F-01 : Tombstone guild-scopé — le ban persiste même si le profil est purgé plus tard ──
     const banDiscordId = profile.user?.accounts?.find((a: any) => a.provider === "discord")?.providerAccountId;

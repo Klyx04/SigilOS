@@ -198,6 +198,7 @@
 
 | ID | Chantier | Livré |
 |---|---|---|
+| `AUDIT-SUPPRESSIONS` | Audit 24/12 : protection propriétaire D7 dans les 2 formats (`matchesGuildOwner`) + UI, suppression ACTIVE réservée au God, révocation JWT (marqueur Redis) et tokens Discord, événements réattribués avant suppression complète, e-mail Discord jamais mappé (`mapDiscordProfileToAuthUser`), `APPLICATION_DEAUTHORIZED` sans archivage ni suppression d'Account, fin d'essai/J-3 filtrés sur présence Discord + fiches registre nettoyées au départ — verrous `guild-owner-match`, `discord-auth-profile`, `session-revocation`, `discord-token-revoke`, `trial-end-departed-member`, `audit-suppressions-gardes`, `discord-account-hygiene` | 24/12/2026 |
 | `GUIDES-SEO-RAIDS` | Guides, SEO, Rush, overlays raids, outils PWR/Brisage, énigmes coop (#1683–#1691 SEO 23/12) — verrous `guides-*`, `raid-*`, `*-lot7` | 23/12/2026 |
 | `UI-MISSIONS` | Missions — Gouache (2 pages, visuel, 5 modales) — verrou `missions-da-gouache` | 23/12/2026 |
 | `UI-CALENDAR` | Calendrier — DA Gouache (en-tête illustré Gouache, grille, cartes, 7 modales) — verrou `calendar-da-gouache` (5) | 21/12/2026 |

@@ -114,7 +114,7 @@ export function PermissionsManager({ guildId, roles, members, currentMapping, cu
     };
 
     const handleApplyPilotPreset = () => {
-        if (!pilotRoleId || !canGrantSensitive) return;
+        if (!pilotRoleId || !canGrantSensitive || pilotRoleId === guildId) return;
         const role = roles.find((r) => r.id === pilotRoleId);
         setPermState((prev) => {
             const next = { ...prev };
@@ -181,6 +181,9 @@ export function PermissionsManager({ guildId, roles, members, currentMapping, cu
     };
 
     const roleOptions = roles.map(r => ({ label: r.name, value: r.id, color: r.color }));
+    // Le rôle @everyone (id = guildId) n'est jamais proposé au modèle Pilote : l'octroyer
+    // donnerait system:god + system:rbac à toute la guilde en un clic.
+    const pilotRoleOptions = roles.filter(r => r.id !== guildId);
     // La clé du usersMapping DOIT être le Discord ID (snowflake) : getUserContext
     // lit `individualMapping[discordUserId]`. Le fallback `|| m.userId` (UUID interne)
     // rendait la permission silencieusement inopérante. Un membre sans compte Discord
@@ -346,7 +349,7 @@ export function PermissionsManager({ guildId, roles, members, currentMapping, cu
             )}
 
             {/* Modèle « Pilote de guilde » : continuité du pilotage sans admin Discord */}
-            {canGrantSensitive && roles.length > 0 && (
+            {canGrantSensitive && pilotRoleOptions.length > 0 && (
                 <div className="flex flex-col gap-4 rounded-2xl border border-border bg-surface/50 p-5 md:flex-row md:items-center md:justify-between">
                     <div className="space-y-1">
                         <p className="text-sm font-semibold text-foreground">Modèle « Pilote de guilde »</p>
@@ -362,7 +365,7 @@ export function PermissionsManager({ guildId, roles, members, currentMapping, cu
                                 <SelectValue placeholder="Choisir un rôle Discord" />
                             </SelectTrigger>
                             <SelectContent>
-                                {roles.map((role) => (
+                                {pilotRoleOptions.map((role) => (
                                     <SelectItem key={role.id} value={role.id}>{role.name}</SelectItem>
                                 ))}
                             </SelectContent>

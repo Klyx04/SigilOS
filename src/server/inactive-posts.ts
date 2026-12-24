@@ -283,6 +283,15 @@ export async function processInactivePostsRemindersAndAutoClose(): Promise<{
 
             if (!guildConfig) continue;
 
+            // Meneur parti/exclu (profil non ACTIVE ou absent de la guilde) : la run
+            // est abandonnée comme un contenu orphelin, sans rappel ni ping — même en stand-by.
+            const leaderInactiveEarly = (await inactiveGuildMemberIds(guildConfig.id, [run.leaderId])).has(run.leaderId);
+            if (leaderInactiveEarly) {
+                const closed = await abandonDreamRun(guildConfig.discordGuildId, run.id);
+                if (closed) songesRunsClosed++;
+                continue;
+            }
+
             // Stand-by : run suspendue → ni relance d'inactivité ni clôture J+21.
             if (isStandByActive(run.standBy)) {
                 continue;
@@ -301,14 +310,6 @@ export async function processInactivePostsRemindersAndAutoClose(): Promise<{
                 : Infinity;
 
             const reminderCount = run.reminders?.length || 0;
-            // Meneur parti/exclu (profil non ACTIVE ou absent de la guilde) : la run
-            // est abandonnée comme un contenu orphelin, sans rappel ni ping.
-            const leaderInactive = (await inactiveGuildMemberIds(guildConfig.id, [run.leaderId])).has(run.leaderId);
-            if (leaderInactive) {
-                const closed = await abandonDreamRun(guildConfig.discordGuildId, run.id);
-                if (closed) songesRunsClosed++;
-                continue;
-            }
             const leaderDiscordId = await getDiscordIdByUserId(run.leaderId);
             const leaderMention = leaderDiscordId ? `<@${leaderDiscordId}>` : "Chef de groupe";
             const runLink = `${getAppBaseUrl()}/dashboard/${guildConfig.discordGuildId}/songes`;

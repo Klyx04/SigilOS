@@ -72,10 +72,11 @@ describe("rappels — membres partis filtrés (les 7 crons)", () => {
         expect(raid).toContain("leadInactive");
     });
 
-    it("une run Songes dont le meneur est parti est abandonnée sans rappel", () => {
+    it("une run Songes dont le meneur est parti est abandonnée sans rappel, même en stand-by", () => {
         const inactive = codeOnly("src/server/inactive-posts.ts");
-        expect(inactive).toContain("leaderInactive");
-        expect(inactive).toMatch(/leaderInactive[\s\S]*abandonDreamRun\(/);
+        expect(inactive).toContain("leaderInactiveEarly");
+        expect(inactive).toMatch(/leaderInactiveEarly[\s\S]*abandonDreamRun\(/);
+        expect(inactive.indexOf("leaderInactiveEarly")).toBeLessThan(inactive.indexOf("isStandByActive(run.standBy)"));
     });
 });
 
@@ -87,11 +88,15 @@ describe("preset « Pilote de guilde »", () => {
         );
     });
 
-    it("le modèle est proposé dans la matrice aux seuls admins Discord/God", () => {
+    it("le modèle est proposé dans les deux matrices RBAC aux seuls admins Discord/God", () => {
         expect(read("src/app/dashboard/[guildId]/admin/permissions/page.tsx")).toContain("canGrantSensitive={!!user.isDiscordAdmin}");
+        expect(read("src/app/dashboard/[guildId]/admin/pilotage/page.tsx")).toContain("canGrantSensitive={!!user.isDiscordAdmin}");
         const ui = read("src/app/dashboard/[guildId]/admin/_components/permissions-manager.tsx");
         expect(ui).toContain("Modèle « Pilote de guilde »");
-        expect(ui).toContain("if (!pilotRoleId || !canGrantSensitive) return;");
+        expect(ui).toContain("if (!pilotRoleId || !canGrantSensitive");
+        // @everyone (id = guildId) ne doit jamais pouvoir recevoir le modèle.
+        expect(ui).toContain("pilotRoleOptions = roles.filter(r => r.id !== guildId)");
+        expect(ui).toContain("pilotRoleId === guildId");
     });
 });
 
@@ -99,17 +104,25 @@ describe("suppressions atomiques et RGPD", () => {
     const lifecycle = codeOnly("src/server/actions/lifecycle-actions.ts");
     const god = codeOnly("src/server/actions/god-lifecycle-actions.ts");
 
-    it("deleteProfileByAdmin et hardDeleteProfile utilisent une transaction", () => {
+    it("deleteProfileByAdmin, godPurgeMemberFromGuild et hardDeleteProfile utilisent une transaction", () => {
         const deleteAdmin = lifecycle.slice(
             lifecycle.indexOf("export async function deleteProfileByAdmin"),
             lifecycle.indexOf("export async function purgeMemberFromGuild"),
         );
         expect(deleteAdmin).toContain("db.$transaction(");
+        expect(deleteAdmin).toContain("reattributeGuildEvents(targetUserId, tx");
+        expect(deleteAdmin).toContain("timeout: 15000");
         const hardDelete = god.slice(
             god.indexOf("export async function hardDeleteProfile"),
             god.indexOf("export async function getSoftDeletedGuilds"),
         );
         expect(hardDelete).toContain("db.$transaction(");
+        const godPurge = god.slice(
+            god.indexOf("export async function godPurgeMemberFromGuild"),
+            god.indexOf("export async function transferGuildOwnership"),
+        );
+        expect(godPurge).toContain("db.$transaction(");
+        expect(godPurge).toContain("reattributeGuildEvents(target.userId, tx");
     });
 
     it("la suppression RGPD notifie APRÈS la suppression effective du User", () => {

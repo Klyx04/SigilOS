@@ -28,6 +28,7 @@ import { revokeDiscordOAuthToken } from "@/lib/discord-token-revoke";
 import { reattributeGuildEvents } from "@/server/deleted-member";
 
 import { db } from '@/lib/prisma';
+import type { Prisma } from '@prisma/client';
 import { isSuperAdmin, canGodAccess, canAccessBrick } from './super-admin-actions';
 import { getDisplayName } from "@/lib/display-name";
 import { revalidatePath } from 'next/cache';
@@ -865,8 +866,28 @@ export async function godPurgeMemberFromGuild(
         const wantAccount = !!options?.deleteAccount;
         const label = target.pseudoDofus || target.discordNickname || target.user.name || "Un membre";
 
-        // Profil de la guilde (cascade sur les données guilde).
-        await db.userProfile.delete({ where: { id: profileId } });
+        // Purge du compte plateforme : seulement si demandée ET s'il ne reste aucun autre profil.
+        const remainingOtherProfiles = wantAccount
+            ? await db.userProfile.count({ where: { userId: target.userId, id: { not: profileId } } })
+            : 1;
+        const deleteAccount = wantAccount && remainingOtherProfiles === 0;
+        const discordTokens = {
+            accessToken: target.user.accounts[0]?.access_token,
+            refreshToken: target.user.accounts[0]?.refresh_token,
+        };
+
+        // Profil (+ compte si dernier) + réattribution des événements dans la MÊME transaction :
+        // un échec de réattribution annule tout au lieu d'effacer les événements en cascade.
+        await db.$transaction(async (tx) => {
+            if (deleteAccount) {
+                await reattributeGuildEvents(target.userId, tx as unknown as Prisma.TransactionClient);
+            }
+            await tx.userProfile.delete({ where: { id: profileId } });
+            if (deleteAccount) {
+                await tx.user.delete({ where: { id: target.userId } });
+            }
+        }, { timeout: 15000 });
+        const accountDeleted = deleteAccount;
 
         // Révocation temps réel (lot 4f) : le socket encore ouvert est coupé.
         void publishGuildMemberRevoked({
@@ -875,22 +896,8 @@ export async function godPurgeMemberFromGuild(
             reason: "KICKED",
         });
 
-        // Purge du compte plateforme : seulement si demandée ET s'il ne reste aucun autre profil.
-        let accountDeleted = false;
-        if (wantAccount) {
-            const remaining = await db.userProfile.count({ where: { userId: target.userId } });
-            if (remaining === 0) {
-                const discordTokens = {
-                    accessToken: target.user.accounts[0]?.access_token,
-                    refreshToken: target.user.accounts[0]?.refresh_token,
-                };
-                await reattributeGuildEvents(target.userId).catch((err) => {
-                    logger.warn("[GOD] reattribution des événements impossible", { err: String(err) });
-                });
-                await db.user.delete({ where: { id: target.userId } });
-                await revokeDiscordOAuthToken(discordTokens);
-                accountDeleted = true;
-            }
+        if (accountDeleted) {
+            await revokeDiscordOAuthToken(discordTokens);
         }
 
         // Révocation immédiate : sessions (DB + marqueur JWT) + caches.

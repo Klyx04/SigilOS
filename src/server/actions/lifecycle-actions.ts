@@ -368,8 +368,9 @@ export async function deleteProfileByAdmin(guildId: string, profileId: string) {
         await closeMemberPublishedContent(guildId, profileId, targetUserId, "MEMBER_DELETED");
 
         // 1. Réattribution des événements + suppression profil + compte dans la MÊME
-        //    transaction : si quoi que ce soit échoue, rien n'est modifié (pas d'événements
-        //    réattribués pour un profil conservé, pas de profil supprimé sans son compte).
+        //    transaction : si une écriture DB échoue, les suppressions DB sont annulées
+        //    (closeMemberPublishedContent, appelé avant, reste hors transaction).
+        //    Timeout élargi : un compte avec beaucoup d'événements à réattribuer peut dépasser 5 s.
         await db.$transaction(async (tx) => {
             if (!hasOtherProfiles) {
                 await reattributeGuildEvents(targetUserId, tx as unknown as Prisma.TransactionClient);
@@ -378,7 +379,7 @@ export async function deleteProfileByAdmin(guildId: string, profileId: string) {
             if (!hasOtherProfiles) {
                 await tx.user.delete({ where: { id: targetUserId } });
             }
-        });
+        }, { timeout: 15000 });
 
         // Révocation temps réel (lot 4f) : le socket encore ouvert est coupé.
         // Publié APRÈS la suppression : un échec de la base ne révoque personne.

@@ -199,7 +199,7 @@
 
 | ID | Chantier | Livré |
 |---|---|---|
-| `AUDIT-SUPPRESSIONS` | Audit 24/12 (suppressions, JWT, e-mail, essais) | 24/12/2026 |
+| `AUDIT-SUPPRESSIONS` | Audit 24/12 (suppressions, JWT, e-mail, essais, rappels, pilote) | 24/12/2026 |
 | `GUIDES-SEO-RAIDS` | Guides, SEO, Rush, overlays raids, outils PWR/Brisage, énigmes coop (#1683–#1691 SEO 23/12) — verrous `guides-*`, `raid-*`, `*-lot7` | 23/12/2026 |
 | `UI-MISSIONS` | Missions — Gouache (2 pages, visuel, 5 modales) — verrou `missions-da-gouache` | 23/12/2026 |
 | `UI-CALENDAR` | Calendrier — DA Gouache (en-tête illustré Gouache, grille, cartes, 7 modales) — verrou `calendar-da-gouache` (5) | 21/12/2026 |

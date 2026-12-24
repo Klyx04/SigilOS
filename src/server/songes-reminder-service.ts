@@ -14,6 +14,7 @@ import { logger } from "@/lib/logger";
 import { getAppBaseUrl } from "@/lib/utils";
 import { sendChannelMessage } from "@/server/discord";
 import { buildRaidReminderMentions, raidReminderLeadLabel } from "@/lib/raid-reminder";
+import { inactiveGuildMemberIds } from "@/server/reminder-recipients";
 import { shouldSendScheduledH1Reminder } from "@/lib/h1-reminder";
 import { isStandByActive, STAND_BY_SKIP_REASON } from "@/lib/group-standby";
 import { redis } from "@/lib/redis";
@@ -109,8 +110,10 @@ export async function sendSongesReminders(
             }
 
             const targetUserIds = Array.from(new Set([...run.members.map((m: any) => m.userId), run.leaderId].filter(Boolean)));
-            const accounts = await db.account.findMany({
-                where: { userId: { in: targetUserIds }, provider: "discord" },
+            const inactive = await inactiveGuildMemberIds(guildConfig.id, targetUserIds);
+            const activeTargetUserIds = targetUserIds.filter((id) => !inactive.has(id));
+            const accounts = activeTargetUserIds.length === 0 ? [] : await db.account.findMany({
+                where: { userId: { in: activeTargetUserIds }, provider: "discord" },
                 select: { providerAccountId: true },
             });
             const mentions = buildRaidReminderMentions(accounts.map((a) => a.providerAccountId));

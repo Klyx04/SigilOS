@@ -233,6 +233,7 @@ export default async function PilotagePage({ params, searchParams }: Props) {
                     usersMappingEnabled={rbacUsersMappingEnabled}
                     hiddenPermissions={hiddenPermissions as any}
                     moduleStates={modules as unknown as Record<string, boolean>}
+                    canGrantSensitive={!!user.isDiscordAdmin}
                 />
             </section>
             </>

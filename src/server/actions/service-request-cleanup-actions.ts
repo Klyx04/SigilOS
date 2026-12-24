@@ -6,6 +6,7 @@ import { sanitizeMentions } from "@/server/discord";
 import { deleteServiceMessage, postServiceMessage } from "@/server/discord-services";
 import { resolveServiceRequestsChannelId } from "@/lib/service-discord";
 import { createNotification } from "@/server/actions/notification-actions";
+import { inactiveGuildMemberIds } from "@/server/reminder-recipients";
 import { ServiceRequestStatus, NotificationType, NotificationCategory } from "@prisma/client";
 
 /**
@@ -118,9 +119,12 @@ export async function processInactiveServiceRequests(): Promise<{
                 const isLast = nextIndex === REMINDER_DAYS.length - 1;
                 const label = `Rappel ${nextIndex + 1}/${REMINDER_DAYS.length}`;
 
-                // 1. Ping Discord du demandeur dans le canal des services
+                // 1. Ping Discord du demandeur dans le canal des services (jamais un membre parti)
                 if (channelId) {
-                    const clientDiscordId = await getDiscordIdByUserId(req.clientUserId);
+                    const inactive = req.guild?.id
+                        ? await inactiveGuildMemberIds(req.guild.id, [req.clientUserId])
+                        : new Set([req.clientUserId]);
+                    const clientDiscordId = inactive.has(req.clientUserId) ? null : await getDiscordIdByUserId(req.clientUserId);
                     const mention = clientDiscordId ? `<@${clientDiscordId}>` : sanitizeMentions(clientLabel);
                     const safeTitle = sanitizeMentions(listingTitle);
                     const content = isLast

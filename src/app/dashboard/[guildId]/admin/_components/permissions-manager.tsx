@@ -4,7 +4,8 @@ import { useState, useTransition, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { updateRBACMapping } from "@/server/actions/admin-actions";
-import { PERMISSIONS, PERMISSION_DETAILS, PERMISSION_MODULES, MODULE_ORDER as PERM_MODULE_ORDER, PERMISSION_GUILD_MODULES, type PermissionId, type PermissionModule } from "@/lib/permissions";
+import { PERMISSIONS, PERMISSION_DETAILS, PERMISSION_MODULES, MODULE_ORDER as PERM_MODULE_ORDER, PERMISSION_GUILD_MODULES, GUILD_PILOT_ROLE_PERMISSIONS, type PermissionId, type PermissionModule } from "@/lib/permissions";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PermissionCard } from "./permission-card";
 import { type Option } from "@/components/ui/multi-select";
 import { cn } from "@/lib/utils";
@@ -40,11 +41,13 @@ type Props = {
      * "Module : Actif/Inactif" des cartes). Absent = pas de chips.
      */
     moduleStates?: Record<string, boolean>;
+    /** Admin Discord natif ou God : seul habilité à octroyer le modèle Pilote (permissions sensibles). */
+    canGrantSensitive?: boolean;
 };
 
 const MODULE_ORDER = PERM_MODULE_ORDER;
 
-export function PermissionsManager({ guildId, roles, members, currentMapping, currentUsersMapping, usersMappingEnabled, hiddenPermissions = [], moduleStates }: Props) {
+export function PermissionsManager({ guildId, roles, members, currentMapping, currentUsersMapping, usersMappingEnabled, hiddenPermissions = [], moduleStates, canGrantSensitive = false }: Props) {
     // Transform: DB (Role -> Perms)  ==>  UI (Perm -> Roles)
     const initialPermState: Record<PermissionId, string[]> = Object.values(PERMISSIONS).reduce((acc, perm) => {
         acc[perm] = [];
@@ -86,6 +89,7 @@ export function PermissionsManager({ guildId, roles, members, currentMapping, cu
     const [isPending, startTransition] = useTransition();
     const [activeModule, setActiveModule] = useState<PermissionModule | "all">("all");
     const [searchQuery, setSearchQuery] = useState("");
+    const [pilotRoleId, setPilotRoleId] = useState("");
     // Track which module sections are collapsed (only relevant in "all" view)
     const [collapsed, setCollapsed] = useState<Record<PermissionModule, boolean>>({} as Record<PermissionModule, boolean>);
 
@@ -107,6 +111,23 @@ export function PermissionsManager({ guildId, roles, members, currentMapping, cu
 
     const handleUserChange = (permId: PermissionId, newUserIds: string[]) => {
         setUserState(prev => ({ ...prev, [permId]: newUserIds }));
+    };
+
+    const handleApplyPilotPreset = () => {
+        if (!pilotRoleId || !canGrantSensitive || pilotRoleId === guildId) return;
+        const role = roles.find((r) => r.id === pilotRoleId);
+        setPermState((prev) => {
+            const next = { ...prev };
+            for (const perm of GUILD_PILOT_ROLE_PERMISSIONS) {
+                const current = new Set(next[perm] || []);
+                current.add(pilotRoleId);
+                next[perm] = Array.from(current);
+            }
+            return next;
+        });
+        toast.success(
+            `Modèle « Pilote de guilde » appliqué à ${role?.name || "ce rôle"} — clique sur Sauvegarder pour valider.`
+        );
     };
 
     const handleSave = () => {
@@ -160,6 +181,9 @@ export function PermissionsManager({ guildId, roles, members, currentMapping, cu
     };
 
     const roleOptions = roles.map(r => ({ label: r.name, value: r.id, color: r.color }));
+    // Le rôle @everyone (id = guildId) n'est jamais proposé au modèle Pilote : l'octroyer
+    // donnerait system:god + system:rbac à toute la guilde en un clic.
+    const pilotRoleOptions = roles.filter(r => r.id !== guildId);
     // La clé du usersMapping DOIT être le Discord ID (snowflake) : getUserContext
     // lit `individualMapping[discordUserId]`. Le fallback `|| m.userId` (UUID interne)
     // rendait la permission silencieusement inopérante. Un membre sans compte Discord
@@ -320,6 +344,41 @@ export function PermissionsManager({ guildId, roles, members, currentMapping, cu
                             attribuer pour l&apos;instant. Les attributions existantes sont conservées et
                             redeviendront effectives à la réactivation.
                         </p>
+                    </div>
+                </div>
+            )}
+
+            {/* Modèle « Pilote de guilde » : continuité du pilotage sans admin Discord */}
+            {canGrantSensitive && pilotRoleOptions.length > 0 && (
+                <div className="flex flex-col gap-4 rounded-2xl border border-border bg-surface/50 p-5 md:flex-row md:items-center md:justify-between">
+                    <div className="space-y-1">
+                        <p className="text-sm font-semibold text-foreground">Modèle « Pilote de guilde »</p>
+                        <p className="text-xs text-muted-foreground max-w-2xl">
+                            Donne à un rôle Discord les droits complets du dashboard (membres, réglages, RBAC)
+                            sans permission native Administrateur Discord : plusieurs membres peuvent ainsi
+                            reprendre le pilotage si l&apos;admin Discord s&apos;arrête.
+                        </p>
+                    </div>
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <Select value={pilotRoleId} onValueChange={setPilotRoleId}>
+                            <SelectTrigger className="h-10 w-full sm:w-56" aria-label="Rôle à promouvoir pilote de guilde">
+                                <SelectValue placeholder="Choisir un rôle Discord" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {pilotRoleOptions.map((role) => (
+                                    <SelectItem key={role.id} value={role.id}>{role.name}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={handleApplyPilotPreset}
+                            disabled={!pilotRoleId}
+                            className="h-10"
+                        >
+                            Appliquer le modèle
+                        </Button>
                     </div>
                 </div>
             )}

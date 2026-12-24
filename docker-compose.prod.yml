@@ -305,6 +305,8 @@ services:
       # que l'app bêta : persistant entre deux deploys, et invisible de la prod.
       - assets-beta-data:/app/public/uploads/assets-dofus
       - /home/sigiladmin/SigilOS/public/game-data:/app/public/game-data
+      # Lot 2 bis — lecture seule des snapshots client pour la réconciliation (dry-run/apply).
+      - uploads-beta-data:/app/private_uploads:ro
     networks:
       - beta-net
 

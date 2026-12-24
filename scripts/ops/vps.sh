@@ -17,6 +17,7 @@
 #   class-watch <beta|prod> [--apply]         veille classes prod/bêta + icônes + manifeste
 #   rush-fix-added <beta|prod> [--apply]      corrige les données des quêtes ajoutées du Rush
 #   rush-audit <beta|prod> [--apply]          audit + restructuration du guide Rush (522 séquences / 29 blocs)
+#   game-reconcile beta [--apply] [a|b|c|all] réconciliation données de jeu bêta depuis snapshot stable
 #
 # Sans `--apply`, tout est en dry-run. `--apply` est le seul mot qui écrit.
 # Procédure et rollback : docs/agents/vps-ops.md.
@@ -42,6 +43,7 @@ Usage : ./scripts/ops/vps.sh <verbe> <beta|prod> [options]
   class-watch <env> [--apply]                   classes DofusDB prod/bêta (additif, sans suppression)
   rush-fix-added <env> [--apply]                quêtes ajoutées du Rush (625/626, 710/711, 1317, positions)
   rush-audit <env> [--apply]                    audit + restructuration du guide Rush (29 blocs / 522 séquences)
+  game-reconcile beta [--apply] [a|b|c|all]     réconciliation données de jeu bêta (dry-run par défaut)
 
 Sans --apply, tout est en dry-run. `class-watch --apply` écrit le manifeste de CET
 environnement, les icônes des classes hors code dans le volume et le journal God.
@@ -238,6 +240,26 @@ UNION ALL
 SELECT 'sequences_combats_sans_tags', count(*)::text
 FROM seq_counts WHERE tags = 0 AND combats > 0;
 SQL
+    ;;
+
+  game-reconcile)
+    env="$(env_or_die "${2:-}")"
+    [[ "$env" == "beta" ]] || die "game-reconcile : bêta uniquement"
+    mode="$(mode_or_die "${3:-}")"
+    pass="${4:-all}"
+    case "$pass" in
+      a|b|c|all) ;;
+      *) die "passe inconnue : $pass (attendu a|b|c|all)" ;;
+    esac
+    trace "game-reconcile $env $mode $pass"
+    compose "$env" build "ops-$env"
+    if [[ "$mode" == "--apply" ]]; then
+      compose "$env" run --rm -T --no-deps "ops-$env" \
+        npx -y tsx scripts/reconcile-game-data.ts --apply "$pass"
+    else
+      compose "$env" run --rm -T --no-deps "ops-$env" \
+        npx -y tsx scripts/reconcile-game-data.ts "$pass"
+    fi
     ;;
 
   ""|-h|--help)

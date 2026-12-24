@@ -31,6 +31,14 @@ describe("ops-runbook — image et services", () => {
     expect(COMPOSE).toMatch(/profiles: \["ops"\]/);
   });
 
+  it("ops-beta lit le volume des snapshots bêta en lecture seule (réconciliation)", () => {
+    const start = COMPOSE.indexOf("ops-beta:");
+    const end = COMPOSE.indexOf("ops-prod:");
+    const block = COMPOSE.slice(start, end);
+    expect(block).toContain("uploads-beta-data:/app/private_uploads:ro");
+    expect(block).not.toContain("uploads-prod-data");
+  });
+
   it("les services ops n'ont pas de container_name (compatible avec run --rm)", () => {
     const start = COMPOSE.indexOf("ops-beta:");
     const end = COMPOSE.indexOf("discord-bot-beta:");

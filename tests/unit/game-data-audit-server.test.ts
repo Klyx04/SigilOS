@@ -435,6 +435,36 @@ describe("runGameDataAudit", () => {
         });
     });
 
+    it("ignore les ids techniques <= 0 des référentiels (pas des effets/caractéristiques manquants)", async () => {
+        writeGz(
+            { version: "3.8.4.9", sha: SHA_RELEASE },
+            "effects",
+            [
+                { id: 0, description: "Technique" },
+                { id: -5, description: "Technique négative" },
+            ],
+        );
+        writeGz(
+            { version: "3.8.4.9", sha: SHA_RELEASE },
+            "characteristics",
+            [
+                { id: -1, name: "Inconnue" },
+                { id: 0, name: "Points de vie" },
+            ],
+        );
+        mockDb.gameEffect.findMany.mockResolvedValue([]);
+        mockDb.gameCharacteristic.findMany.mockResolvedValue([]);
+        const report = await runGameDataAudit();
+        expect(report.families.find((family) => family.dataset === "effects")).toMatchObject({
+            missingInDb: 0,
+            orphanInDb: 0,
+        });
+        expect(report.families.find((family) => family.dataset === "characteristics")).toMatchObject({
+            missingInDb: 0,
+            orphanInDb: 0,
+        });
+    });
+
     it("lit les objets de la base par lots (curseur) sans doublon ni omission", async () => {
         const total = 1005;
         writeGz(

@@ -84,7 +84,13 @@ ssh …sigilos-agent-ops "verify"                 # rush-verify + rush-combats (
 ssh …sigilos-agent-ops "class-watch"            # dry-run ; "class-watch --apply" pour appliquer
 ssh …sigilos-agent-ops "rush-fix-added"         # dry-run ; "rush-fix-added --apply" pour appliquer
 ssh …sigilos-agent-ops "rush-audit"             # dry-run ; "rush-audit --apply" pour appliquer (dump préalable)
+ssh …sigilos-agent-ops "game-reconcile"          # dry-run réconciliation bêta (snapshot stable → base)
+ssh …sigilos-agent-ops "game-reconcile --apply a" # applique la passe a|b|c|all (dump préalable obligatoire)
 ```
+
+`game-reconcile` est **bêta uniquement**, dry-run par défaut, passes `a` (référentiels),
+`b` (panoplies), `c` (quêtes) ; aucune suppression et journal `GameDataChangeLog` pour chaque écriture.
+Le conteneur `ops-beta` monte le volume bêta `uploads-beta-data` en **lecture seule** pour lire les snapshots.
 
 `deploy-beta <sha7>` refuse un SHA absent d'`origin/dev`, une CI non verte ou un tag non
 publié sur les 4 images GHCR. `~/backups/agent-ops.log` trace chaque `START`, `END`, `rc`

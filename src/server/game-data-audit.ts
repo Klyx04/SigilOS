@@ -451,7 +451,9 @@ async function auditEffects(snapshot: SnapshotForAudit): Promise<GameDataAuditFa
     await forEachSnapshotRecord(snapshot, "effects", (record) => {
         snapshotCount += 1;
         const id = normalizeInt(record.id);
-        if (id === null) return;
+        // Ids techniques du client (0, négatifs) : absents du référentiel DofusDB par contrat
+        // (`referential-siphon` ne garde que les ids > 0), pas des effets manquants.
+        if (id === null || id <= 0) return;
         seen.add(id);
         if (!dbIds.has(id)) {
             missingInDb += 1;
@@ -469,7 +471,7 @@ async function auditEffects(snapshot: SnapshotForAudit): Promise<GameDataAuditFa
         dataset: "effects",
         label: "Effets",
         table: "GameEffect",
-        note: "Comparaison par identifiant uniquement : les libellés client (gabarits) et DofusDB ne sont pas comparables tels quels.",
+        note: "Comparaison par identifiant uniquement (ids techniques ≤ 0 ignorés, absents du référentiel) : les libellés client (gabarits) et DofusDB ne sont pas comparables tels quels.",
         snapshotCount,
         databaseCount: rows.length,
         snapshotFreshness: snapshotExtractedAt(snapshot, "effects"),
@@ -496,7 +498,8 @@ async function auditCharacteristics(snapshot: SnapshotForAudit): Promise<GameDat
     await forEachSnapshotRecord(snapshot, "characteristics", (record) => {
         snapshotCount += 1;
         const id = normalizeInt(record.id);
-        if (id === null) return;
+        // Ids techniques (-1, 0) absents du référentiel DofusDB par contrat (ids > 0).
+        if (id === null || id <= 0) return;
         seen.add(id);
         const dbRow = dbMap.get(id);
         if (!dbRow) {
@@ -525,6 +528,7 @@ async function auditCharacteristics(snapshot: SnapshotForAudit): Promise<GameDat
         dataset: "characteristics",
         label: "Caractéristiques",
         table: "GameCharacteristic",
+        note: "Ids techniques ≤ 0 ignorés (absents du référentiel DofusDB par contrat).",
         snapshotCount,
         databaseCount: rows.length,
         snapshotFreshness: snapshotExtractedAt(snapshot, "characteristics"),

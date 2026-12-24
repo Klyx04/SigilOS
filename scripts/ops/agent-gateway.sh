@@ -16,6 +16,7 @@
 #   class-watch [--apply]          veille classes bêta (dry-run par défaut)
 #   rush-fix-added [--apply]       corrige les données des quêtes ajoutées (dry-run par défaut)
 #   rush-audit [--apply]           audit + restructuration du guide Rush (dry-run par défaut)
+#   game-reconcile [--apply] [a|b|c|all]  réconciliation données de jeu bêta (dry-run par défaut)
 #
 # Aucun verbe prod, aucune suppression, aucun shell libre.
 # =============================================================================
@@ -39,6 +40,7 @@ Verbes autorisés (bêta uniquement) :
   class-watch [--apply]
   rush-fix-added [--apply]
   rush-audit [--apply]
+  game-reconcile [--apply] [a|b|c|all]
 EOF
 }
 
@@ -212,6 +214,26 @@ case "$VERB" in
             run_logged "rush-audit beta --apply" ./scripts/ops/vps.sh rush-audit beta --apply
         else
             run_logged "rush-audit beta" ./scripts/ops/vps.sh rush-audit beta
+        fi
+        ;;
+    game-reconcile)
+        if [[ -n "$ARG1" && "$ARG1" != "--apply" ]]; then
+            die "option inconnue pour game-reconcile : $ARG1"
+        fi
+        if [[ -z "$ARG1" && -n "$ARG2" ]]; then
+            die "préciser --apply avant la passe"
+        fi
+        if [[ -n "$ARG2" ]]; then
+            case "$ARG2" in
+                a|b|c|all) ;;
+                *) die "passe inconnue pour game-reconcile : $ARG2" ;;
+            esac
+        fi
+        pass="${ARG2:-all}"
+        if [[ "$ARG1" == "--apply" ]]; then
+            run_logged "game-reconcile beta --apply ${pass}" ./scripts/ops/vps.sh game-reconcile beta --apply "${pass}"
+        else
+            run_logged "game-reconcile beta" ./scripts/ops/vps.sh game-reconcile beta
         fi
         ;;
     help|--help|-h)

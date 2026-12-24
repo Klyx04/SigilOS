@@ -20,7 +20,7 @@ describe("passerelle ops bêta — surface fermée", () => {
     });
 
     it("n'accepte que les verbes bêta listés et refuse le reste (prod incluse)", () => {
-        for (const verb of ["status", "list-beta", "deploy-beta", "dump", "verify", "class-watch", "rush-fix-added", "rush-audit"]) {
+        for (const verb of ["status", "list-beta", "deploy-beta", "dump", "verify", "class-watch", "rush-fix-added", "rush-audit", "game-reconcile"]) {
             expect(GATEWAY).toMatch(new RegExp(`^\\s*${verb}\\)`, "m"));
         }
         expect(GATEWAY).not.toMatch(/^\s*prod\)/m);
@@ -54,6 +54,26 @@ describe("passerelle ops bêta — surface fermée", () => {
         expect(VPS).toContain("npx -y tsx scripts/fix-rush-sylvestre-audit.ts --apply");
         expect(VPS).toMatch(/npx -y tsx scripts\/fix-rush-sylvestre-audit\.ts\s/);
         expect(VPS).toContain('trace "rush-audit $env $mode"');
+    });
+
+    it("expose game-reconcile en dry-run par défaut, --apply seul et passes bornées (bêta)", () => {
+        expect(GATEWAY).toContain('run_logged "game-reconcile beta" ./scripts/ops/vps.sh game-reconcile beta');
+        expect(GATEWAY).toContain(
+            'run_logged "game-reconcile beta --apply ${pass}" ./scripts/ops/vps.sh game-reconcile beta --apply "${pass}"',
+        );
+        expect(GATEWAY).toContain('die "option inconnue pour game-reconcile');
+        expect(GATEWAY).toContain('die "passe inconnue pour game-reconcile');
+        const body = GATEWAY.slice(
+            GATEWAY.indexOf("game-reconcile)"),
+            GATEWAY.indexOf("help|--help|-h)"),
+        );
+        expect(body).toContain("a|b|c|all");
+        expect(body).not.toContain("prod");
+        expect(VPS).toMatch(/^\s*game-reconcile\)/m);
+        expect(VPS).toContain('[[ "$env" == "beta" ]] || die "game-reconcile : bêta uniquement"');
+        expect(VPS).toContain("npx -y tsx scripts/reconcile-game-data.ts --apply");
+        expect(VPS).toContain("npx -y tsx scripts/reconcile-game-data.ts \"$pass\"");
+        expect(VPS).toContain('trace "game-reconcile $env $mode $pass"');
     });
 
     it("rejette les métacaractères et borne les arguments", () => {

@@ -1,8 +1,8 @@
 # 🎮 Données de jeu — client Dofus primaire, fiches & Ressources
 
-> **Statut** : référence du chantier (mesures, décisions, lots). L'ordre et les rangs vivent dans `docs/ROADMAP.md` (rangs 31 et 70).
-> **Dernière mesure** : 23/12/2026, `dev` `7c030e38`, client stable local `3.8.4.9` (beta `3.8.8.17`).
-> **Périmètre** : pipeline de données de jeu, fiches encyclopédie, refonte des 6 onglets Ressources, preuve d'éjection des providers. Les **placements de donjons** sont cadrés en §5 (hors lots 0–5). L'extraction du client est **privée et hors dépôt** (jamais commitée).
+> **Statut** : référence du chantier (mesures, décisions, lots). L'ordre et les rangs vivent dans `docs/ROADMAP.md` (rangs 31, 70 et 77).
+> **Dernière mesure** : 24/12/2026, `dev` `2f7925499`, client stable local `3.8.4.9` (beta `3.8.8.17`).
+> **Périmètre** : pipeline de données de jeu, fiches encyclopédie, refonte des 6 onglets Ressources, preuve d'éjection des providers, **nettoyage du module God « Données de jeu »**. Les **placements de donjons** sont cadrés en §5 (hors lots 0–5). L'extraction du client est **privée et hors dépôt** (jamais commitée). Les **rendus de classes / skinator** vivent dans `docs/plans/PLAN-RENDUS-PERSONNAGES.md` (parking).
 
 ---
 
@@ -42,6 +42,15 @@
 - **DofusDB** : encore cité dans ~53 fichiers `src/` (siphons, routes, seed, fallbacks). Le « 100 % local » n'est vrai que pour la recherche et la fiche Ressources.
 - **Curation God jamais écrasée** : écrit dans le contrat, pas outillé ni vérifié sur tous les imports.
 - **Preuve d'éjection** : les kill-switch n'existent que pour le catalogue objets/panoplies/recettes et la recherche.
+
+### Couverture client mesurée (24/12/2026)
+
+- **Racines client** : le client stable `3.8.4.9` expose **207 racines `data_assets_*dataroot`** ; l'outil privé en extrait **31 datasets** (30 racines + le scan `dungeon_maps`).
+- **Extrait** : items 21 881, types 238, super-types 25, effets 899, caractéristiques 123, panoplies 961, recettes 4 768 ; monstres 5 205 grades / 274 races / 36 super-races ; sorts 17 702 / 35 553 niveaux / 6 574 états / 20 classes ; géographie 42 mondes / 10 super-zones / 70 zones / 590 sous-zones / 15 686 cartes ; donjons 207 + 844 salles ; quêtes 1 998 / 2 249 étapes / 15 729 objectifs / 44 catégories / 18 types ; succès 2 857 / 9 173 objectifs / 6 704 récompenses.
+- **Présent dans le client, non extrait** : `almanaxcalendars` / `almanaxcategories` / `almanaxzodiacs`, `guildmissions` + `guildmission*` (8 racines), `npcs` / `npcmessages` / `npcactions` / `npcdialogskins`, `queststeprewards`, `infinitedream*` (6), `anomalies`, `breachbosses` / `breach*`, `worldevents*`, `dofusprogressions`, `appearances` (194), `titles` / `ornaments` / `preseticons` / `cardbackgrounds` / `emoticons`, `waypoints`, `jobs` / `skills`, `collectables`, `guildraids*`, `challenges`, `modsters`.
+- **Personnages / images** : `Characters/Skins` 5 704 bundles / 891 Mo, `Characters/Bones` 9 349 bundles / 5,5 Go (squelettes 2D : `1-static`, `1-<classe>-static` 24 anims, `1-movement` 25 anims marche/course/nage 5 directions, `1-combat` 64 attaques + `1-<classe>-combat`, `1-metier`), `bodies` 116, `heads` 658, `breeds` 20 ; `Picto/Worldmaps` 1 296 textures / 553 Mo, `Map/Data` 564 bundles / 533 Mo, `Map/Textures/1x` 1 022 bundles / 1,4 Go (**1x seulement**, pas de 2x), `Picto/UI` (icônes Dofus, illustrations, documents). 1 081 objets ont un `appearance_id` sur 2 420 cosmétiques (surtout familiers / montiliers / montures).
+- **Dettes mesurées** : `GameItem` bêta à 0 divergent / 0 manquant / 335 orphelins sur les champs audités, mais **écrit par `game-items-siphon` (DofusDB)** et non par le snapshot client ; passes auto A/B/C seulement ; Almanax toujours `api.dofusdu.de` (`resources-actions.ts`) ; conditions structurées DofusDude ; tuiles HD DofusDB (15 356 fichiers, ~2 Go, gitignorés) ; images via le proxy `/api/assets-dofus` (2 294 apparences monstres) ; 3 491 monstres + 192 donjons + 62 entrées guide Dofus = sous-ensembles éditoriaux ; 1 donjon divergent.
+- **Module God « Données de jeu » (état)** : 5 onglets (Tableau, Outil client, Siphons DofusDB, Éditeurs, Outils locaux), 10 éditeurs, 12 datasets de veille, siphons DofusDB/Dofensive, bannière « veille des conditions » abandonnée, liens/champs externes (DofusDB, Dofensive, DPLN, Metamob), pages satellites (`/god/game-data/archimonstres` en doublon, `/god/quetes-dofus`, `/god/resources`, `/god/rush-sylvestre`), ~22 scripts `scripts/siphon-*` et ~22 JSON `public/game-data/*.json` legacy.
 
 ---
 
@@ -89,6 +98,31 @@
   - **Exécution bêta (24/12/2026)** : dump préalable `~/backups/sigilos-beta-2026-12-24-0053.dump` (11 Mo) ; fenêtre hors crons écrivains (`data-watch` dimanche 05:00 UTC, `sync-monster-stats` 03:45 UTC) ; dry-run complet OK puis `game-reconcile --apply a|b|c` : **A** 1 effet créé (#4078, 0 caractéristique) ; **B** 23 panoplies créées (effets non mappables ignorés/signalés : 146 sur #370, 2897 sur #507) + 2 mises à jour (#652 pièce 35058, #1125 pièces 34837/34840) ; **C** 20 quêtes créées (6 homonymes ` (#id)`) + 3 corrigées (#470 renommée « Un bon gros par vingt », #2551/#2552 `levelMax` 40 → 200) ; journal `GameDataChangeLog` par passe. **Audit final** : `missingInDb` 3 683 (uniquement sous-ensembles éditoriaux : 3 491 monstres + 192 donjons), `orphanInDb` 414 (335 objets, 6 monstres, 11 donjons, 62 guide Dofus), `divergent` 1 (1 donjon) ; **objets, panoplies, effets, caractéristiques, quêtes et grimoires à 0 manquant / 0 divergent**. Rollback = dump.
   - **Hors phase 2** : enrichissement complet des fiches/contenus de quêtes (Lot 3), Gouache (Lot 4), éjection DofusDB/Dofensive/DofusDude (Lot 5) ; le snapshot bêta `3.8.8.17` reste une préversion (anomalie 755 succès), pas une cible de réalignement.
 
+### Lot 2 quater — réconciliation client des objets, recettes et du bestiaire (à faire)
+
+> La « passe D manuelle » de la phase 2 ci-dessus ne concernait que les orphelins et le donjon divergent. Les passes ci-dessous sont les **prochaines écritures client** dans la réconciliation bêta.
+
+- **Passe D — objets & recettes (prochaine)** :
+  - Adaptateur pur `items` → `GameItem` : nom, niveau, description, `typeId`/`typeName`, `superTypeId`/`superTypeName`, catégorie (mêmes règles que `resolveMarketItemFamily`), prix PNJ, poids, panoplie, critères, `effects` + `nativeEffects` au format attendu par l'UI (`effectId`, `diceNum`, `diceSide`, `value`…), `dataHash`. Les flags `twoHanded` / `isLegendary` / `isSaleable` sont **mesurés champ par champ avant écriture** (le client ne les expose pas forcément directement).
+  - Adaptateur `recipes` (4 768) → `GameItem.recipe` + `hasRecipe` à la forme `SiphonedRecipe` consommée par l'encyclopédie.
+  - Passe `d` dans `game-reconcile` (dry-run par défaut, `--apply d`, verrou, journal `GameDataChangeLog`, aucune suppression, curation God préservée) : crée les objets absents d'une future stable, met à jour les divergents ; les 335 orphelins restent en décision manuelle.
+  - Auto bêta : la passe D rejoint A/B/C dans `maybeAutoReconcileClientSnapshot` (snapshot stable, sans anomalie, bêta uniquement) + audit + notification God.
+  - Audit étendu : famille `items` complétée (description, recettes, critères, flags) + famille `recipes`.
+  - Neutraliser les écrivains DofusDB concurrents de `GameItem` sur la bêta (`data-watch` ITEMS, `game-items-siphon`, `fillMissingItemRecipesCore`).
+  - Preuves : dry-run chiffré, tests adaptateurs + audit, dump bêta, `game-reconcile --apply d`, audit 0 divergent, sentinelles #34719 / #34720 / recette #44, contrôle visuel Ressources + variantes, CI verte. **Sans migration.**
+  - Hors passe D (assumé) : conditions structurées DofusDude (Lot 5), obtention/drops (Lot 3, nécessiterait un stockage + migration), icônes client (lot images), prod (manuelle).
+- **Passe E — bestiaire / fiches mobs** :
+  - Source client : `monsters` (5 205 grades, 274 races, 36 super-races, stats, résistances, sorts, drops, sous-zones), `spells` / `spell_levels`, `achievements`.
+  - Cible : `MonsterStat` (grades, résistances, sorts au format `apCost`/`effects` attendu par l'UI, drops, sous-zones) à la place de DofusDB/Dofensive ; enrichir `Monster` / `MonsterFamily` existants (niveau, famille, image, nom) **sans créer les 3 491 fiches manquantes** (décision produit/SEO) ; `Dungeon` (192 manquants, 1 divergent) reste éditorial et à part.
+  - Contrôle visuel obligatoire sur une fiche boss (ex. Bouftou Royal #147) avant de couper Dofensive (`sync-monster-stats`).
+- **Lots suivants (parking ordonné)** : F1 quêtes complètes (`queststeprewards`, dialogues `npcmessages`/`npcactions`, `contentJson` client) ; F2 Almanax (`almanax*` → sortir DofusDude) ; F3 missions de guilde (`guildmission*` → remplacer le script) ; F4 PNJ (6 494 noms, pas de portraits ; `npcs`/`npcmessages`/`npcactions` dispo) ; F5 Songes (`infinitedream*`), anomalies/breach, `guildraids*` ; F6 `dofusprogressions` / Dofusdex ; F7 icônes client ; F8 tuiles HD (moteur de rendu des cartes depuis `Map/Data` + `Map/Textures/1x` + `Picto/Worldmaps`) ; F9 éjection providers + prod.
+- **Nettoyage du module God « Données de jeu »** :
+  - **Cible** : 3 sections — **Synchro client** (version, snapshots, anomalies, changelog Discord, audit, journal, état des passes, réconciliation), **Curation God** (les éditeurs réellement utilisés, un seul ouvert à la fois, sans champs/liens externes), **Outils** (import/export, maintenance utile).
+  - **Vague 1 — UI maintenant, sans migration** : retirer la veille conditions abandonnée, la veille classes, les 12 datasets de veille et panneaux morts ; parquer les siphons DofusDB encore utiles dans un onglet « Legacy » étiqueté ; retirer les champs et liens externes des éditeurs (DofusDB, Dofensive, DPLN, Metamob) et rediriger `/god/game-data/archimonstres` vers l'éditeur Archis & Boss.
+  - **Vague 2 — couper les écrivains** quand les passes client les remplacent : `data-watch` (ITEMS/QUESTS), `siphon-item-sets`, `siphon-item-conditions`, `sync-monster-stats`, `class-watch`, `siphon-monster-assets`, `sync-dofensive-maps`, `bounty-siphon`.
+  - **Vague 3 — purge code & fichiers (accord explicite)** : composants/actions/routes/workers inutilisés, `public/game-data/*.json` legacy, doublons `src/data/`, scripts `siphon-*` remplacés par `client-siphon`, tests associés ; colonnes `dofusdbId`/`dofusdbUrl`/`dofensiveUrl`/… plus tard via migration. Chaque suppression vérifiée par `git grep` (aucun pointeur mort).
+  - Aucune suppression de données DB ni migration dans la vague 1 ; `docs/MAINTENANCE.md` mis à jour au moment où les crons sont coupés.
+
 ### Lot 3 — fiches encyclopédie
 - Recherche 100 % locale (variantes comprises) branchée sur le catalogue à jour.
 - Fiche item complète : effets, panoplie + paliers, recette locale, obtention (monstres/taux/zones/quêtes/succès), utilisation, liens internes (monstres, quêtes, donjons).
@@ -112,7 +146,8 @@
 - **Curation God** : outiller un verrou « ne jamais écraser une ligne curée » et le vérifier sur tous les imports.
 - **Images** : rester dans la chaîne locale existante (`/api/assets-dofus`, `ASSETS_WEBP`, souveraineté images S1→S2).
 - **Périmètre placements** : voir §5 ; ne pas mélanger avec les lots 0–5.
-- **Décisions ouvertes** : aucun blocage pour les lots 0 bis à 2 bis ; trancher le remplacement DofusDude (client vs snapshot) avant le lot 5.
+- **Décisions actées (24/12/2026)** : source client primaire ; auto bêta seulement, prod manuelle ; aucune suppression de données ni migration sans accord explicite ; conditions = DofusDude jusqu'au Lot 5 ; obtention/drops = Lot 3 ; 335 orphelins objets, 3 491 monstres et 192 donjons restent éditoriaux ; **rendus de classes / skinator = parking** (socle → catalogue objet → skin → UI) ; **module God « Données de jeu » = 3 sections, nettoyage en 3 vagues**.
+- **Décisions ouvertes** : créer ou non les 3 491 fiches monstres manquantes (produit/SEO) ? supprimer les colonnes `dofusdbId`/`dofusdbUrl`/`dofensiveUrl`/… (migration) ? priorité du skinator face au tooling ? ; trancher le remplacement DofusDude (client vs snapshot) avant le lot 5.
 
 ---
 
@@ -137,3 +172,4 @@
 - `src/components/ressources/ItemSearchPanel.tsx`, `src/lib/ressources/encyclopedia-display.ts`, `src/components/ressources/ResourcesTabs.tsx`.
 - `src/server/actions/dofus-variants-actions.ts`, `src/lib/dofusdude-client.ts`, `src/lib/item-conditions-siphon.ts`.
 - `scripts/siphon-*.py`, `scripts/siphon-tactical-maps.py`, `docs/MAINTENANCE.md`.
+- `docs/plans/PLAN-RENDUS-PERSONNAGES.md` (rendus de classes / skinator, parking) ; `src/components/admin/GameDataInterface.tsx` (module God à nettoyer).

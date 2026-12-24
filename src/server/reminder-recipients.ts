@@ -13,15 +13,18 @@ export async function inactiveGuildMemberIds(guildConfigId: string, userIds: str
     const unique = [...new Set(userIds.filter(Boolean))];
     if (!guildConfigId || unique.length === 0) return new Set();
     try {
-        const rows = await db.userProfile.findMany({
+        // On raisonne par profils ACTIVE : un utilisateur sans AUCUN profil dans
+        // cette guilde (profil purgé alors qu'il a une autre guilde) est inactif ici.
+        const activeRows = await db.userProfile.findMany({
             where: {
                 guildId: guildConfigId,
                 userId: { in: unique },
-                status: { not: "ACTIVE" },
+                status: "ACTIVE",
             },
             select: { userId: true },
         });
-        return new Set(rows.map((row) => row.userId));
+        const active = new Set(activeRows.map((row) => row.userId));
+        return new Set(unique.filter((id) => !active.has(id)));
     } catch (error) {
         logger.warn("[ReminderRecipients] lecture des profils impossible — aucun ping", {
             err: error instanceof Error ? error.message : String(error),

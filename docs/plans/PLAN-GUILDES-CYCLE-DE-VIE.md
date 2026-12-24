@@ -78,7 +78,7 @@ deux endroits différents.
 | # | Question à trancher | Ce que ça change pour l'utilisateur | Effort | Si on ne décide pas |
 |---|---|---|---|---|
 | **D-A** | Mesure-t-on l'**inactivité réelle** ? | ✅ **tranché le 02/11/2026** : `User.lastSeenAt` existe (écrit au plus 1×/h), la rétention exige 90 j **sans activité** — un compte vu récemment n'est plus purgé | livré (`src/server/last-seen.ts`) | — (soldé) |
-| **D-B** | Garde-t-on une **preuve de suppression** ? | ✅ **tranché puis livré le 02/11/2026** : une ligne `AuditLog` **plateforme** (`guildId: null`, `isGodLog: true`, `GUILD_PURGED`) est écrite **avant** l'effacement, avec le nom, le snowflake, le motif et l'échéance ; elle survit à la cascade et suit la rétention plateforme (**90 j**) | livré (`src/server/guild-purge-core.ts`) | — (soldé) |
+| **D-B** | Garde-t-on une **preuve de suppression** ? | ⚠️ **02/11/2026** : preuve `GUILD_PURGED` 90 j livrée, puis **retirée le 24/12/2026** (décision user « 0 trace ») : suppression des tickets support et images de docs orphelines à la place | livré (`src/server/guild-purge-core.ts`) | — (soldé) |
 | **D-C** | Peut-on **geler** une purge (litige, incident) ? | God peut purger n'importe quand, sans frein | petit (drapeau `purgeHold` + garde dans le cron) | une purge peut détruire une preuve en cours d'examen |
 | **D-D** | Offre-t-on un **export** des données d'une guilde ? | **long terme** (décision user du 02/11/2026) : la suppression existe (RGPD), la **portabilité** non | moyen (sérialisation + lien signé) | demande RGPD traitée à la main |
 | **D-E** | Prévenir **hors application** (e-mail) ? | aujourd'hui seul celui qui **revient** sur le dashboard voit le compte à rebours | moyen (fournisseur + gabarits) | suppression sans aucun préavis |
@@ -227,8 +227,9 @@ purge **pas** les caches. Un membre peut donc naviguer **jusqu'à 60 s** sur une
 
 ## Comment démarrer (sans attendre S5)
 
-1. ~~Prendre **S1** (preuve de suppression)~~ — **livré le 02/11/2026** : preuve plateforme
-   `GUILD_PURGED` écrite avant l'effacement, rétention 90 j, `fail-closed` si la preuve échoue.
+1. ~~Prendre **S1** (preuve de suppression)~~ — preuve `GUILD_PURGED` livrée le 02/11/2026,
+   **remplacée le 24/12/2026** par la purge « 0 trace » (plus de preuve, tickets support et
+   images de docs supprimés, alerte God sur échec secondaire).
 2. Puis **S2** (restauration libre-service) : le pendant exact du bouton supprimer.
 3. Puis **S3** (dormance) : lecture seule, aucun risque, et ça règle le cas qui a ouvert le sujet.
 

@@ -98,6 +98,8 @@ export async function purgeGuildById(
     // Images de docs de la guilde (dossier partagé `private_uploads/docs`) : on note
     // leurs références AVANT de supprimer les DocPage, pour ne retirer ensuite que
     // celles qu'aucune autre doc ne référence.
+    let docsFailed = 0;
+    let docsDeleted = 0;
     const guildDocContents = await db.docPage
         .findMany({
             where: { guildId: { in: ids } },
@@ -105,6 +107,7 @@ export async function purgeGuildById(
         })
         .then((rows) => rows.map((row) => row.content))
         .catch((error) => {
+            docsFailed++;
             logger.warn("[guild-purge] lecture des docs de guilde impossible", {
                 guildId: config.id,
                 err: error instanceof Error ? error.message : String(error),
@@ -121,8 +124,6 @@ export async function purgeGuildById(
     const orphanCleanup = await purgeGuildScopedOrphanRows(config.id, ids);
 
     // 1quater. Images de docs : supprimer uniquement celles qui ne sont plus référencées.
-    let docsFailed = 0;
-    let docsDeleted = 0;
     if (guildDocContents && guildDocContents.length > 0) {
         try {
             const remainingDocs = await db.docPage.findMany({ select: { content: true } });

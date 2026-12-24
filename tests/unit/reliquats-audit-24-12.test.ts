@@ -28,12 +28,12 @@ const codeOnly = (p: string) =>
 describe("inactiveGuildMemberIds — plus de ping des membres partis", () => {
     beforeEach(() => vi.clearAllMocks());
 
-    it("retourne les userId dont le profil de guilde n'est plus ACTIVE", async () => {
-        mockFindMany.mockResolvedValue([{ userId: "u-parti" }]);
-        const inactive = await inactiveGuildMemberIds("guild-1", ["u-actif", "u-parti", "u-parti"]);
-        expect([...inactive]).toEqual(["u-parti"]);
+    it("retourne le complément des profils ACTIVE (profil parti, banni ou absent de la guilde)", async () => {
+        mockFindMany.mockResolvedValue([{ userId: "u-actif" }]);
+        const inactive = await inactiveGuildMemberIds("guild-1", ["u-actif", "u-parti", "u-sans-profil", "u-parti"]);
+        expect([...inactive].sort()).toEqual(["u-parti", "u-sans-profil"]);
         expect(mockFindMany).toHaveBeenCalledWith({
-            where: { guildId: "guild-1", userId: { in: ["u-actif", "u-parti"] }, status: { not: "ACTIVE" } },
+            where: { guildId: "guild-1", userId: { in: ["u-actif", "u-parti", "u-sans-profil"] }, status: "ACTIVE" },
             select: { userId: true },
         });
     });

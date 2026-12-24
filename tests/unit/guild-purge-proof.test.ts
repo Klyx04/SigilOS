@@ -159,7 +159,39 @@ describe("purge d'une guilde — zéro trace d'identité", () => {
         ]) {
             expect(mockDb[table].deleteMany, `${table} doit être purgée`).toHaveBeenCalledWith({ where: scope });
         }
+        expect(mockDb.docPage.deleteMany).toHaveBeenCalledWith({ where: scope });
         expect(purgeGuildStorage).toHaveBeenCalledWith("cfg-1", CONFIG.discordGuildId);
+    });
+
+    it("force = true (God) purge même une guilde dont l'échéance est future", async () => {
+        mockDb.guildConfig.findUnique.mockResolvedValue({
+            ...CONFIG,
+            scheduledDeletion: new Date("2027-01-01T00:00:00.000Z"),
+        });
+
+        const result = await purgeGuildById("cfg-1", { force: true, now: NOW });
+
+        expect(result.purged).toBe(true);
+        expect(mockDb.guildConfig.delete).toHaveBeenCalledWith({ where: { id: "cfg-1" } });
+    });
+
+    it("nettoie le stockage APRÈS la suppression en base", async () => {
+        await purgeGuildById("cfg-1", { now: NOW });
+
+        const supprBase = mockDb.guildConfig.delete.mock.invocationCallOrder[0];
+        const supprFichiers = (purgeGuildStorage as any).mock.invocationCallOrder[0];
+        expect(supprFichiers).toBeGreaterThan(supprBase);
+    });
+
+    it("un échec de lecture des docs est compté et alerte God", async () => {
+        mockDb.docPage.findMany.mockRejectedValueOnce(new Error("db down"));
+        await purgeGuildById("cfg-1", { now: NOW });
+
+        expect(notifyGod).toHaveBeenCalledWith(
+            expect.objectContaining({
+                metadata: expect.objectContaining({ docsFailed: 1 }),
+            }),
+        );
     });
 
     it("ne supprime que les images de docs de la guilde non référencées ailleurs", async () => {

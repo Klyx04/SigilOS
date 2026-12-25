@@ -177,7 +177,7 @@ export function DungeonFinderClient({
         <div {...DA_DASHBOARD_SCOPE} className="da-portal space-y-8">
             <div className="space-y-5">
                 {/* Toolbar — sticky sous la navbar : dissociée du scroll des résultats */}
-                <div className="sticky top-14 z-20 flex flex-col gap-3 rounded-lg border border-border bg-background/95 p-3 xl:flex-row xl:items-start">
+                <div className="da-dj-toolbar sticky top-14 z-20 flex flex-col gap-3 rounded-lg border border-border bg-background/95 p-3 xl:flex-row xl:items-start">
                     <div className="min-w-0 flex-1">
                         <DjFiltersBar
                             filters={filters}
@@ -194,7 +194,7 @@ export function DungeonFinderClient({
                             size="icon"
                             onClick={handleRefresh}
                             disabled={isRefreshing}
-                            className="h-11 w-11 rounded-lg border border-border bg-surface/40 text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
+                            className="da-dj-iconbtn h-11 w-11 rounded-lg border border-border bg-surface/40 text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
                             title="Rafraîchir"
                         >
                             <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin text-success" : ""}`} />
@@ -203,7 +203,7 @@ export function DungeonFinderClient({
                             onClick={() => setIsCreateOpen(true)}
                             disabled={!canCreate}
                             title={canCreate ? "Créer un post" : "Tu as atteint la limite de 3 posts actifs"}
-                            className={`h-11 cursor-pointer gap-2 rounded-lg px-4 font-bold transition-colors ${canCreate
+                            className={`da-dj-primary h-11 cursor-pointer gap-2 rounded-lg px-4 font-bold transition-colors ${canCreate
                                 ? "border border-accent/40 bg-accent text-accent-foreground hover:bg-accent/90"
                                 : "cursor-not-allowed border border-border/60 bg-surface/40 text-muted-foreground opacity-60"
                                 }`}
@@ -225,7 +225,7 @@ export function DungeonFinderClient({
 
                 {/* Anti-spam hint — sobre et anti-slop */}
                 {!canCreate && (
-                    <div className="flex items-center justify-between gap-3 rounded-lg border border-border/70 bg-surface/40 px-4 py-2.5 text-xs text-muted-foreground">
+                    <div className="da-dj-hint flex items-center justify-between gap-3 rounded-lg border border-border/70 bg-surface/40 px-4 py-2.5 text-xs text-muted-foreground">
                         <div className="flex min-w-0 items-center gap-2.5">
                             <span className="h-2 w-2 shrink-0 rounded-full bg-warning" />
                             <span className="truncate">
@@ -243,7 +243,7 @@ export function DungeonFinderClient({
 
                 {/* Posts grid */}
                 {filteredPosts.length === 0 ? (
-                    <div className="flex min-h-[340px] flex-col items-center justify-center rounded-lg border border-dashed border-border/70 bg-surface/20 p-8">
+                    <div className="da-dj-empty flex min-h-[340px] flex-col items-center justify-center rounded-lg border border-dashed border-border/70 bg-surface/20 p-8">
                         <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-lg border border-border/80 bg-surface/80">
                             <Search className="w-6 h-6 text-muted-foreground/60" />
                         </div>
@@ -256,7 +256,7 @@ export function DungeonFinderClient({
                         {canCreate && (
                             <Button
                                 data-tour="donjons-create"
-                                className="mt-5 h-11 rounded-lg bg-accent px-5 font-bold text-accent-foreground hover:bg-accent/90"
+                                className="da-dj-primary mt-5 h-11 rounded-lg bg-accent px-5 font-bold text-accent-foreground hover:bg-accent/90"
                                 onClick={() => setIsCreateOpen(true)}
                             >
                                 <Plus className="mr-2 h-4 w-4 stroke-[2.5]" /> Créer un post
@@ -265,7 +265,7 @@ export function DungeonFinderClient({
                     </div>
                 ) : (
                     <div
-                        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4.5 min-h-[420px] content-start" data-tour="donjons-list"
+                        className="da-dj-grid grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4.5 min-h-[420px] content-start" data-tour="donjons-list"
                     >
                         {filteredPosts.map((post) => (
                             <DjPostCard

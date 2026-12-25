@@ -106,7 +106,11 @@ export function TopNav({ sidebarProps, userId, events = [], eventsPromise }: Top
         // des surfaces GPU lourdes (worldmap Leaflet). Chaque frame du ping forcerait
         // sinon un recalcul du flou → clignotement du header sur Chromium/Opera GX
         // (aggravé par le limiteur RAM/VRAM de GX). bg-background uni = coût nul.
-        <header className="sticky top-0 z-40 bg-background border-b border-border h-14 px-4 lg:px-6 flex items-center justify-between gap-4 transition-colors duration-150">
+        <header
+            data-da="wakfu"
+            data-block="emeraude"
+            className="da-portal da-topnav sticky top-0 z-40 bg-background border-b border-border h-14 px-4 lg:px-6 flex items-center justify-between gap-4 transition-colors duration-150"
+        >
 
             {/* LEFT: Mobile Trigger & Clear Readable Breadcrumbs */}
             <div className="flex items-center gap-4 shrink-0">
@@ -114,11 +118,16 @@ export function TopNav({ sidebarProps, userId, events = [], eventsPromise }: Top
                 {/* Mobile Sidebar Trigger */}
                 <Sheet>
                     <SheetTrigger asChild>
-                        <Button variant="ghost" size="icon" className="lg:hidden -ml-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-xl">
+                        <Button variant="ghost" size="icon" className="da-topnav-burger lg:hidden -ml-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-xl">
                             <Menu className="h-5 w-5" />
                         </Button>
                     </SheetTrigger>
-                    <SheetContent side="left" className="p-0 w-[260px] border-r border-border bg-background shadow-2xl">
+                    <SheetContent
+                        side="left"
+                        data-da="wakfu"
+                        data-block="emeraude"
+                        className="da-portal da-topnav-sheet p-0 w-[min(320px,calc(100vw-2rem))] border-r border-border bg-background"
+                    >
                         <SheetTitle className="sr-only">Menu de Navigation Mobile</SheetTitle>
                         <SheetDescription className="sr-only">Accédez aux différents modules et outils de votre guilde.</SheetDescription>
                         <AppSidebar {...sidebarProps} />
@@ -126,7 +135,7 @@ export function TopNav({ sidebarProps, userId, events = [], eventsPromise }: Top
                 </Sheet>
 
                 {/* Clear, High-Contrast Breadcrumbs */}
-                <nav className="hidden sm:flex items-center text-xs font-medium text-muted-foreground gap-1.5">
+                <nav className="da-topnav-crumbs hidden sm:flex items-center text-xs font-medium text-muted-foreground gap-1.5">
                     <Link 
                         href={`/dashboard/${sidebarProps.guildId}`} 
                         className={cn(
@@ -166,7 +175,7 @@ export function TopNav({ sidebarProps, userId, events = [], eventsPromise }: Top
             <div className="flex-1 min-w-0" />
 
             {/* RIGHT: Command Center (pilulier live + event, cloches, profil) */}
-            <div className="flex items-center gap-2">
+            <div className="da-topnav-right flex items-center gap-2">
                 {/* Live stream badge (déplacé hors du centre) */}
                 <div className="hidden md:flex items-center shrink-0">
                     <LiveStreamBadge guildId={sidebarProps.guildId} />
@@ -266,15 +275,18 @@ export function TopNav({ sidebarProps, userId, events = [], eventsPromise }: Top
                 )}
 
                 {/* #16/V2 — Bascule clair / sombre (désactivée si kill-switch God actif) */}
-                <ThemeToggle />
+                <div className="da-topnav-theme">
+                    <ThemeToggle />
+                </div>
 
                 {/* 4. User Profile (Standalone Dropdown) */}
-                <div className="flex items-center ml-2">
+                <div className="da-topnav-user flex items-center ml-2">
                     {sidebarProps.user.canViewProfile ? (
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <button
-                                    className="flex min-w-0 items-center gap-3 rounded-xl px-2 py-1 outline-none transition-colors hover:bg-surface"
+                                    type="button"
+                                    className="da-topnav-userbtn flex min-w-0 items-center gap-3 rounded-xl px-2 py-1 outline-none transition-colors hover:bg-surface"
                                 >
                                     <div className="hidden min-w-0 max-w-[7rem] flex-col items-end leading-tight lg:flex xl:max-w-[12rem]">
                                         <span className="w-full truncate text-right text-xs font-bold text-foreground group-hover:text-foreground transition-colors">
@@ -284,7 +296,7 @@ export function TopNav({ sidebarProps, userId, events = [], eventsPromise }: Top
                                             {sidebarProps.user.roleName || "Membre"}
                                         </span>
                                     </div>
-                                    <Avatar className="h-8 w-8 border border-border rounded-lg shrink-0">
+                                    <Avatar className="da-topnav-avatar h-8 w-8 border border-border rounded-lg shrink-0">
                                         <DiscordAvatarImage src={sidebarProps.user.image || undefined} />
                                         <AvatarFallback className="text-xs font-bold bg-elevated text-foreground">
                                             {sidebarProps.user.name?.slice(0, 2).toUpperCase()}
@@ -292,9 +304,11 @@ export function TopNav({ sidebarProps, userId, events = [], eventsPromise }: Top
                                     </Avatar>
                                 </button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent 
-                                className="w-52 bg-background border border-border shadow-2xl rounded-xl p-1 backdrop-blur-xl animate-in fade-in duration-150" 
-                                align="end" 
+                            <DropdownMenuContent
+                                data-da="wakfu"
+                                data-block="emeraude"
+                                className="da-portal da-side-menu w-52 bg-background border border-border rounded-xl p-1"
+                                align="end"
                                 sideOffset={8}
                             >
                                 <DropdownMenuLabel className="px-3 py-2 text-caption font-bold text-muted-foreground uppercase tracking-wider">

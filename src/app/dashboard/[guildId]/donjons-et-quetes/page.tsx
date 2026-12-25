@@ -51,7 +51,7 @@ export default async function FinderPage({
     }
 
     return (
-        <div {...DA_DASHBOARD_SCOPE} className="da-portal space-y-6 pb-12">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal da-dj-page space-y-6 pb-12">
             <div data-tour="donjons-header">
                 <UnifiedModuleHeader
                     title="Donjons & Quêtes"
@@ -60,6 +60,8 @@ export default async function FinderPage({
                     backHref={`/dashboard/${guildId}`}
                     actions={<ModuleTourReplayButton phase="donjons" />}
                     gouache
+                    sceneSrc="/assets/landing/overlays-donjon.webp"
+                    className="da-dj-header"
                 />
             </div>
 

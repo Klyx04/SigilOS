@@ -22,6 +22,8 @@ interface UnifiedModuleHeaderProps {
     compact?: boolean;
     /** Variante DA « Gouache Wakfu » : portée DA, titre `.da-title`, sans flou ni dégradé. */
     gouache?: boolean;
+    /** Scène peinte optionnelle derrière l'en-tête (illustration existante du dépôt). */
+    sceneSrc?: string;
 }
 
 export function UnifiedModuleHeader({
@@ -38,16 +40,29 @@ export function UnifiedModuleHeader({
     gradient = true,
     compact = false,
     gouache = false,
+    sceneSrc,
 }: UnifiedModuleHeaderProps) {
     return (
         <div
             {...(gouache ? DA_DASHBOARD_SCOPE : {})}
             className={cn(
-                gouache ? "da-portal relative" : "relative animate-in fade-in slide-in-from-top-2 duration-150",
+                gouache ? "da-portal da-module-header relative" : "relative animate-in fade-in slide-in-from-top-2 duration-150",
                 compact ? "space-y-1 mb-2" : "space-y-4 mb-8 md:mb-12",
                 className
             )}
         >
+            {gouache && sceneSrc ? (
+                <div className="da-module-scene" aria-hidden="true">
+                    <Image
+                        src={sceneSrc}
+                        alt=""
+                        fill
+                        sizes="(min-width: 1024px) 1200px, 100vw"
+                        className="object-cover"
+                    />
+                </div>
+            ) : null}
+
             {/* 1. BACK BUTTON & BREADCRUMBS */}
             {backHref && (
                 <Button
@@ -82,7 +97,7 @@ export function UnifiedModuleHeader({
                         {/* ICON / IMAGE SECTION */}
                         {imageSrc ? (
                             <div className={cn(
-                                "relative shrink-0",
+                                "da-module-icon relative shrink-0",
                                 compact ? "h-8 w-8 md:h-10 md:w-10" : "h-14 w-14 md:h-18 md:w-18"
                             )}>
                                 <Image

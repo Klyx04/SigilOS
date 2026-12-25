@@ -4,7 +4,7 @@ export const guide = {
     description:
         "Complete tactical guide to Gigalodon's Chasm: pre-raid checklist, light management, 3 boss strategies, 20% drop shortcut loop, puzzles and Gigalodon burst.",
     publishedAt: "2026-09-20",
-    updatedAt: "2026-12-22",
+    updatedAt: "2026-12-25",
     draft: false,
     body: `
         <div class="callout callout-tip">
@@ -491,16 +491,16 @@ export const guide = {
                 <tr><td>250,000 damage</td><td>+9,000 points</td><td>Solid boost coordination (AP / Power)</td></tr>
                 <tr><td>300,000 damage</td><td>+10,000 points</td><td>Milestone</td></tr>
                 <tr><td>400,000 damage</td><td>+11,000 points</td><td>Milestone</td></tr>
-                <tr><td>500,000 damage</td><td>+12,000 points</td><td>Optimized squad (Eliotrope Portals + Vulnerability)</td></tr>
+                <tr><td>500,000 damage</td><td>+12,000 points</td><td>Optimized squad (Vulnerability + amplification)</td></tr>
                 <tr><td>600,000 damage</td><td>+13,000 points</td><td>Milestone</td></tr>
                 <tr><td>800,000 damage</td><td>+14,000 points</td><td>Milestone</td></tr>
-                <tr><td><strong>1,000,000 damage</strong></td><td><strong>+15,000 points (Score Cap)</strong></td><td>Flawless burst (Iop, Pandawa, Rogue/Cra, Cloudy T1/T3, Vulbis)</td></tr>
+                <tr><td><strong>1,000,000 damage</strong></td><td><strong>+15,000 points (Score Cap)</strong></td><td>Flawless burst (Iop, Pandawa, Cra, Sacrier, Cloudy T1/T3, Vulbis)</td></tr>
             </tbody>
         </table>
 
         <h3>Suggested Compositions & Class Roles (1M Damage Cap)</h3>
         <p>
-            To aim for the <strong>1,000,000 damage cap in 3 turns</strong> (+15,000 bonus score points), the suggested composition combines placement and vulnerability debuffs, single-target powerhouses and team-wide damage amplification. No class is mandatory: adapt these synergies to your roster. DofusNoobs explicitly cites Pandawa, Iop, Huppermage, Sram, Zobal and Ouginak (with Eliotrope as support); other single-target DPS (Rogue, Cra, Ecaflip, Sacrier, Forgelance, Enutrof) remain viable but are not reference-guide recommendations.
+            To aim for the <strong>1,000,000 damage cap in 3 turns</strong> (+15,000 bonus score points), the suggested composition combines placement and vulnerability debuffs, single-target powerhouses and team-wide damage amplification. No class is mandatory: adapt these synergies to your roster. DofusNoobs explicitly cites Pandawa, Iop, Huppermage, Sram, Zobal and Ouginak (Eliotrope as range and placement support; since Update 3.8 — addendum of Dec. 2, 2026 — the portal damage bonus is exclusive to Eliotrope, allies no longer benefit from it); other single-target DPS (Cra, Ecaflip, Sacrier — melee brute —, Forgelance, Enutrof) remain viable but are not reference-guide recommendations.
         </p>
 
         <table>
@@ -519,8 +519,8 @@ export const guide = {
                             Pandawa
                         </span>
                     </td>
-                    <td><strong>Suggested Synergy</strong> (Melee Placement)</td>
-                    <td><em>Fermentation, Vulnerability, Karcham/Chamrak</em>. Keeps Gigalodon locked in diagonal away from the lethal 3 melee cells and maintains constant elemental debuffs.</td>
+                    <td><strong>Suggested Synergy</strong> (Support / Amplifier)</td>
+                    <td><em>Brewing, Vulnerability</em>. Gigalodon cannot be moved: Pandawa stays in support, applies constant elemental resistance debuffs, and the team positions diagonally away from the lethal 3 melee cells.</td>
                 </tr>
                 <tr>
                     <td>
@@ -530,7 +530,7 @@ export const guide = {
                         </span>
                     </td>
                     <td><strong>Suggested Synergy</strong> (Turn 3 Burst)</td>
-                    <td><em>Massacre, Iop's Wrath T3, Power</em>. Unleashes Wrath on Turn 3 synchronized with the Cloudy Dofus peak and Eliotrope portals for extreme damage.</td>
+                    <td><em>Massacre, Iop's Wrath T3, Power</em>. Unleashes Wrath on Turn 3 synchronized with the Cloudy Dofus peak for extreme damage.</td>
                 </tr>
                 <tr>
                     <td>
@@ -539,8 +539,8 @@ export const guide = {
                             Eliotrope
                         </span>
                     </td>
-                    <td><strong>Suggested Synergy</strong> (Multiplier)</td>
-                    <td><em>4-Portal Network, Mutual Aid, Focus</em>. Massively amplifies all allied projectile and spell damage redirected through the terminal portal.</td>
+                    <td><strong>Suggested Synergy</strong> (Portal Support)</td>
+                    <td><em>4-Portal Network, Mutual Aid, Focus</em>. Redirects its own spells (and allies' spells for range and line of sight); since Update 3.8 (Dec. 2, 2026 addendum), the portal damage bonus is exclusive to Eliotrope — allies casting through a portal no longer get it.</td>
                 </tr>
                 <tr>
                     <td>
@@ -551,6 +551,16 @@ export const guide = {
                     </td>
                     <td><strong>Single-Target DPS</strong> (example)</td>
                     <td><em>Earth/Fire Volcano, Elemental Cycle</em>. High damage per AP ratio and applies additional elemental resistance debuffs.</td>
+                </tr>
+                <tr>
+                    <td>
+                        <span class="inline-flex items-center gap-2 font-bold text-foreground">
+                            <img src="/assets/dofus/classes/11.png" alt="Sacrier" class="class-icon" width="20" height="20" />
+                            Sacrier
+                        </span>
+                    </td>
+                    <td><strong>Single-Target DPS</strong> (melee)</td>
+                    <td><em>Torment, Punishment under Suffering 10, Outburst</em>. Heavy single-target finisher; stay out of the Gigalodon's 3 lethal melee cells.</td>
                 </tr>
                 <tr>
                     <td>
@@ -587,16 +597,16 @@ export const guide = {
 
         <h3>Essential Equipment & Synergies</h3>
         <ul>
-            <li><strong>Cloudy Dofus:</strong> Very profitable on core damage dealers. Since the battle strictly lasts 3 turns, odd turns (Turn 1 and Turn 3) benefit from the +20% final damage bonus, aligning perfectly with Wrath and bomb detonations.</li>
+            <li><strong>Cloudy Dofus:</strong> Very profitable on core damage dealers. Since the battle strictly lasts 3 turns, odd turns (Turn 1 and Turn 3) benefit from the +20% final damage bonus, aligning perfectly with Wrath and heavy single-target spells.</li>
             <li><strong>Judgement of Thanathena:</strong> Legendary weapon granting a stacking +4% damage suffered per hit. Position Thanathena users early in the turn order to maximize follow-up damage.</li>
             <li><strong>Pure Mono-Element Trophies & Vulbis Dofus:</strong> Prioritize pure stats and high mobility to guarantee strict 3-cell spacing from allies at all times.</li>
         </ul>
 
         <h3>Turn-by-Turn Battle Execution (T1 to T3)</h3>
         <ol>
-            <li><strong>Turn 1 (Setup & Boosts):</strong> Pandawa secures Gigalodon on a diagonal. Supports deploy AP and Power buffs. Eliotropes configure the portal grid at safe range. DPS capitalize on the odd-turn Cloudy Dofus boost (+20%).</li>
-            <li><strong>Turn 2 (Debuff Ramping):</strong> Apply elemental debuffs (Vulnerability, Elemental Cycle, Death Mark). Charge Iop's Wrath and prepare Rogue bombs while strictly observing 3-cell spacing.</li>
-            <li><strong>Turn 3 (All-In Burst & 1M Cap):</strong> Unleash all maximum strikes under the second Cloudy Dofus peak (+20% final damage). Fire Wrath and bomb detonations through portals to reach the 1,000,000 cap.</li>
+            <li><strong>Turn 1 (Setup & Boosts):</strong> The team takes diagonal positions around Gigalodon (who cannot be moved); Pandawa applies Brewing and Vulnerability. Supports deploy AP and Power buffs. Eliotropes set up their portal network at safe range (range and line of sight; damage bonus exclusive to Eliotrope). DPS capitalize on the odd-turn Cloudy Dofus boost (+20%).</li>
+            <li><strong>Turn 2 (Debuff Ramping):</strong> Apply elemental debuffs (Vulnerability, Elemental Cycle, Death Mark). Charge Iop's Wrath and prepare heavy single-target spells while strictly observing 3-cell spacing.</li>
+            <li><strong>Turn 3 (All-In Burst & 1M Cap):</strong> Unleash all maximum strikes under the second Cloudy Dofus peak (+20% final damage). Fire Wrath and heavy single-target spells (portals no longer add damage for allies since Update 3.8) to reach the 1,000,000 cap.</li>
             <li><strong>Start of Turn 4:</strong> The automated spell <em>« Gigalodoom »</em> triggers, completing the fight with an instant victory and securing the maximum +15,000 bonus score!</li>
         </ol>
 

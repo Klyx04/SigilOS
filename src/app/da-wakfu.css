@@ -5218,3 +5218,875 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
 }
 
 
+/* ═══ PILOTE DA — CARNET DE GUILDE : coque dashboard + Donjons & Quêtes ═══
+   Maquette validée : barre latérale « carnet de guilde », barre du haut
+   peinte, en-tête de module avec scène + coup de pinceau, cartes et boutons
+   à double filet. Jetons `--da-*` uniquement, rayons ≤ 12 px, aucune ombre
+   molle, aucun flou d'arrière-plan. */
+
+/* ── 1. Barre latérale ─────────────────────────────────────────────────── */
+[data-da="wakfu"].da-sidebar {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--da-bg);
+  color: var(--da-ink);
+  border-right: 2px solid var(--da-outline);
+  font-family: var(--da-font-text);
+}
+[data-da="wakfu"].da-sidebar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background-image: url("/images/da/lavis.webp");
+  background-size: 300px 300px;
+  opacity: .24;
+  mix-blend-mode: soft-light;
+}
+[data-da="wakfu"].da-sidebar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(130% 55% at 0% 0%, color-mix(in srgb, var(--da-acc) 10%, transparent), transparent 62%),
+    linear-gradient(180deg, transparent 62%, color-mix(in srgb, var(--da-outline) 30%, transparent));
+}
+
+.da-side-head {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 0 2px;
+}
+.da-side-brandrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+}
+.da-side-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  color: var(--da-ink);
+  text-decoration: none;
+  border-radius: 8px;
+}
+.da-side-gem {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background: var(--da-acc);
+  border: 2px solid var(--da-outline);
+  border-radius: 3px;
+  transform: rotate(45deg);
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--da-outline) 55%, transparent);
+}
+.da-side-wordmark {
+  display: inline-flex;
+  font-family: var(--da-font-title);
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--da-ink);
+}
+.da-side-wordmark b {
+  font-weight: 700;
+  color: var(--da-acc-ink);
+}
+.da-side-switch-btn {
+  margin-left: auto;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 8px 5px 8px 5px;
+  background: var(--da-panel);
+  color: var(--da-muted);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 55%, transparent);
+  cursor: pointer;
+}
+.da-side-switch-btn:hover { color: var(--da-acc-ink); }
+
+[data-da="wakfu"].da-side-menu {
+  border: 1.5px solid var(--da-outline);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-panel);
+  box-shadow: 0 4px 0 var(--da-outline);
+  color: var(--da-ink);
+}
+
+.da-side-banner {
+  position: relative;
+  flex: none;
+  height: 134px;
+  margin: 2px 11px 8px;
+  overflow: hidden;
+  border: 2px solid var(--da-outline);
+  border-radius: 12px 5px 12px 5px;
+  background: var(--da-field);
+  box-shadow: 0 4px 0 var(--da-outline), 0 0 0 1px color-mix(in srgb, var(--da-acc2) 42%, transparent);
+}
+.da-side-banner-scene { object-fit: cover; object-position: center 58%; }
+.da-side-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--da-outline) 8%, transparent) 0%,
+      color-mix(in srgb, var(--da-outline) 52%, transparent) 52%,
+      color-mix(in srgb, var(--da-outline) 94%, transparent) 100%),
+    linear-gradient(90deg, color-mix(in srgb, var(--da-outline) 52%, transparent), transparent 58%);
+}
+.da-side-tag {
+  position: absolute;
+  z-index: 3;
+  left: 9px;
+  top: 9px;
+  padding: 2px 8px;
+  background: var(--da-plank);
+  color: var(--da-plank-ink);
+  border: 1.5px solid var(--da-outline);
+  border-radius: 3px 7px 3px 7px;
+  font: 700 11px/1.35 var(--da-font-text);
+  transform: rotate(-1.3deg);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 55%, transparent);
+}
+.da-side-online {
+  position: absolute;
+  z-index: 3;
+  right: 8px;
+  top: 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  background: color-mix(in srgb, var(--da-outline) 80%, transparent);
+  border: 1.5px solid var(--da-outline);
+  border-radius: 6px 3px 6px 3px;
+  font: 600 9.5px/1.2 var(--da-font-mono);
+  letter-spacing: .02em;
+  color: var(--da-plank);
+}
+.da-side-online i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--da-ok);
+  box-shadow: 0 0 0 1px var(--da-outline);
+}
+.da-side-guild {
+  position: absolute;
+  z-index: 2;
+  left: 10px;
+  right: 9px;
+  bottom: 9px;
+  display: flex;
+  align-items: flex-end;
+  gap: 9px;
+}
+.da-side-emblem {
+  flex: none;
+  width: 48px;
+  height: 52px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--da-outline);
+  border-radius: 11px 5px 11px 5px;
+  background: linear-gradient(155deg, var(--da-acc), var(--da-acc2));
+  box-shadow: 3px 4px 0 color-mix(in srgb, var(--da-outline) 55%, transparent);
+  color: var(--da-on);
+}
+.da-side-emblem img { width: 100%; height: 100%; object-fit: cover; }
+.da-side-emblem-fallback {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font: 700 20px/1 var(--da-font-title);
+  color: var(--da-on);
+}
+.da-side-guildname {
+  margin: 0;
+  font-family: var(--da-font-title);
+  font-weight: 700;
+  font-size: 20px;
+  line-height: .94;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  color: var(--da-plank);
+  text-shadow: 0 2px 0 var(--da-outline);
+  text-wrap: balance;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.da-side-guildmeta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 5px 0 0;
+  font: 600 9.5px/1.2 var(--da-font-mono);
+  letter-spacing: .04em;
+  color: var(--da-plank);
+}
+
+.da-side-scroll > div {
+  padding: 0 10px 4px 12px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--da-line) transparent;
+}
+[data-da="wakfu"].da-sidebar .da-side-nav {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0 0 4px;
+  list-style: none;
+}
+[data-da="wakfu"].da-sidebar .da-side-nav::before {
+  content: "";
+  position: absolute;
+  left: 15px;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  background: linear-gradient(to bottom, transparent, var(--da-line) 6%, var(--da-line) 94%, transparent);
+  opacity: .85;
+  pointer-events: none;
+}
+[data-da="wakfu"].da-sidebar .da-side-nav > div {
+  position: relative;
+  margin: 0;
+  padding: 0;
+}
+[data-da="wakfu"].da-sidebar .da-side-items {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+}
+.da-side-section-title {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 18px;
+  margin: 8px 4px 4px 0;
+  padding: 0;
+}
+.da-side-section-diamond {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-left: 11px;
+  transform: rotate(45deg);
+  background: var(--da-bg);
+  border: 1.5px solid var(--da-acc2);
+  box-shadow: 0 0 0 2px var(--da-bg);
+  position: relative;
+  z-index: 1;
+}
+.da-side-section-label {
+  margin: 0;
+  font-family: var(--da-font-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 12.5px;
+  line-height: 1.1;
+  letter-spacing: .01em;
+  text-transform: none;
+  color: var(--da-acc-ink);
+  white-space: nowrap;
+}
+.da-side-section-line {
+  flex: 1;
+  height: 1.5px;
+  margin-left: 2px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--da-acc2) 55%, transparent), transparent);
+}
+.da-side-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 5px 9px 5px 0;
+  border: 0;
+  border-radius: 9px 4px 9px 4px;
+  background: none;
+  color: var(--da-ink);
+  text-decoration: none;
+  isolation: isolate;
+  transition: background-color .15s, color .15s;
+}
+.da-side-item > * { position: relative; z-index: 1; }
+.da-side-medallion {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  background: var(--da-field);
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 5px 8px 5px;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--da-plank) 8%, transparent),
+    0 2px 0 color-mix(in srgb, var(--da-outline) 55%, transparent);
+  transition: border-color .15s, background-color .15s;
+}
+.da-side-medallion-img {
+  width: 21px;
+  height: 21px;
+  object-fit: contain;
+  display: block;
+}
+.da-side-medallion-glyph {
+  width: 18px;
+  height: 18px;
+  color: var(--da-acc-ink);
+}
+html.light [data-da="wakfu"].da-sidebar .da-side-medallion {
+  background: color-mix(in srgb, var(--da-outline) 86%, var(--da-bg));
+  border-color: var(--da-outline);
+}
+.da-side-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 600 14.5px/1.15 var(--da-font-text);
+  color: inherit;
+}
+.da-side-item:not(.is-active):hover { background: color-mix(in srgb, var(--da-acc) 10%, transparent); }
+.da-side-item:not(.is-active):hover .da-side-label { color: var(--da-acc-ink); }
+.da-side-item:not(.is-active):hover .da-side-medallion { border-color: var(--da-acc2); }
+.da-side-item.is-active { color: var(--da-on); }
+.da-side-item.is-active::before {
+  content: "";
+  position: absolute;
+  inset: 1px 0;
+  z-index: 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--da-acc) 94%, var(--da-plank) 6%), var(--da-acc));
+  -webkit-mask: url("/images/da/aplat.png") center / 100% 100% no-repeat;
+  mask: url("/images/da/aplat.png") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 2px 0 var(--da-outline));
+}
+.da-side-item.is-active .da-side-label {
+  color: var(--da-on);
+  font-weight: 700;
+}
+.da-side-item.is-active .da-side-medallion {
+  background: var(--da-outline);
+  border-color: var(--da-outline);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--da-acc) 50%, transparent);
+}
+.da-side-badge {
+  margin-left: auto;
+  min-width: 20px;
+  padding: 1px 5px;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 5px 3px 5px 3px;
+  background: var(--da-amber);
+  color: var(--da-on);
+  font: 700 10px/1.35 var(--da-font-mono);
+  text-align: center;
+  box-shadow: 0 1.5px 0 var(--da-outline);
+}
+.da-side-pin {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--da-muted);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity .15s, color .15s, background-color .15s;
+}
+.da-side-item:hover .da-side-pin,
+.da-side-item:focus-within .da-side-pin,
+.da-side-pin.is-pinned { opacity: 1; }
+.da-side-pin:hover { background: color-mix(in srgb, var(--da-acc) 12%, transparent); color: var(--da-acc-ink); }
+.da-side-pin.is-pinned { color: var(--da-amber-ink); }
+.da-side-badge + .da-side-pin { margin-left: 2px; }
+
+.da-side-foot {
+  flex: none;
+  padding: 8px 12px 10px;
+  border-top: 1.5px solid color-mix(in srgb, var(--da-line) 80%, transparent);
+  background: color-mix(in srgb, var(--da-panel) 55%, transparent);
+}
+.da-side-search { padding: 0; margin: 0; }
+.da-side-searchbtn {
+  width: 100%;
+  min-height: 42px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 5px 8px 5px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--da-plank) 6%, transparent);
+}
+.da-side-searchbtn:hover {
+  border-color: var(--da-acc2);
+  color: var(--da-ink);
+}
+.da-side-searchbtn kbd {
+  border: 1px solid var(--da-line);
+  border-radius: 4px;
+  background: var(--da-panel);
+  color: var(--da-muted);
+  font-family: var(--da-font-mono);
+}
+.da-side-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  margin-top: 4px;
+  font: 600 10.5px/1.2 var(--da-font-text);
+}
+.da-side-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 4px;
+  border-radius: 5px;
+  color: var(--da-muted);
+  text-decoration: none;
+}
+.da-side-links a:hover { color: var(--da-acc-ink); }
+.da-side-links svg { display: none; }
+.da-side-resize:hover { background: color-mix(in srgb, var(--da-acc) 55%, transparent); }
+
+[data-da="wakfu"].da-sidebar :focus-visible,
+[data-da="wakfu"].da-topnav :focus-visible {
+  outline: 2px solid var(--da-acc);
+  outline-offset: 2px;
+}
+
+/* ── 2. Barre du haut ──────────────────────────────────────────────────── */
+[data-da="wakfu"].da-topnav {
+  height: 54px;
+  background: color-mix(in srgb, var(--da-panel) 62%, var(--da-bg));
+  border-bottom: 1.5px solid var(--da-outline);
+  color: var(--da-ink);
+  font-family: var(--da-font-text);
+}
+.da-topnav-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--da-font-mono);
+  font-size: 10.5px;
+  letter-spacing: .04em;
+  color: var(--da-muted);
+}
+.da-topnav-crumbs a {
+  border-radius: 6px 4px 6px 4px;
+  padding: 4px 8px;
+  color: var(--da-muted);
+  text-decoration: none;
+}
+.da-topnav-crumbs a:last-child,
+.da-topnav-crumbs > div:last-child a {
+  background: var(--da-field);
+  border: 1.5px solid var(--da-line);
+  color: var(--da-ink);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 45%, transparent);
+}
+.da-topnav-crumbs a:hover { color: var(--da-acc-ink); }
+.da-topnav-burger {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 8px 5px 8px 5px;
+  background: var(--da-panel);
+  color: var(--da-ink);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 45%, transparent);
+}
+.da-topnav-theme button {
+  width: 36px;
+  height: 36px;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 8px 5px 8px 5px;
+  background: var(--da-panel);
+  color: var(--da-muted);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 45%, transparent);
+}
+.da-topnav-theme button:hover {
+  background: var(--da-field);
+  color: var(--da-ink);
+}
+.da-topnav-userbtn {
+  border-radius: 10px 5px 10px 5px;
+  padding: 3px 8px;
+  gap: 9px;
+  color: var(--da-ink);
+}
+.da-topnav-userbtn:hover { background: color-mix(in srgb, var(--da-acc) 8%, transparent); }
+.da-topnav-avatar {
+  border: 2px solid var(--da-outline);
+  border-radius: 9px 5px 9px 5px;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 45%, transparent);
+}
+.da-topnav-right { gap: 8px; }
+
+/* ── 3. En-tête de module (Donjons & Quêtes) ───────────────────────────── */
+[data-da="wakfu"].da-dj-header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-bottom: 4px;
+  padding: 18px 20px 15px;
+  border: 2px solid var(--da-outline);
+  border-radius: 12px 6px 12px 6px;
+  background: var(--da-bg);
+  box-shadow: 0 4px 0 var(--da-outline), 0 0 0 1px color-mix(in srgb, var(--da-acc2) 35%, transparent);
+}
+[data-da="wakfu"].da-dj-header .da-module-scene {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+[data-da="wakfu"].da-dj-header .da-module-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom,
+      color-mix(in srgb, var(--da-bg) 26%, transparent) 0,
+      color-mix(in srgb, var(--da-bg) 72%, transparent) 58%,
+      var(--da-bg) 97%),
+    linear-gradient(90deg, color-mix(in srgb, var(--da-bg) 55%, transparent), transparent 62%);
+}
+html.light [data-da="wakfu"].da-dj-header .da-module-scene::after {
+  background:
+    linear-gradient(to bottom,
+      color-mix(in srgb, var(--da-bg) 62%, transparent) 0,
+      color-mix(in srgb, var(--da-bg) 86%, transparent) 58%,
+      var(--da-bg) 98%),
+    linear-gradient(90deg, color-mix(in srgb, var(--da-bg) 68%, transparent), transparent 62%);
+}
+[data-da="wakfu"].da-module-header .da-module-icon {
+  width: 58px;
+  height: 58px;
+  padding: 7px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--da-outline);
+  border-radius: 12px 5px 12px 5px;
+  background: var(--da-field);
+  box-shadow: 0 3px 0 var(--da-outline), inset 0 0 0 1px color-mix(in srgb, var(--da-acc2) 40%, transparent);
+}
+[data-da="wakfu"].da-dj-header .da-title {
+  margin: 0;
+  font-family: var(--da-font-title);
+  font-weight: 700;
+  font-size: clamp(2.4rem, 5vw, 4.25rem);
+  line-height: .92;
+  letter-spacing: .012em;
+  text-transform: uppercase;
+  color: var(--da-ink);
+  text-shadow: 0 2px 0 var(--da-outline);
+}
+html.light [data-da="wakfu"].da-dj-header .da-title { text-shadow: none; }
+[data-da="wakfu"].da-dj-header .da-title::after {
+  content: "";
+  display: block;
+  width: 215px;
+  max-width: 70%;
+  height: 11px;
+  margin-top: 5px;
+  background: var(--da-acc);
+  -webkit-mask: url("/images/da/trait.png") left center / 100% 100% no-repeat;
+  mask: url("/images/da/trait.png") left center / 100% 100% no-repeat;
+}
+[data-da="wakfu"].da-dj-header p {
+  max-width: 62ch;
+  border-left-color: var(--da-acc2);
+  color: var(--da-muted);
+}
+[data-da="wakfu"].da-dj-header > div:last-child { border-color: var(--da-line); }
+
+/* ── 4. Barre d'outils, filtres et recherche ───────────────────────────── */
+[data-da="wakfu"].da-dj-page .da-dj-toolbar {
+  top: 64px;
+  padding: 10px;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 11px 6px 11px 6px;
+  background: var(--da-panel);
+  box-shadow: 0 4px 0 var(--da-outline), 0 0 0 1px color-mix(in srgb, var(--da-acc2) 30%, transparent);
+}
+.da-dj-primary {
+  min-height: 44px;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 9px 4px 9px 4px;
+  background: var(--da-acc);
+  color: var(--da-on);
+  font-family: var(--da-font-title);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  box-shadow: 0 3px 0 var(--da-outline), inset 0 1px 0 color-mix(in srgb, var(--da-plank) 35%, transparent);
+}
+.da-dj-primary:hover { background: color-mix(in srgb, var(--da-acc) 88%, var(--da-plank)); }
+.da-dj-primary:disabled { opacity: .55; box-shadow: none; }
+.da-dj-iconbtn {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 9px 4px 9px 4px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 55%, transparent);
+}
+.da-dj-iconbtn:hover { color: var(--da-acc-ink); border-color: var(--da-acc2); }
+[data-da="wakfu"].da-dj-page .da-dj-search {
+  min-height: 44px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 5px 8px 5px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-size: 13.5px;
+}
+[data-da="wakfu"].da-dj-page .da-dj-search::placeholder { color: var(--da-muted); }
+[data-da="wakfu"].da-dj-page .da-dj-search:focus {
+  border-color: var(--da-acc);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--da-acc) 25%, transparent);
+  outline: none;
+}
+.da-dj-seg {
+  min-height: 44px;
+  border: 1.5px solid transparent;
+  border-radius: 7px 5px 7px 5px;
+  background: transparent;
+  color: var(--da-muted);
+  font-family: var(--da-font-text);
+  font-weight: 700;
+  font-size: 11px;
+  box-shadow: none;
+}
+.da-dj-seg:hover { background: color-mix(in srgb, var(--da-acc) 8%, transparent); color: var(--da-ink); }
+.da-dj-seg[aria-pressed="true"] {
+  border-color: var(--da-outline);
+  background: var(--da-acc);
+  color: var(--da-on);
+  box-shadow: 0 2px 0 var(--da-outline);
+}
+.da-dj-filterbtn,
+.da-dj-reset {
+  border: 1.5px solid var(--da-line);
+  background: var(--da-field);
+  color: var(--da-muted);
+}
+.da-dj-filterbtn[aria-expanded="true"],
+.da-dj-filterbtn:hover { border-color: var(--da-acc2); color: var(--da-ink); }
+.da-dj-filterbtn span { background: var(--da-amber); color: var(--da-on); }
+.da-dj-clear:hover { background: var(--da-field); color: var(--da-ink); }
+.da-dj-advanced {
+  border: 1.5px solid var(--da-line);
+  border-radius: 9px 5px 9px 5px;
+  background: color-mix(in srgb, var(--da-field) 70%, transparent);
+}
+.da-dj-preset,
+.da-dj-toggle {
+  min-height: 36px;
+  border: 1.5px solid transparent;
+  border-radius: 6px 4px 6px 4px;
+  color: var(--da-muted);
+}
+.da-dj-preset[aria-pressed="true"],
+.da-dj-toggle[aria-pressed="true"] {
+  border-color: var(--da-outline);
+  background: color-mix(in srgb, var(--da-acc) 22%, var(--da-panel));
+  color: var(--da-ink);
+}
+.da-dj-hint {
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 5px 8px 5px;
+  background: color-mix(in srgb, var(--da-panel) 75%, transparent);
+}
+
+/* ── 5. Cartes de posts Donjons & Quêtes ───────────────────────────────── */
+[data-da="wakfu"].da-dj-page .da-dj-card {
+  position: relative;
+  background: var(--da-card);
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 6px 10px 6px;
+  box-shadow:
+    0 3px 0 var(--da-outline),
+    inset 0 0 0 1px color-mix(in srgb, var(--da-acc2) 28%, transparent);
+  color: var(--da-ink);
+  transition: border-color .15s, background-color .15s;
+}
+[data-da="wakfu"].da-dj-page .da-dj-card[data-open="false"] { opacity: .78; }
+[data-da="wakfu"].da-dj-page .da-dj-card:hover { border-color: var(--da-acc2); }
+.da-dj-card .da-dj-card-icon {
+  width: 46px;
+  height: 46px;
+  padding: 4px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 6px 10px 6px;
+  background: var(--da-field);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--da-plank) 8%, transparent),
+    0 2px 0 color-mix(in srgb, var(--da-outline) 50%, transparent);
+}
+.da-dj-card h3 {
+  font-family: var(--da-font-title);
+  font-weight: 700;
+  font-size: 19px;
+  line-height: 1;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  color: var(--da-ink);
+}
+.da-dj-status {
+  padding: 3px 8px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 6px 3px 6px 3px;
+  background: var(--da-field);
+  font-family: var(--da-font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  box-shadow: 0 1.5px 0 color-mix(in srgb, var(--da-outline) 45%, transparent);
+}
+.da-dj-chip {
+  border: 1.5px solid var(--da-line);
+  border-radius: 5px 7px 4px 6px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-family: var(--da-font-mono);
+  font-size: 9.5px;
+  padding: 3px 8px;
+}
+.da-dj-chip strong { color: var(--da-acc-ink); }
+.da-dj-card .da-dj-chip { opacity: 1; }
+.da-dj-card .da-dj-spots { border-color: color-mix(in srgb, var(--da-acc2) 45%, var(--da-line)); }
+.da-dj-date {
+  border: 1.5px solid var(--da-line);
+  border-radius: 7px 4px 7px 4px;
+  background: color-mix(in srgb, var(--da-field) 75%, transparent);
+  font-family: var(--da-font-mono);
+  font-size: 11px;
+  color: var(--da-muted);
+}
+.da-dj-card .da-dj-quote {
+  border: 0;
+  border-left: 3px solid var(--da-acc2);
+  border-radius: 3px 6px 6px 3px;
+  background: color-mix(in srgb, var(--da-field) 70%, transparent);
+  padding: 8px 10px;
+  color: var(--da-ink);
+  font-family: var(--da-font-serif);
+  font-style: italic;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+.da-dj-card .da-dj-link {
+  border: 1.5px solid var(--da-line);
+  border-radius: 5px 6px 4px 6px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  font-family: var(--da-font-mono);
+  font-size: 9.5px;
+  padding: 3px 8px;
+}
+.da-dj-card .da-dj-link:hover {
+  border-color: var(--da-acc2);
+  background: var(--da-panel);
+  color: var(--da-ink);
+}
+.da-dj-foot { border-top: 1.5px solid var(--da-line); }
+.da-dj-actions { gap: 7px; }
+.da-dj-btn {
+  min-height: 44px;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 8px 4px 8px 4px;
+  font-family: var(--da-font-text);
+  font-weight: 700;
+  font-size: 11px;
+  box-shadow: 0 2px 0 var(--da-outline), inset 0 1px 0 color-mix(in srgb, var(--da-plank) 10%, transparent);
+}
+.da-dj-btn-ghost {
+  background: var(--da-field);
+  color: var(--da-ink);
+}
+.da-dj-btn-ghost:hover { border-color: var(--da-acc2); background: var(--da-panel); }
+.da-dj-btn-main {
+  background: var(--da-acc);
+  color: var(--da-on);
+  border-color: var(--da-outline);
+  font-family: var(--da-font-title);
+  font-size: 13px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.da-dj-btn-main:hover { background: color-mix(in srgb, var(--da-acc) 88%, var(--da-plank)); }
+.da-dj-btn-danger {
+  background: color-mix(in srgb, var(--da-warn) 12%, var(--da-field));
+  color: var(--da-warn);
+}
+.da-dj-card .da-dj-foot > div:first-child {
+  color: var(--da-muted);
+  font-family: var(--da-font-mono);
+  font-size: 10px;
+}
+[data-da="wakfu"].da-dj-page .da-dj-empty {
+  border: 1.5px dashed var(--da-line);
+  border-radius: 10px 6px 10px 6px;
+  background: color-mix(in srgb, var(--da-panel) 45%, transparent);
+}
+
+/* Ajustements pilote (icônes d'en-tête, cibles tactiles, pied de barre) */
+[data-da="wakfu"].da-module-header .da-module-icon { padding: 0; }
+[data-da="wakfu"].da-module-header .da-module-icon img { padding: 7px; }
+.da-side-foot > :not([hidden]) ~ :not([hidden]) { margin-top: 8px; }
+.da-side-switch-btn { width: 44px; height: 44px; }
+.da-side-searchbtn { min-height: 44px; }
+
+/* Ajustements pilote 2 (tiroir mobile, épingle au survol) */
+[data-da="wakfu"].da-topnav-sheet {
+  width: min(320px, calc(100vw - 2rem));
+  max-width: calc(100vw - 2rem);
+  background: var(--da-bg);
+  border-right: 1.5px solid var(--da-outline);
+}
+.da-side-pin { pointer-events: none; }
+.da-side-item:hover .da-side-pin,
+.da-side-item:focus-within .da-side-pin,
+.da-side-pin.is-pinned { pointer-events: auto; }

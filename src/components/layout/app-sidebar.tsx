@@ -63,7 +63,6 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { signOut } from "next-auth/react";
-import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { togglePinnedNavItem, toggleHiddenNavItem } from "@/server/actions/profile-actions";
 import { toast } from "sonner";
@@ -337,7 +336,7 @@ export function AppSidebar({
     // Navbar redimensionnable à la volée (desktop) : largeur persistée en
     // localStorage, propagée au layout via la variable CSS --app-sidebar-width
     // (consommée uniquement par le layout dashboard fixe).
-    const APP_SIDEBAR_DEFAULT = 280;
+    const APP_SIDEBAR_DEFAULT = 296;
     const APP_SIDEBAR_MIN = 232;
     const APP_SIDEBAR_MAX = 400;
     const [sidebarWidth, setSidebarWidth] = useState(APP_SIDEBAR_DEFAULT);
@@ -419,53 +418,34 @@ export function AppSidebar({
     };
 
     return (
-        <div ref={sidebarRef} className={cn("relative flex flex-col h-full bg-background border-r border-border", className)}>
+        <div
+            ref={sidebarRef}
+            data-da="wakfu"
+            data-block="emeraude"
+            className={cn("da-portal da-sidebar relative flex flex-col h-full bg-background border-r border-border", className)}
+        >
 
-            {/* 1. HEADER: BRAND & GUILD SWITCHER */}
-            <div className="p-4 pb-2 space-y-4">
-                {/* Logo */}
-                <Link href="/" className="flex items-center gap-4 px-1 group transition-all">
-                    <div className="relative h-9 w-9 transition-colors duration-150  ">
-                        <Image
-                            src="/assets/ui/logo-v2.png"
-                            alt="SigilOS"
-                            fill
-                            sizes="36px"
-                            className="object-contain transition-all"
-                        />
-                    </div>
-                    <span className="text-lg font-bold tracking-[0.2em] text-foreground/90 uppercase transition-all group-hover:text-foreground">
-                        SIGIL<span className="text-primary tracking-[0.18em]">OS</span>
-                    </span>
-                </Link>
+            {/* 1. HEADER: MARQUE + BANNIÈRE DE GUILDE (DA « carnet de guilde ») */}
+            <div className="da-side-head">
+                <div className="da-side-brandrow">
+                    <Link href="/" className="da-side-brand" aria-label="SigilOS">
+                        <span className="da-side-gem" aria-hidden="true" />
+                        <span className="da-side-wordmark">
+                            <span>SIGIL</span><b>OS</b>
+                        </span>
+                    </Link>
 
-                {/* Guild Switcher - Only if multiple guilds */}
-                {userGuilds.length > 1 && (
-                    !mounted ? (
-                        <div className="w-full h-10 bg-muted/60 border border-border/50 rounded-xl animate-pulse" />
-                    ) : (
+                    {userGuilds.length > 1 && mounted && (
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                                <Button
-                                    variant="ghost"
-                                    className="w-full justify-between h-11 bg-muted/40 border border-border/40 hover:bg-muted/60 hover:border-border/60 text-left px-2 rounded-xl group transition-all"
-                                >
-                                    <div className="flex items-center gap-2 min-w-0">
-                                        <Avatar className="h-6 w-6 rounded-lg border border-border/20 shrink-0">
-                                            <AvatarImage src={guildData.iconUrl || undefined} />
-                                            <AvatarFallback className="text-caption bg-muted text-muted-foreground">
-                                                {guildData.name?.substring(0, 2).toUpperCase()}
-                                            </AvatarFallback>
-                                        </Avatar>
-                                        <span className="text-body-sm font-semibold text-muted-foreground group-hover:text-foreground transition-colors truncate w-[130px]">
-                                            {guildData.name}
-                                        </span>
-                                    </div>
-                                    <ChevronsUpDown className="h-3 w-3 text-muted-foreground/50 shrink-0" />
-                                </Button>
+                                <button type="button" className="da-side-switch-btn" aria-label="Changer de guilde" title="Changer de guilde">
+                                    <ChevronsUpDown className="h-4 w-4" />
+                                </button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent
-                                className="w-64 bg-background/98 border border-border shadow-2xl p-1 backdrop-blur-3xl animate-in fade-in zoom-in-95 duration-150"
+                                data-da="wakfu"
+                                data-block="emeraude"
+                                className="da-portal da-side-menu w-64 bg-background border border-border p-1"
                                 align="start"
                                 sideOffset={8}
                             >
@@ -505,40 +485,49 @@ export function AppSidebar({
                                     ))}
                                 </div>
                                 <DropdownMenuSeparator className="bg-border mx-1" />
-                                <DropdownMenuItem className="flex items-center gap-3 px-3 py-2 text-caption text-muted-foreground font-bold uppercase tracking-widest cursor-not-allowed opacity-50">
+                                <DropdownMenuItem disabled className="flex items-center gap-3 px-3 py-2 text-caption text-muted-foreground font-bold uppercase tracking-widest cursor-not-allowed opacity-50">
                                     <Plus className="h-3.5 w-3.5" />
                                     Rejoindre une guilde
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
-                    )
-                )}
+                    )}
+                </div>
 
-                {userGuilds.length === 1 && (
-                    <div
-                        className="w-full flex items-center gap-2 h-11 px-2 rounded-xl bg-muted/40 border border-border/40"
-                        title={guildData.name}
-                    >
-                        <Avatar className="h-6 w-6 rounded-lg border border-border/20 shrink-0">
+                <div className="da-side-banner">
+                    <Image
+                        src="/assets/landing/modules-qg.webp"
+                        alt=""
+                        fill
+                        sizes="296px"
+                        className="da-side-banner-scene"
+                    />
+                    <span className="da-side-tag">QG de guilde</span>
+                    <span className="da-side-online">
+                        <i aria-hidden="true" />
+                        {guildData.activeCount} en ligne
+                    </span>
+                    <div className="da-side-guild">
+                        <Avatar className="da-side-emblem">
                             <AvatarImage src={guildData.iconUrl || undefined} />
-                            <AvatarFallback className="text-caption bg-muted text-muted-foreground">
+                            <AvatarFallback className="da-side-emblem-fallback">
                                 {guildData.name?.substring(0, 2).toUpperCase()}
                             </AvatarFallback>
                         </Avatar>
-                        <span className="text-body-sm font-semibold text-muted-foreground truncate min-w-0 flex-1">
-                            {guildData.name}
-                        </span>
-                        <Shield className="h-3 w-3 text-primary/60 shrink-0" />
+                        <div className="min-w-0">
+                            <p className="da-side-guildname" title={guildData.name}>{guildData.name}</p>
+                            <p className="da-side-guildmeta">
+                                <span>{guildData.memberCount} membres</span>
+                            </p>
+                        </div>
                     </div>
-                )}
-
-
+                </div>
             </div>
 
             {/* 2. SCROLLABLE NAVIGATION — Fixed for responsiveness */}
-            <div className="flex-1 relative min-h-0 overflow-hidden">
+            <div className="da-side-scroll flex-1 relative min-h-0 overflow-hidden">
                 <div className="h-full px-3 py-6 overflow-y-auto overscroll-contain custom-scrollbar">
-                    <nav className="space-y-8 pb-10">
+                    <nav className="da-side-nav space-y-8 pb-10">
                         <AnimatePresence mode="popLayout" initial={false}>
 
                         {/* SECTION: FAVORI / PINNED (masquée pendant l'onboarding) */}
@@ -556,7 +545,7 @@ export function AppSidebar({
                                             animate={{ height: "auto", opacity: 1 }}
                                             exit={{ height: 0, opacity: 0 }}
                                             transition={{ duration: 0.2, ease: "easeInOut" }}
-                                            className="space-y-1 px-1 overflow-hidden"
+                                            className="da-side-items space-y-1 overflow-hidden"
                                         >
                                             {pinnedItems.map((item) => (
                                                 <NavItem 
@@ -608,7 +597,7 @@ export function AppSidebar({
                                     animate={{ height: "auto", opacity: 1 }}
                                     exit={{ height: 0, opacity: 0 }}
                                     transition={{ duration: 0.2, ease: "easeInOut" }}
-                                    className="space-y-1 px-1 overflow-hidden"
+                                    className="da-side-items space-y-1 overflow-hidden"
                                 >
                                     {/* La guilde - Hub Link */}
                                     {(user.canViewWelcome || user.canViewPresentation) &&
@@ -719,7 +708,7 @@ export function AppSidebar({
                                         animate={{ height: "auto", opacity: 1 }}
                                         exit={{ height: 0, opacity: 0 }}
                                         transition={{ duration: 0.2, ease: "easeInOut" }}
-                                        className="space-y-1 px-1 overflow-hidden"
+                                        className="da-side-items space-y-1 overflow-hidden"
                                     >
                                         {NAV_PROGRESSION.filter(i => i.visible !== false && !localPinnedHrefs.includes(i.href) && !localHiddenHrefs.includes(i.href)).map((item) => (
                                             <NavItem 
@@ -752,7 +741,7 @@ export function AppSidebar({
                                     animate={{ height: "auto", opacity: 1 }}
                                     exit={{ height: 0, opacity: 0 }}
                                     transition={{ duration: 0.2, ease: "easeInOut" }}
-                                    className="space-y-1 px-1 overflow-hidden"
+                                    className="da-side-items space-y-1 overflow-hidden"
                                 >
                                     {NAV_TOOLS.filter(i => i.visible !== false && !localPinnedHrefs.includes(i.href) && !localHiddenHrefs.includes(i.href)).map((item) => (
                                         <NavItem 
@@ -785,7 +774,7 @@ export function AppSidebar({
                                     animate={{ height: "auto", opacity: 1 }}
                                     exit={{ height: 0, opacity: 0 }}
                                     transition={{ duration: 0.2, ease: "easeInOut" }}
-                                    className="space-y-1 px-1 overflow-hidden"
+                                    className="da-side-items space-y-1 overflow-hidden"
                                 >
                                     {NAV_OTHERS.filter(i => i.visible !== false && !localPinnedHrefs.includes(i.href) && !localHiddenHrefs.includes(i.href)).map((item) => (
                                         <NavItem 
@@ -819,7 +808,7 @@ export function AppSidebar({
                                         animate={{ height: "auto", opacity: 1 }}
                                         exit={{ height: 0, opacity: 0 }}
                                         transition={{ duration: 0.2, ease: "easeInOut" }}
-                                        className="space-y-1 px-1 overflow-hidden"
+                                        className="da-side-items space-y-1 overflow-hidden"
                                     >
                                         <NavItem
                                             item={NAV_ADMIN_TOP}
@@ -878,23 +867,20 @@ export function AppSidebar({
             </div>
 
             {/* 3. FOOTER: COMMAND CENTER HUD */}
-            <div className="p-4 bg-surface/40 border-t border-border space-y-4 relative">
-                
+            <div className="da-side-foot p-4 bg-surface/40 border-t border-border space-y-4 relative">
+
                 {!mounted ? (
                     <div className="w-full h-24 bg-surface animate-pulse rounded-2xl" />
                 ) : (
                     <div className="space-y-4">
                         {/* Search Module */}
-                        <div className="relative group/search">
+                        <div className="da-side-search relative group/search">
                             <SidebarSearch guildId={guildId} />
-                            {/* Decorative Corner Accents */}
-                            <div className="absolute top-0 left-0 w-1 h-1 " />
-                            <div className="absolute top-0 right-0 w-1 h-1 border-t border-r border-border-strong rounded-tr-[2px]" />
                         </div>
 
                         {/* Quick Access Grid — `flex-wrap` : à 232 px (largeur mini de la sidebar),
                             un 4ᵉ lien déborderait s'il restait sur une seule ligne. */}
-                        <div className="flex flex-wrap items-center gap-1">
+                        <div className="da-side-links flex flex-wrap items-center gap-1">
                             <Link href="/docs" className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface transition-colors duration-150" title="Documentation">
                                 <BookOpen className="w-4 h-4" />
                                 <span className="text-caption font-medium">Docs</span>
@@ -928,7 +914,7 @@ export function AppSidebar({
                 title="Élargir / rétrécir la navbar — largeur sauvegardée"
                 aria-hidden="true"
                 className={cn(
-                    "absolute top-0 right-0 bottom-0 w-1.5 cursor-col-resize hover:bg-success/60 transition-colors z-20 hidden lg:block",
+                    "da-side-resize absolute top-0 right-0 bottom-0 w-1.5 cursor-col-resize hover:bg-success/60 transition-colors z-20 hidden lg:block",
                     isResizingSidebar && "bg-success"
                 )}
             />
@@ -937,55 +923,27 @@ export function AppSidebar({
 }
 
 function SectionTitle({ label, collapsible: _collapsible, isOpen: _isOpen, onToggle: _onToggle }: { label: string; collapsible?: boolean; isOpen?: boolean; onToggle?: () => void }) {
-    const isSupervision = label === "Supervision";
-    const isInfo = label.includes("Info");
-    const isOutils = label.includes("Outil");
-    const isProgression = label.includes("Progression");
-    const isAutres = label.includes("Autre");
-    const isPinned = label.includes("Favori");
-
     return (
-        <div className="flex items-center gap-3 px-4 py-1 mb-1 mt-2.5 group/title select-none relative">
-            {/* Background Pill - UI 2026 */}
-            <div className="absolute inset-x-2 inset-y-0 bg-surface bg-surface rounded-2xl -z-10 group-hover/title:bg-surface transition-colors duration-150" />
-            
-            <div className={cn(
-                "h-5 w-[2.5px] rounded-full transition-colors duration-150  flex shrink-0",
-                isSupervision ? "bg-success " : 
-                isInfo ? "bg-success " :
-                isOutils ? "bg-success " :
-                isAutres ? "bg-success " :
-                isPinned ? "bg-success " :
-                "bg-success "
-            )} />
-            
-            <h4 className="text-caption font-semibold uppercase tracking-wider text-muted-foreground/80 transition-colors duration-150 whitespace-nowrap group-hover/title:text-foreground">
-                {label}
-            </h4>
-            
-            <div className={cn(
-                "flex-1 h-[1px] transition-all duration-150 opacity-20 group-hover:opacity-40",
-                isSupervision ? "bg-gradient-to-r from-success via-success/50 to-transparent" : 
-                isInfo ? "bg-gradient-to-r from-success via-success/50 to-transparent" :
-                isOutils ? "bg-gradient-to-r from-success via-success/50 to-transparent" :
-                isAutres ? "bg-gradient-to-r from-success via-success/50 to-transparent" :
-                "bg-gradient-to-r from-success via-success/50 to-transparent"
-            )} />        </div>
+        <div className="da-side-section-title select-none">
+            <span className="da-side-section-diamond" aria-hidden="true" />
+            <h4 className="da-side-section-label">{label}</h4>
+            <span className="da-side-section-line" aria-hidden="true" />
+        </div>
     );
 }
 
-function NavItem({ 
-    item, 
-    isActive, 
-    isSubItem, 
-    isPinned, 
+function NavItem({
+    item,
+    isActive,
+    isSubItem: _isSubItem,
+    isPinned,
     onPin,
     isHidden,
-    onHide,
+    onHide: _onHide,
     unreadCount
-}: { 
-    item: any; 
-    isActive: boolean; 
+}: {
+    item: any;
+    isActive: boolean;
     isSubItem?: boolean;
     isPinned?: boolean;
     onPin?: (href: string) => void;
@@ -993,17 +951,6 @@ function NavItem({
     onHide?: (href: string) => void;
     unreadCount?: number;
 }) {
-    const colorMap: Record<string, { text: string, bg: string, border: string, glow: string, muted: string, accent: string }> = {
-        emerald: { text: "text-success", bg: "bg-success/10", border: "border-success/20", glow: "", muted: "text-success/40", accent: "bg-success" },
-        amber: { text: "text-success", bg: "bg-success/10", border: "border-success/20", glow: "", muted: "text-success/40", accent: "bg-success" },
-        indigo: { text: "text-success", bg: "bg-success/10", border: "border-success/20", glow: "", muted: "text-success/40", accent: "bg-success" },
-        rose: { text: "text-success", bg: "bg-success/10", border: "border-success/20", glow: "", muted: "text-success/40", accent: "bg-success" },
-        cyan: { text: "text-success", bg: "bg-success/10", border: "border-success/20", glow: "", muted: "text-success/40", accent: "bg-success" },
-        zinc: { text: "text-foreground", bg: "bg-surface", border: "border-border", glow: "", muted: "text-muted-foreground", accent: "bg-muted" },
-    };
-
-    const scheme = colorMap[item.color || "emerald"];
-
     const tourKey = item.tourKey;
     return (
         <Link
@@ -1013,132 +960,63 @@ function NavItem({
             data-tour={
                 tourKey
                     ? `sidebar-${tourKey}`
-                    : item.isDashboard 
-                        ? "sidebar-dashboard" 
-                        : item.href?.endsWith("/missions") 
-                            ? "sidebar-missions" 
-                            : item.href?.endsWith("/ladder") 
-                                ? "sidebar-ladder" 
-                                : item.href?.endsWith("/members") 
-                                    ? "sidebar-members" 
-                                    : item.href?.endsWith("/calendar") 
-                                        ? "sidebar-calendar" 
+                    : item.isDashboard
+                        ? "sidebar-dashboard"
+                        : item.href?.endsWith("/missions")
+                            ? "sidebar-missions"
+                            : item.href?.endsWith("/ladder")
+                                ? "sidebar-ladder"
+                                : item.href?.endsWith("/members")
+                                    ? "sidebar-members"
+                                    : item.href?.endsWith("/calendar")
+                                        ? "sidebar-calendar"
                                         : undefined
             }
-            className={cn(
-                "group relative flex items-center gap-2.5 transition-colors duration-150 rounded-xl border outline-none mx-2 mb-0.5 overflow-hidden",
-                "px-3 py-1",
-                isActive 
-                    ? cn(
-                        "z-10 bg-surface border-border",
-                        scheme.glow
-                    )
-                    : "text-muted-foreground/70 border-transparent hover:text-foreground hover:bg-surface hover:border-border  "
-            )}
+            data-active={isActive ? "true" : "false"}
+            aria-current={isActive ? "page" : undefined}
+            className={cn("da-side-item group relative flex items-center", isActive && "is-active")}
         >
-            {/* Glassmorphism Shine Effect */}
-            <div className="absolute inset-0 bg-gradient-to-br from-white/[0.08] via-transparent to-white/[0.02] opacity-0 group-hover:opacity-100 transition-opacity duration-150 pointer-events-none" />
-
-            {/* Framer Motion Indicator — neutre (fini le vert) */}
-            {isActive && (
-                <motion.div
-                    layoutId="sidebar-active-pill"
-                    className="absolute left-0 top-0 bottom-0 w-[3px] bg-white/30"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                />
-            )}
-
-            {/* Icon Container */}
-            <div className={cn(
-                "relative transition-colors duration-150 shrink-0 flex items-center justify-center rounded-xl z-20",
-                item.imgSrc
-                    ? "p-1.5 bg-[#161d27] border border-[#2a323d] group-hover:border-[#3a4550]"
-                    : "p-1.5 bg-surface border border-border group-hover:border-border-strong",
-                isActive 
-                    ? "bg-white/[0.06] border-white/15 text-foreground shadow-inner shadow-black/20"
-                    : (!item.imgSrc ? cn(scheme.text, "opacity-70 group-hover:opacity-100") : "text-muted-foreground group-hover:text-foreground")
-            )}>
-                {/* Neon Icon Glow — neutre */}
-                {isActive && (
-                    <div className="absolute inset-0 opacity-40 -z-10 bg-white/10" />
-                )}
-
+            <span className="da-side-medallion" aria-hidden="true">
                 {item.imgSrc ? (
-                    <div className={cn("relative transition-transform duration-150", 
-                        "h-5 w-5",
-                        ""
-                    )}>
-                        <Image 
-                            src={item.imgSrc} 
-                            alt={item.name} 
-                            fill 
-                            sizes="24px"
-                            className={cn("object-contain transition-colors duration-150", 
-                                !isActive && "saturate-100",
-                                isActive && ""
-                            )} 
-                        />
-                    </div>
+                    <Image
+                        src={item.imgSrc}
+                        alt=""
+                        width={21}
+                        height={21}
+                        sizes="21px"
+                        className="da-side-medallion-img object-contain"
+                    />
                 ) : (
-                    <item.icon className={cn(
-                        "h-5 w-5", 
-                        "transition-colors duration-150 ",
-                        (isActive || !item.imgSrc) && ""
-                    )} />
+                    <item.icon className="da-side-medallion-glyph h-5 w-5" aria-hidden="true" />
                 )}
-            </div>
+            </span>
 
-            <div className="flex flex-col min-w-0 z-10 transition-transform duration-150 ">
-                <span className={cn(
-                    "text-body-sm leading-tight font-medium transition-colors duration-150",
-                    isActive ? "text-foreground " : "text-muted-foreground/90 group-hover:text-foreground"
-                )}>
-                    {item.name}
-                </span>
-            </div>
+            <span className="da-side-label">{item.name}</span>
 
-            {/* Notification Badge */}
             {unreadCount !== undefined && unreadCount > 0 && (
-                <div className="flex shrink-0 items-center justify-center min-w-[20px] h-5 px-1 ml-auto mr-1 bg-danger rounded-full  z-20 animate-in zoom-in">
-                    <span className="text-caption font-semibold text-foreground">{unreadCount > 9 ? "9+" : unreadCount}</span>
-                </div>
+                <span className="da-side-badge" aria-label={`${unreadCount} notifications`}>
+                    {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
             )}
 
-            {/* Actions Container */}
-            <div className={cn("flex items-center gap-1", unreadCount && unreadCount > 0 ? "" : "ml-auto")}>
-                {/* Pin Toggle */}
-                {!isHidden && onPin && (
-                    <button
-                        onClick={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            onPin(item.href);
-                        }}
-                        className={cn(
-                            "p-2 rounded-xl transition-colors duration-150 group/pin flex items-center justify-center relative z-20",
-                            isPinned 
-                                ? "text-success bg-success/10 opacity-100 border border-success/20" 
-                                : "opacity-0 group-hover:opacity-100 text-muted-foreground/30 hover:text-success hover:bg-success/10 hover:border-success/20"
-                        )}
-                    >
-                        {isPinned ? (
-                            <div className="relative">
-                                <Star className="w-3.5 h-3.5 fill-current group-hover/pin:opacity-0 transition-colors duration-150" />
-                                <X className="w-3.5 h-3.5 absolute inset-0 opacity-0 group-hover/pin:opacity-100 transition-colors duration-150" />
-                            </div>
-                        ) : (
-                            <Star className="w-3.5 h-3.5 transition-colors duration-150 " />
-                        )}
-                    </button>
-                )}
-            </div>
+            {!isHidden && onPin && (
+                <button
+                    type="button"
+                    aria-label={isPinned ? `Désépingler ${item.name}` : `Épingler ${item.name}`}
+                    title={isPinned ? "Retirer des favoris" : "Épingler"}
+                    onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        onPin(item.href);
+                    }}
+                    className={cn("da-side-pin", isPinned && "is-pinned")}
+                >
+                    {isPinned ? <X className="h-3.5 w-3.5" /> : <Star className="h-3.5 w-3.5" />}
+                </button>
+            )}
         </Link>
     );
 }
-
-
 
 function AdminSubItem({ item, isActive }: { item: any; isActive: boolean }) {
     return (

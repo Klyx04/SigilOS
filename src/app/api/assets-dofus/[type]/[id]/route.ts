@@ -11,6 +11,7 @@ import { rateLimit } from '@/lib/ratelimit';
 import { getClientIp } from '@/lib/client-ip';
 import { createFailFastGate } from '@/lib/fail-fast-gate';
 import { createAssetsDiskGuard } from '@/lib/asset-disk-budget';
+import { reportApiAbuse } from '@/server/abuse-notify';
 
 // Bornes anti-abus du proxy public d'images (Googlebot explore ces URLs depuis 2026-12).
 const MAX_ASSET_RAW_ID_LENGTH = 80;
@@ -182,7 +183,12 @@ export async function GET(
         );
         if (!missLimit.success) {
             // Pas de log par requête : sous abus/rafale, cela inonderait les logs (le compteur
-            // Redis reste la source d'observation). Réponse neutre fail-closed.
+            // Redis reste la source d'observation). Alerte God seulement au seuil (dédupliquée).
+            await reportApiAbuse("asset_miss_limit", req, {
+                pathname: req.nextUrl.pathname,
+                detail: assetType,
+                action: "placeholder neutre (cache-miss refusé)",
+            });
             return placeholderResponse();
         }
 
@@ -223,7 +229,7 @@ export async function GET(
                         const webpBuffer = await sharp(raw)
                             .webp({ quality: 80, effort: 2 })
                             .toBuffer();
-                        await persistAssetFile(localFilePath, webpBuffer);
+                        await persistAssetFile(req, localFilePath, webpBuffer);
                         return new NextResponse(webpBuffer, {
                             headers: {
                                 'Content-Type': 'image/webp',
@@ -290,7 +296,7 @@ export async function GET(
                 const webpBuffer = await sharp(rawBuffer)
                     .webp({ quality: 80, effort: 2 })
                     .toBuffer();
-                await persistAssetFile(localFilePath, webpBuffer);
+                await persistAssetFile(req, localFilePath, webpBuffer);
                 return new NextResponse(webpBuffer, {
                     headers: {
                         'Content-Type': 'image/webp',
@@ -320,7 +326,7 @@ export async function GET(
                     const webpBuffer = await sharp(rawBuffer)
                         .webp({ quality: 80, effort: 2 })
                         .toBuffer();
-                    await persistAssetFile(localFilePath, webpBuffer);
+                    await persistAssetFile(req, localFilePath, webpBuffer);
                     return new NextResponse(webpBuffer, {
                         headers: {
                             'Content-Type': 'image/webp',
@@ -716,7 +722,7 @@ export async function GET(
                     .toBuffer();
 
                 // Sauvegarde sur disque (sous plafond LRU) pour les prochaines requêtes
-                await persistAssetFile(localFilePath, webpBuffer);
+                await persistAssetFile(req, localFilePath, webpBuffer);
 
                 return new NextResponse(webpBuffer, {
                     headers: {
@@ -748,8 +754,15 @@ export async function GET(
 }
 
 /** Écrit un asset sur disque seulement si le plafond disque l'autorise (sinon on sert sans écrire). */
-async function persistAssetFile(filePath: string, buffer: Buffer): Promise<void> {
+async function persistAssetFile(req: NextRequest, filePath: string, buffer: Buffer): Promise<void> {
     const budget = await assetDiskGuard.enforce(buffer.byteLength, filePath);
-    if (!budget.allowed) return;
+    if (!budget.allowed) {
+        await reportApiAbuse("asset_disk_cap", req, {
+            pathname: req.nextUrl.pathname,
+            detail: path.basename(filePath),
+            action: "image servie sans écriture disque (plafond atteint)",
+        });
+        return;
+    }
     fs.writeFile(filePath, buffer, () => {});
 }

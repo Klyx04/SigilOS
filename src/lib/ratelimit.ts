@@ -44,10 +44,13 @@ function pruneMemoryCache(now = Date.now()) {
 export async function rateLimit(
     identifier: string,
     limit: number,
-    windowMs: number
+    windowMs: number,
+    cost: number = 1,
 ): Promise<{ success: boolean; remaining: number; reset: number; error?: boolean }> {
     const key = `ratelimit:${identifier}`;
     const now = Date.now();
+    // Coût pondéré borné (1..50) : une recherche coûte plus qu'une icône.
+    const safeCost = Number.isFinite(cost) ? Math.max(1, Math.min(Math.trunc(cost), 50)) : 1;
 
     // If Redis is down, use the bounded memory cache to ENFORCE limits
     // (Fail-Closed principle for rate limiting — do not silently allow).
@@ -57,31 +60,33 @@ export async function rateLimit(
 
         const entry = memoryCache.get(key);
         if (!entry || now > entry.reset) {
-            const newEntry = { count: 1, reset: now + windowMs };
+            const newEntry = { count: safeCost, reset: now + windowMs };
             memoryCache.set(key, newEntry);
-            return { success: true, remaining: limit - 1, reset: newEntry.reset };
+            const success = safeCost <= limit;
+            return {
+                success,
+                remaining: success ? Math.max(0, limit - safeCost) : 0,
+                reset: newEntry.reset,
+            };
         }
 
-        if (entry.count >= limit) {
+        if (entry.count >= limit || entry.count + safeCost > limit) {
             return { success: false, remaining: 0, reset: entry.reset };
         }
 
-        entry.count++;
-        return { success: true, remaining: limit - entry.count, reset: entry.reset };
+        entry.count += safeCost;
+        return { success: true, remaining: Math.max(0, limit - entry.count), reset: entry.reset };
     }
 
     try {
-        const results = await redis
-            .multi()
-            .set(key, 0, "PX", windowMs, "NX")
-            .incr(key)
-            .pttl(key)
-            .exec();
+        const tx = redis.multi().set(key, 0, "PX", windowMs, "NX");
+        for (let i = 0; i < safeCost; i++) tx.incr(key);
+        const results = await tx.pttl(key).exec();
 
         if (!results) return { success: false, remaining: 0, reset: now + windowMs, error: true };
 
-        const count = results[1][1] as number;
-        const ttl = results[2][1] as number;
+        const count = results[safeCost][1] as number;
+        const ttl = results[safeCost + 1][1] as number;
         const reset = now + ttl;
 
         const success = count <= limit;

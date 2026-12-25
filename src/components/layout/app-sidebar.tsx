@@ -336,7 +336,7 @@ export function AppSidebar({
     // Navbar redimensionnable à la volée (desktop) : largeur persistée en
     // localStorage, propagée au layout via la variable CSS --app-sidebar-width
     // (consommée uniquement par le layout dashboard fixe).
-    const APP_SIDEBAR_DEFAULT = 296;
+    const APP_SIDEBAR_DEFAULT = 280;
     const APP_SIDEBAR_MIN = 232;
     const APP_SIDEBAR_MAX = 400;
     const [sidebarWidth, setSidebarWidth] = useState(APP_SIDEBAR_DEFAULT);
@@ -952,54 +952,61 @@ function NavItem({
     unreadCount?: number;
 }) {
     const tourKey = item.tourKey;
+    const canPin = !isHidden && Boolean(onPin);
     return (
-        <Link
-            href={item.href}
-            prefetch={item.prefetch ?? true}
-            data-telemetry-id={navTelemetryId(item.href)}
-            data-tour={
-                tourKey
-                    ? `sidebar-${tourKey}`
-                    : item.isDashboard
-                        ? "sidebar-dashboard"
-                        : item.href?.endsWith("/missions")
-                            ? "sidebar-missions"
-                            : item.href?.endsWith("/ladder")
-                                ? "sidebar-ladder"
-                                : item.href?.endsWith("/members")
-                                    ? "sidebar-members"
-                                    : item.href?.endsWith("/calendar")
-                                        ? "sidebar-calendar"
-                                        : undefined
-            }
-            data-active={isActive ? "true" : "false"}
-            aria-current={isActive ? "page" : undefined}
-            className={cn("da-side-item group relative flex items-center", isActive && "is-active")}
-        >
-            <span className="da-side-medallion" aria-hidden="true">
-                {item.imgSrc ? (
-                    <Image
-                        src={item.imgSrc}
-                        alt=""
-                        width={21}
-                        height={21}
-                        sizes="21px"
-                        className="da-side-medallion-img object-contain"
-                    />
-                ) : (
-                    <item.icon className="da-side-medallion-glyph h-5 w-5" aria-hidden="true" />
+        <div className="da-side-item-wrap">
+            <Link
+                href={item.href}
+                prefetch={item.prefetch ?? true}
+                data-telemetry-id={navTelemetryId(item.href)}
+                data-tour={
+                    tourKey
+                        ? `sidebar-${tourKey}`
+                        : item.isDashboard
+                            ? "sidebar-dashboard"
+                            : item.href?.endsWith("/missions")
+                                ? "sidebar-missions"
+                                : item.href?.endsWith("/ladder")
+                                    ? "sidebar-ladder"
+                                    : item.href?.endsWith("/members")
+                                        ? "sidebar-members"
+                                        : item.href?.endsWith("/calendar")
+                                            ? "sidebar-calendar"
+                                            : undefined
+                }
+                data-active={isActive ? "true" : "false"}
+                aria-current={isActive ? "page" : undefined}
+                className={cn(
+                    "da-side-item group relative flex items-center",
+                    isActive && "is-active",
+                    canPin && "has-pin"
                 )}
-            </span>
-
-            <span className="da-side-label">{item.name}</span>
-
-            {unreadCount !== undefined && unreadCount > 0 && (
-                <span className="da-side-badge" aria-label={`${unreadCount} notifications`}>
-                    {unreadCount > 9 ? "9+" : unreadCount}
+            >
+                <span className="da-side-medallion" aria-hidden="true">
+                    {item.imgSrc ? (
+                        <Image
+                            src={item.imgSrc}
+                            alt=""
+                            width={21}
+                            height={21}
+                            sizes="21px"
+                            className="da-side-medallion-img object-contain"
+                        />
+                    ) : (
+                        <item.icon className="da-side-medallion-glyph h-5 w-5" aria-hidden="true" />
+                    )}
                 </span>
-            )}
 
-            {!isHidden && onPin && (
+                <span className="da-side-label">{item.name}</span>
+
+                {unreadCount !== undefined && unreadCount > 0 && (
+                    <span className="da-side-badge" aria-label={`${unreadCount} notifications`}>
+                        {unreadCount > 9 ? "9+" : unreadCount}
+                    </span>
+                )}
+            </Link>
+
+            {canPin && onPin && (
                 <button
                     type="button"
                     aria-label={isPinned ? `Désépingler ${item.name}` : `Épingler ${item.name}`}
@@ -1014,7 +1021,7 @@ function NavItem({
                     {isPinned ? <X className="h-3.5 w-3.5" /> : <Star className="h-3.5 w-3.5" />}
                 </button>
             )}
-        </Link>
+        </div>
     );
 }
 

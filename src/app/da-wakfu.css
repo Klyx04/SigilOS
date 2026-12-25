@@ -5565,7 +5565,7 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
 .da-side-medallion-glyph {
   width: 18px;
   height: 18px;
-  color: var(--da-acc-ink);
+  color: var(--da-plank);
 }
 html.light [data-da="wakfu"].da-sidebar .da-side-medallion {
   background: color-mix(in srgb, var(--da-outline) 86%, var(--da-bg));
@@ -5695,7 +5695,7 @@ html.light [data-da="wakfu"].da-sidebar .da-side-medallion {
 
 /* ── 2. Barre du haut ──────────────────────────────────────────────────── */
 [data-da="wakfu"].da-topnav {
-  height: 54px;
+  height: 56px;
   background: color-mix(in srgb, var(--da-panel) 62%, var(--da-bg));
   border-bottom: 1.5px solid var(--da-outline);
   color: var(--da-ink);
@@ -5772,7 +5772,10 @@ html.light [data-da="wakfu"].da-sidebar .da-side-medallion {
   background: var(--da-bg);
   box-shadow: 0 4px 0 var(--da-outline), 0 0 0 1px color-mix(in srgb, var(--da-acc2) 35%, transparent);
 }
-[data-da="wakfu"].da-dj-header .da-module-scene {
+[data-da="wakfu"].da-module-header {
+  isolation: isolate;
+}
+[data-da="wakfu"].da-module-header .da-module-scene {
   position: absolute;
   inset: 0;
   z-index: -1;
@@ -5798,16 +5801,19 @@ html.light [data-da="wakfu"].da-dj-header .da-module-scene::after {
       var(--da-bg) 98%),
     linear-gradient(90deg, color-mix(in srgb, var(--da-bg) 68%, transparent), transparent 62%);
 }
-[data-da="wakfu"].da-module-header .da-module-icon {
+[data-da="wakfu"].da-dj-header .da-module-icon {
   width: 58px;
   height: 58px;
-  padding: 7px;
+  padding: 0;
   display: grid;
   place-items: center;
   border: 2px solid var(--da-outline);
   border-radius: 12px 5px 12px 5px;
   background: var(--da-field);
   box-shadow: 0 3px 0 var(--da-outline), inset 0 0 0 1px color-mix(in srgb, var(--da-acc2) 40%, transparent);
+}
+[data-da="wakfu"].da-dj-header .da-module-icon img {
+  padding: 7px;
 }
 [data-da="wakfu"].da-dj-header .da-title {
   margin: 0;
@@ -5862,7 +5868,16 @@ html.light [data-da="wakfu"].da-dj-header .da-title { text-shadow: none; }
   box-shadow: 0 3px 0 var(--da-outline), inset 0 1px 0 color-mix(in srgb, var(--da-plank) 35%, transparent);
 }
 .da-dj-primary:hover { background: color-mix(in srgb, var(--da-acc) 88%, var(--da-plank)); }
-.da-dj-primary:disabled { opacity: .55; box-shadow: none; }
+.da-dj-primary:disabled {
+  border-color: var(--da-line);
+  background: var(--da-field);
+  color: var(--da-muted);
+  font-family: var(--da-font-text);
+  text-transform: none;
+  letter-spacing: 0;
+  opacity: .6;
+  box-shadow: none;
+}
 .da-dj-iconbtn {
   min-width: 44px;
   min-height: 44px;
@@ -6061,6 +6076,10 @@ html.light [data-da="wakfu"].da-dj-header .da-title { text-shadow: none; }
   background: color-mix(in srgb, var(--da-warn) 12%, var(--da-field));
   color: var(--da-warn);
 }
+.da-dj-btn-danger:hover {
+  background: var(--da-warn);
+  color: var(--da-on);
+}
 .da-dj-card .da-dj-foot > div:first-child {
   color: var(--da-muted);
   font-family: var(--da-font-mono);
@@ -6073,8 +6092,6 @@ html.light [data-da="wakfu"].da-dj-header .da-title { text-shadow: none; }
 }
 
 /* Ajustements pilote (icônes d'en-tête, cibles tactiles, pied de barre) */
-[data-da="wakfu"].da-module-header .da-module-icon { padding: 0; }
-[data-da="wakfu"].da-module-header .da-module-icon img { padding: 7px; }
 .da-side-foot > :not([hidden]) ~ :not([hidden]) { margin-top: 8px; }
 .da-side-switch-btn { width: 44px; height: 44px; }
 .da-side-searchbtn { min-height: 44px; }
@@ -6090,3 +6107,29 @@ html.light [data-da="wakfu"].da-dj-header .da-title { text-shadow: none; }
 .da-side-item:hover .da-side-pin,
 .da-side-item:focus-within .da-side-pin,
 .da-side-pin.is-pinned { pointer-events: auto; }
+
+/* Ajustements pilote 3 (épingle hors lien, accès tactile) */
+.da-side-item-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+.da-side-item.has-pin { padding-right: 36px; }
+.da-side-pin {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  z-index: 3;
+  margin-left: 0;
+  transform: translateY(-50%);
+}
+.da-side-item-wrap:hover .da-side-pin,
+.da-side-item-wrap:focus-within .da-side-pin,
+.da-side-pin.is-pinned {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (hover: none) {
+  .da-side-pin { opacity: .85; pointer-events: auto; }
+}

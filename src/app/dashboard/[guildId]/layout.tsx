@@ -367,7 +367,7 @@ export default async function DashboardLayout({
 
 
                 {/* 1. DESKTOP SIDEBAR (Fixed) */}
-                <div data-tour="sidebar-root" className="dashboard-sidebar hidden lg:flex w-[var(--app-sidebar-width,296px)] flex-col fixed inset-y-0 z-50">
+                <div data-tour="sidebar-root" className="dashboard-sidebar hidden lg:flex w-[var(--app-sidebar-width,280px)] flex-col fixed inset-y-0 z-50">
                     <AppSidebar
                         guildId={guildId}
                         user={user}
@@ -382,7 +382,7 @@ export default async function DashboardLayout({
                 <PresenceHeartbeat guildId={guildId} />
 
                 {/* 2. MAIN CONTENT AREA */}
-                <div className="flex-1 flex flex-col lg:pl-[var(--app-sidebar-width,296px)] h-full overflow-hidden">
+                <div className="flex-1 flex flex-col lg:pl-[var(--app-sidebar-width,280px)] h-full overflow-hidden">
                     {/* Top Navigation - Fixed at top of content area */}
                     <div className="dashboard-topnav flex-shrink-0 z-50 border-b border-border bg-background">
                         <TopNav

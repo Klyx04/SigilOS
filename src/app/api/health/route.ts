@@ -1,8 +1,10 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/prisma";
 import { redis } from "@/lib/redis";
 import { logger } from "@/lib/logger";
 import { checkOcrHealth } from "@/lib/llm-ocr";
+import { createBoundedIpRateLimit } from "@/lib/bounded-ip-rate-limit";
+import { getClientIp } from "@/lib/client-ip";
 
 interface HealthStatus {
     status: "healthy" | "degraded" | "unhealthy";
@@ -47,6 +49,10 @@ const FETCH_TIMEOUT_MS = 4000;
 const SLOW_MS = 2000;
 let cache: { at: number; body: HealthStatus } | null = null;
 
+// `/api/health` est exclu du matcher du proxy (sonde Docker + page /status) : sans ce
+// limiteur borné, chaque rafale au-delà du cache 90 s relançait les contrôles externes.
+const healthIpLimiter = createBoundedIpRateLimit(10_000);
+
 async function checkHttp(
     url: string,
     options?: { headers?: Record<string, string>; requireOk?: boolean }
@@ -89,7 +95,14 @@ async function checkDiscordBot(): Promise<ExternalCheck> {
     };
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+    if (!healthIpLimiter.allow(`health:${getClientIp(req)}`, 60, 60_000)) {
+        return NextResponse.json(
+            { error: "Too Many Requests" },
+            { status: 429, headers: { "Retry-After": "60" } },
+        );
+    }
+
     if (cache && Date.now() - cache.at < CACHE_TTL_MS) {
         return NextResponse.json(cache.body);
     }

@@ -3,6 +3,7 @@ import { logger } from "@/lib/logger";
 import { iconVersionOf, normalizeItemIconUrl, withItemImageVersion } from "@/lib/market/item-image";
 import { isNonStatEffectId } from "@/lib/dofus-stat-lines";
 import { isGameDataProviderEnabled } from "@/lib/game-data-providers";
+import { isSearchQueryTooLong } from "@/lib/public-api-bounds";
 
 /**
  * GET /api/dofusdb/search?q=...&limit=8
@@ -108,6 +109,9 @@ export async function GET(req: NextRequest) {
 
     if (!q || q.length < 2) {
         return NextResponse.json({ data: [] });
+    }
+    if (isSearchQueryTooLong(q)) {
+        return NextResponse.json({ data: [], error: "Requête trop longue" }, { status: 400 });
     }
 
     const cacheKey = `${q.toLowerCase()}:${limit}:${category}`;

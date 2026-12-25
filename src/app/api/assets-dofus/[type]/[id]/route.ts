@@ -9,6 +9,8 @@ import { isRemoteSpriteFetchEnabled } from '@/lib/dofus-monster-assets';
 import { logger } from '@/lib/logger';
 import { rateLimit } from '@/lib/ratelimit';
 import { getClientIp } from '@/lib/client-ip';
+import { createFailFastGate } from '@/lib/fail-fast-gate';
+import { createAssetsDiskGuard } from '@/lib/asset-disk-budget';
 
 // Bornes anti-abus du proxy public d'images (Googlebot explore ces URLs depuis 2026-12).
 const MAX_ASSET_RAW_ID_LENGTH = 80;
@@ -26,6 +28,13 @@ if (typeof (sharp as any)?.concurrency === 'function') {
 }
 
 export const dynamic = 'force-dynamic';
+
+// Plafonds anti-abus du process : 8 cache-miss lourds simultanés max (fetch amont +
+// Sharp + écriture ; les hits disque ne passent pas par le portillon) et 512 Mo de
+// cache disque avec éviction des plus anciens (mtime) avant chaque écriture.
+const ASSET_MISS_MAX_CONCURRENT = 8;
+const assetMissGate = createFailFastGate(ASSET_MISS_MAX_CONCURRENT);
+const assetDiskGuard = createAssetsDiskGuard({ dirs: Object.values(ASSET_DIRS) });
 
 const REMOTE_BASE_URLS = {
     monsters: 'https://api.dofusdb.fr/img/monsters',
@@ -177,6 +186,13 @@ export async function GET(
             return placeholderResponse();
         }
 
+        // Portillon des cache-miss UNIQUEMENT (les hits disque au-dessus n'y touchent pas) :
+        // au-delà de 8 fetchs/Sharp simultanés, placeholder neutre immédiat. Le `finally`
+        // libère le créneau sur TOUS les retours (placeholder, image, erreur).
+        if (!assetMissGate.tryAcquire()) {
+            return placeholderResponse();
+        }
+        try {
         // 1bis. Espace d'APPARENCE (`sprite=1`) : on sert le fichier amont **tel quel**, jamais un
         //       monstre résolu par ce nombre (les deux espaces sont disjoints, cf. plus haut).
         if (spriteNamespace) {
@@ -207,7 +223,7 @@ export async function GET(
                         const webpBuffer = await sharp(raw)
                             .webp({ quality: 80, effort: 2 })
                             .toBuffer();
-                        fs.writeFile(localFilePath, webpBuffer, () => {});
+                        await persistAssetFile(localFilePath, webpBuffer);
                         return new NextResponse(webpBuffer, {
                             headers: {
                                 'Content-Type': 'image/webp',
@@ -274,7 +290,7 @@ export async function GET(
                 const webpBuffer = await sharp(rawBuffer)
                     .webp({ quality: 80, effort: 2 })
                     .toBuffer();
-                fs.writeFile(localFilePath, webpBuffer, () => {});
+                await persistAssetFile(localFilePath, webpBuffer);
                 return new NextResponse(webpBuffer, {
                     headers: {
                         'Content-Type': 'image/webp',
@@ -304,7 +320,7 @@ export async function GET(
                     const webpBuffer = await sharp(rawBuffer)
                         .webp({ quality: 80, effort: 2 })
                         .toBuffer();
-                    fs.writeFile(localFilePath, webpBuffer, () => {});
+                    await persistAssetFile(localFilePath, webpBuffer);
                     return new NextResponse(webpBuffer, {
                         headers: {
                             'Content-Type': 'image/webp',
@@ -699,8 +715,8 @@ export async function GET(
                     .webp({ quality: 80, effort: 2 })
                     .toBuffer();
 
-                // Sauvegarde asynchrone sur disque pour les prochaines requêtes
-                fs.writeFile(localFilePath, webpBuffer, () => {});
+                // Sauvegarde sur disque (sous plafond LRU) pour les prochaines requêtes
+                await persistAssetFile(localFilePath, webpBuffer);
 
                 return new NextResponse(webpBuffer, {
                     headers: {
@@ -723,7 +739,17 @@ export async function GET(
         // 24 h dans le cache du navigateur → l'utilisateur voit des icônes manquantes
         // (placeholder « lien cassé ») alors que la source est de nouveau disponible.
         return placeholderResponse();
+        } finally {
+            assetMissGate.release();
+        }
     } catch {
         return new NextResponse('Erreur serveur', { status: 500 });
     }
+}
+
+/** Écrit un asset sur disque seulement si le plafond disque l'autorise (sinon on sert sans écrire). */
+async function persistAssetFile(filePath: string, buffer: Buffer): Promise<void> {
+    const budget = await assetDiskGuard.enforce(buffer.byteLength, filePath);
+    if (!budget.allowed) return;
+    fs.writeFile(filePath, buffer, () => {});
 }

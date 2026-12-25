@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { MAX_FILE_SIZE, detectMimeType } from "@/lib/image-security";
 import { safeFetch } from "@/lib/safe-fetch";
+import { isProxyImageUrlTooLong } from "@/lib/public-api-bounds";
 import path from "node:path";
 import { promises as fsp } from "node:fs";
 import crypto from "node:crypto";
@@ -130,6 +131,9 @@ export async function GET(req: NextRequest) {
 
   if (!url) {
     return NextResponse.json({ error: "Missing url parameter" }, { status: 400 });
+  }
+  if (isProxyImageUrlTooLong(url)) {
+    return NextResponse.json({ error: "URL too long" }, { status: 400 });
   }
 
   // ── Cache disque : lecture ───────────────────────────────────────────────

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/prisma";
+import { clampQuestSearchLimit, isSearchQueryTooLong } from "@/lib/public-api-bounds";
 
 /**
  * GET /api/dofusdb/quests?q=Mille&limit=8
@@ -14,10 +15,13 @@ import { db } from "@/lib/prisma";
 export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const q = searchParams.get("q")?.trim();
-    const limit = Number(searchParams.get("limit") ?? "8");
+    const limit = clampQuestSearchLimit(searchParams.get("limit"));
 
     if (!q || q.length < 2) {
         return NextResponse.json({ total: 0, data: [] });
+    }
+    if (isSearchQueryTooLong(q)) {
+        return NextResponse.json({ total: 0, data: [], error: "Requête trop longue" }, { status: 400 });
     }
 
     try {

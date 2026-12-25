@@ -5,6 +5,7 @@ import {
     toPublicPlatformConfig,
     toPublicLayoutConfig,
 } from "@/lib/platform-config-public";
+import { isPublicApiRoute } from "@/lib/public-api-routes";
 
 const ROOT = process.cwd();
 const read = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8");
@@ -125,9 +126,11 @@ describe("audit360-p1 — surface Server Actions assainie (CYB-03)", () => {
 });
 
 describe("audit360-p1 — /api/dj/minimap accessible à Discord (CYB-06)", () => {
-    it("la route est dans la liste publique ciblée du proxy", () => {
+    it("la route est dans la liste publique exacte utilisée par le proxy", () => {
+        expect(isPublicApiRoute("GET", "/api/dj/minimap")).toBe(true);
+        expect(isPublicApiRoute("POST", "/api/dj/minimap")).toBe(false);
         const proxy = read("src/proxy.ts");
-        expect(proxy).toContain('nextUrl.pathname.startsWith("/api/dj/minimap")');
+        expect(proxy).toContain("isPublicApiRoute(req.method, nextUrl.pathname)");
     });
 });
 

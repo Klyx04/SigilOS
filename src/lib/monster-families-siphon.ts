@@ -15,6 +15,7 @@ import { logger } from "@/lib/logger";
 import { dofusDbFetch } from "@/lib/dofusdb-limiter";
 import { isIgnoredFamily } from "@/lib/game-data-ignores";
 import { diffFields, recordGameDataChanges, type GameDataChangeEntry } from "@/lib/game-data-changelog";
+import { isLegacyWriterDormant } from "@/lib/game-data-source-mode";
 
 export interface MonsterFamiliesSyncResult {
     synced: number;
@@ -31,6 +32,10 @@ function frenchName(raw: unknown): string {
 export async function syncMonsterFamiliesCore(
     onProgress?: (patch: { done: number; total: number }) => void | Promise<void>,
 ): Promise<MonsterFamiliesSyncResult> {
+    if (isLegacyWriterDormant("monsters")) {
+        logger.info("[monster-families-siphon] En veille — source client propriétaire du bestiaire.");
+        return { synced: 0, total: 0, monstersSynced: 0 };
+    }
     let skip = 0;
     let total = 1;
     let synced = 0;

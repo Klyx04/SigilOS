@@ -22,12 +22,13 @@
 export type GameDataSourceOwner = "client" | "secours";
 
 /** Familles dont la propriété d'écriture est déjà pilotée par ce module. */
-export type GameDataSourceFamily = "items";
+export type GameDataSourceFamily = "items" | "monsters";
 
 export type GameDataSourceEnv = Record<string, string | undefined>;
 
 export const GAME_DATA_SOURCE_ENV: Record<GameDataSourceFamily, string> = {
     items: "GAME_DATA_SOURCE_ITEMS",
+    monsters: "GAME_DATA_SOURCE_MONSTERS",
 };
 
 const SOURCE_OWNERS: Readonly<Record<string, GameDataSourceOwner>> = {

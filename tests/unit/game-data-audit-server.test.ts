@@ -219,7 +219,20 @@ function setupDatabase() {
         { id: "m2", name: "Ancien monstre" },
     ]);
     mockDb.monster.aggregate.mockResolvedValue(maxDate);
-    mockDb.monsterStat.findMany.mockResolvedValue([{ monsterId: 1 }]);
+    mockDb.monsterStat.findMany.mockResolvedValue([
+        {
+            monsterId: 1,
+            monsterName: "Bouftou",
+            stats: {
+                source: "client",
+                name: "Bouftou",
+                familyId: null,
+                grades: [],
+                drops: [],
+                encyclo: { subareaIds: [] },
+            },
+        },
+    ]);
 
     mockDb.dungeon.findMany.mockResolvedValue([
         { id: "d1", dofusdbId: 1, name: "Cour du Bouftou Royal" },
@@ -312,8 +325,9 @@ describe("runGameDataAudit", () => {
         expect(quests).toMatchObject({ missingInDb: 1, orphanInDb: 1, divergent: 0 });
 
         const monsters = byDataset.get("monsters");
-        expect(monsters).toMatchObject({ snapshotCount: 2, databaseCount: 2, missingInDb: 1, orphanInDb: 1 });
+        expect(monsters).toMatchObject({ snapshotCount: 2, databaseCount: 2, missingInDb: 1, orphanInDb: 1, divergent: 0 });
         expect(monsters?.metrics?.[0]?.value).toContain("1/2");
+        expect(monsters?.metrics).toContainEqual({ label: "MonsterStat — source client", value: "1/1" });
 
         const dungeons = byDataset.get("dungeons");
         expect(dungeons).toMatchObject({ missingInDb: 0, orphanInDb: 1, divergent: 0 });
@@ -339,6 +353,59 @@ describe("runGameDataAudit", () => {
                 .map(([name]) => name);
             expect(methods.every((name) => ["findMany", "aggregate", "count"].includes(name))).toBe(true);
         }
+    });
+
+    it("applique le même plafond de 120 butins que le builder (pas de faux divergent)", async () => {
+        const drops = Array.from({ length: 121 }, (_, index) => ({
+            object_id: 1000 + index,
+            object_name: `Butin ${index}`,
+        }));
+        writeGz({ version: "3.8.4.9", sha: SHA_RELEASE }, "monsters", [
+            { id: 1, name: "Bouftou", drops },
+            { id: 2, name: "Nouveau monstre" },
+        ]);
+        mockDb.monsterStat.findMany.mockResolvedValue([
+            {
+                monsterId: 1,
+                monsterName: "Bouftou",
+                stats: {
+                    source: "client",
+                    name: "Bouftou",
+                    familyId: null,
+                    grades: [],
+                    drops: drops.slice(0, 120).map((drop) => ({ objectId: drop.object_id, name: drop.object_name })),
+                    encyclo: { subareaIds: [] },
+                },
+            },
+        ]);
+        const report = await runGameDataAudit();
+        const monsters = report.families.find((family) => family.dataset === "monsters");
+        expect(monsters).toMatchObject({ divergent: 0 });
+    });
+
+    it("signale une fiche MonsterStat legacy ou divergente (source, grades, butin, sous-zone)", async () => {
+        mockDb.monsterStat.findMany.mockResolvedValue([
+            {
+                monsterId: 1,
+                monsterName: "Bouftou",
+                stats: {
+                    source: "dofusdb",
+                    name: "Bouftou",
+                    familyId: 9,
+                    grades: [{ level: 99, lifePoints: 1, actionPoints: 1, movementPoints: 1, resists: {} }],
+                    drops: [{ objectId: 42 }],
+                    encyclo: { subareaIds: [7] },
+                },
+            },
+        ]);
+        const report = await runGameDataAudit();
+        const monsters = report.families.find((family) => family.dataset === "monsters");
+        expect(monsters).toMatchObject({ divergent: 1 });
+        expect(monsters?.divergentSample[0]).toMatchObject({
+            id: "1",
+            name: "Bouftou",
+            detail: "source, race, grades, drops, subareas",
+        });
     });
 
     it("audite les recettes : manquante, divergente et orpheline sans écriture", async () => {

@@ -10,6 +10,7 @@ import { persistMonsterStat } from "@/lib/dofensive-sync";
 import { siphonAndCompressImage } from "@/lib/dofus-asset-siphon";
 import { db } from "@/lib/prisma";
 import { boundCronList } from "@/lib/cron-metrics";
+import { isLegacyWriterDormant } from "@/lib/game-data-source-mode";
 
 /**
  * 🐉 CRON quotidien : synchronisation locale des fiches et statistiques de monstres (DofusDB + Dofensive).
@@ -31,6 +32,27 @@ export async function GET(req: Request) {
     }
 
     const startedAt = Date.now();
+
+    // Passe E — le client Dofus est propriétaire du bestiaire en bêta : ce cron legacy
+    // (DofusDB/Dofensive) reste réactivable par `GAME_DATA_SOURCE_MONSTERS=secours`.
+    if (isLegacyWriterDormant("monsters")) {
+        logger.info("[Cron:SyncMonsterStats] En veille — source client propriétaire du bestiaire.");
+        const { recordCronExecution } = await import("@/lib/cron-telemetry");
+        await recordCronExecution("sync_monster_stats", {
+            success: true,
+            durationMs: Date.now() - startedAt,
+            summary: "En veille — source client propriétaire (GAME_DATA_SOURCE_MONSTERS=secours pour réactiver).",
+            details: { skipped: true, reason: "source-client", synced: 0, errors: 0 },
+        });
+        return NextResponse.json({
+            success: true,
+            skipped: true,
+            reason: "source-client",
+            synced: 0,
+            errors: 0,
+            skippedFresh: 0,
+        });
+    }
 
     try {
         // 1. Mise à jour automatique du catalogue Donjons & Familles (100% local-first)

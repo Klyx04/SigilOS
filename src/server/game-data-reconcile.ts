@@ -20,6 +20,7 @@ import {
     buildEffectFromSnapshot,
     buildItemFromSnapshot,
     buildItemSetFromSnapshot,
+    buildMonsterFromSnapshot,
     buildQuestFromSnapshot,
     buildRecipeFromSnapshot,
     buildSnapshotDatasetFilePath,
@@ -29,15 +30,22 @@ import {
     type ReconcileEffect,
     type ReconcileItem,
     type ReconcileItemSet,
+    type ReconcileMonsterBuildContext,
+    type ReconcileMonsterSpellLevel,
+    type ReconcileMonsterSpellRef,
+    type ReconcileMonsterStat,
+    type ReconcileMonsterSummary,
     type ReconcileQuest,
     type ReconcileRecipe,
     type ReconcileUnmappedEffect,
 } from "../lib/game-data-reconcile";
+import { hashPayload } from "../lib/dofensive-sync";
+import { resolveGameDataSourceOwner } from "../lib/game-data-source-mode";
 
-export type GameDataReconcilePass = "a" | "b" | "c" | "d" | "all";
+export type GameDataReconcilePass = "a" | "b" | "c" | "d" | "e" | "all";
 
 export interface GameDataReconcilePassSummary {
-    pass: "a" | "b" | "c" | "d";
+    pass: "a" | "b" | "c" | "d" | "e";
     created: number;
     updated: number;
     skipped: number;
@@ -194,6 +202,10 @@ function toInt(value: unknown): number | null {
 
 function toText(value: unknown): string | null {
     return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
+function toRecord(value: unknown): Record<string, unknown> {
+    return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
 async function runPassA(
@@ -936,6 +948,437 @@ async function runPassD(
     return { pass: "d", created, updated, skipped, ignoredEffects: 0 };
 }
 
+function normalizeMonsterNameKey(value: string): string {
+    return value
+        .trim()
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/\s+/g, " ");
+}
+
+async function runPassE(
+    db: PrismaClient,
+    snapshot: SnapshotRef,
+    baseDir: string,
+    runId: string,
+    apply: boolean,
+    log: (line: string) => void,
+): Promise<GameDataReconcilePassSummary> {
+    log("── Passe E — bestiaire (MonsterStat + Monster/MonsterFamily) ──");
+    // Un seul écrivain par famille : si la bêta est basculée en `secours` (DofusDB/Dofensive
+    // réactivés), la Passe E ne doit pas écrire par-dessus le bestiaire de secours.
+    if (resolveGameDataSourceOwner("monsters") !== "client") {
+        log(
+            "[E] ignorée — famille monsters en secours (GAME_DATA_SOURCE_MONSTERS=client pour rendre le client propriétaire).",
+        );
+        return { pass: "e", created: 0, updated: 0, skipped: 0, ignoredEffects: 0 };
+    }
+    const races = new Map<number, { name: string; superRaceId: number | null }>();
+    await readDataset(snapshot, baseDir, "monster_races", (record) => {
+        const id = toInt(record.id);
+        const name = toText(record.name);
+        if (id === null || id <= 0 || !name) return;
+        const superRaceId = toInt(record.super_race_id ?? record.superRaceId);
+        races.set(id, { name, superRaceId: superRaceId !== null && superRaceId > 0 ? superRaceId : null });
+    });
+    const superRaceNames = new Map<number, string>();
+    await readDataset(snapshot, baseDir, "monster_super_races", (record) => {
+        const id = toInt(record.id);
+        const name = toText(record.name);
+        if (id !== null && id > 0 && name) superRaceNames.set(id, name);
+    });
+    const subareaNames = new Map<number, string>();
+    await readDataset(snapshot, baseDir, "subareas", (record) => {
+        const id = toInt(record.id);
+        const name = toText(record.name);
+        if (id !== null && id > 0 && name) subareaNames.set(id, name);
+    });
+    const effectDefinitions = new Map<number, { description: string | null; elementId: number | null }>();
+    await readDataset(snapshot, baseDir, "effects", (record) => {
+        const id = toInt(record.id);
+        if (id === null || id <= 0) return;
+        effectDefinitions.set(id, {
+            description: toText(record.description),
+            elementId: toInt(record.element_id ?? record.elementId),
+        });
+    });
+    const spellStateNames = new Map<number, string>();
+    await readDataset(snapshot, baseDir, "spell_states", (record) => {
+        const id = toInt(record.id);
+        const name = toText(record.name);
+        if (id !== null && id > 0 && name) spellStateNames.set(id, name);
+    });
+
+    const [existingStats, monsterRows, familyRows, dungeonRows, titanRows, bountyRows] = await Promise.all([
+        db.monsterStat.findMany({ select: { monsterId: true, monsterName: true, versionHash: true } }),
+        db.monster.findMany({ select: { id: true, name: true, familyId: true, level: true, imageUrl: true } }),
+        db.monsterFamily.findMany({ select: { id: true, name: true, level: true, imageUrl: true } }),
+        db.dungeon.findMany({ select: { bossName: true, name: true } }),
+        db.titan.findMany({ select: { name: true, dofusdbId: true } }),
+        db.bounty.findMany({ select: { name: true, dofusdbId: true } }),
+    ]);
+    const existingStatById = new Map(existingStats.map((row) => [row.monsterId, row]));
+    const targetIds = new Set<number>();
+    for (const row of existingStats) if (row.monsterId > 0) targetIds.add(row.monsterId);
+    for (const row of titanRows) if (row.dofusdbId && row.dofusdbId > 0) targetIds.add(row.dofusdbId);
+    for (const row of bountyRows) if (row.dofusdbId && row.dofusdbId > 0) targetIds.add(row.dofusdbId);
+
+    // 1re lecture des monstres : index léger (noms, races, niveaux) pour résoudre les cibles
+    // éditoriales (boss de donjon, titans, avis) et enrichir Monster / MonsterFamily.
+    const summariesById = new Map<number, ReconcileMonsterSummary>();
+    const summaryIdsByName = new Map<string, number[]>();
+    let snapshotMonsterCount = 0;
+    await readDataset(snapshot, baseDir, "monsters", (record) => {
+        snapshotMonsterCount += 1;
+        const id = toInt(record.id);
+        const name = toText(record.name);
+        if (id === null || id <= 0 || !name) return;
+        const raceIdRaw = toInt(record.race);
+        const raceId = raceIdRaw !== null && raceIdRaw > 0 ? raceIdRaw : null;
+        const race = raceId !== null ? races.get(raceId) : undefined;
+        const gradeLevels = Array.isArray(record.grades)
+            ? record.grades
+                  .map((grade) => toInt(toRecord(grade).level))
+                  .filter((level): level is number => level !== null && level > 0)
+            : [];
+        const level = gradeLevels.length > 0 ? Math.min(...gradeLevels) : null;
+        const summary: ReconcileMonsterSummary = {
+            id,
+            name: name.slice(0, 160),
+            raceId,
+            raceName: race?.name ?? null,
+            superRaceId: race?.superRaceId ?? null,
+            superRaceName: race?.superRaceId != null ? (superRaceNames.get(race.superRaceId) ?? null) : null,
+            level,
+            imageUrl: `/api/assets-dofus/monsters/${id}`,
+        };
+        summariesById.set(id, summary);
+        const key = normalizeMonsterNameKey(name);
+        const ids = summaryIdsByName.get(key) ?? [];
+        if (!ids.includes(id)) ids.push(id);
+        summaryIdsByName.set(key, ids);
+    });
+    let ambiguousNameTargets = 0;
+    const addUniqueNameTarget = (name: unknown) => {
+        const rawName = toText(name);
+        if (!rawName) return;
+        const ids = summaryIdsByName.get(normalizeMonsterNameKey(rawName)) ?? [];
+        if (ids.length === 1) targetIds.add(ids[0]);
+        else if (ids.length > 1) ambiguousNameTargets += 1;
+    };
+    // Le boss d'un donjon est `bossName` (jamais `name`, qui est le nom du donjon lui-même) ;
+    // un homonyme non résolu par id n'est jamais ciblé au hasard (ex. les 3 « Ronce »).
+    for (const row of dungeonRows) addUniqueNameTarget(row.bossName);
+    for (const row of [...titanRows, ...bountyRows]) {
+        if (row.dofusdbId && row.dofusdbId > 0) continue;
+        addUniqueNameTarget(row.name);
+    }
+
+    // 2e lecture ciblée : on ne garde en mémoire que les monstres dont la fiche est éditée
+    // (MonsterStat existants + boss/titans/avis référencés en base) — jamais les 5 205 fiches.
+    const targetRecords = new Map<number, Record<string, unknown>>();
+    await readDataset(snapshot, baseDir, "monsters", (record) => {
+        const id = toInt(record.id);
+        if (id !== null && targetIds.has(id)) targetRecords.set(id, record);
+    });
+    const neededSpellIds = new Set<number>();
+    const neededLevelIds = new Set<number>();
+    for (const record of targetRecords.values()) {
+        if (Array.isArray(record.spells)) {
+            for (const raw of record.spells) {
+                const spellId = toInt(raw);
+                if (spellId !== null && spellId > 0) neededSpellIds.add(spellId);
+            }
+        }
+        if (Array.isArray(record.grades)) {
+            for (const rawGrade of record.grades) {
+                const grade = toRecord(rawGrade);
+                const starting = toInt(grade.starting_spell_id ?? grade.startingSpellId);
+                if (starting !== null && starting > 0) neededLevelIds.add(starting);
+            }
+        }
+    }
+
+    const spells = new Map<number, ReconcileMonsterSpellRef>();
+    await readDataset(snapshot, baseDir, "spells", (record) => {
+        const id = toInt(record.id);
+        if (id === null || id <= 0) return;
+        spells.set(id, {
+            id,
+            name: toText(record.name) ?? `Sort #${id}`,
+            description: toText(record.description) ?? "",
+            iconId: toInt(record.icon_id ?? record.iconId),
+        });
+        if (!neededSpellIds.has(id)) return;
+        if (Array.isArray(record.spell_levels)) {
+            for (const raw of record.spell_levels) {
+                const levelId = toInt(raw);
+                if (levelId !== null && levelId > 0) neededLevelIds.add(levelId);
+            }
+        }
+    });
+
+    const spellLevels = new Map<number, ReconcileMonsterSpellLevel>();
+    await readDataset(snapshot, baseDir, "spell_levels", (record) => {
+        const id = toInt(record.id);
+        if (id === null || id <= 0 || !neededLevelIds.has(id)) return;
+        const spellId = toInt(record.spellId ?? record.spell_id);
+        if (spellId === null || spellId <= 0) return;
+        const effects = Array.isArray(record.effects) ? record.effects : [];
+        const criticalEffect = Array.isArray(record.critical_effect)
+            ? record.critical_effect
+            : Array.isArray(record.criticalEffect)
+              ? record.criticalEffect
+              : [];
+        spellLevels.set(id, {
+            id,
+            spellId,
+            grade: toInt(record.grade) ?? 1,
+            apCost: toInt(record.apCost ?? record.ap_cost) ?? 0,
+            minRange: toInt(record.minRange ?? record.min_range) ?? 0,
+            range: toInt(record.range) ?? 0,
+            criticalHitProbability: toInt(record.criticalHitProbability ?? record.critical_hit_probability) ?? 0,
+            maxCastPerTurn: toInt(record.maxCastPerTurn ?? record.max_cast_per_turn) ?? 0,
+            maxCastPerTarget: toInt(record.maxCastPerTarget ?? record.max_cast_per_target) ?? 0,
+            maxGlobalCastPerTurn: toInt(record.maxGlobalCastPerTurn ?? record.max_global_cast_per_turn) ?? 0,
+            maxGlobalCastPerTarget: toInt(record.maxGlobalCastPerTarget ?? record.max_global_cast_per_target) ?? 0,
+            minCastInterval: toInt(record.minCastInterval ?? record.min_cast_interval) ?? 0,
+            mFlags: toInt(record.m_flags ?? record.mFlags) ?? 0,
+            effects,
+            criticalEffect,
+        });
+    });
+    const spellLevelsBySpell = new Map<number, ReconcileMonsterSpellLevel[]>();
+    for (const level of spellLevels.values()) {
+        const list = spellLevelsBySpell.get(level.spellId) ?? [];
+        list.push(level);
+        spellLevelsBySpell.set(level.spellId, list);
+    }
+    for (const list of spellLevelsBySpell.values()) {
+        list.sort((a, b) => a.grade - b.grade || a.id - b.id);
+    }
+    const context: ReconcileMonsterBuildContext = {
+        races,
+        superRaceNames,
+        subareaNames,
+        effectDefinitions,
+        spells,
+        spellLevels,
+        spellLevelsBySpell,
+        spellStateNames,
+    };
+
+    const statCreates: { stat: ReconcileMonsterStat; versionHash: string }[] = [];
+    const statUpdates: {
+        before: (typeof existingStats)[number];
+        stat: ReconcileMonsterStat;
+        versionHash: string;
+    }[] = [];
+    const statSkipped: { id: number | null; name: string | null; reason: string }[] = [];
+    let statUnchanged = 0;
+    for (const record of targetRecords.values()) {
+        const built = buildMonsterFromSnapshot(record, context);
+        if (!built.ok) {
+            statSkipped.push({ id: built.id, name: built.name, reason: built.reason });
+            continue;
+        }
+        const versionHash = hashPayload(built.stat);
+        const before = existingStatById.get(built.stat.id);
+        if (before && before.versionHash === versionHash && before.monsterName === built.stat.name) {
+            statUnchanged += 1;
+            continue;
+        }
+        if (before) statUpdates.push({ before, stat: built.stat, versionHash });
+        else statCreates.push({ stat: built.stat, versionHash });
+    }
+    statCreates.sort((a, b) => a.stat.id - b.stat.id);
+    statUpdates.sort((a, b) => a.before.monsterId - b.before.monsterId);
+
+    // Enrichissement des catalogues existants uniquement (jamais de nouvelle fiche Monster :
+    // les 3 491 fiches manquantes restent une décision produit/SEO).
+    const familyById = new Map(familyRows.map((row) => [row.id, row]));
+    const raceMinLevels = new Map<number, number>();
+    const raceSampleImage = new Map<number, string>();
+    for (const summary of summariesById.values()) {
+        if (summary.raceId === null) continue;
+        if (summary.level !== null) {
+            const current = raceMinLevels.get(summary.raceId);
+            if (current === undefined || summary.level < current) raceMinLevels.set(summary.raceId, summary.level);
+        }
+        if (!raceSampleImage.has(summary.raceId)) raceSampleImage.set(summary.raceId, summary.imageUrl);
+    }
+    const raceIdByName = new Map<string, number>();
+    for (const [raceId, race] of races) raceIdByName.set(normalizeMonsterNameKey(race.name), raceId);
+
+    const familyUpdates: {
+        before: (typeof familyRows)[number];
+        patch: { level?: number; imageUrl?: string };
+    }[] = [];
+    for (const family of familyRows) {
+        const raceId = raceIdByName.get(normalizeMonsterNameKey(family.name));
+        if (raceId === undefined) continue;
+        const patch: { level?: number; imageUrl?: string } = {};
+        const minLevel = raceMinLevels.get(raceId);
+        if (family.level == null && minLevel !== undefined) patch.level = minLevel;
+        const sampleImage = raceSampleImage.get(raceId);
+        if (!family.imageUrl && sampleImage) patch.imageUrl = sampleImage;
+        if (Object.keys(patch).length > 0) familyUpdates.push({ before: family, patch });
+    }
+    familyUpdates.sort((a, b) => a.before.name.localeCompare(b.before.name, "fr"));
+
+    const monsterUpdates: {
+        before: (typeof monsterRows)[number];
+        patch: { name?: string; level?: number; imageUrl?: string };
+    }[] = [];
+    for (const monster of monsterRows) {
+        const candidates = summaryIdsByName.get(normalizeMonsterNameKey(monster.name)) ?? [];
+        const summaries = candidates
+            .map((id) => summariesById.get(id))
+            .filter((summary): summary is ReconcileMonsterSummary => summary !== undefined);
+        let matched = summaries.length === 1 ? summaries[0] : undefined;
+        if (!matched && summaries.length > 1) {
+            const familyName = familyById.get(monster.familyId)?.name ?? "";
+            const sameFamily = summaries.filter(
+                (summary) => normalizeMonsterNameKey(summary.raceName ?? "") === normalizeMonsterNameKey(familyName),
+            );
+            if (sameFamily.length === 1) matched = sameFamily[0];
+        }
+        if (!matched) continue;
+        const patch: { name?: string; level?: number; imageUrl?: string } = {};
+        if (monster.name !== matched.name) patch.name = matched.name;
+        // Curation God préservée : on ne complète que les champs absents, jamais un niveau,
+        // un visuel ou un rattachement de famille déjà renseigné à la main.
+        if (monster.level == null && matched.level !== null) patch.level = matched.level;
+        if (!monster.imageUrl && matched.imageUrl) patch.imageUrl = matched.imageUrl;
+        if (Object.keys(patch).length > 0) monsterUpdates.push({ before: monster, patch });
+    }
+    monsterUpdates.sort((a, b) => a.before.name.localeCompare(b.before.name, "fr"));
+
+    const unmatchedTargets = [...targetIds].filter((id) => !summariesById.has(id)).length;
+    log(
+        `[E] fiches monstres : snapshot ${snapshotMonsterCount} · MonsterStat base ${existingStats.length} · cibles ${targetRecords.size}` +
+            ` · à créer ${statCreates.length} · divergentes ${statUpdates.length} · inchangées ${statUnchanged} · refusées ${statSkipped.length}` +
+            (unmatchedTargets > 0 ? ` · cibles hors snapshot ${unmatchedTargets}` : "") +
+            (ambiguousNameTargets > 0 ? ` · homonymes ignorés ${ambiguousNameTargets}` : ""),
+    );
+    for (const plan of statCreates.slice(0, 10)) {
+        log(`  + ${plan.stat.id} ${plan.stat.name} (${plan.stat.grades.length} grade(s), ${plan.stat.spells.length} sort(s))`);
+    }
+    for (const plan of statUpdates.slice(0, 10)) {
+        log(`  ~ ${plan.stat.id} ${plan.stat.name}`);
+    }
+    for (const skip of statSkipped.slice(0, 10)) {
+        log(`  ! ${skip.id ?? "?"} ${skip.name ?? "(sans nom)"} : ${skip.reason}`);
+    }
+    log(
+        `[E] catalogues : ${monsterUpdates.length} monstre(s) et ${familyUpdates.length} famille(s) existants à enrichir` +
+            " (aucune fiche Monster créée)",
+    );
+    if (!apply) {
+        log("[E] dry-run — aucune écriture.");
+        return {
+            pass: "e",
+            created: statCreates.length,
+            updated: statUpdates.length + monsterUpdates.length + familyUpdates.length,
+            skipped: statSkipped.length,
+            ignoredEffects: 0,
+        };
+    }
+
+    let created = 0;
+    let updated = 0;
+    let journal: JournalEntry[] = [];
+    const flushJournal = async () => {
+        if (journal.length === 0) return;
+        await writeJournal(db, "monsters", journal, runId);
+        journal = [];
+    };
+    for (const plan of statCreates) {
+        await db.monsterStat.create({
+            data: {
+                monsterId: plan.stat.id,
+                monsterName: plan.stat.name,
+                dungeonName: null,
+                stats: plan.stat as unknown as Prisma.InputJsonValue,
+                versionHash: plan.versionHash,
+                lastSyncedAt: new Date(),
+            },
+        });
+        created += 1;
+        journal.push({
+            entityType: "monster_stat",
+            entityId: String(plan.stat.id),
+            entityName: plan.stat.name,
+            changeType: "NEW",
+        });
+        if (journal.length >= 500) await flushJournal();
+    }
+    for (const plan of statUpdates) {
+        await db.monsterStat.update({
+            where: { monsterId: plan.stat.id },
+            data: {
+                monsterName: plan.stat.name,
+                stats: plan.stat as unknown as Prisma.InputJsonValue,
+                versionHash: plan.versionHash,
+                lastSyncedAt: new Date(),
+            },
+        });
+        updated += 1;
+        journal.push({
+            entityType: "monster_stat",
+            entityId: String(plan.stat.id),
+            entityName: plan.stat.name,
+            changeType: "MODIFIED",
+        });
+        if (journal.length >= 500) await flushJournal();
+    }
+    await flushJournal();
+
+    for (const plan of familyUpdates) {
+        await db.monsterFamily.update({ where: { id: plan.before.id }, data: plan.patch });
+        updated += 1;
+        const fields: Record<string, { before: unknown; after: unknown }> = {};
+        if (plan.patch.level !== undefined) {
+            fields.level = { before: plan.before.level, after: plan.patch.level };
+        }
+        if (plan.patch.imageUrl !== undefined) {
+            fields.imageUrl = { before: plan.before.imageUrl, after: plan.patch.imageUrl };
+        }
+        journal.push({
+            entityType: "monster_family",
+            entityId: plan.before.id,
+            entityName: plan.before.name,
+            changeType: "MODIFIED",
+            fields,
+        });
+    }
+    for (const plan of monsterUpdates) {
+        await db.monster.update({ where: { id: plan.before.id }, data: plan.patch });
+        updated += 1;
+        const fields: Record<string, { before: unknown; after: unknown }> = {};
+        if (plan.patch.name !== undefined) fields.name = { before: plan.before.name, after: plan.patch.name };
+        if (plan.patch.level !== undefined) fields.level = { before: plan.before.level, after: plan.patch.level };
+        if (plan.patch.imageUrl !== undefined) {
+            fields.imageUrl = { before: plan.before.imageUrl, after: plan.patch.imageUrl };
+        }
+        journal.push({
+            entityType: "monster",
+            entityId: plan.before.id,
+            entityName: plan.patch.name ?? plan.before.name,
+            changeType: "MODIFIED",
+            fields,
+        });
+    }
+    await flushJournal();
+
+    log(
+        `[E] appliqué : ${statCreates.length} fiche(s) créée(s), ${statUpdates.length} fiche(s) mise(s) à jour, ` +
+            `${monsterUpdates.length} monstre(s) et ${familyUpdates.length} famille(s) enrichis.`,
+    );
+    return { pass: "e", created, updated, skipped: statSkipped.length, ignoredEffects: 0 };
+}
+
 /**
  * Exécute la réconciliation (une passe ou `all`) sur le snapshot stable de référence.
  * Verrou exclusif partagé par volume ; `apply=false` = dry-run strict (aucune écriture DB).
@@ -968,6 +1411,9 @@ export async function runGameDataReconciliation(
         }
         if (options.pass === "d" || options.pass === "all") {
             passes.push(await runPassD(options.db, snapshot, options.baseDir, runId, options.apply, log));
+        }
+        if (options.pass === "e" || options.pass === "all") {
+            passes.push(await runPassE(options.db, snapshot, options.baseDir, runId, options.apply, log));
         }
         const totals = passes.reduce(
             (acc, pass) => ({

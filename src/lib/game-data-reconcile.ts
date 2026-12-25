@@ -475,7 +475,7 @@ export interface ReconcileMonsterGrade {
         pmDodge: number;
         gradeXp: number;
     };
-    power: number;
+    power: number | null;
     damage: number;
     healBonus: number;
     criticalHit: number;
@@ -639,7 +639,7 @@ const MAX_MONSTER_SPELLS = 40;
 const MAX_SPELL_EFFECTS = 30;
 const MAX_SPELL_CRITICAL_EFFECTS = 20;
 const MAX_SPELL_DAMAGE_LINES = 30;
-const MAX_MONSTER_DROPS = 120;
+export const RECONCILE_MAX_MONSTER_DROPS = 120;
 const DIRECT_DAMAGE_EFFECT_IDS = new Set([91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 112]);
 const SPELL_ELEMENT_KEYS = ["neutre", "terre", "feu", "eau", "air"] as const;
 
@@ -729,10 +729,14 @@ function buildMonsterGrade(grade: Record<string, unknown>, index: number): Recon
     const chance = toInt(grade.chance) ?? 0;
     const agility = toInt(grade.agility) ?? 0;
     const bonus = toRecord(grade.bonus_characteristics ?? grade.bonusCharacteristics);
-    const tackleBonus = toInt(grade.tackle_bonus ?? grade.tackleBonus) ?? toInt(bonus.tackle_bonus) ?? 0;
-    const tackleEvade = toInt(grade.tackle_evade ?? grade.tackleEvade) ?? toInt(bonus.tackle_evade) ?? 0;
-    const paLostDodge = toInt(grade.pa_lost_dodge ?? grade.paLostDodge) ?? 0;
-    const mpLostDodge = toInt(grade.mp_lost_dodge ?? grade.mpLostDodge) ?? 0;
+    const tackleBonus =
+        toInt(grade.tackle_bonus ?? grade.tackleBonus) ?? toInt(bonus.tackle_bonus ?? bonus.tackleBonus) ?? 0;
+    const tackleEvade =
+        toInt(grade.tackle_evade ?? grade.tackleEvade) ?? toInt(bonus.tackle_evade ?? bonus.tackleEvade) ?? 0;
+    const paLostDodge =
+        toInt(grade.pa_lost_dodge ?? grade.paLostDodge) ?? toInt(bonus.pa_lost_dodge ?? bonus.paLostDodge) ?? 0;
+    const mpLostDodge =
+        toInt(grade.mp_lost_dodge ?? grade.mpLostDodge) ?? toInt(bonus.mp_lost_dodge ?? bonus.mpLostDodge) ?? 0;
     const apRemoval = Math.floor(wisdom / 10);
     const mpRemoval = Math.floor(wisdom / 10);
     const initiative =
@@ -761,7 +765,9 @@ function buildMonsterGrade(grade: Record<string, unknown>, index: number): Recon
             pmDodge: mpRemoval + mpLostDodge,
             gradeXp: toInt(grade.xp) ?? 0,
         },
-        power: 0,
+        // Le client n'expose pas de « Puissance » : `null` (jamais un 0 inventé). Les autres
+        // champs sont présents sur les 27 096 grades du snapshot 3.8.4.9 (vérifié).
+        power: null,
         damage: toInt(grade.damage_bonus ?? grade.damageBonus) ?? 0,
         healBonus: toInt(grade.heal_bonus ?? grade.healBonus) ?? 0,
         criticalHit: toInt(grade.critical_hit_bonus ?? grade.criticalHitBonus) ?? 0,
@@ -1074,7 +1080,7 @@ export function buildMonsterFromSnapshot(
 
     const drops: ReconcileMonsterDrop[] = [];
     for (const rawDrop of Array.isArray(record.drops) ? record.drops : []) {
-        if (drops.length >= MAX_MONSTER_DROPS) break;
+        if (drops.length >= RECONCILE_MAX_MONSTER_DROPS) break;
         const drop = buildMonsterDrop(rawDrop);
         if (drop) drops.push(drop);
     }

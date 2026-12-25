@@ -343,6 +343,49 @@ describe("buildMonsterFromSnapshot", () => {
         expect(built.stat.dropsUnavailable).toBe(true);
     });
 
+    it("lit les bonus camelCase, laisse Puissance à null et plafonne les butins à 120", () => {
+        const drops = Array.from({ length: 130 }, (_, index) => ({
+            object_id: 1000 + index,
+            object_name: `Butin ${index}`,
+            percent_drops_for_grades: [1, 1, 1, 1, 1],
+        }));
+        const built = buildMonsterFromSnapshot(
+            monsterRecord({
+                id: 201,
+                name: "Bonus camelCase",
+                spells: [],
+                spell_grades: [],
+                drops,
+                grades: [
+                    grade({
+                        tackle_bonus: undefined,
+                        tackle_evade: undefined,
+                        pa_lost_dodge: undefined,
+                        mp_lost_dodge: undefined,
+                        bonus_characteristics: {
+                            tackleBonus: 10,
+                            tackleEvade: 8,
+                            paLostDodge: 7,
+                            mpLostDodge: 15,
+                        },
+                    }),
+                ],
+            }),
+            makeContext(),
+        );
+        expect(built.ok).toBe(true);
+        if (!built.ok) return;
+        expect(built.stat.grades[0]).toMatchObject({
+            tackle: 22,
+            evade: 20,
+            apDodge: 19,
+            mpDodge: 27,
+            power: null,
+        });
+        expect(built.stat.drops).toHaveLength(120);
+        expect(built.stat.drops[119].objectId).toBe(1119);
+    });
+
     it("refuse un monstre sans id, sans nom ou sans palier", () => {
         expect(buildMonsterFromSnapshot({ id: 0, name: "X" }, makeContext())).toMatchObject({ ok: false, reason: "id invalide" });
         expect(buildMonsterFromSnapshot({ id: 1, name: " " }, makeContext())).toMatchObject({ ok: false, reason: "nom absent" });

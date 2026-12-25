@@ -266,6 +266,54 @@ describe("Lot 1 — stale-while-offline (une péremption n'est jamais une absenc
         }
     });
 
+    it("source client : une fiche locale de forme ancienne reste servie pour les sorts (aucun réseau)", async () => {
+        vi.stubEnv("GAME_DATA_SOURCE_MONSTERS", "client");
+        try {
+            const fetchSpy = forbiddenFetch();
+            vi.stubGlobal("fetch", fetchSpy);
+            monsterStatFindUnique.mockResolvedValue({
+                stats: { spells: [{ id: 1, name: "Sablier", apCost: 3, effects: ["Dommages Eau"] }] },
+                lastSyncedAt: STALE,
+            });
+
+            const res = await actions.getDofensiveSpells(123);
+            expect(res.success).toBe(true);
+            expect(res.stale).toBe(true);
+            expect(res.data).toHaveLength(1);
+            expect(fetchSpy).not.toHaveBeenCalled();
+        } finally {
+            vi.stubEnv("GAME_DATA_SOURCE_MONSTERS", "");
+        }
+    });
+
+    it("source client : getBossDofensiveSpells sert les sorts locaux par nom sans appeler Dofensive", async () => {
+        vi.stubEnv("GAME_DATA_SOURCE_MONSTERS", "client");
+        try {
+            const fetchSpy = forbiddenFetch();
+            vi.stubGlobal("fetch", fetchSpy);
+            monsterStatFindMany.mockResolvedValue([
+                {
+                    monsterName: "Bouftou",
+                    stats: {
+                        id: 1,
+                        name: "Bouftou",
+                        spells: [{ id: 252, name: "Guérison Bouftou", apCost: 2, effects: ["51 à 75 soins Feu"] }],
+                        spellsVersion: COMBAT_SPELLS_PAYLOAD_VERSION,
+                    },
+                    lastSyncedAt: STALE,
+                },
+            ]);
+
+            const res = await actions.getBossDofensiveSpells("Bouftou", "Donjon Test");
+            expect(res.success).toBe(true);
+            expect(res.stale).toBe(true);
+            expect(res.data?.map((spell) => spell.id)).toEqual([252]);
+            expect(fetchSpy).not.toHaveBeenCalled();
+        } finally {
+            vi.stubEnv("GAME_DATA_SOURCE_MONSTERS", "");
+        }
+    });
+
     it("sans AUCUNE ligne locale, le repli live reste possible (contrôle)", async () => {
         dofensiveMapFindUnique.mockResolvedValue(null);
         const fetchSpy = vi.fn(() =>

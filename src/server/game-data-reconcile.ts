@@ -40,6 +40,7 @@ import {
     type ReconcileUnmappedEffect,
 } from "../lib/game-data-reconcile";
 import { hashPayload } from "../lib/dofensive-sync";
+import { resolveGameDataSourceOwner } from "../lib/game-data-source-mode";
 
 export type GameDataReconcilePass = "a" | "b" | "c" | "d" | "e" | "all";
 
@@ -965,6 +966,14 @@ async function runPassE(
     log: (line: string) => void,
 ): Promise<GameDataReconcilePassSummary> {
     log("── Passe E — bestiaire (MonsterStat + Monster/MonsterFamily) ──");
+    // Un seul écrivain par famille : si la bêta est basculée en `secours` (DofusDB/Dofensive
+    // réactivés), la Passe E ne doit pas écrire par-dessus le bestiaire de secours.
+    if (resolveGameDataSourceOwner("monsters") !== "client") {
+        log(
+            "[E] ignorée — famille monsters en secours (GAME_DATA_SOURCE_MONSTERS=client pour rendre le client propriétaire).",
+        );
+        return { pass: "e", created: 0, updated: 0, skipped: 0, ignoredEffects: 0 };
+    }
     const races = new Map<number, { name: string; superRaceId: number | null }>();
     await readDataset(snapshot, baseDir, "monster_races", (record) => {
         const id = toInt(record.id);
@@ -1050,15 +1059,20 @@ async function runPassE(
         if (!ids.includes(id)) ids.push(id);
         summaryIdsByName.set(key, ids);
     });
-    for (const row of dungeonRows) {
-        for (const candidate of [row.bossName, row.name]) {
-            const ids = summaryIdsByName.get(normalizeMonsterNameKey(String(candidate ?? ""))) ?? [];
-            for (const id of ids) targetIds.add(id);
-        }
-    }
+    let ambiguousNameTargets = 0;
+    const addUniqueNameTarget = (name: unknown) => {
+        const rawName = toText(name);
+        if (!rawName) return;
+        const ids = summaryIdsByName.get(normalizeMonsterNameKey(rawName)) ?? [];
+        if (ids.length === 1) targetIds.add(ids[0]);
+        else if (ids.length > 1) ambiguousNameTargets += 1;
+    };
+    // Le boss d'un donjon est `bossName` (jamais `name`, qui est le nom du donjon lui-même) ;
+    // un homonyme non résolu par id n'est jamais ciblé au hasard (ex. les 3 « Ronce »).
+    for (const row of dungeonRows) addUniqueNameTarget(row.bossName);
     for (const row of [...titanRows, ...bountyRows]) {
-        const ids = summaryIdsByName.get(normalizeMonsterNameKey(String(row.name ?? ""))) ?? [];
-        for (const id of ids) targetIds.add(id);
+        if (row.dofusdbId && row.dofusdbId > 0) continue;
+        addUniqueNameTarget(row.name);
     }
 
     // 2e lecture ciblée : on ne garde en mémoire que les monstres dont la fiche est éditée
@@ -1184,7 +1198,6 @@ async function runPassE(
     // Enrichissement des catalogues existants uniquement (jamais de nouvelle fiche Monster :
     // les 3 491 fiches manquantes restent une décision produit/SEO).
     const familyById = new Map(familyRows.map((row) => [row.id, row]));
-    const familiesByName = new Map(familyRows.map((row) => [normalizeMonsterNameKey(row.name), row]));
     const raceMinLevels = new Map<number, number>();
     const raceSampleImage = new Map<number, string>();
     for (const summary of summariesById.values()) {
@@ -1216,7 +1229,7 @@ async function runPassE(
 
     const monsterUpdates: {
         before: (typeof monsterRows)[number];
-        patch: { name?: string; level?: number; imageUrl?: string; familyId?: string };
+        patch: { name?: string; level?: number; imageUrl?: string };
     }[] = [];
     for (const monster of monsterRows) {
         const candidates = summaryIdsByName.get(normalizeMonsterNameKey(monster.name)) ?? [];
@@ -1232,14 +1245,12 @@ async function runPassE(
             if (sameFamily.length === 1) matched = sameFamily[0];
         }
         if (!matched) continue;
-        const patch: { name?: string; level?: number; imageUrl?: string; familyId?: string } = {};
+        const patch: { name?: string; level?: number; imageUrl?: string } = {};
         if (monster.name !== matched.name) patch.name = matched.name;
-        if (matched.level !== null && monster.level !== matched.level) patch.level = matched.level;
-        if (monster.imageUrl !== matched.imageUrl) patch.imageUrl = matched.imageUrl;
-        const matchedFamily = matched.raceName
-            ? familiesByName.get(normalizeMonsterNameKey(matched.raceName))
-            : undefined;
-        if (matchedFamily && monster.familyId !== matchedFamily.id) patch.familyId = matchedFamily.id;
+        // Curation God préservée : on ne complète que les champs absents, jamais un niveau,
+        // un visuel ou un rattachement de famille déjà renseigné à la main.
+        if (monster.level == null && matched.level !== null) patch.level = matched.level;
+        if (!monster.imageUrl && matched.imageUrl) patch.imageUrl = matched.imageUrl;
         if (Object.keys(patch).length > 0) monsterUpdates.push({ before: monster, patch });
     }
     monsterUpdates.sort((a, b) => a.before.name.localeCompare(b.before.name, "fr"));
@@ -1248,7 +1259,8 @@ async function runPassE(
     log(
         `[E] fiches monstres : snapshot ${snapshotMonsterCount} · MonsterStat base ${existingStats.length} · cibles ${targetRecords.size}` +
             ` · à créer ${statCreates.length} · divergentes ${statUpdates.length} · inchangées ${statUnchanged} · refusées ${statSkipped.length}` +
-            (unmatchedTargets > 0 ? ` · cibles hors snapshot ${unmatchedTargets}` : ""),
+            (unmatchedTargets > 0 ? ` · cibles hors snapshot ${unmatchedTargets}` : "") +
+            (ambiguousNameTargets > 0 ? ` · homonymes ignorés ${ambiguousNameTargets}` : ""),
     );
     for (const plan of statCreates.slice(0, 10)) {
         log(`  + ${plan.stat.id} ${plan.stat.name} (${plan.stat.grades.length} grade(s), ${plan.stat.spells.length} sort(s))`);
@@ -1349,9 +1361,6 @@ async function runPassE(
         if (plan.patch.level !== undefined) fields.level = { before: plan.before.level, after: plan.patch.level };
         if (plan.patch.imageUrl !== undefined) {
             fields.imageUrl = { before: plan.before.imageUrl, after: plan.patch.imageUrl };
-        }
-        if (plan.patch.familyId !== undefined) {
-            fields.familyId = { before: plan.before.familyId, after: plan.patch.familyId };
         }
         journal.push({
             entityType: "monster",

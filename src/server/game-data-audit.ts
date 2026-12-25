@@ -28,7 +28,11 @@ import {
     writeClientSnapshotFileAtomic,
 } from "@/server/game-data-snapshot-storage";
 import { streamNdjsonRecords } from "@/server/game-data-ndjson";
-import { buildRecipeFromSnapshot, storedRecipeComparable } from "@/lib/game-data-reconcile";
+import {
+    buildRecipeFromSnapshot,
+    RECONCILE_MAX_MONSTER_DROPS,
+    storedRecipeComparable,
+} from "@/lib/game-data-reconcile";
 
 const AUDIT_SCHEMA = 1;
 const AUDIT_LOCK_STALE_MS = 120_000;
@@ -815,6 +819,7 @@ async function auditMonsters(snapshot: SnapshotForAudit): Promise<GameDataAuditF
                 dropIds: sortedIntList(
                     Array.isArray(record.drops)
                         ? record.drops
+                              .slice(0, RECONCILE_MAX_MONSTER_DROPS)
                               .map((drop) =>
                                   drop && typeof drop === "object" && !Array.isArray(drop)
                                       ? ((drop as Record<string, unknown>).object_id ??

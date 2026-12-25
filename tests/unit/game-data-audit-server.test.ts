@@ -355,6 +355,34 @@ describe("runGameDataAudit", () => {
         }
     });
 
+    it("applique le même plafond de 120 butins que le builder (pas de faux divergent)", async () => {
+        const drops = Array.from({ length: 121 }, (_, index) => ({
+            object_id: 1000 + index,
+            object_name: `Butin ${index}`,
+        }));
+        writeGz({ version: "3.8.4.9", sha: SHA_RELEASE }, "monsters", [
+            { id: 1, name: "Bouftou", drops },
+            { id: 2, name: "Nouveau monstre" },
+        ]);
+        mockDb.monsterStat.findMany.mockResolvedValue([
+            {
+                monsterId: 1,
+                monsterName: "Bouftou",
+                stats: {
+                    source: "client",
+                    name: "Bouftou",
+                    familyId: null,
+                    grades: [],
+                    drops: drops.slice(0, 120).map((drop) => ({ objectId: drop.object_id, name: drop.object_name })),
+                    encyclo: { subareaIds: [] },
+                },
+            },
+        ]);
+        const report = await runGameDataAudit();
+        const monsters = report.families.find((family) => family.dataset === "monsters");
+        expect(monsters).toMatchObject({ divergent: 0 });
+    });
+
     it("signale une fiche MonsterStat legacy ou divergente (source, grades, butin, sous-zone)", async () => {
         mockDb.monsterStat.findMany.mockResolvedValue([
             {

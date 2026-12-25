@@ -104,7 +104,19 @@ function monster(id: number, name: string, level: number, lifePoints: number, ex
     };
 }
 
-function setupSnapshot() {
+function baseMonsters() {
+    return [
+        monster(147, "Bouftou Royal", 30, 610, {
+            spells: [252, 2927],
+            spell_grades: ["1,30", "1,30"],
+        }),
+        monster(1, "Bouftou", 22, 120, { spell_grades: ["1,22"] }),
+        monster(3, "Titan X", 200, 9000, { spells: [], spell_grades: [], drops: [] }),
+        { id: 998, name: "Sans palier", race: 9, grades: [] },
+    ];
+}
+
+function setupSnapshot(extraMonsters: unknown[] = []) {
     writeDataset("monster_races", [{ id: 9, name: "Bouftous", super_race_id: 2 }]);
     writeDataset("monster_super_races", [{ id: 2, name: "Créatures d'Astrub" }]);
     writeDataset("subareas", [{ id: 82, name: "Cour du Bouftou Royal" }]);
@@ -163,15 +175,7 @@ function setupSnapshot() {
             critical_effect: [{ effect_id: 99, dice_num: 50, dice_side: 70, value: 0, duration: 0, effect_element: 2 }],
         },
     ]);
-    writeDataset("monsters", [
-        monster(147, "Bouftou Royal", 30, 610, {
-            spells: [252, 2927],
-            spell_grades: ["1,30", "1,30"],
-        }),
-        monster(1, "Bouftou", 22, 120, { spell_grades: ["1,22"] }),
-        monster(3, "Titan X", 200, 9000, { spells: [], spell_grades: [], drops: [] }),
-        { id: 998, name: "Sans palier", race: 9, grades: [] },
-    ]);
+    writeDataset("monsters", [...baseMonsters(), ...extraMonsters]);
 }
 
 function setupDatabase() {
@@ -192,10 +196,12 @@ function setupDatabase() {
     mockDb.monster.findMany.mockResolvedValue([
         { id: "m1", name: "bouftou royal", familyId: "f1", level: null, imageUrl: null },
         { id: "m2", name: "Ancien monstre", familyId: "f2", level: 12, imageUrl: "/old.png" },
+        { id: "m3", name: "Bouftou", familyId: "f3", level: 12, imageUrl: "/custom.png" },
     ]);
     mockDb.monsterFamily.findMany.mockResolvedValue([
         { id: "f1", name: "Bouftous", level: null, imageUrl: null },
         { id: "f2", name: "Ancienne famille", level: 10, imageUrl: "/custom.png" },
+        { id: "f3", name: "Famille curée", level: 10, imageUrl: "/custom-family.png" },
     ]);
     mockDb.dungeon.findMany.mockResolvedValue([
         { name: "Donjon Bouftou", bossName: "Bouftou Royal" },
@@ -207,12 +213,14 @@ function setupDatabase() {
 
 beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("GAME_DATA_SOURCE_MONSTERS", "client");
     tmpDir = mkdtempSync(`${tmpdir()}/sigilos-reconcile-e-`);
     setupSnapshot();
     setupDatabase();
 });
 
 afterEach(() => {
+    vi.unstubAllEnvs();
     rmSync(tmpDir, { recursive: true, force: true });
 });
 
@@ -282,6 +290,9 @@ describe("runPassE — bestiaire", () => {
             },
         });
         expect(mockDb.monster.create).not.toHaveBeenCalled();
+        // Curation God préservée : niveau/visuel/famille déjà renseignés ne sont jamais écrasés.
+        expect(mockDb.monster.update.mock.calls.some((call) => call[0].where.id === "m3")).toBe(false);
+        expect(mockDb.monsterFamily.update.mock.calls.some((call) => call[0].where.id === "f3")).toBe(false);
 
         expect(mockDb.gameDataChangeLog.createMany).toHaveBeenCalled();
         const journalEntries = mockDb.gameDataChangeLog.createMany.mock.calls.flatMap((call) => call[0].data);
@@ -362,6 +373,41 @@ describe("runPassE — bestiaire", () => {
             apply: false,
         });
         expect(report.passes).toEqual([{ pass: "e", created: 0, updated: 0, skipped: 1, ignoredEffects: 0 }]);
+    });
+
+    it("mode secours : la Passe E est ignorée (un seul écrivain par famille)", async () => {
+        vi.stubEnv("GAME_DATA_SOURCE_MONSTERS", "secours");
+        const report = await runGameDataReconciliation({
+            db: mockDb as never,
+            baseDir: tmpDir,
+            pass: "e",
+            apply: true,
+        });
+        expect(report.passes).toEqual([{ pass: "e", created: 0, updated: 0, skipped: 0, ignoredEffects: 0 }]);
+        expect(mockDb.monsterStat.findMany).not.toHaveBeenCalled();
+        expect(mockDb.monsterStat.create).not.toHaveBeenCalled();
+        expect(mockDb.monsterStat.update).not.toHaveBeenCalled();
+        expect(mockDb.monster.update).not.toHaveBeenCalled();
+        expect(mockDb.monsterFamily.update).not.toHaveBeenCalled();
+        expect(mockDb.gameDataChangeLog.createMany).not.toHaveBeenCalled();
+    });
+
+    it("ciblage : un nom de boss homonyme n'est jamais résolu au hasard", async () => {
+        setupSnapshot([monster(100, "Ronce", 50, 500), monster(101, "Ronce", 60, 600)]);
+        // Seul un boss homonyme est référencé : aucune des deux « Ronce » ne doit être ciblée.
+        mockDb.dungeon.findMany.mockResolvedValue([{ name: "Donjon Ronce", bossName: "Ronce" }]);
+        mockDb.titan.findMany.mockResolvedValue([]);
+        mockDb.bounty.findMany.mockResolvedValue([]);
+
+        const report = await runGameDataReconciliation({
+            db: mockDb as never,
+            baseDir: tmpDir,
+            pass: "e",
+            apply: true,
+        });
+        expect(report.passes).toEqual([{ pass: "e", created: 0, updated: 3, skipped: 1, ignoredEffects: 0 }]);
+        expect(mockDb.monsterStat.create).not.toHaveBeenCalled();
+        expect(mockDb.monsterStat.update.mock.calls.map((call) => call[0].where.monsterId)).toEqual([147]);
     });
 
     it("refuse explicitement un snapshot sans dataset de niveaux de sorts", async () => {

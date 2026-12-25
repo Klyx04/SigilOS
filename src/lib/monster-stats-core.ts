@@ -552,7 +552,7 @@ export async function getMonsterStats(
                 // 🇬🇧 Enrichissement EN des drops : si la DB locale n'a pas de `nameEn` sur les drops
                 // (lignes persistées avant l'ajout du champ), on fait un fetch rapide DofusDB
                 // items?id[$in][]=...&lang=en pour obtenir les noms anglais, sans bloquer la FR.
-                if (locale === "en" && Array.isArray(local.drops) && local.drops.length > 0) {
+                if (!clientOwned && locale === "en" && Array.isArray(local.drops) && local.drops.length > 0) {
                     const missingEnIds = (local.drops as any[])
                         .filter((d: any) => !d.nameEn && (d.objectId || d.id))
                         .map((d: any) => d.objectId || d.id);

@@ -26,9 +26,10 @@ import { GET } from "@/app/api/uploads/[...path]/route";
 
 const ROUTE_PATH = "src/app/api/uploads/[...path]/route.ts";
 
-/** Fichier témoin sous `public/uploads/proofs/temp/` — dossier **gitignoré** : un résidu
- *  éventuel ne peut pas salir `git status`. */
-const HAPPY_RELATIVE = "proofs/temp/__uploads-route-test__.png";
+/** Fichier témoin sous `public/uploads/assets-dofus/` — unique racine publique servie
+ *  (les preuves/docs/guilde vivent dans `private_uploads`, hors de cette route). Dossier
+ *  **gitignoré** : un résidu éventuel ne peut pas salir `git status`. */
+const HAPPY_RELATIVE = "assets-dofus/__uploads-route-test__/happy.png";
 
 function req() {
     return new NextRequest("http://localhost/api/uploads/x.png");
@@ -77,6 +78,14 @@ describe("route /api/uploads — un 404 d'asset ne devient jamais une Issue Sent
         } finally {
             rmSync(absolute, { force: true });
         }
+    });
+
+    it("② bis racines privées (proofs/guilds/docs/game-data) → 404, jamais servies", async () => {
+        for (const root of ["proofs", "guilds", "docs", "game-data", "proxy"]) {
+            const res = await GET(req(), ctx(root, "secret.png"));
+            expect(res.status, root).toBe(404);
+        }
+        expect(errorSpy).not.toHaveBeenCalled();
     });
 
     it("③ traversée de chemin → 403 fail-closed, sans bruit Sentry", async () => {

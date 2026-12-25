@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { isPublicApiRoute } from "@/lib/public-api-routes";
 
 /**
  * Câblage de la carte Rush — les trois maillons qui cassaient le « bon monde » :
@@ -14,8 +15,9 @@ const read = (path: string) => readFileSync(path, "utf8");
 
 describe("carte Rush — accès visiteur et bon monde", () => {
   it("le proxy autorise la lecture de la carte HD sans session", () => {
+    expect(isPublicApiRoute("GET", "/api/rush/map-at")).toBe(true);
     const proxy = read("src/proxy.ts");
-    expect(proxy).toContain('nextUrl.pathname.startsWith("/api/rush/map-at")');
+    expect(proxy).toContain("isPublicApiRoute(req.method, nextUrl.pathname)");
   });
 
   it("la puce transmet le monde au menu et au calcul du zaap", () => {

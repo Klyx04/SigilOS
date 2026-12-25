@@ -6,6 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { NextRequest } from "next/server";
+import { isPublicApiRoute } from "@/lib/public-api-routes";
 
 const SNAPSHOT_ID = "snap_abc123";
 const SECRET = "0123456789abcdef0123456789abcdef";
@@ -108,8 +109,11 @@ afterEach(() => {
 
 describe("proxy — allowlist publique", () => {
     it("laisse passer les routes machine d'ingestion (secret dédié vérifié dans chaque route)", () => {
+        expect(isPublicApiRoute("POST", "/api/game-data/ingest/snapshots")).toBe(true);
+        expect(isPublicApiRoute("PUT", "/api/game-data/ingest/snapshots/snap_1/datasets/items")).toBe(true);
+        expect(isPublicApiRoute("GET", "/api/game-data/ingest/snapshots")).toBe(false);
         const proxy = readFileSync("src/proxy.ts", "utf8");
-        expect(proxy).toContain('nextUrl.pathname.startsWith("/api/game-data/ingest/")');
+        expect(proxy).toContain("isPublicApiRoute(req.method, nextUrl.pathname)");
     });
 
     it("le proxy /api/storage ne sert jamais private_uploads/game-data", () => {

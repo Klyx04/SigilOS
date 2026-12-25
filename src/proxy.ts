@@ -10,6 +10,7 @@ import { LOCALE_COOKIE_NAME, isSupportedLocale } from "./lib/i18n/types"
 import { isLegacyBossIdPath } from "@/lib/legacy-routes"
 import { createBoundedIpRateLimit } from "./lib/bounded-ip-rate-limit"
 import { getClientIp } from "@/lib/client-ip"
+import { isPublicApiRoute, publicApiRateLimitPerMinute } from "@/lib/public-api-routes"
 
 const { auth } = NextAuth(authConfig)
 
@@ -45,6 +46,20 @@ function isGodRoute(pathname: string): boolean {
     return isGodPanelPath(pathname) || isGodApiPath(pathname) || isGodSecretPath(pathname)
 }
 
+function tooManyRequestsResponse(limit: number): NextResponse {
+    return NextResponse.json(
+        { error: "Too Many Requests" },
+        {
+            status: 429,
+            headers: {
+                "Retry-After": "60",
+                "X-RateLimit-Limit": String(limit),
+                "X-RateLimit-Reset": String(Math.floor((Date.now() + 60_000) / 1000)),
+            },
+        }
+    )
+}
+
 
 export default auth(async (req) => {
     const { nextUrl } = req;
@@ -56,14 +71,15 @@ export default auth(async (req) => {
     // NOTE: `segurança` — ne jamás logger le token ni le secret.
     // `getToken` infère le nom du cookie via AUTH_URL/NEXTAUTH_URL ; s'il est
     // absent ou non reconnu derrière Caddy, il pourrait chercher le mauvais
-    // cookie (authjs.session-token au lieu de __Secure-...). On force donc
-    // explicitement le même nom/secure que défini dans auth.config.ts, pour
-    // garantir que le proxy lit le même cookie que le serveur.
+    // cookie. On force donc explicitement le même nom/secure que défini dans
+    // auth.config.ts (dev : authjs.session-token ; prod : __Secure-...), pour
+    // garantir que le proxy lit le même cookie que le serveur dans les 2 envs.
+    const isProduction = process.env.NODE_ENV === "production";
     const token = await getToken({
         req,
         secret: process.env.AUTH_SECRET,
-        secureCookie: process.env.NODE_ENV === "production",
-        cookieName: "__Secure-authjs.session-token",
+        secureCookie: isProduction,
+        cookieName: isProduction ? "__Secure-authjs.session-token" : "authjs.session-token",
     });
     const hasSession = !!token?.sub;
 
@@ -77,20 +93,58 @@ export default auth(async (req) => {
     // sinon (défaut) → Content-Security-Policy-Report-Only (détection sans blocage).
     const cspNonce = generateCspNonce();
     const csp = buildCsp({ nonce: cspNonce, enforce: process.env.CSP_ENFORCE === "true" });
+    const isApiPath = nextUrl.pathname === "/api" || nextUrl.pathname.startsWith("/api/");
 
     // ─── REWRITE UPLOADS: Must happen before any performance short-circuit ───
     // ⚠️ Exclusion : les assets de jeu siphonnés vivent dans `public/uploads/assets-dofus`
     // (données publiques DofusDB/Dofensive, servies statiquement). Sans elle, le rewrite
     // ci-dessous les masque (404) alors que les fichiers existent sur disque.
     // Seuls les uploads utilisateurs (preuves, docs…) passent par `/api/storage/*`.
+    // L'alias `/uploads/*` partage le bucket `storage` du limiteur IP : sinon il
+    // contournait le plafond appliqué à `/api/storage/*`.
     if (nextUrl.pathname.startsWith("/uploads/") && !nextUrl.pathname.startsWith("/uploads/assets-dofus/")) {
+        const ip = getClientIp(req);
+        const limit = publicApiRateLimitPerMinute("/api/storage");
+        if (!ipLimiter.allow(`${ip}:storage`, limit, 60_000)) {
+            return tooManyRequestsResponse(limit);
+        }
         const protectedPath = nextUrl.pathname.replace("/uploads/", "/api/storage/");
         return NextResponse.rewrite(new URL(protectedPath, req.url));
     }
 
+    // ─── API : liste blanche EXACTE + session + plafond IP ───────────────────
+    // Doit s'exécuter AVANT le raccourci images ci-dessous : sinon une URL
+    // `/api/uploads/...png` (extension) contournait la garde d'authentification.
+    // Privé par défaut : seule une route déclarée (méthode + motif) dans
+    // `src/lib/public-api-routes.ts` est accessible sans session.
+    const isAuthenticated = hasSession;
+    if (isApiPath) {
+        const isPublicApi = isPublicApiRoute(req.method, nextUrl.pathname);
+
+        if (isPublicApi && !nextUrl.pathname.startsWith("/api/auth")) {
+            const ip = getClientIp(req);
+            const limit = publicApiRateLimitPerMinute(nextUrl.pathname);
+            const bucket = nextUrl.pathname.split("/")[2] ?? "api";
+            const allowed = ipLimiter.allow(`${ip}:${bucket}`, limit, 60_000);
+            if (!allowed) {
+                return tooManyRequestsResponse(limit);
+            }
+        }
+
+        if (!isPublicApi && !isAuthenticated) {
+            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        }
+    }
+
     // ─── PERFORMANCE GAIN: Short-circuit for images and common assets ───
     if (nextUrl.pathname.match(/\.(png|jpg|jpeg|gif|webp|svg|ico|woff2|woff|ttf)$/) || nextUrl.pathname.startsWith("/images/") || nextUrl.pathname.startsWith("/icons/")) {
-        return NextResponse.next();
+        const response = NextResponse.next();
+        // Les URL `/api/...` à extension image (storage public, etc.) restent hors index,
+        // sauf les assets de jeu autorisés à Googlebot (robots.ts).
+        if (isApiPath && !nextUrl.pathname.startsWith("/api/assets-dofus/")) {
+            response.headers.set("X-Robots-Tag", "noindex, nofollow");
+        }
+        return response;
     }
 
     // ─── 410 GONE : anciennes URL de fiche boss (`/boss/<cuid>`) ────────────────
@@ -145,78 +199,6 @@ export default auth(async (req) => {
     if ((nextUrl.pathname === "/god" || nextUrl.pathname === "/god/") && process.env.NODE_ENV === "production" && !hasSession) {
         logger.warn(`[GodProxy] /god direct sans session → 404`, { pathname: nextUrl.pathname, hasAuth: hasSession });
         return new NextResponse(null, { status: 404 });
-    }
-
-    const isAuthenticated = !!req.auth;
-
-    const isPublicApi = 
-        nextUrl.pathname.startsWith("/api/auth") || 
-        nextUrl.pathname.startsWith("/api/health") ||
-        nextUrl.pathname.startsWith("/api/assets-dofus") ||
-        nextUrl.pathname.startsWith("/api/dofusdb") ||
-        nextUrl.pathname.startsWith("/api/proxy-image") ||
-        nextUrl.pathname.startsWith("/api/god/notify") || 
-        nextUrl.pathname.startsWith("/api/cron/") ||       // ✅ Protected by verifyCronSecret (x-cron-secret header)
-        // Lot 2 — ingestion machine des snapshots client : protégée par le secret dédié
-        // `x-game-data-secret` (verifyGameDataIngestSecret, fail-closed) dans chaque route.
-        nextUrl.pathname.startsWith("/api/game-data/ingest/") ||
-        nextUrl.pathname.startsWith("/api/discord/interactions") ||
-        // Webhooks entrants (Ko-fi…) : pas de session par nature, chacun a sa
-        // propre vérification de signature/token fail-closed dans sa route.
-        nextUrl.pathname.startsWith("/api/webhooks/") ||
-        nextUrl.pathname.startsWith("/api/storage") || 
-        nextUrl.pathname.startsWith("/api/csp-report") || 
-        nextUrl.pathname.startsWith("/api/not-found-log") ||
-        // Géométrie des zones de la carte du monde (encarts « Localisation ») :
-        // donnée publique, déjà servie telle quelle par `/game-data/worldmap.json`.
-        nextUrl.pathname.startsWith("/api/worldmap") ||
-        // Carte HD des positions Rush : lecture seule, entiers bornés, aucun
-        // secret, asset déjà public (`/game-data/hd_maps/*.webp`).
-        nextUrl.pathname.startsWith("/api/rush/map-at") ||
-        // Capture de zone des quêtes DJ : image d'embed Discord (anonyme par nature).
-        nextUrl.pathname.startsWith("/api/dj/minimap") ||
-        nextUrl.pathname.startsWith("/api/og"); 
-
-    // ─── IP Rate Limiting on public unauthenticated API routes ────────────────
-    // NOTE: /api/assets-dofus serves cached images/icons (like /api/storage) and must not be throttled at 60 req/min
-    if (
-        isPublicApi &&
-        !nextUrl.pathname.startsWith("/api/auth") &&
-        !nextUrl.pathname.startsWith("/api/storage") &&
-        !nextUrl.pathname.startsWith("/api/assets-dofus")
-    ) {
-        const ip = getClientIp(req)
-        // Discord interactions: 30 req/min (bots can legitimately hit this fast)
-        // DofusDB search proxy: 120 req/min (interactive search typing with debounce)
-        // All other public routes: 60 req/min
-        const limit = nextUrl.pathname.startsWith("/api/discord/interactions")
-            ? 30
-            : nextUrl.pathname.startsWith("/api/dofusdb")
-            ? 120
-            : nextUrl.pathname.startsWith("/api/game-data/ingest/")
-            ? 180 // un envoi complet = 31 datasets + init + changes + complete (retries bornés)
-            : 60
-        const allowed = ipLimiter.allow(`${ip}:${nextUrl.pathname.split("/")[2]}`, limit, 60_000)
-
-        if (!allowed) {
-            return NextResponse.json(
-                { error: "Too Many Requests" },
-                {
-                    status: 429,
-                    headers: {
-                        "Retry-After": "60",
-                        "X-RateLimit-Limit": String(limit),
-                        "X-RateLimit-Reset": String(Math.floor((Date.now() + 60_000) / 1000)),
-                    },
-                }
-            )
-        }
-    }
-
-    if (nextUrl.pathname.startsWith("/api")) {
-        if (!isPublicApi && !isAuthenticated) {
-            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-        }
     }
 
     // ─── R3 ANTI-SCOUT: rate-limit strict + IP allowlist optionnelle sur god ──
@@ -356,6 +338,11 @@ export default auth(async (req) => {
     if (isGodRoute(nextUrl.pathname)) {
         response.headers.set("X-Robots-Tag", "noindex, nofollow");
     }
+    // API : jamais indexée — SAUF les images publiques d'assets (Googlebot les charge
+    // pour rendre les pages publiques, cf. robots.ts).
+    if (isApiPath && !nextUrl.pathname.startsWith("/api/assets-dofus/")) {
+        response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    }
 
     if (targetLocale) {
         // Enregistrer la préférence pour 1 an dans le cookie
@@ -376,5 +363,5 @@ export const config = {
     // qui était imposée en Edge (env inlinés au build → secret GOD_ROUTE du
     // .env VPS invisible au runtime). Ici, process.env.GOD_ROUTE est lu AU
     // RUNTIME. (La prop `runtime` est interdite dans un fichier proxy.)
-    matcher: ["/((?!api/auth|api/health|api/god/notify|_next/static|_next/image|favicon.ico|images|fonts|icons|(?!uploads/).*\\.(?:png|jpg|jpeg|gif|webp|svg|ico|woff2|woff|ttf)$).*)"],
+    matcher: ["/((?!api/auth|api/health|api/god/notify|_next/static|_next/image|favicon.ico|images|fonts|icons|(?!uploads/|api/).*\\.(?:png|jpg|jpeg|gif|webp|svg|ico|woff2|woff|ttf)$).*)"],
 }

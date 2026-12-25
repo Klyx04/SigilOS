@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readFile, stat } from "fs/promises";
-import { join, normalize, extname, sep } from "path";
+import { join, normalize, extname, sep, relative } from "path";
 import { logger } from "@/lib/logger";
 
 // =============================================================================
@@ -28,6 +28,12 @@ const UPLOAD_ROOT = join(process.cwd(), "public", "uploads");
 // On exige la racine exacte ou la racine suivie du séparateur.
 const UPLOAD_ROOT_WITH_SEP = UPLOAD_ROOT.endsWith(sep) ? UPLOAD_ROOT : UPLOAD_ROOT + sep;
 
+// Seuls les dossiers de cache **publics** vivent encore sous `public/uploads`
+// (`scripts/migrate-uploads.mjs` déplace preuves/docs/guilde vers `private_uploads`).
+// La route est un filet pour le rewrite interne `/uploads/*` ; un accès direct
+// `/api/uploads/...` est déjà soumis à session par le proxy (liste blanche exacte).
+const PUBLIC_UPLOAD_ROOTS = new Set(["assets-dofus", "proxy-cache"]);
+
 // Allowed MIME types for uploaded files
 const MIME_TYPES: Record<string, string> = {
     ".webp": "image/webp",
@@ -53,6 +59,16 @@ export async function GET(
     const resolvedPath = normalize(join(UPLOAD_ROOT, relativePath));
     if (resolvedPath !== UPLOAD_ROOT && !resolvedPath.startsWith(UPLOAD_ROOT_WITH_SEP)) {
         return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
+    // Défense en profondeur : jamais de fichier privé (legacy proofs/guilds/docs) ici.
+    // ⚠️ On teste la racine du chemin **normalisé** (pas `segments[0]` brut) : un
+    // segment `assets-dofus/../proofs/x.png` passerait sinon le contrôle de racine
+    // tout en restant dans `public/uploads`.
+    const relativeToRoot = relative(UPLOAD_ROOT, resolvedPath);
+    const rootSegment = relativeToRoot.split(sep)[0];
+    if (!relativeToRoot || rootSegment === ".." || !PUBLIC_UPLOAD_ROOTS.has(rootSegment)) {
+        return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
     // Check file extension is an allowed image type

@@ -17,7 +17,7 @@
 #   class-watch <beta|prod> [--apply]         veille classes prod/bêta + icônes + manifeste
 #   rush-fix-added <beta|prod> [--apply]      corrige les données des quêtes ajoutées du Rush
 #   rush-audit <beta|prod> [--apply]          audit + restructuration du guide Rush (522 séquences / 29 blocs)
-#   game-reconcile beta [--apply] [a|b|c|d|all] réconciliation données de jeu bêta depuis snapshot stable
+#   game-reconcile beta [--apply] [a|b|c|d|e|all] réconciliation données de jeu bêta depuis snapshot stable
 #
 # Sans `--apply`, tout est en dry-run. `--apply` est le seul mot qui écrit.
 # Procédure et rollback : docs/agents/vps-ops.md.
@@ -43,7 +43,7 @@ Usage : ./scripts/ops/vps.sh <verbe> <beta|prod> [options]
   class-watch <env> [--apply]                   classes DofusDB prod/bêta (additif, sans suppression)
   rush-fix-added <env> [--apply]                quêtes ajoutées du Rush (625/626, 710/711, 1317, positions)
   rush-audit <env> [--apply]                    audit + restructuration du guide Rush (29 blocs / 522 séquences)
-  game-reconcile beta [--apply] [a|b|c|d|all]   réconciliation données de jeu bêta (dry-run par défaut)
+  game-reconcile beta [--apply] [a|b|c|d|e|all] réconciliation données de jeu bêta (dry-run par défaut)
 
 Sans --apply, tout est en dry-run. `class-watch --apply` écrit le manifeste de CET
 environnement, les icônes des classes hors code dans le volume et le journal God.
@@ -248,8 +248,8 @@ SQL
     mode="$(mode_or_die "${3:-}")"
     pass="${4:-all}"
     case "$pass" in
-      a|b|c|d|all) ;;
-      *) die "passe inconnue : $pass (attendu a|b|c|d|all)" ;;
+      a|b|c|d|e|all) ;;
+      *) die "passe inconnue : $pass (attendu a|b|c|d|e|all)" ;;
     esac
     trace "game-reconcile $env $mode $pass"
     compose "$env" build "ops-$env"

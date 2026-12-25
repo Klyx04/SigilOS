@@ -36,7 +36,7 @@ dans `docker-compose.prod.yml` (profil `ops`, jamais démarré par `up`).
 | `rush-fix-added <env> --apply` | oui | applique le plan `scripts/fix-rush-added-quests.ts` en une transaction | idempotent, refuse si une quête/ancre/donjon manque |
 | `rush-audit <env>` | non (dry-run) | plan d'audit + restructuration du guide Rush (29 blocs / 522 séquences) | — |
 | `rush-audit <env> --apply` | oui | applique `scripts/fix-rush-sylvestre-audit.ts` (audit + fusions + progression migrée) en une transaction | dump préalable, idempotent, refuse si le guide est inactif ou une cible manque |
-| `game-reconcile beta [--apply] [a\|b\|c\|d\|all]` | oui si `--apply` | réconcilie `GameCharacteristic`/`GameEffect`/`GameItemSet`/`GameQuest`/`GameItem` (objets & recettes) depuis le snapshot client stable | **bêta uniquement**, dry-run par défaut, dump préalable, aucune suppression, journal `GameDataChangeLog`, passes `a`/`b`/`c`/`d` |
+| `game-reconcile beta [--apply] [a\|b\|c\|d\|e\|all]` | oui si `--apply` | réconcilie `GameCharacteristic`/`GameEffect`/`GameItemSet`/`GameQuest`/`GameItem`/`MonsterStat` (+ `Monster`/`MonsterFamily` existants) depuis le snapshot client stable | **bêta uniquement**, dry-run par défaut, dump préalable, aucune suppression, journal `GameDataChangeLog`, passes `a`/`b`/`c`/`d`/`e` |
 
 ## 2. Procédure (bêta puis prod)
 

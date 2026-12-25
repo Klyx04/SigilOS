@@ -263,4 +263,31 @@ describe("GET /api/cron/sync-monster-stats — skip frais", () => {
         expect(notif.message).toContain("1 erreur(s)");
         expect(notif.message).toContain("Casse");
     });
+
+    it("source client propriétaire : le cron entier est dormant (zéro accès base, zéro réseau, télémétrie skipped)", async () => {
+        vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://beta.sigilos.fr");
+        vi.stubEnv("GAME_DATA_SOURCE_MONSTERS", "client");
+        try {
+            const res = await GET(authedReq());
+            const data = await res.json();
+
+            expect(res.status).toBe(200);
+            expect(data).toMatchObject({ success: true, skipped: true, reason: "source-client", synced: 0, errors: 0 });
+            expect(mockGetDungeons).not.toHaveBeenCalled();
+            expect(mockMonsterStatFindMany).not.toHaveBeenCalled();
+            expect(mockGetMonsterStats).not.toHaveBeenCalled();
+            expect(mockPersist).not.toHaveBeenCalled();
+            expect(mockNotifyGod).not.toHaveBeenCalled();
+            expect(mockRecord).toHaveBeenCalledWith(
+                "sync_monster_stats",
+                expect.objectContaining({
+                    success: true,
+                    summary: expect.stringContaining("En veille"),
+                    details: expect.objectContaining({ skipped: true, reason: "source-client" }),
+                }),
+            );
+        } finally {
+            vi.unstubAllEnvs();
+        }
+    });
 });

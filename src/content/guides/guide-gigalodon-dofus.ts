@@ -7,7 +7,7 @@ export const guide = {
     // Vraie date d'écriture (dernier commit du fichier, 27/09) : le `2026-10-02` d'origine était
     // la date de sortie du raid — un `lastmod` **futur** publié dans le sitemap et affiché
     // « mis à jour le 2 octobre » en ligne, mesuré le 29/09/2026.
-    updatedAt: "2026-12-22",
+    updatedAt: "2026-12-25",
     draft: false,
     body: `
         <div class="callout callout-tip">
@@ -541,7 +541,7 @@ export const guide = {
                 <tr>
                     <td>500 000 dégâts</td>
                     <td>+12 000 points</td>
-                    <td>Compo optimisée (Portails Eliotrope + Vulnérabilité)</td>
+                    <td>Compo optimisée (Vulnérabilité + amplification)</td>
                 </tr>
                 <tr>
                     <td>600 000 dégâts</td>
@@ -556,14 +556,14 @@ export const guide = {
                 <tr>
                     <td><strong>1 000 000 dégâts</strong></td>
                     <td><strong>+15 000 points (Cap Max)</strong></td>
-                    <td>Burst parfait (Iop, Pandawa, Roublard/Cra, Nébuleux T1/T3, Vulbis)</td>
+                    <td>Burst parfait (Iop, Pandawa, Crâ, Sacrieur, Nébuleux T1/T3, Vulbis)</td>
                 </tr>
             </tbody>
         </table>
 
         <h3>Compositions Conseillées & Rôles des Classes (Cap 1M Dégâts)</h3>
         <p>
-            Pour viser le plafond de <strong>1 000 000 de dégâts en 3 tours</strong> (+15 000 points de score), la composition conseillée combine un noyau de placement et d'amplification, des cogneurs monocibles purs et des synergies de boosts d'équipe. Aucune classe n'est obligatoire : adaptez ces synergies à votre effectif. DofusNoobs cite explicitement Pandawa, Iop, Huppermage, Sram, Zobal et Ouginak (avec Eliotrope en soutien) ; d'autres DPS monocibles (Roublard, Crâ, Écaflip, Sacrieur, Forgelance, Enutrof) restent viables mais ne sont pas des recommandations de référence.
+            Pour viser le plafond de <strong>1 000 000 de dégâts en 3 tours</strong> (+15 000 points de score), la composition conseillée combine un noyau de placement et d'amplification, des cogneurs monocibles purs et des synergies de boosts d'équipe. Aucune classe n'est obligatoire : adaptez ces synergies à votre effectif. DofusNoobs cite explicitement Pandawa, Iop, Huppermage, Sram, Zobal et Ouginak (Eliotrope en soutien de portée et de placement ; depuis la 3.8, ajout du 2 déc. 2026, le bonus de dégâts des portails est réservé à l'Éliotrope, les alliés n'en bénéficient plus) ; d'autres DPS monocibles (Crâ, Écaflip, Sacrieur — bourrin de mêlée —, Forgelance, Enutrof) restent viables mais ne sont pas des recommandations de référence.
         </p>
 
         <table>
@@ -582,8 +582,8 @@ export const guide = {
                             Pandawa
                         </span>
                     </td>
-                    <td><strong>Synergie Conseillée</strong> (Placement CaC)</td>
-                    <td><em>Brassage, Vulnérabilité, Portage</em>. Place le Gigalodon en diagonale hors des 3 cases mêlée mortelles et maintient les malus de résistance élémentaire constants.</td>
+                    <td><strong>Synergie Conseillée</strong> (Soutien / Amplificateur)</td>
+                    <td><em>Brassage, Vulnérabilité</em>. Le Gigalodon ne peut pas être déplacé : le Pandawa reste en soutien, applique les malus de résistance élémentaire constants et l'équipe se place en diagonale hors des 3 cases mêlée mortelles.</td>
                 </tr>
                 <tr>
                     <td>
@@ -593,7 +593,7 @@ export const guide = {
                         </span>
                     </td>
                     <td><strong>Synergie Conseillée</strong> (Burst T3)</td>
-                    <td><em>Massacre, Colère de Iop T3, Puissance</em>. Synchronise la Colère chargée au Tour 3 avec le second pic du Dofus Nébuleux et les portails pour délivrer le coup de grâce.</td>
+                    <td><em>Massacre, Colère de Iop T3, Puissance</em>. Synchronise la Colère chargée au Tour 3 avec le second pic du Dofus Nébuleux pour délivrer le coup de grâce.</td>
                 </tr>
                 <tr>
                     <td>
@@ -602,8 +602,8 @@ export const guide = {
                             Eliotrope
                         </span>
                     </td>
-                    <td><strong>Synergie Conseillée</strong> (Multiplicateur)</td>
-                    <td><em>Réseau de 4 portails, Entraide, Focalisation</em>. Multiplie les dégâts de tous les alliés frappant à travers le portail final redirigé sur le Gigalodon.</td>
+                    <td><strong>Synergie Conseillée</strong> (Soutien portails)</td>
+                    <td><em>Réseau de 4 portails, Entraide, Focalisation</em>. Redirige ses propres sorts (et ceux des alliés pour la portée et la ligne de vue) ; depuis la 3.8 (ajout du 2 déc. 2026), le bonus de dégâts des portails est réservé à l'Éliotrope — les alliés qui lancent un sort à travers un portail n'en bénéficient plus.</td>
                 </tr>
                 <tr>
                     <td>
@@ -614,6 +614,16 @@ export const guide = {
                     </td>
                     <td><strong>DPS Monocible</strong> (exemple)</td>
                     <td><em>Volcan Terre/Feu, Cycle Élémentaire, Traitement Spécial</em>. Maximise les dégâts bruts par PA et applique des débuffs de résistance supplémentaires.</td>
+                </tr>
+                <tr>
+                    <td>
+                        <span class="inline-flex items-center gap-2 font-bold text-foreground">
+                            <img src="/assets/dofus/classes/11.png" alt="Sacrieur" class="class-icon" width="20" height="20" />
+                            Sacrieur
+                        </span>
+                    </td>
+                    <td><strong>DPS Monocible</strong> (mêlée)</td>
+                    <td><em>Supplice, Punition sous Souffrance 10, Déchaînement</em>. Gros finisseur monocible ; reste hors des 3 cases mêlée mortelles du Gigalodon.</td>
                 </tr>
                 <tr>
                     <td>
@@ -650,16 +660,16 @@ export const guide = {
 
         <h3>Équipements & Synergies Indispensables</h3>
         <ul>
-            <li><strong>Dofus Nébuleux :</strong> Très rentable sur vos DPS principaux. Le combat durant exactement 3 tours, les tours impairs (Tour 1 et Tour 3) profitent du pic de dégâts finaux (+20%), synchronisé parfaitement avec la Colère de Iop et le mur de bombes.</li>
+            <li><strong>Dofus Nébuleux :</strong> Très rentable sur vos DPS principaux. Le combat durant exactement 3 tours, les tours impairs (Tour 1 et Tour 3) profitent du pic de dégâts finaux (+20%), synchronisé parfaitement avec la Colère de Iop et les gros sorts monocibles.</li>
             <li><strong>Jugement de Thanathena :</strong> Arme légendaire conférant un cumul de +4% de dégâts subis à chaque coup porté. Placez les porteurs de Thanathena en début de tour pour amplifier les frappes suivantes.</li>
             <li><strong>Trophées Arcaniste / Impétueux & Dofus Vulbis :</strong> Privilégiez le mono-élément pur et la mobilité pour garantir un placement parfait à 3 cases minimum de tout allié.</li>
         </ul>
 
         <h3>Déroulé Tactique Tour par Tour (T1 à T3)</h3>
         <ol>
-            <li><strong>Tour 1 (Préparation & Boosts) :</strong> Le Pandawa positionne le Gigalodon en diagonale. Les soutiens posent les boosts de PA et de Puissance. Les Eliotropes configurent le réseau de portails à distance sécurisée. Les DPS profitent du boost impair du Dofus Nébuleux (+20%) pour entamer les PV.</li>
-            <li><strong>Tour 2 (Montée en Puissance & Débuffs) :</strong> Application massive des malus élémentaires (Vulnérabilité, Cycle Élémentaire, Marque Mortuaire). Préparation de la Colère de Iop et chargement des bombes Roublard. Attention à bien maintenir 3 cases d'écart entre alliés contre Gigarâle.</li>
-            <li><strong>Tour 3 (Burst All-In & Cap 1M) :</strong> Déclenchement de toutes les attaques maximales sous le second pic du Nébuleux (+20% finaux). Envoi de la Colère de Iop et des explosions à travers les portails. Saturez la barre de dégâts pour atteindre le cap de 1 000 000.</li>
+            <li><strong>Tour 1 (Préparation & Boosts) :</strong> L'équipe se place en diagonale autour du Gigalodon (qui ne peut pas être déplacé) ; le Pandawa applique Brassage et Vulnérabilité. Les soutiens posent les boosts de PA et de Puissance. Les Eliotropes configurent leur réseau de portails à distance sécurisée (portée et ligne de vue ; bonus de dégâts réservé à l'Éliotrope). Les DPS profitent du boost impair du Dofus Nébuleux (+20%) pour entamer les PV.</li>
+            <li><strong>Tour 2 (Montée en Puissance & Débuffs) :</strong> Application massive des malus élémentaires (Vulnérabilité, Cycle Élémentaire, Marque Mortuaire). Préparation de la Colère de Iop et des gros sorts monocibles. Attention à bien maintenir 3 cases d'écart entre alliés contre Gigarâle.</li>
+            <li><strong>Tour 3 (Burst All-In & Cap 1M) :</strong> Déclenchement de toutes les attaques maximales sous le second pic du Nébuleux (+20% finaux). Envoi de la Colère de Iop et des gros sorts monocibles (les portails n'ajoutent plus de dégâts pour les alliés depuis la 3.8). Saturez la barre de dégâts pour atteindre le cap de 1 000 000.</li>
             <li><strong>Début Tour 4 :</strong> Le sort automatique <em>« Gigalodoom »</em> s'exécute, clôture le combat et valide instantanément la victoire avec le bonus maximal de +15 000 points !</li>
         </ol>
 

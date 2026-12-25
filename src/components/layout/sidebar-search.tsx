@@ -7,7 +7,8 @@ export function SidebarSearch({ guildId }: { guildId: string }) {
     return (
         <div className="px-1 py-1">
             <button
-                className="h-10 w-full flex items-center justify-between gap-2 rounded-xl border border-border bg-surface/60 px-3 text-xs font-semibold text-muted-foreground transition-all hover:bg-surface hover:border-border hover:text-foreground group/searchbtn"
+                type="button"
+                className="da-side-searchbtn h-10 w-full flex items-center justify-between gap-2 rounded-xl border border-border bg-surface/60 px-3 text-xs font-semibold text-muted-foreground transition-all hover:bg-surface hover:border-border hover:text-foreground group/searchbtn"
                 onClick={() => document.dispatchEvent(new CustomEvent("open-command-menu"))}
             >
                 <div className="flex items-center gap-2 min-w-0">

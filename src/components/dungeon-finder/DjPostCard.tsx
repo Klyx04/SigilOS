@@ -111,8 +111,9 @@ export const DjPostCard = memo(function DjPostCard({ post, guildId, currentProfi
     return (
         <>
             <div
+                data-open={isOpen ? "true" : "false"}
                 className={cn(
-                    "cv-auto group relative flex flex-col justify-between space-y-3.5 overflow-hidden rounded-lg border p-4 font-sans transition-colors duration-150",
+                    "da-dj-card cv-auto group relative flex flex-col justify-between space-y-3.5 overflow-hidden rounded-lg border p-4 font-sans transition-colors duration-150",
                     isOpen
                         ? "border-border bg-surface/50 text-foreground hover:border-border-strong hover:bg-surface/70"
                         : "border-border/40 bg-surface/15 text-muted-foreground"
@@ -122,7 +123,7 @@ export const DjPostCard = memo(function DjPostCard({ post, guildId, currentProfi
                 <div className="flex items-start justify-between gap-2.5">
                     <div className="flex items-center gap-3 min-w-0 flex-1">
                         <div className={cn(
-                            "w-12 h-12 rounded-lg bg-surface/80 border border-border flex items-center justify-center overflow-hidden shrink-0 p-1 transition-colors",
+                            "da-dj-card-icon w-12 h-12 rounded-lg bg-surface/80 border border-border flex items-center justify-center overflow-hidden shrink-0 p-1 transition-colors",
                             isOpen ? "group-hover:border-border-strong" : ""
                         )}>
                             {isMulti ? (
@@ -163,18 +164,18 @@ export const DjPostCard = memo(function DjPostCard({ post, guildId, currentProfi
                     {/* Statut : un seul accent sémantique (success / warning / muted). */}
                     {isOpen ? (
                         post.status === "FULL" ? (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border border-border text-warning shrink-0">
+                            <span className="da-dj-status inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border border-border text-warning shrink-0">
                                 <span className="w-1.5 h-1.5 rounded-full bg-warning" />
                                 {statusMeta.label}
                             </span>
                         ) : (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border border-border text-success shrink-0">
+                            <span className="da-dj-status inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border border-border text-success shrink-0">
                                 <span className="w-1.5 h-1.5 rounded-full bg-success" />
                                 {statusMeta.label}
                             </span>
                         )
                     ) : (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-muted/40 border border-border text-muted-foreground shrink-0">
+                        <span className="da-dj-status inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-muted/40 border border-border text-muted-foreground shrink-0">
                             <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/60" />
                             {statusMeta.label}
                         </span>
@@ -184,7 +185,7 @@ export const DjPostCard = memo(function DjPostCard({ post, guildId, currentProfi
                 {/* 2. Badges Mode & Places */}
                 <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-mono font-medium px-2.5 py-1 rounded-lg bg-surface/70 border border-border/60 text-foreground">
+                        <span className="da-dj-chip inline-flex items-center gap-1.5 text-xs font-mono font-medium px-2.5 py-1 rounded-lg bg-surface/70 border border-border/60 text-foreground">
                             <DofusUiIcon name={modeMeta.asset} size={13} className="opacity-80" />
                             <span>{modeMeta.label}</span>
                         </span>
@@ -203,7 +204,7 @@ export const DjPostCard = memo(function DjPostCard({ post, guildId, currentProfi
                     </div>
 
                     <span
-                        className="inline-flex items-center gap-1.5 text-xs font-mono text-muted-foreground bg-surface/70 border border-border/60 px-2.5 py-1 rounded-lg"
+                        className="da-dj-chip da-dj-spots inline-flex items-center gap-1.5 text-xs font-mono text-muted-foreground bg-surface/70 border border-border/60 px-2.5 py-1 rounded-lg"
                         title={isMulti ? summary.label : undefined}
                     >
                         <Users className="w-3.5 h-3.5 text-muted-foreground" />
@@ -218,7 +219,7 @@ export const DjPostCard = memo(function DjPostCard({ post, guildId, currentProfi
 
                 {/* 3. Date et Heure de la sortie */}
                 {post.targetDate && (
-                    <div className="rounded-lg border border-border/60 bg-surface/30 px-3 py-1.5 flex items-center gap-2 text-xs font-mono text-muted-foreground">
+                    <div className="da-dj-date rounded-lg border border-border/60 bg-surface/30 px-3 py-1.5 flex items-center gap-2 text-xs font-mono text-muted-foreground">
                         <DofusUiIcon name="date" size={14} className={cn("shrink-0", !isOpen && "opacity-60")} />
                         <span className={cn(
                             "font-semibold truncate",
@@ -388,7 +389,7 @@ export const DjPostCard = memo(function DjPostCard({ post, guildId, currentProfi
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     onClick={(e) => e.stopPropagation()}
-                                    className="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium text-muted-foreground hover:text-success bg-surface/50 hover:bg-surface/80 border border-border/70 hover:border-success/40 rounded-lg px-2.5 py-1 transition-colors"
+                                    className="da-dj-link inline-flex items-center gap-1.5 text-[11px] font-mono font-medium text-muted-foreground hover:text-success bg-surface/50 hover:bg-surface/80 border border-border/70 hover:border-success/40 rounded-lg px-2.5 py-1 transition-colors"
                                 >
                                     <img loading="lazy" decoding="async" src="/assets/ui/logo-v2.png" alt="SigilOS" className="w-3.5 h-3.5 rounded-sm object-contain" />
                                     <span>Fiche SigilOS</span>
@@ -400,7 +401,7 @@ export const DjPostCard = memo(function DjPostCard({ post, guildId, currentProfi
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     onClick={(e) => e.stopPropagation()}
-                                    className="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium text-muted-foreground hover:text-foreground bg-surface/50 hover:bg-surface/80 border border-border/70 hover:border-border-strong rounded-lg px-2.5 py-1 transition-all"
+                                    className="da-dj-link inline-flex items-center gap-1.5 text-[11px] font-mono font-medium text-muted-foreground hover:text-foreground bg-surface/50 hover:bg-surface/80 border border-border/70 hover:border-border-strong rounded-lg px-2.5 py-1 transition-all"
                                 >
                                     <img loading="lazy" decoding="async" src="https://www.google.com/s2/favicons?domain=dofuspourlesnoobs.com&sz=32" alt="DPLN" className="w-3.5 h-3.5 rounded-sm" />
                                     <span>Guide DPLN</span>
@@ -412,7 +413,7 @@ export const DjPostCard = memo(function DjPostCard({ post, guildId, currentProfi
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     onClick={(e) => e.stopPropagation()}
-                                    className="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium text-muted-foreground hover:text-success bg-surface/50 hover:bg-surface/80 border border-border/70 hover:border-success/30 rounded-lg px-2.5 py-1 transition-all"
+                                    className="da-dj-link inline-flex items-center gap-1.5 text-[11px] font-mono font-medium text-muted-foreground hover:text-success bg-surface/50 hover:bg-surface/80 border border-border/70 hover:border-success/30 rounded-lg px-2.5 py-1 transition-all"
                                 >
                                     <img loading="lazy" decoding="async" src="https://www.google.com/s2/favicons?domain=dofusdb.fr&sz=32" alt="DofusDB" className="w-3.5 h-3.5 rounded-sm" />
                                     <span>{isDonjon && post.questName ? post.questName : "DofusDB"}</span>
@@ -423,7 +424,7 @@ export const DjPostCard = memo(function DjPostCard({ post, guildId, currentProfi
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     onClick={(e) => e.stopPropagation()}
-                                    className="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium text-muted-foreground hover:text-foreground bg-surface/50 hover:bg-surface/80 border border-border/70 hover:border-border-strong rounded-lg px-2.5 py-1 transition-all"
+                                    className="da-dj-link inline-flex items-center gap-1.5 text-[11px] font-mono font-medium text-muted-foreground hover:text-foreground bg-surface/50 hover:bg-surface/80 border border-border/70 hover:border-border-strong rounded-lg px-2.5 py-1 transition-all"
                                 >
                                     <img loading="lazy" decoding="async" src="https://www.google.com/s2/favicons?domain=dofuspourlesnoobs.com&sz=32" alt="DPLN" className="w-3.5 h-3.5 rounded-sm" />
                                     <span>DPLN</span>
@@ -435,13 +436,13 @@ export const DjPostCard = memo(function DjPostCard({ post, guildId, currentProfi
 
                 {/* 5. Message du meneur de groupe */}
                 {post.message && (
-                    <div className="rounded-lg border border-border/60 bg-surface/30 p-2.5 text-xs text-muted-foreground italic leading-relaxed line-clamp-2 min-w-0 break-words [overflow-wrap:anywhere] break-all">
+                    <div className="da-dj-quote rounded-lg border border-border/60 bg-surface/30 p-2.5 text-xs text-muted-foreground italic leading-relaxed line-clamp-2 min-w-0 break-words [overflow-wrap:anywhere] break-all">
                         &ldquo;{post.message}&rdquo;
                     </div>
                 )}
 
                 {/* 6. Footer : Créateur et Actions */}
-                <div className="pt-3 border-t border-border/60 mt-auto space-y-2.5">
+                <div className="da-dj-foot pt-3 border-t border-border/60 mt-auto space-y-2.5">
                     {/* Créateur & Date */}
                     <div className="flex items-center justify-between text-xs">
                         <div className="flex items-center gap-2 text-muted-foreground min-w-0">
@@ -464,14 +465,14 @@ export const DjPostCard = memo(function DjPostCard({ post, guildId, currentProfi
                     </div>
 
                     {/* Barre d'actions */}
-                    <div className="flex items-center gap-2 pt-0.5">
+                    <div className="da-dj-actions flex items-center gap-2 pt-0.5">
                         {post.isDiscordPublished && post.discordMessageId && post.discordChannelId && (
                             <a
                                 href={`https://discord.com/channels/${guildId}/${post.discordChannelId}/${post.discordMessageId}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 onClick={(e) => e.stopPropagation()}
-                                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-surface/50 text-muted-foreground transition-colors hover:border-border-strong hover:bg-elevated hover:text-foreground"
+                                className="da-dj-btn da-dj-btn-ghost flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-surface/50 text-muted-foreground transition-colors hover:border-border-strong hover:bg-elevated hover:text-foreground"
                                 title="Voir sur Discord"
                             >
                                 <DiscordIcon className="w-3.5 h-3.5" />
@@ -482,7 +483,7 @@ export const DjPostCard = memo(function DjPostCard({ post, guildId, currentProfi
                             variant="ghost"
                             size="sm"
                             onClick={() => setIsDetailOpen(true)}
-                            className="flex-1 h-8 rounded-lg bg-surface/50 hover:bg-surface/80 border border-border/70 text-xs font-semibold text-foreground transition-colors cursor-pointer"
+                            className="da-dj-btn da-dj-btn-ghost flex-1 h-8 rounded-lg bg-surface/50 hover:bg-surface/80 border border-border/70 text-xs font-semibold text-foreground transition-colors cursor-pointer"
                         >
                             Détails
                         </Button>
@@ -494,7 +495,7 @@ export const DjPostCard = memo(function DjPostCard({ post, guildId, currentProfi
                                 onClick={() => setIsDetailOpen(true)}
                                 disabled={isPending}
                                 className={cn(
-                                    "flex-1 h-8 rounded-lg text-xs font-bold transition-all inline-flex items-center justify-center gap-1 cursor-pointer",
+                                    "da-dj-btn da-dj-btn-main flex-1 h-8 rounded-lg text-xs font-bold transition-all inline-flex items-center justify-center gap-1 cursor-pointer",
                                     post.status === "FULL"
                                         ? "bg-surface hover:bg-elevated text-foreground border border-border-strong"
                                         : "bg-accent hover:bg-accent/90 text-accent-foreground border border-accent/40 "
@@ -511,7 +512,7 @@ export const DjPostCard = memo(function DjPostCard({ post, guildId, currentProfi
                                 variant="outline"
                                 onClick={handleLeave}
                                 disabled={isPending}
-                                className="flex-1 h-8 rounded-lg text-xs font-bold border-danger/30 text-danger hover:text-danger-foreground hover:bg-danger transition-colors inline-flex items-center justify-center gap-1"
+                                className="da-dj-btn da-dj-btn-danger flex-1 h-8 rounded-lg text-xs font-bold border-danger/30 text-danger hover:text-danger-foreground hover:bg-danger transition-colors inline-flex items-center justify-center gap-1"
                             >
                                 <LogOut className="w-3 h-3 mr-1" />
                                 Annuler
@@ -524,7 +525,7 @@ export const DjPostCard = memo(function DjPostCard({ post, guildId, currentProfi
                                 variant="outline"
                                 onClick={handleLeave}
                                 disabled={isPending}
-                                className="flex-1 h-8 rounded-lg text-xs font-bold border-danger/30 text-danger hover:text-danger-foreground hover:bg-danger transition-colors inline-flex items-center justify-center gap-1"
+                                className="da-dj-btn da-dj-btn-danger flex-1 h-8 rounded-lg text-xs font-bold border-danger/30 text-danger hover:text-danger-foreground hover:bg-danger transition-colors inline-flex items-center justify-center gap-1"
                             >
                                 <LogOut className="w-3 h-3 mr-1" />
                                 Se retirer
@@ -544,7 +545,7 @@ export const DjPostCard = memo(function DjPostCard({ post, guildId, currentProfi
                                 onClick={() => setIsCloseModalOpen(true)}
                                 disabled={isPending}
                                 title="Terminer le post (bilan + clôture Discord)"
-                                className="flex-1 h-8 rounded-lg bg-transparent hover:bg-transparent text-success border border-success/30 hover:border-success/50 text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1 cursor-pointer"
+                                className="da-dj-btn da-dj-btn-ghost flex-1 h-8 rounded-lg bg-transparent hover:bg-transparent text-success border border-success/30 hover:border-success/50 text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1 cursor-pointer"
                             >
                                 <CheckCircle2 className="w-3 h-3 mr-1" />
                                 Terminer

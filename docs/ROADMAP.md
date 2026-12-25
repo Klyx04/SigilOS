@@ -6,12 +6,12 @@
 > Historique complet (171 blocs) : `docs/agents/journal-sessions-2026.md` — **à la demande**, jamais au démarrage.
 > **Tenue.** Un chantier livré quitte le tableau et rejoint le §5. Aucun récit de session ici.
 > **Plus aucun fichier d'amorce** (15/11/2026) : l'ordre et l'état vivent ici ; `docs/plans/` ne porte que les références de module (décisions, mesures).
-> **Dernière MàJ** : 25/12/2026 · SHA courant injecté par `/reprise`.
+> **Dernière MàJ** : 24/12/2026 · SHA courant injecté par `/reprise`.
 
 ## 0. Reprise immédiate
 
 - 🎯 **Rush** : **29 blocs / 522 séq.** (local + bêta) ; reste : `RUSH-DEVELOPPEMENT-SUITE.md` « ⚡ Restes — fiche unique ».
-- 📌 **Données jeu** : Lots 1a→2 quater livrés (A/B/C/D/E auto bêta ; Passe D appliquée en bêta 24/12, Passe E outillée 25/12) ; couverture client 31/207 ; reste **ops Passe E bêta** (dump, dry-run, apply, audit, contrôle Bouftou Royal), nettoyage module God (3 vagues), puis lots suivants → `PLAN-DONNEES-JEU-CLIENT.md` (rang 70) ; rendus parqués (rang 77).
+- 📌 **Données jeu** : Lots 1a→2 quater livrés (A/B/C/D/E auto ; D/E appliqués bêta 24-25/12, 0 divergent) ; couverture client 31/207 ; reste nettoyage God (3 vagues), lots suivants → `PLAN-DONNEES-JEU-CLIENT.md` (rang 70) ; rendus parqués (rang 77).
 - 🧭 **Guides autonomes / DofusPlanet** : cadrés, aucun code produit → `PLAN-GUIDES-AUTONOMES.md` (rang 71) ; DofusDex v2 → `PLAN-REFONTE-OBJECTIF-DOFUS.md` §6 bis.
 - 📊 **Stats membre / présences-no-show / vocal / entraide / essai** : cadrés, aucun code → `PLAN-STATS-MEMBRE.md` (rang 72).
 - ⚡ **Perf web / audit 360°** : P0→B-3, #1485-#1487, #1630/#1631 livrés ; P2/P3 : `PERF-WEB.md` ; vagues 2+ : rang **4i**.
@@ -68,7 +68,7 @@
 | 61 | `souverainete-images` (SO) | Souveraineté 100 % des visuels | S1 + S1b + S2 livrés ; 2 294 apparences (`remaining: 0`) ; hybride `ASSETS_REMOTE_FETCH` désactivé | S3 (couverture) → S4 (cron + alerte) | `docs/plans/PLAN-SOUVERAINETE-IMAGES.md` | — |
 | 68 | `harnais-restes` | Harnais après #1601 | QW4 protocole de dérive/reprise (OpenCode V2) ; M1 confinement/modèle de menace ; kit portable multi-projets | QW4 → décision M1 → kit portable | `docs/agents/harnais.md` | — |
 | 69 | `landing-gouache` | Landing + pages publiques Gouache | L1-2/C landing V2, overlays, Communauté (#1648/#1645/#1649) | lots A `/boss`, B `/bestiaire`, D `/guilds`, E finitions + illustrations | `docs/plans/PLAN-PUBLIC-V2.md` | — |
-| 70 | `donnees-jeu-client` | Pipeline client Dofus, fiches, Ressources, éjection, nettoyage module God | Lot 0 + ITEMS ; Lots 1a/1b (31 datasets) ; Lot 2 #1704 + changelog #1707/#1710 ; Lot 2 bis #1711/#1713/#1716/#1717/#1719 ; **Passe D objets+recettes + mode source dormant** (24/12, appliquée bêta : 7 837 MAJ, audit 0 divergent) ; **Passe E bestiaire/MonsterStat + mode source `monsters`** (25/12, sans migration) ; couverture 31/207 | ops Passe E bêta + contrôle Bouftou Royal ; nettoyage module God (3 vagues) ; puis quêtes/PNJ/Almanax/missions/icônes/tuiles, Lot 3 fiches, Lot 4 Gouache, Lot 5 éjection ; placements §5 | `docs/plans/PLAN-DONNEES-JEU-CLIENT.md` | — |
+| 70 | `donnees-jeu-client` | Pipeline client Dofus, fiches, Ressources, éjection, nettoyage module God | Lot 0 + ITEMS ; Lots 1a/1b (31 datasets) ; Lot 2 #1704 + changelog #1707/#1710 ; Lot 2 bis #1711/#1713/#1716/#1717/#1719 ; **Passe D objets+recettes + mode source dormant** (24/12, appliquée bêta : 7 837 MAJ, audit 0 divergent) ; **Passe E bestiaire/MonsterStat + mode source `monsters`** (25/12, bêta : 1 417 fiches + 120 familles, 0 divergent, visuel OK) ; couverture 31/207 | nettoyage module God (3 vagues) ; puis quêtes/PNJ/Almanax/missions/icônes/tuiles, Lot 3 fiches, Lot 4 Gouache, Lot 5 éjection ; placements §5 | `docs/plans/PLAN-DONNEES-JEU-CLIENT.md` | — |
 | 71 | `guides-autonomes` | Guides autonomes DofusPlanet + DofusDex v2 | cadrés 20/12, aucun code produit ; dump dans `src/temp/dofusplanet` non versionné | trancher D6/progression/moteur ; normaliser dataset ; POC Bonta/Brâkmar ; zones/dimensions ; DofusDex v2 §6 bis ; public A/B/D/E, réfugiés avant févr. 2027 | `docs/plans/PLAN-GUIDES-AUTONOMES.md` · `PLAN-REFONTE-OBJECTIF-DOFUS.md` §6 bis | **D6**, **D-GUIDES1** |
 | 72 | `stats-membre` | Stats membre, présences/no-show, vocal/co-présence, entraide, essai | cadré 20/12, aucun code ; `HelpCredit` dormant ; bot vocal incomplet | Lot 1 agrégateur + onglets Statistiques/Bilan ; Lot 2 no-show ; Lot 3 collecte + bot ; Lot 4 co-présence ; entraide E1→E3 reconnaissance seule ; essai à cadrer | `docs/plans/PLAN-STATS-MEMBRE.md` | **D-STATS1**, **D-ENTRAIDE1** |
 | 73 | `guildes-ux` | Cycle de vie : lots 3 (simplification UX Staff/Pilotage/Onboarding/God) et 4 (Gouache) | Lots 1/2/2 bis #1659/#1663/#1667 livrés ; reste nettoyage orphelins à lancer, lots 3/4 ; plan à jour | lancer God Stockage orphelins ; un onboarding/menu admin, D5, écrans honnêtes, God Guildes ; Gouache + contrôles ; D-C/D-D/D-E, 4.1-4.3 | `docs/plans/PLAN-GUILDES-CYCLE-DE-VIE.md` | **D5**, **D-CV2** |
@@ -199,7 +199,7 @@
 
 | ID | Chantier | Livré |
 |---|---|---|
-| `GUIDES-RAIDS-3.8` | Correctifs 3.8 guides raid + overlay — verrou `guides-classes-3-8` | 25/12/2026 |
+| `PILOTE-DA-COQUE-DJ` | Pilote DA « carnet de guilde » — coque dashboard (sidebar bannière de guilde + topbar) et Donjons & Quêtes (en-tête peint, filtres, cartes, boutons) — verrou `da-pilote-coque-dj` (11) | 25/12/2026 |
 | `AUDIT-SUPPRESSIONS` | Audit 24/12 (suppressions, JWT, e-mail, essais, rappels, pilote) | 24/12/2026 |
 | `GUIDES-SEO-RAIDS` | Guides, SEO, Rush, overlays raids, outils PWR/Brisage, énigmes coop (#1683–#1691 SEO 23/12) — verrous `guides-*`, `raid-*`, `*-lot7` | 23/12/2026 |
 | `UI-MISSIONS` | Missions — Gouache (2 pages, visuel, 5 modales) — verrou `missions-da-gouache` | 23/12/2026 |

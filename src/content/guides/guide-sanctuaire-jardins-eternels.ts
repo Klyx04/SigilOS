@@ -4,7 +4,7 @@ export const guide = {
     description:
         "Le raid Sanctuaire des Jardins Éternels : les 4 énigmes, les 4 gardiens, le corridor aux 60 monstres et les compos contre la Reine Écarlate.",
     publishedAt: "2026-09-22",
-    updatedAt: "2026-12-22",
+    updatedAt: "2026-12-25",
     draft: false,
     body: `
         <div class="callout callout-tip">
@@ -340,7 +340,7 @@ export const guide = {
         </p>
         <ul>
             <li><strong>Initiative 1 &amp; 2 :</strong> Les deux entravateurs (Enutrof en premier, Sadida juste après) agissent en tête pour immobiliser la Princesse dès le début de la rotation.</li>
-            <li><strong>Initiative 3 :</strong> L'<strong>Eliotrope</strong> joue immédiatement après pour déployer ses portails : l'équipe peut ainsi frapper et réappliquer les retraits à très grande distance en restant protégée au coin opposé.</li>
+            <li><strong>Initiative 3 :</strong> L'<strong>Eliotrope</strong> joue immédiatement après pour déployer ses portails : l'équipe peut ainsi frapper et réappliquer les retraits à très grande distance en restant protégée au coin opposé. Depuis la 3.8, les alliés peuvent toujours lancer leurs sorts à travers les portails (portée et ligne de vue), mais sans bonus de dégâts : le bonus est réservé à l'Éliotrope.</li>
             <li><strong>Dons de PA :</strong> Toutes les capacités de don de PA de l'équipe doivent être investies en priorité sur les deux personnages de retrait PM.</li>
             <li><strong>Fermeture du tour (Placeur) :</strong> Un <strong>Pandawa</strong> placé en toute fin d'initiative ramène systématiquement les alliés qui se seraient avancés pour maintenir la distance de sécurité (&gt; 16 PO).</li>
             <li><strong>Persistance en Phase 2 :</strong> Le retrait PM s'étendant sur un tour de table entier, la Princesse reste bloquée à 0 PM lors de ses 2 tours de jeu consécutifs en phase 2.</li>
@@ -408,7 +408,7 @@ export const guide = {
                         </span>
                     </td>
                     <td><strong>Réseau Portails &amp; Sécurité</strong></td>
-                    <td><em>Portails, Entraide, Focalisation</em>. Permet d'entraver et de pilonner la Princesse depuis le coin opposé à plus de 16 PO.</td>
+                    <td><em>Portails, Entraide, Focalisation</em>. Permet d'entraver et de pilonner la Princesse depuis le coin opposé à plus de 16 PO (portée et ligne de vue ; sans bonus de dégâts pour les alliés depuis la 3.8, bonus réservé à l'Éliotrope).</td>
                 </tr>
                 <tr>
                     <td>

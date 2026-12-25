@@ -4,7 +4,7 @@ export const guide = {
     description:
         "Complete guide to the Eternal Gardens Sanctuary raid in Dofus: the 4 interconnected puzzles, the 4 guardians, the 60-monster corridor, optimized party setups and strategies against the Scarlet Queen and the Cursed Princess.",
     publishedAt: "2026-09-22",
-    updatedAt: "2026-12-22",
+    updatedAt: "2026-12-25",
     draft: false,
     body: `
         <div class="callout callout-tip">
@@ -340,7 +340,7 @@ export const guide = {
         </p>
         <ul>
             <li><strong>Initiative 1 &amp; 2:</strong> Both MP drainers (Enutrof first, Sadida right after) act first to pin down the Princess right from the start of the round.</li>
-            <li><strong>Initiative 3:</strong> The <strong>Eliotrope</strong> acts immediately after to lay down portal networks: the party can attack and reapply MP drain from long range while staying protected in the opposite corner.</li>
+            <li><strong>Initiative 3:</strong> The <strong>Eliotrope</strong> acts immediately after to lay down portal networks: the party can attack and reapply MP drain from long range while staying protected in the opposite corner. Since Update 3.8, allies can still cast their spells through portals (range and line of sight) but without the damage bonus, which is exclusive to Eliotrope.</li>
             <li><strong>AP donations:</strong> All party AP buff capabilities must be directed primarily towards the two MP removal characters.</li>
             <li><strong>Round closer (Positioner):</strong> A <strong>Pandawa</strong> placed at the very end of turn initiative pulls back any allies who moved forward to preserve the safe distance (&gt; 16 Range).</li>
             <li><strong>Phase 2 persistence:</strong> Since MP debuffs last for a full game round, the Princess remains locked at 0 MP across both of her consecutive turns in phase 2.</li>
@@ -408,7 +408,7 @@ export const guide = {
                         </span>
                     </td>
                     <td><strong>Portal Network &amp; Safety</strong></td>
-                    <td><em>Portals, Mutual Aid, Focus</em>. Allows applying MP drain and dealing damage from the opposite corner beyond 16 Range.</td>
+                    <td><em>Portals, Mutual Aid, Focus</em>. Allows applying MP drain and dealing damage from the opposite corner beyond 16 Range (range and line of sight; without the damage bonus for allies since Update 3.8 — exclusive to Eliotrope).</td>
                 </tr>
                 <tr>
                     <td>

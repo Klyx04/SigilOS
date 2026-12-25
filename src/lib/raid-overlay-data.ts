@@ -504,7 +504,7 @@ export const RAIDS_DATA: Record<string, RaidData> = {
         ],
         strategy: [
           "T1 : Placement en diagonales, Nébuleux actif (+20 % tours impairs), pose des vulnérabilités/boosts (Pandawa Brassage/Vulnérabilité, Iop Massacre/Puissance, Sram Marque Mortuaire, Thanathena).",
-          "T2 : Préparation des combos/portails et maintien des 3 cases d'écart.",
+          "T2 : Préparation des débuffs et des boosts, maintien des 3 cases d'écart.",
           "T3 : Burst maximal monocible avec Nébuleux (+20 % tours impairs, Colère/gros sorts) avant Gigalodoom au T4."
         ],
         proTips: [
@@ -764,7 +764,7 @@ export const RAIDS_DATA: Record<string, RaidData> = {
         {
           classId: "pandawa",
           category: "Citées par DofusNoobs",
-          keySpells: "Brassage, Vulnérabilité, portage & placement CaC"
+          keySpells: "Brassage, Vulnérabilité (Gigalodon indéplaçable)"
         },
         {
           classId: "iop",
@@ -774,7 +774,7 @@ export const RAIDS_DATA: Record<string, RaidData> = {
         {
           classId: "eliotrope",
           category: "Citées par DofusNoobs",
-          keySpells: "Réseau 4 portails, amplification max des dégâts"
+          keySpells: "Réseau 4 portails (portée/LdV ; bonus de dégâts réservé à l'Éliotrope depuis la 3.8)"
         },
         {
           classId: "huppermage",
@@ -1265,7 +1265,7 @@ export const RAIDS_DATA: Record<string, RaidData> = {
         {
           classId: "eliotrope",
           category: "Entrave PM — option Autowin",
-          keySpells: "Portails pour retirer des PM à distance et frapper la Princesse depuis le coin — positionné juste après les deux retraits PM"
+          keySpells: "Portails pour retirer des PM à distance et frapper la Princesse depuis le coin (portée/LdV ; sans bonus de dégâts pour les alliés depuis la 3.8) — positionné juste après les deux retraits PM"
         },
         {
           classId: "ouginak",
@@ -1729,7 +1729,7 @@ export const RAIDS_DATA_EN: Record<string, RaidData> = {
         },
         strategy: [
           "Turn 1: Diagonal spacing, Nebulous active (+20% odd turns), apply vulnerabilities/boosts (Pandawa Brewing/Vulnerability, Iop Slaughter/Power, Sram Death Mark, Thanathena).",
-          "Turn 2: Prepare portal combos and keep 3-cell spacing.",
+          "Turn 2: Prepare debuffs and boosts, keep 3-cell spacing.",
           "Turn 3: Unleash maximum single-target burst with Nebulous (+20% odd turns, Wrath/heavy cooldowns) before Gigalodoom on Turn 4.",
           "Turn 4: Gigalodoom triggers automatic victory.",
         ],
@@ -1763,9 +1763,9 @@ export const RAIDS_DATA_EN: Record<string, RaidData> = {
         { dmg: "1,000,000 dmg", pts: "+15,000 pts", note: "Max bonus score" },
       ],
       classes: [
-        { classId: "pandawa", category: "Cited by DofusNoobs", keySpells: "Brewing, Vulnerability, carry out of the 3 melee cells" },
+        { classId: "pandawa", category: "Cited by DofusNoobs", keySpells: "Brewing, Vulnerability (Gigalodon cannot be moved)" },
         { classId: "iop", category: "Cited by DofusNoobs", keySpells: "Wrath T3 synced with Nebulous, Slaughter, Power" },
-        { classId: "eliotrope", category: "Cited by DofusNoobs", keySpells: "4-portal network, Mutual Aid, Focus" },
+        { classId: "eliotrope", category: "Cited by DofusNoobs", keySpells: "4-portal network (range/LoS; damage bonus exclusive to Eliotrope since 3.8)" },
         { classId: "huppermage", category: "Cited by DofusNoobs", keySpells: "Volcano Earth/Fire, Elemental Cycle" },
         { classId: "forgelance", category: "Viable alternatives (outside reference guides)", keySpells: "Lunge, Lake Spear, Eclipse, Red Windmill (fast AoE mob clearing across floors -1 to -5)" },
         { classId: "ecaflip", category: "Viable alternatives (outside reference guides)", keySpells: "Fate of Ecaflip, Playful Claw, Misfortune, high critical burst on Turn 3" },
@@ -2136,7 +2136,7 @@ export const RAIDS_DATA_EN: Record<string, RaidData> = {
         {
           classId: "eliotrope",
           category: "MP Drain — Autowin option",
-          keySpells: "Portals to drain MP and strike Princess safely from the opposite corner (> 16 Range)",
+          keySpells: "Portals to drain MP and strike Princess safely from the opposite corner (> 16 Range, range/LoS; no ally damage bonus since 3.8)",
         },
         {
           classId: "ouginak",

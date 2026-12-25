@@ -90,7 +90,7 @@ export function DjFiltersBar({ filters, onChange, total, filtered, modeCounts = 
     );
 
     return (
-        <div {...DA_DASHBOARD_SCOPE} className="da-portal space-y-3" data-tour="donjons-filters">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal da-dj-filters space-y-3" data-tour="donjons-filters">
             {/* Barre principale : recherche, modes, filtres, réinitialisation */}
             <div className="space-y-2.5">
                 <div className="group relative">
@@ -105,7 +105,7 @@ export function DjFiltersBar({ filters, onChange, total, filtered, modeCounts = 
                         onChange={(e) => onChange({ ...filters, search: e.target.value })}
                         placeholder="Rechercher un donjon, boss, quête…"
                         aria-label="Rechercher un donjon, un boss ou une quête"
-                        className="h-11 w-full rounded-lg border border-border bg-background/60 pl-10 pr-10 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground/70 hover:border-border-strong focus:border-accent focus:ring-2 focus:ring-accent/20"
+                        className="da-dj-search h-11 w-full rounded-lg border border-border bg-background/60 pl-10 pr-10 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground/70 hover:border-border-strong focus:border-accent focus:ring-2 focus:ring-accent/20"
                     />
                     {filters.search ? (
                         <button
@@ -113,7 +113,7 @@ export function DjFiltersBar({ filters, onChange, total, filtered, modeCounts = 
                             onClick={() => onChange({ ...filters, search: "" })}
                             title="Effacer la recherche"
                             aria-label="Effacer la recherche"
-                            className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
+                            className="da-dj-clear absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
                         >
                             <X className="h-4 w-4" />
                         </button>
@@ -141,7 +141,7 @@ export function DjFiltersBar({ filters, onChange, total, filtered, modeCounts = 
                                     onClick={() => onChange({ ...filters, mode: value })}
                                     aria-pressed={isActive}
                                     className={cn(
-                                        "flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-caption font-bold transition-colors",
+                                        "da-dj-seg flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-caption font-bold transition-colors",
                                         isActive
                                             ? "bg-elevated border-border-strong text-foreground shadow-sm"
                                             : "border-transparent text-muted-foreground hover:bg-surface hover:text-foreground"
@@ -170,7 +170,7 @@ export function DjFiltersBar({ filters, onChange, total, filtered, modeCounts = 
                         aria-expanded={showAdvanced}
                         aria-controls="dj-advanced-filters"
                         className={cn(
-                            "flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg border px-3.5 text-caption font-bold transition-colors",
+                            "da-dj-seg da-dj-filterbtn flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg border px-3.5 text-caption font-bold transition-colors",
                             showAdvanced || hasActiveAdvancedFilters
                                 ? "border-accent/50 bg-elevated text-foreground"
                                 : "border-border bg-surface/40 text-muted-foreground hover:bg-surface hover:text-foreground"
@@ -189,7 +189,7 @@ export function DjFiltersBar({ filters, onChange, total, filtered, modeCounts = 
                         type="button"
                         onClick={() => onChange({ ...DEFAULT_FILTERS })}
                         disabled={!hasActiveFilters}
-                        className="flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface/40 px-3 text-caption font-bold text-muted-foreground transition-colors enabled:hover:border-danger/40 enabled:hover:bg-danger/10 enabled:hover:text-danger disabled:cursor-default disabled:opacity-35"
+                        className="da-dj-seg da-dj-reset flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface/40 px-3 text-caption font-bold text-muted-foreground transition-colors enabled:hover:border-danger/40 enabled:hover:bg-danger/10 enabled:hover:text-danger disabled:cursor-default disabled:opacity-35"
                         title="Effacer les filtres"
                         aria-label="Effacer les filtres"
                     >
@@ -208,7 +208,7 @@ export function DjFiltersBar({ filters, onChange, total, filtered, modeCounts = 
                 )}
             >
                 <div className="overflow-hidden">
-                    <div className="flex flex-col gap-3 rounded-lg border border-border/70 bg-background/40 p-3 sm:flex-row sm:flex-wrap sm:items-center">
+                    <div className="da-dj-advanced flex flex-col gap-3 rounded-lg border border-border/70 bg-background/40 p-3 sm:flex-row sm:flex-wrap sm:items-center">
                         <div className="flex flex-wrap items-center gap-1.5">
                             <span className="mr-1 text-caption text-[10px] font-bold text-muted-foreground">Niveau</span>
                             {LEVEL_PRESETS.map((preset) => {
@@ -220,7 +220,7 @@ export function DjFiltersBar({ filters, onChange, total, filtered, modeCounts = 
                                         onClick={() => onChange({ ...filters, minLevel: preset.min, maxLevel: preset.max })}
                                         aria-pressed={isActive}
                                         className={cn(
-                                            "rounded-lg border px-2.5 py-1 text-caption font-bold transition-colors",
+                                            "da-dj-preset rounded-lg border px-2.5 py-1 text-caption font-bold transition-colors",
                                             isActive
                                                 ? "bg-elevated border-border-strong text-foreground shadow-sm"
                                                 : "border-transparent text-muted-foreground hover:bg-surface hover:text-foreground"
@@ -281,7 +281,7 @@ function ToggleChip({
             onClick={onToggle}
             aria-pressed={active}
             className={cn(
-                "flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-caption font-bold transition-colors",
+                "da-dj-toggle flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-caption font-bold transition-colors",
                 active
                     ? "border-success/30 bg-success/10 text-success"
                     : "border-transparent bg-surface/60 text-muted-foreground hover:bg-surface hover:text-foreground"

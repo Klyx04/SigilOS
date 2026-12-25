@@ -88,4 +88,16 @@ describe("persistMonsterStat — le butin acquis n'est jamais écrasé", () => {
         });
         expect(monsterStatUpsert).toHaveBeenCalledTimes(1);
     });
+
+    it("no-op quand le client possède le bestiaire (secours dormant)", async () => {
+        vi.stubEnv("GAME_DATA_SOURCE_MONSTERS", "client");
+        try {
+            monsterStatFindUnique.mockResolvedValue(null);
+            await persistMonsterStat(COMPLETE_PAYLOAD);
+            expect(monsterStatFindUnique).not.toHaveBeenCalled();
+            expect(monsterStatUpsert).not.toHaveBeenCalled();
+        } finally {
+            vi.stubEnv("GAME_DATA_SOURCE_MONSTERS", "");
+        }
+    });
 });

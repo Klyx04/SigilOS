@@ -11,6 +11,15 @@ import { isLegacyBossIdPath } from "@/lib/legacy-routes"
 import { createBoundedIpRateLimit } from "./lib/bounded-ip-rate-limit"
 import { getClientIp } from "@/lib/client-ip"
 import { isPublicApiRoute, publicApiRateLimitPerMinute } from "@/lib/public-api-routes"
+import { isForeignBrowserRequest, planPublicApiRequest } from "@/lib/public-api-guard"
+import {
+    PUBLIC_PASS_COOKIE,
+    PUBLIC_PASS_TTL_SECONDS,
+    getPublicPassRemainingSeconds,
+    mintPublicPass,
+} from "@/lib/public-pass"
+import { buildAbuseGodPayload, createAbuseDetector, type AbuseAlert } from "@/lib/abuse-detector"
+import { rateLimit } from "@/lib/ratelimit"
 
 const { auth } = NextAuth(authConfig)
 
@@ -60,6 +69,75 @@ function tooManyRequestsResponse(limit: number): NextResponse {
     )
 }
 
+function quotaExceededResponse(limit: number, retryAfterSeconds: number, passSatisfied: boolean): NextResponse {
+    const retryAfter = Math.max(1, Math.min(3600, Math.ceil(retryAfterSeconds)))
+    return NextResponse.json(
+        { error: "Too Many Requests" },
+        {
+            status: 429,
+            headers: {
+                "Retry-After": String(retryAfter),
+                "X-RateLimit-Limit": String(limit),
+                "X-RateLimit-Pass": passSatisfied ? "ok" : "missing",
+                "X-RateLimit-Reset": String(Math.floor((Date.now() + retryAfter * 1000) / 1000)),
+                "X-Robots-Tag": "noindex, nofollow",
+            },
+        }
+    )
+}
+
+/**
+ * URL interne fixe pour les alertes God : ne jamais dériver l'hôte d'un en-tête
+ * client (Host/X-Forwarded-Host) pour y envoyer `CRON_SECRET`.
+ */
+function internalGodNotifyUrl(): string {
+    const configured = process.env.INTERNAL_APP_URL?.trim()
+    if (configured) {
+        try {
+            return new URL("/api/god/notify", configured).toString()
+        } catch {
+            // configuration invalide → repli loopback ci-dessous
+        }
+    }
+    const rawPort = process.env.PORT?.trim()
+    const port = rawPort && /^\d{1,5}$/.test(rawPort) ? rawPort : "3000"
+    return `http://127.0.0.1:${port}/api/god/notify`
+}
+
+// ─── Lot B : détecteur d'abus (seuils + dédup) + alerte God via /api/god/notify ──
+// Pourquoi un fetch interne et pas `notifyGod` : le proxy reste sans Prisma/Discord ;
+// `/api/god/notify` est exclu du matcher et déjà protégé par CRON_SECRET (temps constant).
+const abuseDetector = createAbuseDetector()
+
+async function sendAbuseAlertToGod(
+    req: NextRequest,
+    alert: AbuseAlert,
+    opts: { method: string; pathname: string; action: string },
+): Promise<void> {
+    const secret = process.env.CRON_SECRET
+    if (!secret) return
+    const payload = buildAbuseGodPayload({
+        alert,
+        method: opts.method,
+        pathname: opts.pathname,
+        userAgent: req.headers.get("user-agent"),
+        action: opts.action,
+    })
+    try {
+        await fetch(internalGodNotifyUrl(), {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${secret}`,
+            },
+            body: JSON.stringify(payload),
+            signal: AbortSignal.timeout(1500),
+        })
+    } catch {
+        // Best-effort : une alerte God ne casse jamais la réponse anti-abus.
+    }
+}
+
 
 export default auth(async (req) => {
     const { nextUrl } = req;
@@ -95,6 +173,48 @@ export default auth(async (req) => {
     const csp = buildCsp({ nonce: cspNonce, enforce: process.env.CSP_ENFORCE === "true" });
     const isApiPath = nextUrl.pathname === "/api" || nextUrl.pathname.startsWith("/api/");
 
+    // ─── LOT B : ANTI-HOTLINK / ANTI-BRANCHEMENT NAVIGATEUR TIERS ─────────────
+    // Un site tiers qui charge nos images/API depuis le navigateur de ses visiteurs
+    // envoie `Sec-Fetch-Site: cross-site` (ou un Origin/Referer étranger). Refusé.
+    // Les appels serveur (Discord, Googlebot, crons, curl) n'ont pas ces en-têtes.
+    const isPublicContentSurface = isApiPath || nextUrl.pathname.startsWith("/uploads/");
+    if (isPublicContentSurface && isForeignBrowserRequest(req.headers, req.headers.get("host") ?? nextUrl.host)) {
+        const ip = getClientIp(req);
+        const alert = abuseDetector.record({ kind: "cross_site_blocked", ip, path: nextUrl.pathname });
+        if (alert) {
+            await sendAbuseAlertToGod(req, alert, {
+                method: req.method,
+                pathname: nextUrl.pathname,
+                action: "403 (hotlink / appel navigateur tiers)",
+            });
+        }
+        return NextResponse.json(
+            { error: "Forbidden" },
+            { status: 403, headers: { "X-Robots-Tag": "noindex, nofollow" } },
+        );
+    }
+
+    // ─── LOT B : TICKET DE PASSAGE PUBLIC (cookie éphémère signé) ─────────────
+    // Émis au chargement d'une page HTML (ou navigation RSC) si absent/expirant.
+    // HttpOnly + SameSite=Lax : nos propres fetch/img same-origin l'envoient ; un
+    // `<img>` depuis un site tiers ne le reçoit pas ; un script doit charger une page.
+    const authSecret = process.env.AUTH_SECRET ?? "";
+    const passCookieValue = req.cookies.get(PUBLIC_PASS_COOKIE)?.value ?? null;
+    const passNow = Date.now();
+    const passRemaining = getPublicPassRemainingSeconds(passCookieValue, passNow, authSecret);
+    const hasValidPass = passRemaining !== null;
+    let publicPassToSet: string | null = null;
+    if (
+        !isApiPath &&
+        !nextUrl.pathname.startsWith("/uploads/") &&
+        !isGodRoute(nextUrl.pathname) &&
+        req.method === "GET" &&
+        (passRemaining === null || passRemaining < 300)
+    ) {
+        const wantsHtml = (req.headers.get("accept") ?? "").includes("text/html") || req.headers.get("rsc") === "1";
+        if (wantsHtml) publicPassToSet = mintPublicPass(passNow, authSecret);
+    }
+
     // ─── REWRITE UPLOADS: Must happen before any performance short-circuit ───
     // ⚠️ Exclusion : les assets de jeu siphonnés vivent dans `public/uploads/assets-dofus`
     // (données publiques DofusDB/Dofensive, servies statiquement). Sans elle, le rewrite
@@ -128,6 +248,67 @@ export default auth(async (req) => {
             const allowed = ipLimiter.allow(`${ip}:${bucket}`, limit, 60_000);
             if (!allowed) {
                 return tooManyRequestsResponse(limit);
+            }
+
+            // Lot B : quota Redis coûté par route + ticket de passage + plafond journalier.
+            const plan = planPublicApiRequest(req.method, nextUrl.pathname, { hasSession, hasValidPass });
+            if (plan) {
+                const minute = await rateLimit(
+                    `public-api:${plan.bucket}:${ip}`,
+                    plan.limitPerMinute,
+                    60_000,
+                    plan.cost,
+                );
+                if (minute.error) {
+                    // Panne Redis (statut ready mais commande en échec) : on retombe sur un
+                    // plafond mémoire local équivalent (points ÷ coût) au lieu de laisser filer.
+                    const fallbackRequests = Math.max(1, Math.floor(plan.limitPerMinute / plan.cost));
+                    const fallbackOk = ipLimiter.allow(
+                        `${ip}:quota-fallback:${plan.bucket}:${plan.passSatisfied ? "pass" : "nopass"}`,
+                        fallbackRequests,
+                        60_000,
+                    );
+                    if (!fallbackOk) {
+                        return quotaExceededResponse(plan.limitPerMinute, 60, plan.passSatisfied);
+                    }
+                } else if (!minute.success) {
+                    const retryAfter = Math.max(1, Math.ceil((minute.reset - Date.now()) / 1000));
+                    const alert = abuseDetector.record({
+                        kind: "quota_exceeded",
+                        ip,
+                        path: nextUrl.pathname,
+                        detail: plan.passSatisfied ? "quota_minute" : "pass_manquant",
+                    });
+                    if (alert) {
+                        await sendAbuseAlertToGod(req, alert, {
+                            method: req.method,
+                            pathname: nextUrl.pathname,
+                            action: `429 (Retry-After ${Math.min(60, retryAfter)}s)`,
+                        });
+                    }
+                    return quotaExceededResponse(plan.limitPerMinute, retryAfter, plan.passSatisfied);
+                }
+                const daily = await rateLimit(`public-api-day:${ip}`, plan.dailyCap, 86_400_000, plan.cost);
+                if (daily.error) {
+                    // Plafond journalier indisponible (panne Redis) : le plafond minute local
+                    // ci-dessus reste la borne ; on ne bloque pas tout le monde pour autant.
+                } else if (!daily.success) {
+                    const retryAfter = Math.max(1, Math.ceil((daily.reset - Date.now()) / 1000));
+                    const alert = abuseDetector.record({
+                        kind: "quota_exceeded",
+                        ip,
+                        path: nextUrl.pathname,
+                        detail: "quota_journalier",
+                    });
+                    if (alert) {
+                        await sendAbuseAlertToGod(req, alert, {
+                            method: req.method,
+                            pathname: nextUrl.pathname,
+                            action: `429 (plafond journalier, Retry-After ${Math.min(3600, retryAfter)}s)`,
+                        });
+                    }
+                    return quotaExceededResponse(plan.dailyCap, retryAfter, plan.passSatisfied);
+                }
             }
         }
 
@@ -351,6 +532,16 @@ export default auth(async (req) => {
             maxAge: 31536000,
             sameSite: "lax",
             httpOnly: false,
+        });
+    }
+
+    if (publicPassToSet) {
+        response.cookies.set(PUBLIC_PASS_COOKIE, publicPassToSet, {
+            path: "/",
+            maxAge: PUBLIC_PASS_TTL_SECONDS,
+            sameSite: "lax",
+            httpOnly: true,
+            secure: isProduction,
         });
     }
 

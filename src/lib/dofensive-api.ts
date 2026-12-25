@@ -46,7 +46,9 @@ import {
     getLocalMonsterStatAny,
     persistDofensiveMap,
     persistStoredCombatSpells,
+    pickCombatSpells,
 } from "@/lib/dofensive-sync";
+import { isLegacyWriterDormant } from "@/lib/game-data-source-mode";
 import { getQilbyCustomMapData, getQilbyDungeonInfo, QILBY_MAP_ID } from "@/lib/qilby-map";
 import {
     applyClientMapFreshness,
@@ -633,13 +635,14 @@ export async function getDofensiveSpells(
 ): Promise<ActionResponse<DofensiveSpellCombat[]>> {
     const id = toSafeId(monsterId);
     if (!id) return { success: false, error: "ID de monstre invalide" };
+    const clientOwned = isLegacyWriterDormant("monsters");
 
     // Local-first 🛰️ Lot 1 : les sorts de combat fusionnés du grade MAX sont en base
     // (`MonsterStat.stats.spells`) → zéro appel Dofensive, même si la ligne est **périmée**
     // (elle est alors servie datée via `stale`/`syncedAt`). Un changement de grade explicite
     // (gradeLevel) garde le fetch live (données par grade) ; `forceRefresh` (crons de sync)
-    // re-fetch TOUJOURS la source.
-    if (gradeLevel === undefined && !forceRefresh && locale === "fr") {
+    // re-fetch TOUJOURS la source — sauf en mode client où le local fait foi (Passe E).
+    if ((gradeLevel === undefined || clientOwned) && (!forceRefresh || clientOwned) && locale === "fr") {
         try {
             const local = await getLocalDofensiveSpellsAny(id);
             // 🧯 Une forme de payload ANTÉRIEURE (siphon d'avant le lot 3a : aucun jet numérique,
@@ -649,10 +652,13 @@ export async function getDofensiveSpells(
             // La règle `stale-while-offline` reste entière : si la source ne répond pas, la ligne
             // obsolète est servie telle quelle (jamais une absence).
             if (local && !local.payloadOutdated) return localStaleResponse(local);
+            // Passe E — mode client : même une forme ancienne reste locale (aucun appel réseau).
+            if (local && clientOwned) return localStaleResponse(local);
         } catch {
-            // Fallback live ci-dessous
+            // Fallback live ci-dessous (ou échec explicite en mode client)
         }
     }
+    if (clientOwned) return { success: false, error: "Sorts locaux absents (source client)" };
 
     const monRaw = await dofensiveFetch<any>(`/monsters/${id}?lang=${locale}`, `dofensive-monster-${id}-${locale}`);
     const mon = Array.isArray(monRaw) ? monRaw[0] : monRaw;
@@ -762,6 +768,21 @@ export async function getBossDofensiveSpells(
     opts?: { dofensiveMonsterName?: string | null; dofensiveDungeonName?: string | null },
     locale: "fr" | "en" = "fr"
 ): Promise<ActionResponse<DofensiveSpellCombat[]>> {
+    // Passe E — en mode client, les sorts viennent uniquement de `MonsterStat` (snapshot client),
+    // même périmés : aucune requête Dofensive ni réparation legacy.
+    if (isLegacyWriterDormant("monsters")) {
+        const storedName = opts?.dofensiveMonsterName ?? monsterName;
+        const stored = await getLocalMonsterStatAny(storedName);
+        const local = stored ? pickCombatSpells((stored.data as { spells?: unknown } | null)?.spells) : null;
+        if (stored && local && local.length > 0) {
+            return localStaleResponse({
+                data: local,
+                lastSyncedAt: stored.lastSyncedAt,
+                stale: stored.stale,
+            });
+        }
+        return { success: false, error: "Sorts locaux absents (source client)" };
+    }
     const dungeon = await getDofensiveDungeonForBoss(monsterName, dungeonName, opts);
     if (!dungeon.success || !dungeon.data) {
         // 🌀 Gardiens d'ANOMALIE (et tout monstre hors donjon Dofensive) : leurs sorts de combat

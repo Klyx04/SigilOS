@@ -246,6 +246,26 @@ describe("Lot 1 — stale-while-offline (une péremption n'est jamais une absenc
         expect(patch.data.lastSyncedAt).toBeUndefined();
     });
 
+    it("source client propriétaire : sorts locaux uniquement, aucun appel Dofensive même sans ligne", async () => {
+        vi.stubEnv("GAME_DATA_SOURCE_MONSTERS", "client");
+        try {
+            const fetchSpy = forbiddenFetch();
+            vi.stubGlobal("fetch", fetchSpy);
+            monsterStatFindUnique.mockResolvedValue(null);
+            monsterStatFindMany.mockResolvedValue([]);
+
+            const spells = await actions.getDofensiveSpells(123);
+            expect(spells.success).toBe(false);
+            expect(spells.error).toContain("source client");
+            const boss = await actions.getBossDofensiveSpells("Bouftou", "Donjon Test");
+            expect(boss.success).toBe(false);
+            expect(boss.error).toContain("source client");
+            expect(fetchSpy).not.toHaveBeenCalled();
+        } finally {
+            vi.stubEnv("GAME_DATA_SOURCE_MONSTERS", "");
+        }
+    });
+
     it("sans AUCUNE ligne locale, le repli live reste possible (contrôle)", async () => {
         dofensiveMapFindUnique.mockResolvedValue(null);
         const fetchSpy = vi.fn(() =>

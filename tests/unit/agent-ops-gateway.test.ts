@@ -67,7 +67,7 @@ describe("passerelle ops bêta — surface fermée", () => {
             GATEWAY.indexOf("game-reconcile)"),
             GATEWAY.indexOf("help|--help|-h)"),
         );
-        expect(body).toContain("a|b|c|d|all");
+        expect(body).toContain("a|b|c|d|e|all");
         expect(body).not.toContain("prod");
         expect(VPS).toMatch(/^\s*game-reconcile\)/m);
         expect(VPS).toContain('[[ "$env" == "beta" ]] || die "game-reconcile : bêta uniquement"');

@@ -5,13 +5,13 @@
  * Le cœur vit dans `src/server/game-data-reconcile.ts` (partagé avec la réconciliation
  * automatique du worker bêta). Ce script ne fait que le branchement CLI/Prisma :
  *
- *   npx tsx scripts/reconcile-game-data.ts            # dry-run des 3 passes
+ *   npx tsx scripts/reconcile-game-data.ts            # dry-run de toutes les passes
  *   npx tsx scripts/reconcile-game-data.ts a          # dry-run passe A
- *   npx tsx scripts/reconcile-game-data.ts --apply a  # applique A (puis b, c)
+ *   npx tsx scripts/reconcile-game-data.ts --apply a  # applique A (puis b, c, d, e)
  *
  * Garde-fous (dans le cœur) : dry-run par défaut, aucune suppression, journal
  * `GameDataChangeLog`, verrou fichier partagé, curation God préservée, idempotent.
- * Sur la bêta : via la passerelle ops uniquement (`game-reconcile [--apply] [a|b|c|d|all]`).
+ * Sur la bêta : via la passerelle ops uniquement (`game-reconcile [--apply] [a|b|c|d|e|all]`).
  */
 import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
@@ -22,8 +22,15 @@ import { runGameDataReconciliation, type GameDataReconcilePass } from "../src/se
 const ARGS = process.argv.slice(2);
 const APPLY = ARGS.includes("--apply");
 const PASS_RAW = (ARGS.find((arg) => arg !== "--apply") ?? "all").toLowerCase();
-if (PASS_RAW !== "a" && PASS_RAW !== "b" && PASS_RAW !== "c" && PASS_RAW !== "d" && PASS_RAW !== "all") {
-    throw new Error(`Passe inconnue : ${PASS_RAW} (attendu a|b|c|d|all)`);
+if (
+    PASS_RAW !== "a" &&
+    PASS_RAW !== "b" &&
+    PASS_RAW !== "c" &&
+    PASS_RAW !== "d" &&
+    PASS_RAW !== "e" &&
+    PASS_RAW !== "all"
+) {
+    throw new Error(`Passe inconnue : ${PASS_RAW} (attendu a|b|c|d|e|all)`);
 }
 const PASS: GameDataReconcilePass = PASS_RAW;
 

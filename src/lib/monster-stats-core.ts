@@ -33,6 +33,7 @@ import { extractDamageFromLabel, formatInvocationLabel, isRenderableDofusEffectL
 import { resolveDofusStateLabels, resolveDofusStateLabelsDeep } from "@/lib/dofus-states";
 import { NO_DAMAGE_BONUS, type MonsterDamageStats } from "@/lib/dofus-monster-damage";
 import { deriveGradeCombatStats } from "@/lib/dofus-monster-grades";
+import { isLegacyWriterDormant } from "@/lib/game-data-source-mode";
 
 type ActionResponse<T = void> = {
     success: boolean;
@@ -129,6 +130,9 @@ function unityEffectDetails(
 
 function enrichWithUnityData(data: any, monsterName: string, monsterId?: number): any {
     if (!data) return data;
+    // Passe E — une fiche déjà produite par le snapshot client est primaire : le vieux
+    // `unity-bestiary.json` ne doit pas réécrire ses paliers/sorts. On résout seulement les états.
+    if (data.source === "client") return resolveDofusStateLabelsDeep(data);
     try {
         const unity = getUnityMonster(monsterId || data.id || monsterName);
         if (unity) {
@@ -485,6 +489,7 @@ export async function getMonsterStats(
     const safeId = Number.isFinite(Number(monsterId)) && Math.floor(Number(monsterId)) > 0
         ? Math.floor(Number(monsterId))
         : 0;
+    const clientOwned = isLegacyWriterDormant("monsters");
     // #138 — évite de re-frapper dofusdb à chaque sélection de donjon (la fiche est statique).
     // Le locale est inclus dans la clé uniquement pour EN car FR est le cas par défaut.
     const cacheKey = (safeId > 0
@@ -535,9 +540,11 @@ export async function getMonsterStats(
     // Seul « aucune ligne » autorise le repli live. Les coordonnées du donjon sont
     // ré-attachées si absentes (le cron ne les stocke pas — elles viennent du worldmap.json).
     // `forceRefresh` (crons de sync) re-fetch TOUJOURS la source.
-    if (process.env.VITEST !== "true" && !forceRefresh) {
+    if (process.env.VITEST !== "true" && (!forceRefresh || clientOwned)) {
         try {
-            const hit = await getLocalMonsterStatAny(monsterName);
+            const hit =
+                (safeId > 0 ? await getLocalMonsterStatByIdAny(safeId) : null) ??
+                (await getLocalMonsterStatAny(monsterName));
             if (hit) {
                 const local = { ...hit.data, stale: hit.stale, syncedAt: hit.lastSyncedAt };
                 if (!local.coordinates && coordinates) local.coordinates = coordinates;
@@ -582,6 +589,20 @@ export async function getMonsterStats(
         } catch (err) {
             logger.warn("[getMonsterStats] Local-first échec:", { error: String(err) });
         }
+    }
+
+    // Passe E — en mode client, aucune requête DofusDB de fiche monstre : le bestiaire local
+    // du client sert de repli sans écrire en base, et un monstre inconnu échoue explicitement.
+    if (clientOwned) {
+        const unityFallback = getUnityMonster(safeId > 0 ? safeId : monsterName);
+        if (unityFallback) {
+            const synthesized = buildMonsterDataFromUnity(unityFallback);
+            return {
+                success: true,
+                data: { ...synthesized, source: "unity", degraded: "client-local" },
+            };
+        }
+        return { success: false, error: "Monstre introuvable (source client)" };
     }
 
     try {

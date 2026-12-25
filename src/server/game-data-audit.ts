@@ -731,19 +731,72 @@ async function auditQuests(
     };
 }
 
+function monsterGradeSignatureFromSnapshot(grades: unknown[]): string {
+    return JSON.stringify(
+        grades.map((raw) => {
+            const grade = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+            return [
+                normalizeInt(grade.level) ?? 0,
+                normalizeInt(grade.life_points ?? grade.lifePoints) ?? 0,
+                normalizeInt(grade.action_points ?? grade.actionPoints) ?? 0,
+                normalizeInt(grade.movement_points ?? grade.movementPoints) ?? 0,
+                normalizeInt(grade.reduction_neutral ?? grade.reductionNeutral) ?? 0,
+                normalizeInt(grade.reduction_earth ?? grade.reductionEarth) ?? 0,
+                normalizeInt(grade.reduction_fire ?? grade.reductionFire) ?? 0,
+                normalizeInt(grade.reduction_water ?? grade.reductionWater) ?? 0,
+                normalizeInt(grade.reduction_air ?? grade.reductionAir) ?? 0,
+            ];
+        }),
+    );
+}
+
+function monsterGradeSignatureFromStats(grades: unknown[]): string {
+    return JSON.stringify(
+        grades.map((raw) => {
+            const grade = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+            const resists =
+                grade.resists && typeof grade.resists === "object" && !Array.isArray(grade.resists)
+                    ? (grade.resists as Record<string, unknown>)
+                    : {};
+            return [
+                normalizeInt(grade.level) ?? 0,
+                normalizeInt(grade.lifePoints) ?? 0,
+                normalizeInt(grade.actionPoints) ?? 0,
+                normalizeInt(grade.movementPoints) ?? 0,
+                normalizeInt(resists.neutral) ?? 0,
+                normalizeInt(resists.earth) ?? 0,
+                normalizeInt(resists.fire) ?? 0,
+                normalizeInt(resists.water) ?? 0,
+                normalizeInt(resists.air) ?? 0,
+            ];
+        }),
+    );
+}
+
+function sortedIntList(values: unknown[]): number[] {
+    return values
+        .map((value) => normalizeInt(value))
+        .filter((value): value is number => value !== null)
+        .sort((a, b) => a - b);
+}
+
 async function auditMonsters(snapshot: SnapshotForAudit): Promise<GameDataAuditFamily> {
-    const [rows, stats] = await Promise.all([
+    const [rows, statRows] = await Promise.all([
         db.monster.findMany({ select: { id: true, name: true } }),
-        db.monsterStat.findMany({ select: { monsterId: true } }),
+        db.monsterStat.findMany({ select: { monsterId: true, monsterName: true, stats: true } }),
     ]);
     const max = await db.monster.aggregate({ _max: { updatedAt: true } });
     const dbByName = new Map<string, { id: string; name: string }>();
     for (const row of rows) {
         if (!dbByName.has(row.name)) dbByName.set(row.name, row);
     }
-    const statIds = new Set(stats.map((row) => row.monsterId));
+    const statIds = new Set(statRows.map((row) => row.monsterId));
     let coveredByStats = 0;
     const snapshotNames = new Set<string>();
+    const snapshotById = new Map<
+        number,
+        { name: string | null; raceId: number | null; gradeSig: string; dropIds: number[]; subareaIds: number[] }
+    >();
     let snapshotCount = 0;
     let missingInDb = 0;
     const missingSample: GameDataAuditSample[] = [];
@@ -753,6 +806,35 @@ async function auditMonsters(snapshot: SnapshotForAudit): Promise<GameDataAuditF
         const name = asText(record.name);
         if (name) snapshotNames.add(name);
         if (id !== null && statIds.has(id)) coveredByStats += 1;
+        if (id !== null) {
+            const raceRaw = normalizeInt(record.race);
+            snapshotById.set(id, {
+                name: name ? name.slice(0, 160) : null,
+                raceId: raceRaw !== null && raceRaw > 0 ? raceRaw : null,
+                gradeSig: monsterGradeSignatureFromSnapshot(Array.isArray(record.grades) ? record.grades : []),
+                dropIds: sortedIntList(
+                    Array.isArray(record.drops)
+                        ? record.drops
+                              .map((drop) =>
+                                  drop && typeof drop === "object" && !Array.isArray(drop)
+                                      ? ((drop as Record<string, unknown>).object_id ??
+                                        (drop as Record<string, unknown>).objectId)
+                                      : null,
+                              )
+                              .filter((value) => normalizeInt(value) !== null && (normalizeInt(value) ?? 0) > 0)
+                        : [],
+                ),
+                subareaIds: [
+                    ...new Set(
+                        (Array.isArray(record.subareas) ? record.subareas : [])
+                            .map((value) => normalizeInt(value))
+                            .filter((value): value is number => value !== null && value > 0),
+                    ),
+                ]
+                    .slice(0, 20)
+                    .sort((a, b) => a - b),
+            });
+        }
         if (!name || dbByName.has(name)) return;
         missingInDb += 1;
         pushSample(missingSample, { id: id !== null ? String(id) : "?", name });
@@ -764,11 +846,62 @@ async function auditMonsters(snapshot: SnapshotForAudit): Promise<GameDataAuditF
         orphanInDb += 1;
         pushSample(orphanSample, { id: row.id, name: row.name });
     }
+
+    let clientStats = 0;
+    let divergent = 0;
+    let statOrphans = 0;
+    const divergentSample: GameDataAuditSample[] = [];
+    for (const row of statRows) {
+        const snap = snapshotById.get(row.monsterId);
+        if (!snap) {
+            statOrphans += 1;
+            continue;
+        }
+        const stats =
+            row.stats && typeof row.stats === "object" && !Array.isArray(row.stats)
+                ? (row.stats as Record<string, unknown>)
+                : {};
+        const source = asText(stats.source);
+        if (source === "client") clientStats += 1;
+        const mismatches: string[] = [];
+        if (source !== "client") mismatches.push("source");
+        if ((asText(stats.name) ?? row.monsterName ?? "") !== (snap.name ?? "")) mismatches.push("name");
+        const encyclo =
+            stats.encyclo && typeof stats.encyclo === "object" && !Array.isArray(stats.encyclo)
+                ? (stats.encyclo as Record<string, unknown>)
+                : {};
+        const storedRace = normalizeInt(stats.familyId ?? encyclo.raceId);
+        if ((storedRace !== null && storedRace > 0 ? storedRace : null) !== snap.raceId) mismatches.push("race");
+        const storedGrades = Array.isArray(stats.grades) ? stats.grades : [];
+        if (monsterGradeSignatureFromStats(storedGrades) !== snap.gradeSig) mismatches.push("grades");
+        const storedDrops = Array.isArray(stats.drops)
+            ? sortedIntList(
+                  stats.drops.map((drop) =>
+                      drop && typeof drop === "object" && !Array.isArray(drop)
+                          ? ((drop as Record<string, unknown>).objectId ?? null)
+                          : null,
+                  ),
+              )
+            : [];
+        if (storedDrops.join(",") !== snap.dropIds.join(",")) mismatches.push("drops");
+        const storedSubareas = Array.isArray(encyclo.subareaIds)
+            ? [...new Set(sortedIntList(encyclo.subareaIds))].sort((a, b) => a - b)
+            : [];
+        if (storedSubareas.join(",") !== snap.subareaIds.join(",")) mismatches.push("subareas");
+        if (mismatches.length > 0) {
+            divergent += 1;
+            pushSample(divergentSample, {
+                id: String(row.monsterId),
+                name: snap.name ?? asText(row.monsterName) ?? undefined,
+                detail: mismatches.join(", "),
+            });
+        }
+    }
     return {
         dataset: "monsters",
         label: "Monstres",
         table: "Monster (+ MonsterStat)",
-        note: "Appariement par nom (`Monster` n'a pas d'id Ankama) ; `MonsterStat` est un cache de fiches de boss (sous-ensemble), sa couverture est donnée en métrique et non en écart.",
+        note: "Appariement par nom pour `Monster` (pas d'id Ankama, les 3 491 fiches manquantes restent éditoriales) ; `MonsterStat` est comparé par id Ankama sur source/nom/race/grades/butins/sous-zones pour les fiches existantes.",
         snapshotCount,
         databaseCount: rows.length,
         snapshotFreshness: snapshotExtractedAt(snapshot, "monsters"),
@@ -777,10 +910,17 @@ async function auditMonsters(snapshot: SnapshotForAudit): Promise<GameDataAuditF
         missingSample,
         orphanInDb,
         orphanSample,
-        divergent: 0,
-        divergentSample: [],
+        divergent,
+        divergentSample,
         metrics: [
-            { label: "MonsterStat (boss)", value: `${stats.length} ligne(s) · ${coveredByStats}/${snapshotCount} id(s) du snapshot couverts` },
+            {
+                label: "MonsterStat (fiches)",
+                value: `${statRows.length} ligne(s) · ${coveredByStats}/${snapshotCount} id(s) du snapshot couverts`,
+            },
+            { label: "MonsterStat — source client", value: `${clientStats}/${statRows.length}` },
+            ...(statOrphans > 0
+                ? [{ label: "MonsterStat hors snapshot", value: String(statOrphans) }]
+                : []),
         ],
     };
 }

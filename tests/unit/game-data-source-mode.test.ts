@@ -31,6 +31,16 @@ vi.mock("@/lib/prisma", () => ({
             update: (...args: unknown[]) => mockUpdate(...args),
         },
         gameDataChangeLog: { createMany: vi.fn() },
+        monsterFamily: {
+            findMany: vi.fn(),
+            upsert: vi.fn(),
+            updateMany: vi.fn(),
+        },
+        monster: {
+            findFirst: vi.fn(),
+            update: vi.fn(),
+            create: vi.fn(),
+        },
     },
 }));
 
@@ -45,6 +55,7 @@ import {
     siphonGameItemsIncrementalCore,
     siphonGameItemRecipeCore,
 } from "@/lib/game-items-siphon";
+import { syncMonsterFamiliesCore } from "@/lib/monster-families-siphon";
 
 const BETA_ENV = {
     NEXT_PUBLIC_APP_URL: "https://beta.sigilos.fr",
@@ -68,6 +79,19 @@ describe("resolveGameDataSourceOwner", () => {
         expect(resolveGameDataSourceOwner("items", {})).toBe("secours");
         expect(isLegacyWriterDormant("items", BETA_ENV)).toBe(true);
         expect(isLegacyWriterDormant("items", PROD_ENV)).toBe(false);
+    });
+
+    it("donne aussi le bestiaire au client sur la bêta, et au secours ailleurs", () => {
+        expect(resolveGameDataSourceOwner("monsters", BETA_ENV)).toBe("client");
+        expect(resolveGameDataSourceOwner("monsters", PROD_ENV)).toBe("secours");
+        expect(isLegacyWriterDormant("monsters", BETA_ENV)).toBe(true);
+        expect(isLegacyWriterDormant("monsters", PROD_ENV)).toBe(false);
+        expect(resolveGameDataSourceOwner("monsters", { ...BETA_ENV, GAME_DATA_SOURCE_MONSTERS: "secours" })).toBe(
+            "secours",
+        );
+        expect(() =>
+            resolveGameDataSourceOwner("monsters", { ...BETA_ENV, GAME_DATA_SOURCE_MONSTERS: "dofusdb" }),
+        ).toThrow(/Valeur invalide pour GAME_DATA_SOURCE_MONSTERS/);
     });
 
     it("accepte une bascule explicite client|secours et refuse une valeur inconnue", () => {
@@ -136,5 +160,13 @@ describe("veille gardée : les écrivains DofusDB d'items sont dormants quand le
         const batch = await siphonGameItemsBatchCore(0, 50);
         expect(mockDofusDbFetch).toHaveBeenCalledTimes(1);
         expect(batch).toMatchObject({ inserted: 0, updated: 0, totalProcessed: 0, hasMore: false });
+    });
+
+    it("le siphon des familles de monstres est dormant quand le client possède le bestiaire", async () => {
+        vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://beta.sigilos.fr");
+        vi.stubEnv("GAME_DATA_SOURCE_MONSTERS", "client");
+        const result = await syncMonsterFamiliesCore();
+        expect(result).toEqual({ synced: 0, total: 0, monstersSynced: 0 });
+        expect(mockDofusDbFetch).not.toHaveBeenCalled();
     });
 });

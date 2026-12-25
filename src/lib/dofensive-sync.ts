@@ -28,6 +28,7 @@ import {
 import type { DofensiveDungeonInfo, DofensiveMapData } from "@/lib/dofensive-api";
 import { getQilbyCustomMapData, getQilbyDungeonInfo, QILBY_MAP_ID } from "@/lib/qilby-map";
 import { pickBestMonsterStatRow } from "@/lib/monster-stat-choice";
+import { isLegacyWriterDormant } from "@/lib/game-data-source-mode";
 
 /**
  * 🔍 Blocs d'une fiche monstre/boss suivis par le **journal des changements** (dataset
@@ -443,6 +444,9 @@ export async function getLocalDofensiveSpellsByName(monsterName: string): Promis
 /** Persiste la fiche monstre après un fetch live (self-healing). */
 export async function persistMonsterStat(data: any): Promise<void> {
     if (!DB_READABLE || !data) return;
+    // Passe E — le client est propriétaire du bestiaire en bêta : aucun écrivain DofusDB/Dofensive
+    // ne doit écraser une fiche `MonsterStat` (secours réactivable par GAME_DATA_SOURCE_MONSTERS).
+    if (isLegacyWriterDormant("monsters")) return;
     try {
         const monsterId = Number(data.id);
         if (!Number.isFinite(monsterId) || monsterId <= 0) return;
@@ -540,6 +544,7 @@ export async function persistStoredCombatSpells(
 ): Promise<boolean> {
     const id = Math.floor(Number(monsterId) || 0);
     if (!DB_READABLE || id <= 0 || !Array.isArray(spells) || spells.length === 0) return false;
+    if (isLegacyWriterDormant("monsters")) return false;
     try {
         const row = await db.monsterStat.findUnique({ where: { monsterId: id }, select: { stats: true } });
         if (!row) return false;

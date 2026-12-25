@@ -19,6 +19,8 @@ import { isNonStatEffectId, resolveStatLineCode } from "./dofus-stat-lines";
 import { stableStringify } from "./stable-json";
 import { toNativeEffects, type DofusItemEffectLike, type MarketNativeEffect } from "./market/effects";
 import { resolveMarketItemFamily } from "./market/item-families";
+import { COMBAT_SPELLS_PAYLOAD_VERSION } from "./dofensive-spells";
+import { cleanDofusText } from "./dofus-spells";
 
 export interface ReconcileCharacteristic {
     id: number;
@@ -446,6 +448,688 @@ export function buildItemFromSnapshot(
     };
     const dataHash = crypto.createHash("md5").update(stableStringify(base)).digest("hex");
     return { ok: true, item: { ...base, criterionsKnown, dataHash } };
+}
+
+// ─── Passe E — bestiaire (MonsterStat + résumé Monster/MonsterFamily) ─────────
+
+export interface ReconcileMonsterGrade {
+    grade: number;
+    level: number;
+    lifePoints: number;
+    actionPoints: number;
+    movementPoints: number;
+    resists: {
+        neutral: number;
+        earth: number;
+        fire: number;
+        water: number;
+        air: number;
+    };
+    carac: {
+        wisdom: number;
+        strength: number;
+        intelligence: number;
+        chance: number;
+        agility: number;
+        paDodge: number;
+        pmDodge: number;
+        gradeXp: number;
+    };
+    power: number;
+    damage: number;
+    healBonus: number;
+    criticalHit: number;
+    tackle: number;
+    evade: number;
+    apRemoval: number;
+    mpRemoval: number;
+    apDodge: number;
+    mpDodge: number;
+    initiative: number;
+}
+
+export interface ReconcileMonsterDrop {
+    objectId: number;
+    name: string;
+    nameEn: null;
+    imageUrl: string;
+    percent: number;
+    percentByGrade: number[];
+}
+
+export interface ReconcileMonsterEffectDetail {
+    label: string;
+    duration: string | null;
+    triggerDuration: null;
+    triggers: string[];
+    masks: string[];
+    stateDescription: null;
+    damage: { element: string; min: number; max: number; critMin?: number; critMax?: number } | null;
+    pushDistance: number | null;
+}
+
+export interface ReconcileMonsterSpell {
+    id: number;
+    name: string;
+    nameEn: null;
+    imageUrl: string;
+    iconId: number | null;
+    unityIconId: number | null;
+    description: string;
+    descriptionEn: null;
+    apCost: number;
+    minRange: number;
+    range: number;
+    castTestLos: boolean;
+    castInLine: boolean;
+    castInDiagonal: boolean;
+    criticalChance: number;
+    criticalHitProbability: number;
+    maxCastPerTurn: number;
+    maxCastPerTarget: number;
+    maxGlobalCastPerTurn?: number;
+    maxGlobalCastPerTarget?: number;
+    minCastInterval: number;
+    grade: number;
+    effects: string[];
+    effectDetails: ReconcileMonsterEffectDetail[];
+    criticalEffects: string[];
+    hasCriticalEffects: boolean;
+    zone: { shape: string; size: number; range: number } | null;
+}
+
+export interface ReconcileMonsterPassive {
+    spellId: number;
+    name: string;
+    description: string;
+    iconId: number;
+    effects: [];
+    apCost: number;
+    range: number;
+    minRange: number;
+    castTestLos: boolean;
+}
+
+export interface ReconcileMonsterStat {
+    id: number;
+    name: string;
+    nameEn: null;
+    source: "client";
+    imageUrl: string;
+    familyId: number | null;
+    coordinates: null;
+    encyclo: {
+        raceId: number | null;
+        isBoss: null;
+        isMiniBoss: null;
+        subareaIds: number[];
+        aggressiveZoneSize: number | null;
+        aggressiveLevelDiff: number | null;
+        canTackle: null;
+        canBePushed: null;
+        canSwitchPos: null;
+        canSwitchPosOnTarget: null;
+        canBeCarried: null;
+        canUsePortal: null;
+        soulCaptureForbidden: null;
+        canMove: null;
+        canBeControlledByFightOwner: null;
+        names: {
+            raceName: string | null;
+            superRaceName: string | null;
+            zoneName: string | null;
+        };
+    };
+    grades: ReconcileMonsterGrade[];
+    drops: ReconcileMonsterDrop[];
+    dropsUnavailable: boolean;
+    spells: ReconcileMonsterSpell[];
+    passive?: ReconcileMonsterPassive;
+    spellsVersion: number;
+}
+
+export interface ReconcileMonsterSummary {
+    id: number;
+    name: string;
+    raceId: number | null;
+    raceName: string | null;
+    superRaceId: number | null;
+    superRaceName: string | null;
+    level: number | null;
+    imageUrl: string;
+}
+
+export interface ReconcileMonsterSpellRef {
+    id: number;
+    name: string;
+    description: string;
+    iconId: number | null;
+}
+
+export interface ReconcileMonsterSpellLevel {
+    id: number;
+    spellId: number;
+    grade: number;
+    apCost: number;
+    minRange: number;
+    range: number;
+    criticalHitProbability: number;
+    maxCastPerTurn: number;
+    maxCastPerTarget: number;
+    maxGlobalCastPerTurn: number;
+    maxGlobalCastPerTarget: number;
+    minCastInterval: number;
+    mFlags: number;
+    effects: unknown[];
+    criticalEffect: unknown[];
+}
+
+export interface ReconcileMonsterBuildContext {
+    races: ReadonlyMap<number, { name: string; superRaceId: number | null }>;
+    superRaceNames: ReadonlyMap<number, string>;
+    subareaNames: ReadonlyMap<number, string>;
+    effectDefinitions: ReadonlyMap<number, { description: string | null; elementId: number | null }>;
+    spells: ReadonlyMap<number, ReconcileMonsterSpellRef>;
+    spellLevels: ReadonlyMap<number, ReconcileMonsterSpellLevel>;
+    spellLevelsBySpell: ReadonlyMap<number, ReconcileMonsterSpellLevel[]>;
+    spellStateNames: ReadonlyMap<number, string>;
+}
+
+const MAX_MONSTER_SPELLS = 40;
+const MAX_SPELL_EFFECTS = 30;
+const MAX_SPELL_CRITICAL_EFFECTS = 20;
+const MAX_SPELL_DAMAGE_LINES = 30;
+const MAX_MONSTER_DROPS = 120;
+const DIRECT_DAMAGE_EFFECT_IDS = new Set([91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 112]);
+const SPELL_ELEMENT_KEYS = ["neutre", "terre", "feu", "eau", "air"] as const;
+
+function toRecord(value: unknown): Record<string, unknown> {
+    return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+}
+
+function formatMonsterDropRate(value: number): number {
+    if (!Number.isFinite(value) || value <= 0) return 0;
+    if (value < 0.01) return Number.parseFloat(value.toFixed(3));
+    return Number.parseFloat(value.toFixed(2));
+}
+
+function formatEffectDuration(duration: number): string | null {
+    if (!Number.isFinite(duration) || duration === 0) return null;
+    if (duration < 0) return "infini";
+    return `pour ${duration} tour${duration > 1 ? "s" : ""}`;
+}
+
+function effectDurationSuffix(duration: number): string {
+    if (!Number.isFinite(duration) || duration === 0) return "";
+    if (duration < 0) return " - infini";
+    return ` - ${duration} tour${duration > 1 ? "s" : ""}`;
+}
+
+function resolveStateLabels(text: string, stateNames: ReadonlyMap<number, string>): string {
+    if (!text.includes("État")) return text;
+    return text.replace(/État\s+(\d+)/g, (match, rawId: string) => {
+        const name = stateNames.get(Number(rawId));
+        return name ? `État ${name}` : match;
+    });
+}
+
+/**
+ * Formate un effet client (`effects.description`) avec ses valeurs brutes.
+ * Le client n'a que 4 familles de balises : `{{~1~2 à }}`, `{{~1~2 à -}}`,
+ * `{{~ps}}` (pluriel) et `{{~zs}}` (nettoyées ensuite par `cleanDofusText`).
+ */
+export function formatClientSpellEffect(
+    template: string,
+    effect: Record<string, unknown>,
+    stateNames?: ReadonlyMap<number, string>,
+): string {
+    if (!template.trim()) return "";
+    const diceNum = toInt(effect.dice_num ?? effect.diceNum) ?? 0;
+    const diceSide = toInt(effect.dice_side ?? effect.diceSide) ?? 0;
+    const value = toInt(effect.value) ?? 0;
+    const hasRange = diceSide > 0 && diceSide !== diceNum;
+    let text = template.replace(/\{\{~\d+~\d+(.*?)\}\}/g, (_match, conditional: string) =>
+        hasRange ? conditional : "",
+    );
+    const val1 = diceNum !== 0 ? diceNum : value;
+    const val2 = hasRange ? diceSide : "";
+    text = text
+        .replace(/#1/g, String(val1))
+        .replace(/#2/g, String(val2))
+        .replace(/#3/g, String(value));
+    text = cleanDofusText(text);
+    if (stateNames && stateNames.size > 0) text = resolveStateLabels(text, stateNames);
+    return text.trim();
+}
+
+function spellElementKey(effectElement: unknown): string {
+    const key = SPELL_ELEMENT_KEYS[Math.max(0, Math.min(4, toInt(effectElement) ?? 0))];
+    return key ?? "neutre";
+}
+
+function elementDamageStat(grade: Record<string, unknown>, element: string): number {
+    switch (element) {
+        case "terre":
+            return Math.max(0, toInt(grade.strength) ?? 0);
+        case "feu":
+            return Math.max(0, toInt(grade.intelligence) ?? 0);
+        case "eau":
+            return Math.max(0, toInt(grade.chance) ?? 0);
+        case "air":
+            return Math.max(0, toInt(grade.agility) ?? 0);
+        default:
+            return 0;
+    }
+}
+
+function buildMonsterGrade(grade: Record<string, unknown>, index: number): ReconcileMonsterGrade {
+    const wisdom = toInt(grade.wisdom) ?? 0;
+    const strength = toInt(grade.strength) ?? 0;
+    const intelligence = toInt(grade.intelligence) ?? 0;
+    const chance = toInt(grade.chance) ?? 0;
+    const agility = toInt(grade.agility) ?? 0;
+    const bonus = toRecord(grade.bonus_characteristics ?? grade.bonusCharacteristics);
+    const tackleBonus = toInt(grade.tackle_bonus ?? grade.tackleBonus) ?? toInt(bonus.tackle_bonus) ?? 0;
+    const tackleEvade = toInt(grade.tackle_evade ?? grade.tackleEvade) ?? toInt(bonus.tackle_evade) ?? 0;
+    const paLostDodge = toInt(grade.pa_lost_dodge ?? grade.paLostDodge) ?? 0;
+    const mpLostDodge = toInt(grade.mp_lost_dodge ?? grade.mpLostDodge) ?? 0;
+    const apRemoval = Math.floor(wisdom / 10);
+    const mpRemoval = Math.floor(wisdom / 10);
+    const initiative =
+        toInt(grade.initiative) ??
+        (toInt(grade.initiative_bonus ?? grade.initiativeBonus) ?? 0) + strength + intelligence + chance + agility;
+    return {
+        grade: toInt(grade.grade) ?? index + 1,
+        level: toInt(grade.level) ?? 0,
+        lifePoints: toInt(grade.life_points ?? grade.lifePoints) ?? 0,
+        actionPoints: toInt(grade.action_points ?? grade.actionPoints) ?? 0,
+        movementPoints: toInt(grade.movement_points ?? grade.movementPoints) ?? 0,
+        resists: {
+            neutral: toInt(grade.reduction_neutral ?? grade.reductionNeutral) ?? 0,
+            earth: toInt(grade.reduction_earth ?? grade.reductionEarth) ?? 0,
+            fire: toInt(grade.reduction_fire ?? grade.reductionFire) ?? 0,
+            water: toInt(grade.reduction_water ?? grade.reductionWater) ?? 0,
+            air: toInt(grade.reduction_air ?? grade.reductionAir) ?? 0,
+        },
+        carac: {
+            wisdom,
+            strength,
+            intelligence,
+            chance,
+            agility,
+            paDodge: apRemoval + paLostDodge,
+            pmDodge: mpRemoval + mpLostDodge,
+            gradeXp: toInt(grade.xp) ?? 0,
+        },
+        power: 0,
+        damage: toInt(grade.damage_bonus ?? grade.damageBonus) ?? 0,
+        healBonus: toInt(grade.heal_bonus ?? grade.healBonus) ?? 0,
+        criticalHit: toInt(grade.critical_hit_bonus ?? grade.criticalHitBonus) ?? 0,
+        tackle: Math.floor(agility / 10) + tackleBonus,
+        evade: Math.floor(agility / 10) + tackleEvade,
+        apRemoval,
+        mpRemoval,
+        apDodge: apRemoval + paLostDodge,
+        mpDodge: mpRemoval + mpLostDodge,
+        initiative,
+    };
+}
+
+function buildMonsterDrop(raw: unknown): ReconcileMonsterDrop | null {
+    const drop = toRecord(raw);
+    const objectId = toInt(drop.object_id ?? drop.objectId);
+    if (objectId === null || objectId <= 0) return null;
+    const rawGrades = Array.isArray(drop.percent_drops_for_grades)
+        ? drop.percent_drops_for_grades
+        : Array.isArray(drop.percentDropsForGrades)
+          ? drop.percentDropsForGrades
+          : [];
+    const minRate = toInt(drop.min_drop_percentage ?? drop.minPercentDrop) ?? 0;
+    const maxRate = toInt(drop.max_drop_percentage ?? drop.maxPercentDrop) ?? 0;
+    const fallback = minRate > 0 ? minRate : maxRate > 0 ? maxRate : null;
+    const gradePercents: number[] = [];
+    for (let index = 0; index < 5; index += 1) {
+        const rawValue = toInt(rawGrades[index]);
+        if (rawValue !== null && rawValue > 0) gradePercents.push(rawValue);
+        else if (fallback !== null) gradePercents.push(fallback);
+        else gradePercents.push(rawValue ?? 0);
+    }
+    const firstNonZero = gradePercents.find((value) => value > 0);
+    const rawPercent =
+        firstNonZero ??
+        fallback ??
+        toInt(rawGrades[4]) ??
+        toInt(rawGrades[0]) ??
+        0;
+    const name = (toText(drop.object_name ?? drop.objectName) ?? `Objet #${objectId}`).slice(0, 160);
+    return {
+        objectId,
+        name,
+        nameEn: null,
+        imageUrl: `/api/assets-dofus/items/${objectId}`,
+        percent: formatMonsterDropRate(rawPercent),
+        percentByGrade: gradePercents.map(formatMonsterDropRate),
+    };
+}
+
+function resolveSpellLevelForGrade(
+    record: Record<string, unknown>,
+    spellIndex: number,
+    monsterGradeIndex: number,
+    context: ReconcileMonsterBuildContext,
+    spellId: number,
+): { level: ReconcileMonsterSpellLevel | null; selectedGrade: number | null } {
+    const rawGrades = Array.isArray(record.spell_grades) ? record.spell_grades : [];
+    const raw = rawGrades[spellIndex];
+    if (typeof raw === "string" && raw.trim()) {
+        const slots = raw.split(";");
+        const slot = slots[Math.min(Math.max(monsterGradeIndex, 0), slots.length - 1)];
+        const grade = toInt(slot?.split(",")[0]);
+        if (grade !== null && grade > 0) {
+            const levels = context.spellLevelsBySpell.get(spellId) ?? [];
+            const match = levels.find((level) => level.grade === grade) ?? null;
+            if (match) return { level: match, selectedGrade: grade };
+            return { level: levels[levels.length - 1] ?? null, selectedGrade: grade };
+        }
+    }
+    const levels = context.spellLevelsBySpell.get(spellId) ?? [];
+    return { level: levels[levels.length - 1] ?? null, selectedGrade: null };
+}
+
+function spellZoneFromLevel(level: ReconcileMonsterSpellLevel): ReconcileMonsterSpell["zone"] {
+    for (const raw of [...level.effects, ...level.criticalEffect]) {
+        const effect = toRecord(raw);
+        const zone = toRecord(effect.zone_descr ?? effect.zoneDescr);
+        const shapeCode = toInt(zone.shape) ?? 0;
+        const size = Math.max(0, toInt(zone.param1) ?? 0);
+        if (shapeCode <= 0 && size <= 0) continue;
+        const letter = shapeCode > 0 ? String.fromCharCode(shapeCode) : "";
+        let shape = "Inconnue";
+        switch (letter.toUpperCase()) {
+            case "P":
+            case "+":
+                shape = "Point";
+                break;
+            case "C":
+                shape = "Cercle";
+                break;
+            case "X":
+                shape = "Croix";
+                break;
+            case "L":
+                shape = "Ligne";
+                break;
+            case "V":
+                shape = "Cône";
+                break;
+            case "T":
+                shape = "Perpend";
+                break;
+            case "G":
+                shape = "Rectangle";
+                break;
+            default:
+                if (size <= 0) shape = "Point";
+        }
+        return { shape, size, range: Math.max(0, toInt(zone.param2) ?? 0) };
+    }
+    return null;
+}
+
+function buildSpellFromLevel(
+    spell: ReconcileMonsterSpellRef,
+    level: ReconcileMonsterSpellLevel,
+    context: ReconcileMonsterBuildContext,
+    lastMonsterGrade: Record<string, unknown>,
+): ReconcileMonsterSpell {
+    const effects: string[] = [];
+    const effectDetails: ReconcileMonsterEffectDetail[] = [];
+    const damageDetails: ReconcileMonsterEffectDetail[] = [];
+    for (const raw of level.effects.slice(0, MAX_SPELL_EFFECTS * 2)) {
+        const effect = toRecord(raw);
+        const effectId = toInt(effect.effect_id ?? effect.effectId);
+        if (effectId === null) continue;
+        const definition = context.effectDefinitions.get(effectId);
+        const template = definition?.description ?? "";
+        const label = formatClientSpellEffect(template, effect, context.spellStateNames);
+        if (!label) continue;
+        const durationValue = toInt(effect.duration) ?? 0;
+        const element = spellElementKey(effect.effect_element ?? effect.effectElement ?? definition?.elementId);
+        let damage: ReconcileMonsterEffectDetail["damage"] = null;
+        if (DIRECT_DAMAGE_EFFECT_IDS.has(effectId)) {
+            const rawMin = Math.max(0, toInt(effect.dice_num ?? effect.diceNum) ?? toInt(effect.value) ?? 0);
+            const rawSide = toInt(effect.dice_side ?? effect.diceSide) ?? 0;
+            const rawMax = rawSide > 0 ? rawSide : rawMin;
+            if (rawMin > 0 || rawMax > 0) {
+                const minBase = Math.min(rawMin > 0 ? rawMin : rawMax, rawMax);
+                const maxBase = Math.max(rawMin, rawMax);
+                const multiplier = 1 + elementDamageStat(lastMonsterGrade, element) / 100;
+                const min = Math.floor(minBase * multiplier);
+                const max = Math.floor(maxBase * multiplier);
+                if (max > 0) damage = { element, min, max };
+            }
+        }
+        const pushMatch = label.match(/repousse\s+de\s+(\d+)\s+case/i);
+        const pushDistance = pushMatch ? Math.max(1, Number(pushMatch[1])) : null;
+        const detail: ReconcileMonsterEffectDetail = {
+            label,
+            duration: formatEffectDuration(durationValue),
+            triggerDuration: null,
+            triggers: [],
+            masks: [],
+            stateDescription: null,
+            damage,
+            pushDistance,
+        };
+        effectDetails.push(detail);
+        if (damage) damageDetails.push(detail);
+        effects.push(`${label}${effectDurationSuffix(durationValue)}`);
+        if (effectDetails.length >= MAX_SPELL_EFFECTS) break;
+    }
+
+    const criticalEffects: string[] = [];
+    const criticalDamageByElement = new Map<string, { min: number; max: number }[]>();
+    for (const raw of level.criticalEffect.slice(0, MAX_SPELL_CRITICAL_EFFECTS * 2)) {
+        const effect = toRecord(raw);
+        const effectId = toInt(effect.effect_id ?? effect.effectId);
+        if (effectId === null) continue;
+        const definition = context.effectDefinitions.get(effectId);
+        const label = formatClientSpellEffect(definition?.description ?? "", effect, context.spellStateNames);
+        if (!label) continue;
+        const durationValue = toInt(effect.duration) ?? 0;
+        criticalEffects.push(`${label}${effectDurationSuffix(durationValue)}`);
+        if (DIRECT_DAMAGE_EFFECT_IDS.has(effectId)) {
+            const rawMin = Math.max(0, toInt(effect.dice_num ?? effect.diceNum) ?? toInt(effect.value) ?? 0);
+            const rawSide = toInt(effect.dice_side ?? effect.diceSide) ?? 0;
+            const rawMax = rawSide > 0 ? rawSide : rawMin;
+            if (rawMin > 0 || rawMax > 0) {
+                const element = spellElementKey(effect.effect_element ?? effect.effectElement ?? definition?.elementId);
+                const multiplier = 1 + elementDamageStat(lastMonsterGrade, element) / 100;
+                const min = Math.floor(Math.min(rawMin > 0 ? rawMin : rawMax, rawMax) * multiplier);
+                const max = Math.floor(Math.max(rawMin, rawMax) * multiplier);
+                const bucket = criticalDamageByElement.get(element) ?? [];
+                bucket.push({ min, max });
+                criticalDamageByElement.set(element, bucket);
+            }
+        }
+        if (criticalEffects.length >= MAX_SPELL_CRITICAL_EFFECTS) break;
+    }
+    // Rattache le jet critique quand la correspondance normale/critique est univoque (même règle
+    // que la fusion Dofensive : jamais de critique deviné sur une ligne ambiguë).
+    for (const detail of damageDetails.slice(0, MAX_SPELL_DAMAGE_LINES)) {
+        if (!detail.damage) continue;
+        const bucket = criticalDamageByElement.get(detail.damage.element);
+        if (!bucket || bucket.length !== 1) continue;
+        const matchingNormal = damageDetails.filter((candidate) => candidate.damage?.element === detail.damage?.element);
+        if (matchingNormal.length !== 1) continue;
+        detail.damage.critMin = bucket[0].min;
+        detail.damage.critMax = bucket[0].max;
+    }
+
+    const mFlags = level.mFlags;
+    const criticalHitProbability = Math.max(0, Math.min(100, level.criticalHitProbability));
+    return {
+        id: spell.id,
+        name: spell.name,
+        nameEn: null,
+        imageUrl: spell.iconId ? `/api/assets-dofus/spells/sort_${spell.iconId}` : "",
+        iconId: spell.iconId,
+        unityIconId: spell.iconId,
+        description: spell.description ?? "",
+        descriptionEn: null,
+        apCost: Math.max(0, level.apCost),
+        minRange: Math.max(0, level.minRange),
+        range: Math.max(0, level.range),
+        castTestLos: (mFlags & 4) !== 0,
+        castInLine: (mFlags & 1) !== 0,
+        castInDiagonal: (mFlags & 2) !== 0,
+        criticalChance: criticalHitProbability,
+        criticalHitProbability,
+        maxCastPerTurn: Math.max(0, level.maxCastPerTurn),
+        maxCastPerTarget: Math.max(0, level.maxCastPerTarget),
+        ...(level.maxGlobalCastPerTurn > 0 ? { maxGlobalCastPerTurn: level.maxGlobalCastPerTurn } : {}),
+        ...(level.maxGlobalCastPerTarget > 0 ? { maxGlobalCastPerTarget: level.maxGlobalCastPerTarget } : {}),
+        minCastInterval: Math.max(0, level.minCastInterval),
+        grade: level.grade,
+        effects: effects.slice(0, MAX_SPELL_EFFECTS),
+        effectDetails,
+        criticalEffects: criticalEffects.slice(0, MAX_SPELL_CRITICAL_EFFECTS),
+        hasCriticalEffects: criticalEffects.length > 0,
+        zone: spellZoneFromLevel(level),
+    };
+}
+
+/**
+ * Monstre client (`monsters` + races/sous-zones + sorts/niveaux + effets + états) → payload
+ * `MonsterStat.stats` et résumé pour `Monster`/`MonsterFamily`. Aucune valeur inventée : les
+ * drapeaux absents du client restent `null` et les sorts sans niveau sont ignorés.
+ */
+export function buildMonsterFromSnapshot(
+    record: Record<string, unknown>,
+    context: ReconcileMonsterBuildContext,
+): { ok: true; stat: ReconcileMonsterStat; summary: ReconcileMonsterSummary } | { ok: false; id: number | null; name: string | null; reason: string } {
+    const id = toInt(record.id);
+    if (id === null || id <= 0) return { ok: false, id: null, name: toText(record.name), reason: "id invalide" };
+    const name = toText(record.name);
+    if (!name) return { ok: false, id, name: null, reason: "nom absent" };
+    const rawGrades = Array.isArray(record.grades) ? record.grades.map(toRecord) : [];
+    const grades = rawGrades.map((grade, index) => buildMonsterGrade(grade, index));
+    if (grades.length === 0) return { ok: false, id, name, reason: "grades absents" };
+
+    const raceIdRaw = toInt(record.race);
+    const raceId = raceIdRaw !== null && raceIdRaw > 0 ? raceIdRaw : null;
+    const race = raceId !== null ? context.races.get(raceId) : undefined;
+    const superRaceId = race?.superRaceId ?? null;
+    const raceName = race?.name ?? null;
+    const superRaceName = superRaceId !== null ? (context.superRaceNames.get(superRaceId) ?? null) : null;
+    const subareaIds = Array.isArray(record.subareas)
+        ? [
+              ...new Set(
+                  record.subareas
+                      .map((value) => toInt(value))
+                      .filter((value): value is number => value !== null && value > 0),
+              ),
+          ].slice(0, 20)
+        : [];
+    const zoneName = subareaIds.length > 0 ? (context.subareaNames.get(subareaIds[0]) ?? null) : null;
+    const imageUrl = `/api/assets-dofus/monsters/${id}`;
+    const lastRawGrade = rawGrades[rawGrades.length - 1] ?? {};
+    const monsterGradeIndex = rawGrades.length - 1;
+
+    const startLevelId = rawGrades.map((grade) => toInt(grade.starting_spell_id ?? grade.startingSpellId)).find((value) => value !== null && value > 0) ?? null;
+    const startLevel = startLevelId !== null ? context.spellLevels.get(startLevelId) : undefined;
+    const startSpell = startLevel ? context.spells.get(startLevel.spellId) : undefined;
+    const passive: ReconcileMonsterPassive | undefined =
+        startLevel && startSpell
+            ? {
+                  spellId: startSpell.id,
+                  name: startSpell.name,
+                  description: startSpell.description ?? "",
+                  iconId: startSpell.iconId ?? 0,
+                  effects: [],
+                  apCost: Math.max(0, startLevel.apCost),
+                  range: Math.max(0, startLevel.range),
+                  minRange: Math.max(0, startLevel.minRange),
+                  castTestLos: (startLevel.mFlags & 4) !== 0,
+              }
+            : undefined;
+
+    const spells: ReconcileMonsterSpell[] = [];
+    const seenSpellIds = new Set<number>();
+    if (startLevel && startSpell) {
+        seenSpellIds.add(startSpell.id);
+        spells.push(buildSpellFromLevel(startSpell, startLevel, context, lastRawGrade));
+    }
+    const rawSpellIds = Array.isArray(record.spells) ? record.spells : [];
+    for (let index = 0; index < rawSpellIds.length && spells.length < MAX_MONSTER_SPELLS; index += 1) {
+        const spellId = toInt(rawSpellIds[index]);
+        if (spellId === null || spellId <= 0 || seenSpellIds.has(spellId)) continue;
+        const spell = context.spells.get(spellId);
+        if (!spell) continue;
+        const resolved = resolveSpellLevelForGrade(record, index, monsterGradeIndex, context, spellId);
+        if (!resolved.level) continue;
+        seenSpellIds.add(spellId);
+        spells.push(buildSpellFromLevel(spell, resolved.level, context, lastRawGrade));
+    }
+
+    const drops: ReconcileMonsterDrop[] = [];
+    for (const rawDrop of Array.isArray(record.drops) ? record.drops : []) {
+        if (drops.length >= MAX_MONSTER_DROPS) break;
+        const drop = buildMonsterDrop(rawDrop);
+        if (drop) drops.push(drop);
+    }
+
+    const stat: ReconcileMonsterStat = {
+        id,
+        name: name.slice(0, 160),
+        nameEn: null,
+        source: "client",
+        imageUrl,
+        familyId: raceId,
+        coordinates: null,
+        encyclo: {
+            raceId,
+            isBoss: null,
+            isMiniBoss: null,
+            subareaIds,
+            aggressiveZoneSize: toInt(record.aggressive_zone_size ?? record.aggressiveZoneSize),
+            aggressiveLevelDiff: toInt(record.aggressive_level_diff ?? record.aggressiveLevelDiff),
+            canTackle: null,
+            canBePushed: null,
+            canSwitchPos: null,
+            canSwitchPosOnTarget: null,
+            canBeCarried: null,
+            canUsePortal: null,
+            soulCaptureForbidden: null,
+            canMove: null,
+            canBeControlledByFightOwner: null,
+            names: { raceName, superRaceName, zoneName },
+        },
+        grades,
+        drops,
+        dropsUnavailable: drops.length === 0,
+        spells,
+        ...(passive ? { passive } : {}),
+        spellsVersion: COMBAT_SPELLS_PAYLOAD_VERSION,
+    };
+    const summaryLevel = grades
+        .map((grade) => grade.level)
+        .filter((level) => level > 0)
+        .sort((a, b) => a - b)[0] ?? null;
+    return {
+        ok: true,
+        stat,
+        summary: {
+            id,
+            name: name.slice(0, 160),
+            raceId,
+            raceName,
+            superRaceId,
+            superRaceName,
+            level: summaryLevel,
+            imageUrl,
+        },
+    };
 }
 
 /** Construit un chemin de dataset sous `private_uploads/game-data/snapshots/...` (borné). */

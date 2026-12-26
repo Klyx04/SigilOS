@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import {
+    LIGHT_TIMER_MS,
     chestRouteIdForStep,
     enigmaTabForJardinStep,
+    lightTimerState,
     matchesAutowinRule,
     normalizeDoneSteps,
     sanitizeJardinsEnigmaState,
@@ -82,6 +84,18 @@ describe("Lot 6 — règles pures de la trame linéaire des overlays raid", () =
         expect(clean.boatsMap1).toEqual({ A1: true });
         expect(clean.statueSelected).toBe("statue3");
         expect(clean.activeDirection).toBe("haut");
+    });
+
+    it("calcule le minuteur lumière 2 min : repos 02:00, décompte, expiration 00:00 sans valeur négative", () => {
+        const t0 = 1_700_000_000_000;
+        expect(LIGHT_TIMER_MS).toBe(120_000);
+        expect(lightTimerState(null, t0)).toEqual({ status: "idle", remainingMs: 120_000, label: "02:00" });
+        expect(lightTimerState(t0, t0)).toEqual({ status: "running", remainingMs: 120_000, label: "02:00" });
+        expect(lightTimerState(t0, t0 + 30_000)).toEqual({ status: "running", remainingMs: 90_000, label: "01:30" });
+        expect(lightTimerState(t0, t0 + 119_200)).toEqual({ status: "running", remainingMs: 800, label: "00:01" });
+        expect(lightTimerState(t0, t0 + 120_000)).toEqual({ status: "expired", remainingMs: 0, label: "00:00" });
+        expect(lightTimerState(t0, t0 + 999_999)).toEqual({ status: "expired", remainingMs: 0, label: "00:00" });
+        expect(lightTimerState(Number.NaN, t0).status).toBe("idle");
     });
 
     it("persiste le minuteur lumière solo dans le store (fail-soft, borné, hydratation sans window)", () => {
@@ -170,6 +184,27 @@ describe("Lot 6 — DA Gouache, trame linéaire et coop temps réel des overlays
         expect(client).toContain("enigmaTabForJardinStep");
         expect(client).toContain("defaultTab={inlineEnigmaTab}");
         expect(client).toContain("<JardinsEnigmaTracker");
+    });
+
+    it("sépare les blocs de tête de l'overlay (onglets, coop, étapes, carte) et utilise le minuteur lumière lisible", () => {
+        expect(client).toContain("raid-overlay-tabs");
+        expect(client).toContain("raid-overlay-coop");
+        expect(client).toContain("raid-overlay-floors");
+        expect(client).toContain("raid-overlay-card");
+        expect(client).toContain("raid-overlay-timer");
+        expect(client).toContain("lightTimerState");
+        expect(client).not.toContain('💡 {');
+    });
+
+    it("habille la bannière de lancement en DA Gouache (tokens, zéro font-black ni palette en dur)", () => {
+        const banner = read("src/components/raid-overlay/RaidOverlayLaunchBanner.tsx");
+        expect(banner).toContain("da-landing-panel");
+        expect(banner).toContain("da-btn");
+        expect(banner).toContain("raidImagePath");
+        expect(banner).not.toMatch(/\bfont-black\b/);
+        expect(banner).not.toMatch(/(?:bg|text|border)-(?:rose|white|black)-\d+/);
+        expect(banner).not.toContain("bg-gradient");
+        expect(banner).not.toContain("shadow-2xl");
     });
 
     it("persiste l'état des 4 solveurs de JardinsEnigmaTracker en localStorage et supporte defaultTab", () => {

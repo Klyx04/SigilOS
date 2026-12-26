@@ -6,7 +6,7 @@
 > Historique complet (171 blocs) : `docs/agents/journal-sessions-2026.md` — **à la demande**, jamais au démarrage.
 > **Tenue.** Un chantier livré quitte le tableau et rejoint le §5. Aucun récit de session ici.
 > **Plus aucun fichier d'amorce** (15/11/2026) : l'ordre et l'état vivent ici ; `docs/plans/` ne porte que les références de module (décisions, mesures).
-> **Dernière MàJ** : 24/12/2026 · SHA courant injecté par `/reprise`.
+> **Dernière MàJ** : 26/12/2026 · SHA courant injecté par `/reprise`.
 
 ## 0. Reprise immédiate
 
@@ -199,6 +199,7 @@
 
 | ID | Chantier | Livré |
 |---|---|---|
+| `GUIDES-RAIDS-VISUEL-OVERLAY` | Guides raid : visuels réels calendrier + icônes Dofus FR/EN ; overlays : chrome Gouache, minuteur lumière corrigé — verrous `guides-raid-*`, `raid-overlay-da-lot6` | 26/12/2026 |
 | `PILOTE-DA-COQUE-DJ` | Pilote DA « carnet de guilde » — coque dashboard (sidebar bannière de guilde + topbar) et Donjons & Quêtes (en-tête peint, filtres, cartes, boutons) — verrou `da-pilote-coque-dj` (11) | 25/12/2026 |
 | `AUDIT-SUPPRESSIONS` | Audit 24/12 (suppressions, JWT, e-mail, essais, rappels, pilote) | 24/12/2026 |
 | `GUIDES-SEO-RAIDS` | Guides, SEO, Rush, overlays raids, outils PWR/Brisage, énigmes coop (#1683–#1691 SEO 23/12) — verrous `guides-*`, `raid-*`, `*-lot7` | 23/12/2026 |

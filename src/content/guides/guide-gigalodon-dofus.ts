@@ -7,7 +7,7 @@ export const guide = {
     // Vraie date d'écriture (dernier commit du fichier, 27/09) : le `2026-10-02` d'origine était
     // la date de sortie du raid — un `lastmod` **futur** publié dans le sitemap et affiché
     // « mis à jour le 2 octobre » en ligne, mesuré le 29/09/2026.
-    updatedAt: "2026-12-25",
+    updatedAt: "2026-12-26",
     draft: false,
     body: `
         <div class="callout callout-tip">
@@ -267,7 +267,7 @@ export const guide = {
         </div>
 
         <ul>
-            <li><strong>Fiche technique du Boss :</strong> 51 000 PV, 6 PM, 264 Esquive PM (accompagnée de 3 monstres : Madrépire, Kokayou, Léviatank).</li>
+            <li><strong>Fiche technique du Boss :</strong> 51 000 PV, 6 <img src="/assets/dofus/stats/pm.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />PM, 264 <img src="/assets/dofus/stats/esquivePM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Esquive PM (accompagnée de 3 monstres : Madrépire, Kokayou, Léviatank).</li>
             <li><strong>Sort clé « Disperssssion » (4 PA, 1-10 PO sans ligne de vue, 2 fois/tour) :</strong> Inflige ~700 dégâts eau et invoque une <em>Murare</em> au contact de la cible (maximum 10 Murares sur le terrain).</li>
             <li><strong>« Cuirage » (5 PA, 1-7 PO sans ligne de vue) :</strong> Inflige ~800 dégâts air et applique 2 000 de bouclier (2 tours) aux Murares alignées avec la cible.</li>
             <li><strong>« Triplicité » (6 PA, mêlée uniquement) :</strong> Inflige ~1 150 dégâts terre en zone fourche de taille 4.</li>
@@ -277,7 +277,7 @@ export const guide = {
 
         <div class="callout callout-tip">
             <strong>Deux stratégies de neutralisation de la Mureine</strong>
-            <p><strong>Priorité absolue :</strong> Éliminez d'abord les 3 monstres d'accompagnement normaux (Madrépire, Kokayou, Léviatank) pour libérer les lignes de vue et respirer.<br /><strong>Stratégie A (Tacle en coin) :</strong> Le Pandawa isole la Mureine dans un angle et la coince entre 2 de ses propres Murares ou des invocations fixes. En taclant ces deux invocations avec un personnage résistant, la Mureine est totalement paralysée et ne peut plus invoquer.<br /><strong>Stratégie B (Distance de sécurité) :</strong> Placez tous vos attaquants à plus de 10 PO de la Mureine au lancement du combat. Sans cible dans sa portée d'incantation de 10 PO, elle ne peut invoquer aucune Murare.</p>
+            <p><strong>Priorité absolue :</strong> Éliminez d'abord les 3 monstres d'accompagnement normaux (Madrépire, Kokayou, Léviatank) pour libérer les lignes de vue et respirer.<br /><strong>Stratégie A (Tacle en coin) :</strong> Le <strong><img src="/assets/dofus/classes/12.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Pandawa</strong> isole la Mureine dans un angle et la coince entre 2 de ses propres Murares ou des invocations fixes. En taclant ces deux invocations avec un personnage résistant, la Mureine est totalement paralysée et ne peut plus invoquer.<br /><strong>Stratégie B (Distance de sécurité) :</strong> Placez tous vos attaquants à plus de 10 PO de la Mureine au lancement du combat. Sans cible dans sa portée d'incantation de 10 PO, elle ne peut invoquer aucune Murare.</p>
         </div>
 
         <div class="guide-image-container">
@@ -318,7 +318,7 @@ export const guide = {
 
         <h3>Étage -4 : Terrier d'Exécrabe (Boss 2 & Puzzle Mémoriel)</h3>
         <p>
-            Rejoignez l'antre de l'Exécrabe en [9,11]. Remontez la lumière au Niveau 4 avant d'engager le combat. L'équipe peut équiper du stuff retrait PM pour faciliter la temporisation.
+            Rejoignez l'antre de l'Exécrabe en [9,11]. Remontez la lumière au Niveau 4 avant d'engager le combat. L'équipe peut équiper du stuff <img src="/assets/dofus/stats/retraitPM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />retrait PM pour faciliter la temporisation.
         </p>
         <pre><code>/travel 9,11</code></pre>
 
@@ -328,7 +328,7 @@ export const guide = {
         </div>
 
         <p>
-            L'Exécrabe (100 000 PV, Indéplaçable, 64 Esquive PM : le retrait PM le neutralise) change d'apparence à chaque seuil de PV (80 000 / 60 000 / 40 000 / 20 000) dans un <strong>ordre aléatoire à chaque raid</strong> — d'où la mémorisation obligatoire. Chaque forme ajoute un effet et change l'élément/zone de « Bisque » (950 dégâts, 7 PO). Autres sorts : « Canopince » (600 eau ou air, mêlée, 2 fois/tour), « Encornage » (850 terre + repousse 7 cases, ligne 2 PO).
+            L'Exécrabe (100 000 PV, Indéplaçable, 64 <img src="/assets/dofus/stats/esquivePM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Esquive PM : le <img src="/assets/dofus/stats/retraitPM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />retrait PM le neutralise) change d'apparence à chaque seuil de PV (80 000 / 60 000 / 40 000 / 20 000) dans un <strong>ordre aléatoire à chaque raid</strong> — d'où la mémorisation obligatoire. Chaque forme ajoute un effet et change l'élément/zone de « Bisque » (950 dégâts, 7 PO). Autres sorts : « Canopince » (600 eau ou air, mêlée, 2 fois/tour), « Encornage » (850 terre + repousse 7 cases, ligne 2 PO).
         </p>
 
         <table>
@@ -437,7 +437,7 @@ export const guide = {
 
         <div class="callout callout-tip">
             <strong>La Stratégie Pro « Panda Cheese » (Loin des lanternes/statues)</strong>
-            <p>Ne perdez pas une seule seconde à allumer ou éteindre les lanternes ! Dès le Tour 1, le Pandawa porte Willorque et le jette dans un coin isolé de la carte, <strong>à plus de 3 PO de toute lanterne et statue</strong>. Le Pandawa et un second combattant résistant le bloquent au contact. Le reste du raid se recule pour rester hors de portée de <em>Sombre Chant</em> et concentre 100% de ses sorts pour tomber ses 62 000 PV. Vous encaissez ainsi la <em>Noirceur de Willorque</em> (+10 000 points directs) !</p>
+            <p>Ne perdez pas une seule seconde à allumer ou éteindre les lanternes ! Dès le Tour 1, le <strong><img src="/assets/dofus/classes/12.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Pandawa</strong> porte Willorque et le jette dans un coin isolé de la carte, <strong>à plus de 3 PO de toute lanterne et statue</strong>. Le Pandawa et un second combattant résistant le bloquent au contact. Le reste du raid se recule pour rester hors de portée de <em>Sombre Chant</em> et concentre 100% de ses sorts pour tomber ses 62 000 PV. Vous encaissez ainsi la <em>Noirceur de Willorque</em> (+10 000 points directs) !</p>
         </div>
 
         <div class="guide-image-container">
@@ -563,7 +563,7 @@ export const guide = {
 
         <h3>Compositions Conseillées & Rôles des Classes (Cap 1M Dégâts)</h3>
         <p>
-            Pour viser le plafond de <strong>1 000 000 de dégâts en 3 tours</strong> (+15 000 points de score), la composition conseillée combine un noyau de placement et d'amplification, des cogneurs monocibles purs et des synergies de boosts d'équipe. Aucune classe n'est obligatoire : adaptez ces synergies à votre effectif. DofusNoobs cite explicitement Pandawa, Iop, Huppermage, Sram, Zobal et Ouginak (Eliotrope en soutien de portée et de placement ; depuis la 3.8, ajout du 2 déc. 2026, le bonus de dégâts des portails est réservé à l'Éliotrope, les alliés n'en bénéficient plus) ; d'autres DPS monocibles (Crâ, Écaflip, Sacrieur — bourrin de mêlée —, Forgelance, Enutrof) restent viables mais ne sont pas des recommandations de référence.
+            Pour viser le plafond de <strong>1 000 000 de dégâts en 3 tours</strong> (+15 000 points de score), la composition conseillée combine un noyau de placement et d'amplification, des cogneurs monocibles purs et des synergies de boosts d'équipe. Aucune classe n'est obligatoire : adaptez ces synergies à votre effectif. DofusNoobs cite explicitement <img src="/assets/dofus/classes/12.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Pandawa, <img src="/assets/dofus/classes/8.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Iop, <img src="/assets/dofus/classes/17.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Huppermage, <img src="/assets/dofus/classes/4.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Sram, <img src="/assets/dofus/classes/14.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Zobal et <img src="/assets/dofus/classes/18.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Ouginak (<img src="/assets/dofus/classes/16.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Eliotrope en soutien de portée et de placement ; depuis la 3.8, ajout du 2 déc. 2026, le bonus de dégâts des portails est réservé à l'Éliotrope, les alliés n'en bénéficient plus) ; d'autres DPS monocibles (<img src="/assets/dofus/classes/9.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Crâ, <img src="/assets/dofus/classes/6.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Écaflip, <img src="/assets/dofus/classes/11.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Sacrieur — bourrin de mêlée —, <img src="/assets/dofus/classes/20.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Forgelance, <img src="/assets/dofus/classes/3.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Enutrof) restent viables mais ne sont pas des recommandations de référence.
         </p>
 
         <table>

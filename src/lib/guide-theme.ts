@@ -1,4 +1,5 @@
 import type { DaScopeBlock } from "./da-scope";
+import { raidImagePath } from "./calendar-event-images";
 
 export type GuideDaBlock = Exclude<DaScopeBlock, "custom">;
 
@@ -6,6 +7,11 @@ export interface GuideTheme {
   block: GuideDaBlock;
   banner: string;
   bannerAlt: { fr: string; en: string };
+  /** Cadrage vertical de la bannière quand l'illustration est portrait (ex. visuels officiels de raid). */
+  bannerPosition?: string;
+  /** Dimensions intrinsèques du visuel (indice de ratio avant chargement). */
+  bannerWidth?: number;
+  bannerHeight?: number;
 }
 
 const DEFAULT_GUIDE_THEME: GuideTheme = {
@@ -44,18 +50,24 @@ const GUIDE_THEMES: Record<string, GuideTheme> = {
   },
   "raid-gigalodon-dofus-guide": {
     block: "cauchemar",
-    banner: "/assets/landing/guide-raid-gigalodon.webp",
+    banner: raidImagePath("gigalodon"),
+    bannerPosition: "center 30%",
+    bannerWidth: 765,
+    bannerHeight: 1024,
     bannerAlt: {
-      fr: "Illustration gouache originale : arche engloutie et coffre doré du gouffre du Gigalodon",
-      en: "Original gouache illustration: sunken arch and golden chest of the Gigalodon Abyss",
+      fr: "Illustration officielle du Gouffre du Gigalodon : le boss abyssal et son équipe de guilde",
+      en: "Official illustration of the Gigalodon Abyss: the abyssal boss and its guild party",
     },
   },
   "raid-sanctuaire-jardins-eternels-dofus-guide": {
     block: "cauchemar",
-    banner: "/assets/landing/guide-raid-jardins-eternels.webp",
+    banner: raidImagePath("jardin"),
+    bannerPosition: "center 32%",
+    bannerWidth: 765,
+    bannerHeight: 1024,
     bannerAlt: {
-      fr: "Illustration gouache originale : sanctuaire nocturne, bassin lunaire et fleurs en papier des Jardins Éternels",
-      en: "Original gouache illustration: nocturnal sanctuary, moonlit pool and paper flowers of the Eternal Gardens",
+      fr: "Illustration officielle du Sanctuaire des Jardins Éternels : la reine et le gardien face aux aventuriers",
+      en: "Official illustration of the Eternal Gardens Sanctuary: the queen and guardian facing adventurers",
     },
   },
   "creer-gerer-guilde-dofus-2026": {

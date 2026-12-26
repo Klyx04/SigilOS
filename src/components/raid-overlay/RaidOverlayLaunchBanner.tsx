@@ -2,16 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { Tv2, ChevronRight, Loader2, FileText } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { useRaidOverlay } from "@/hooks/use-raid-overlay";
 import { isDocumentPipSupported } from "@/hooks/use-guide-pip";
 import { useI18n } from "@/lib/i18n/client";
+import { raidImagePath } from "@/lib/calendar-event-images";
 import type { RaidSlug } from "@/store/raid-overlay-store";
 
 interface RaidOverlayLaunchBannerProps {
   raidSlug: RaidSlug;
   raidName: string;
-  /** Couleur de thème du raid (cyan pour Gigalodon, vert pour Jardin) */
+  /** Conservé pour compatibilité d'appel (la teinte vient du bloc DA de la page). */
   themeColor?: string;
   /** Mode compact pour la sidebar — masque la description verbose */
   compact?: boolean;
@@ -24,7 +24,6 @@ interface RaidOverlayLaunchBannerProps {
 export function RaidOverlayLaunchBanner({
   raidSlug,
   raidName,
-  themeColor = "#06b6d4",
   compact = false,
 }: RaidOverlayLaunchBannerProps) {
   const { openRaidOverlay, closeRaidOverlay, isOpen } = useRaidOverlay();
@@ -47,6 +46,7 @@ export function RaidOverlayLaunchBanner({
   const displayRaidName = isEn
     ? (raidName === "Sanctuaire des Jardins Éternels" || raidName === "Gouffre du Gigalodon" ? defaultEnName : raidName)
     : raidName;
+  const raidArt = raidImagePath(raidSlug === "jardin-eternel" ? "jardin" : "gigalodon");
 
   const handleLaunch = async () => {
     if (isOpen) {
@@ -61,42 +61,35 @@ export function RaidOverlayLaunchBanner({
     }
   };
 
+  const launchLabel = loading
+    ? (isEn ? "Opening…" : "Ouverture…")
+    : isOpen
+    ? (isEn ? "Close Overlay" : "Fermer l'overlay")
+    : (isEn ? "Launch Overlay" : "Lancer l'Overlay");
+
   if (compact) {
     return (
-      <div
-        className="relative overflow-hidden rounded-xl border p-3.5 space-y-3"
-        style={{
-          borderColor: `${themeColor}30`,
-          background: `linear-gradient(135deg, ${themeColor}10 0%, rgba(255,255,255,0.02) 100%)`,
-        }}
-      >
+      <div className="da-landing-panel p-3.5 space-y-3">
         <div className="flex items-center gap-2.5">
-          <div
-            className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border text-base"
-            style={{
-              backgroundColor: `${themeColor}15`,
-              borderColor: `${themeColor}40`,
-            }}
-          >
-            {raidSlug === "jardin-eternel" ? "🌹" : "🦈"}
+          <div className="h-9 w-9 shrink-0 overflow-hidden rounded-[4px_10px_4px_10px] border border-border-strong bg-elevated">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={raidArt}
+              alt=""
+              className="h-full w-full object-cover"
+              style={{ objectPosition: "center 30%" }}
+              width={36}
+              height={36}
+            />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="flex items-center justify-between gap-1">
-              <span className="text-xs font-bold text-foreground truncate">{displayRaidName}</span>
+            <div className="flex items-center justify-between gap-1.5">
+              <span className="truncate text-xs font-semibold text-foreground">{displayRaidName}</span>
               {pipSupported && (
-                <span
-                  className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider shrink-0"
-                  style={{
-                    backgroundColor: `${themeColor}20`,
-                    color: themeColor,
-                    border: `1px solid ${themeColor}40`,
-                  }}
-                >
-                  PiP ✓
-                </span>
+                <span className="da-landing-tag shrink-0 text-[var(--da-acc-ink)]">PiP ✓</span>
               )}
             </div>
-            <p className="text-[11px] text-muted-foreground truncate">
+            <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
               {pipSupported
                 ? (isEn ? "Detachable PiP window" : "Fenêtre PiP détachable")
                 : (isEn ? "Floating mini-window" : "Mini-fenêtre flottante")}
@@ -106,32 +99,14 @@ export function RaidOverlayLaunchBanner({
 
         <button
           id={`raid-overlay-launch-compact-${raidSlug}`}
+          type="button"
           onClick={handleLaunch}
           disabled={loading}
-          className={cn(
-            "w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg font-black text-xs uppercase tracking-wider transition-all border shadow-sm",
-            isOpen
-              ? "bg-rose-500/20 border-rose-500/40 text-rose-300 hover:bg-rose-500/30"
-              : "text-black hover:brightness-110 active:scale-[0.98]"
-          )}
-          style={
-            isOpen
-              ? {}
-              : {
-                  backgroundColor: themeColor,
-                  borderColor: themeColor,
-                  boxShadow: `0 2px 12px ${themeColor}30`,
-                }
-          }
+          className="da-btn w-full justify-center"
+          data-variant={isOpen ? "default" : "main"}
         >
-          {loading ? (
-            <Loader2 size={13} className="animate-spin" />
-          ) : isOpen ? (
-            <Tv2 size={13} />
-          ) : (
-            <Tv2 size={13} />
-          )}
-          <span>{loading ? (isEn ? "Opening…" : "Ouverture…") : isOpen ? (isEn ? "Close Overlay" : "Fermer l'overlay") : (isEn ? "Launch Overlay" : "Lancer l'Overlay")}</span>
+          {loading ? <Loader2 size={13} className="animate-spin" /> : <Tv2 size={13} />}
+          <span>{launchLabel}</span>
           {!loading && !isOpen && <ChevronRight size={13} />}
         </button>
       </div>
@@ -139,39 +114,29 @@ export function RaidOverlayLaunchBanner({
   }
 
   return (
-    <div
-      className="relative overflow-hidden rounded-2xl border mb-8"
-      style={{
-        borderColor: `${themeColor}30`,
-        background: `linear-gradient(135deg, ${themeColor}08 0%, transparent 60%)`,
-      }}
-    >
-      {/* Glow effet background */}
-      <div
-        className="absolute -top-16 -right-16 w-56 h-56 rounded-full blur-3xl opacity-10 pointer-events-none"
-        style={{ backgroundColor: themeColor }}
-      />
-
-      <div className="relative flex flex-col sm:flex-row items-start sm:items-center gap-4 p-5">
-        {/* Icône */}
-        <div
-          className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 border text-xl"
-          style={{
-            backgroundColor: `${themeColor}15`,
-            borderColor: `${themeColor}40`,
-          }}
-        >
-          {raidSlug === "jardin-eternel" ? "🌹" : "🦈"}
+    <div className="da-landing-panel mb-8 overflow-hidden">
+      <div className="flex flex-col items-start gap-4 p-5 sm:flex-row sm:items-center">
+        <div className="h-12 w-12 shrink-0 overflow-hidden rounded-[4px_10px_4px_10px] border border-border-strong bg-elevated">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={raidArt}
+            alt=""
+            className="h-full w-full object-cover"
+            style={{ objectPosition: "center 30%" }}
+            width={48}
+            height={48}
+          />
         </div>
 
-        {/* Texte */}
-        <div className="flex-1 min-w-0">
-          <p
-            className="text-xs font-black uppercase tracking-widest mb-0.5"
-            style={{ color: themeColor }}
-          >
-            {isEn ? "In-game overlay available" : "Overlay In-Game disponible"}
-          </p>
+        <div className="min-w-0 flex-1">
+          <div className="mb-1 flex flex-wrap items-center gap-2">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--da-acc-ink)]">
+              {isEn ? "In-game overlay available" : "Overlay In-Game disponible"}
+            </p>
+            {pipSupported && !isOpen && (
+              <span className="da-landing-tag text-[var(--da-acc-ink)]">PiP ✓</span>
+            )}
+          </div>
           <p className="text-sm font-semibold text-foreground">
             {isEn ? (
               <>Follow <strong>{displayRaidName}</strong> step by step, zero alt-tab</>
@@ -179,70 +144,37 @@ export function RaidOverlayLaunchBanner({
               <>Suivez le <strong>{displayRaidName}</strong> étape par étape, sans jamais alt-tab</>
             )}
           </p>
-          <p className="text-xs text-muted-foreground mt-0.5">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             {isEn
               ? `Floating mini-window ${pipSupported ? "always on top (PiP)" : "detachable"} · Strats, mechanics and coords in 1 click`
               : `Mini-fenêtre flottante ${pipSupported ? "toujours au premier plan (PiP)" : "détachable"} · Stratégies, mécaniques et coordonnées en 1 clic`}
           </p>
         </div>
 
-        {/* Actions */}
-        <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+        <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
           <button
             id={`raid-overlay-launch-${raidSlug}`}
+            type="button"
             onClick={handleLaunch}
             disabled={loading}
-            className={cn(
-              "flex items-center gap-2 px-4 py-2.5 rounded-xl font-black text-sm uppercase tracking-wider transition-all border w-full sm:w-auto justify-center",
-              isOpen
-                ? "bg-rose-500/20 border-rose-500/40 text-rose-300 hover:bg-rose-500/30"
-                : "text-black hover:brightness-110 active:scale-95 shadow-lg"
-            )}
-            style={
-              isOpen
-                ? {}
-                : {
-                    backgroundColor: themeColor,
-                    borderColor: themeColor,
-                    boxShadow: `0 4px 20px ${themeColor}40`,
-                  }
-            }
+            className="da-btn w-full justify-center sm:w-auto"
+            data-variant={isOpen ? "default" : "main"}
           >
-            {loading ? (
-              <Loader2 size={15} className="animate-spin" />
-            ) : isOpen ? (
-              <Tv2 size={15} />
-            ) : (
-              <Tv2 size={15} />
-            )}
-            <span>{loading ? (isEn ? "Opening…" : "Ouverture…") : isOpen ? (isEn ? "Close Overlay" : "Fermer l'overlay") : (isEn ? "Launch Overlay" : "Lancer l'Overlay")}</span>
+            {loading ? <Loader2 size={15} className="animate-spin" /> : <Tv2 size={15} />}
+            <span>{launchLabel}</span>
             {!loading && !isOpen && <ChevronRight size={14} />}
           </button>
 
-          {/* Lien guide complet en icon */}
           <a
             href={`/guides/${raidSlug === "gigalodon" ? "raid-gigalodon-dofus-guide" : "raid-sanctuaire-jardins-eternels-dofus-guide"}`}
-            className="p-2.5 rounded-xl border border-white/10 bg-white/[0.03] hover:bg-white/5 text-white/50 hover:text-white transition-all shrink-0"
+            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-[4px_10px_4px_10px] border border-border-strong bg-surface p-2.5 text-muted-foreground transition-colors hover:border-[var(--da-acc2)] hover:text-foreground"
             title={isEn ? "View full guide" : "Voir le guide complet"}
+            aria-label={isEn ? "View full guide" : "Voir le guide complet"}
           >
             <FileText size={15} />
           </a>
         </div>
       </div>
-
-      {/* Badge PiP */}
-      {pipSupported && !isOpen && (
-        <div
-          className="absolute top-3 right-3 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider"
-          style={{
-            backgroundColor: `${themeColor}20`,
-            color: themeColor,
-            border: `1px solid ${themeColor}40`,
-          }}
-        >
-          PiP ✓
-        </div>
-      )}
     </div>
   );
 }

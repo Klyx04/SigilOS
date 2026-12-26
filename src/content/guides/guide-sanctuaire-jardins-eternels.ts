@@ -4,7 +4,7 @@ export const guide = {
     description:
         "Le raid Sanctuaire des Jardins Éternels : les 4 énigmes, les 4 gardiens, le corridor aux 60 monstres et les compos contre la Reine Écarlate.",
     publishedAt: "2026-09-22",
-    updatedAt: "2026-12-25",
+    updatedAt: "2026-12-26",
     draft: false,
     body: `
         <div class="callout callout-tip">
@@ -204,7 +204,7 @@ export const guide = {
         <div class="callout callout-warning">
             <strong>Règles vitales du Corridor (Danger d'OS)</strong>
             <ul>
-                <li><strong>Initiative 2 601+ fortement conseillée :</strong> Les monstres ont 2 600 d'initiative. Équipez un trophée Initiative pour jouer en premier et éviter un tour 1 dévastateur.</li>
+                <li><strong><img src="/assets/dofus/stats/initiative.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Initiative 2 601+ fortement conseillée :</strong> Les monstres ont 2 600 d'initiative. Équipez un trophée Initiative pour jouer en premier et éviter un tour 1 dévastateur.</li>
                 <li><strong>Passif « Férocité des Protecteurs » :</strong> Si le monstre commence son tour avec un personnage en ligne de vue à plus de 4 PO (5 PO ou plus), il se téléporte au contact, applique Pesanteur 2 tours, inflige 800 dégâts et gagne 3 PA, +30 % de dégâts finaux et Intaclable 1 tour. Terminez à 4 PO ou moins, ou posez une invocation pour bloquer la ligne de vue !</li>
                 <li><strong>Chaque défaite retire 1 PV au raid :</strong> Ne prenez aucun risque inutile, privilégiez le vol de vie et les sorts de protection.</li>
             </ul>
@@ -303,47 +303,47 @@ export const guide = {
             <li>Achevez la Princesse <strong>exclusivement avec des attaques et sorts à distance</strong> (l'invulnérabilité en mêlée reste active jusqu'à la fin !).</li>
         </ol>
 
-        <h3>4. Stratégie Optimisée « Autowin » : Confinement par Retrait PM</h3>
+        <h3>4. Stratégie Optimisée « Autowin » : Confinement par <img src="/assets/dofus/stats/retraitPM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Retrait PM</h3>
         <p>
             Face aux 50 000 PV de la Princesse Maudite et à ses frappes de zone portant jusqu'à <strong>16 PO</strong>, la méthode la plus sûre consiste à la priver totalement de PM pour la parquer dans un angle de carte, pendant que vos 8 combattants se regroupent à l'opposé absolu.
         </p>
 
         <div class="guide-image-container">
             <img src="/assets/dofus/eclat-entravant.png" alt="Éclat Entravant dans le Hall de guilde" class="guide-image" />
-            <span class="guide-caption">Éclat Entravant : bonus de +30 Retrait PM pour un combat (Amateur de Guildatons)</span>
+            <span class="guide-caption">Éclat Entravant : bonus de +30 <img src="/assets/dofus/stats/retraitPM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Retrait PM pour un combat (Amateur de Guildatons)</span>
         </div>
 
         <p>
-            <strong>Prérequis pour l'option Autowin (300+ Retrait PM) :</strong> Deux personnages dédiés au retrait PM (idéalement un <strong>Enutrof</strong> et un <strong>Sadida</strong>) doivent viser au moins <strong>300 de retrait PM</strong> — cette composition n'est pas obligatoire pour vaincre la Princesse autrement. Attribuez tous vos points de caractéristiques en Sagesse et consommez un <em>Éclat Entravant</em> (+30 Retrait PM pour le combat, vendu au Hall de guilde par l'Amateur de Guildatons).
+            <strong>Prérequis pour l'option Autowin (300+ <img src="/assets/dofus/stats/retraitPM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Retrait PM) :</strong> Deux personnages dédiés au retrait PM (idéalement un <strong><img src="/assets/dofus/classes/3.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Enutrof</strong> et un <strong><img src="/assets/dofus/classes/10.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Sadida</strong>) doivent viser au moins <strong>300 de <img src="/assets/dofus/stats/retraitPM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />retrait PM</strong> — cette composition n'est pas obligatoire pour vaincre la Princesse autrement. Attribuez tous vos points de caractéristiques en <img src="/assets/dofus/stats/sagesse.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Sagesse et consommez un <em>Éclat Entravant</em> (+30 <img src="/assets/dofus/stats/retraitPM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Retrait PM pour le combat, vendu au Hall de guilde par l'Amateur de Guildatons).
         </p>
 
         <p>
-            <strong>Érosion de l'esquive PM (Princesse à 350 d'esquive de base) :</strong> Même avec 300+ de retrait, retirer 6 PM à une cible dotée de 350 d'esquive exige d'abaisser préalablement son esquive avec des sorts dédiés :
+            <img src="/assets/dofus/stats/esquivePM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" /><strong>Érosion de l'esquive PM (Princesse à 350 d'esquive de base) :</strong> Même avec 300+ de retrait, retirer <img src="/assets/dofus/stats/pm.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />6 PM à une cible dotée de 350 d'esquive exige d'abaisser préalablement son esquive avec des sorts dédiés :
         </p>
         <ul>
-            <li><strong>Sève Paralysante (Sadida) :</strong> −15 esquive PM pendant 3 tours.</li>
-            <li><strong>Obsolescence (Enutrof) :</strong> −20 esquive PM pendant 2 tours.</li>
-            <li><strong>Pluie de Flèches (Crâ) :</strong> −20 esquive PM pendant 2 tours.</li>
-            <li><strong>Mâchoire (Ouginak) :</strong> −30 esquive PM pendant 2 tours.</li>
+            <li><strong><img src="/assets/dofus/classes/10.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Sève Paralysante (Sadida) :</strong> −15 <img src="/assets/dofus/stats/esquivePM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />esquive PM pendant 3 tours.</li>
+            <li><strong><img src="/assets/dofus/classes/3.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Obsolescence (Enutrof) :</strong> −20 <img src="/assets/dofus/stats/esquivePM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />esquive PM pendant 2 tours.</li>
+            <li><strong><img src="/assets/dofus/classes/9.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Pluie de Flèches (Crâ) :</strong> −20 <img src="/assets/dofus/stats/esquivePM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />esquive PM pendant 2 tours.</li>
+            <li><strong><img src="/assets/dofus/classes/18.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Mâchoire (Ouginak) :</strong> −30 <img src="/assets/dofus/stats/esquivePM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />esquive PM pendant 2 tours.</li>
         </ul>
 
         <p>
             <strong>Sorts indispensables sur vos entravateurs :</strong>
         </p>
         <ul>
-            <li><strong>Sadida :</strong> <em>Ronce Apaisante, Feu de Brousse, Herbes Folles, Mangrove, Sève Paralysante, Ronces Agressives</em>.</li>
-            <li><strong>Enutrof :</strong> <em>Obsolescence, Maladresse, Clef de Bras</em> (retire 1 PM inesquivable à chaque tour pour 2 PA), <em>Ruée vers l'Or, Tamisage, Pelle des Anciens, Pelle Aurifère, Boîte à Outils</em> (octroie un boost vital de PA et PM au Sadida pour multiplier ses retraits).</li>
+            <li><strong><img src="/assets/dofus/classes/10.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Sadida :</strong> <em>Ronce Apaisante, Feu de Brousse, Herbes Folles, Mangrove, Sève Paralysante, Ronces Agressives</em>.</li>
+            <li><strong><img src="/assets/dofus/classes/3.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Enutrof :</strong> <em>Obsolescence, Maladresse, Clef de Bras</em> (retire 1 <img src="/assets/dofus/stats/pm.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />PM inesquivable à chaque tour pour 2 <img src="/assets/dofus/stats/pa.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />PA), <em>Ruée vers l'Or, Tamisage, Pelle des Anciens, Pelle Aurifère, Boîte à Outils</em> (octroie un boost vital de PA et PM au Sadida pour multiplier ses retraits).</li>
         </ul>
 
         <p>
-            <strong>Ordre d'initiative et coordination tactique :</strong>
+            <img src="/assets/dofus/stats/initiative.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" /><strong>Ordre d'initiative et coordination tactique :</strong>
         </p>
         <ul>
-            <li><strong>Initiative 1 &amp; 2 :</strong> Les deux entravateurs (Enutrof en premier, Sadida juste après) agissent en tête pour immobiliser la Princesse dès le début de la rotation.</li>
-            <li><strong>Initiative 3 :</strong> L'<strong>Eliotrope</strong> joue immédiatement après pour déployer ses portails : l'équipe peut ainsi frapper et réappliquer les retraits à très grande distance en restant protégée au coin opposé. Depuis la 3.8, les alliés peuvent toujours lancer leurs sorts à travers les portails (portée et ligne de vue), mais sans bonus de dégâts : le bonus est réservé à l'Éliotrope.</li>
-            <li><strong>Dons de PA :</strong> Toutes les capacités de don de PA de l'équipe doivent être investies en priorité sur les deux personnages de retrait PM.</li>
-            <li><strong>Fermeture du tour (Placeur) :</strong> Un <strong>Pandawa</strong> placé en toute fin d'initiative ramène systématiquement les alliés qui se seraient avancés pour maintenir la distance de sécurité (&gt; 16 PO).</li>
-            <li><strong>Persistance en Phase 2 :</strong> Le retrait PM s'étendant sur un tour de table entier, la Princesse reste bloquée à 0 PM lors de ses 2 tours de jeu consécutifs en phase 2.</li>
+            <li><strong><img src="/assets/dofus/stats/initiative.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Initiative 1 &amp; 2 :</strong> Les deux entravateurs (<img src="/assets/dofus/classes/3.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Enutrof en premier, <img src="/assets/dofus/classes/10.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Sadida juste après) agissent en tête pour immobiliser la Princesse dès le début de la rotation.</li>
+            <li><strong><img src="/assets/dofus/stats/initiative.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Initiative 3 :</strong> L'<strong><img src="/assets/dofus/classes/16.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Eliotrope</strong> joue immédiatement après pour déployer ses portails : l'équipe peut ainsi frapper et réappliquer les retraits à très grande distance en restant protégée au coin opposé. Depuis la 3.8, les alliés peuvent toujours lancer leurs sorts à travers les portails (portée et ligne de vue), mais sans bonus de dégâts : le bonus est réservé à l'Éliotrope.</li>
+            <li><strong>Dons de <img src="/assets/dofus/stats/pa.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />PA :</strong> Toutes les capacités de don de PA de l'équipe doivent être investies en priorité sur les deux personnages de <img src="/assets/dofus/stats/retraitPM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />retrait PM.</li>
+            <li><strong>Fermeture du tour (Placeur) :</strong> Un <strong><img src="/assets/dofus/classes/12.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Pandawa</strong> placé en toute fin d'initiative ramène systématiquement les alliés qui se seraient avancés pour maintenir la distance de sécurité (&gt; 16 PO).</li>
+            <li><strong>Persistance en Phase 2 :</strong> Le retrait PM s'étendant sur un tour de table entier, la Princesse reste bloquée à 0 <img src="/assets/dofus/stats/pm.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />PM lors de ses 2 tours de jeu consécutifs en phase 2.</li>
         </ul>
 
         <h2>VII. Compositions et Synergies Conseillées (16 Joueurs)</h2>
@@ -485,9 +485,9 @@ export const guide = {
 
         <h3>Équipements &amp; Optimisations Clés</h3>
         <ul>
-            <li><strong>Éclat Entravant (Hall de guilde) :</strong> Confère +30 Retrait PM pour 1 combat, utile pour hisser vos entravateurs au-delà des 300 de retrait PM (option Autowin).</li>
-            <li><strong>Stuff 300+ Retrait PM (Full Sagesse) :</strong> Investissement total en Sagesse et panoplies retrait pour clouer les 350 d'esquive de la Princesse.</li>
-            <li><strong>Trophée Initiative (2 601+ conseillé) :</strong> Fortement conseillé sur les combattants du corridor pour jouer avant les monstres et éviter les dégâts critiques du T1.</li>
+            <li><strong>Éclat Entravant (Hall de guilde) :</strong> Confère +30 <img src="/assets/dofus/stats/retraitPM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Retrait PM pour 1 combat, utile pour hisser vos entravateurs au-delà des 300 de retrait PM (option Autowin).</li>
+            <li><strong>Stuff 300+ <img src="/assets/dofus/stats/retraitPM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Retrait PM (Full <img src="/assets/dofus/stats/sagesse.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Sagesse) :</strong> Investissement total en Sagesse et panoplies retrait pour clouer les 350 d'<img src="/assets/dofus/stats/esquivePM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />esquive de la Princesse.</li>
+            <li><strong>Trophée <img src="/assets/dofus/stats/initiative.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Initiative (2 601+ conseillé) :</strong> Fortement conseillé sur les combattants du corridor pour jouer avant les monstres et éviter les dégâts critiques du T1.</li>
             <li><strong>Dofus Nébuleux :</strong> Permet de caler les tours pairs/impairs de burst sur les Volontés (30 000 PV) et sur les boss délockés.</li>
             <li><strong>Leçon de Grunob ou sorts Insoignable :</strong> Réduit à néant le soin de 10 000 PV de <em>Tempête Florale</em> en Phase 2 de la Princesse Maudite.</li>
         </ul>

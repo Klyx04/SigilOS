@@ -4459,6 +4459,318 @@ details.da-conseil[open] .da-conseil-body {
   background: var(--da-field);
 }
 
+/* ── Overlay de raid (Gigalodon / Jardins Éternels) ─────────────────────────
+   Chrome Gouache Wakfu : header, onglets, barre cooperative, minuteur lumiere,
+   selecteur d'etapes et cartes. Les blocs respirent (marges + filets) au lieu
+   d'etre empiles bord a bord ; tokens --da-* uniquement, qualite basse en PiP. */
+.raid-overlay-head {
+  position: relative;
+  z-index: 30;
+  display: flex;
+  flex: none;
+  height: 38px;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: 0 .75rem;
+  border-bottom: 1.5px solid var(--da-ln);
+  background: var(--da-field);
+}
+
+.raid-overlay-raid-btn {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: .35rem;
+  margin-left: -.3rem;
+  padding: .22rem .4rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: none;
+  color: var(--da-ink);
+  font-family: var(--da-font-title);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color .15s, border-color .15s;
+}
+
+.raid-overlay-raid-btn:hover {
+  border-color: var(--da-line);
+  background: color-mix(in srgb, var(--da-panel) 55%, transparent);
+}
+
+.raid-overlay-raid-btn:focus-visible,
+.raid-overlay-tab:focus-visible,
+.raid-overlay-floor:focus-visible,
+.raid-overlay-timer:focus-visible,
+.raid-overlay-mini-btn:focus-visible {
+  outline: 2px solid var(--da-acc);
+  outline-offset: 2px;
+}
+
+.raid-overlay-tabs {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .2rem;
+  margin: .55rem .75rem .3rem;
+  padding: .18rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 10px 4px 10px;
+  background: var(--da-field);
+}
+
+.raid-overlay-tab {
+  position: relative;
+  min-width: 0;
+  min-height: 30px;
+  padding: .3rem .4rem;
+  border: 1.5px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--da-muted);
+  font: 700 12px/1.15 var(--da-font-text);
+  letter-spacing: .03em;
+  cursor: pointer;
+  transition: color .15s, background-color .15s, border-color .15s;
+}
+
+.raid-overlay-tab:hover {
+  color: var(--da-ink);
+}
+
+.raid-overlay-tab[data-active="true"] {
+  border-color: var(--da-acc2);
+  background: var(--da-card);
+  color: var(--da-ink);
+}
+
+.raid-overlay-tab[data-active="true"]::after {
+  content: "";
+  position: absolute;
+  right: .6rem;
+  bottom: 2px;
+  left: .6rem;
+  height: 2px;
+  background: var(--da-acc);
+}
+
+.raid-overlay-coop {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .45rem .6rem;
+  margin: .35rem .75rem .3rem;
+  padding: .45rem .6rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 10px 4px 10px;
+  background: color-mix(in srgb, var(--da-panel) 72%, var(--da-card));
+  font-size: 11px;
+}
+
+.raid-overlay-mini-btn {
+  display: inline-grid;
+  min-width: 24px;
+  min-height: 24px;
+  place-items: center;
+  padding: 0 .35rem;
+  border: 1.5px solid var(--da-line);
+  border-radius: 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font: 700 12px/1 var(--da-font-mono);
+  cursor: pointer;
+}
+
+.raid-overlay-mini-btn:hover {
+  border-color: var(--da-ln);
+  background: var(--da-card);
+}
+
+.raid-overlay-input {
+  padding: .25rem .45rem;
+  border: 1.5px solid var(--da-line);
+  border-radius: 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font: 600 11px/1.2 var(--da-font-text);
+}
+
+.raid-overlay-input:focus-visible {
+  outline: 2px solid var(--da-acc);
+  outline-offset: 1px;
+}
+
+.raid-overlay-timer {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: .3rem;
+  padding: .25rem .5rem;
+  border: 1.5px solid var(--da-line);
+  border-radius: 4px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  font: 700 11px/1.2 var(--da-font-mono);
+  cursor: pointer;
+}
+
+.raid-overlay-timer:hover {
+  border-color: var(--da-ln);
+}
+
+.raid-overlay-timer[data-state="running"] {
+  border-color: color-mix(in srgb, var(--da-amber) 65%, var(--da-line));
+  background: var(--da-amber-soft);
+  color: var(--da-amber-ink);
+}
+
+.raid-overlay-timer[data-state="expired"] {
+  border-color: color-mix(in srgb, var(--da-warn) 65%, var(--da-line));
+  background: color-mix(in srgb, var(--da-warn) 12%, var(--da-card));
+  color: var(--da-warn);
+}
+
+.raid-overlay-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: .2rem .45rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  font: 700 10.5px/1.2 var(--da-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.raid-overlay-progress {
+  flex: none;
+  height: 4px;
+  margin: .15rem .75rem 0;
+  overflow: hidden;
+  border: 1px solid var(--da-outline);
+  border-radius: 3px;
+  background: var(--da-field);
+}
+
+.raid-overlay-progress > div {
+  height: 100%;
+  background: var(--da-acc);
+  transition: width .25s ease;
+}
+
+.raid-overlay-floors {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: .3rem;
+  margin: .45rem .75rem 0;
+  padding-bottom: .15rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.raid-overlay-floors::-webkit-scrollbar {
+  display: none;
+}
+
+.raid-overlay-floor {
+  display: inline-flex;
+  flex: none;
+  min-height: 28px;
+  align-items: center;
+  gap: .25rem;
+  padding: .25rem .55rem;
+  border: 1.5px solid var(--da-line);
+  border-radius: 4px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  font: 700 11.5px/1.15 var(--da-font-text);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color .15s, background-color .15s, border-color .15s;
+}
+
+.raid-overlay-floor:hover:not(:disabled) {
+  border-color: var(--da-ln);
+  color: var(--da-ink);
+}
+
+.raid-overlay-floor[data-active="true"] {
+  border-color: var(--da-outline);
+  background: var(--da-acc);
+  color: var(--da-on);
+}
+
+.raid-overlay-floor[data-done="true"]:not([data-active="true"]) {
+  border-color: color-mix(in srgb, var(--da-ok) 55%, var(--da-line));
+  background: var(--da-ok-soft);
+  color: var(--da-ok);
+}
+
+.raid-overlay-floor:disabled {
+  opacity: .55;
+  cursor: default;
+}
+
+.raid-overlay-card,
+.raid-overlay-panel {
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 12px 4px 12px;
+  background: var(--da-card);
+}
+
+.raid-overlay-step-title {
+  margin: 0;
+  color: var(--da-ink);
+  font-family: var(--da-font-title);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+
+.rush-overlay main {
+  scrollbar-width: thin;
+  scrollbar-color: var(--da-ln) transparent;
+}
+
+.rush-overlay main::-webkit-scrollbar {
+  width: 8px;
+}
+
+.rush-overlay main::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.rush-overlay main::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background: var(--da-ln);
+  background-clip: padding-box;
+}
+
+/* Guides publics — icônes Dofus réelles en ligne (stats, classes) :
+   décoratives (alt vide), le libellé texte reste la source lisible et indexable. */
+[data-da="wakfu"] .reg-content .guide-inline-icon,
+[data-da="wakfu"] .reg-content td img.guide-inline-icon {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  margin: 0 .3em 0 0;
+  vertical-align: -.18em;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  object-fit: contain;
+}
+
 /* ═══ Landing publique — coque Gouache Wakfu ═══════════════════════════════
    Ajouts 20/12/2026 : la page d'accueil passe dans la portée `.da-public`
    (voir la passerelle de tokens dans globals.css). Aucune couleur en dur :

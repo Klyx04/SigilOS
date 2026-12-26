@@ -4,7 +4,7 @@ export const guide = {
     description:
         "Complete guide to the Eternal Gardens Sanctuary raid in Dofus: the 4 interconnected puzzles, the 4 guardians, the 60-monster corridor, optimized party setups and strategies against the Scarlet Queen and the Cursed Princess.",
     publishedAt: "2026-09-22",
-    updatedAt: "2026-12-25",
+    updatedAt: "2026-12-26",
     draft: false,
     body: `
         <div class="callout callout-tip">
@@ -204,7 +204,7 @@ export const guide = {
         <div class="callout callout-warning">
             <strong>Vital Corridor Rules (One-shot risk)</strong>
             <ul>
-                <li><strong>2,601+ Initiative strongly recommended:</strong> Monsters have 2,600 initiative. Equip an Initiative trophy to play first and avoid lethal turn 1 damage.</li>
+                <li><strong><img src="/assets/dofus/stats/initiative.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />2,601+ Initiative strongly recommended:</strong> Monsters have 2,600 initiative. Equip an Initiative trophy to play first and avoid lethal turn 1 damage.</li>
                 <li><strong>"Protectors' Ferocity" Passive:</strong> If the monster starts its turn seeing a character at more than 4 Range (5 Range or more), it teleports to melee, applies Gravity for 2 turns, deals 800 damage and gains 3 AP, +30% final damage and Untacklable for 1 turn. End within 4 Range, or place a summon to block line of sight!</li>
                 <li><strong>Each defeat deducts 1 raid HP:</strong> Do not take unnecessary risks; prioritize life steal and shielding spells.</li>
             </ul>
@@ -303,47 +303,47 @@ export const guide = {
             <li>Finish the Princess <strong>exclusively with ranged spells and attacks</strong> (melee invulnerability remains active until the end!).</li>
         </ol>
 
-        <h3>4. Optimized "Autowin" Strategy: Total MP Removal Confinement</h3>
+        <h3>4. Optimized "Autowin" Strategy: Total <img src="/assets/dofus/stats/retraitPM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />MP Removal Confinement</h3>
         <p>
             Faced with the 50,000 HP of the Cursed Princess and her area attacks reaching up to <strong>16 Range</strong>, the safest method consists of stripping all MP to isolate her into a map corner while your 8 fighters group up at the opposite end.
         </p>
 
         <div class="guide-image-container">
             <img src="/assets/dofus/eclat-entravant.png" alt="Hindering Shard in Guild Hall" class="guide-image" />
-            <span class="guide-caption">Hindering Shard: bonus of +30 MP Retraction for one combat (Guildaton Collector)</span>
+            <span class="guide-caption">Hindering Shard: bonus of +30 <img src="/assets/dofus/stats/retraitPM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />MP Retraction for one combat (Guildaton Collector)</span>
         </div>
 
         <p>
-            <strong>Requirements for the Autowin option (300+ MP Retraction):</strong> Two dedicated MP removal classes (ideally an <strong>Enutrof</strong> and a <strong>Sadida</strong>) should aim for at least <strong>300 MP Retraction</strong> — this setup is not mandatory to defeat the Princess another way. Invest all attribute points into Wisdom and consume a <em>Hindering Shard</em> (+30 MP Retraction for the fight, sold by the Guildaton Collector inside the Guild Hall).
+            <strong>Requirements for the Autowin option (300+ <img src="/assets/dofus/stats/retraitPM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />MP Retraction):</strong> Two dedicated MP removal classes (ideally an <strong><img src="/assets/dofus/classes/3.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Enutrof</strong> and a <strong><img src="/assets/dofus/classes/10.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Sadida</strong>) should aim for at least <strong>300 <img src="/assets/dofus/stats/retraitPM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />MP Retraction</strong> — this setup is not mandatory to defeat the Princess another way. Invest all attribute points into <img src="/assets/dofus/stats/sagesse.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Wisdom and consume a <em>Hindering Shard</em> (+30 <img src="/assets/dofus/stats/retraitPM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />MP Retraction for the fight, sold by the Guildaton Collector inside the Guild Hall).
         </p>
 
         <p>
-            <strong>Eroding MP Dodge (Princess has 350 base MP Dodge):</strong> Even with 300+ retraction, stripping 6 MP from a target with 350 dodge requires softening her dodge first using dedicated spells:
+            <img src="/assets/dofus/stats/esquivePM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" /><strong>Eroding MP Dodge (Princess has 350 base MP Dodge):</strong> Even with 300+ retraction, stripping <img src="/assets/dofus/stats/pm.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />6 MP from a target with 350 dodge requires softening her dodge first using dedicated spells:
         </p>
         <ul>
-            <li><strong>Paralyzing Sap (Sadida):</strong> −15 MP dodge for 3 turns.</li>
-            <li><strong>Obsolescence (Enutrof):</strong> −20 MP dodge for 2 turns.</li>
-            <li><strong>Plaguing Arrow (Cra):</strong> −20 MP dodge for 2 turns.</li>
-            <li><strong>Jaw (Ouginak):</strong> −30 MP dodge for 2 turns.</li>
+            <li><strong><img src="/assets/dofus/classes/10.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Paralyzing Sap (Sadida):</strong> −15 <img src="/assets/dofus/stats/esquivePM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />MP dodge for 3 turns.</li>
+            <li><strong><img src="/assets/dofus/classes/3.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Obsolescence (Enutrof):</strong> −20 <img src="/assets/dofus/stats/esquivePM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />MP dodge for 2 turns.</li>
+            <li><strong><img src="/assets/dofus/classes/9.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Plaguing Arrow (Cra):</strong> −20 <img src="/assets/dofus/stats/esquivePM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />MP dodge for 2 turns.</li>
+            <li><strong><img src="/assets/dofus/classes/18.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Jaw (Ouginak):</strong> −30 <img src="/assets/dofus/stats/esquivePM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />MP dodge for 2 turns.</li>
         </ul>
 
         <p>
             <strong>Mandatory spells on your MP drainers:</strong>
         </p>
         <ul>
-            <li><strong>Sadida:</strong> <em>Soothing Bramble, Bush Fire, Wild Grass, Mangrove, Paralyzing Sap, Aggressive Brambles</em>.</li>
-            <li><strong>Enutrof:</strong> <em>Obsolescence, Clumsiness, Arm Key</em> (removes 1 unparriable MP every turn for 2 AP), <em>Gold Rush, Sifting, Shovel of the Ancients, Golden Shovel, Tool Box</em> (provides a crucial AP/MP boost to the Sadida to cast more debuffs).</li>
+            <li><strong><img src="/assets/dofus/classes/10.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Sadida:</strong> <em>Soothing Bramble, Bush Fire, Wild Grass, Mangrove, Paralyzing Sap, Aggressive Brambles</em>.</li>
+            <li><strong><img src="/assets/dofus/classes/3.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Enutrof:</strong> <em>Obsolescence, Clumsiness, Arm Key</em> (removes 1 unparriable <img src="/assets/dofus/stats/pm.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />MP every turn for 2 <img src="/assets/dofus/stats/pa.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />AP), <em>Gold Rush, Sifting, Shovel of the Ancients, Golden Shovel, Tool Box</em> (provides a crucial AP/MP boost to the Sadida to cast more debuffs).</li>
         </ul>
 
         <p>
-            <strong>Initiative order &amp; tactical coordination:</strong>
+            <img src="/assets/dofus/stats/initiative.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" /><strong>Initiative order &amp; tactical coordination:</strong>
         </p>
         <ul>
-            <li><strong>Initiative 1 &amp; 2:</strong> Both MP drainers (Enutrof first, Sadida right after) act first to pin down the Princess right from the start of the round.</li>
-            <li><strong>Initiative 3:</strong> The <strong>Eliotrope</strong> acts immediately after to lay down portal networks: the party can attack and reapply MP drain from long range while staying protected in the opposite corner. Since Update 3.8, allies can still cast their spells through portals (range and line of sight) but without the damage bonus, which is exclusive to Eliotrope.</li>
-            <li><strong>AP donations:</strong> All party AP buff capabilities must be directed primarily towards the two MP removal characters.</li>
-            <li><strong>Round closer (Positioner):</strong> A <strong>Pandawa</strong> placed at the very end of turn initiative pulls back any allies who moved forward to preserve the safe distance (&gt; 16 Range).</li>
-            <li><strong>Phase 2 persistence:</strong> Since MP debuffs last for a full game round, the Princess remains locked at 0 MP across both of her consecutive turns in phase 2.</li>
+            <li><strong><img src="/assets/dofus/stats/initiative.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Initiative 1 &amp; 2:</strong> Both MP drainers (<img src="/assets/dofus/classes/3.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Enutrof first, <img src="/assets/dofus/classes/10.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Sadida right after) act first to pin down the Princess right from the start of the round.</li>
+            <li><strong><img src="/assets/dofus/stats/initiative.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Initiative 3:</strong> The <strong><img src="/assets/dofus/classes/16.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Eliotrope</strong> acts immediately after to lay down portal networks: the party can attack and reapply MP drain from long range while staying protected in the opposite corner. Since Update 3.8, allies can still cast their spells through portals (range and line of sight) but without the damage bonus, which is exclusive to Eliotrope.</li>
+            <li><strong><img src="/assets/dofus/stats/pa.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />AP donations:</strong> All party AP buff capabilities must be directed primarily towards the two <img src="/assets/dofus/stats/retraitPM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />MP removal characters.</li>
+            <li><strong>Round closer (Positioner):</strong> A <strong><img src="/assets/dofus/classes/12.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Pandawa</strong> placed at the very end of turn initiative pulls back any allies who moved forward to preserve the safe distance (&gt; 16 Range).</li>
+            <li><strong>Phase 2 persistence:</strong> Since MP debuffs last for a full game round, the Princess remains locked at 0 <img src="/assets/dofus/stats/pm.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />MP across both of her consecutive turns in phase 2.</li>
         </ul>
 
         <h2>VII. Suggested Setups &amp; Synergies (16 Players)</h2>
@@ -485,9 +485,9 @@ export const guide = {
 
         <h3>Key Gear &amp; Optimizations</h3>
         <ul>
-            <li><strong>Hindering Shard (Guild Hall):</strong> Grants +30 MP Retraction for 1 fight, useful to push drainers over the 300 MP retraction threshold (Autowin option).</li>
-            <li><strong>300+ MP Retraction Set (Full Wisdom):</strong> Full allocation into Wisdom and specialized gear to overcome the Princess's 350 base MP dodge.</li>
-            <li><strong>Initiative Trophy (2,601+ recommended):</strong> Strongly recommended on corridor fighters to act before the monsters and avoid lethal turn 1 criticals.</li>
+            <li><strong>Hindering Shard (Guild Hall):</strong> Grants +30 <img src="/assets/dofus/stats/retraitPM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />MP Retraction for 1 fight, useful to push drainers over the 300 MP retraction threshold (Autowin option).</li>
+            <li><strong>300+ <img src="/assets/dofus/stats/retraitPM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />MP Retraction Set (Full <img src="/assets/dofus/stats/sagesse.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Wisdom):</strong> Full allocation into Wisdom and specialized gear to overcome the Princess's 350 base <img src="/assets/dofus/stats/esquivePM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />MP dodge.</li>
+            <li><strong><img src="/assets/dofus/stats/initiative.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Initiative Trophy (2,601+ recommended):</strong> Strongly recommended on corridor fighters to act before the monsters and avoid lethal turn 1 criticals.</li>
             <li><strong>Nebulous Dofus:</strong> Line up high-damage turns with the Wills (30,000 HP) and vulnerable boss phases.</li>
             <li><strong>Lesson of Grunob or Incurable spells:</strong> Completely counters the 10,000 HP healing of <em>Floral Storm</em> during Princess Phase 2.</li>
         </ul>

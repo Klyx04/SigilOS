@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { extractFaqFromHtml, guideThemeFor } from "@/lib/guide-theme";
 
@@ -7,21 +7,23 @@ const ROOT = path.resolve(__dirname, "../..");
 const read = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8");
 
 describe("Lot 4 — guideThemeFor & extractFaqFromHtml", () => {
-    it("associe un bloc DA Gouache et une illustration originale WebP existante à chaque guide", () => {
+    it("associe un bloc DA Gouache et un visuel existant à chaque guide (gouache sauf visuel réel des raids)", () => {
+        const landingWebp = /^\/assets\/landing\/[a-z0-9-]+\.webp$/;
         const cases = [
-            ["guide-elevage-enclos-guilde-dofus", "ocre"],
-            ["poids-runes-forgemagie-dofus", "ocre"],
-            ["guide-brisage-rentabilite-runes", "ocre"],
-            ["raid-gigalodon-dofus-guide", "cauchemar"],
-            ["raid-sanctuaire-jardins-eternels-dofus-guide", "cauchemar"],
-            ["creer-gerer-guilde-dofus-2026", "emeraude"],
-            ["gerer-discord-guilde-dofus", "emeraude"],
+            ["guide-elevage-enclos-guilde-dofus", "ocre", landingWebp],
+            ["poids-runes-forgemagie-dofus", "ocre", landingWebp],
+            ["guide-brisage-rentabilite-runes", "ocre", landingWebp],
+            ["raid-gigalodon-dofus-guide", "cauchemar", /^\/assets\/calendar\/calendar_raid_gigalodon\.jpg$/],
+            ["raid-sanctuaire-jardins-eternels-dofus-guide", "cauchemar", /^\/assets\/calendar\/calendar_raid_sanctuaire\.jpg$/],
+            ["creer-gerer-guilde-dofus-2026", "emeraude", landingWebp],
+            ["gerer-discord-guilde-dofus", "emeraude", landingWebp],
         ] as const;
 
-        for (const [slug, expectedBlock] of cases) {
+        for (const [slug, expectedBlock, bannerPattern] of cases) {
             const theme = guideThemeFor(slug);
             expect(theme.block).toBe(expectedBlock);
-            expect(theme.banner).toMatch(/^\/assets\/landing\/[a-z0-9-]+\.webp$/);
+            expect(theme.banner).toMatch(bannerPattern);
+            expect(existsSync(path.join(ROOT, "public", theme.banner.replace(/^\/+/, ""))), theme.banner).toBe(true);
         }
     });
 

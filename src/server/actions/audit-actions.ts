@@ -43,6 +43,12 @@ export type AuditAction =
     | "POLL_CLOSED"           // Poll closed
     | "POLL_DELETED"          // Poll deleted
     | "POLL_CREATOR_ROLE_ACQUIRED" // Member took the guild micro
+    // Sondages de dates rattachés aux posts + sondages libres Discord `/poll`
+    | "POST_DATE_POLL_CREATED"
+    | "POST_DATE_POLL_UPDATED"
+    | "POST_DATE_POLL_CLOSED"
+    | "POST_DATE_POLL_APPLIED"
+    | "DISCORD_POLL_CREATED"
     // Module staff « Sondages programmés » (créneaux publiés automatiquement)
     | "SCHEDULED_POLL_CREATED"   // Créneau créé (date + heure + minute)
     | "SCHEDULED_POLL_UPDATED"   // Créneau modifié (même minute, mêmes options)

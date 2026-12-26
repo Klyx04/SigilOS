@@ -7,6 +7,7 @@
  */
 
 import { SLASH_COMMANDS_CATALOG } from "@/lib/slash-commands-catalog";
+import { DISCORD_POLL_DURATION_CHOICES } from "@/lib/polls/standalone-discord-poll";
 
 export interface DiscordCommandOption {
     name: string;
@@ -121,6 +122,24 @@ const COMMAND_PRESENTATION: Record<string, { description: string; options?: Disc
                 description: "La recrue à valider — le reste se remplit dans le formulaire",
                 type: 6,
                 required: true,
+            },
+        ],
+    },
+    poll: {
+        description: "📊 Crée un sondage dans ce salon (question, options, durée, votes multiples)",
+        options: [
+            {
+                name: "duree",
+                description: "Durée du vote (défaut : 48 heures)",
+                type: 3,
+                required: false,
+                choices: DISCORD_POLL_DURATION_CHOICES.map((choice) => ({ ...choice })),
+            },
+            {
+                name: "multiple",
+                description: "Autoriser plusieurs choix par membre (défaut : non)",
+                type: 5,
+                required: false,
             },
         ],
     },

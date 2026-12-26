@@ -12,6 +12,7 @@ import { DOFUS_CLASSES } from "@/lib/dofus-assets";
 import { MemberMultiPicker } from "@/components/shared/member-multi-picker";
 import { getDjGuildMembersForClose } from "@/server/actions/dungeon-finder-actions";
 import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
+import { DatePollFields, createEmptyDatePollDraft, type DatePollDraft } from "@/components/sondages/date-poll-fields";
 
 type Dungeon = {
     id: string;
@@ -41,6 +42,8 @@ export type MultiDungeonSelection = {
     memberProfileIds: string[];
     /** Classe choisie par membre pré-inscrit (profileId → classe). */
     memberClasses?: Record<string, string>;
+    /** Sondage de dates optionnel de ce donjon. */
+    datePoll?: DatePollDraft;
 };
 
 interface DjMultiDungeonModalProps {
@@ -59,7 +62,9 @@ export function DjMultiDungeonModal({ isOpen, guildId, onClose, initial, onConfi
     const [dungeons, setDungeons] = useState<Dungeon[]>([]);
     const [loading, setLoading] = useState(false);
     const [search, setSearch] = useState("");
-    const [selections, setSelections] = useState<MultiDungeonSelection[]>(initial ?? []);
+    const [selections, setSelections] = useState<MultiDungeonSelection[]>(
+        () => (initial ?? []).map((s) => ({ ...s, datePoll: s.datePoll ?? createEmptyDatePollDraft() })),
+    );
     const [expandedId, setExpandedId] = useState<string | null>(null);
 
     // Charger le bestiaire à l'ouverture
@@ -97,11 +102,11 @@ export function DjMultiDungeonModal({ isOpen, guildId, onClose, initial, onConfi
             toast.error(`Maximum ${MAX_DUNGEONS} donjons par publication.`);
             return;
         }
-        setSelections(prev => [...prev, { dungeon: d, achievements: [], message: "", targetDate: "", maxMembers: 4, requiredClasses: [], memberProfileIds: [], memberClasses: {} }]);
+        setSelections(prev => [...prev, { dungeon: d, achievements: [], message: "", targetDate: "", maxMembers: 4, requiredClasses: [], memberProfileIds: [], memberClasses: {}, datePoll: createEmptyDatePollDraft() }]);
         setExpandedId(d.id);
     }
 
-    function updateSelection(id: string, patch: Partial<Pick<MultiDungeonSelection, "achievements" | "message" | "targetDate" | "maxMembers" | "requiredClasses" | "memberProfileIds" | "memberClasses">>) {
+    function updateSelection(id: string, patch: Partial<Pick<MultiDungeonSelection, "achievements" | "message" | "targetDate" | "maxMembers" | "requiredClasses" | "memberProfileIds" | "memberClasses" | "datePoll">>) {
         setSelections(prev => prev.map(s => s.dungeon.id === id ? { ...s, ...patch } : s));
     }
 
@@ -366,6 +371,13 @@ export function DjMultiDungeonModal({ isOpen, guildId, onClose, initial, onConfi
                                                     timeOptional={true}
                                                 />
                                             </div>
+                                            <DatePollFields
+                                                idPrefix={`multi-datepoll-${s.dungeon.id}`}
+                                                title={`Sondage de dates — ${s.dungeon.name}`}
+                                                description="Un sondage dédié à ce donjon : seuls ses inscrits votent."
+                                                value={s.datePoll ?? createEmptyDatePollDraft()}
+                                                onChange={(next) => updateSelection(s.dungeon.id, { datePoll: next })}
+                                            />
                                             {/* Note */}
                                             <textarea
                                                 value={s.message}

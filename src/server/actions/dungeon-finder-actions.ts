@@ -21,6 +21,14 @@ import { getMultiDungeons, achievementLines, embedCoverUrl, formatDiscordDateSta
 import { visibleDungeonAchievements } from "@/lib/dungeon-no-achievement";
 import { getUserAllowedClasses, resolveOwnedClass } from "@/lib/user-character-classes";
 import { loadClassProfileByProfileId } from "@/server/character-class-profile";
+import { DatePollInputSchema } from "@/lib/polls/post-date-poll-input";
+import { normalizeDatePollOptions } from "@/lib/polls/post-date-poll";
+import {
+    closePostDatePollsForSource,
+    createPostDatePollRecord,
+    publishPostDatePollsForSource,
+    removePostDatePollVotesForVoter,
+} from "@/server/polls/post-date-poll-service";
 import { questMapIdFromImageUrl, resolveQuestMinimap, type QuestMinimap } from "@/lib/quest-minimap";
 import { resolveQuestNpc } from "@/lib/npc-name";
 import { getWorldmapData, getWorldsData } from "@/server/game/worldmap-data";
@@ -361,6 +369,8 @@ const createPostSchema = z.object({
     memberProfileIds: z.array(z.string().min(1).max(64)).max(20).default([]),
     /** Classe choisie pour chaque membre pré-inscrit (optionnel, validée contre son roster). */
     memberClasses: memberClassMapSchema.optional(),
+    /** Sondage de dates optionnel du post simple. */
+    datePoll: DatePollInputSchema.optional().nullable(),
 });
 
 /**
@@ -382,6 +392,8 @@ const createMultiPostSchema = z.object({
         memberProfileIds: z.array(z.string().min(1).max(64)).max(20).default([]),
         /** Classe choisie pour chaque membre pré-inscrit sur ce donjon. */
         memberClasses: memberClassMapSchema.optional(),
+        /** Sondage de dates optionnel de CE donjon (un sondage par donjon). */
+        datePoll: DatePollInputSchema.optional().nullable(),
     })).min(2).max(5),
     maxMembers: z.number().min(2).max(8).default(4),
     requiredClasses: z.array(z.string()).default([]),
@@ -1807,8 +1819,12 @@ export async function createDjPost(
     const parsed = createPostSchema.safeParse(input);
     if (!parsed.success) return { success: false, error: "Données invalides" };
 
-    const { mentionRoleIds, creatorClass, memberProfileIds, memberClasses, ...rest } = parsed.data;
+    const { mentionRoleIds, creatorClass, memberProfileIds, memberClasses, datePoll, ...rest } = parsed.data;
     const mentionRoleId = mentionRoleIds.length > 0 ? mentionRoleIds.join(",") : null;
+    if (datePoll) {
+        const check = normalizeDatePollOptions(datePoll.options, new Date());
+        if (!check.ok) return { success: false, error: check.error };
+    }
 
     try {
         // Classe du créateur : validée contre SON roster (main + mules), fail-closed — une
@@ -1946,6 +1962,33 @@ export async function createDjPost(
         });
         const { post, plan } = created;
 
+        if (datePoll) {
+            const createdPoll = await createPostDatePollRecord({
+                guildId: guildConfig.id,
+                creatorProfileId,
+                sourceType: "DJ_POST",
+                sourceId: post.id,
+                dungeonIndex: null,
+                options: datePoll.options,
+                allowMultipleVotes: datePoll.allowMultipleVotes,
+                durationHours: datePoll.durationHours,
+            });
+            if (!createdPoll.ok) {
+                await (db as any).djSearchPost.delete({ where: { id: post.id } }).catch(() => null);
+                return { success: false, error: createdPoll.error };
+            }
+            const { createAuditLog } = await import("@/server/actions/audit-actions");
+            await createAuditLog({
+                guildId,
+                actorUserId: user.id || "",
+                actorName: user.name || "Membre",
+                action: "POST_DATE_POLL_CREATED",
+                targetType: "POLL",
+                targetId: createdPoll.pollId,
+                metadata: { sourceType: "DJ_POST", djPostId: post.id, optionsCount: datePoll.options.length },
+            }).catch(() => null);
+        }
+
         // Discord notification
         if (rest.isDiscordPublished) {
             const authorName = user.name || "Membre";
@@ -1963,6 +2006,7 @@ export async function createDjPost(
             const embed = await buildPostEmbed(postForEmbed, authorName, guildId);
             const creatorDiscordId = await getDiscordId(user.id || "");
             await sendDiscordNotification(guildId, postForEmbed, embed, mentionRoleId, creatorDiscordId);
+            await publishPostDatePollsForSource("DJ_POST", post.id).catch(() => null);
         }
         await notifyDjPresetTargets({
             guildId,
@@ -2002,6 +2046,11 @@ export async function createDjPosts(
 
     const { mentionRoleIds, posts, creatorClass, ...rest } = parsed.data;
     const mentionRoleId = mentionRoleIds.length > 0 ? mentionRoleIds.join(",") : null;
+    for (const postInput of posts) {
+        if (!postInput.datePoll) continue;
+        const check = normalizeDatePollOptions(postInput.datePoll.options, new Date());
+        if (!check.ok) return { success: false, error: check.error };
+    }
 
     try {
         // Classe du créateur : même règle que les posts simples (roster, fail-closed), dans le
@@ -2173,6 +2222,37 @@ export async function createDjPosts(
         });
         const { post, entries, namesByProfile } = created;
 
+        // Un sondage de dates par donjon (index = donjon, libellé = nom du donjon).
+        for (let index = 0; index < posts.length; index += 1) {
+            const datePoll = posts[index].datePoll;
+            if (!datePoll) continue;
+            const createdPoll = await createPostDatePollRecord({
+                guildId: guildConfig.id,
+                creatorProfileId,
+                sourceType: "DJ_POST",
+                sourceId: post.id,
+                dungeonIndex: index,
+                label: byId.get(posts[index].dungeonId)?.name ?? null,
+                options: datePoll.options,
+                allowMultipleVotes: datePoll.allowMultipleVotes,
+                durationHours: datePoll.durationHours,
+            });
+            if (!createdPoll.ok) {
+                await (db as any).djSearchPost.delete({ where: { id: post.id } }).catch(() => null);
+                return { success: false, error: createdPoll.error };
+            }
+            const { createAuditLog } = await import("@/server/actions/audit-actions");
+            await createAuditLog({
+                guildId,
+                actorUserId: user.id || "",
+                actorName: user.name || "Membre",
+                action: "POST_DATE_POLL_CREATED",
+                targetType: "POLL",
+                targetId: createdPoll.pollId,
+                metadata: { sourceType: "DJ_POST", djPostId: post.id, dungeonIndex: index, optionsCount: datePoll.options.length },
+            }).catch(() => null);
+        }
+
         // Discord : UN seul message, UN embed PAR donjon, UN seul ping
         if (rest.isDiscordPublished) {
             const authorName = user.name || "Membre";
@@ -2190,6 +2270,7 @@ export async function createDjPosts(
             logger.debug(`[createDjPosts] ${embeds.length} embed(s) Discord multi-donjons`);
             const creatorDiscordId = await getDiscordId(user.id || "");
             await sendMultiDiscordNotification(guildId, postForEmbed, embeds, mentionRoleId, creatorDiscordId, authorName);
+            await publishPostDatePollsForSource("DJ_POST", post.id).catch(() => null);
         }
         await notifyDjPresetTargets({
             guildId,
@@ -2818,6 +2899,7 @@ export async function closeDjPostWithContributions(
             where: { id: postId },
             data: { status: "CLOSED" },
         });
+        await closePostDatePollsForSource("DJ_POST", postId, { removeMessages: true }).catch(() => null);
 
         // Distribution des points de contribution
         // #149 — les profils récompensés doivent appartenir à la guilde du post
@@ -2962,6 +3044,7 @@ export async function closeDjDungeon(
             data: { dungeonsJson: nextJson, ...(allClosed ? { status: "CLOSED" } : {}) },
         });
         if (updated.count === 0) return { success: false, error: "Ce post n'est plus ouvert" };
+        await closePostDatePollsForSource("DJ_POST", postId, { removeMessages: true, dungeonIndex }).catch(() => null);
 
         // Discord — format « un message par donjon » : on supprime CELUI du donjon clôturé.
         // Les autres messages ne sont ni republiés ni re-pingés.
@@ -3089,6 +3172,7 @@ export async function closeDjPost(
             where: { id: postId },
             data: { status: "CLOSED" },
         });
+        await closePostDatePollsForSource("DJ_POST", postId, { removeMessages: true }).catch(() => null);
 
         // Chantier N (lot N-2a) : la sortie nourrit le flux de vie de la guilde — **une** ligne par
         // post (jamais une par participant), avec le nom du donjon quand il est connu.
@@ -3634,6 +3718,9 @@ export async function leaveDjPost(
 
         if (!outcome.ok) return { success: false, error: outcome.error };
         const { leftIndex, promoted } = outcome;
+        await removePostDatePollVotesForVoter("DJ_POST", postId, user.profileId, {
+            dungeonIndex: leftIndex ?? null,
+        }).catch(() => null);
 
         // Notification **après le commit** : une transaction rejouée ne notifie jamais deux fois.
         if (promoted) {
@@ -3861,6 +3948,9 @@ export async function internalLeaveDjPost(
         await (db as any).djSearchParticipant.delete({
             where: { id: target.id },
         });
+        await removePostDatePollVotesForVoter("DJ_POST", postId, profileId, {
+            dungeonIndex: target.dungeonIndex ?? null,
+        }).catch(() => null);
 
         // Un post multi ne passe jamais FULL globalement (#203).
         if (post.status === "FULL" && entries.length === 0) {
@@ -4430,6 +4520,9 @@ export async function rejectDjParticipant(
         await (db as any).djSearchParticipant.delete({
             where: { id: participantId },
         });
+        await removePostDatePollVotesForVoter("DJ_POST", postId, participant.profileId, {
+            dungeonIndex: participant.dungeonIndex ?? null,
+        }).catch(() => null);
 
         // La file d'attente affichée dans l'embed doit rétrécir tout de suite.
         updateDjDiscordEmbed(guildId, postId).catch(() => { });

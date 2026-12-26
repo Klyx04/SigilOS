@@ -20,6 +20,7 @@
 - `DiscordMemberActivity` (cumuls messages/vocal pour tous les membres, purge 365 j après départ), `UserProfile.discord*` (fenêtres hebdo/mensuel/total pour les profils liés), `lastSeen`, `lastActivityAt`.
 - `RaidPresence` (`PRESENT/PREVENU/EXCUSE/NO_SHOW`, rétention 90 j, staff seul), `src/lib/raid-presence.ts`, clôture raid avec motif obligatoire, correction auditée, onglet fiche membre « Présences ».
 - Sources rétroactives : `DjSearchPost`/`DjSearchParticipant`, `GuildEvent`/`EventParticipant`, `DreamRun*`, `Poll`/`PollVote`, `BuildVote`/`SkinVote`, `ServiceListing`/`ServiceRequest`/`ServiceFeedback`, `OcreTradeRequest`, `GuildLoan`, `KamaDonation`, `VaultEntry`, `MarketListing`, `MemberWelcome`, `Guildaton*`, `Mission*`, `AchievementSubmission`, `UserDungeon*`, `PlayerDofus*`, `PlayerGuide*`, `HelpCredit`.
+- **Sondages créés le 26/12/2026 (à compter au Lot 1)** : `PostDatePoll`/`PostDatePollOption`/`PostDatePollVote` (sondages de dates des posts) et `DiscordPoll`/`DiscordPollOption`/`DiscordPollVote` (commande `/poll`) — votes rattachés à `UserProfile.id` ; à intégrer dans les sections « sondages » du rapport membre et du bilan.
 - Bot : `VoiceStateUpdate` déjà écouté, salons d'un bot tiers captables s'ils sont visibles (`VIEW_CHANNEL`, vérifier l'obfuscation Discord du 16/11/2026).
 - `HelpCredit` + `entraidePoints` + `help-actions.ts` existent mais **sans appelant UI** ; badges automatiques existants (`badge-triggers.ts`).
 
@@ -37,7 +38,7 @@
 
 ### Lot 1 — Cadre & stats rétroactives (0 migration)
 - `src/lib/member-stats.ts` (périodes, mapping IDs, définitions, états vides).
-- `getMemberActivityReport` + onglet staff **« Statistiques »** dans `member-detail-dialog.tsx` (`isAdmin || canManageMembers`, + `canManageRaid` pour présences) : connexion/dernière activité/ancienneté/essai ; DJ (posts créés/rejoints/taux de remplissage) ; raids (créés, présences, no-shows 90 j) ; événements ; Songes ; sondages ; votes builds/skins ; services ; ocre ; prêts/retards ; kamas ; remerciements ; coffre ; marché ; guildatons/missions ; DofusDex ; succès ; Rush ; profil ; Discord existant (messages/vocal/stream).
+- `getMemberActivityReport` + onglet staff **« Statistiques »** dans `member-detail-dialog.tsx` (`isAdmin || canManageMembers`, + `canManageRaid` pour présences) : connexion/dernière activité/ancienneté/essai ; DJ (posts créés/rejoints/taux de remplissage) ; raids (créés, présences, no-shows 90 j) ; événements ; Songes ; sondages (classiques + sondages de dates de post + `/poll`) ; votes builds/skins ; services ; ocre ; prêts/retards ; kamas ; remerciements ; coffre ; marché ; guildatons/missions ; DofusDex ; succès ; Rush ; profil ; Discord existant (messages/vocal/stream).
 - `getMyActivityReport` + onglet **« Bilan »** dans `ProfileBentoGrid` (`?tab=activite`), mêmes sections limitées à ses propres données.
 
 ### Lot 2 — Présences étendues & politique no-show (migration additive)

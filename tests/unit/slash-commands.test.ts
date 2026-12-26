@@ -42,15 +42,17 @@ describe("slash-command-helpers", () => {
 describe("slash commands — périmètre", () => {
     const names = SLASH_COMMANDS_CATALOG.map((c) => c.name);
 
-    it("contient exactement les 7 commandes membres + valider-recrue (staff)", () => {
-        expect(names).toEqual(["almanax", "profil", "boss", "monstre", "metiers", "ocre", "legendaire", "valider-recrue"]);
+    it("contient exactement les 8 commandes membres (dont /poll) + valider-recrue (staff)", () => {
+        expect(names).toEqual(["almanax", "profil", "boss", "monstre", "metiers", "ocre", "legendaire", "valider-recrue", "poll"]);
     });
 
     it("valider-recrue est staffOnly et masquée du guide membres", () => {
         const valider = SLASH_COMMANDS_CATALOG.find((c) => c.name === "valider-recrue");
         expect(valider?.staffOnly).toBe(true);
         expect(valider?.category).toBe("STAFF");
-        expect(SLASH_COMMANDS_CATALOG.filter((c) => !c.staffOnly)).toHaveLength(7);
+        expect(SLASH_COMMANDS_CATALOG.filter((c) => !c.staffOnly)).toHaveLength(8);
+        const poll = SLASH_COMMANDS_CATALOG.find((c) => c.name === "poll");
+        expect(poll?.staffOnly).toBeUndefined();
     });
 
     it("ne contient plus les commandes supprimées", () => {

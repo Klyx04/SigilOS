@@ -40,6 +40,7 @@ import { PseudoChip } from "@/components/shared/pseudo-chip";
 import { getMultiDungeons, getDjPostTitle, getDjPostSubtitle, formatDjDateLabel, getDjDungeonStats, summarizeDjDungeons, getMultiMessageIds, isDjDungeonClosed, questLaunchMapUrl } from "@/lib/dungeon-finder-utils";
 import { dungeonFicheHref } from "@/lib/dungeon-fiche";
 import { DjMultiBossAvatars } from "./DjMultiBossAvatars";
+import { PostDatePollSection } from "@/components/sondages/post-date-poll-section";
 
 const MODE_LABELS: Record<string, string> = {
     FARM: "Farm", SUCCES: "Succès", MIXED: "Mixte", QUETE: "Quête", DONJON: "Donjon",
@@ -794,8 +795,14 @@ export function DjPostDetailModal({
                             />
                         )}
 
+                        <PostDatePollSection
+                            guildId={guildId}
+                            sourceType="DJ_POST"
+                            sourceId={post.id}
+                        />
+
                         {/* Participants list — posts **simples** uniquement : en multi, chaque
-                            donjon a son roster (inscrits, file, actions) dans l'accordéon ci-dessus. */}
+                            donjon a son roster (inscrits, file, actions) dans l’accordéon ci-dessus. */}
                         {!isMulti && (
                         <div>
                             <div className="flex items-center justify-between gap-3 mb-2.5">

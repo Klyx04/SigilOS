@@ -99,6 +99,13 @@ export const SLASH_COMMANDS_CATALOG: SlashCommandDefinition[] = [
         category: "STAFF",
         defaultRoles: ["OFFICER", "LEADER"],
         staffOnly: true
+    },
+    {
+        name: "poll",
+        description: "Crée un sondage dans le salon courant (question, options, durée, votes multiples)",
+        usage: "/poll [duree] [multiple]",
+        category: "UTILITAIRE",
+        defaultRoles: ["MEMBER", "OFFICER", "LEADER"],
     }
 ];
 

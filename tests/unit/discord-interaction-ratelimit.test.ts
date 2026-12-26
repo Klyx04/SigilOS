@@ -19,15 +19,17 @@ describe("rate limit des interactions Discord — store partagé", () => {
         expect(source).not.toContain("getRateLimitRemaining");
     });
 
-    it("consomme un jeton sur les 7 gardes (interaction, dj ×2, ticket, modal, commande de ticket, CSAT)", () => {
+    it("consomme un jeton sur les 9 gardes (interaction, dj ×2, ticket, modal, commande de ticket, CSAT, votes sondages)", () => {
         const calls = source.match(/await consumeRateLimit\(/g) ?? [];
-        expect(calls).toHaveLength(7);
+        expect(calls).toHaveLength(9);
         expect(source).toContain("interaction:${discordUserId}");
         expect(source).toContain("dj:${member.user.id}:${entityId}");
         expect(source).toContain("ticket:${member.user.id}");
         expect(source).toContain("modal:${member.user.id}");
         expect(source).toContain("ticket-cmd:${discordUserId}:${channelId}");
         expect(source).toContain("support:csat:${member.user.id}:${ticketId}");
+        expect(source).toContain("datepoll:vote:${member.user.id}:${guild_id}");
+        expect(source).toContain("dpoll:vote:${member.user.id}:${guild_id}");
     });
 
     it("préfixe la clé pour ne pas collisionner avec les autres limiteurs", () => {

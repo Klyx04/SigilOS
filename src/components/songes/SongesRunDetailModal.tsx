@@ -2,6 +2,7 @@
 
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { RunCard } from "./RunCard";
+import { PostDatePollSection } from "@/components/sondages/post-date-poll-section";
 import type { DreamRun, DreamRunMember, DreamWaitlist } from "@prisma/client";
 
 type RunWithRelations = DreamRun & {
@@ -51,6 +52,9 @@ export function SongesRunDetailModal({
                     isDiscordConfigured={isDiscordConfigured}
                     onRefresh={onRefresh}
                 />
+                <div className="px-4 pb-4">
+                    <PostDatePollSection guildId={guildId} sourceType="DREAM_RUN" sourceId={run.id} />
+                </div>
             </DialogContent>
         </Dialog>
     );

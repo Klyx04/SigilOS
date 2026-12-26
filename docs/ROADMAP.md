@@ -151,7 +151,8 @@
 | 56 | `live-discord` | Annonces de créateurs : live Twitch + nouvelle vidéo YouTube, **deux salons distincts** (Twitch / YouTube) + **deux interrupteurs** + ping par guilde, une annonce par session/vidéo (cron 5 min) | **livré** le 02/11/2026 · **scindé** le 04/11/2026 (salons et interrupteurs distincts, migration additive avec reprise du salon existant) | — (rien) | `docs/MAINTENANCE.md` | — |
 | 59 | `god-rush-ux` | **Éditeur God Rush** : studio 3 panneaux (arbre / liste / inspecteur), Ctrl+K, filtres, actions de masse, DA God | **E1, E2b, E2c, E2d, E3c, E4 livrés** · coque 10/11 · Combat + liens 13/11 · dette DA 577 → **0** | **E5 livré** · choix Brak (#1539) · sous-blocs (#1547) · pied sticky (#1545) · panneau Dofus (#1554/#1555) | `docs/plans/REFONTE-EDITEUR-RUSH.md` | — |
 | 75 | `seniority-roles-plafond` | Rôles d'ancienneté > 5 000 membres Discord | audit 21/12 : troncature à 5 000 relue depuis `after=0` (« passe suivante » faux) ; annonces chargées sans filtre de palier | consigner ou paginer par curseur | — | — |
-| 60 | `standby-etendu` | Marché (`market-expire`), demandes de service (`cleanup-inactive-service-requests`) et sondages (`close-old-polls`) : **aucune pause** — ni bouton, ni colonne, l'expiration est subie | mesuré le 05/11/2026 (3 modèles avec `standBy` : `DjSearchPost`, `DreamRun`, `GuildEvent` ; les 3 autres n'en ont pas) | si demandé : colonne `standBy` sur 3 modèles (**migration**) + bouton + gardes de cron | `docs/MAINTENANCE.md` § Stand-by | — |
+| 60 | `standby-etendu` | Marché (`market-expire`), services (`cleanup-inactive-service-requests`), sondages (`close-old-polls`) : aucune pause | mesuré 05/11/2026 (3 modèles `standBy`) | si demandé : `standBy` sur 3 modèles (**migration**) + bouton + gardes cron | `docs/MAINTENANCE.md` § Stand-by | — |
+| 78 | `events-recurrents` | Événements récurrents | — | — |
 ## 3 bis. File d'exécution — Rush Sylvestre + espace visiteur
 
 > **Seul ordre pour ces deux périmètres.** Le **détail des restes** vit dans **une seule** section :
@@ -199,6 +200,7 @@
 
 | ID | Chantier | Livré |
 |---|---|---|
+| `SONDAGES-DATES` | Sondages dates posts + `/poll` | 26/12/2026 |
 | `BULLMQ-6-SCHEDULERS` | BullMQ 6.9.2 : Job Schedulers, reprise des schedulers v5 + purge doublons — verrou `cron-schedulers` (9) | 26/12/2026 |
 | `ALERTES-SENTRY-CODEQL` | Hydratations, bruit Sentry, N+1 sync-members, CodeQL `guide-theme` — verrou `alertes-sentry-codeql` | 26/12/2026 |
 | `DEPENDABOT-SOLDE` | cheerio→html-lite, overrides mysql2, minimatch, semver, effect — verrou `alertes-dependabot` (5) | 26/12/2026 |

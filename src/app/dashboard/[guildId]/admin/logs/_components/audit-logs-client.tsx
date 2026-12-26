@@ -49,6 +49,11 @@ const ACTION_COLORS: Record<string, string> = {
     SCHEDULED_POLL_UPDATED: "bg-surface/40 text-muted-foreground border-border",
     SCHEDULED_POLL_CANCELLED: "bg-muted/20 text-muted-foreground border-border",
     SCHEDULED_POLL_PUBLISHED: "bg-success/20 text-success border-success/30",
+    POST_DATE_POLL_CREATED: "bg-info/20 text-info border-info/30",
+    POST_DATE_POLL_UPDATED: "bg-surface/40 text-muted-foreground border-border",
+    POST_DATE_POLL_CLOSED: "bg-warning/20 text-warning border-warning/30",
+    POST_DATE_POLL_APPLIED: "bg-success/20 text-success border-success/30",
+    DISCORD_POLL_CREATED: "bg-info/20 text-info border-info/30",
     // GDPR
     USER_GDPR_DELETE: "bg-danger/20 text-danger border-danger/30",
 };
@@ -92,6 +97,11 @@ const ACTION_LABELS: Record<string, string> = {
     SCHEDULED_POLL_UPDATED: "🗓️ Sondage programmé modifié",
     SCHEDULED_POLL_CANCELLED: "🗓️ Sondage programmé annulé",
     SCHEDULED_POLL_PUBLISHED: "📣 Sondage programmé publié",
+    POST_DATE_POLL_CREATED: "📅 Sondage de dates créé",
+    POST_DATE_POLL_UPDATED: "✏️ Sondage de dates modifié",
+    POST_DATE_POLL_CLOSED: "🔒 Sondage de dates clôturé",
+    POST_DATE_POLL_APPLIED: "✅ Date gagnante appliquée",
+    DISCORD_POLL_CREATED: "📊 Sondage Discord créé",
     // GDPR
     USER_GDPR_DELETE: "🗑️ Suppression RGPD",
 };

@@ -314,6 +314,15 @@ export async function publishDiscordRun(guildId: string, runId: string) {
                     discordChannelId: finalChannelId,
                 },
             });
+            try {
+                const { publishPostDatePollsForSource } = await import("@/server/polls/post-date-poll-service");
+                await publishPostDatePollsForSource("DREAM_RUN", runId);
+            } catch (pollError) {
+                logger.warn("[Songes] publication du sondage de dates en échec (non bloquant)", {
+                    runId,
+                    error: String(pollError),
+                });
+            }
             return { success: true };
         }
 
@@ -457,6 +466,8 @@ export async function abandonDreamRun(
         });
         if (closed.count === 0) return false;
 
+        const { closePostDatePollsForSource } = await import("@/server/polls/post-date-poll-service");
+        await closePostDatePollsForSource("DREAM_RUN", runId, { removeMessages: true }).catch(() => null);
         await deleteDiscordRunEmbed(guildId, runId);
 
         if (opts.syncMirror !== false) {

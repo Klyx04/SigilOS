@@ -5159,6 +5159,10 @@ html:has(.da-public) { scroll-padding-top: 4.5rem; }
 [data-da="wakfu"].da-public .reg-doc a:hover {
   color: var(--da-ink);
 }
+[data-da="wakfu"].da-public .reg-doc a.da-btn { color: var(--da-ink); }
+[data-da="wakfu"].da-public .reg-doc a.da-btn:hover { color: var(--da-ink); }
+[data-da="wakfu"].da-public .reg-doc a.da-btn[data-variant="main"] { color: var(--da-on); }
+[data-da="wakfu"].da-public .reg-doc a.da-btn[data-variant="main"]:hover { color: var(--da-on); }
 [data-da="wakfu"].da-public .reg-doc .callout {
   background: var(--da-panel);
   border-color: var(--da-ln);

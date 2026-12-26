@@ -61,7 +61,7 @@ export const fr = {
         almanaxHint: "Offrande et bonus du jour",
         worldmapTitle: "Carte du monde",
         worldmapHint: "Positions et trajets",
-        elevageTitle: "Élevage Studio 3.7",
+        elevageTitle: "Élevage Studio 3.8",
         elevageHint: "Calculateur, Croisements & Sérénité",
     },
 
@@ -183,8 +183,8 @@ export const fr = {
             worldmapTitle: "Carte du Monde HD",
             worldmapGain: "Repères Unity, Zaaps, donjons, bateaux et ressources en direct",
             worldmapCta: "Ouvrir la carte",
-            elevageTitle: "Élevage Studio 3.7",
-            elevageGain: "Calculateur de génération cible 3.7, anti-dérive de sérénité, simulateur d'XP et génétons",
+            elevageTitle: "Élevage Studio 3.8",
+            elevageGain: "Calculateur de génération cible 3.8, anti-dérive de sérénité, simulateur d'XP et génétons",
             elevageCta: "Ouvrir l'outil élevage",
         },
         workflowEyebrow: "Une soirée de guilde",
@@ -1304,12 +1304,12 @@ export const fr = {
     },
 
     elevageStudio: {
-        metaTitle: "Studio Élevage Dofus Unity 3.7 — Simulateur de Croisements, Sérénité & XP",
-        metaDesc: "Optimisez votre élevage Dofus 3.7 : calcul des probabilités de génération cible (+20% Optimakina), choix du sexe Animakina, anti-dérive de sérénité, simulateur d'XP et génétons. Outil gratuit sans compte.",
-        heroTag: "Élevage Dofus Unity 3.7",
-        heroTitle: "Studio Élevage 3.7",
+        metaTitle: "Studio Élevage Dofus Unity 3.8 — Simulateur de Croisements, Sérénité & XP",
+        metaDesc: "Optimisez votre élevage Dofus 3.8 : calcul des probabilités de génération cible (+20% Optimakina), choix du sexe Animakina, anti-dérive de sérénité, simulateur d'XP et génétons. Outil gratuit sans compte.",
+        heroTag: "Élevage Dofus Unity 3.8",
+        heroTitle: "Studio Élevage 3.8",
         heroSubtitle: "Simulateur de reproduction optimisé, calcul des seuils 100% avec Optimakina, minuteur anti-dérive de sérénité et projection des gains en génétons.",
-        guideLinkText: "Consulter le Guide Complet de l'Éleveur 3.7",
+        guideLinkText: "Consulter le Guide Complet de l'Éleveur 3.8",
         tabs: {
             croisements: "Calculateur de Croisements",
             serenite: "Sérénité & Enclos Anti-Dérive",
@@ -1318,8 +1318,8 @@ export const fr = {
         },
         family: {
             dragodinde: "Dragodindes (10 Générations)",
-            muldo: "Muldos (6 Générations)",
-            volkorne: "Volkornes (4 Générations)",
+            muldo: "Muldos (10 Générations)",
+            volkorne: "Volkornes (10 Générations)",
         },
         parentsSection: {
             parent1: "Parent 1 (Mâle)",
@@ -1328,9 +1328,9 @@ export const fr = {
             bonus: "Bonus apporté :",
         },
         options: {
-            optimakina: "Optimakina 3.7 (+20% génération cible)",
+            optimakina: "Optimakina (+20% génération cible)",
             takeza: "Almanax Takeza (+20% probabilité)",
-            animakina: "Animakina 3.7 (Garantir le sexe du bébé)",
+            animakina: "Animakina (Garantir le sexe du bébé)",
             targetSex: "Sexe souhaité :",
             male: "Mâle ♂",
             female: "Femelle ♀",
@@ -1355,7 +1355,7 @@ export const fr = {
         },
         xpTool: {
             title: "Calculateur d'XP & Gains de Génétons",
-            desc: "Progression vers le niveau 200 (867 582 XP) et rentabilité de la nouvelle table de génétons 3.7.",
+            desc: "Progression vers le niveau 200 (867 582 XP) et rentabilité de la table de génétons (depuis la 3.7).",
             currentLvl: "Niveau actuel :",
             targetLvl: "Niveau cible :",
             hasSage: "Capacité Sage (XP ×2)",

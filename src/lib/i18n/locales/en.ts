@@ -64,7 +64,7 @@ export const en: Translations = {
         almanaxHint: "Daily tribute and bonus",
         worldmapTitle: "World Map",
         worldmapHint: "Positions and paths",
-        elevageTitle: "Breeding Studio 3.7",
+        elevageTitle: "Breeding Studio 3.8",
         elevageHint: "Calculator, Crosses & Serenity",
     },
 
@@ -173,8 +173,8 @@ export const en: Translations = {
             worldmapTitle: "HD World Map",
             worldmapGain: "Unity landmarks, Zaaps, dungeons, boats, and real-time resources",
             worldmapCta: "Open World Map",
-            elevageTitle: "Breeding Studio 3.7",
-            elevageGain: "3.7 Target generation calculator, anti-drift serenity tool, XP & geneton simulator",
+            elevageTitle: "Breeding Studio 3.8",
+            elevageGain: "3.8 Target generation calculator, anti-drift serenity tool, XP & geneton simulator",
             elevageCta: "Open Breeding Studio",
         },
         workflowEyebrow: "A Guild Evening",
@@ -1288,12 +1288,12 @@ export const en: Translations = {
     },
 
     elevageStudio: {
-        metaTitle: "Dofus Unity 3.7 Breeding Studio — Cross Calculator, Serenity & XP",
-        metaDesc: "Optimize your Dofus 3.7 breeding: calculate target generation probabilities (+20% Optimakina), Animakina sex selection, serenity anti-drift timer, XP and genetons simulator. Free tool without account.",
-        heroTag: "Dofus Unity 3.7 Breeding",
-        heroTitle: "Breeding Studio 3.7",
+        metaTitle: "Dofus Unity 3.8 Breeding Studio — Cross Calculator, Serenity & XP",
+        metaDesc: "Optimize your Dofus 3.8 breeding: calculate target generation probabilities (+20% Optimakina), Animakina sex selection, serenity anti-drift timer, XP and genetons simulator. Free tool without account.",
+        heroTag: "Dofus Unity 3.8 Breeding",
+        heroTitle: "Breeding Studio 3.8",
         heroSubtitle: "Optimized breeding simulator, 100% threshold calculation with Optimakina, serenity anti-overshoot timer and geneton reward projections.",
-        guideLinkText: "Read the Complete 3.7 Breeder Guide",
+        guideLinkText: "Read the Complete 3.8 Breeder Guide",
         tabs: {
             croisements: "Crossings Calculator",
             serenite: "Serenity & Anti-Drift Paddock",
@@ -1302,8 +1302,8 @@ export const en: Translations = {
         },
         family: {
             dragodinde: "Dragoturkeys (10 Generations)",
-            muldo: "Seemyools (6 Generations)",
-            volkorne: "Rhineetles (4 Generations)",
+            muldo: "Seemyools (10 Generations)",
+            volkorne: "Rhineetles (10 Generations)",
         },
         parentsSection: {
             parent1: "Parent 1 (Male)",
@@ -1312,9 +1312,9 @@ export const en: Translations = {
             bonus: "Bonus provided:",
         },
         options: {
-            optimakina: "Optimakina 3.7 (+20% target generation)",
+            optimakina: "Optimakina (+20% target generation)",
             takeza: "Takeza Almanax (+20% chance)",
-            animakina: "Animakina 3.7 (Guarantee baby sex)",
+            animakina: "Animakina (Guarantee baby sex)",
             targetSex: "Target Sex:",
             male: "Male ♂",
             female: "Female ♀",
@@ -1339,7 +1339,7 @@ export const en: Translations = {
         },
         xpTool: {
             title: "Mount XP & Geneton Earnings",
-            desc: "Progress towards level 200 (867,582 XP) and yields from the 3.7 geneton reward table.",
+            desc: "Progress towards level 200 (867,582 XP) and yields from the geneton reward table (since Update 3.7).",
             currentLvl: "Current Level:",
             targetLvl: "Target Level:",
             hasSage: "Wise Ability (XP ×2)",

@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, BookOpen, Sparkles, CheckCircle2, HelpCircle } from "lucide-react";
+import { ArrowLeft, BookOpen, CheckCircle2, HelpCircle } from "lucide-react";
 import { PublicHeader } from "@/components/layout/public-header";
 import { GalacticFooter } from "@/components/layout/galactic-footer";
 import { JsonLd } from "@/components/shared/json-ld";
@@ -27,16 +27,16 @@ export async function generateMetadata(): Promise<Metadata> {
         },
         openGraph: {
             title: locale === "en"
-                ? "Dofus Unity 3.7 Breeding Studio — Cross Calculator, Serenity & XP (100% Free)"
-                : "Studio Élevage 3.7 Dofus Unity — Simulateur de Croisements, Sérénité & XP (100% Gratuit)",
+                ? "Dofus Unity 3.8 Breeding Studio — Cross Calculator, Serenity & XP (100% Free)"
+                : "Studio Élevage 3.8 Dofus Unity — Simulateur de Croisements, Sérénité & XP (100% Gratuit)",
             description,
             url: `${getAppBaseUrl()}/elevage`,
             images: [
                 {
-                    url: `${getAppBaseUrl()}/api/og?title=${encodeURIComponent("Studio Élevage Dofus Unity 3.7")}&subtitle=Simulateur%20Croisements%2C%20S%C3%A9r%C3%A9nit%C3%A9%20%26%20XP`,
+                    url: `${getAppBaseUrl()}/api/og?title=${encodeURIComponent("Studio Élevage Dofus Unity 3.8")}&subtitle=Simulateur%20Croisements%2C%20S%C3%A9r%C3%A9nit%C3%A9%20%26%20XP`,
                     width: 1200,
                     height: 630,
-                    alt: "Studio Élevage Dofus Unity 3.7",
+                    alt: "Studio Élevage Dofus Unity 3.8",
                 },
             ],
         },
@@ -60,13 +60,13 @@ export default async function PublicElevagePage() {
             "@type": "BreadcrumbList",
             itemListElement: [
                 { "@type": "ListItem", position: 1, name: t.bossPage.backHome, item: getAppBaseUrl() },
-                { "@type": "ListItem", position: 2, name: "Élevage Studio 3.7", item: `${getAppBaseUrl()}/elevage` },
+                { "@type": "ListItem", position: 2, name: "Élevage Studio 3.8", item: `${getAppBaseUrl()}/elevage` },
             ],
         },
         {
             "@context": "https://schema.org",
             "@type": "WebApplication",
-            name: "SigilOS Studio Élevage 3.7",
+            name: "SigilOS Studio Élevage 3.8",
             applicationCategory: "GameApplication",
             operatingSystem: "Web",
             description: t.elevageStudio.metaDesc,
@@ -84,8 +84,8 @@ export default async function PublicElevagePage() {
                 {
                     "@type": "Question",
                     name: isEn
-                        ? "How to calculate target generation probability in Dofus Unity 3.7?"
-                        : "Comment fonctionne le calcul des probabilités de croisement sur Dofus Unity 3.7 ?",
+                        ? "How to calculate target generation probability in Dofus Unity 3.8?"
+                        : "Comment fonctionne le calcul des probabilités de croisement sur Dofus Unity 3.8 ?",
                     acceptedAnswer: {
                         "@type": "Answer",
                         text: isEn
@@ -108,8 +108,8 @@ export default async function PublicElevagePage() {
                 {
                     "@type": "Question",
                     name: isEn
-                        ? "How to avoid serenity drift in Dofus 3.7 paddocks?"
-                        : "Comment éviter la dérive de sérénité dans les enclos Dofus 3.7 ?",
+                        ? "How to avoid serenity drift in Dofus 3.8 paddocks?"
+                        : "Comment éviter la dérive de sérénité dans les enclos Dofus 3.8 ?",
                     acceptedAnswer: {
                         "@type": "Answer",
                         text: isEn
@@ -150,7 +150,7 @@ export default async function PublicElevagePage() {
                         <span>{t.bossPage.backHome}</span>
                     </Link>
                     <span>/</span>
-                    <span className="text-foreground font-semibold">Élevage Studio 3.7</span>
+                    <span className="text-foreground font-semibold">Élevage Studio 3.8</span>
                 </div>
 
                 {/* Composant interactif */}
@@ -160,18 +160,18 @@ export default async function PublicElevagePage() {
                 <section className="mt-16 pt-12 border-t border-border space-y-10">
                     <div className="max-w-3xl space-y-3">
                         <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-500/10 border border-amber-500/20 text-xs font-semibold text-amber-400">
-                            <Sparkles className="w-3.5 h-3.5" />
-                            <span>Guide & Mécaniques Dofus Unity 3.7</span>
+                            <BookOpen className="w-3.5 h-3.5" />
+                            <span>{isEn ? "Guide & Mechanics Dofus Unity 3.8" : "Guide & Mécaniques Dofus Unity 3.8"}</span>
                         </div>
                         <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
                             {isEn
-                                ? "Everything you need to master Breeding in Dofus Unity 3.7"
-                                : "Tout comprendre sur l'Élevage dans Dofus Unity 3.7"}
+                                ? "Everything you need to master Breeding in Dofus Unity 3.8"
+                                : "Tout comprendre sur l'Élevage dans Dofus Unity 3.8"}
                         </h2>
                         <p className="text-sm text-muted-foreground leading-relaxed">
                             {isEn
-                                ? "SigilOS Breeding Studio is an open-access, zero-registration interactive simulator calibrated for the Dofus 3.7 update. Find below detailed formulas and mechanics."
-                                : "Le Studio Élevage SigilOS est un simulateur interactif gratuit et accessible sans compte, mis à jour pour la refonte 3.7 de Dofus Unity. Retrouvez ci-dessous le fonctionnement des formules de croisement, des enclos et des gains économiques."}
+                                ? "SigilOS Breeding Studio is an open-access, zero-registration interactive simulator calibrated for the Dofus 3.8 update. Find below detailed formulas and mechanics."
+                                : "Le Studio Élevage SigilOS est un simulateur interactif gratuit et accessible sans compte, mis à jour pour la MàJ 3.8 de Dofus Unity. Retrouvez ci-dessous le fonctionnement des formules de croisement, des enclos et des gains économiques."}
                         </p>
                     </div>
 
@@ -259,13 +259,13 @@ export default async function PublicElevagePage() {
                             <div className="p-4 rounded-xl bg-surface/40 border border-border space-y-2">
                                 <strong className="text-xs text-foreground block">
                                     {isEn
-                                        ? "How to earn Genetons in 3.7?"
+                                        ? "How to earn Genetons?"
                                         : "Comment obtenir un maximum de Génétons ?"}
                                 </strong>
                                 <p className="text-xs text-muted-foreground leading-relaxed">
                                     {isEn
-                                        ? "Genetons are awarded when a newborn surpasses all ancestors in both parents' family trees. Gains scale up to 500 genetons for Gen 9 and 10, exchangeable for stat scrolls and tourmalines."
-                                        : "Un accouplement rapporte des Génétons uniquement si le bébé dépasse toutes les montures des arbres généalogiques des deux parents. Les gains atteignent 500 génétons en Gen 9 et 10, échangeables en [-18, 1] auprès d'Eugène Éton contre des parchemins et tourmalines."}
+                                        ? "Genetons are awarded when a newborn surpasses all ancestors in both parents' family trees. Gains reach 500 genetons at Gen 9 and 0 at Gen 10 (no higher generation), exchangeable for stat scrolls and tourmalines."
+                                        : "Un accouplement rapporte des Génétons uniquement si le bébé dépasse toutes les montures des arbres généalogiques des deux parents. Les gains atteignent 500 génétons en Gen 9 et 0 en Gen 10 (aucune génération supérieure), échangeables en [-18, 1] auprès d'Eugène Éton contre des parchemins et tourmalines."}
                                 </p>
                             </div>
 

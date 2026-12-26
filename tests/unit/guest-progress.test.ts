@@ -8,6 +8,8 @@ import {
   guestProgressExists,
   adoptAnonymousGuestProgress,
   readGuestProgress,
+  writeGuestCompletedIds,
+  writeGuestProgressState,
   type GuestCharacter,
 } from "@/lib/guest-progress";
 
@@ -133,6 +135,35 @@ describe("guest-progress", () => {
       expect(readGuestProgress(SLUG, IOP).completedIds.size).toBe(0);
       store.set(`sigil_guest_${SLUG}_c_moniop-295_steps`, "pas du json");
       expect(readGuestProgress(SLUG, IOP).completedStepsByMs.size).toBe(0);
+    });
+  });
+
+  describe("écriture d'un état invité (réparation / bascule de bloc)", () => {
+    const prefix = guestProgressPrefix(SLUG, null);
+
+    it("writeGuestCompletedIds remplace completed_ms (dédupliqué) sans toucher aux étapes", () => {
+      store.set(`${prefix}steps`, JSON.stringify({ m1: ["s1"] }));
+      writeGuestCompletedIds(prefix, ["m1", "m1"]);
+      expect(JSON.parse(store.get(`${prefix}completed_ms`)!)).toEqual(["m1"]);
+      expect(JSON.parse(store.get(`${prefix}steps`)!)).toEqual({ m1: ["s1"] });
+    });
+
+    it("writeGuestProgressState écrit steps et completed_ms d'un même geste", () => {
+      writeGuestProgressState(prefix, {
+        completedIds: ["m1", "m2", "m1"],
+        completedStepsByMs: new Map([
+          ["m1", new Set(["s1", "s2"])],
+          ["m2", new Set<string>()],
+        ]),
+      });
+      expect(JSON.parse(store.get(`${prefix}steps`)!)).toEqual({
+        m1: ["s1", "s2"],
+        m2: [],
+      });
+      expect(JSON.parse(store.get(`${prefix}completed_ms`)!)).toEqual(["m1", "m2"]);
+      const snapshot = readGuestProgress(SLUG, null);
+      expect([...snapshot.completedIds]).toEqual(["m1", "m2"]);
+      expect([...(snapshot.completedStepsByMs.get("m1") ?? [])]).toEqual(["s1", "s2"]);
     });
   });
 });

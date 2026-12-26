@@ -49,6 +49,8 @@ import {
   guestCharacterSlot,
   guestRouteStorageKey,
   guestRouteOrderStorageKey,
+  writeGuestCompletedIds,
+  writeGuestProgressState,
 } from "@/lib/guest-progress";
 // F2 — sauvegarde du profil local : le fichier ne contient QUE les clés ci-dessus.
 import {
@@ -982,15 +984,20 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
     const snapshot = readGuestProgress(guide.slug, effectiveCharacter);
     // Auto-réparation : un ancien état local pouvait marquer « BLOC VALIDÉ » sans
     // aucune étape cochée (bug du bouton « Tout valider » public). Les blocs sont
-    // toujours recalculés depuis les étapes réellement cochées.
+    // toujours recalculés depuis les étapes réellement cochées, puis persistés pour
+    // que l'overlay et les autres personnages lisent le même état réparé.
     const reconciledCompletedIds = recomputeCompletedMilestones(
       milestones,
       snapshot.completedStepsByMs
     );
+    const storedPrefix = guestProgressPrefix(guide.slug, effectiveCharacter);
+    const hadGhostBlocks =
+      reconciledCompletedIds.size !== snapshot.completedIds.size ||
+      [...reconciledCompletedIds].some((id) => !snapshot.completedIds.has(id));
+    if (hadGhostBlocks) writeGuestCompletedIds(storedPrefix, reconciledCompletedIds);
     setCompletedIds(reconciledCompletedIds);
     setCompletedStepsByMs(snapshot.completedStepsByMs);
     setBookmarksByMs(snapshot.bookmarksByMs);
-    const storedPrefix = guestProgressPrefix(guide.slug, effectiveCharacter);
     setDungeonStates(readDungeonStates(storedPrefix));
     try {
       const storedResources = localStorage.getItem(`${storedPrefix}resources`);
@@ -1500,10 +1507,6 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
   const publicMultiResourceCharacters = useMemo<RushMultiProgressCharacter[]>(() => {
     // Lecture localStorage uniquement APRÈS hydratation (SSR identique au 1er rendu).
     if (!hydrated || !publicMultiState) return [];
-    const seqIdsByMs = new Map<string, string[]>();
-    for (const ms of rawMilestones) {
-      seqIdsByMs.set(ms.id, (ms.sequences ?? []).map((seq) => seq.id));
-    }
     return publicMultiState.characterSlots.map((slot) => {
       const declared = declaredPublicMulti.find((entry) => entry.slot === slot);
       const active = slot === publicMultiActiveSlot;
@@ -1520,9 +1523,8 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
                 serverId: visitor?.serverId ?? null,
               };
         const snapshot = readGuestProgress(guide.slug, guestChar);
-        for (const msId of snapshot.completedIds) {
-          for (const seqId of seqIdsByMs.get(msId) ?? []) completed.add(seqId);
-        }
+        // Les étapes réellement cochées font foi : un vieux `completed_ms` fantôme
+        // ne doit pas compter toutes les quêtes d'un bloc pour un autre personnage.
         for (const steps of snapshot.completedStepsByMs.values()) {
           for (const id of steps) completed.add(id);
         }
@@ -1553,7 +1555,6 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
     declaredPublicMulti,
     publicMultiActiveSlot,
     completedSeqIds,
-    rawMilestones,
     publicAlignmentIndex,
     guide.slug,
     visitor?.serverId,
@@ -1734,19 +1735,10 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
 
       setCompletedStepsByMs(plan.stepsByMilestone);
       setCompletedIds(plan.completedMilestoneIds);
-      if (typeof window !== "undefined") {
-        try {
-          const stepsObj: Record<string, string[]> = {};
-          plan.stepsByMilestone.forEach((set, k) => {
-            stepsObj[k] = Array.from(set);
-          });
-          localStorage.setItem(`${storagePrefix}steps`, JSON.stringify(stepsObj));
-          localStorage.setItem(
-            `${storagePrefix}completed_ms`,
-            JSON.stringify(Array.from(plan.completedMilestoneIds))
-          );
-        } catch {}
-      }
+      writeGuestProgressState(storagePrefix, {
+        completedIds: plan.completedMilestoneIds,
+        completedStepsByMs: plan.stepsByMilestone,
+      });
     },
     [milestones, storagePrefix, applyResourceChecksForQuest]
   );
@@ -1984,7 +1976,18 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
       setCharacter(normalized);
 
       const snapshot = readGuestProgress(guide.slug, normalized);
-      setCompletedIds(snapshot.completedIds);
+      // Même réconciliation qu'à l'hydratation : un état adopté ou rechargé ne doit
+      // jamais garder un « BLOC VALIDÉ » sans étapes (et le stockage est réparé).
+      const reconciledCompletedIds = recomputeCompletedMilestones(
+        milestones,
+        snapshot.completedStepsByMs
+      );
+      const targetPrefix = guestProgressPrefix(guide.slug, normalized);
+      const hadGhostBlocks =
+        reconciledCompletedIds.size !== snapshot.completedIds.size ||
+        [...reconciledCompletedIds].some((id) => !snapshot.completedIds.has(id));
+      if (hadGhostBlocks) writeGuestCompletedIds(targetPrefix, reconciledCompletedIds);
+      setCompletedIds(reconciledCompletedIds);
       setCompletedStepsByMs(snapshot.completedStepsByMs);
       setBookmarksByMs(snapshot.bookmarksByMs);
       // Même défaut qu'au premier rendu : tous les blocs ouverts.

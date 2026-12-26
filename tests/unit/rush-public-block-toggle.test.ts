@@ -142,4 +142,82 @@ describe("validation d'un bloc Rush public — parité avec l'interne", () => {
     ]);
     expect(plan.removedSeqIds).toEqual(["e1", "e2"]);
   });
+
+  it("dévalider un bloc entier retire les prérequis cascadés devenus inutiles (parité interne)", () => {
+    const cascadeGuide = [
+      block("emeraude", "DOFUS", [
+        seq("e1", "Étape Émeraude 1", [{ type: "prereq_text", name: "B1" }]),
+      ]),
+      // Bloc prérequis non terminé (b2 reste à faire) : b1 n'avait été coché que
+      // par la cascade de e1, donc il doit repartir à zéro avec le bloc dévalidé.
+      block("blocB", "QUETE_SERIE", [seq("b1", "B1"), seq("b2", "B2")]),
+    ];
+    const initial = new Map<string, Set<string>>([
+      ["emeraude", new Set(["e1"])],
+      ["blocB", new Set(["b1"])],
+    ]);
+    const plan = planPublicBlockToggle({
+      milestones: cascadeGuide,
+      stepsByMilestone: initial,
+      targetMilestoneId: "emeraude",
+      completeAll: false,
+    });
+    expect([...(plan.stepsByMilestone.get("emeraude") ?? [])]).toEqual([]);
+    expect([...(plan.stepsByMilestone.get("blocB") ?? [])]).toEqual([]);
+    expect(plan.completedMilestoneIds.size).toBe(0);
+    expect(plan.removedSeqIds).toEqual(["e1", "b1"]);
+    expect(plan.resourceUpdates).toEqual([
+      { sequenceId: "e1", checked: false },
+      { sequenceId: "b1", checked: false },
+    ]);
+  });
+
+  it("un prérequis cascadé encore utile à un autre bloc validé est conservé", () => {
+    const cascadeGuide = [
+      block("blocA", "QUETE_SERIE", [
+        seq("a1", "A1", [{ type: "prereq_text", name: "P1" }]),
+      ]),
+      block("blocB", "QUETE_SERIE", [
+        seq("b1", "B1", [{ type: "prereq_text", name: "P1" }]),
+      ]),
+      block("prereq", "QUETE_SERIE", [seq("p1", "P1")]),
+    ];
+    const initial = new Map<string, Set<string>>([
+      ["blocA", new Set(["a1"])],
+      ["blocB", new Set(["b1"])],
+      ["prereq", new Set(["p1"])],
+    ]);
+    const plan = planPublicBlockToggle({
+      milestones: cascadeGuide,
+      stepsByMilestone: initial,
+      targetMilestoneId: "blocA",
+      completeAll: false,
+    });
+    expect([...plan.stepsByMilestone.get("blocB") ?? []]).toEqual(["b1"]);
+    expect([...plan.stepsByMilestone.get("prereq") ?? []]).toEqual(["p1"]);
+    expect(plan.removedSeqIds).toEqual(["a1"]);
+  });
+
+  it("dévalider un sous-périmètre ne retire pas les prérequis des autres branches", () => {
+    const scoped = [
+      block("chapitre", "DOFUS", [
+        seq("a1", "A1", [{ type: "prereq_text", name: "P1" }]),
+        seq("a2", "A2", [{ type: "prereq_text", name: "P2" }]),
+      ]),
+      block("prereq", "QUETE_SERIE", [seq("p1", "P1"), seq("p2", "P2")]),
+    ];
+    const initial = new Map<string, Set<string>>([
+      ["chapitre", new Set(["a1"])],
+      ["prereq", new Set(["p1", "p2"])],
+    ]);
+    const plan = planPublicBlockToggle({
+      milestones: scoped,
+      stepsByMilestone: initial,
+      targetMilestoneId: "chapitre",
+      completeAll: false,
+      scopeSeqIds: ["a1"],
+    });
+    expect([...plan.stepsByMilestone.get("chapitre") ?? []]).toEqual([]);
+    expect([...plan.stepsByMilestone.get("prereq") ?? []]).toEqual(["p1", "p2"]);
+  });
 });

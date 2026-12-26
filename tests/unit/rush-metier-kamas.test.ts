@@ -33,6 +33,13 @@ describe("métiers — casse, accents et libellé éditorial", () => {
         expect(entries[0]).toMatchObject({ id: "eleveur", name: "Éleveur" });
     });
 
+    it("normalizeMetiers résout aussi un ancien libellé éditorial stocké dans le profil", () => {
+        const entries = normalizeMetiers([
+            { name: "Éleveur · Être Éleveur 20", level: 20 },
+        ]);
+        expect(entries[0]).toEqual({ id: "eleveur", name: "Éleveur", level: 20 });
+    });
+
     it("l'action membres résout le métier via resolveMetierJob (pas getJob brut)", () => {
         const action = read("src/server/actions/rush-metier-actions.ts");
         expect(action).toContain("resolveMetierJob(metierName)");

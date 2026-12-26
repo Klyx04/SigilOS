@@ -38,14 +38,16 @@ export function normalizeMetiers(raw: unknown): MetierEntry[] {
     let name = "";
     let level = 200; // convention : les métiers renseignés sont maxés à 200.
     if (typeof e === "string") {
-      const job = getJob(e);
+      const job = resolveMetierJob(e);
       id = job?.id || e;
       name = job?.name || e;
     } else if (e && typeof e === "object") {
       const o = e as any;
-      const job = getJob(o.name || o.id);
-      id = typeof o.id === "string" ? o.id : job?.id || (typeof o.name === "string" ? o.name : "");
-      name = typeof o.name === "string" ? o.name : job?.name || "";
+      const rawName = typeof o.name === "string" ? o.name : "";
+      const rawId = typeof o.id === "string" ? o.id : "";
+      const job = resolveMetierJob(rawName || rawId);
+      id = job?.id || rawId || rawName;
+      name = job?.name || rawName || rawId;
       if (typeof o.level === "number") level = o.level;
     }
     if (!name || seen.has(id)) continue;

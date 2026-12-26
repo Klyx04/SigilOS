@@ -17,6 +17,7 @@ import { isRushNonQuestBlock } from "./rush-block-types";
 import { isInfoSequence } from "./rush-guide-utils";
 import {
   planPrerequisiteCascade,
+  planPrerequisiteRemoval,
   type RushCascadeMilestone,
 } from "./rush-prereq-cascade";
 import {
@@ -111,14 +112,25 @@ export function planPublicBlockToggle(input: {
   const scope = requestedScope ? content.filter((sequence) => requestedScope.has(sequence.id)) : content;
   const scopeIds = scope.map((sequence) => sequence.id);
 
-  if (completeAll) {
-    const completedBefore = new Set<string>();
-    for (const steps of nextSteps.values()) {
-      for (const id of steps) completedBefore.add(id);
+  const sequenceById = new Map<string, RushSequence>();
+  const ownerBySequence = new Map<string, string>();
+  for (const milestone of milestones) {
+    for (const sequence of milestone.sequences ?? []) {
+      sequenceById.set(sequence.id, sequence);
+      ownerBySequence.set(sequence.id, milestone.id);
     }
+  }
 
-    // Une seule variante par groupe à choix (la déjà cochée si possible).
-    const checkIds = choiceRepresentatives(content, scopeIds, completedBefore);
+  const completedBefore = new Set<string>();
+  for (const steps of nextSteps.values()) {
+    for (const id of steps) completedBefore.add(id);
+  }
+
+  if (completeAll) {
+    // Une seule variante par groupe à choix (la déjà cochée si possible), en se
+    // limitant aux étapes déjà validées DU BLOC cible — comme l'interne.
+    const previousTargetSteps = nextSteps.get(targetMilestoneId) ?? new Set<string>();
+    const checkIds = choiceRepresentatives(content, scopeIds, previousTargetSteps);
     const plan = planPrerequisiteCascade({
       milestones: cascadeMilestones(milestones),
       completed: completedBefore,
@@ -126,15 +138,6 @@ export function planPublicBlockToggle(input: {
       targetSequenceIds: checkIds,
     });
     const toCheck = [...new Set([...plan.target, ...plan.added])];
-
-    const sequenceById = new Map<string, RushSequence>();
-    const ownerBySequence = new Map<string, string>();
-    for (const milestone of milestones) {
-      for (const sequence of milestone.sequences ?? []) {
-        sequenceById.set(sequence.id, sequence);
-        ownerBySequence.set(sequence.id, milestone.id);
-      }
-    }
 
     const resourceUpdates: PublicBlockToggleResourceUpdate[] = [];
     for (const sequenceId of toCheck) {
@@ -167,14 +170,34 @@ export function planPublicBlockToggle(input: {
     };
   }
 
-  // Dévalidation : on retire le périmètre du bloc cible (même geste que le bouton
-  // public existant), sans toucher aux prérequis éventuellement cochés ailleurs.
+  // Dévalidation : on retire le périmètre du bloc cible. Pour un bloc ENTIER, on
+  // retire aussi les prérequis que la cascade avait ajoutés et qui ne sont plus
+  // impliqués par aucun autre bloc encore validé (même règle que l'interne
+  // `planPrerequisiteRemoval`). Une dévalidation de sous-périmètre (route/Ordre)
+  // ne touche pas aux prérequis des autres branches.
+  const completedBeforeIds = recomputeCompletedMilestones(milestones, nextSteps);
   const before = new Set(nextSteps.get(targetMilestoneId) ?? []);
   const removedSeqIds: string[] = [];
   for (const sequenceId of scopeIds) {
     if (before.has(sequenceId)) removedSeqIds.push(sequenceId);
     nextSteps.get(targetMilestoneId)?.delete(sequenceId);
   }
+
+  if (!requestedScope) {
+    const removal = planPrerequisiteRemoval({
+      milestones: cascadeMilestones(milestones),
+      completed: completedBefore,
+      completedMilestoneIds: completedBeforeIds,
+      removedMilestoneId: targetMilestoneId,
+    });
+    for (const sequenceId of removal.remove) {
+      const ownerId = ownerBySequence.get(sequenceId);
+      if (!ownerId) continue;
+      const steps = nextSteps.get(ownerId);
+      if (steps?.delete(sequenceId)) removedSeqIds.push(sequenceId);
+    }
+  }
+
   return {
     stepsByMilestone: nextSteps,
     completedMilestoneIds: recomputeCompletedMilestones(milestones, nextSteps),

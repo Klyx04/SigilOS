@@ -50,8 +50,20 @@ describe("Prérequis — le public refuse EXACTEMENT ce que l'interne refuse", (
     expect(PUB).toMatch(/const plan = planPublicBlockToggle\(\{/);
     const helper = codeOf("src/lib/rush-public-block-toggle.ts");
     expect(helper).toMatch(/planPrerequisiteCascade\(/);
-    expect(helper).toMatch(/choiceRepresentatives\(content, scopeIds, completedBefore\)/);
+    expect(helper).toMatch(/planPrerequisiteRemoval\(/);
+    expect(helper).toMatch(/choiceRepresentatives\(content, scopeIds, previousTargetSteps\)/);
     expect(helper).toMatch(/planRequiredDungeonChecks\(/);
+    // Overlay public (PiP) : même règle pure, mêmes donjons, même stockage réparé.
+    const overlay = codeOf("src/app/overlay/guide/[guildId]/[slug]/GuideOverlayClient.tsx");
+    expect(overlay).toMatch(/const plan = planPublicBlockToggle\(\{/);
+    expect(overlay).toMatch(/writeGuestProgressState\(storagePrefix,/);
+    expect(overlay).toMatch(/writeDungeonStates\(storagePrefix, updates\)/);
+    expect(overlay).toMatch(/clearDungeonStatesForSequence\(storagePrefix, sequenceId\)/);
+    // Les blocs fantômes sont réparés ET persistés, y compris au changement de personnage,
+    // et les autres personnages ne comptent que leurs étapes réellement cochées.
+    expect(PUB).toMatch(/writeGuestCompletedIds\(storedPrefix, reconciledCompletedIds\)/);
+    expect(PUB).toMatch(/writeGuestCompletedIds\(targetPrefix, reconciledCompletedIds\)/);
+    expect(PUB).not.toMatch(/for \(const msId of snapshot\.completedIds\)/);
   });
 
   it("la quête verrouillée se dit : carte danger, case inerte, prérequis nommés", () => {

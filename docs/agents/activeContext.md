@@ -6,6 +6,15 @@
 > consultables via `git log -p -- docs/agents/activeContext.md` (l'historique git n'est pas concerné).
 > En fin de session : ajouter le nouveau bloc EN HAUT, et **sortir le 7ᵉ** (récupérable via `git log`).
 
+## Session 26/12/2026 (suite 155) — **Alertes Sentry & CodeQL : hydratations, bruit, N+1 et sanitisation FAQ** — branche `fix/alertes-sentry-codeql`
+
+> **Demandes user** : captures « Security and quality 11 » et flux Sentry — « c'est bien d'empiler les alertes mais tu les traites jamais » → tout traiter et enchaîner.
+> **Mesures** : 11 = 9 alertes Dependabot + 2 CodeQL (guide-theme) ; Sentry beta : hydratations Rush public (67 events, portail `typeof document`), missions (`toLocaleString()` non déterministe), dashboard (`formatDistanceToNow`), guilde (`toLocaleDateString` UTC vs Paris), `querySelector('#1-crer-une-run')`, bruit Calendar/Metamob 4xx/SessionRevocation, N+1 GuildConfig `sync-members`.
+> **Fait** : portails Rush public/interne montés après hydratation ; `formatGroupedInteger` dans GuildProgressBar/MissionXpOverrideControl/KamaContributionWidget + dates Europe/Paris ; GuildActivityFeed monté après mount ; `getElementById` doc-drawer ; `isCalendarChannelMissingError` (warn) + `isMetamobClientRejection` (warn) + SessionRevocation warn (fail-closed conservé) ; `stripTags` via `html-lite` parse5 (double décodage + sanitisation incomplète) ; préchargement unique `GuildConfig` dans `sync-members` ; verrou `alertes-sentry-codeql` (10 tests).
+> **Preuves** : ciblés 8 fichiers / 51 tests verts ; suite complète `--testTimeout=15000` **1017 fichiers / 9988 tests** ; `npx tsc --noEmit` 0 ; `npm run lint` 0 erreur ; PR #1740 mergée `e0357b863`.
+> **Reste / ops** : PR → CI → merge `dev` → bêta ; Sentry à re-contrôler après déploiement ; N+1 stream = faux positif documenté, N+1 API Dofensive = repli live attendu, socket hang up /img = événement ancien externe ; lot Dependabot restant (domutils/css-what/mysql2/minimatch/semver).
+> **Rotation** : bloc « suite 150 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
+
 ## Session 26/12/2026 (suite 154) — **BullMQ 6 : Job Schedulers à la place des crons repeatable supprimés (alertes cron-parser/semver)** — branche `fix/bullmq-6-job-schedulers`
 
 > **Demandes user** : PR Dependabot #1680 bloquée depuis 4 jours (« on l'a passe ou pas ? c'est quoi ? ») → verdict non (titre trompeur : alerte cron-parser medium via bullmq 5→6 majeur), fermée et lot dédié.
@@ -51,10 +60,4 @@
 > **Reste** : nettoyage module God vague 1 ; lots suivants (quêtes/PNJ/Almanax/missions/icônes/tuiles, fiches, Gouache, éjection) ; **prod standby : obligatoirement `--apply e` (dump + apply) avant/avec le déploiement du runtime, sinon les fiches historiques `source !== client` sortent du sitemap** (prérequis documenté dans le plan).
 > **Rotation** : bloc « suite 144 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
 
-## Session 26/12/2026 (suite 150) — **Pilote DA : correctifs mobile + habillage des modales** — branche `fix/da-pilote-mobile-modales`
-
-> **Demandes user** : « pas responsive téléphone », « bulle profil etc. y'a plus », « et quid de toutes les modales ? », question sur le poids et la généralisation partout.
-> **Fait** : barre du haut allégée sur mobile (`hidden lg:flex` RBAC, flux `hidden md:flex`, profil 44 px), tiroir mobile sans gap avec place pour la croix et croix peinte, modales DA habillées (cadre, tête/corps/pied, panneaux, champs et boutons peints). Verrou `da-pilote-mobile-modales` (4 tests).
-> **Preuves** : tests ciblés verts ; `npx tsc --noEmit` 0 ; lint 0 erreur ; suite complète 9 921/9 929 verts (8 scans lents en timeout sous charge parallèle, repassés verts seuls).
-> **Reste / ops** : PR → CI → merge `dev` → bêta ; contrôle visuel mobile réel ; généralisation « carnet de guilde » à tous les modules/écrans ; mesure Lighthouse du poids ; détail des panneaux de modales module par module.
 

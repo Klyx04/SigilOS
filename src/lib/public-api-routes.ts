@@ -45,7 +45,9 @@ export const PUBLIC_API_ROUTES: readonly PublicApiRoute[] = [
 
     // Images publiques (Googlebot y accède pour le rendu des pages)
     { method: "GET", pattern: /^\/api\/assets-dofus\/[^/]+\/[^/]+\/?$/, note: "icônes de jeu (proxy auto-siphon)" },
-    { method: "GET", pattern: /^\/api\/proxy-image\/?$/, note: "proxy d'images externes allowlistées", cost: 5, passRequired: true, distributedQuota: true },
+    // Coût 2 (60 pts/min → 30 images/min/IP), sans ticket : les embeds Discord de la galerie
+    // (`resolveDiscordImage`) sont récupérés par les serveurs Discord sans cookie.
+    { method: "GET", pattern: /^\/api\/proxy-image\/?$/, note: "proxy d'images externes allowlistées", cost: 2, distributedQuota: true },
     { method: "GET", pattern: /^\/api\/storage\/.+$/, note: "fichiers publics + RBAC interne (storage)" },
 
     // Géométrie / cartes publiques

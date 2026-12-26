@@ -184,8 +184,10 @@ describe("public-api-guard — quotas distribués coûtés + ticket de passage",
         expect(planPublicApiRequest("POST", "/api/discord/interactions", { hasSession: false, hasValidPass: false })).toBeNull();
     });
 
-    it("le coût est borné (jamais 0 ni négatif)", () => {
-        const plan = planPublicApiRequest("GET", "/api/proxy-image", { hasSession: false, hasValidPass: true });
-        expect(plan).toMatchObject({ cost: 5, limitPerMinute: 60 });
+    it("proxy-image : coût 2 → 30 images/min/IP, sans ticket (embeds Discord de la galerie)", () => {
+        const withPass = planPublicApiRequest("GET", "/api/proxy-image", { hasSession: false, hasValidPass: true });
+        expect(withPass).toMatchObject({ cost: 2, limitPerMinute: 60, passRequired: false, passSatisfied: true });
+        const withoutPass = planPublicApiRequest("GET", "/api/proxy-image", { hasSession: false, hasValidPass: false });
+        expect(withoutPass).toMatchObject({ cost: 2, limitPerMinute: 60, passSatisfied: true });
     });
 });

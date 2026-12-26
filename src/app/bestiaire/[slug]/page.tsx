@@ -61,14 +61,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         ),
         alternates: { canonical: `${getAppBaseUrl()}/bestiaire/${slugifyBossName(fiche.name)}` },
         /**
-         * 🔎 Indexation : on n'injecte pas **5 129 pages auto-générées** dans l'index. Une fiche
-         * servie par le seul bestiaire local du client (mêmes paliers/sorts que partout, sans
-         * butin ni encyclopédie) est en `noindex, follow` ; une fiche **siphonnée** (butin,
-         * encyclopédie, zone — contenu réel) reste indexable et entre au sitemap
-         * (`listSiphonedNormalMonsterSlugs`). Le volume indexé est donc borné et grandit avec
-         * le siphon, jamais avec le bestiaire.
+         * 🔎 Indexation : on n'injecte pas **5 205 pages auto-générées** dans l'index. Une fiche
+         * catalogue ajoutée par la Passe E (`documented: false`) ou servie par le seul bestiaire
+         * local est en `noindex, follow` ; seules les fiches **documentées** historiques restent
+         * indexables et entrent au sitemap (`listSiphonedNormalMonsterSlugs`). Le volume indexé
+         * reste donc borné.
          */
-        robots: fiche.source === "siphon" ? undefined : { index: false, follow: true },
+        robots: fiche.documented ? undefined : { index: false, follow: true },
     };
 }
 

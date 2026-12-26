@@ -32,7 +32,8 @@ function safeStringify(data: unknown): string {
 export async function withCache<T>(
     key: string,
     ttlSeconds: number,
-    fetcher: Fetcher<T>
+    fetcher: Fetcher<T>,
+    shouldCache?: (value: T) => boolean
 ): Promise<T> {
     // 1. Skip Redis if not ready
     if (redis.status !== "ready") {
@@ -54,11 +55,14 @@ export async function withCache<T>(
         // 3. Cache Miss - Fetch from source
         const data = await fetcher();
 
-        // 4. Store in Cache (Background)
+        // 4. Store in Cache (Background) — un appelant peut refuser de persister un résultat
+        // dégradé (ex. sommaire bestiaire construit sur le repli statique quand la base est down).
         // We don't await this to keep response time fast
-        redis.set(key, safeStringify(data), "EX", ttlSeconds).catch((err) => {
-            console.error("[Cache] Failed to set key:", key, err);
-        });
+        if (!shouldCache || shouldCache(data)) {
+            redis.set(key, safeStringify(data), "EX", ttlSeconds).catch((err) => {
+                console.error("[Cache] Failed to set key:", key, err);
+            });
+        }
 
         return data;
     } catch (error) {

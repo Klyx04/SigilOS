@@ -32,10 +32,13 @@ import { zoneNameKey } from "@/lib/zone-label";
 import { syncZonesFromDofusDbCore, type ZonesSyncSource } from "@/lib/zones-siphon";
 import { syncMonsterFamiliesCore } from "@/lib/monster-families-siphon";
 import { dofusdbFicheInit, getMonsterStats as getMonsterStatsCore, getLocalMonsterFiche, type MonsterFicheSource } from "@/lib/monster-stats-core";
+import { getUnityBestiary } from "@/lib/unity-bestiary";
 import {
-    listUnityMonsters,
-    getUnityBestiary,
-} from "@/lib/unity-bestiary";
+    BESTIARY_HUB_CACHE_KEY,
+    listClientMonstersBySubarea,
+    loadClientMonsterCatalog,
+    loadClientMonsterCatalogState,
+} from "@/lib/monster-catalog";
 import {
     searchNormalMonsters as searchNormalMonstersRule,
     listNormalMonsters,
@@ -45,13 +48,14 @@ import {
 } from "@/lib/monster-fiche";
 import {
     buildSubareaFamilies,
+    buildSubareaFamiliesFromCatalog,
     subareaMonsterIds,
     subareaIdsForMonster,
 } from "@/lib/subarea-monsters";
 import { BOUNTY_RACE_IDS } from "@/lib/bounty";
 import { slugifyBossName } from "@/lib/boss-slug";
 import { excludedNormalMonsterKeys, listSiphonedNormalMonsterSlugs } from "@/server/game/normal-monster-scope";
-import { monsterRaces, monsterSuperRaces } from "@/lib/monster-races";
+
 
 const normStr = (s: string | null | undefined): string =>
     (s ?? "")
@@ -495,85 +499,36 @@ export async function getBestiaireCatalog(): Promise<ActionResponse<BestiaireEnt
 }
 
 /**
- * Familles des monstres du bestiaire local : **référentiel complet** (`monster-races.json`,
- * 264 races + 35 super-races) complété, en repli, par les libellés portés par
- * `dungeon-monsters.json`. Sert de libellé d'appoint dans les listes **et** de 2ᵉ niveau de
- * filtre (une race sans libellé connu n'est jamais proposée — aucun nom inventé).
- */
-let monsterRaceLabelsCache: Map<number, LocalMonsterRace> | null = null;
-
-interface LocalMonsterRace {
-    name: string;
-    superRaceId: number | null;
-    superRaceName: string | null;
-}
-
-function localMonsterRaces(): Map<number, LocalMonsterRace> {
-    if (monsterRaceLabelsCache) return monsterRaceLabelsCache;
-    const races = new Map<number, LocalMonsterRace>();
-    const superRaces = monsterSuperRaces();
-
-    // 1. Référentiel officiel (races + super-races).
-    for (const [id, race] of monsterRaces()) {
-        races.set(id, {
-            name: race.name,
-            superRaceId: race.superRaceId,
-            superRaceName: race.superRaceId ? (superRaces.get(race.superRaceId) ?? null) : null,
-        });
-    }
-
-    // 2. Repli : les libellés déjà siphonnés dans `dungeon-monsters.json` (si le référentiel
-    //    manque sur un environnement, on garde les 132 familles des donjons).
-    try {
-        for (const m of getLocalDungeonMonstersData()?.monsters ?? []) {
-            const id = Math.floor(Number(m?.raceId) || 0);
-            const label = String(m?.raceName ?? '').trim();
-            if (id > 0 && label && !races.has(id)) {
-                races.set(id, { name: label, superRaceId: null, superRaceName: null });
-            }
-        }
-    } catch (e) {
-        logger.warn('[localMonsterRaces] Familles locales de repli indisponibles:', { error: String(e) });
-    }
-
-    monsterRaceLabelsCache = races;
-    return races;
-}
-
-/**
- * Construit les lignes du bestiaire local avec leur famille connue (`raceId` → libellé) et
- * leur drapeau « a déjà sa fiche » (exclusions lues en base, **source unique**
- * `@/server/game/normal-monster-scope`). Une seule préparation pour la liste, la recherche
- * et les facettes de familles.
+ * Construit les lignes du bestiaire **client synchronisé** (`MonsterStat` Passe E, 5 205
+ * fiches) avec leur famille et leur drapeau « a déjà sa fiche » (exclusions lues en base,
+ * source unique `@/server/game/normal-monster-scope`). Une seule préparation pour la liste,
+ * la recherche et les facettes de familles ; les fichiers statiques ne servent qu'au repli
+ * si la base est illisible.
  */
 async function normalMonsterRows() {
-    const [excluded, races] = await Promise.all([
+    const [excluded, catalog] = await Promise.all([
         excludedNormalMonsterKeys(),
-        Promise.resolve(localMonsterRaces()),
+        loadClientMonsterCatalog(),
     ]);
-    return listUnityMonsters()
-        .filter((m) => m && m.id > 0 && m.name)
-        .map((m) => {
-            const raceId = Math.floor(Number(m.raceId) || 0);
-            const race = races.get(raceId) ?? null;
-            return {
-                monsterId: m.id,
-                name: m.name,
-                raceId,
-                raceName: race?.name ?? null,
-                superRaceId: race?.superRaceId ?? null,
-                superRaceName: race?.superRaceName ?? null,
-                level: Math.floor(Number(m.grades?.[0]?.level) || 0),
-                isBoss: excluded.has(slugifyBossName(m.name)),
-            };
-        });
+    return catalog
+        .filter((row) => row.monsterId > 0 && row.name)
+        .map((row) => ({
+            monsterId: row.monsterId,
+            name: row.name,
+            raceId: row.raceId,
+            raceName: row.raceName,
+            superRaceId: row.superRaceId,
+            superRaceName: row.superRaceName,
+            level: row.level,
+            isBoss: excluded.has(row.slug),
+        }));
 }
 
 /**
  * Liste / recherche des **monstres normaux** — hors boss de donjon (dont raid et anomalie),
- * avis de recherche et titans. Source : le **bestiaire local du client**
- * (`public/game-data/unity-bestiary.json`, 5 129 monstres, versionné), zéro réseau et zéro
- * appel tiers ; seules les exclusions viennent de la base.
+ * avis de recherche et titans. Source : le **catalogue client synchronisé** (`MonsterStat`,
+ * 5 205 fiches, repli statique), zéro réseau et zéro appel tiers ; les exclusions viennent de
+ * la base.
  *
  * 🎯 Demande user (11/10/2026) : l'onglet « Monstres » du Bestiaire ne trouvait que les
  * 800 monstres référencés par les familles de donjons (`dungeon-monsters.json`) ⇒
@@ -656,11 +611,11 @@ export interface BestiaryHubFamily {
 }
 
 export interface BestiaryHubResponse {
-    /** Nombre de fiches **documentées** (contenu siphonné, indexables/sitemap). */
+    /** Nombre de fiches **documentées** (contenu historique, indexables/sitemap). */
     documented: number;
     /** Nombre d'espèces réellement **listées** dans le sommaire (toutes les espèces normales). */
     listed: number;
-    /** Taille du bestiaire local du client (5 129) — pour dire « N sur M » sans mentir. */
+    /** Taille du catalogue client (5 205) — pour dire « N sur M » sans mentir. */
     bestiarySize: number;
     families: BestiaryHubFamily[];
     /** Vrai si le sommaire est tronqué (garde-fou : jamais des milliers de liens d'un coup). */
@@ -676,16 +631,17 @@ export interface BestiaryHubResponse {
 const BESTIARY_HUB_MAX_LINKS = 6000;
 
 /**
- * 🚦 Cache du sommaire (Redis, `withCache`) — **mesure du 12/10/2026**.
+ * 🚦 Cache du sommaire (Redis, `withCache`, clé `BESTIARY_HUB_CACHE_KEY` dans `monster-catalog`) —
+ * **mesure du 12/10/2026**.
  *
  * `/bestiaire` est une page **dynamique** (`auth()` + nonce CSP par requête ⇒ `Cache-Control:
  * private, no-store`, donc aucun cache HTTP ; `src/lib/csp.ts` : `script-src` nonce-based, une page
- * 100 % statique bloquerait les JSON-LD). Or elle relisait **5 129** monstres à **chaque** visite
+ * 100 % statique bloquerait les JSON-LD). Or elle relisait **5 205** monstres à **chaque** visite
  * pour reconstruire ~9 000 objets : 6,4 Mo de HTML, 4 399 `<img>`, 1,9 s de TTFB mesurés en bêta
- * (« ça fait lagger notre site »). La donnée ne change qu'au siphon ⇒ 1 h de cache est sûre, et
- * `withCache` retombe sur la source si Redis est indisponible (jamais d'écran vide, jamais d'erreur).
+ * (« ça fait lagger notre site »). La donnée ne change qu'au siphon/Passe E ⇒ 1 h de cache est sûre ;
+ * la clé inclut l'état base (un apply Passe E la change), et un repli dégradé (base illisible)
+ * n'est jamais mis en cache Redis.
  */
-const BESTIARY_HUB_CACHE_KEY = "bestiary:hub:v2";
 const BESTIARY_HUB_TTL_SECONDS = 3600;
 
 /**
@@ -696,25 +652,57 @@ const BESTIARY_HUB_TTL_SECONDS = 3600;
  * siphonnées listées en HTML » puis **« il manque un paquet de monstres, les types de créatures
  * sont jamais complets »**. Le sommaire ne listait que les **58** fiches siphonnées ⇒ chaque
  * famille affichait « 1 fiche » et le sommaire paraissait vide. Il liste maintenant **toutes**
- * les espèces normales (source : bestiaire local du client, 5 129), sous leur libellé de famille
- * complet (`monster-races.json`, 264 races + 35 super-races).
+ * les espèces normales (source : catalogue client synchronisé en base, 5 205 fiches, repli
+ * statique), sous leur libellé de famille officiel.
  *
  * L'indexation reste **bornée** : les fiches auto-générées (sans contenu siphonné) sont servies
  * en `noindex, follow` (voir `/bestiaire/[slug]`) ; seules les fiches **documentées** vont au
  * sitemap (`listSiphonedNormalMonsterSlugs`, même source). Boss / avis / titans sont écartés
  * (ils ont leur URL `/boss/<slug>`).
  */
+/**
+ * Clé de cache **versionnée par l'état de la base** : un `--apply e` change le nombre de
+ * `MonsterStat` ou leur `lastSyncedAt` ⇒ la clé change immédiatement (aucune purge Redis
+ * manuelle, y compris depuis un script ops séparé de l'app). Requête d'agrégat minime.
+ */
+async function bestiaryHubCacheKey(): Promise<string> {
+    try {
+        const aggregate = await db.monsterStat.aggregate({
+            _count: { _all: true },
+            _max: { lastSyncedAt: true },
+        });
+        const count = Number(aggregate._count?._all ?? 0);
+        const max =
+            aggregate._max?.lastSyncedAt instanceof Date
+                ? aggregate._max.lastSyncedAt.getTime()
+                : Number(new Date(aggregate._max?.lastSyncedAt ?? 0).getTime()) || 0;
+        return `${BESTIARY_HUB_CACHE_KEY}:${count}:${max}`;
+    } catch {
+        // Base illisible : la clé dégradée ne sera de toute façon pas mise en cache Redis.
+        return `${BESTIARY_HUB_CACHE_KEY}:unavailable`;
+    }
+}
+
 export async function getBestiaryHub(): Promise<ActionResponse<BestiaryHubResponse>> {
     try {
-        // 🚦 Voir `BESTIARY_HUB_CACHE_KEY` : la donnée (5 129 monstres) est calculée 1×/h au lieu
+        // 🚦 Voir `BESTIARY_HUB_CACHE_KEY` : la donnée (5 205 monstres) est calculée 1×/h au lieu
         // d'à chaque visite — c'est le coût par visite qui faisait ramper la page et le site.
-        const data = await withCache(BESTIARY_HUB_CACHE_KEY, BESTIARY_HUB_TTL_SECONDS, async () => {
-            const [documentedSlugs, rows] = await Promise.all([
-                listSiphonedNormalMonsterSlugs(),
-                normalMonsterRows(),
-            ]);
-            return buildBestiaryHubPayload(documentedSlugs, rows);
-        });
+        let degraded = false;
+        const cacheKey = await bestiaryHubCacheKey();
+        const data = await withCache(
+            cacheKey,
+            BESTIARY_HUB_TTL_SECONDS,
+            async () => {
+                const state = await loadClientMonsterCatalogState();
+                degraded = state.degraded;
+                const [documentedSlugs, rows] = await Promise.all([
+                    listSiphonedNormalMonsterSlugs(),
+                    normalMonsterRows(),
+                ]);
+                return buildBestiaryHubPayload(documentedSlugs, rows);
+            },
+            () => !degraded,
+        );
         return { success: true, data };
     } catch (error) {
         logger.error('[getBestiaryHub] Error:', { error });
@@ -801,6 +789,8 @@ export interface MonsterFicheResponse {
     monsterId: number;
     name: string;
     source: MonsterFicheSource;
+    /** Fiche documentée (indexable/sitemap) — les fiches catalogue client restent `noindex`. */
+    documented: boolean;
     /** Payload de fiche (grades, sorts, butin, encyclopédie, passif). */
     data: any;
     /** Fiche officielle DÉJÀ publiée (boss / avis / titan) ⇒ l'appelant y renvoie. */
@@ -1132,12 +1122,14 @@ export async function getZoneMonsters(zoneName: string, subAreaId?: number): Pro
         const zClean = cleanArticle(zoneName);
 
         // ⓪ SOURCE SOUVERAINE (12/10/2026) : la sous-zone RÉELLE de la carte du monde.
-        // `subarea-monsters.json` (siphon DofusDB `monsters[].subareas`, 445 sous-zones,
-        // versionné) dit exactement quels monstres peuplent la sous-zone ⇒ plus aucune
-        // résolution par nom (donc plus aucun faux positif « nom ressemblant ») et aucune
-        // dépendance à la base : les familles viennent des référentiels locaux.
+        // Le catalogue client synchronisé (`MonsterStat.stats.encyclo.subareaIds`) fait foi ;
+        // `listClientMonstersBySubarea` complète avec le dataset statique pour les fiches pas
+        // encore appliquées (base partielle), sans jamais tronquer la sous-zone.
         if (subAreaId) {
-            const { families: subFamilies, monsters: subMonsters } = buildSubareaFamilies(subAreaId);
+            const catalogRows = await listClientMonstersBySubarea(subAreaId);
+            const { families: subFamilies, monsters: subMonsters } = catalogRows.length > 0
+                ? buildSubareaFamiliesFromCatalog(catalogRows)
+                : buildSubareaFamilies(subAreaId);
             if (subMonsters.length > 0) {
                 return {
                     success: true,
@@ -1359,10 +1351,17 @@ export async function getBountiesForZone(zoneName: string, subAreaId?: number): 
         // construction (mesuré en base : Qil Bil → `subareaIds [61]`, Roub' Ignolles → `[6]`).
         if (subAreaId) {
             const avisRaceIds = new Set<number>(BOUNTY_RACE_IDS);
-            const bestiary = getUnityBestiary();
-            const candidates = subareaMonsterIds(subAreaId)
-                .map((id) => bestiary[String(id)])
-                .filter((m) => Boolean(m?.name) && avisRaceIds.has(Math.floor(Number(m?.raceId) || 0)));
+            const catalogRows = await listClientMonstersBySubarea(subAreaId);
+            let candidates = catalogRows
+                .filter((row) => Boolean(row.name) && avisRaceIds.has(Math.floor(Number(row.raceId) || 0)))
+                .map((row) => ({ id: row.monsterId, name: row.name, raceId: row.raceId }));
+            if (candidates.length === 0) {
+                const bestiary = getUnityBestiary();
+                candidates = subareaMonsterIds(subAreaId)
+                    .map((id) => bestiary[String(id)])
+                    .filter((m) => Boolean(m?.name) && avisRaceIds.has(Math.floor(Number(m?.raceId) || 0)))
+                    .map((m) => ({ id: m.id, name: m.name, raceId: m.raceId }));
+            }
 
             if (candidates.length === 0) return { success: true, data: [] };
 

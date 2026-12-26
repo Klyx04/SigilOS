@@ -555,11 +555,18 @@ export interface ReconcileMonsterStat {
     name: string;
     nameEn: null;
     source: "client";
+    /**
+     * Fiche « documentée » (indexable / sitemap). Fixée à la première synchronisation client
+     * depuis l'existence d'une ligne `MonsterStat` : les nouvelles fiches du catalogue client
+     * restent consultables mais en `noindex` (pas de gonflement SEO).
+     */
+    documented: boolean;
     imageUrl: string;
     familyId: number | null;
     coordinates: null;
     encyclo: {
         raceId: number | null;
+        superRaceId: number | null;
         isBoss: null;
         isMiniBoss: null;
         subareaIds: number[];
@@ -1090,11 +1097,13 @@ export function buildMonsterFromSnapshot(
         name: name.slice(0, 160),
         nameEn: null,
         source: "client",
+        documented: false,
         imageUrl,
         familyId: raceId,
         coordinates: null,
         encyclo: {
             raceId,
+            superRaceId,
             isBoss: null,
             isMiniBoss: null,
             subareaIds,

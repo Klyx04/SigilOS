@@ -138,7 +138,7 @@ export default function PresentationContent({
                                 <Calendar className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
                                 <span className="text-muted-foreground">Fondée le</span>
                                 <span className="reg-mono font-semibold">
-                                    {foundedDate.toLocaleDateString("fr-FR", { year: "numeric", month: "long", day: "numeric" })}
+                                    {foundedDate.toLocaleDateString("fr-FR", { year: "numeric", month: "long", day: "numeric", timeZone: "Europe/Paris" })}
                                 </span>
                             </span>
                         )}

@@ -2455,6 +2455,10 @@ const capturedMonsterSet=useMemo(()=>new Set(capturedOcreMonsterIds||[]),[captur
   useEffect(()=>{ if(!celebrate)return; const t=setTimeout(()=>setCelebrate(null),1600); return ()=>clearTimeout(t); },[celebrate]);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [showScrollBottom, setShowScrollBottom] = useState(false);
+  // Portail flottant : rendu seulement après montage (server ≠ client sinon mismatch
+  // d'hydratation — même correctif que le guide Rush public).
+  const [portalReady, setPortalReady] = useState(false);
+  useEffect(() => { setPortalReady(true); }, []);
   useEffect(() => {
     const scrollEl = document.querySelector<HTMLElement>('[data-scroll-container]');
     const target: HTMLElement | Window = scrollEl || window;
@@ -4641,7 +4645,7 @@ const timelineItems=useMemo(()=>{
       </div>
     </div>
     {/* ── Navigation flottante ───────────────────────────────────────────── */}
-    {typeof document !== 'undefined' && createPortal(
+    {portalReady && createPortal(
       <div {...daScope} className="da-portal fixed right-4 z-[var(--z-floating-nav)] flex flex-col items-center gap-1 bg-background/90 border border-success/20 rounded-[6px] py-2 px-1.5 "
         style={{ top: '50%', transform: 'translateY(-50%)' }}
       >

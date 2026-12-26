@@ -36,6 +36,7 @@ import {
     normalizeQuestMonster,
     clearCache,
     MetamobApiError,
+    isMetamobClientRejection as isMetamobClientRejectionError,
     updateQuestSettings,
     updateMonsterTradeParams,
     bulkUpdateMonsters,
@@ -2353,8 +2354,16 @@ export async function updateUserMonsterQuantityAction(rawData: {
         // `error`, chaque rate limit créait une Issue Sentry alors que le client met sa file en
         // pause (`retryAfterMs`) — mesure du 09/11/2026. `warn` = tracé, hors Sentry.
         const isMetamobRateLimit = error instanceof MetamobApiError && error.code === "RATE_LIMIT";
+        const isMetamobClientRejection = isMetamobClientRejectionError(error);
         if (isMetamobRateLimit) {
             logger.warn("[updateUserMonsterQuantityAction] Metamob rate limit", { code: error.code });
+        } else if (isMetamobClientRejection) {
+            // 4xx Metamob : demande refusée côté client (ex. « Erreur 400 lors de la mise à jour bulk »),
+            // cas attendu → `warn`, hors Issue Sentry (mesure du 26/12/2026).
+            logger.warn("[updateUserMonsterQuantityAction] Metamob rejet client", {
+                code: error.code,
+                message: error.message,
+            });
         } else {
             logger.error("[updateUserMonsterQuantityAction] Error:", error);
         }

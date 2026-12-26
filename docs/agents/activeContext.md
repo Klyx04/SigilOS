@@ -6,6 +6,15 @@
 > consultables via `git log -p -- docs/agents/activeContext.md` (l'historique git n'est pas concerné).
 > En fin de session : ajouter le nouveau bloc EN HAUT, et **sortir le 7ᵉ** (récupérable via `git log`).
 
+## Session 26/12/2026 (suite 157) — **Rush : validation de bloc publique = cascade prérequis + donjons, métiers Éleveur, icône Kamas** — branche `fix/rush-blocs-metiers-kamas`
+
+> **Demandes user** : capture « Dofus Émeraude BLOC VALIDÉ 0/8 » + « la validation d'un bloc rush public ne marche pas à contrario de l'interne ; est-ce que ça valide les prérequis de prérequis ? » ; modale métier vide alors que des niveaux sont déclarés (public aussi ?) ; icône Kamas fausse (feuille) ; RBAC clôture staff DJ/quêtes/calendrier/songes.
+> **Mesures** : public `handleToggleChapterAll` filtrait les quêtes verrouillées, ne cascadait aucun prérequis et ajoutait quand même `msId` à `completedIds` (BLOC VALIDÉ 0/8) ; interne `toggleMilestoneProgress` fait `planPrerequisiteCascade` + `planRequiredDungeonChecks` + `planPrerequisiteRemoval` ; même bug dans l'overlay public (`isGuest`) qui écrivait les mêmes clés ; métier : `getJob("ELEVEUR")` ne matchait pas « Éleveur » (accents) et un libellé « Éleveur · Être Éleveur 20 » restait brut → 0 résultat ; Kamas : marqueur éditorial `10000000001` sans image → repli picto ressources (feuille) ; RBAC : aucune permission dédiée « clôture » (DJ : créateur/admin ; Songes : leader/admin ; calendrier : `COMMUNITY_MOD`/`RAID_OFFICER` couvrent déjà annulation/clôture).
+> **Fait** : `src/lib/rush-public-block-toggle.ts` (règle pure : cascade `planPrerequisiteCascade` récursive, choix exclusifs, donjons requis, retrait `planPrerequisiteRemoval`, recalcul des statuts) ; page publique ET overlay public (`isGuest`) branchés dessus + réconciliation persistée de `completed_ms` (hydratation, changement de personnage, multi-comptes) ; métiers : `getJob` insensible casse/accents + `resolveMetierJob` (libellés éditoriaux/niveau), `normalizeMetiers`, `parsePenseBeteMetier` + `getRushMetierMembers` alignés ; Kamas : `KAMAS_ICON_PATH` officielle dans `resolveItemImage`/`ResourceImage`/agrégation ; verrous `rush-public-block-toggle` (8) + `rush-metier-kamas` (9) + `guest-progress`.
+> **Preuves** : ciblés 5 fichiers / 100 tests verts ; suite complète `--testTimeout=30000` **1020 fichiers / 10012 tests verts** ; `npx tsc --noEmit` 0 ; `npm run lint` 0 erreur.
+> **Reste / ops** : PR #1744 → CI → merge `dev` → bêta ; RBAC clôture staff : lot suivant (`fix/rbac-cloture-staff`, réutilise `GAME_OPERATIONS`/`COMMUNITY_MOD`/`RAID_OFFICER`) ; Sentry/alertes : #1740/#1742/#1743 mergées, bêta finale déjà déployée `b83995d`.
+> **Rotation** : bloc « suite 152 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
+
 ## Session 26/12/2026 (suite 156) — **Dependabot soldé : cheerio → html-lite + overrides (0 alerte, 0 vuln npm)** — branche `chore/dependabot-alertes-restantes`
 
 > **Demandes user** : « règle tout » après le lot Sentry/CodeQL (7 alertes Dependabot restantes + 3 avis high dev npm).
@@ -51,14 +60,6 @@
 > **Reste / ops** : PR → CI verte → merge `dev` → `deploy-beta` ; **refonte Gouache complète du Studio `/elevage`** dans un second lot ; ensuite guide serveurs 2027 (illustré) et guide Sylvestre (schémas + images), Dracorunes ; prod standby.
 > **Rotation** : bloc « suite 147 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
 
-## Session 26/12/2026 (suite 152) — **Anti-abus API retouche : `proxy-image` sans ticket (embeds Discord galerie) + coût 2** — branche `fix/api-anti-abus-b-retouches`
-
-> **Demandes user** : « c'est pas le cas avec `/boss` ou `/bestiaire` ? il y a peut-être d'autres pages ? » (audit des seuils anti-abus Lots B/C).
-> **Mesure** : `/boss` et `/bestiaire` ne passent pas par `/api/dofusdb/search` (actions serveur, pas de quota ticket) ; images lazy/paginées (`/bestiaire` 16 familles/36 monstres, `/boss` catalogue + 300 monstres) sous le plafond 1200/min ; cookie posé sur chaque page HTML → quota normal. En revanche `resolveDiscordImage` (partage galerie) pointe `/api/proxy-image` **sans cookie** (serveur Discord) → avec `passRequired: true`, quota 20 pts/min ÷ coût 5 = **4 images/min/IP** : embeds galerie cassables.
-> **Fait** : `src/lib/public-api-routes.ts` : `/api/proxy-image` passe à `cost: 2`, `passRequired` retiré → 60 pts/min ÷ 2 = **30 images/min/IP** même sans cookie (serveur Discord) ; quota distribué et plafond journalier conservés. Test `public-api-guard` ajusté (avec/sans ticket → même plan).
-> **Preuves** : ciblé `public-api-guard` vert ; `tsc` 0 ; pre-commit vert ; PR #1737 CI verte puis merge ; déploiement bêta après merge.
-> **Reste / ops** : PR #1737 → merge → bêta ; pages à surveiller si plainte : `/boss`, `/bestiaire`, `/boss/[dungeonId]`, `/monde` (tuiles `/game-data` plafonnées 1200/min Caddy), `proxy-image` (30/min/IP) ; D8/Anubis/CrowdSec seulement si abus mesuré.
-> **Rotation** : bloc « suite 146 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
 
 
 

@@ -39,15 +39,31 @@ describe("Prérequis — le public refuse EXACTEMENT ce que l'interne refuse", (
     expect(PUB).toMatch(/const isStepLocked = useCallback/);
   });
 
-  it("la validation est gardée fail-closed dans les TROIS chemins d'écriture", () => {
-    // étape · chapitre entier · lot de quêtes
+  it("l'étape seule reste fail-closed ; la validation de bloc cascade les prérequis (parité interne)", () => {
+    // Étape seule : la garde fail-closed reste dans les écritures.
     expect(PUB).toMatch(/if \(!was && isStepLocked\(seqId\)\)/);
-    // Chapitre entier : les candidates sont filtrées AVANT la validation (une quête
-    // verrouillée n'est jamais cochée en lot) ; les variantes exclusives sont ensuite
-    // réduites à un représentant.
-    expect(PUB).toMatch(/const candidates = chapterSteps[\s\S]{0,160}!isStepLocked\(s\.id\)/);
-    expect(PUB).toMatch(/choiceRepresentatives\(chapterSteps, candidates, current\)/);
     expect(PUB).toMatch(/isSequenceBlockedByPrereqs\(s, completedSeqIds, milestones\)/);
+    // Bloc / lot de quêtes : même règle que l'interne (décision 23/11) — la validation
+    // cascade les prérequis récursivement et coche les donjons requis via la règle pure
+    // partagée (plus de filtre « verrouillé » qui laissait BLOC VALIDÉ à 0/N).
+    expect(PUB).toMatch(/import \{\s*planPublicBlockToggle,/);
+    expect(PUB).toMatch(/const plan = planPublicBlockToggle\(\{/);
+    const helper = codeOf("src/lib/rush-public-block-toggle.ts");
+    expect(helper).toMatch(/planPrerequisiteCascade\(/);
+    expect(helper).toMatch(/planPrerequisiteRemoval\(/);
+    expect(helper).toMatch(/choiceRepresentatives\(content, scopeIds, previousTargetSteps\)/);
+    expect(helper).toMatch(/planRequiredDungeonChecks\(/);
+    // Overlay public (PiP) : même règle pure, mêmes donjons, même stockage réparé.
+    const overlay = codeOf("src/app/overlay/guide/[guildId]/[slug]/GuideOverlayClient.tsx");
+    expect(overlay).toMatch(/const plan = planPublicBlockToggle\(\{/);
+    expect(overlay).toMatch(/writeGuestProgressState\(storagePrefix,/);
+    expect(overlay).toMatch(/writeDungeonStates\(storagePrefix, updates\)/);
+    expect(overlay).toMatch(/clearDungeonStatesForSequence\(storagePrefix, sequenceId\)/);
+    // Les blocs fantômes sont réparés ET persistés, y compris au changement de personnage,
+    // et les autres personnages ne comptent que leurs étapes réellement cochées.
+    expect(PUB).toMatch(/writeGuestCompletedIds\(storedPrefix, reconciledCompletedIds\)/);
+    expect(PUB).toMatch(/writeGuestCompletedIds\(targetPrefix, reconciledCompletedIds\)/);
+    expect(PUB).not.toMatch(/for \(const msId of snapshot\.completedIds\)/);
   });
 
   it("la quête verrouillée se dit : carte danger, case inerte, prérequis nommés", () => {

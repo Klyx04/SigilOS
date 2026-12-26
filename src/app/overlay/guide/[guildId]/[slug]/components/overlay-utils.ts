@@ -219,7 +219,7 @@ export function aggregateRushResources(
             key,
             name: tag.name,
             id: tag.id,
-            imageUrl: resolveItemImage(tag.id, tag.imageUrl),
+            imageUrl: resolveItemImage(tag.id, tag.imageUrl, tag.name),
             url: tag.url,
             count: qty,
             levels: tag.level != null ? [tag.level] : [],
@@ -228,7 +228,7 @@ export function aggregateRushResources(
         } else {
           existing.count += qty;
           if (tag.id) existing.id = existing.id || tag.id;
-          if (tag.imageUrl) existing.imageUrl = existing.imageUrl || resolveItemImage(tag.id, tag.imageUrl);
+          if (tag.imageUrl) existing.imageUrl = existing.imageUrl || resolveItemImage(tag.id, tag.imageUrl, tag.name);
           if (tag.url) existing.url = existing.url || tag.url;
           if (tag.level != null && !existing.levels!.includes(tag.level)) existing.levels!.push(tag.level);
           if (!existing.chapters!.includes(ms.chapter)) existing.chapters!.push(ms.chapter);

@@ -40,11 +40,31 @@ export function isResolvableItemId(id?: string | number | null): boolean {
  *
  * Helper PUR (client-safe) partagé overlay + dashboard.
  */
-export function resolveItemImage(id?: string | number | null, imageUrl?: string | null): string {
+export const KAMAS_ICON_PATH = "/assets/dofus/icons/kamas.png";
+
+function isKamasLabel(name?: string | null): boolean {
+  return (
+    typeof name === "string" &&
+    name
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .trim()
+      .toLowerCase() === "kamas"
+  );
+}
+
+export function resolveItemImage(
+  id?: string | number | null,
+  imageUrl?: string | null,
+  name?: string | null
+): string {
   // 1) Chemin local connu -> statique direct.
   if (imageUrl && LOCAL_ASSET_PREFIXES.some((p) => imageUrl.startsWith(p))) {
     return imageUrl;
   }
+  // 1 bis) Kamas : les tags portent un marqueur éditorial (10000000001) sans image
+  // exploitable → icône officielle du jeu (jamais le picto « ressources » par défaut).
+  if (isKamasLabel(name) && !imageUrl) return KAMAS_ICON_PATH;
   // 2) id numérique -> WebP local siphonné (autonome).
   if (isResolvableItemId(id)) {
     return `/uploads/assets-dofus/items/${id}.webp`;
@@ -66,7 +86,12 @@ export function resolveItemImage(id?: string | number | null, imageUrl?: string 
  * `/api/assets-dofus/items/{id}` sert le WebP localisé ou le siphonne à la
  * volée depuis DofusDB (auto-healing), puis renvoie un placeholder (jamais 404).
  */
-export function getItemImageFallback(id?: string | number | null, imageUrl?: string | null): string {
+export function getItemImageFallback(
+  id?: string | number | null,
+  imageUrl?: string | null,
+  name?: string | null
+): string {
+  if (isKamasLabel(name) && !imageUrl) return KAMAS_ICON_PATH;
   if (id != null && id !== "" && /^\d+$/.test(String(id)) && !isResolvableItemId(id)) return imageUrl || "";
   if (id != null && id !== "") {
     // On ne passe jamais un chemin local comme source distante (ce n'est pas un URL).

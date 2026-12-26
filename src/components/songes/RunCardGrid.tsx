@@ -19,7 +19,7 @@ interface RunCardGridProps {
     currentUserId?: string;
     canJoinSonges?: boolean;
     isAdmin?: boolean;
-    /** Staff Songes (`GAME_OPERATIONS`) : peut clôturer la run d'un autre leader. */
+    /** Modération des activités (`GAME_MODERATE`) : peut clôturer la run d'un autre leader. */
     canManageSonges?: boolean;
     isDiscordConfigured?: boolean;
 }

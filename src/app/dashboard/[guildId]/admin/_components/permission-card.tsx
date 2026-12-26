@@ -16,6 +16,8 @@ type Props = {
     onSave: () => void;
     moduleColor?: string;
     locked?: boolean;    // grise la carte tant que DASHBOARD_ACCESS n'est pas configuré
+    /** Permission sensible hors admin Discord : lecture seule (le serveur refuse toute modification). */
+    sensitiveLocked?: boolean;
     hideUsers?: boolean; // cache la section "Membres Spécifiques"
     /**
      * Liens croisés §9 : toggles de guilde gouvernant cette permission
@@ -34,32 +36,43 @@ export function PermissionCard({
     onUsersChange,
     moduleColor,
     locked = false,
+    sensitiveLocked = false,
     hideUsers = false,
     guildModules = [],
 }: Props) {
     const details = PERMISSION_DETAILS[permissionId];
     const isConfigured = selectedRoleIds.length > 0 || selectedUserIds.length > 0;
+    const isReadOnly = locked || sensitiveLocked;
 
     return (
         <div
+            aria-disabled={isReadOnly || undefined}
             className={cn(
                 "group relative flex flex-col gap-5 p-5 rounded-2xl border transition-colors duration-200",
-                locked
+                isReadOnly
                     ? "bg-surface/40 border-border opacity-50 cursor-not-allowed select-none"
                     : isConfigured
                         ? "bg-elevated/60 border-border-strong"
                         : "bg-elevated/20 border-border hover:bg-elevated/40"
             )}
             style={{
-                borderColor: !locked && isConfigured ? `${moduleColor}50` : undefined
+                borderColor: !isReadOnly && isConfigured ? `${moduleColor}50` : undefined
             }}
         >
             {/* Locked overlay */}
             {locked && (
-                <div className="absolute inset-0 rounded-2xl z-20 flex flex-col items-center justify-center gap-2 pointer-events-auto cursor-not-allowed">
-                    <Lock className="w-5 h-5 text-muted-foreground" />
+                <div role="note" className="absolute inset-0 rounded-2xl z-20 flex flex-col items-center justify-center gap-2 pointer-events-auto cursor-not-allowed">
+                    <Lock aria-hidden="true" className="w-5 h-5 text-muted-foreground" />
                     <p className="text-xs text-muted-foreground font-medium text-center px-4">
                         Configurez d&apos;abord<br />🚪 Accès Dashboard
+                    </p>
+                </div>
+            )}
+            {sensitiveLocked && !locked && (
+                <div role="note" className="absolute inset-0 rounded-2xl z-20 flex flex-col items-center justify-center gap-2 pointer-events-auto cursor-not-allowed">
+                    <Lock aria-hidden="true" className="w-5 h-5 text-muted-foreground" />
+                    <p className="text-xs text-muted-foreground font-medium text-center px-4">
+                        Réservé aux<br />administrateurs Discord
                     </p>
                 </div>
             )}
@@ -70,7 +83,7 @@ export function PermissionCard({
                         <div
                             className="w-2.5 h-2.5 rounded-full"
                             style={{
-                                backgroundColor: isConfigured && !locked ? moduleColor : '#52525b'
+                                backgroundColor: isConfigured && !isReadOnly ? moduleColor : '#52525b'
                             }}
                         />
                         <h3 className="text-sm font-semibold text-foreground tracking-tight leading-none">
@@ -131,7 +144,7 @@ export function PermissionCard({
                     )}
                 </div>
 
-                {isConfigured && !locked && (
+                {isConfigured && !isReadOnly && (
                     <div
                         className="px-2.5 py-1 rounded-lg text-xs font-semibold border shrink-0"
                         style={{ color: 'white', borderColor: `${moduleColor}60`, backgroundColor: moduleColor }}
@@ -150,7 +163,7 @@ export function PermissionCard({
                     <MultiSelect
                         options={allRoles}
                         selected={selectedRoleIds}
-                        onChange={locked ? () => {} : onRolesChange}
+                        onChange={isReadOnly ? () => {} : onRolesChange}
                         placeholder={
                             permissionId === PERMISSIONS.DASHBOARD_LOGIN
                                 ? "Tous les membres (accès de base)"
@@ -168,7 +181,7 @@ export function PermissionCard({
                         <MultiSelect
                             options={allUsers}
                             selected={selectedUserIds}
-                            onChange={locked ? () => {} : onUsersChange}
+                            onChange={isReadOnly ? () => {} : onUsersChange}
                             placeholder="Aucun membre assigné"
                             className="bg-muted/50 border-border hover:border-border-strong transition-colors text-foreground"
                         />

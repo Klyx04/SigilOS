@@ -817,7 +817,7 @@ describe("getUserContext — module Succès (#138)", () => {
     });
 });
 
-describe("getUserContext — staff de clôture (GAME_OPERATIONS)", () => {
+describe("getUserContext — staff de clôture (GAME_MODERATE)", () => {
     beforeEach(() => {
         vi.clearAllMocks();
         vi.advanceTimersByTime(120_000);
@@ -831,7 +831,23 @@ describe("getUserContext — staff de clôture (GAME_OPERATIONS)", () => {
         });
     });
 
-    it("accorde canManageFinder et canManageSonges avec game:operations (modules actifs)", async () => {
+    it("accorde canManageFinder et canManageSonges avec game:moderate (modules actifs)", async () => {
+        mockFetchMember.mockResolvedValue(makeMember({ roles: ["role-modo"] }));
+        mockFetchRoles.mockResolvedValue([{ id: "role-modo", permissions: "0", name: "Membre" }]);
+        mockDb.guildConfig.findFirst.mockResolvedValue(
+            makeGuildConfig({
+                rolesMapping: { "role-modo": [PERMISSIONS.DASHBOARD_LOGIN, PERMISSIONS.GAME_MODERATE] },
+                modules: { ...makeGuildConfig().modules, songes: true, donjons: true },
+            })
+        );
+
+        const ctx = await getUserContext("111111111111111111");
+
+        expect(ctx.canManageFinder).toBe(true);
+        expect(ctx.canManageSonges).toBe(true);
+    });
+
+    it("GAME_OPERATIONS seul ne donne pas la clôture des posts/runs des autres", async () => {
         mockFetchMember.mockResolvedValue(makeMember({ roles: ["role-ops"] }));
         mockFetchRoles.mockResolvedValue([{ id: "role-ops", permissions: "0", name: "Membre" }]);
         mockDb.guildConfig.findFirst.mockResolvedValue(
@@ -843,11 +859,33 @@ describe("getUserContext — staff de clôture (GAME_OPERATIONS)", () => {
 
         const ctx = await getUserContext("111111111111111111");
 
-        expect(ctx.canManageFinder).toBe(true);
-        expect(ctx.canManageSonges).toBe(true);
+        expect(ctx.canCreateSonges).toBe(true);
+        expect(ctx.canViewFinder).toBe(true);
+        expect(ctx.canManageFinder).toBe(false);
+        expect(ctx.canManageSonges).toBe(false);
     });
 
-    it("refuse ces gestes sans game:operations (fail-closed)", async () => {
+    it("GAME_MODERATE seul ouvre la consultation et la modération, sans création ni inscription", async () => {
+        mockFetchMember.mockResolvedValue(makeMember({ roles: ["role-modo"] }));
+        mockFetchRoles.mockResolvedValue([{ id: "role-modo", permissions: "0", name: "Membre" }]);
+        mockDb.guildConfig.findFirst.mockResolvedValue(
+            makeGuildConfig({
+                rolesMapping: { "role-modo": [PERMISSIONS.DASHBOARD_LOGIN, PERMISSIONS.GAME_MODERATE] },
+                modules: { ...makeGuildConfig().modules, songes: true, donjons: true },
+            })
+        );
+
+        const ctx = await getUserContext("111111111111111111");
+
+        expect(ctx.canViewSonges).toBe(true);
+        expect(ctx.canViewFinder).toBe(true);
+        expect(ctx.canManageFinder).toBe(true);
+        expect(ctx.canManageSonges).toBe(true);
+        expect(ctx.canCreateSonges).toBe(false);
+        expect(ctx.canJoinSonges).toBe(false);
+    });
+
+    it("refuse ces gestes sans game:moderate (fail-closed)", async () => {
         mockFetchMember.mockResolvedValue(makeMember({ roles: ["role-membre"] }));
         mockFetchRoles.mockResolvedValue([{ id: "role-membre", permissions: "0", name: "Membre" }]);
         mockDb.guildConfig.findFirst.mockResolvedValue(
@@ -863,11 +901,11 @@ describe("getUserContext — staff de clôture (GAME_OPERATIONS)", () => {
     });
 
     it("verrouille les gestes staff si le module donjons ou songes est OFF", async () => {
-        mockFetchMember.mockResolvedValue(makeMember({ roles: ["role-ops"] }));
-        mockFetchRoles.mockResolvedValue([{ id: "role-ops", permissions: "0", name: "Membre" }]);
+        mockFetchMember.mockResolvedValue(makeMember({ roles: ["role-modo"] }));
+        mockFetchRoles.mockResolvedValue([{ id: "role-modo", permissions: "0", name: "Membre" }]);
         mockDb.guildConfig.findFirst.mockResolvedValue(
             makeGuildConfig({
-                rolesMapping: { "role-ops": [PERMISSIONS.DASHBOARD_LOGIN, PERMISSIONS.GAME_OPERATIONS] },
+                rolesMapping: { "role-modo": [PERMISSIONS.DASHBOARD_LOGIN, PERMISSIONS.GAME_MODERATE] },
                 modules: { ...makeGuildConfig().modules, songes: false, donjons: false },
             })
         );

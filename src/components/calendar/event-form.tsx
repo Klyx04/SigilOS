@@ -51,6 +51,7 @@ import {
 } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
+import { canCreateCalendarEventType } from "@/lib/calendar-permissions";
 import { raidImagePath } from "@/lib/calendar-event-images";
 import { DofusUiIcon } from "@/components/shared/dofus-ui-icon";
 import { calendarEventTheme } from "@/lib/calendar-event-theme";
@@ -219,12 +220,15 @@ interface EventFormProps {
     initialData?: any;
     onSubmit: (data: any) => Promise<void>;
     discordChannels?: DiscordChannels;
+    /** Gestion du calendrier (`COMMUNITY_MOD`) : crée/modifie tous les types d'événements. */
+    canManageCalendar?: boolean;
+    /** Officier de raid (`RAID_OFFICER`) : crée/modifie les raids officiels sans `COMMUNITY_MOD`. */
     canManageRaid?: boolean;
     userPseudo?: string;
     discordRoles?: { id: string, name: string, color?: string | number }[];
 }
 
-export function EventForm({ guildId, initialData, onSubmit, discordChannels, canManageRaid, userPseudo, discordRoles: providedRoles }: EventFormProps) {
+export function EventForm({ guildId, initialData, onSubmit, discordChannels, canManageCalendar = false, canManageRaid, userPseudo, discordRoles: providedRoles }: EventFormProps) {
     const [step, setStep] = useState<1 | 2>(1);
     const [submitting, setSubmitting] = useState(false);
     // Classe du CRÉATEUR : valeur de départ = la sienne sur cet événement (édition). Elle
@@ -254,8 +258,15 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
     const [roleOpen, setRoleOpen] = useState(false);
     const [targetChannelName, setTargetChannelName] = useState<string>("annonces");
     
-    // Fallback to EVENT_GUILD for unknown types
-    const validType = initialData?.type && TYPE_CONFIG[initialData.type] ? initialData.type : "EVENT_GUILD";
+    // Types autorisés pour cet acteur : RAID_OFFICER seul ne voit que le raid officiel.
+    // Le type initial suit toujours les types autorisés (jamais un EVENT_GUILD refusé au submit).
+    const allowedEventTypes = EVENT_TYPES.filter((t) => canCreateCalendarEventType(t, { canManageCalendar, canManageRaid }));
+    const requestedType = initialData?.type && TYPE_CONFIG[initialData.type] ? initialData.type : null;
+    const validType = requestedType && allowedEventTypes.includes(requestedType)
+        ? requestedType
+        : allowedEventTypes.includes("EVENT_GUILD")
+            ? "EVENT_GUILD"
+            : (allowedEventTypes[0] ?? "EVENT_GUILD");
     const [selectedType, setSelectedType] = useState<string>(validType);
     const [selectedMissions, setSelectedMissions] = useState<string[]>(initialData?.metadata?.missionIds || []);
     // Raid-specific state
@@ -410,7 +421,7 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
         } : {
             title: "",
             description: "",
-            type: "EVENT_GUILD",
+            type: validType,
             date: new Date(),
             startTime: "20:00",
             endTime: "22:00",
@@ -578,7 +589,7 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
                         Type d'événement
                     </FormLabel>
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-                        {EVENT_TYPES.filter(t => t !== "RAID_OFFICIAL" || canManageRaid).map((type) => {
+                        {allowedEventTypes.map((type) => {
                             const config = TYPE_CONFIG[type];
                             const picto = calendarEventTheme(type).picto;
                             const isSelected = selectedType === type;

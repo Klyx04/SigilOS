@@ -5,8 +5,10 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { updateRBACMapping } from "@/server/actions/admin-actions";
 import { PERMISSIONS, PERMISSION_DETAILS, PERMISSION_MODULES, MODULE_ORDER as PERM_MODULE_ORDER, PERMISSION_GUILD_MODULES, GUILD_PILOT_ROLE_PERMISSIONS, type PermissionId, type PermissionModule } from "@/lib/permissions";
+import { ROLE_PRESETS, applyRolePresetToState } from "@/lib/rbac-presets";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PermissionCard } from "./permission-card";
+import { RolePermissionsView } from "./role-permissions-view";
 import { type Option } from "@/components/ui/multi-select";
 import { cn } from "@/lib/utils";
 import { Save, Filter, ChevronDown, ChevronRight, Search, X, Users, ShieldAlert, Loader2, CheckCircle2 } from "lucide-react";
@@ -87,6 +89,9 @@ export function PermissionsManager({ guildId, roles, members, currentMapping, cu
         userState: initialUserState,
     });
     const [isPending, startTransition] = useTransition();
+    // Vue par défaut : par rôle Discord (claire pour configurer un rôle) ; la matrice
+    // carte-par-permission reste accessible dans l'onglet avancé.
+    const [viewMode, setViewMode] = useState<"role" | "permission">("role");
     const [activeModule, setActiveModule] = useState<PermissionModule | "all">("all");
     const [searchQuery, setSearchQuery] = useState("");
     const [pilotRoleId, setPilotRoleId] = useState("");
@@ -111,6 +116,41 @@ export function PermissionsManager({ guildId, roles, members, currentMapping, cu
 
     const handleUserChange = (permId: PermissionId, newUserIds: string[]) => {
         setUserState(prev => ({ ...prev, [permId]: newUserIds }));
+    };
+
+    /** Vue par rôle : coche/décoche une permission pour un rôle (ajoute l'accès dashboard si besoin). */
+    const handleRolePermissionToggle = (permId: PermissionId, roleId: string, enabled: boolean) => {
+        setPermState(prev => {
+            const current = new Set(prev[permId] || []);
+            if (enabled) current.add(roleId);
+            else current.delete(roleId);
+            const next = { ...prev, [permId]: Array.from(current) };
+            if (enabled && permId !== PERMISSIONS.DASHBOARD_LOGIN) {
+                const currentAccess = new Set(next[PERMISSIONS.DASHBOARD_LOGIN] || []);
+                currentAccess.add(roleId);
+                next[PERMISSIONS.DASHBOARD_LOGIN] = Array.from(currentAccess);
+            }
+            return next;
+        });
+    };
+
+    /** Applique un modèle rapide au rôle (union, sans retirer ses permissions existantes). */
+    const handleApplyRolePreset = (roleId: string, presetId: string) => {
+        const preset = ROLE_PRESETS.find((item) => item.id === presetId);
+        if (!preset) return;
+        if (preset.requiresSensitive && (!canGrantSensitive || roleId === guildId)) {
+            toast.error(
+                roleId === guildId
+                    ? "Le rôle @everyone ne peut pas recevoir un modèle contenant une permission sensible."
+                    : "Ce modèle contient une permission sensible, réservé aux administrateurs Discord."
+            );
+            return;
+        }
+        const role = roles.find((r) => r.id === roleId);
+        setPermState(prev => applyRolePresetToState(prev, roleId, presetId));
+        toast.success(
+            `Modèle « ${preset.label} » ajouté à ${role?.name || "ce rôle"} — cliquez sur Sauvegarder pour valider.`
+        );
     };
 
     const handleApplyPilotPreset = () => {
@@ -383,6 +423,43 @@ export function PermissionsManager({ guildId, roles, members, currentMapping, cu
                 </div>
             )}
 
+            {/* Bascule de vue : rôle d'abord (lisible), matrice avancée ensuite */}
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div className="inline-flex w-full rounded-xl border border-border bg-elevated/40 p-1.5 sm:w-auto" role="group" aria-label="Mode d'affichage des permissions">
+                    <button
+                        type="button"
+                        aria-pressed={viewMode === "role"}
+                        onClick={() => setViewMode("role")}
+                        className={cn(
+                            "min-h-11 flex-1 rounded-lg px-4 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:flex-none",
+                            viewMode === "role"
+                                ? "bg-background text-foreground shadow-sm"
+                                : "text-muted-foreground hover:bg-surface hover:text-foreground"
+                        )}
+                    >
+                        Par rôle Discord
+                    </button>
+                    <button
+                        type="button"
+                        aria-pressed={viewMode === "permission"}
+                        onClick={() => setViewMode("permission")}
+                        className={cn(
+                            "min-h-11 flex-1 rounded-lg px-4 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:flex-none",
+                            viewMode === "permission"
+                                ? "bg-background text-foreground shadow-sm"
+                                : "text-muted-foreground hover:bg-surface hover:text-foreground"
+                        )}
+                    >
+                        Par permission (avancé)
+                    </button>
+                </div>
+                <p className="text-xs text-muted-foreground sm:text-right">
+                    {viewMode === "role"
+                        ? "Sélectionnez un rôle, cochez ses droits, ou appliquez un modèle rapide."
+                        : "Attribution directe par permission (rôles et membres spécifiques)."}
+                </p>
+            </div>
+
             {/* Sticky Action Bar — Sigma 2026 Style */}
             <div className="flex flex-col sm:flex-row justify-between items-center bg-elevated/90 backdrop-blur-2xl px-6 py-5 rounded-[2rem] border border-border-strong sticky top-4 z-20 gap-4 shadow-[0_30px_60px_-15px_rgba(0,0,0,0.7)]">
                 <div className="flex items-center gap-5">
@@ -390,9 +467,11 @@ export function PermissionsManager({ guildId, roles, members, currentMapping, cu
                         <ShieldAlert className="w-6 h-6 text-primary" />
                     </div>
                     <div>
-                        <h2 className="text-base font-semibold text-foreground leading-none tracking-tight">Matrice des Droits</h2>
+                        <h2 className="text-base font-semibold text-foreground leading-none tracking-tight">
+                            {viewMode === "role" ? "Droits par rôle Discord" : "Matrice des Droits"}
+                        </h2>
                         <div className="flex items-center gap-3 mt-2">
-                            <div className="h-2 w-48 bg-surface rounded-full overflow-hidden border border-border">
+                            <div className="h-2 w-28 sm:w-48 bg-surface rounded-full overflow-hidden border border-border">
                                 <div 
                                     className="h-full bg-primary transition-all duration-200"
                                     style={{ 
@@ -408,19 +487,21 @@ export function PermissionsManager({ guildId, roles, members, currentMapping, cu
                 </div>
                 
                 <div className="flex items-center gap-3 w-full sm:w-auto">
-                    <div className="relative flex-1 sm:w-72">
-                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground" />
-                        <Input
-                            value={searchQuery}
-                            onChange={e => setSearchQuery(e.target.value)}
-                            placeholder="Rechercher une permission..."
-                            className="pl-11 bg-muted/40 border-border h-12 rounded-xl text-sm focus-visible:ring-primary/40 w-full placeholder:text-muted-foreground text-foreground"
-                        />
-                    </div>
+                    {viewMode === "permission" && (
+                        <div className="relative flex-1 sm:w-72">
+                            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground" />
+                            <Input
+                                value={searchQuery}
+                                onChange={e => setSearchQuery(e.target.value)}
+                                placeholder="Rechercher une permission..."
+                                className="pl-11 bg-muted/40 border-border h-12 rounded-xl text-sm focus-visible:ring-primary/40 w-full placeholder:text-muted-foreground text-foreground"
+                            />
+                        </div>
+                    )}
                     <Button
                         onClick={handleSave}
                         disabled={isPending}
-                        className="bg-background hover:bg-primary text-foreground font-semibold rounded-xl h-12 px-8 transition-colors"
+                        className="bg-background hover:bg-primary text-foreground font-semibold rounded-xl h-12 px-8 transition-colors w-full sm:w-auto"
                     >
                         {isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5 mr-3" />}
                         {isPending ? "Synchronisation..." : "Sauvegarder"}
@@ -428,46 +509,59 @@ export function PermissionsManager({ guildId, roles, members, currentMapping, cu
                 </div>
             </div>
 
-            {/* Module Filter Island */}
-            <div className="flex flex-wrap gap-2.5 p-2.5 bg-elevated/40 rounded-2xl border border-border overflow-x-auto no-scrollbar">
-                <button
-                    onClick={() => setActiveModule("all")}
-                    className={cn(
-                        "px-5 py-2.5 rounded-xl text-xs font-semibold tracking-wide uppercase whitespace-nowrap border transition-colors",
-                        activeModule === "all"
-                            ? "bg-background text-foreground border-border"
-                            : "bg-transparent text-muted-foreground border-transparent hover:text-foreground hover:bg-surface"
-                    )}
-                >
-                    Tous les modules
-                </button>
-                {MODULE_ORDER.map(moduleKey => {
-                    const module = PERMISSION_MODULES[moduleKey];
-                    const isActive = activeModule === moduleKey;
-                    return (
-                        <button
-                            key={moduleKey}
-                            onClick={() => setActiveModule(moduleKey)}
-                            className={cn(
-                                "px-5 py-2.5 rounded-xl text-xs font-semibold tracking-wide uppercase whitespace-nowrap flex items-center gap-2.5 border transition-colors",
-                                isActive
-                                    ? "text-foreground border-border-strong"
-                                    : "text-muted-foreground border-transparent hover:text-foreground hover:bg-surface"
-                            )}
-                            style={{ 
-                                backgroundColor: isActive ? `${module.color}40` : undefined,
-                                borderColor: isActive ? `${module.color}80` : undefined
-                            }}
-                        >
-                            <span className="text-sm">{module.icon}</span>
-                            <span>{module.label}</span>
-                        </button>
-                    );
-                })}
-            </div>
+            {/* Module Filter Island (vue avancée uniquement) */}
+            {viewMode === "permission" && (
+                <div className="flex flex-wrap gap-2.5 p-2.5 bg-elevated/40 rounded-2xl border border-border overflow-x-auto no-scrollbar">
+                    <button
+                        onClick={() => setActiveModule("all")}
+                        className={cn(
+                            "px-5 py-2.5 rounded-xl text-xs font-semibold tracking-wide uppercase whitespace-nowrap border transition-colors",
+                            activeModule === "all"
+                                ? "bg-background text-foreground border-border"
+                                : "bg-transparent text-muted-foreground border-transparent hover:text-foreground hover:bg-surface"
+                        )}
+                    >
+                        Tous les modules
+                    </button>
+                    {MODULE_ORDER.map(moduleKey => {
+                        const module = PERMISSION_MODULES[moduleKey];
+                        const isActive = activeModule === moduleKey;
+                        return (
+                            <button
+                                key={moduleKey}
+                                onClick={() => setActiveModule(moduleKey)}
+                                className={cn(
+                                    "px-5 py-2.5 rounded-xl text-xs font-semibold tracking-wide uppercase whitespace-nowrap flex items-center gap-2.5 border transition-colors",
+                                    isActive
+                                        ? "text-foreground border-border-strong"
+                                        : "text-muted-foreground border-transparent hover:text-foreground hover:bg-surface"
+                                )}
+                                style={{
+                                    backgroundColor: isActive ? `${module.color}40` : undefined,
+                                    borderColor: isActive ? `${module.color}80` : undefined
+                                }}
+                            >
+                                <span className="text-sm">{module.icon}</span>
+                                <span>{module.label}</span>
+                            </button>
+                        );
+                    })}
+                </div>
+            )}
 
             {/* Content Area */}
-            {isSearchActive ? (
+            {viewMode === "role" ? (
+                <RolePermissionsView
+                    roles={roles}
+                    guildId={guildId}
+                    permState={permState}
+                    onTogglePermission={handleRolePermissionToggle}
+                    onApplyPreset={handleApplyRolePreset}
+                    hiddenPermissions={hiddenPermissions}
+                    moduleStates={moduleStates}
+                    canGrantSensitive={canGrantSensitive}
+                />
+            ) : isSearchActive ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {visiblePermissions.length === 0 ? (
                         <div className="col-span-full py-32 text-center bg-elevated/20 rounded-[2rem] border border-dashed border-border-strong">
@@ -488,6 +582,7 @@ export function PermissionsManager({ guildId, roles, members, currentMapping, cu
                                 onSave={handleSave}
                                 moduleColor={PERMISSION_MODULES[PERMISSION_DETAILS[permId].module].color}
                                 locked={permId !== PERMISSIONS.DASHBOARD_LOGIN && rolesWithDashboardAccess.size === 0}
+                                sensitiveLocked={Boolean(PERMISSION_DETAILS[permId].sensitive && !canGrantSensitive)}
                                 hideUsers={permId === PERMISSIONS.DASHBOARD_LOGIN || !usersMappingEnabled}
                                 guildModules={guildModulesFor(permId)}
                             />
@@ -554,6 +649,7 @@ export function PermissionsManager({ guildId, roles, members, currentMapping, cu
                                             onSave={handleSave}
                                             moduleColor={module.color}
                                             locked={permId !== PERMISSIONS.DASHBOARD_LOGIN && rolesWithDashboardAccess.size === 0}
+                                            sensitiveLocked={Boolean(PERMISSION_DETAILS[permId].sensitive && !canGrantSensitive)}
                                             hideUsers={permId === PERMISSIONS.DASHBOARD_LOGIN || !usersMappingEnabled}
                                             guildModules={guildModulesFor(permId)}
                                         />
@@ -582,6 +678,7 @@ export function PermissionsManager({ guildId, roles, members, currentMapping, cu
                             onSave={handleSave}
                             moduleColor={PERMISSION_MODULES[PERMISSION_DETAILS[permId].module].color}
                             locked={permId !== PERMISSIONS.DASHBOARD_LOGIN && rolesWithDashboardAccess.size === 0}
+                            sensitiveLocked={Boolean(PERMISSION_DETAILS[permId].sensitive && !canGrantSensitive)}
                             hideUsers={permId === PERMISSIONS.DASHBOARD_LOGIN || !usersMappingEnabled}
                             guildModules={guildModulesFor(permId)}
                         />

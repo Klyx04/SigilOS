@@ -129,7 +129,7 @@ export default async function PermissionsPage({
                 <AlertTriangle className="h-5 w-5 !text-warning" />
                 <AlertTitle className="pl-8 font-black uppercase tracking-widest text-warning">Accès restreint : qui peut gérer les permissions ?</AlertTitle>
                 <AlertDescription className="pl-8 mt-2 leading-relaxed text-warning/90 font-medium">
-                    Deux profils peuvent gérer cette matrice : les <strong>Administrateurs Discord</strong> (propriétaire ou permission native) et les détenteurs de la permission RBAC <strong>« Gestion des Accès »</strong> (<code>system:rbac</code>) — donnée par un administrateur pour désigner un successeur. Les permissions <strong>« Administrateur Suprême »</strong> et <strong>« Gestion des Accès »</strong> elles-mêmes restent réservées aux administrateurs Discord : un gestionnaire délégué ne peut pas les octroyer ni les révoquer (anti-escalade).
+                    Deux profils peuvent gérer cette matrice : les <strong>Administrateurs Discord</strong> (propriétaire ou permission native) et les détenteurs de la permission RBAC <strong>« Gestion des Accès »</strong> (<code>system:rbac</code>) — donnée par un administrateur pour désigner un successeur. Les permissions marquées <strong>« 🔐 Sensible »</strong> (Administrateur Suprême, Gestion des Accès, Suppression d&apos;un profil, Modération du Marché) restent réservées aux administrateurs Discord : un gestionnaire délégué ne peut ni les octroyer ni les révoquer (anti-escalade).
                 </AlertDescription>
             </Alert>
 

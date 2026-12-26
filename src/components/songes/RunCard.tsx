@@ -91,7 +91,7 @@ interface RunCardProps {
     currentUserId?: string;
     canJoinSonges?: boolean;
     isAdmin?: boolean;
-    /** Staff Songes (`GAME_OPERATIONS`) : peut clôturer la run d'un autre leader. */
+    /** Modération des activités (`GAME_MODERATE`) : peut clôturer la run d'un autre leader. */
     canManageSonges?: boolean;
     isDiscordConfigured?: boolean;
     guildId?: string;
@@ -564,7 +564,7 @@ export function RunCard({ run, currentUserId, canJoinSonges = true, isAdmin = fa
                     </>
                 )}
 
-                {/* Staff Songes (`GAME_OPERATIONS`) : clôture la run d'un autre leader. */}
+                {/* Modération des activités (`GAME_MODERATE`) : clôture la run d'un autre leader. */}
                 {!isLeader && (isAdmin || canManageSonges) && (run.status === "RECRUITING" || run.status === "IN_PROGRESS") && (
                     <Button
                         className={cn(SONGES_BUTTON.close, "flex-1 h-11 uppercase tracking-wider text-caption rounded-lg")}

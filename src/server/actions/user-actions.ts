@@ -230,7 +230,7 @@ export type UserContext = {
     canViewSonges: boolean;
     canCreateSonges: boolean;
     canJoinSonges: boolean;
-    /** Staff Songes (`game:operations` ou admin) : clôture/rouvre toute run de la guilde. */
+    /** Modération des activités (`game:moderate` ou admin) : clôture/rouvre toute run de la guilde. */
     canManageSonges: boolean;
     canViewOcre: boolean;
     canViewLadder: boolean;
@@ -239,7 +239,7 @@ export type UserContext = {
     canViewQuests: boolean;
     canViewWorldmap: boolean;
     canViewFinder: boolean;
-    /** Staff Donjons & Quêtes (`game:operations` ou admin) : ferme le post d'un autre membre. */
+    /** Modération des activités (`game:moderate` ou admin) : ferme le post d'un autre membre. */
     canManageFinder: boolean;
     canViewSucces: boolean;
     canEditOwnSucces: boolean;
@@ -1295,12 +1295,14 @@ async function _getUserContext(targetGuildId?: string): Promise<UserContext> {
     const canManageMissions = permissionSet.has(PERMISSIONS.MISSIONS_OFFICER) || isAdminFinal;
     const canValidateMissions = permissionSet.has(PERMISSIONS.MISSIONS_OFFICER) || isAdminFinal;
     const canManageBonus = permissionSet.has(PERMISSIONS.MISSIONS_OFFICER) || isAdminFinal;
-    const canViewSonges = permissionSet.has(PERMISSIONS.GAME_OPERATIONS) || isAdminFinal;
+    // La modération des activités ouvre la consultation des pages Songes / Donjons & Quêtes
+    // (pour voir et clôturer les posts/runs des autres) sans donner création ni inscription.
+    const canViewSonges = permissionSet.has(PERMISSIONS.GAME_OPERATIONS) || permissionSet.has(PERMISSIONS.GAME_MODERATE) || isAdminFinal;
     const canCreateSonges = permissionSet.has(PERMISSIONS.GAME_OPERATIONS) || isAdminFinal;
     const canJoinSonges = permissionSet.has(PERMISSIONS.GAME_OPERATIONS) || isAdminFinal;
-    // Même permission que l'organisation des runs : le staff Songes peut clôturer/rouvrir
-    // la run d'un autre membre (sans nouvelle permission RBAC).
-    const canManageSonges = permissionSet.has(PERMISSIONS.GAME_OPERATIONS) || isAdminFinal;
+    // Modération des activités : clôturer/rouvrir la run d'un autre membre (permission dédiée,
+    // distincte de l'organisation de ses propres runs).
+    const canManageSonges = permissionSet.has(PERMISSIONS.GAME_MODERATE) || isAdminFinal;
     const canViewOcre = permissionSet.has(PERMISSIONS.GAME_VIEW) || isAdminFinal;
     // #66bis : la Galerie Stuff appartient à "Encyclopédie de jeu" (GAME_VIEW) uniquement.
     // Avant : COMMUNITY_ACCESS suffisait (chevauchement non documenté). Décision produit 16/08.
@@ -1308,10 +1310,10 @@ async function _getUserContext(targetGuildId?: string): Promise<UserContext> {
     const canViewLadder = permissionSet.has(PERMISSIONS.GAME_VIEW) || isAdminFinal;
     const canViewQuests = permissionSet.has(PERMISSIONS.GAME_VIEW) || isAdminFinal;
     const canViewWorldmap = permissionSet.has(PERMISSIONS.GAME_VIEW) || isAdminFinal;
-    const canViewDJQuests = permissionSet.has(PERMISSIONS.GAME_OPERATIONS) || isAdminFinal;
-    // Gestion du module Donjons & Quêtes : le staff (GAME_OPERATIONS) ferme aussi le post
-    // d'un autre membre (clôture tracée par motif), en plus du créateur et de l'admin.
-    const canManageFinder = permissionSet.has(PERMISSIONS.GAME_OPERATIONS) || isAdminFinal;
+    const canViewDJQuests = permissionSet.has(PERMISSIONS.GAME_OPERATIONS) || permissionSet.has(PERMISSIONS.GAME_MODERATE) || isAdminFinal;
+    // Modération des activités : fermer le post d'un autre membre (clôture tracée par motif),
+    // en plus du créateur et de l'admin. Distinct de GAME_OPERATIONS (ses propres posts).
+    const canManageFinder = permissionSet.has(PERMISSIONS.GAME_MODERATE) || isAdminFinal;
     // #138 — Module Succès dédié : indépendant du finder DJ (GAME_OPERATIONS). Permission
     // `success:view` seule pour v1 — canEditOwnSucces / canViewGuildSucces exposés séparément
     // pour granularité future (ex. « cocher pour un autre » = permission dédiée plus tard).
@@ -2542,7 +2544,7 @@ export async function updateMemberPseudo(profileId: string, pseudoDofus: string)
     // serveur ne peut pas exiger davantage (constat : « ça marche pas même avec
     // les droits » = un staff voyait le champ et se faisait refuser l'écriture).
     if (!actor.isAdmin && !actor.canManageMembers) {
-        throw new Error("Forbidden: permission « Ressources Humaines » requise pour modifier un pseudo manuellement");
+        throw new Error("Forbidden: permission « Gestion des Membres » requise pour modifier un pseudo manuellement");
     }
 
     const updated = await db.userProfile.update({
@@ -2589,7 +2591,7 @@ export async function updateMemberAnkamaId(profileId: string, ankamaId: string) 
     // Même règle que le pseudo ci-dessus : la permission de gestion des membres
     // gouverne l'écriture, pas le seul rôle admin natif.
     if (!actor.isAdmin && !actor.canManageMembers) {
-        throw new Error("Forbidden: permission « Ressources Humaines » requise pour modifier un ID Dofus manuellement");
+        throw new Error("Forbidden: permission « Gestion des Membres » requise pour modifier un ID Dofus manuellement");
     }
 
     // Validation

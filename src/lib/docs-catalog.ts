@@ -920,40 +920,71 @@ La copie est <em>unitaire</em> : plus de bouton qui copiait toute la liste d'un 
         accessLevel: 'ADMIN' as any,
         content: `
 <h2>Contrôle d'Accès Basé sur les Rôles (RBAC)</h2>
-<p>SigilOS utilise une matrice granulaire de <strong>20 permissions réelles</strong> réparties sur 6 domaines indépendants pour s'adapter à n'importe quelle hiérarchie de guilde.</p>
+<p>SigilOS utilise une matrice granulaire de <strong>28 permissions réelles</strong> réparties sur 6 domaines indépendants pour s'adapter à n'importe quelle hiérarchie de guilde.</p>
 
 <figure class="my-6">
     <figcaption class="text-xs text-muted-foreground mt-2 text-center">Matrice RBAC : attribution des droits par rôle Discord et par membre individuel.</figcaption>
 </figure>
+
+<h2>Deux verrous, une seule règle</h2>
+<ul>
+    <li><strong>La permission</strong> (cochée dans <em>Administration → Rôles</em>) autorise l'action.</li>
+    <li><strong>Le module de guilde</strong> (activé dans <em>Modules</em>) doit être allumé pour que la permission soit effective.</li>
+    <li>Un <strong>Administrateur Discord</strong> a tous les droits sans rien cocher ; les rôles staff se configurent dans l'onglet <em>Par rôle Discord</em> (ou la matrice avancée par permission).</li>
+</ul>
+
+<h2>Créer / fermer ses propres activités ≠ modérer celles des autres</h2>
+<table>
+    <thead><tr><th>Ce que le rôle doit pouvoir faire</th><th>Permission à cocher</th></tr></thead>
+    <tbody>
+        <tr><td>Créer ses posts Donjons &amp; Quêtes et ses runs Songes, les fermer soi-même</td><td><code>game:operations</code> — Organisateur d'Activités</td></tr>
+        <tr><td>Fermer / rouvrir les posts et runs des <strong>autres</strong> membres (motif + audit, sans points staff)</td><td><code>game:moderate</code> — Modération des Activités (ouvre aussi la consultation)</td></tr>
+        <tr><td>Gérer tous les événements du calendrier (y compris ceux des autres)</td><td><code>community:mod</code> — Gestion du Calendrier</td></tr>
+        <tr><td>Créer, modifier et clôturer les raids officiels</td><td><code>game:raid_officer</code> — Gestion des Raids</td></tr>
+    </tbody>
+</table>
 
 <h2>Matrice Complète des Permissions</h2>
 <table>
     <thead><tr><th>Domaine</th><th>Permission</th><th>Description & Périmètre</th></tr></thead>
     <tbody>
         <tr><td><strong>Accès</strong></td><td><code>dashboard:login</code></td><td>Socle obligatoire pour accéder au Dashboard.</td></tr>
-        <tr><td><strong>Staff</strong></td><td><code>staff:member_mgmt</code></td><td>Gestion du Roster, périodes d'essai J-X, mules et départs.</td></tr>
-        <tr><td><strong>Staff</strong></td><td><code>staff:content</code></td><td>Édition de la page de présentation publique et wiki officier.</td></tr>
-        <tr><td><strong>Staff</strong></td><td><code>staff:audit</code></td><td>Accès au journal des logs d'audit et historique des actions.</td></tr>
+        <tr><td><strong>Staff</strong></td><td><code>staff:member_mgmt</code></td><td>Gestion des Membres : roster (annuaire admin), synchronisation Discord, relances d'inactivité et vacances.</td></tr>
+        <tr><td><strong>Staff</strong></td><td><code>staff:member_delete</code> ★</td><td>Suppression définitive et irréversible du profil d'un membre pour la guilde.</td></tr>
+        <tr><td><strong>Staff</strong></td><td><code>staff:content</code></td><td>Édition du Contenu Staff : page de présentation, Wiki Officier et documentation administrateur.</td></tr>
+        <tr><td><strong>Staff</strong></td><td><code>staff:audit</code></td><td>Journal d'Audit : historique des actions sensibles et modifications.</td></tr>
         <tr><td><strong>Staff</strong></td><td><code>staff:reaction_roles</code></td><td>Création et déploiement des panneaux de reaction roles.</td></tr>
         <tr><td><strong>Staff</strong></td><td><code>staff:tickets</code></td><td>Prise en charge et modération des tickets d'assistance.</td></tr>
-        <tr><td><strong>Admin</strong></td><td><code>system:config</code></td><td>Modification des paramètres généraux, webhooks et salons.</td></tr>
-        <tr><td><strong>Admin</strong></td><td><code>system:rbac</code> ★</td><td>Gestion de la matrice des permissions (anti-escalade).</td></tr>
-        <tr><td><strong>Admin</strong></td><td><code>system:god</code> ★</td><td>Bypass absolu de sécurité (propriétaire de guilde).</td></tr>
+        <tr><td><strong>Staff</strong></td><td><code>staff:scheduled_polls</code></td><td>Sondages programmés : créer, annuler ou publier un créneau.</td></tr>
+        <tr><td><strong>Admin</strong></td><td><code>system:config</code></td><td>Modification des paramètres généraux, intégrations, webhooks et modules.</td></tr>
+        <tr><td><strong>Admin</strong></td><td><code>system:rbac</code> ★</td><td>Gestion des Accès : matrice des permissions (hors permissions sensibles).</td></tr>
+        <tr><td><strong>Admin</strong></td><td><code>system:god</code> ★</td><td>Administrateur Suprême : toutes les permissions du dashboard (hors toggles modules natifs).</td></tr>
+        <tr><td><strong>Info</strong></td><td><code>presentation:view</code></td><td>Voir la page de présentation, le recrutement et les objectifs de guilde.</td></tr>
+        <tr><td><strong>Info</strong></td><td><code>commands:view</code></td><td>Consulter le guide des commandes slash Discord de la guilde.</td></tr>
+        <tr><td><strong>Communauté</strong></td><td><code>community:access</code></td><td>Vie de Guilde : Annuaire, Calendrier, Sondages, Ressources et Disponibilités de base ; permet de voter.</td></tr>
+        <tr><td><strong>Communauté</strong></td><td><code>community:mod</code></td><td>Gestion du Calendrier : créer, modifier, annuler, clôturer et supprimer tous les événements.</td></tr>
+        <tr><td><strong>Communauté</strong></td><td><code>availability:view</code></td><td>Voir les disponibilités et absences des membres, remplir son planning perso.</td></tr>
         <tr><td><strong>Missions</strong></td><td><code>missions:play</code></td><td>Inscription et participation aux missions de guilde.</td></tr>
-        <tr><td><strong>Missions</strong></td><td><code>missions:officer</code></td><td>Création, planification et validation des captures OCR.</td></tr>
-        <tr><td><strong>Jeu</strong></td><td><code>game:view</code></td><td>Accès à l'Ocre, Ladder, Quêtes, Worldmap et Mini-jeux.</td></tr>
-        <tr><td><strong>Jeu</strong></td><td><code>game:operations</code></td><td>Organisation des Songes Infinis et services VIP.</td></tr>
-        <tr><td><strong>Jeu</strong></td><td><code>points:manage</code></td><td>Gestion des points de contribution et boutique interne.</td></tr>
-        <tr><td><strong>Communauté</strong></td><td><code>community:access</code></td><td>Consultation de l'Annuaire, Calendrier et Sondages.</td></tr>
-        <tr><td><strong>Communauté</strong></td><td><code>community:mod</code></td><td>Création et modération des événements du calendrier.</td></tr>
+        <tr><td><strong>Missions</strong></td><td><code>missions:officer</code></td><td>Création, planification et validation des missions, preuves et boutique.</td></tr>
+        <tr><td><strong>Jeu</strong></td><td><code>challenges:manage</code></td><td>Créer, modifier et supprimer les défis PvM personnalisés (module Succès).</td></tr>
+        <tr><td><strong>Jeu</strong></td><td><code>game:view</code></td><td>Encyclopédie de Jeu : Ocre, Ladder, Quêtes, Worldmap, Mini-Jeux et Galerie Stuff.</td></tr>
+        <tr><td><strong>Jeu</strong></td><td><code>game:operations</code></td><td>Organisateur d'Activités : créer/rejoindre Donjons &amp; Quêtes, Songes et Services VIP ; fermer ses propres posts et runs.</td></tr>
+        <tr><td><strong>Jeu</strong></td><td><code>game:moderate</code></td><td>Modération des Activités : consulter et fermer/rouvrir les posts et runs des autres membres (motif + audit, sans création ni inscription).</td></tr>
+        <tr><td><strong>Jeu</strong></td><td><code>success:view</code></td><td>Succès : checklist personnelle et annuaire « qui a quoi ».</td></tr>
+        <tr><td><strong>Jeu</strong></td><td><code>game:raid_officer</code></td><td>Gestion des Raids : créer, modifier et clôturer les Raids Officiels 3.6.</td></tr>
+        <tr><td><strong>Jeu</strong></td><td><code>game:raid_member</code></td><td>Participation aux Raids : s'inscrire et participer aux Raids Officiels.</td></tr>
+        <tr><td><strong>Jeu</strong></td><td><code>points:manage</code></td><td>Gestion des Points de Contribution à la clôture des posts DJ/quêtes et runs Songes.</td></tr>
         <tr><td><strong>Jeu</strong></td><td><code>market:trade</code></td><td>Marché : voir le catalogue, publier ses annonces et interagir (réserver, négocier).</td></tr>
         <tr><td><strong>Jeu</strong></td><td><code>market:moderate</code> ★</td><td>Marché : retirer / restaurer une annonce et traiter les signalements.</td></tr>
     </tbody>
 </table>
 
+<h2>Modèles de rôles</h2>
+<p>Dans l'onglet <em>Par rôle Discord</em>, des modèles rapides ajoutent les permissions manquantes sans retirer l'existant : Membre, Organisateur d'activités, Modérateur d'activités, Gestionnaire du calendrier, Officier de raid, Gestionnaire des membres et Modérateur du marché (sensible). Le modèle « Pilote de guilde » reste réservé aux administrateurs Discord.</p>
+
 <div class="callout callout-important">
 <strong>Protection Anti-Escalade</strong>
-Les permissions marquées ★ ne peuvent être attribuées que par un réel Administrateur Discord. Un officier délégué ne peut pas s'auto-attribuer des privilèges supérieurs à son rang.
+Les permissions marquées ★ (sensibles) ne peuvent être attribuées ou révoquées que par un réel Administrateur Discord : Administrateur Suprême, Gestion des Accès, Suppression d'un profil et Modération du Marché. Un gestionnaire délégué ne peut pas modifier ces quatre permissions.
 </div>
         `
     },

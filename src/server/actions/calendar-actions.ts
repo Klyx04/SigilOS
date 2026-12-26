@@ -17,6 +17,7 @@ import { rateLimit } from "@/lib/ratelimit";
 import { decrypt } from "@/lib/encryption";
 import { isAgendaMirror, agendaMirrorSource } from "@/lib/agenda-mirror";
 import { shouldBlindAutoClose } from "@/lib/calendar-auto-close";
+import { canCreateCalendarEventType, canEditCalendarEvent } from "@/lib/calendar-permissions";
 import { isCalendarChannelMissingError } from "@/lib/calendar-publish-error";
 import { getInternalGuildId } from "@/server/guild-id";
 import { deriveDashboardCalendar } from "@/lib/dashboard-calendar";
@@ -697,7 +698,6 @@ export async function createCalendarEvent(guildId: string, data: GuildEventInput
     const session = await auth();
     const ctx = await getUserContext(guildId);
     if (!ctx.isAuthenticated || !session?.user?.id) return { success: false, error: "Non authentifié" };
-    if (!ctx.canManageCalendar) return { success: false, error: "Permission requise: Gérer le calendrier" };
 
     // #55 — rate-limit création d'événements (spam embed Discord).
     const rateLimitResult = await rateLimit(`calendar:create:${session.user.id}:${guildId}`, 10, 60_000);
@@ -708,10 +708,25 @@ export async function createCalendarEvent(guildId: string, data: GuildEventInput
     const validated = GuildEventSchema.safeParse(data);
     if (!validated.success) return { success: false, error: validated.error.issues[0].message };
 
+    // RBAC : un raid officiel exige RAID_OFFICER (même pour un gestionnaire du calendrier) ;
+    // les autres événements exigent la gestion du calendrier.
+    if (!canCreateCalendarEventType(validated.data.type, {
+        isAdmin: ctx.isAdmin,
+        canManageCalendar: ctx.canManageCalendar,
+        canManageRaid: ctx.canManageRaid,
+    })) {
+        return {
+            success: false,
+            error: validated.data.type === "RAID_OFFICIAL"
+                ? "Permission requise: Gestion des Raids"
+                : "Permission requise: Gérer le calendrier",
+        };
+    }
+
     try {
         const guildConfig = await db.guildConfig.findUnique({
             where: { discordGuildId: guildId },
-            select: { id: true, rolesMapping: true }
+            select: { id: true }
         });
         if (!guildConfig) return { success: false, error: "Guilde non trouvée" };
 
@@ -776,17 +791,6 @@ export async function createCalendarEvent(guildId: string, data: GuildEventInput
 
         if (isPastDay(eventData.startDate)) {
             return { success: false, error: "Impossible de créer un événement sur un jour passé." };
-        }
-
-        // RBAC: Raids require RAID_OFFICER permission
-        if (eventData.type === "RAID_OFFICIAL") {
-            const { PERMISSIONS } = await import("@/lib/permissions");
-            if (!ctx.isAdmin && !ctx.roles.some(r => {
-                const perms = (guildConfig.rolesMapping as any)?.[r];
-                return perms && perms.includes(PERMISSIONS.RAID_OFFICER);
-            })) {
-                return { success: false, error: "Permission requise: Gestion des Raids" };
-            }
         }
 
         // Merge missionIds into metadata if present
@@ -1157,12 +1161,19 @@ export async function updateCalendarEvent(guildId: string, eventId: string, data
             select: { creatorId: true, type: true, discordMessageId: true, discordChannelId: true, startDate: true },
         });
         if (!event) return { success: false, error: "Événement introuvable" };
-        if (event.creatorId !== ctx.id && !ctx.isAdmin && !ctx.canManageCalendar) {
-            return { success: false, error: "Seul le créateur de l'événement ou un gestionnaire du calendrier peut le modifier." };
-        }
-        // Même garde que la création : promouvoir en raid ou modifier un raid exige RAID_OFFICER.
-        if ((validated.data.type === "RAID_OFFICIAL" || event.type === "RAID_OFFICIAL") && !ctx.isAdmin && !ctx.canManageRaid) {
-            return { success: false, error: "Permission requise: Gestion des Raids" };
+        // Règle partagée avec l'UI : créateur, gestionnaire du calendrier ou officier de raid
+        // (sur un raid) ; promouvoir en raid ou modifier un raid exige toujours RAID_OFFICER.
+        if (!canEditCalendarEvent(event, {
+            id: ctx.id,
+            isAdmin: ctx.isAdmin,
+            canManageCalendar: ctx.canManageCalendar,
+            canManageRaid: ctx.canManageRaid,
+        }, validated.data.type)) {
+            const targetRaid = event.type === "RAID_OFFICIAL" || validated.data.type === "RAID_OFFICIAL";
+            if (targetRaid && !ctx.isAdmin && !ctx.canManageRaid) {
+                return { success: false, error: "Permission requise: Gestion des Raids" };
+            }
+            return { success: false, error: "Seul le créateur de l'événement, un gestionnaire du calendrier ou un officier de raid peut le modifier." };
         }
 
         // Exclude virtual fields
@@ -3113,7 +3124,8 @@ export async function sendCalendarDiscordNotification(guildId: string, eventId: 
  */
 export async function getDiscordRolesForCalendar(guildId: string, isRaid?: boolean) {
     const ctx = await getUserContext(guildId);
-    if (!ctx.isAuthenticated || !ctx.canManageCalendar) {
+    // Gestionnaire du calendrier : rôles calendrier ; officier de raid seul : rôles raid uniquement.
+    if (!ctx.isAuthenticated || (!ctx.canManageCalendar && !(isRaid === true && ctx.canManageRaid))) {
         return { roles: [], everyoneAllowed: false };
     }
 

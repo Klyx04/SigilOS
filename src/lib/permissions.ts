@@ -37,6 +37,8 @@ export const PERMISSIONS = {
     // Game & Activities
     GAME_VIEW: "game:view",
     GAME_OPERATIONS: "game:operations",
+    /** Modération des activités : fermer/rouvrir les posts et runs des autres membres. */
+    GAME_MODERATE: "game:moderate",
     SUCCESS_VIEW: "success:view",
     RAID_OFFICER: "game:raid_officer",
     RAID_MEMBER: "game:raid_member",
@@ -104,8 +106,8 @@ export const PERMISSION_DETAILS: Record<PermissionId, { label: string; descripti
 
     // Admin
     [PERMISSIONS.STAFF_MEMBER_MGMT]: { 
-        label: "Ressources Humaines", 
-        description: "Gestion globale du Roster, synchronisation des données, archivage et relances d'inactivité.", 
+        label: "Gestion des Membres",
+        description: "Gestion du roster (annuaire admin), synchronisation Discord, relances d'inactivité et vacances.",
         module: "admin",
         modules: ["Annuaire (Admin)", "Synchronisation", "Relances", "Vacances"]
     },
@@ -118,16 +120,16 @@ export const PERMISSION_DETAILS: Record<PermissionId, { label: string; descripti
     },
 
     [PERMISSIONS.STAFF_CONTENT]: { 
-        label: "Communication Interne", 
-        description: "Droit d'édition totale sur le contenu de la page de présentation et accès au Wiki Officier.", 
+        label: "Édition du Contenu Staff",
+        description: "Éditer la page de présentation et le Wiki Officier, et consulter la documentation administrateur.",
         module: "admin",
         modules: ["Édition Présentation", "Wiki Officier", "Admin Docs"]
     },
     [PERMISSIONS.STAFF_AUDIT]: { 
-        label: "Supervision & Analytics", 
-        description: "Accès aux Audit Logs administrateurs (actions sensibles, historique des modifications).", 
+        label: "Journal d'Audit",
+        description: "Consulter le journal d'audit des actions sensibles et l'historique des modifications.",
         module: "admin",
-        modules: ["Audit Logs"]
+        modules: ["Journal d'Audit"]
     },
     [PERMISSIONS.STAFF_REACTION_ROLES]: { 
         label: "Rôles par Réaction & Menus", 
@@ -155,7 +157,7 @@ export const PERMISSION_DETAILS: Record<PermissionId, { label: string; descripti
     },
     [PERMISSIONS.SYSTEM_RBAC]: { 
         label: "Gestion des Accès", 
-        description: "Gérer le mapping des permissions et attribuer des droits RBAC — hors permissions sensibles (Administrateur Suprême, Gestion des Accès), réservées aux admins Discord natifs, sans appel.",
+        description: "Gérer le mapping des permissions et attribuer des droits RBAC — hors permissions marquées « Sensible » (Administrateur Suprême, Gestion des Accès, Suppression d'un profil, Modération du Marché), réservées aux admins Discord natifs.",
         module: "admin",
         modules: ["Matrice RBAC", "Permissions Individuelles"],
         sensitive: true,
@@ -170,16 +172,16 @@ export const PERMISSION_DETAILS: Record<PermissionId, { label: string; descripti
 
     // Community
     [PERMISSIONS.COMMUNITY_ACCESS]: { 
-        label: "Participation Sociale", 
-        description: "Accès sans restriction à l'Annuaire, au Calendrier de guilde et aux sondages actifs.", 
+        label: "Vie de Guilde",
+        description: "Accéder à l'Annuaire, au Calendrier, aux Sondages, aux Ressources et aux Disponibilités de base ; permet aussi de voter aux sondages.",
         module: "community",
-        modules: ["Annuaire", "Calendrier", "Sondages"]
+        modules: ["Annuaire", "Calendrier", "Sondages", "Ressources", "Disponibilités"]
     },
     [PERMISSIONS.COMMUNITY_MOD]: { 
-        label: "Modération & Animation", 
-        description: "Droit de créer, de modifier et de supprimer des événements dans le calendrier de guilde.", 
+        label: "Gestion du Calendrier",
+        description: "Créer, modifier, annuler, clôturer et supprimer les événements du calendrier de guilde, y compris ceux des autres membres.",
         module: "community",
-        modules: ["Gestion Calendrier"]
+        modules: ["Calendrier — gestion complète"]
     },
     [PERMISSIONS.AVAILABILITY_VIEW]: {
         label: "Voir les Disponibilités",
@@ -217,10 +219,16 @@ export const PERMISSION_DETAILS: Record<PermissionId, { label: string; descripti
         modules: ["Ocre", "Ladder", "Quêtes", "Worldmap", "Mini-Jeux", "Galerie Stuff"]
     },
     [PERMISSIONS.GAME_OPERATIONS]: { 
-        label: "Organisation d'Activités", 
-        description: "Organisation des runs de Songes, services VIP et gestion du module Donjons & Quêtes.", 
+        label: "Organisateur d'Activités",
+        description: "Voir et créer les posts Donjons & Quêtes, créer et rejoindre les runs Songes, accéder aux Services VIP. Fermer ou mettre à jour ses propres posts et runs.",
         module: "game",
-        modules: ["Songes", "Services VIP", "Donjons & Quêtes (Finder)"]
+        modules: ["Donjons & Quêtes (créer/participer)", "Songes (créer/rejoindre)", "Services VIP"]
+    },
+    [PERMISSIONS.GAME_MODERATE]: {
+        label: "Modération des Activités",
+        description: "Fermer ou rouvrir les posts Donjons & Quêtes et les runs Songes des autres membres (motif obligatoire, action tracée, sans points staff) ; ouvre aussi la consultation des pages concernées, sans création ni inscription.",
+        module: "game",
+        modules: ["Clôture des posts DJ/Quêtes", "Clôture/réouverture des Songes"]
     },
     // #138 — module Succès dédié (Mes Succès + Succès Commun), indépendant du finder DJ.
     [PERMISSIONS.SUCCESS_VIEW]: {
@@ -231,9 +239,9 @@ export const PERMISSION_DETAILS: Record<PermissionId, { label: string; descripti
     },
     [PERMISSIONS.RAID_OFFICER]: { 
         label: "Gestion des Raids", 
-        description: "Autorisation de créer, modifier et clôturer des Raids Officiels 3.6.", 
+        description: "Créer, modifier et clôturer les Raids Officiels 3.6, sans dépendre de la gestion du calendrier. Le calendrier doit être accessible (Vie de Guilde).",
         module: "game",
-        modules: ["Création Raid", "Clôture Raid", "Gestion Points"]
+        modules: ["Création Raid", "Modification Raid", "Clôture Raid"]
     },
     [PERMISSIONS.RAID_MEMBER]: { 
         label: "Participation aux Raids", 
@@ -264,6 +272,17 @@ export const PERMISSION_DETAILS: Record<PermissionId, { label: string; descripti
     },
 };
 
+/**
+ * Source unique des permissions marquées « Sensible » dans `PERMISSION_DETAILS`.
+ * L'UI les réserve aux admins Discord natifs et le serveur (`updateRBACMapping`)
+ * refuse toute octroi/révocation par un gestionnaire délégué.
+ */
+export const SENSITIVE_PERMISSION_IDS: PermissionId[] = (
+    Object.entries(PERMISSION_DETAILS) as [PermissionId, { sensitive?: boolean }][]
+)
+    .filter(([, details]) => details.sensitive)
+    .map(([permissionId]) => permissionId);
+
 export const PERMISSION_LABELS: Record<PermissionId, string> =
     Object.fromEntries(
         Object.entries(PERMISSION_DETAILS).map(([k, v]) => [k, v.label])
@@ -272,8 +291,8 @@ export const PERMISSION_LABELS: Record<PermissionId, string> =
 /**
  * Un **rôle Discord** (mapping RBAC) permet-il de **voter** à un sondage ?
  *
- * « Voter » = la permission `community:access` (« Participation Sociale » :
- * « … et aux sondages actifs ») — c'est exactement la garde de `castVote` — ou
+ * « Voter » = la permission `community:access` (« Vie de Guilde » :
+ * « … et voter aux sondages ») — c'est exactement la garde de `castVote` — ou
  * la permission d'administration (`system:god`), puisqu'un admin vote toujours
  * (`canViewPolls` inclut `isAdminFinal`).
  *
@@ -356,6 +375,7 @@ export const PERMISSION_GUILD_MODULES: Record<string, string[]> = {
     [PERMISSIONS.MISSIONS_OFFICER]: ["missions"],
     [PERMISSIONS.GAME_VIEW]: ["songes", "donjons", "quests", "ocre", "minigames", "worldmap", "ladder", "services"],
     [PERMISSIONS.GAME_OPERATIONS]: ["songes", "donjons", "quests", "services"],
+    [PERMISSIONS.GAME_MODERATE]: ["songes", "donjons"],
     [PERMISSIONS.SUCCESS_VIEW]: ["succes"],
     [PERMISSIONS.CHALLENGES_MANAGE]: ["succes"],
     [PERMISSIONS.RAID_OFFICER]: ["missions", "donjons", "calendar"],

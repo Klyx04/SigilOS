@@ -3,7 +3,7 @@
 import { auth } from "@/auth";
 import { db } from "@/lib/prisma";
 import { rateLimit } from "@/lib/ratelimit";
-import { type PermissionId, PERMISSIONS } from "@/lib/permissions";
+import { type PermissionId, PERMISSIONS, SENSITIVE_PERMISSION_IDS } from "@/lib/permissions";
 import { fetchGuild } from "@/server/discord";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -567,9 +567,10 @@ export async function updateRBACMapping(
 
         // ─── Garde-fou : permissions sensibles réservées aux admins Discord ──────
         // Un gestionnaire délégué (system:rbac sans rôle Discord Admin) peut gérer
-        // toutes les permissions SAUF octroyer/révoquer system:god (Administrateur
-        // Suprême) et system:rbac (Gestion des Accès) — évite l'escalade en chaîne.
-        const SENSITIVE_RBAC_PERMS = new Set<string>([PERMISSIONS.SYSTEM_GOD, PERMISSIONS.SYSTEM_RBAC]);
+        // toutes les permissions SAUF celles marquées `sensitive: true` dans
+        // PERMISSION_DETAILS (source unique `SENSITIVE_PERMISSION_IDS`) : Administrateur
+        // Suprême, Gestion des Accès, Suppression d'un profil, Modération du Marché.
+        const SENSITIVE_RBAC_PERMS = new Set<string>(SENSITIVE_PERMISSION_IDS);
         const sensitiveUnchanged = (oldMap: Record<string, PermissionId[]>, newMap: Record<string, PermissionId[]>) => {
             const allKeys = new Set([...Object.keys(oldMap), ...Object.keys(newMap)]);
             for (const key of allKeys) {
@@ -584,7 +585,7 @@ export async function updateRBACMapping(
                 logger.warn(`[Security] updateRoleMapping blocked (permissions sensibles) for delegated manager ${session.user.id}`);
                 return {
                     success: false,
-                    error: "Seuls les administrateurs Discord peuvent modifier les permissions sensibles (Administrateur Suprême / Gestion des Accès)."
+                    error: "Seuls les administrateurs Discord peuvent modifier les permissions sensibles (Administrateur Suprême, Gestion des Accès, Suppression d'un profil, Modération du Marché)."
                 };
             }
         }

@@ -5,6 +5,7 @@
  */
 
 import { MISSION_CATEGORY_IMAGES } from "@/lib/mission-category-images";
+import { canEditCalendarEvent } from "@/lib/calendar-permissions";
 import { useState, useEffect } from "react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -597,6 +598,13 @@ export function EventDetailModal({
     const isCreator = event.creator.id === currentUserId;
     // Staff calendrier (`COMMUNITY_MOD` / admin) ou créateur : gère/annule/clôture son event.
     const canManageEvent = isCreator || isAdmin || canManage;
+    // Règle partagée avec le serveur : l'officier de raid édite les raids (même ceux des autres)
+    // sans avoir besoin de la gestion du calendrier.
+    const canEditEvent = canEditCalendarEvent(
+        { creatorId: event.creator.id, type: event.type },
+        { id: currentUserId, isAdmin, canManageCalendar: canManage, canManageRaid },
+        event.type,
+    );
     // Officier de raid (`RAID_OFFICER`) : clôture aussi les raids officiels.
     const canCloseRaid = canManageEvent || canManageRaid;
     const isRegistered = isUserRegistered;
@@ -788,7 +796,7 @@ export function EventDetailModal({
                                     )}
                                 >
                                     {/* Edit button — créateur, gestionnaire calendrier ou admin, disabled for Kralamoure */}
-                                    {onEdit && event.type !== "KRALAMOURE" && canManageEvent && (
+                                    {onEdit && event.type !== "KRALAMOURE" && canEditEvent && (
                                         <Button
                                             size="sm"
                                             variant="ghost"

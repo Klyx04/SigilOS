@@ -10,6 +10,7 @@ import type { ModuleLockState } from "@/lib/module-lock";
 import { getPermissionsHiddenByModules } from "@/lib/permissions";
 import { UnifiedModuleHeader } from "@/components/layout/unified-module-header";
 import { ModuleHelpActions } from "@/components/doc/module-help-actions";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { GovernanceWidget } from "@/components/admin/governance-widget";
 import { PilotageCommandsSection } from "./pilotage-commands-section";
 import { PilotageDiscordDiagnostic } from "./pilotage-discord-diagnostic";
@@ -17,7 +18,6 @@ import { PilotageDangerZone } from "./pilotage-danger-zone";
 import { ModulesClient } from "../modules/_components/modules-client";
 import { PermissionsManager } from "../_components/permissions-manager";
 import { CheckCircle2, XCircle, Rocket, LayoutDashboard, Puzzle, Shield, Terminal, Activity, AlertTriangle } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 type Props = {
     params: Promise<{ guildId: string }>;
@@ -74,19 +74,21 @@ export default async function PilotagePage({ params, searchParams }: Props) {
 
     if (!config) {
         return (
-            <div className="space-y-6 pb-12">
+            <div {...DA_DASHBOARD_SCOPE} className="da-portal da-pilotage-page space-y-6 pb-12">
                 <UnifiedModuleHeader
                     title="Pilotage"
                     description="Console réservée aux administrateurs Discord natifs."
                     backHref={`/dashboard/${guildId}/admin`}
+                    gouache
+                    className="da-pilotage-header"
                 />
-                <div className="p-6 rounded-2xl border border-warning/30 bg-warning/10">
-                    <p className="text-sm font-bold text-warning">
+                <div className="da-pilotage-panel p-5">
+                    <p className="text-sm font-semibold text-warning">
                         Guilde non déployée — terminez d&apos;abord le déploiement depuis le portail.
                     </p>
                     <Link
                         href="/dashboard"
-                        className="inline-flex mt-3 px-4 py-2 rounded-xl bg-warning text-warning-foreground text-xs font-black uppercase tracking-wider"
+                        className="da-pilotage-primary mt-3 inline-flex items-center px-4 text-xs"
                     >
                         Retour au portail
                     </Link>
@@ -102,9 +104,9 @@ export default async function PilotagePage({ params, searchParams }: Props) {
     const hiddenPermissions = getPermissionsHiddenByModules(modulesState);
 
     const checks = [
-        { label: "Bot présent sur le serveur", ok: botPresent },
-        { label: "Serveur de jeu configuré", ok: !!config.dofusServerId },
-        { label: "Rôle d'accès dashboard mappé", ok: rbacOk },
+        { label: "Bot présent sur le serveur", ok: botPresent, href: null as string | null },
+        { label: "Serveur de jeu configuré", ok: !!config.dofusServerId, href: `/dashboard/${guildId}/admin/settings` },
+        { label: "Rôle d'accès dashboard mappé", ok: rbacOk, href: `/dashboard/${guildId}/admin/pilotage?tab=acces` },
     ];
 
     // Données matrice (même source que /admin/permissions — pas de divergence).
@@ -114,17 +116,20 @@ export default async function PilotagePage({ params, searchParams }: Props) {
     const [roles, membersData, rbacUsersMappingEnabled] = await Promise.all([
         fetchGuildRoles(guildId).catch(() => [] as any[]),
         getGuildMembers(guildId).catch(() => ({ members: [] as any[] })),
-        getRbacUsersMappingEnabled().catch(() => true),
+        getRbacUsersMappingEnabled().catch(() => false),
     ]);
 
     return (
-        <div className="space-y-10 pb-12">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal da-pilotage-page space-y-6 pb-12">
             <div data-tour="admin-pilotage-header">
                 <UnifiedModuleHeader
                     title="Pilotage"
                     description={`Console propriétaire de ${config.name} — natifs Discord uniquement.`}
                     backHref={`/dashboard/${guildId}/admin`}
                     actions={<ModuleHelpActions docSlug="admin-pilotage" docTitle="Pilotage" tourPhase="adminPilotage" />}
+                    gouache
+                    sceneSrc="/assets/landing/modules-qg.webp"
+                    className="da-pilotage-header"
                 />
             </div>
 
@@ -142,20 +147,15 @@ export default async function PilotagePage({ params, searchParams }: Props) {
                         : []),
                 ];
                 return (
-                    <nav aria-label="Pilotage" className="flex items-center gap-1.5 flex-wrap">
+                    <nav aria-label="Pilotage" className="da-pilotage-tabs">
                         {tabs.map((t) => (
                             <Link
                                 key={t.id}
                                 href={t.href}
                                 aria-current={activeTab === t.id ? "page" : undefined}
-                                className={cn(
-                                    "inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider border transition-colors",
-                                    activeTab === t.id
-                                        ? "bg-success/15 border-success/40 text-success"
-                                        : "bg-surface border-border text-muted-foreground hover:text-foreground hover:border-border-strong"
-                                )}
+                                className="da-pilotage-tab"
                             >
-                                <t.icon className="w-3.5 h-3.5" />
+                                <t.icon className="w-4 h-4" aria-hidden="true" />
                                 {t.label}
                             </Link>
                         ))}
@@ -166,30 +166,35 @@ export default async function PilotagePage({ params, searchParams }: Props) {
             {activeTab === "etat" && (
             <>
             {/* 1. État du déploiement */}
-            <section className="rounded-2xl border border-border bg-surface p-6 space-y-4">
-                <h2 className="text-sm font-black uppercase tracking-widest text-foreground flex items-center gap-2">
-                    <Rocket className="w-4 h-4 text-success" />
+            <section className="da-pilotage-panel p-5 sm:p-6 space-y-4">
+                <h2 className="da-pilotage-section-title flex items-center gap-2">
+                    <Rocket className="w-4 h-4 text-success" aria-hidden="true" />
                     État du déploiement
                 </h2>
                 <ul className="grid sm:grid-cols-3 gap-3">
                     {checks.map((c) => (
                         <li
                             key={c.label}
-                            className="flex items-center gap-2.5 p-3.5 rounded-xl border border-border bg-black/20 text-sm font-bold"
+                            className="flex items-center gap-2.5 p-3.5 rounded-lg border border-border bg-background/40 text-sm font-semibold"
                         >
                             {c.ok ? (
-                                <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
+                                <CheckCircle2 className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
                             ) : (
-                                <XCircle className="w-4 h-4 text-danger shrink-0" />
+                                <XCircle className="w-4 h-4 text-danger shrink-0" aria-hidden="true" />
                             )}
                             <span className={c.ok ? "text-foreground" : "text-muted-foreground"}>{c.label}</span>
+                            {!c.ok && c.href && (
+                                <Link href={c.href} className="da-pilotage-link ml-auto shrink-0 text-xs">
+                                    Configurer
+                                </Link>
+                            )}
                         </li>
                     ))}
                 </ul>
                 {progress && !progress.isFinished && (
                     <p className="text-xs text-muted-foreground">
                         Configuration : {progress.totalPoints}/{progress.maxPoints} pts —{" "}
-                        <Link href={`/dashboard/${guildId}/admin/getting-started`} className="text-success font-bold hover:underline">
+                        <Link href={`/dashboard/${guildId}/admin/getting-started`} className="da-pilotage-link">
                             Reprendre
                         </Link>
                     </p>
@@ -205,7 +210,7 @@ export default async function PilotagePage({ params, searchParams }: Props) {
             <>
             {/* 3. Modules */}
             <section className="space-y-4">
-                <h2 className="text-sm font-black uppercase tracking-widest text-foreground px-1">
+                <h2 className="da-pilotage-section-title px-1">
                     Modules de la guilde
                 </h2>
                 <ModulesClient
@@ -221,8 +226,8 @@ export default async function PilotagePage({ params, searchParams }: Props) {
             <>
             {/* 4. Matrice RBAC complète */}
             <section className="space-y-4">
-                <h2 className="text-sm font-black uppercase tracking-widest text-foreground px-1">
-                    Rôles & Permissions
+                <h2 className="da-pilotage-section-title px-1">
+                    Rôles &amp; Permissions
                 </h2>
                 <PermissionsManager
                     guildId={guildId}

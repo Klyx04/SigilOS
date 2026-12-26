@@ -9,6 +9,7 @@ import {
     RefreshCw
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { Button } from "@/components/ui/button";
 import { MultiSelect, type Option } from "@/components/ui/multi-select";
 import { toast } from "sonner";
@@ -173,12 +174,12 @@ export function SlashCommandsRbacPanel({
     };
 
     return (
-        <div className="space-y-6">
-            <div className="p-6 rounded-3xl bg-surface border border-border">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal space-y-6">
+            <div className="da-pilotage-panel p-5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-accent-soft text-accent flex items-center justify-center border border-accent/20">
-                            <Terminal className="w-5 h-5" />
+                        <div className="w-9 h-9 rounded-lg bg-accent-soft da-pilotage-accent flex items-center justify-center border border-accent/20">
+                            <Terminal className="w-5 h-5" aria-hidden="true" />
                         </div>
                         <div>
                             <h3 className="text-base font-bold text-foreground">Commandes Slash Discord</h3>
@@ -206,25 +207,21 @@ export function SlashCommandsRbacPanel({
                 {matrix.map((item) => (
                     <div 
                         key={item.command.name}
-                        className={cn(
-                            "p-5 rounded-3xl border transition-all flex flex-col justify-between gap-4",
-                            item.isEnabled 
-                                ? "bg-surface border-border hover:border-accent/40" 
-                                : "bg-elevated/40 border-border/40 opacity-70"
-                        )}
+                        data-disabled={!item.isEnabled ? "true" : undefined}
+                        className="da-pilotage-card p-4 flex flex-col justify-between gap-4"
                     >
                         <div className="space-y-3">
                             <div className="flex items-start justify-between gap-2">
                                 <div className="space-y-1">
-                                    <div className="flex items-center gap-2">
-                                        <code className="text-sm font-black font-mono text-accent bg-accent-soft px-2 py-0.5 rounded-lg">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <code className="text-sm font-bold font-mono da-pilotage-accent bg-accent-soft px-2 py-0.5 rounded-md">
                                             /{item.command.name}
                                         </code>
-                                        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                                        <span className="text-[11px] font-semibold text-muted-foreground">
                                             {item.command.category}
                                         </span>
                                         {item.command.staffOnly && (
-                                            <span className="text-[10px] font-black uppercase tracking-wider text-warning border border-warning/40 bg-warning/10 px-1.5 py-0.5 rounded-md">
+                                            <span className="text-[10px] font-semibold text-warning border border-warning/40 bg-warning/10 px-1.5 py-0.5 rounded-md">
                                                 Staff
                                             </span>
                                         )}
@@ -237,11 +234,12 @@ export function SlashCommandsRbacPanel({
                                 <button
                                     type="button"
                                     onClick={() => handleToggleEnabled(item.command.name)}
+                                    aria-pressed={item.isEnabled}
                                     className={cn(
-                                        "px-2.5 py-1 rounded-full text-[11px] font-black border transition-all shrink-0",
+                                        "px-2.5 py-1 rounded-md text-[11px] font-semibold border transition-colors shrink-0",
                                         item.isEnabled 
-                                            ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/30"
-                                            : "bg-rose-500/10 text-rose-500 border-rose-500/30"
+                                            ? "bg-success/10 text-success border-success/30"
+                                            : "bg-danger/10 text-danger border-danger/30"
                                     )}
                                 >
                                     {item.isEnabled ? "Activée" : "Désactivée"}
@@ -251,15 +249,15 @@ export function SlashCommandsRbacPanel({
                             {/* Dropdown Rôles Discord */}
                             <div className="space-y-1.5 pt-2 border-t border-border/60">
                                 <div className="flex items-center justify-between text-[11px]">
-                                    <label className="font-bold text-muted-foreground flex items-center gap-1.5">
-                                        <ShieldCheck className="w-3.5 h-3.5 text-accent" />
+                                    <label className="font-semibold text-muted-foreground flex items-center gap-1.5">
+                                        <ShieldCheck className="w-3.5 h-3.5 da-pilotage-accent" aria-hidden="true" />
                                         Rôles Discord Autorisés
                                     </label>
                                     <span className="text-[10px] font-mono">
                                         {item.roleIds.length === 0 ? (
-                                            <span className="text-emerald-500 font-semibold">Tous les membres</span>
+                                            <span className="text-success font-semibold">Tous les membres</span>
                                         ) : (
-                                            <span className="text-accent font-semibold">{item.roleIds.length} rôle(s)</span>
+                                            <span className="da-pilotage-accent font-semibold">{item.roleIds.length} rôle(s)</span>
                                         )}
                                     </span>
                                 </div>
@@ -269,14 +267,15 @@ export function SlashCommandsRbacPanel({
                                     onChange={(roles) => handleRolesChange(item.command.name, roles)}
                                     placeholder="Tous les membres (aucun filtre de rôle)"
                                     className="bg-muted/40 border-border hover:border-border-strong text-foreground text-xs min-h-[38px]"
+                                    gouache
                                 />
                             </div>
 
                             {/* Rôles +/− par défaut — /valider-recrue uniquement */}
                             {item.command.name === "valider-recrue" && (
                                 <div className="space-y-1.5 pt-2 border-t border-border/60">
-                                    <label className="font-bold text-muted-foreground flex items-center gap-1.5 text-[11px]">
-                                        <ShieldCheck className="w-3.5 h-3.5 text-accent" />
+                                    <label className="font-semibold text-muted-foreground flex items-center gap-1.5 text-[11px]">
+                                        <ShieldCheck className="w-3.5 h-3.5 da-pilotage-accent" aria-hidden="true" />
                                         Rôles appliqués par défaut
                                     </label>
                                     <div className="grid grid-cols-2 gap-2">
@@ -285,7 +284,7 @@ export function SlashCommandsRbacPanel({
                                             <select
                                                 value={item.config?.addRoleId || ""}
                                                 onChange={(e) => handleConfigChange(item.command.name, { addRoleId: e.target.value || null })}
-                                                className="w-full bg-muted/40 border border-border rounded-lg px-2 py-2 text-xs text-foreground"
+                                                className="w-full bg-background/40 border border-border rounded-lg px-2 py-2 text-xs text-foreground"
                                             >
                                                 <option value="">Aucun</option>
                                                 {discordRoles.map((r) => (
@@ -298,7 +297,7 @@ export function SlashCommandsRbacPanel({
                                             <select
                                                 value={item.config?.removeRoleId || ""}
                                                 onChange={(e) => handleConfigChange(item.command.name, { removeRoleId: e.target.value || null })}
-                                                className="w-full bg-muted/40 border border-border rounded-lg px-2 py-2 text-xs text-foreground"
+                                                className="w-full bg-background/40 border border-border rounded-lg px-2 py-2 text-xs text-foreground"
                                             >
                                                 <option value="">Aucun</option>
                                                 {discordRoles.map((r) => (
@@ -316,15 +315,15 @@ export function SlashCommandsRbacPanel({
                             {/* Dropdown Salons Discord */}
                             <div className="space-y-1.5 pt-2 border-t border-border/60">
                                 <div className="flex items-center justify-between text-[11px]">
-                                    <label className="font-bold text-muted-foreground flex items-center gap-1.5">
-                                        <Hash className="w-3.5 h-3.5 text-accent" />
+                                    <label className="font-semibold text-muted-foreground flex items-center gap-1.5">
+                                        <Hash className="w-3.5 h-3.5 da-pilotage-accent" aria-hidden="true" />
                                         Salons d&apos;exécution autorisés
                                     </label>
                                     <span className="text-[10px] font-mono">
                                         {(item.channelIds?.length || 0) === 0 ? (
-                                            <span className="text-emerald-500 font-semibold">Tous les salons</span>
+                                            <span className="text-success font-semibold">Tous les salons</span>
                                         ) : (
-                                            <span className="text-accent font-semibold">{item.channelIds?.length} salon(s)</span>
+                                            <span className="da-pilotage-accent font-semibold">{item.channelIds?.length} salon(s)</span>
                                         )}
                                     </span>
                                 </div>
@@ -334,6 +333,7 @@ export function SlashCommandsRbacPanel({
                                     onChange={(channels) => handleChannelsChange(item.command.name, channels)}
                                     placeholder="Tous les salons (exécutable partout)"
                                     className="bg-muted/40 border-border hover:border-border-strong text-foreground text-xs min-h-[38px]"
+                                    gouache
                                 />
                                 <p className="text-[10px] text-muted-foreground">
                                     Discord masque une commande par <strong>rôle</strong>. Les salons sont un
@@ -348,9 +348,9 @@ export function SlashCommandsRbacPanel({
                                 size="sm"
                                 disabled={isSaving === item.command.name}
                                 onClick={() => handleSave(item.command.name)}
-                                className="h-8 px-4 rounded-xl text-xs font-black gap-1.5"
+                                className="da-pilotage-primary h-11 px-4 rounded-lg text-xs gap-1.5"
                             >
-                                <Save className="w-3.5 h-3.5" />
+                                <Save className="w-3.5 h-3.5" aria-hidden="true" />
                                 {isSaving === item.command.name ? "Enregistrement..." : "Sauvegarder"}
                             </Button>
                         </div>

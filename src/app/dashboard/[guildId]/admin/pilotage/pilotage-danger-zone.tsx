@@ -40,8 +40,8 @@ export function PilotageDangerZone({ guildId, guildName }: { guildId: string; gu
     };
 
     return (
-        <section className="rounded-lg border border-danger/30 bg-danger/[0.04] p-5 space-y-4">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+        <section className="da-pilotage-panel p-5 space-y-4" data-tone="danger">
+            <h2 className="da-pilotage-section-title flex items-center gap-2">
                 <AlertTriangle className="h-4 w-4 text-danger" aria-hidden="true" />
                 Supprimer la guilde
             </h2>
@@ -74,7 +74,7 @@ export function PilotageDangerZone({ guildId, guildName }: { guildId: string; gu
                     onChange={(event) => setTyped(event.target.value)}
                     autoComplete="off"
                     spellCheck={false}
-                    className="w-full max-w-sm rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:border-danger/60"
+                    className="da-pilotage-input w-full max-w-sm px-3 py-2 text-sm"
                 />
             </div>
 
@@ -82,7 +82,7 @@ export function PilotageDangerZone({ guildId, guildName }: { guildId: string; gu
                 type="button"
                 onClick={handleDelete}
                 disabled={!confirmed || loading}
-                className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-danger px-4 py-1.5 text-sm font-semibold text-danger-foreground transition-colors hover:bg-danger/90 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-danger/50 bg-danger px-4 py-2 text-sm font-semibold text-danger-foreground transition-colors hover:bg-danger/90 disabled:cursor-not-allowed disabled:opacity-50"
             >
                 {loading ? (
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

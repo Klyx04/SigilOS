@@ -2,30 +2,25 @@
 
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
+import { rateLimit } from "@/lib/ratelimit";
 import { getUserContext } from "@/server/actions/user-actions";
+import { getGuildModules } from "@/server/actions/module-actions";
+import {
+    AUDIT_PERM as PERM,
+    POST_EMBED_PERMS as POST_EMBED,
+    checkChannelPermsEngine as checkChannelPerms,
+    checkRoleHierarchyEngine as checkRoleHierarchy,
+    type AuditEngineContext,
+    type AuditFinding,
+    type AuditStatus,
+    type ChannelSuggestion,
+    type DiscordChannelLike as DiscordChannel,
+    type DiscordRoleLike as DiscordRole,
+} from "@/lib/discord-audit-engine";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-export type AuditStatus = "operational" | "warning" | "blocked" | "unknown" | "not_applicable";
-
-export type ChannelSuggestion = {
-    channelType: "TEXT" | "ANNOUNCEMENT" | "FORUM";
-    suggestedName: string;
-    purpose: string;
-    steps: string[];
-};
-
-export type AuditFinding = {
-    capabilityId: string;
-    status: AuditStatus;
-    title: string;
-    impact?: string;
-    remedy?: string;
-    technicalDetail?: string;
-    settingsHref?: string;
-    /** Présent quand le salon n'est pas encore configuré → guide de setup */
-    suggestion?: ChannelSuggestion;
-};
+export type { AuditStatus, ChannelSuggestion, AuditFinding };
 
 export type AuditReport = {
     guildName: string;
@@ -37,208 +32,13 @@ export type AuditReport = {
     summary: { operational: number; warning: number; blocked: number; unknown: number };
 };
 
-// ─── Permissions Discord (bitfield) ───────────────────────────────────────────
-
-const PERM = {
-    VIEW_CHANNEL:           1n << 10n,
-    SEND_MESSAGES:          1n << 11n,
-    MANAGE_MESSAGES:        1n << 13n,
-    EMBED_LINKS:            1n << 14n,
-    READ_MESSAGE_HISTORY:   1n << 16n,
-    USE_EXTERNAL_EMOJIS:    1n << 18n,
-    MANAGE_ROLES:           1n << 28n,
-    MANAGE_CHANNELS:        1n << 4n,
-    CREATE_PUBLIC_THREADS:  1n << 35n,
-    ADMINISTRATOR:          1n << 3n,
-} as const;
-
-const POST_EMBED = PERM.VIEW_CHANNEL | PERM.SEND_MESSAGES | PERM.EMBED_LINKS;
-
-type DiscordChannel = {
-    id: string;
-    name: string | null;
-    type: number;
-    position: number;
-    permission_overwrites?: { id: string; type: number; allow: string; deny: string }[];
-};
-
-type DiscordRole = {
-    id: string;
-    name: string;
-    position: number;
-    permissions: string;
-    managed?: boolean;
-};
-
 // ─── Contexte d'audit ─────────────────────────────────────────────────────────
 
-type AuditContext = {
-    guildId: string;
+type AuditContext = AuditEngineContext & {
     internalGuildId: string;
     config: Record<string, unknown>;
     modules: Record<string, boolean | undefined>;
-    channels: DiscordChannel[];
-    roles: DiscordRole[];
-    botUserId: string;
-    botRoleIds: string[];
-    botHighestPosition: number;
-    botGlobalPerms: bigint;
 };
-
-// ─── Calcul des permissions effectives ────────────────────────────────────────
-
-function computeBasePerms(ctx: AuditContext): bigint {
-    let basePerm = 0n;
-    for (const role of ctx.roles) {
-        if (role.id === ctx.guildId || ctx.botRoleIds.includes(role.id)) {
-            basePerm |= BigInt(role.permissions);
-        }
-    }
-    return basePerm;
-}
-
-function computeEffectivePermissions(ctx: AuditContext, channel: DiscordChannel): bigint {
-    let basePerm = computeBasePerms(ctx);
-    if (basePerm & PERM.ADMINISTRATOR) return ~0n;
-
-    const overwrites = channel.permission_overwrites ?? [];
-
-    const everyoneOw = overwrites.find(o => o.id === ctx.guildId && o.type === 0);
-    if (everyoneOw) {
-        basePerm &= ~BigInt(everyoneOw.deny);
-        basePerm |= BigInt(everyoneOw.allow);
-    }
-
-    let roleAllow = 0n, roleDeny = 0n;
-    for (const ow of overwrites) {
-        if (ow.type === 0 && ctx.botRoleIds.includes(ow.id)) {
-            roleAllow |= BigInt(ow.allow);
-            roleDeny |= BigInt(ow.deny);
-        }
-    }
-    basePerm &= ~roleDeny;
-    basePerm |= roleAllow;
-
-    const memberOw = overwrites.find(o => o.id === ctx.botUserId && o.type === 1);
-    if (memberOw) {
-        basePerm &= ~BigInt(memberOw.deny);
-        basePerm |= BigInt(memberOw.allow);
-    }
-
-    return basePerm;
-}
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
-function permNames(missing: bigint): string[] {
-    const names: string[] = [];
-    for (const [name, bit] of Object.entries(PERM)) {
-        if (missing & (bit as bigint)) names.push(name);
-    }
-    return names;
-}
-
-function checkChannelPerms(
-    ctx: AuditContext,
-    channelId: string | null | undefined,
-    capabilityId: string,
-    opts: {
-        label: string;
-        impact: string;
-        remedy: string;
-        settingsHref?: string;
-        requiredPerms?: bigint;
-        suggestion?: ChannelSuggestion;
-    },
-): AuditFinding {
-    if (!channelId) {
-        return {
-            capabilityId,
-            status: "blocked",
-            title: `${opts.label} — salon à configurer`,
-            impact: opts.impact,
-            remedy: opts.suggestion
-                ? `Créez le salon sur Discord, puis configurez-le dans SigilOS.`
-                : `Configurez un salon dans les réglages : ${opts.remedy}`,
-            settingsHref: opts.settingsHref,
-            suggestion: opts.suggestion,
-        };
-    }
-
-    const channel = ctx.channels.find(c => c.id === channelId);
-    if (!channel) {
-        return {
-            capabilityId,
-            status: "blocked",
-            title: `${opts.label} — salon introuvable ou inaccessible`,
-            impact: opts.impact,
-            remedy: `Le salon configuré (ID ${channelId}) est introuvable ou le bot n'y a pas accès. ${opts.remedy}`,
-            technicalDetail: `Canal ID ${channelId} absent de la liste des salons visibles par le bot.`,
-            settingsHref: opts.settingsHref,
-        };
-    }
-
-    const required = opts.requiredPerms ?? POST_EMBED;
-    const effective = computeEffectivePermissions(ctx, channel);
-    const missing = required & ~effective;
-
-    if (missing !== 0n) {
-        return {
-            capabilityId,
-            status: "blocked",
-            title: `${opts.label} — permissions insuffisantes dans #${channel.name ?? channelId}`,
-            impact: opts.impact,
-            remedy: `Dans les paramètres Discord de #${channel.name ?? channelId}, autorisez le bot : ${permNames(missing).join(", ")}. ${opts.remedy}`,
-            technicalDetail: `Permissions manquantes : ${permNames(missing).join(", ")} dans #${channel.name ?? channelId} (ID ${channelId}).`,
-            settingsHref: opts.settingsHref,
-        };
-    }
-
-    return {
-        capabilityId,
-        status: "operational",
-        title: opts.label,
-        technicalDetail: `#${channel.name ?? channelId} — accessible, permissions OK.`,
-        settingsHref: opts.settingsHref,
-    };
-}
-
-function checkRoleHierarchy(
-    ctx: AuditContext,
-    roleId: string | null | undefined,
-    capabilityId: string,
-    label: string,
-    impact: string,
-    settingsHref?: string,
-): AuditFinding | null {
-    if (!roleId) return null;
-
-    const role = ctx.roles.find(r => r.id === roleId);
-    if (!role) {
-        return {
-            capabilityId,
-            status: "warning",
-            title: `${label} — rôle introuvable`,
-            impact,
-            remedy: `Le rôle configuré (ID ${roleId}) n'existe plus sur Discord. Vérifiez qu'il n'a pas été supprimé.`,
-            settingsHref,
-        };
-    }
-
-    if (ctx.botHighestPosition <= role.position) {
-        return {
-            capabilityId,
-            status: "blocked",
-            title: `${label} — rôle du bot trop bas dans la hiérarchie`,
-            impact,
-            remedy: `Dans les paramètres Discord de votre serveur (Rôles), placez le rôle du bot au-dessus du rôle « ${role.name ?? role.id} ». Le bot (position ${ctx.botHighestPosition}) doit être plus haut que la cible (position ${role.position}).`,
-            technicalDetail: `Bot position ${ctx.botHighestPosition}, rôle cible « ${role.name ?? role.id} » position ${role.position}.`,
-            settingsHref,
-        };
-    }
-
-    return null;
-}
 
 function moduleEnabled(modules: Record<string, boolean | undefined>, key: string): boolean {
     return modules[key] === true;
@@ -427,12 +227,67 @@ function buildCapabilities(guildId: string): CapabilityDef[] {
         },
         {
             id: "raid-notify", module: "Calendrier",
-            appliesTo: (c) => !!(c.raidNotifyChannelId),
-            check: (ctx) => [checkChannelPerms(ctx, ctx.config.raidNotifyChannelId as string | null, "raid-notify", {
-                label: "Rappels de raid",
-                impact: "Aucun rappel automatique avant les raids.",
-                remedy: "Sélectionnez un salon de notifications raid.",
-                settingsHref: sHref(guildId, "calendar"),
+            appliesTo: (c) => !!(
+                c.raidNotifyChannelId || c.raidGigalodonNotifyChannelId || c.raidSanctuaireNotifyChannelId
+            ),
+            check: (ctx) => {
+                const channels: Array<[string, string, string]> = [
+                    ["raidNotifyChannelId", "Rappels de raid (général)", "Rappels de raid"],
+                    ["raidGigalodonNotifyChannelId", "Rappels de raid — Gigalodon", "Rappels du Gouffre du Gigalodon"],
+                    ["raidSanctuaireNotifyChannelId", "Rappels de raid — Sanctuaire", "Rappels du Sanctuaire des Jardins Éternels"],
+                ];
+                return channels
+                    .filter(([key]) => Boolean(ctx.config[key]))
+                    .map(([key, label, feature]) =>
+                        checkChannelPerms(ctx, ctx.config[key] as string | null, `raid-notify-${key}`, {
+                            label,
+                            impact: `Aucun rappel automatique pour ${feature.toLowerCase()}.`,
+                            remedy: "Vérifiez le salon de notifications raid ou choisissez-en un autre dans les réglages du calendrier.",
+                            settingsHref: sHref(guildId, "calendar"),
+                        }),
+                    );
+            },
+        },
+        {
+            id: "ocre-notify", module: "Quête Ocre",
+            appliesTo: (_c, m) => moduleEnabled(m, "ocre"),
+            check: (ctx) => [checkChannelPerms(ctx, ctx.config.ocreNotifyChannelId as string | null, "ocre-notify", {
+                label: "Notifications de Quête Ocre",
+                impact: "Les échanges et validations de la Quête Ocre ne seront pas annoncés sur Discord.",
+                remedy: "Sélectionnez un salon dans les réglages de la Quête Ocre.",
+                settingsHref: sHref(guildId, "settings?tab=metamob"),
+                optional: true,
+                suggestion: {
+                    channelType: "TEXT",
+                    suggestedName: "quete-ocre",
+                    purpose: "Reçoit les annonces liées à la Quête Ocre (échanges, validations, pings).",
+                    steps: [
+                        "Créez un salon texte nommé #quete-ocre sur Discord.",
+                        "Donnez au bot : Voir le salon, Envoyer des messages, Intégrer des liens.",
+                        "Dans SigilOS → Réglages → Quête Ocre, sélectionnez ce salon.",
+                    ],
+                },
+            })],
+        },
+        {
+            id: "dj-notify", module: "Donjons & Quêtes",
+            appliesTo: (_c, m) => moduleEnabled(m, "donjons"),
+            check: (ctx) => [checkChannelPerms(ctx, ctx.config.djNotifyChannelId as string | null, "dj-notify", {
+                label: "Annonces Donjons & Quêtes",
+                impact: "Les posts de recherche de groupe ne seront pas publiés ni synchronisés sur Discord.",
+                remedy: "Sélectionnez un salon dans les réglages Donjons & Quêtes.",
+                settingsHref: sHref(guildId, "settings?tab=donjons"),
+                optional: true,
+                suggestion: {
+                    channelType: "TEXT",
+                    suggestedName: "donjons-quetes",
+                    purpose: "Reçoit les annonces de groupes Donjons & Quêtes créés depuis SigilOS.",
+                    steps: [
+                        "Créez un salon texte nommé #donjons-quetes sur Discord.",
+                        "Donnez au bot : Voir le salon, Envoyer des messages, Intégrer des liens (+ Créer des fils publics si forum).",
+                        "Dans SigilOS → Réglages → Donjons & Quêtes, sélectionnez ce salon.",
+                    ],
+                },
             })],
         },
 
@@ -705,6 +560,73 @@ function buildCapabilities(guildId: string): CapabilityDef[] {
             })],
         },
 
+        // ── SERVICES ──
+        {
+            id: "services-listings", module: "Services",
+            appliesTo: (_c, m) => moduleEnabled(m, "services"),
+            check: (ctx) => [checkChannelPerms(ctx, ctx.config.servicesListingsChannelId as string | null, "services-listings", {
+                label: "Annonces de services",
+                impact: "Les annonces de services ne seront pas publiées sur Discord.",
+                remedy: "Sélectionnez un salon d'annonces dans les réglages Services.",
+                settingsHref: sHref(guildId, "settings?tab=services"),
+                optional: true,
+                suggestion: {
+                    channelType: "FORUM",
+                    suggestedName: "services-guildes",
+                    purpose: "Publie les annonces de services de la guilde (forum recommandé : un fil par annonce).",
+                    steps: [
+                        "Créez un salon texte ou forum nommé #services-guildes sur Discord.",
+                        "Donnez au bot : Voir, Envoyer des messages, Intégrer des liens (+ Créer des fils publics si forum).",
+                        "Dans SigilOS → Réglages → Services, sélectionnez ce salon comme salon des annonces.",
+                    ],
+                },
+            })],
+        },
+        {
+            id: "services-requests", module: "Services",
+            appliesTo: (_c, m) => moduleEnabled(m, "services"),
+            check: (ctx) => [checkChannelPerms(ctx, (ctx.config.servicesRequestsChannelId ?? ctx.config.servicesNotifyChannelId) as string | null, "services-requests", {
+                label: "Demandes de services",
+                impact: "Les demandes de service et leurs relances ne seront pas publiées sur Discord.",
+                remedy: "Sélectionnez un salon de demandes dans les réglages Services.",
+                settingsHref: sHref(guildId, "settings?tab=services"),
+                optional: true,
+                suggestion: {
+                    channelType: "TEXT",
+                    suggestedName: "services-demandes",
+                    purpose: "Reçoit les demandes de service et leurs mises à jour.",
+                    steps: [
+                        "Créez un salon texte nommé #services-demandes sur Discord.",
+                        "Donnez au bot : Voir le salon, Envoyer des messages, Intégrer des liens.",
+                        "Dans SigilOS → Réglages → Services, sélectionnez ce salon comme salon des demandes.",
+                    ],
+                },
+            })],
+        },
+
+        // ── SONDAGES PROGRAMMÉS ──
+        {
+            id: "scheduled-polls", module: "Sondages programmés",
+            appliesTo: (_c, m) => moduleEnabled(m, "scheduledPolls"),
+            check: (ctx) => [checkChannelPerms(ctx, ctx.config.scheduledPollsChannelId as string | null, "scheduled-polls", {
+                label: "Publication des sondages programmés",
+                impact: "Les sondages programmés ne pourront pas être publiés automatiquement.",
+                remedy: "Sélectionnez un salon dans les réglages des sondages programmés.",
+                settingsHref: `/dashboard/${guildId}/admin/sondages-programmes`,
+                optional: true,
+                suggestion: {
+                    channelType: "TEXT",
+                    suggestedName: "sondages",
+                    purpose: "Reçoit les sondages programmés à l'heure prévue, avec les rôles mentionnés.",
+                    steps: [
+                        "Créez un salon texte nommé #sondages sur Discord.",
+                        "Donnez au bot : Voir le salon, Envoyer des messages, Intégrer des liens.",
+                        "Dans SigilOS → Sondages programmés, sélectionnez ce salon.",
+                    ],
+                },
+            })],
+        },
+
         // ── RELANCE ──
         {
             id: "relance", module: "Relance",
@@ -754,8 +676,25 @@ export async function runDiscordGuildAudit(guildId: string): Promise<AuditReport
         };
     }
 
-    const modulesRecord = await db.guildModules.findUnique({ where: { guildId: guildConfig.id } });
-    const modules = (modulesRecord ?? {}) as unknown as Record<string, boolean | undefined>;
+    // Rate limit serveur (l'action interroge l'API Discord) — le compteur client est cosmétique.
+    const rateLimitResult = await rateLimit(`discordAudit:${user.id}:${guildId}`, 6, 60_000);
+    if (!rateLimitResult.success) {
+        return {
+            guildName: guildConfig.name, discordGuildId: guildId, generatedAt: new Date().toISOString(),
+            globalStatus: "unavailable",
+            globalError: rateLimitResult.error
+                ? "Vérification de sécurité momentanément indisponible — réessayez dans un instant."
+                : "Trop de diagnostics en peu de temps — réessayez dans une minute.",
+            findings: [], summary: { operational: 0, warning: 0, blocked: 0, unknown: 0 },
+        };
+    }
+
+    // États EFFECTIFS (défauts + verrous God/plateforme), pas la ligne brute de la guilde :
+    // un module verrouillé est OFF et ne doit pas être audité comme actif.
+    const modules = await getGuildModules(guildId).catch(async () => {
+        const modulesRecord = await db.guildModules.findUnique({ where: { guildId: guildConfig.id } }).catch(() => null);
+        return (modulesRecord ?? {}) as unknown as Record<string, boolean | undefined>;
+    }) as unknown as Record<string, boolean | undefined>;
 
     try {
         const { fetchGuildRoles, fetchCurrentBotUser, fetchGuildMember } = await import("@/server/discord");
@@ -811,11 +750,14 @@ export async function runDiscordGuildAudit(guildId: string): Promise<AuditReport
             if (!cap.appliesTo(ctx.config, ctx.modules)) continue;
             try {
                 const result = await cap.check(ctx);
-                findings.push(...result);
+                findings.push(...result.map((finding) => ({
+                    ...finding,
+                    module: finding.module ?? cap.module,
+                })));
             } catch (err) {
                 logger.error(`[DiscordAudit] Erreur capacité ${cap.id}`, { error: err });
                 findings.push({
-                    capabilityId: cap.id, status: "unknown",
+                    capabilityId: cap.id, module: cap.module, status: "unknown",
                     title: `${cap.module} — vérification impossible`,
                     technicalDetail: `Erreur : ${err instanceof Error ? err.message : String(err)}`,
                 });

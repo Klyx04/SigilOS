@@ -114,18 +114,19 @@ export function applyRolePresetToState(
 }
 
 /**
- * Statut des permissions d'un rôle : attribuées, effectives (module actif)
- * et inopérantes (attribuées mais masquées car leur module est désactivé).
+ * Statut des permissions d'une cible (rôle Discord ou membre précis) :
+ * attribuées, effectives (module actif) et inopérantes (attribuées mais
+ * masquées car leur module est désactivé).
  */
-export function getRolePermissionStatus(
-    permState: Record<string, string[]>,
-    roleId: string,
+export function getPermissionStatusForTarget(
+    mapping: Record<string, string[]>,
+    targetId: string,
     hiddenPermissions: readonly PermissionId[] = [],
 ): { assigned: PermissionId[]; effective: PermissionId[]; inactive: PermissionId[] } {
     const hidden = new Set<string>(hiddenPermissions);
     const assigned: PermissionId[] = [];
-    for (const [permissionId, roleIds] of Object.entries(permState)) {
-        if (Array.isArray(roleIds) && roleIds.includes(roleId)) {
+    for (const [permissionId, targetIds] of Object.entries(mapping)) {
+        if (Array.isArray(targetIds) && targetIds.includes(targetId)) {
             assigned.push(permissionId as PermissionId);
         }
     }

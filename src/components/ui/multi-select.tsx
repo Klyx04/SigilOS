@@ -4,6 +4,7 @@ import * as React from "react";
 import { Check, ChevronsUpDown, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { Button } from "@/components/ui/button";
 import {
     Command,
@@ -33,6 +34,8 @@ type Props = {
     onChange: (selected: string[]) => void;
     placeholder?: string;
     className?: string;
+    /** Porte la DA Gouache Wakfu sur le popover (porté dans body, hors de l'arbre). */
+    gouache?: boolean;
 };
 
 export function MultiSelect({
@@ -41,6 +44,7 @@ export function MultiSelect({
     onChange,
     placeholder = "Select options...",
     className,
+    gouache = false,
 }: Props) {
     const [open, setOpen] = React.useState(false);
 
@@ -107,7 +111,15 @@ export function MultiSelect({
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-[300px] p-0 z-[10000] shadow-2xl border-border bg-surface" align="start" sideOffset={5}>
+            <PopoverContent
+                {...(gouache ? DA_DASHBOARD_SCOPE : {})}
+                className={cn(
+                    "w-[300px] p-0 z-[10000] border-border bg-surface",
+                    gouache ? "da-portal" : "shadow-2xl",
+                )}
+                align="start"
+                sideOffset={5}
+            >
                 <Command className="bg-surface text-foreground">
                     <CommandInput placeholder="Rechercher..." className="border-none focus:ring-0 text-foreground" />
                     <CommandList>

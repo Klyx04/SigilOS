@@ -14,7 +14,7 @@ import { UnifiedModuleHeader } from "@/components/layout/unified-module-header";
 import { ModuleHelpActions } from "@/components/doc/module-help-actions";
 import { AdminConsoleNav } from "@/components/admin/admin-console-nav";
 import { Shield, AlertTriangle } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 export default async function PermissionsPage({
     params,
@@ -108,7 +108,7 @@ export default async function PermissionsPage({
     );
 
     return (
-        <div className="space-y-8 pb-12">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal da-pilotage-page space-y-6 pb-12">
             <div data-tour="admin-permissions-header">
                 <UnifiedModuleHeader
                     title="Permissions & Commandes"
@@ -116,6 +116,7 @@ export default async function PermissionsPage({
                     icon={Shield}
                     backHref={`/dashboard/${guildId}/admin`}
                     actions={<ModuleHelpActions docSlug="admin-permissions" docTitle="Rôles & Permissions" tourPhase="adminPermissions" />}
+                    gouache
                 />
             </div>
 
@@ -125,45 +126,49 @@ export default async function PermissionsPage({
                 showOnboarding={user.isAdmin}
                 showPilotage={user.isDiscordAdmin}
             />
-            <Alert className="bg-warning/10 border-warning/20 text-warning mb-8">
-                <AlertTriangle className="h-5 w-5 !text-warning" />
-                <AlertTitle className="pl-8 font-black uppercase tracking-widest text-warning">Accès restreint : qui peut gérer les permissions ?</AlertTitle>
-                <AlertDescription className="pl-8 mt-2 leading-relaxed text-warning/90 font-medium">
-                    Deux profils peuvent gérer cette matrice : les <strong>Administrateurs Discord</strong> (propriétaire ou permission native) et les détenteurs de la permission RBAC <strong>« Gestion des Accès »</strong> (<code>system:rbac</code>) — donnée par un administrateur pour désigner un successeur. Les permissions marquées <strong>« 🔐 Sensible »</strong> (Administrateur Suprême, Gestion des Accès, Suppression d&apos;un profil, Modération du Marché) restent réservées aux administrateurs Discord : un gestionnaire délégué ne peut ni les octroyer ni les révoquer (anti-escalade).
-                </AlertDescription>
-            </Alert>
+            <div className="da-pilotage-panel p-4 sm:p-5" data-tone="warning">
+                <div className="flex items-start gap-3">
+                    <AlertTriangle className="h-5 w-5 text-warning shrink-0 mt-0.5" aria-hidden="true" />
+                    <div className="min-w-0 space-y-1">
+                        <p className="da-pilotage-section-title">Accès restreint : qui peut gérer les permissions ?</p>
+                        <p className="text-xs leading-relaxed text-muted-foreground">
+                            Deux profils peuvent gérer cette matrice : les <strong className="text-foreground">Administrateurs Discord</strong> (propriétaire ou permission native) et les détenteurs de la permission RBAC <strong className="text-foreground">« Gestion des Accès »</strong> (<code>system:rbac</code>) — donnée par un administrateur pour désigner un successeur. Les permissions marquées <strong className="text-foreground">« 🔐 Sensible »</strong> (Administrateur Suprême, Gestion des Accès, Suppression d&apos;un profil, Modération du Marché) restent réservées aux administrateurs Discord : un gestionnaire délégué ne peut ni les octroyer ni les révoquer (anti-escalade).
+                        </p>
+                    </div>
+                </div>
+            </div>
 
             <div data-tour="admin-permissions-matrix">
-                                <PermissionsManager
-                                    guildId={guildId}
-                                    roles={roles}
-                                    members={membersData.members || []}
-                                    currentMapping={currentMapping}
-                                    currentUsersMapping={currentUsersMapping}
-                                    usersMappingEnabled={rbacUsersMappingEnabled}
-                                    hiddenPermissions={hiddenPermissions}
-                                    moduleStates={effectiveModules as unknown as Record<string, boolean>}
-                                    canGrantSensitive={!!user.isDiscordAdmin}
-                                />
+                <PermissionsManager
+                    guildId={guildId}
+                    roles={roles}
+                    members={membersData.members || []}
+                    currentMapping={currentMapping}
+                    currentUsersMapping={currentUsersMapping}
+                    usersMappingEnabled={rbacUsersMappingEnabled}
+                    hiddenPermissions={hiddenPermissions}
+                    moduleStates={effectiveModules as unknown as Record<string, boolean>}
+                    canGrantSensitive={!!user.isDiscordAdmin}
+                />
             </div>
 
             {/* #158 — Les commandes Slash Discord se gèrent sur la page dédiée
                 /admin/commandes (source unique). Ce bloc n'est qu'un raccourci
                 pour éviter deux matrices divergentes. */}
-            <div className="pt-8 border-t border-border">
+            <div className="pt-4 border-t border-border">
                 <Link
                     href={`/dashboard/${guildId}/admin/commandes`}
-                    className="flex items-center justify-between gap-4 rounded-xl border border-border bg-surface p-5 transition-colors hover:border-border-strong"
+                    className="da-pilotage-card flex items-center justify-between gap-4 p-4 transition-colors"
                 >
                     <div className="space-y-1">
-                        <p className="text-sm font-bold text-foreground">
+                        <p className="text-sm font-semibold text-foreground">
                             Commandes Slash Discord
                         </p>
                         <p className="text-xs text-muted-foreground">
                             Rôles et salons autorisés à exécuter les commandes du bot — gérés sur la page dédiée.
                         </p>
                     </div>
-                    <span className="shrink-0 rounded-lg border border-border px-4 py-2 text-caption font-bold uppercase tracking-wider text-foreground">
+                    <span className="da-pilotage-chip shrink-0 px-4 py-2 text-foreground">
                         Gérer →
                     </span>
                 </Link>

@@ -22,6 +22,7 @@ import {
     applyGodLocks,
     normalizeGodLocks,
     normalizePlatformNotices,
+    resolveModuleCardEnabled,
     resolveModuleGrid,
     resolveModuleState,
 } from "@/lib/module-lock";
@@ -72,6 +73,21 @@ describe("règle pure — verrou God", () => {
         expect(normalizeGodLocks("missions")).toEqual([]);
     });
 
+
+describe("grille d'administration — toggle optimiste vs verrou", () => {
+    it("un module non verrouillé suit le toggle local même si l'état serveur ne l'a pas encore revu", () => {
+        expect(resolveModuleCardEnabled({ enabled: true, lockedBy: null, notice: null }, false)).toBe(false);
+        expect(resolveModuleCardEnabled({ enabled: false, lockedBy: null, notice: null }, true)).toBe(true);
+        expect(resolveModuleCardEnabled(undefined, true)).toBe(true);
+        expect(resolveModuleCardEnabled(undefined, false)).toBe(false);
+    });
+
+    it("un verrou plateforme ou guilde prime toujours sur le toggle local", () => {
+        expect(resolveModuleCardEnabled({ enabled: false, lockedBy: "platform", notice: "Maintenance" }, true)).toBe(false);
+        expect(resolveModuleCardEnabled({ enabled: false, lockedBy: "guild", notice: null }, true)).toBe(false);
+        expect(resolveModuleCardEnabled({ enabled: true, lockedBy: null, notice: null }, undefined)).toBe(true);
+    });
+});
 
 describe("setModuleGodLock — écriture durcie", () => {
     const mockDb = db as any;

@@ -33,6 +33,8 @@ export type ChannelSuggestion = {
 
 export type AuditFinding = {
     capabilityId: string;
+    /** Module lisible (rempli par le serveur depuis la définition de capacité). */
+    module?: string;
     status: AuditStatus;
     title: string;
     impact?: string;
@@ -41,6 +43,27 @@ export type AuditFinding = {
     settingsHref?: string;
     suggestion?: ChannelSuggestion;
 };
+
+/**
+ * Regroupement lisible des findings : le module porté par le finding prime,
+ * avec repli sur le préfixe historique de `capabilityId` (rapports mémorisés
+ * avant l'ajout du champ `module`).
+ */
+const AUDIT_MODULE_BY_PREFIX: Record<string, string> = {
+    bot: "Bot Discord", system: "Bot Discord",
+    mission: "Missions", calendar: "Calendrier",
+    raid: "Calendrier", songes: "Songes", ticket: "Tickets",
+    welcome: "Bienvenue", rr: "Réaction-Rôles", reaction: "Réaction-Rôles",
+    blacklist: "Blacklist", market: "Marché", lifecycle: "Cycle de vie",
+    polls: "Sondages", scheduled: "Sondages programmés",
+    ocre: "Quête Ocre", dj: "Donjons & Quêtes", services: "Services",
+    guildaton: "Guildaton", bonus: "Bonus", relance: "Relance",
+};
+
+export function resolveAuditModuleName(finding: { capabilityId: string; module?: string }): string {
+    if (finding.module) return finding.module;
+    return AUDIT_MODULE_BY_PREFIX[finding.capabilityId.split("-")[0]] ?? "Autre";
+}
 
 export type DiscordChannelLike = {
     id: string;
@@ -133,13 +156,15 @@ export function checkChannelPermsEngine(
         settingsHref?: string;
         requiredPerms?: bigint;
         suggestion?: ChannelSuggestion;
+        /** Fonctionnalité Discord optionnelle : un salon absent est un avertissement, pas un blocage. */
+        optional?: boolean;
     },
 ): AuditFinding {
     if (!channelId) {
         return {
             capabilityId,
-            status: "blocked",
-            title: `${opts.label} — salon à configurer`,
+            status: opts.optional ? "warning" : "blocked",
+            title: `${opts.label} — salon ${opts.optional ? "non configuré (optionnel)" : "à configurer"}`,
             impact: opts.impact,
             remedy: opts.suggestion
                 ? "Créez le salon sur Discord, puis configurez-le dans SigilOS."

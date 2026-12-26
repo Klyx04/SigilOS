@@ -23,6 +23,7 @@ import { getAppBaseUrl } from "@/lib/utils";
 import { getUserAllowedClasses, resolveOwnedClass } from "@/lib/user-character-classes";
 import { loadClassProfileByUserId } from "@/server/character-class-profile";
 import { isRunOpen, runJoinRefusal } from "@/lib/songes/run-status";
+import { resolveSongesClosureRewardProfileIds } from "@/lib/songes/closure-rewards";
 
 // ============================================
 // CONSTANTS & HELPERS
@@ -2008,10 +2009,10 @@ export async function closeDreamRun(guildId: string, runId: string) {
         return { success: false, error: "Run non trouvée" };
     }
 
-    // Dérogation administrateur (lot B, 30/10/2026) : sans elle, une run dont le leader est
-    // parti / banni restait **inclôturable** par quiconque.
-    if (run.leaderId !== ctx.userId && !ctx.isAdmin) {
-        return { success: false, error: "Seul le leader ou un administrateur peut clôturer la run" };
+    // Dérogation administrateur (lot B, 30/10/2026) + staff Songes (`GAME_OPERATIONS`) :
+    // sans elle, une run dont le leader est parti / banni restait **inclôturable**.
+    if (run.leaderId !== ctx.userId && !ctx.isAdmin && !ctx.canManageSonges) {
+        return { success: false, error: "Seul le leader ou un membre autorisé (Organisation d'Activités) peut clôturer la run" };
     }
 
     if (run.status !== "IN_PROGRESS") {
@@ -2052,9 +2053,9 @@ export async function reopenDreamRun(guildId: string, runId: string) {
         return { success: false, error: "Run non trouvée" };
     }
 
-    // Dérogation administrateur (lot B, 30/10/2026) — même raison que la clôture.
-    if (run.leaderId !== ctx.userId && !ctx.isAdmin) {
-        return { success: false, error: "Seul le leader ou un administrateur peut réouvrir la run" };
+    // Dérogation administrateur (lot B, 30/10/2026) + staff Songes — même raison que la clôture.
+    if (run.leaderId !== ctx.userId && !ctx.isAdmin && !ctx.canManageSonges) {
+        return { success: false, error: "Seul le leader ou un membre autorisé (Organisation d'Activités) peut réouvrir la run" };
     }
 
     if (run.status !== "COMPLETED" && run.status !== "FAILED") {
@@ -2308,9 +2309,14 @@ export async function closeRunWithContributions(
 
     if (!run) return { success: false, error: "Run non trouvée" };
 
-    // Only leader can close with contribution distribution
-    if (run.leaderId !== ctx.userId) {
-        return { success: false, error: "Seul le leader peut valider la clôture avec distribution" };
+    // Leader, admin ou staff Songes (`GAME_OPERATIONS`) : la clôture avec distribution
+    // reste tracée (acteur + `byStaff`) et le leader est toujours exclu des points.
+    const staffClosure = run.leaderId !== ctx.userId;
+    if (staffClosure && !ctx.isAdmin && !ctx.canManageSonges) {
+        return { success: false, error: "Seul le leader ou un membre autorisé peut valider la clôture avec distribution" };
+    }
+    if (run.status !== "RECRUITING" && run.status !== "IN_PROGRESS") {
+        return { success: false, error: "Seule une run ouverte peut être clôturée avec distribution" };
     }
 
     // Les runs « épreuve » distribuent le barème de leur difficulté, exactement comme les autres :
@@ -2332,10 +2338,37 @@ export async function closeRunWithContributions(
     });
     const leaderProfileId = leaderProfile?.id ?? null;
 
-    // Filter out the leader from point distribution
-    const toReward = validatedProfileIds.filter(
-        (pid) => pid !== leaderProfileId
-    );
+    // Staff non-leader : borner aux membres réels de la run et exclure l'acteur
+    // (sinon un membre du staff pourrait s'auto-attribuer des points).
+    let actorProfileId: string | null = null;
+    let runMemberProfileIds: string[] = [];
+    if (staffClosure) {
+        const actorProfile = await db.userProfile.findFirst({
+            where: { userId: ctx.userId, guildId: guildConfig.id },
+            select: { id: true },
+        });
+        actorProfileId = actorProfile?.id ?? null;
+        const memberProfiles = await db.userProfile.findMany({
+            where: { guildId: guildConfig.id, userId: { in: run.members.map((member) => member.userId) } },
+            select: { id: true },
+        });
+        runMemberProfileIds = memberProfiles.map((profile) => profile.id);
+    }
+
+    // Le leader est toujours exclu ; le staff ne distribue qu'aux membres de la run.
+    const staffEligibleProfileIds = staffClosure
+        ? new Set(
+              resolveSongesClosureRewardProfileIds({
+                  validatedProfileIds,
+                  leaderProfileId,
+                  staffClosure,
+                  actorProfileId,
+                  runMemberProfileIds,
+              })
+          )
+        : null;
+    const toReward = validatedProfileIds.filter((pid) => pid !== leaderProfileId)
+        .filter((pid) => !staffEligibleProfileIds || staffEligibleProfileIds.has(pid));
 
     // Remove Discord embed before deleting run from DB
     try {
@@ -2375,7 +2408,7 @@ export async function closeRunWithContributions(
             data: {
                 guildId: guildConfig.id,
                 actorUserId: ctx.userId,
-                actorName: ctx.name || "Leader",
+                actorName: ctx.name || (run.leaderId !== ctx.userId ? "Staff" : "Leader"),
                 action: "SONGES_RUN_CLOSED_WITH_CONTRIBUTIONS",
                 targetType: "DREAM_RUN",
                 targetId: runId,
@@ -2384,6 +2417,7 @@ export async function closeRunWithContributions(
                     epreuveCode: run.epreuveCode,
                     pointsAwarded: pts,
                     rewardedCount: toReward.length,
+                    byStaff: staffClosure,
                 } as any,
             },
         });

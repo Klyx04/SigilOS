@@ -57,11 +57,13 @@ interface DjPostDetailModalProps {
     guildId: string;
     currentProfileId?: string;
     isAdmin?: boolean;
+    /** Staff Donjons & Quêtes (`GAME_OPERATIONS`) : peut fermer le post d'un autre membre. */
+    canCloseOthers?: boolean;
     onRefresh: () => void;
 }
 
 export function DjPostDetailModal({
-    isOpen, onClose, post, guildId, currentProfileId, isAdmin, onRefresh
+    isOpen, onClose, post, guildId, currentProfileId, isAdmin, canCloseOthers, onRefresh
 }: DjPostDetailModalProps) {
     const [classe, setClasse] = useState("");
     const [message, setMessage] = useState("");
@@ -1096,8 +1098,8 @@ export function DjPostDetailModal({
                             </div>
                         )}
 
-                        {/* Actions du créateur (ou d'un admin) : relancer, modifier, TERMINER. */}
-                        {(isOwner || isAdmin) && (post.status === "OPEN" || post.status === "FULL") && (
+                        {/* Actions du créateur, d'un admin ou du staff Donjons & Quêtes : TERMINER. */}
+                        {(isOwner || isAdmin || canCloseOthers) && (post.status === "OPEN" || post.status === "FULL") && (
                             <div className="border-t border-border/70 pt-5 flex flex-wrap gap-3">
                                 {isOwner && (
                                     <>
@@ -1129,7 +1131,7 @@ export function DjPostDetailModal({
                                     manque : on republie en « un message par donjon ». Visible
                                     créateur **et** admin — c'est un outil de reprise, jamais un
                                     réglage (disparaît dès que le format est bon). */}
-                                {isMulti && post.isDiscordPublished && post.discordMessageId && !hasPerDungeonLayout && (
+                                {(isOwner || isAdmin) && isMulti && post.isDiscordPublished && post.discordMessageId && !hasPerDungeonLayout && (
                                     <Button
                                         variant="outline"
                                         className="h-11 rounded-lg border-border bg-surface/60 px-4 font-semibold text-foreground hover:bg-surface hover:text-foreground"
@@ -1143,7 +1145,7 @@ export function DjPostDetailModal({
                                 )}
                                 {/* Reprise de lead (lot B) : un inscrit accepté reprend le groupe
                                     quand le créateur s'en va. Liste = les autres inscrits only. */}
-                                {acceptedParticipants.length > 0 && (
+                                {(isOwner || isAdmin) && acceptedParticipants.length > 0 && (
                                     <div className="w-full flex flex-col sm:flex-row gap-2">
                                         <Select
                                             value={transferTarget || undefined}
@@ -1174,22 +1176,24 @@ export function DjPostDetailModal({
                                         </Button>
                                     </div>
                                 )}
-                                <Button
-                                    variant="outline"
-                                    className="h-11 min-w-[160px] flex-1 rounded-lg border-border bg-surface/60 font-semibold text-foreground hover:bg-surface hover:text-foreground"
-                                    onClick={handleToggleStandBy}
-                                    disabled={isPending}
-                                    title="Suspendre les rappels et les relances sans fermer le groupe"
-                                >
-                                    {isStandByActive(post.standBy)
-                                        ? <><Play className="w-4 h-4 mr-2" /> Reprendre</>
-                                        : <><Pause className="w-4 h-4 mr-2" /> Stand-by</>}
-                                </Button>
+                                {(isOwner || isAdmin) && (
+                                    <Button
+                                        variant="outline"
+                                        className="h-11 min-w-[160px] flex-1 rounded-lg border-border bg-surface/60 font-semibold text-foreground hover:bg-surface hover:text-foreground"
+                                        onClick={handleToggleStandBy}
+                                        disabled={isPending}
+                                        title="Suspendre les rappels et les relances sans fermer le groupe"
+                                    >
+                                        {isStandByActive(post.standBy)
+                                            ? <><Play className="w-4 h-4 mr-2" /> Reprendre</>
+                                            : <><Pause className="w-4 h-4 mr-2" /> Stand-by</>}
+                                    </Button>
+                                )}
                                 <Button
                                     className="h-11 min-w-[180px] flex-1 rounded-lg border border-success/30 bg-success font-semibold text-success-foreground hover:bg-success/90"
                                     onClick={() => { setCloseDungeonIndex(null); setIsCloseModalOpen(true); }}
                                     disabled={isPending}
-                                    title={isOwner ? "Terminer le post (bilan + clôture Discord)" : "Fermer le post (admin)"}
+                                    title={isOwner ? "Terminer le post (bilan + clôture Discord)" : isAdmin ? "Fermer le post (admin)" : "Fermer le post (staff)"}
                                 >
                                     <CheckCircle2 className="w-4 h-4 mr-2" />
                                     {isOwner ? "Terminer le post" : "Fermer le post"}
@@ -1219,13 +1223,13 @@ export function DjPostDetailModal({
             )}
             {/* Clôture : ouverte depuis la fiche comme depuis la carte (même modale,
                 même bilan) — un seul chemin de code pour terminer un post. */}
-            {(isOwner || isAdmin) && (
+            {(isOwner || isAdmin || canCloseOthers) && (
                 <DjCloseModal
                     isOpen={isCloseModalOpen}
                     post={post}
                     guildId={guildId}
                     dungeonIndex={closeDungeonIndex}
-                    adminMode={!!isAdmin && !isOwner}
+                    adminMode={!isOwner && Boolean(isAdmin || canCloseOthers)}
                     onClose={() => setIsCloseModalOpen(false)}
                     onClosed={() => {
                         setIsCloseModalOpen(false);

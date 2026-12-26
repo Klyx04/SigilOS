@@ -817,6 +817,68 @@ describe("getUserContext — module Succès (#138)", () => {
     });
 });
 
+describe("getUserContext — staff de clôture (GAME_OPERATIONS)", () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.advanceTimersByTime(120_000);
+        mockIsGuildAllowed.mockResolvedValue(true);
+        mockIsSuperAdmin.mockResolvedValue(false);
+        mockDb.platformBan.findUnique.mockResolvedValue(null);
+        mockDb.userProfile.findUnique.mockResolvedValue(makeProfile());
+        mockFetchGuild.mockResolvedValue({ id: "111111111111111111", owner_id: "other-owner", roles: [] });
+        mockAuth.mockResolvedValue({
+            user: { id: "user-1", discordId: "discord-user-1", name: "Test" },
+        });
+    });
+
+    it("accorde canManageFinder et canManageSonges avec game:operations (modules actifs)", async () => {
+        mockFetchMember.mockResolvedValue(makeMember({ roles: ["role-ops"] }));
+        mockFetchRoles.mockResolvedValue([{ id: "role-ops", permissions: "0", name: "Membre" }]);
+        mockDb.guildConfig.findFirst.mockResolvedValue(
+            makeGuildConfig({
+                rolesMapping: { "role-ops": [PERMISSIONS.DASHBOARD_LOGIN, PERMISSIONS.GAME_OPERATIONS] },
+                modules: { ...makeGuildConfig().modules, songes: true, donjons: true },
+            })
+        );
+
+        const ctx = await getUserContext("111111111111111111");
+
+        expect(ctx.canManageFinder).toBe(true);
+        expect(ctx.canManageSonges).toBe(true);
+    });
+
+    it("refuse ces gestes sans game:operations (fail-closed)", async () => {
+        mockFetchMember.mockResolvedValue(makeMember({ roles: ["role-membre"] }));
+        mockFetchRoles.mockResolvedValue([{ id: "role-membre", permissions: "0", name: "Membre" }]);
+        mockDb.guildConfig.findFirst.mockResolvedValue(
+            makeGuildConfig({
+                rolesMapping: { "role-membre": [PERMISSIONS.DASHBOARD_LOGIN] },
+            })
+        );
+
+        const ctx = await getUserContext("111111111111111111");
+
+        expect(ctx.canManageFinder).toBe(false);
+        expect(ctx.canManageSonges).toBe(false);
+    });
+
+    it("verrouille les gestes staff si le module donjons ou songes est OFF", async () => {
+        mockFetchMember.mockResolvedValue(makeMember({ roles: ["role-ops"] }));
+        mockFetchRoles.mockResolvedValue([{ id: "role-ops", permissions: "0", name: "Membre" }]);
+        mockDb.guildConfig.findFirst.mockResolvedValue(
+            makeGuildConfig({
+                rolesMapping: { "role-ops": [PERMISSIONS.DASHBOARD_LOGIN, PERMISSIONS.GAME_OPERATIONS] },
+                modules: { ...makeGuildConfig().modules, songes: false, donjons: false },
+            })
+        );
+
+        const ctx = await getUserContext("111111111111111111");
+
+        expect(ctx.canManageFinder).toBe(false);
+        expect(ctx.canManageSonges).toBe(false);
+    });
+});
+
 describe("getUserContext — onboarding incomplete", () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -861,6 +923,8 @@ describe("getUserContext — onboarding incomplete", () => {
         expect(ctx.canViewMissions).toBe(false);
         expect(ctx.canViewOcre).toBe(false);
         expect(ctx.canViewSonges).toBe(false);
+        expect(ctx.canManageSonges).toBe(false);
+        expect(ctx.canManageFinder).toBe(false);
         expect(ctx.canViewLadder).toBe(false);
         expect(ctx.canViewSucces).toBe(false);
         expect(ctx.canEditOwnSucces).toBe(false);

@@ -84,6 +84,7 @@ export default async function SongesPage({
                         currentUserId={currentUserId}
                         canJoinSonges={userContext.canJoinSonges}
                         isAdmin={userContext.isAdmin}
+                        canManageSonges={Boolean(userContext.canManageSonges)}
                         isDiscordConfigured={isDiscordConfigured}
                     />
                 </div>

@@ -78,6 +78,7 @@ export default async function FinderPage({
                         initialPosts={JSON.parse(JSON.stringify(initialPosts))}
                         currentProfileId={user.profileId ?? undefined}
                         isAdmin={user.isAdmin}
+                        canCloseOthers={Boolean(user.canManageFinder)}
                         refreshPosts={refreshPosts}
                         isDiscordConfigured={isDiscordConfigured}
                     />

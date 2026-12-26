@@ -235,7 +235,11 @@ interface EventDetailModalProps {
     currentUserId: string;
     guildId: string;
     canManage?: boolean;
+    /** Officier de raid (`RAID_OFFICER`) : peut clôturer un raid même sans gérer le calendrier. */
+    canManageRaid?: boolean;
     isAdmin?: boolean;
+    /** Surface en lecture seule (barre d'événements du header) : aucune action, même créateur. */
+    readOnly?: boolean;
     everyoneAllowed?: boolean;
     discordRoles?: DiscordRole[];
     onRegister?: (data: { classe?: string; comment?: string }) => Promise<void>;
@@ -280,7 +284,9 @@ export function EventDetailModal({
     currentUserId,
     guildId,
     canManage = false,
+    canManageRaid = false,
     isAdmin = false,
+    readOnly = false,
     everyoneAllowed = false,
     discordRoles = [],
     onRegister,
@@ -589,6 +595,10 @@ export function EventDetailModal({
     const isOpen = effectiveStatus === "PUBLISHED";
     const isFull = event.maxParticipants ? registeredCount >= event.maxParticipants : false;
     const isCreator = event.creator.id === currentUserId;
+    // Staff calendrier (`COMMUNITY_MOD` / admin) ou créateur : gère/annule/clôture son event.
+    const canManageEvent = isCreator || isAdmin || canManage;
+    // Officier de raid (`RAID_OFFICER`) : clôture aussi les raids officiels.
+    const canCloseRaid = canManageEvent || canManageRaid;
     const isRegistered = isUserRegistered;
     const canRegister = isOpen && !isRegistered && !isExternal && !isMirror;
 
@@ -768,7 +778,7 @@ export function EventDetailModal({
                             {/* Actions — repliées sous le titre sur mobile, alignées à droite
                                 sur desktop (jamais de débordement horizontal).
                                 Miroirs R1 : aucune action, même admin (lecture seule). */}
-                            {canManage && !isMirror && (
+                            {!readOnly && !isMirror && (canManageEvent || (isRaid && canManageRaid)) && (
                                 <div
                                     className={cn(
                                         "flex flex-wrap items-center gap-2 sm:justify-end",
@@ -777,8 +787,8 @@ export function EventDetailModal({
                                         denseActions ? "sm:basis-full" : "sm:max-w-[45%]"
                                     )}
                                 >
-                                    {/* Edit button — only creator or admin, disabled for Kralamoure */}
-                                    {onEdit && event.type !== "KRALAMOURE" && (isCreator || isAdmin) && (
+                                    {/* Edit button — créateur, gestionnaire calendrier ou admin, disabled for Kralamoure */}
+                                    {onEdit && event.type !== "KRALAMOURE" && canManageEvent && (
                                         <Button
                                             size="sm"
                                             variant="ghost"
@@ -790,8 +800,8 @@ export function EventDetailModal({
                                         </Button>
                                     )}
 
-                                    {/* Cancel button — only creator or admin (soft delete → CANCELLED) */}
-                                    {event.status === "PUBLISHED" && onCancel && (isCreator || isAdmin) && (
+                                    {/* Cancel button — créateur, gestionnaire calendrier ou admin (soft delete → CANCELLED) */}
+                                    {event.status === "PUBLISHED" && onCancel && canManageEvent && (
                                         <Button
                                             size="sm"
                                             variant={isDeleteConfirming ? "destructive" : "ghost"}
@@ -819,7 +829,7 @@ export function EventDetailModal({
 
                                     {/* Stand-by (30/10/2026) — créateur ou admin : suspend les
                                         rappels et la clôture d'office **sans** annuler l'événement. */}
-                                    {isOpen && !isMirror && !isKrala && (isCreator || isAdmin) && (
+                                    {isOpen && !isMirror && !isKrala && canManageEvent && (
                                         <Button
                                             size="sm"
                                             variant="ghost"
@@ -837,8 +847,8 @@ export function EventDetailModal({
                                         </Button>
                                     )}
 
-                                    {/* Hard delete button — only for admin on CANCELLED events */}
-                                    {event.status === "CANCELLED" && onDelete && (isCreator || isAdmin) && (
+                                    {/* Hard delete button — créateur, gestionnaire calendrier ou admin on CANCELLED events */}
+                                    {event.status === "CANCELLED" && onDelete && canManageEvent && (
                                         <Button
                                             size="sm"
                                             variant={isDeleteConfirming ? "destructive" : "ghost"}
@@ -872,30 +882,34 @@ export function EventDetailModal({
                                         les Raids gardent leur flux habituel. */}
                                     {effectiveStatus === "PUBLISHED" && onComplete && !isKrala && (
                                         isRaid ? (
-                                            <Button
-                                                size="sm"
-                                                onClick={initRaidCompletion}
-                                                disabled={isLoading}
-                                                className="bg-danger text-danger-foreground hover:bg-danger/90"
-                                            >
-                                                <Trophy className="h-4 w-4 mr-1.5" />
-                                                Clôturer le Raid
-                                            </Button>
+                                            canCloseRaid && (
+                                                <Button
+                                                    size="sm"
+                                                    onClick={initRaidCompletion}
+                                                    disabled={isLoading}
+                                                    className="bg-danger text-danger-foreground hover:bg-danger/90"
+                                                >
+                                                    <Trophy className="h-4 w-4 mr-1.5" />
+                                                    Clôturer le Raid
+                                                </Button>
+                                            )
                                         ) : (
-                                            <Button
-                                                size="sm"
-                                                onClick={() => handleAction(onComplete)}
-                                                disabled={isLoading}
-                                                className="bg-info text-info-foreground hover:bg-info/90"
-                                            >
-                                                <Check className="h-4 w-4 mr-1.5" />
-                                                Terminer l'event
-                                            </Button>
+                                            canManageEvent && (
+                                                <Button
+                                                    size="sm"
+                                                    onClick={() => handleAction(onComplete)}
+                                                    disabled={isLoading}
+                                                    className="bg-info text-info-foreground hover:bg-info/90"
+                                                >
+                                                    <Check className="h-4 w-4 mr-1.5" />
+                                                    Terminer l'event
+                                                </Button>
+                                            )
                                         )
                                     )}
                                     {effectiveStatus === "COMPLETED" && (
                                         <div className="flex flex-wrap items-center gap-2">
-                                            {systemClosed && (isCreator || canManage) && (
+                                            {systemClosed && canCloseRaid && (
                                                 <Button
                                                     size="sm"
                                                     onClick={initRaidCompletion}
@@ -906,7 +920,7 @@ export function EventDetailModal({
                                                     Compléter le raid
                                                 </Button>
                                             )}
-                                            {isRaid && onUndoComplete && (isCreator || canManage) && (
+                                            {isRaid && onUndoComplete && canManage && (
                                                 <Button
                                                     size="sm"
                                                     variant="ghost"
@@ -1810,25 +1824,23 @@ export function EventDetailModal({
                             )}
                         </div>
 
-                        {/* Admin Actions — only Rappel Discord (creator or admin, jamais sur un miroir) */}
-                        {canManage && !isMirror && !isExternal && (isCreator || isAdmin) && (
+                        {/* Rappel Discord — jamais sur un miroir ni pour un simple lecteur */}
+                        {!readOnly && canManageEvent && !isMirror && !isExternal && event.status === "PUBLISHED" && onSendReminder && event.participants.length > 0 && hasDiscordForType && (
                             <div className="flex items-center justify-between gap-2 flex-wrap pt-4 mt-2 border-t border-border/30">
                                 <div className="flex items-center gap-2 ml-auto">
-                                    {event.status === "PUBLISHED" && onSendReminder && event.participants.length > 0 && hasDiscordForType && (
-                                            <Button
-                                                size="sm"
-                                                variant="ghost"
-                                                disabled={isLoading}
-                                                onClick={() => {
-                                                    setDiscordDialogMode("REMINDER");
-                                                    setDiscordDialogOpen(true);
-                                                }}
-                                                className="text-warning hover:bg-warning/10 font-bold px-4"
-                                            >
-                                                <Bell className="h-4 w-4 mr-2" />
-                                                Rappel Discord
-                                            </Button>
-                                    )}
+                                    <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        disabled={isLoading}
+                                        onClick={() => {
+                                            setDiscordDialogMode("REMINDER");
+                                            setDiscordDialogOpen(true);
+                                        }}
+                                        className="text-warning hover:bg-warning/10 font-bold px-4"
+                                    >
+                                        <Bell className="h-4 w-4 mr-2" />
+                                        Rappel Discord
+                                    </Button>
                                 </div>
                             </div>
                         )}

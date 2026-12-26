@@ -131,9 +131,10 @@ describe("Reprise de lead — Songes", () => {
         expect(RUNS).toMatch(/Tu es désormais leader d'une run Songes/);
     });
 
-    it("une run orpheline est clôturable / réouvrable par un administrateur", () => {
-        expect(RUNS).toMatch(/if \(run\.leaderId !== ctx\.userId && !ctx\.isAdmin\) \{\s*return \{ success: false, error: "Seul le leader ou un administrateur peut clôturer la run" \}/);
-        expect(RUNS).toMatch(/if \(run\.leaderId !== ctx\.userId && !ctx\.isAdmin\) \{\s*return \{ success: false, error: "Seul le leader ou un administrateur peut réouvrir la run" \}/);
+    it("une run orpheline est clôturable / réouvrable par un administrateur ou le staff Songes", () => {
+        // Le staff Songes (`GAME_OPERATIONS`) s'ajoute à la dérogation admin sans retirer celle-ci.
+        expect(RUNS).toMatch(/if \(run\.leaderId !== ctx\.userId && !ctx\.isAdmin && !ctx\.canManageSonges\) \{\s*return \{ success: false, error: "Seul le leader ou un membre autorisé \(Organisation d'Activités\) peut clôturer la run" \}/);
+        expect(RUNS).toMatch(/if \(run\.leaderId !== ctx\.userId && !ctx\.isAdmin && !ctx\.canManageSonges\) \{\s*return \{ success: false, error: "Seul le leader ou un membre autorisé \(Organisation d'Activités\) peut réouvrir la run" \}/);
     });
 });
 

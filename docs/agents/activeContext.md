@@ -6,6 +6,15 @@
 > consultables via `git log -p -- docs/agents/activeContext.md` (l'historique git n'est pas concerné).
 > En fin de session : ajouter le nouveau bloc EN HAUT, et **sortir le 7ᵉ** (récupérable via `git log`).
 
+## Session 26/12/2026 (suite 151) — **Anti-abus API retouche : `proxy-image` sans ticket (embeds Discord galerie) + coût 2** — branche `fix/api-anti-abus-b-retouches`
+
+> **Demandes user** : « c'est pas le cas avec `/boss` ou `/bestiaire` ? il y a peut-être d'autres pages ? » (audit des seuils anti-abus Lots B/C).
+> **Mesure** : `/boss` et `/bestiaire` ne passent pas par `/api/dofusdb/search` (actions serveur, pas de quota ticket) ; images lazy/paginées (`/bestiaire` 16 familles/36 monstres, `/boss` catalogue + 300 monstres) sous le plafond 1200/min ; cookie posé sur chaque page HTML → quota normal. En revanche `resolveDiscordImage` (partage galerie) pointe `/api/proxy-image` **sans cookie** (serveur Discord) → avec `passRequired: true`, quota 20 pts/min ÷ coût 5 = **4 images/min/IP** : embeds galerie cassables.
+> **Fait** : `src/lib/public-api-routes.ts` : `/api/proxy-image` passe à `cost: 2`, `passRequired` retiré → 60 pts/min ÷ 2 = **30 images/min/IP** même sans cookie (serveur Discord) ; quota distribué et plafond journalier conservés. Test `public-api-guard` ajusté (avec/sans ticket → même plan).
+> **Preuves** : ciblé `public-api-guard` vert ; `tsc` 0 ; lint 0 erreur ; CI PR à confirmer ; déploiement bêta après merge.
+> **Reste / ops** : PR → CI → merge → bêta ; pages à surveiller si plainte : `/boss`, `/bestiaire`, `/boss/[dungeonId]`, `/monde` (tuiles `/game-data` plafonnées 1200/min Caddy), `proxy-image` (30/min/IP) ; D8/Anubis/CrowdSec seulement si abus mesuré.
+> **Rotation** : bloc « suite 145 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
+
 ## Session 26/12/2026 (suite 150) — **Pilote DA : correctifs mobile + habillage des modales** — branche `fix/da-pilote-mobile-modales`
 
 > **Demandes user** : « pas responsive téléphone », « bulle profil etc. y'a plus », « et quid de toutes les modales ? », question sur le poids et la généralisation partout.
@@ -44,10 +53,3 @@
 > **Fait** : guides Gigalodon FR/EN (`src/content/guides/guide-gigalodon-dofus.ts`, `src/content/guides/en/guide-gigalodon-dofus.ts`) — Eliotrope décrit comme soutien portée/LdV avec règle 3.8 datée, Pandawa en soutien/amplificateur (plus de portage ni placement du boss), retrait Roublard/mur de bombes/bombes des lignes de burst et du déroulé T1-T3, ajout ligne Sacrieur/Sacrier (icône 11, sorts déjà dans l'overlay), `Fermentation` → `Brewing` EN ; précision Eliotrope 3.8 dans le guide Sanctuaire FR/EN (`src/content/guides/guide-sanctuaire-jardins-eternels.ts`, `src/content/guides/en/guide-sanctuaire-jardins-eternels.ts`) ; overlay FR/EN (`src/lib/raid-overlay-data.ts`) : T2 sans portails, Pandawa `indéplaçable` / `cannot be moved`, Eliotrope `3.8` ; `updatedAt` des 4 guides → 25/12/2026 ; nouveau verrou `tests/unit/guides-classes-3-8.test.ts` (4 tests).
 > **Preuves** : ciblés `guides-classes-3-8` + `guides-accuracy-lot2` + `raid-bestiary` + `raid-overlay-da-lot6` 4 fichiers / 36 tests verts ; `npm run test:run` **995 fichiers / 9 852 tests verts** ; `npx tsc --noEmit` 0 ; `npm run lint` 0 erreur (warnings existants) ; relecture `reviewer` appliquée (test renforcé, parité EN `range/LoS`, newline final).
 > **Reste / ops** : PR → CI verte → merge `dev` → `deploy-beta` ; prod standby (bascule après la vague serveurs 2027) ; prochains lots : SEO rapide (Élevage 3.8 + Dracorunes), guide visuel Sylvestre, guide serveurs 2027.
-
-## Session 25/12/2026 (suite 145) — **Pilote DA « carnet de guilde » : coque dashboard + Donjons & Quêtes** — branche `feat/da-gouache-pilote-dj-coque`
-
-> **Demandes user** : maquette de barre latérale « carnet de guilde » validée (« superbe… exactement ce que je veux partout »), puis plan figé et feu vert sur l'étape 1.
-> **Fait** : portée DA sur `app-sidebar` (bannière de guilde alimentée par `guildData` : nom, icône, membres, en ligne + scène `modules-qg.webp` ; marque SIGILOS ; fil de sève ; médaillons `imgSrc` ; plaque active `aplat.png` ; recherche et liens), `top-nav` (portée DA, breadcrumbs, thème, profil, tiroir mobile), en-tête DJ avec scène `overlays-donjon.webp` + coup de pinceau `trait.png` (`UnifiedModuleHeader.sceneSrc`), cartes/filtres/boutons DJ peints ; 3 textures ajoutées dans `public/images/da/` (`aplat.png`, `trait.png`, `lavis.webp` 65 Ko). Aucune logique, permission ni libellé modifié.
-> **Preuves** : nouveau verrou `da-pilote-coque-dj` (11 tests) ; `npm run test:run` **991 fichiers / 9 824 tests verts** ; `npx tsc --noEmit` 0 ; `npm run lint` 0 erreur ; `check-media-metadata` 0 métadonnée.
-> **Reste / ops** : PR → CI → merge `dev` → bêta ; contrôle visuel réel (captures 390/768/1024/1440, clair/sombre) sur sidebar/topbar/DJ ; ensuite généralisation couche 2 (staff/God compris), recapture démo, vidéo courte, landing hero pluie.

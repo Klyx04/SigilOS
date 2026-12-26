@@ -1,6 +1,11 @@
 import "dotenv/config";
 import { Worker, Job } from "bullmq";
 import { METAMOB_QUEUE_NAME, defaultQueueOptions } from "../lib/queue/metamob-queue";
+import {
+    CLEANUP_CRON_SCHEDULERS,
+    CRON_TASK_SCHEDULERS,
+    ensureCronSchedulers,
+} from "../lib/queue/cron-schedulers";
 import { db } from "../lib/prisma";
 import { getQuestDetails, normalizeQuestMonster, MetamobApiError, getSelfQuestDetails, type QuestMonster } from "../lib/metamob-client";
 import { decrypt } from "../lib/encryption";
@@ -239,15 +244,9 @@ const CLEANUP_QUEUE_NAME = "sigilos-cleanup";
 
 const cleanupQueue = new Queue(CLEANUP_QUEUE_NAME, defaultQueueOptions);
 
-// Schedule the cleanup to run every day at 4:00 AM
-cleanupQueue.add(
-    "daily-cleanup",
-    {},
-    {
-        repeat: { pattern: "0 4 * * *" }, // Every day at 04:00
-        removeOnComplete: 5,
-        removeOnFail: 3,
-    }
+// Schedule the cleanup to run every day at 4:00 AM — Job Scheduler BullMQ 6.
+void ensureCronSchedulers(cleanupQueue, CLEANUP_CRON_SCHEDULERS).catch((e) =>
+    logger.error("[Cleanup] Planification du nettoyage quotidien impossible:", e)
 );
 
 const cleanupWorker = new Worker(
@@ -415,68 +414,25 @@ cleanupWorker.on("failed", (job, err) => {
 const CRON_QUEUE_NAME = "sigilos-cron-tasks";
 const cronQueue = new Queue(CRON_QUEUE_NAME, defaultQueueOptions);
 
+// 3 crons de la file (specs dans src/lib/queue/cron-schedulers.ts) :
 // 1. Status Ping — tick toutes les 5 min, le GARDE-FOU DE FRÉQUENCE dans
-// `sendGlobalStatusPingCore` (réglage God 5m/15m/1h) décide d'envoyer ou de
-// sauter. Le scheduler ne fait que réveiller, il ne spamme plus jamais.
-const STATUS_PING_PATTERN = "*/5 * * * *";
-void (async () => {
-    try {
-        // Nettoyage des anciens schedulers (ex. `*/15`) : sans ça, changer le
-        // pattern crée une DEUXIÈME entrée repeatable BullMQ et les deux tirent.
-        const existing = await cronQueue.getRepeatableJobs();
-        for (const job of existing) {
-            const jobPattern = (job as { cron?: string; pattern?: string }).cron
-                ?? (job as { pattern?: string }).pattern;
-            if (job.name === "status-ping" && jobPattern && jobPattern !== STATUS_PING_PATTERN) {
-                const removeByKey = (cronQueue as unknown as { removeRepeatableByKey?: (key: string) => Promise<void> }).removeRepeatableByKey;
-                if (typeof removeByKey === "function") {
-                    await removeByKey.call(cronQueue, job.key);
-                    logger.info(`[Cron] Ancien scheduler status-ping supprimé (${jobPattern}).`);
-                }
-            }
-        }
-    } catch (e) {
-        // API BullMQ indisponible → pas bloquant : le garde-fou de fréquence
-        // du core déduplique de toute façon les déclenchements redondants.
-        logger.warn("[Cron] Nettoyage schedulers status-ping impossible, on continue.", e);
-    }
-    await cronQueue.add(
-        "status-ping",
-        {},
-        {
-            repeat: { pattern: STATUS_PING_PATTERN },
-            jobId: "status-ping-repeat",
-            removeOnComplete: 10,
-            removeOnFail: 5,
-        }
-    );
-})().catch((e) => logger.error("[Cron] Planification status-ping impossible:", e));
-
-// 2. Daily Summary (Every morning at 08:30)
-cronQueue.add(
-    "daily-summary",
-    {},
-    {
-        repeat: { pattern: "30 8 * * *" }, // Daily at 08:30
-        jobId: "daily-summary-repeat",
-        removeOnComplete: 5,
-        removeOnFail: 3,
-    }
-);
-
+//    `sendGlobalStatusPingCore` (réglage God 5m/15m/1h) décide d'envoyer ou de
+//    sauter. Le scheduler ne fait que réveiller, il ne spamme plus jamais.
+// 2. Daily Summary (chaque matin à 08:30).
 // 3. Discord Veille (mensuelle — 1er du mois à 09:00) : gardien automatique #223 D.
-// Personne n'a besoin de s'en souvenir : le système surveille le changelog / docs Discord
-// et alerte God si un changement inquiétant est détecté (détail : src/lib/discord-veille.ts).
-cronQueue.add(
-    "discord-watch",
-    {},
-    {
-        repeat: { pattern: "0 9 1 * *" }, // 1st day of month at 09:00
-        jobId: "discord-watch-repeat",
-        removeOnComplete: 10,
-        removeOnFail: 5,
-    }
-);
+//    Personne n'a besoin de s'en souvenir : le système surveille le changelog / docs Discord
+//    et alerte God si un changement inquiétant est détecté (détail : src/lib/discord-veille.ts).
+//
+// `ensureCronSchedulers` reprend les schedulers BullMQ 5 hérités sur leur clé
+// existante et supprime les anciens patterns (ex. status-ping `*/15`) pour
+// qu'ils ne tirent jamais en double.
+void ensureCronSchedulers(cronQueue, CRON_TASK_SCHEDULERS)
+    .then(({ registered, removed }) => {
+        logger.info(
+            `[Cron] ${registered.length} Job Scheduler(s) synchronisé(s), ${removed.length} ancien(s) supprimé(s).`
+        );
+    })
+    .catch((e) => logger.error("[Cron] Planification des tâches impossible:", e));
 
 const cronWorker = new Worker(
     CRON_QUEUE_NAME,

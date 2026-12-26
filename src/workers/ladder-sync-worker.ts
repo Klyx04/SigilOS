@@ -39,6 +39,7 @@
 import "dotenv/config";
 import { Worker, Queue, Job } from "bullmq";
 import { defaultQueueOptions } from "../lib/queue/metamob-queue";
+import { LADDER_CRON_SCHEDULERS, ensureCronSchedulers } from "../lib/queue/cron-schedulers";
 import { db } from "../lib/prisma";
 import { logger } from "../lib/logger";
 import { toTotalDofusLevel } from "../lib/dofus-level";
@@ -184,16 +185,10 @@ async function fetchFromCloudflare(
 
 const ladderQueue = new Queue(LADDER_QUEUE_NAME, defaultQueueOptions);
 
-// Register the daily cron job (idempotent — BullMQ deduplicates by jobId)
-ladderQueue.add(
-    "daily-ladder-sync",
-    {},
-    {
-        repeat: { pattern: "0 3 * * *" }, // Every day at 03:00 (server time)
-        jobId: "ladder-sync-cron",         // Stable ID prevents duplicate crons
-        removeOnComplete: 5,
-        removeOnFail: 3,
-    }
+// Register the daily cron job (Job Scheduler BullMQ 6, idempotent — un
+// scheduler BullMQ 5 hérité est repris sur sa clé existante, jamais doublé).
+void ensureCronSchedulers(ladderQueue, LADDER_CRON_SCHEDULERS).catch((e) =>
+    logger.error("[LadderSync] Planification du cron quotidien impossible:", e)
 );
 
 logger.info(`[LadderSync] Queue "${LADDER_QUEUE_NAME}" initialisée — cron 03:00 quotidien.`);

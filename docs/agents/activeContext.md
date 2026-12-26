@@ -6,6 +6,15 @@
 > consultables via `git log -p -- docs/agents/activeContext.md` (l'historique git n'est pas concerné).
 > En fin de session : ajouter le nouveau bloc EN HAUT, et **sortir le 7ᵉ** (récupérable via `git log`).
 
+## Session 26/12/2026 (suite 154) — **BullMQ 6 : Job Schedulers à la place des crons repeatable supprimés (alertes cron-parser/semver)** — branche `fix/bullmq-6-job-schedulers`
+
+> **Demandes user** : PR Dependabot #1680 bloquée depuis 4 jours (« on l'a passe ou pas ? c'est quoi ? ») → verdict non (titre trompeur : alerte cron-parser medium via bullmq 5→6 majeur), fermée et lot dédié.
+> **Mesures** : `bullmq@5.81.6` épingle `cron-parser@4.9.0` (alerte #77 medium) + `semver@7.8.5` (#76 medium) ; `bullmq@6.9.2` tire `cron-parser@5.10.7` et `semver@7.8.6` ; CI PR #1680 rouge `tsc` (6 erreurs `repeat`/`getRepeatableJobs` supprimés) ; sonde Redis locale : BullMQ 5.81.6 stocke déjà les récurrences en schedulers hashés (`md5`, zset `repeat`), `getJobSchedulers()` les relit, `upsertJobScheduler(clé existante)` met à jour en place, `removeJobScheduler` retire aussi le job différé, doublon `*/15` testé.
+> **Fait** : `bullmq ^6.9.2` ; `src/lib/queue/cron-schedulers.ts` (source unique des 5 specs + `ensureCronSchedulers` : reprise par nom sur clé existante, priorité au bon pattern, suppression des doublons, upsert) ; `metamob-worker` (cleanup + 3 crons) et `ladder-sync-worker` migrés, ancienne boucle `getRepeatableJobs`/`removeRepeatableByKey` supprimée ; verrou `tests/unit/cron-schedulers.test.ts` (9 tests) ; PR #1680 fermée.
+> **Preuves** : ciblé 9/9 ; `npx tsc --noEmit` 0 ; ESLint ciblé 0 erreur ; `npm run build:worker` OK ; `npm run security:audit` 0 vuln prod (2 alertes Dependabot en moins) ; suite complète 1016 fichiers / 9977 tests (9972 verts, 4 scans lents en timeout 5 s sous charge, repassés verts seuls ; garde ROADMAP 60 Kio repassée après trim §5 à 61 366 o).
+> **Reste / ops** : PR → CI verte → merge `dev` → `deploy-beta <sha7>` puis vérifier logs `[Cron] 3 Job Scheduler(s) synchronisé(s)` et absence de doublons ; prod standby.
+> **Rotation** : bloc « suite 149 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
+
 ## Session 26/12/2026 — **Guides raid publics & overlays : visuels réels, icônes Dofus, minuteur lumière et chrome Gouache** — branche `fix/guides-raids-overlay-polish`
 
 > **Demandes user** : remettre les vraies images des 2 raids au lieu de la gouache sur les guides publics ; « meilleur visuel sur les infos annoncées ? avec icônes ret pm etc classe, initiative enfin partout : np côté seo etc ? » ; overlays : blocs Trame/Équipe/Rappel, barre Pince/Lumière et étapes collés, « le temps est fonctionnel ? semble bug », DA Gouache respectée, simple et efficace pour les joueurs ; attention aux sessions parallèles.
@@ -49,10 +58,3 @@
 > **Preuves** : tests ciblés verts ; `npx tsc --noEmit` 0 ; lint 0 erreur ; suite complète 9 921/9 929 verts (8 scans lents en timeout sous charge parallèle, repassés verts seuls).
 > **Reste / ops** : PR → CI → merge `dev` → bêta ; contrôle visuel mobile réel ; généralisation « carnet de guilde » à tous les modules/écrans ; mesure Lighthouse du poids ; détail des panneaux de modales module par module.
 
-## Session 26/12/2026 (suite 149) — **Anti-abus API Lot C : plafonds Caddy non nuls (assets/fichiers, auth, health, notify) + doc sécurité** — branche `fix/api-anti-abus-c`
-
-> **Demandes user** : « enchaîne B et C, toujours sans casser les 3 autres chantiers parallèles ».
-> **Fait (Lot C)** : `Caddyfile` remplace l'exemption globale `@rl_exempt` (assets/fichiers illimités) par un bloc `rate_limit { zone … match { … } }` validé avec l'image Caddy compilée (`caddy validate` → Valid configuration) : `assets_ip` 1200/min sur `/game-data/* /uploads/* /api/storage/* /api/assets-dofus/*`, `auth_ip` 120/min sur `/api/auth*`, `health_ip` 120/min sur `/api/health*`, `notify_ip` 30/min sur `/api/god/notify` ; `public_ip` 3000/min + `burst` 500/s conservés pour pages/RSC/API ; statiques applicatifs `_next`/manifest/images/icons/fonts/assets toujours exempts. `docs/SECURITY.md` mis à jour (quotas Redis pondérés, ticket de passage, anti-hotlink, alertes God, plafonds Caddy). Test neuf `caddy-anti-abus-limits`.
-> **Preuves** : `caddy validate` sur l'image `sigilos-caddy-test` (Dockerfile.caddy, plugin rate-limit) → **Valid configuration** ; test `caddy-anti-abus-limits` vert ; suite complète à consigner après merge `dev` ; ROADMAP/activeContext.
-> **Reste / ops** : PR → CI → merge → bêta (reload Caddy par deploy-beta) ; contrôle bêta 429/limites + pages/assets ; D8 (Cloudflare/WAF) reste ouverte, seulement si abus mesuré ; Anubis/CrowdSec non activés.
-> **Rotation** : bloc « suite 143 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.

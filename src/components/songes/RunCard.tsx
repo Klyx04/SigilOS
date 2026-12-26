@@ -653,6 +653,7 @@ export function RunCard({ run, currentUserId, canJoinSonges = true, isAdmin = fa
                 difficulty={run.difficulty}
                 epreuveLabel={epreuve?.label ?? null}
                 memberUserIds={run.members.filter(m => m.userId !== run.leaderId).map(m => m.userId)}
+                staffClosure={!isLeader && Boolean(isAdmin || canManageSonges)}
                 onClose={() => setCloseModalOpen(false)}
                 onClosed={() => { setCloseModalOpen(false); router.refresh(); onRefresh?.(); }}
             />

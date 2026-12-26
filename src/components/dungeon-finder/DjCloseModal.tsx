@@ -252,14 +252,24 @@ export function DjCloseModal({ isOpen, post, guildId, onClose, onClosed, adminMo
                             <div className="flex items-start gap-2.5 bg-info/8 border border-info/20 rounded-lg px-3.5 py-3">
                                 <Trophy className="w-4 h-4 text-info mt-0.5 shrink-0" />
                                 <p className="text-xs text-foreground leading-relaxed">
-                                    Valide les membres qui ont <strong className="text-foreground">réellement participé</strong> pour leur attribuer{" "}
-                                    <strong className="text-info">+{pts} point{pts > 1 ? "s" : ""} de contribution</strong>.
-                                    {dungeonLevel != null && (
-                                        <span className="ml-1 text-muted-foreground">
-                                            ({post.mode === "TITAN" ? "Titan" : "Donjon"} niveau {dungeonLevel})
-                                        </span>
+                                    {adminMode ? (
+                                        <>
+                                            Fermeture du post par la modération :{" "}
+                                            <strong className="text-foreground">aucun point de contribution</strong> n&apos;est distribué.
+                                            Les succès cochés « Oui » restent possibles.
+                                        </>
+                                    ) : (
+                                        <>
+                                            Valide les membres qui ont <strong className="text-foreground">réellement participé</strong> pour leur attribuer{" "}
+                                            <strong className="text-info">+{pts} point{pts > 1 ? "s" : ""} de contribution</strong>.
+                                            {dungeonLevel != null && (
+                                                <span className="ml-1 text-muted-foreground">
+                                                    ({post.mode === "TITAN" ? "Titan" : "Donjon"} niveau {dungeonLevel})
+                                                </span>
+                                            )}
+                                            {" "}<span className="text-muted-foreground">Tu ne reçois pas de point en tant que créateur.</span>
+                                        </>
                                     )}
-                                    {" "}<span className="text-muted-foreground">Tu ne reçois pas de point en tant que créateur.</span>
                                 </p>
                             </div>
 

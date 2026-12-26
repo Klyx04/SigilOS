@@ -1152,10 +1152,17 @@ export async function updateCalendarEvent(guildId: string, eventId: string, data
         });
         if (!guildConfig) return { success: false, error: "Guilde non trouvée" };
 
-        const event = await db.guildEvent.findUnique({ where: { id: eventId }, select: { creatorId: true, discordMessageId: true, discordChannelId: true, startDate: true } });
+        const event = await db.guildEvent.findUnique({
+            where: { id: eventId, guildId: guildConfig.id },
+            select: { creatorId: true, type: true, discordMessageId: true, discordChannelId: true, startDate: true },
+        });
         if (!event) return { success: false, error: "Événement introuvable" };
         if (event.creatorId !== ctx.id && !ctx.isAdmin && !ctx.canManageCalendar) {
             return { success: false, error: "Seul le créateur de l'événement ou un gestionnaire du calendrier peut le modifier." };
+        }
+        // Même garde que la création : promouvoir en raid ou modifier un raid exige RAID_OFFICER.
+        if ((validated.data.type === "RAID_OFFICIAL" || event.type === "RAID_OFFICIAL") && !ctx.isAdmin && !ctx.canManageRaid) {
+            return { success: false, error: "Permission requise: Gestion des Raids" };
         }
 
         // Exclude virtual fields
@@ -1165,7 +1172,7 @@ export async function updateCalendarEvent(guildId: string, eventId: string, data
         }
 
         // Merge missionIds into metadata
-        const existingEvent = await db.guildEvent.findUnique({ where: { id: eventId }, select: { metadata: true } });
+        const existingEvent = await db.guildEvent.findUnique({ where: { id: eventId, guildId: guildConfig.id }, select: { metadata: true } });
         if (isAgendaMirror(existingEvent?.metadata)) return { success: false, error: MIRROR_READONLY_ERROR };
         const prevMeta = (existingEvent?.metadata as any) || {};
         const finalMetadata = {

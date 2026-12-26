@@ -273,6 +273,7 @@ export function HeaderEventChip({ events, guildId, canViewCalendar }: HeaderEven
                     guildId={guildId}
                     canManage={false}
                     isAdmin={false}
+                    readOnly
                 />
             )}
         </>

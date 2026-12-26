@@ -23,6 +23,7 @@ import { getAppBaseUrl } from "@/lib/utils";
 import { getUserAllowedClasses, resolveOwnedClass } from "@/lib/user-character-classes";
 import { loadClassProfileByUserId } from "@/server/character-class-profile";
 import { isRunOpen, runJoinRefusal } from "@/lib/songes/run-status";
+import { resolveSongesClosureRewardProfileIds } from "@/lib/songes/closure-rewards";
 
 // ============================================
 // CONSTANTS & HELPERS
@@ -2310,8 +2311,12 @@ export async function closeRunWithContributions(
 
     // Leader, admin ou staff Songes (`GAME_OPERATIONS`) : la clôture avec distribution
     // reste tracée (acteur + `byStaff`) et le leader est toujours exclu des points.
-    if (run.leaderId !== ctx.userId && !ctx.isAdmin && !ctx.canManageSonges) {
+    const staffClosure = run.leaderId !== ctx.userId;
+    if (staffClosure && !ctx.isAdmin && !ctx.canManageSonges) {
         return { success: false, error: "Seul le leader ou un membre autorisé peut valider la clôture avec distribution" };
+    }
+    if (run.status !== "RECRUITING" && run.status !== "IN_PROGRESS") {
+        return { success: false, error: "Seule une run ouverte peut être clôturée avec distribution" };
     }
 
     // Les runs « épreuve » distribuent le barème de leur difficulté, exactement comme les autres :
@@ -2333,10 +2338,37 @@ export async function closeRunWithContributions(
     });
     const leaderProfileId = leaderProfile?.id ?? null;
 
-    // Filter out the leader from point distribution
-    const toReward = validatedProfileIds.filter(
-        (pid) => pid !== leaderProfileId
-    );
+    // Staff non-leader : borner aux membres réels de la run et exclure l'acteur
+    // (sinon un membre du staff pourrait s'auto-attribuer des points).
+    let actorProfileId: string | null = null;
+    let runMemberProfileIds: string[] = [];
+    if (staffClosure) {
+        const actorProfile = await db.userProfile.findFirst({
+            where: { userId: ctx.userId, guildId: guildConfig.id },
+            select: { id: true },
+        });
+        actorProfileId = actorProfile?.id ?? null;
+        const memberProfiles = await db.userProfile.findMany({
+            where: { guildId: guildConfig.id, userId: { in: run.members.map((member) => member.userId) } },
+            select: { id: true },
+        });
+        runMemberProfileIds = memberProfiles.map((profile) => profile.id);
+    }
+
+    // Le leader est toujours exclu ; le staff ne distribue qu'aux membres de la run.
+    const staffEligibleProfileIds = staffClosure
+        ? new Set(
+              resolveSongesClosureRewardProfileIds({
+                  validatedProfileIds,
+                  leaderProfileId,
+                  staffClosure,
+                  actorProfileId,
+                  runMemberProfileIds,
+              })
+          )
+        : null;
+    const toReward = validatedProfileIds.filter((pid) => pid !== leaderProfileId)
+        .filter((pid) => !staffEligibleProfileIds || staffEligibleProfileIds.has(pid));
 
     // Remove Discord embed before deleting run from DB
     try {
@@ -2385,7 +2417,7 @@ export async function closeRunWithContributions(
                     epreuveCode: run.epreuveCode,
                     pointsAwarded: pts,
                     rewardedCount: toReward.length,
-                    byStaff: run.leaderId !== ctx.userId,
+                    byStaff: staffClosure,
                 } as any,
             },
         });

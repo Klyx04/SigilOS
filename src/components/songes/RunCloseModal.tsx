@@ -41,6 +41,8 @@ interface RunCloseModalProps {
     epreuveLabel?: string | null;
     /** userIds of run members (excl. leader) — used to match against guild profiles */
     memberUserIds: string[];
+    /** Clôture par le staff non-leader : points bornés aux membres réels de la run. */
+    staffClosure?: boolean;
     onClose: () => void;
     onClosed: () => void;
 }
@@ -62,6 +64,7 @@ export function RunCloseModal({
     difficulty,
     memberUserIds,
     epreuveLabel = null,
+    staffClosure = false,
     onClose,
     onClosed,
 }: RunCloseModalProps) {
@@ -438,13 +441,16 @@ export function RunCloseModal({
                                         <div className="text-center py-4 text-muted-foreground">
                                             <Circle className="w-8 h-8 mx-auto mb-2 opacity-30" />
                                             <p className="text-sm">Aucun membre dans cette run.</p>
-                                            <p className="text-xs text-muted-foreground mt-1">
-                                                Tu peux en ajouter manuellement ci-dessous.
-                                            </p>
+                                            {!staffClosure && (
+                                                <p className="text-xs text-muted-foreground mt-1">
+                                                    Tu peux en ajouter manuellement ci-dessous.
+                                                </p>
+                                            )}
                                         </div>
                                     )}
 
-                                    {/* ── Add member manually ─────────────────────────────── */}
+                                    {/* ── Add member manually (leader uniquement) ─────────── */}
+                                    {!staffClosure && (
                                     <div className="pt-2 border-t border-border" ref={dropdownRef}>
                                         <p className="text-caption text-muted-foreground font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5">
                                             <UserPlus className="w-3 h-3" />
@@ -521,6 +527,7 @@ export function RunCloseModal({
                                             </AnimatePresence>
                                         </div>
                                     </div>
+                                    )}
 
                                     {/* Summary */}
                                     {validatedCount > 0 && (

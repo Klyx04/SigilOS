@@ -238,6 +238,8 @@ interface EventDetailModalProps {
     /** Officier de raid (`RAID_OFFICER`) : peut clôturer un raid même sans gérer le calendrier. */
     canManageRaid?: boolean;
     isAdmin?: boolean;
+    /** Surface en lecture seule (barre d'événements du header) : aucune action, même créateur. */
+    readOnly?: boolean;
     everyoneAllowed?: boolean;
     discordRoles?: DiscordRole[];
     onRegister?: (data: { classe?: string; comment?: string }) => Promise<void>;
@@ -284,6 +286,7 @@ export function EventDetailModal({
     canManage = false,
     canManageRaid = false,
     isAdmin = false,
+    readOnly = false,
     everyoneAllowed = false,
     discordRoles = [],
     onRegister,
@@ -775,7 +778,7 @@ export function EventDetailModal({
                             {/* Actions — repliées sous le titre sur mobile, alignées à droite
                                 sur desktop (jamais de débordement horizontal).
                                 Miroirs R1 : aucune action, même admin (lecture seule). */}
-                            {(canManage || isAdmin || (isRaid && canManageRaid)) && !isMirror && (
+                            {!readOnly && !isMirror && (canManageEvent || (isRaid && canManageRaid)) && (
                                 <div
                                     className={cn(
                                         "flex flex-wrap items-center gap-2 sm:justify-end",
@@ -917,7 +920,7 @@ export function EventDetailModal({
                                                     Compléter le raid
                                                 </Button>
                                             )}
-                                            {isRaid && onUndoComplete && canManageEvent && (
+                                            {isRaid && onUndoComplete && canManage && (
                                                 <Button
                                                     size="sm"
                                                     variant="ghost"
@@ -1821,25 +1824,23 @@ export function EventDetailModal({
                             )}
                         </div>
 
-                        {/* Admin Actions — only Rappel Discord (gestionnaire du calendrier, jamais sur un miroir) */}
-                        {canManage && !isMirror && !isExternal && (
+                        {/* Rappel Discord — jamais sur un miroir ni pour un simple lecteur */}
+                        {!readOnly && canManageEvent && !isMirror && !isExternal && event.status === "PUBLISHED" && onSendReminder && event.participants.length > 0 && hasDiscordForType && (
                             <div className="flex items-center justify-between gap-2 flex-wrap pt-4 mt-2 border-t border-border/30">
                                 <div className="flex items-center gap-2 ml-auto">
-                                    {event.status === "PUBLISHED" && onSendReminder && event.participants.length > 0 && hasDiscordForType && (
-                                            <Button
-                                                size="sm"
-                                                variant="ghost"
-                                                disabled={isLoading}
-                                                onClick={() => {
-                                                    setDiscordDialogMode("REMINDER");
-                                                    setDiscordDialogOpen(true);
-                                                }}
-                                                className="text-warning hover:bg-warning/10 font-bold px-4"
-                                            >
-                                                <Bell className="h-4 w-4 mr-2" />
-                                                Rappel Discord
-                                            </Button>
-                                    )}
+                                    <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        disabled={isLoading}
+                                        onClick={() => {
+                                            setDiscordDialogMode("REMINDER");
+                                            setDiscordDialogOpen(true);
+                                        }}
+                                        className="text-warning hover:bg-warning/10 font-bold px-4"
+                                    >
+                                        <Bell className="h-4 w-4 mr-2" />
+                                        Rappel Discord
+                                    </Button>
                                 </div>
                             </div>
                         )}

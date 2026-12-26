@@ -2900,9 +2900,7 @@ export async function closeDjDungeon(
         // #149 — Isolement tenant strict (le post doit appartenir à la guilde de l'appelant).
         const djTenant = await assertPostGuildTenant(guildId, post.guildId);
         if (!djTenant.ok) return { success: false, error: djTenant.error || "Accès refusé" };
-        if (post.profileId !== user.profileId && !user.isAdmin && !user.canManageFinder) {
-            return { success: false, error: "Seul le créateur ou un membre autorisé peut clôturer un donjon" };
-        }
+        if (post.profileId !== user.profileId) return { success: false, error: "Seul le créateur peut clôturer un donjon" };
         if (post.status === "CLOSED" || post.status === "EXPIRED") return { success: false, error: "Ce post est déjà fermé" };
 
         const entries = getMultiDungeons(post.dungeonsJson);
@@ -3066,7 +3064,8 @@ export async function closeDjPost(
 
         // #option-b — Fermeture par un staff/admin avec motif obligatoire (traçabilité).
         if (staffClosure) {
-            const safeReason = sanitizeName(reason ?? "", 500) || (reason ?? "").slice(0, 500);
+            const trimmedReason = (reason ?? "").trim();
+            const safeReason = sanitizeName(trimmedReason, 500)?.trim() ?? "";
             if (!safeReason) {
                 return { success: false, error: "Un motif est requis pour fermer le post d'un autre membre" };
             }

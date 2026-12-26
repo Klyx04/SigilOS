@@ -509,7 +509,7 @@ export function DjPostDetailModal({
                                                 <p className="flex items-center gap-1.5 text-caption font-bold text-success">
                                                     <CheckCircle2 className="w-3.5 h-3.5" /> Donjon clôturé
                                                 </p>
-                                            ) : (isOwner || isAdmin || canCloseOthers) && (post.status === "OPEN" || post.status === "FULL") ? (
+                                            ) : isOwner && (post.status === "OPEN" || post.status === "FULL") ? (
                                                 <Button
                                                     size="sm"
                                                     variant="outline"

@@ -46,6 +46,8 @@
     { "action": "sentry_search_*", "resource": "*", "effect": "allow" },
     { "action": "sentry_render_*", "resource": "*", "effect": "allow" },
     { "action": "sentry_whoami", "resource": "*", "effect": "allow" },
+    { "action": "sentry_update_issue", "resource": "*", "effect": "allow" },
+    { "action": "sentry_add_issue_note", "resource": "*", "effect": "allow" },
     { "action": "sentry_analyze_issue_with_seer", "resource": "*", "effect": "ask" }
   ],
   "watcher": {

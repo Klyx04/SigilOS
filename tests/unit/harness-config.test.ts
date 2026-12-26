@@ -238,7 +238,7 @@ describe("harnais agentique", () => {
             expectEffect("shell", command, undefined);
         }
 
-        /* MCP Sentry : fail-closed, lecture seule, Seer sur accord explicite. */
+        /* MCP Sentry : fail-closed, lecture + résolution/notes (demande user 26/12), Seer sur accord explicite. */
         for (const tool of [
             "sentry_search_issues",
             "sentry_search_traces",
@@ -246,12 +246,12 @@ describe("harnais agentique", () => {
             "sentry_find_organizations",
             "sentry_render_issue_chart",
             "sentry_whoami",
+            "sentry_update_issue",
+            "sentry_add_issue_note",
         ]) {
             expectEffect(tool, "*", "allow");
         }
         for (const tool of [
-            "sentry_add_issue_note",
-            "sentry_update_issue",
             "sentry_link_issue",
             "sentry_unlink_issue",
             "sentry_onboarding_status_update",
@@ -272,6 +272,8 @@ describe("harnais agentique", () => {
             { action: "sentry_search_*", resource: "*", effect: "allow" },
             { action: "sentry_render_*", resource: "*", effect: "allow" },
             { action: "sentry_whoami", resource: "*", effect: "allow" },
+            { action: "sentry_update_issue", resource: "*", effect: "allow" },
+            { action: "sentry_add_issue_note", resource: "*", effect: "allow" },
         ]);
     });
 

@@ -4,7 +4,7 @@ export const guide = {
     description:
         "Complete tactical guide to Gigalodon's Chasm: pre-raid checklist, light management, 3 boss strategies, 20% drop shortcut loop, puzzles and Gigalodon burst.",
     publishedAt: "2026-09-20",
-    updatedAt: "2026-12-25",
+    updatedAt: "2026-12-26",
     draft: false,
     body: `
         <div class="callout callout-tip">
@@ -264,7 +264,7 @@ export const guide = {
         </div>
 
         <ul>
-            <li><strong>Boss specs:</strong> 51,000 HP, 6 MP, 264 MP Parry (accompanied by 3 monsters: Madreporor, Kokapebble, Leviatank).</li>
+            <li><strong>Boss specs:</strong> 51,000 HP, 6 <img src="/assets/dofus/stats/pm.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />MP, 264 <img src="/assets/dofus/stats/esquivePM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />MP Parry (accompanied by 3 monsters: Madreporor, Kokapebble, Leviatank).</li>
             <li><strong>Key spell « Disperssssion » (4 AP, 1-10 Range, no line of sight, twice/turn):</strong> Deals ~700 water damage and summons one <em>Muray</em> next to the target (maximum 10 Murays on the field).</li>
             <li><strong>« Cuirage » (5 AP, 1-7 Range, no line of sight):</strong> Deals ~800 air damage and grants 2,000 shield (2 turns) to Murays aligned with the target.</li>
             <li><strong>« Triplicité » (6 AP, melee only):</strong> Deals ~1,150 earth damage in a size-4 fork zone.</li>
@@ -274,7 +274,7 @@ export const guide = {
 
         <div class="callout callout-tip">
             <strong>Two strategies to neutralize Moraympress</strong>
-            <p><strong>Absolute priority:</strong> Kill the 3 regular accompaniment monsters first (Madreporor, Kokapebble, Leviatank) to clear lines of sight.<br /><strong>Strategy A (Corner lock):</strong> Pandawa isolates Moraympress into a corner and locks her between 2 of her own Murays or static summons. By locking both summons with a tanky ally, Moraympress is completely paralyzed and cannot summon.<br /><strong>Strategy B (Safe distance):</strong> Keep all damage dealers at more than 10 Range from Moraympress at start. Without targets in her 10 Range spell cast area, she cannot summon any Muray.</p>
+            <p><strong>Absolute priority:</strong> Kill the 3 regular accompaniment monsters first (Madreporor, Kokapebble, Leviatank) to clear lines of sight.<br /><strong>Strategy A (Corner lock):</strong> <strong><img src="/assets/dofus/classes/12.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Pandawa</strong> isolates Moraympress into a corner and locks her between 2 of her own Murays or static summons. By locking both summons with a tanky ally, Moraympress is completely paralyzed and cannot summon.<br /><strong>Strategy B (Safe distance):</strong> Keep all damage dealers at more than 10 Range from Moraympress at start. Without targets in her 10 Range spell cast area, she cannot summon any Muray.</p>
         </div>
 
         <div class="guide-image-container">
@@ -315,7 +315,7 @@ export const guide = {
 
         <h3>Floor -4: Crabinator Burrow (Boss 2 & Memory Puzzle)</h3>
         <p>
-            Reach Crabinator lair at [9,11]. Restore light to Level 4 before starting the fight. Equipping MP reduction gear helps stall the boss easily.
+            Reach Crabinator lair at [9,11]. Restore light to Level 4 before starting the fight. Equipping <img src="/assets/dofus/stats/retraitPM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />MP reduction gear helps stall the boss easily.
         </p>
         <pre><code>/travel 9,11</code></pre>
 
@@ -325,7 +325,7 @@ export const guide = {
         </div>
 
         <p>
-            Crabinator (100,000 HP, Unmovable, 64 MP Parry — MP removal shuts it down) shifts appearance at each HP threshold (80,000 / 60,000 / 40,000 / 20,000) in a <strong>random order every raid</strong> — hence mandatory memorization. Each form adds an effect and changes the element/zone of « Bisque » (950 damage, 7 Range). Other spells: « Canopince » (600 water or air, melee, twice/turn), « Encornage » (850 earth + 7-cell push, 2-Range line).
+            Crabinator (100,000 HP, Unmovable, 64 <img src="/assets/dofus/stats/esquivePM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />MP Parry — <img src="/assets/dofus/stats/retraitPM.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />MP removal shuts it down) shifts appearance at each HP threshold (80,000 / 60,000 / 40,000 / 20,000) in a <strong>random order every raid</strong> — hence mandatory memorization. Each form adds an effect and changes the element/zone of « Bisque » (950 damage, 7 Range). Other spells: « Canopince » (600 water or air, melee, twice/turn), « Encornage » (850 earth + 7-cell push, 2-Range line).
         </p>
 
         <table>
@@ -434,7 +434,7 @@ export const guide = {
 
         <div class="callout callout-tip">
             <strong>Pro Strategy « Panda Cheese » (Far from lanterns/statues)</strong>
-            <p>Do not waste a single second toggling lanterns! On Turn 1, Pandawa picks up Willorka and throws him into an isolated corner, <strong>more than 3 Range away from any lantern or statue</strong>. Pandawa and a second tanky teammate lock him in melee. The rest of the raid steps back to stay out of <em>Dark Chant</em> range and pours 100% firepower to crush his 62,000 HP. You claim <em>Willorka Blackness</em> (+10,000 direct score points)!</p>
+            <p>Do not waste a single second toggling lanterns! On Turn 1, <strong><img src="/assets/dofus/classes/12.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Pandawa</strong> picks up Willorka and throws him into an isolated corner, <strong>more than 3 Range away from any lantern or statue</strong>. Pandawa and a second tanky teammate lock him in melee. The rest of the raid steps back to stay out of <em>Dark Chant</em> range and pours 100% firepower to crush his 62,000 HP. You claim <em>Willorka Blackness</em> (+10,000 direct score points)!</p>
         </div>
 
         <div class="guide-image-container">
@@ -500,7 +500,7 @@ export const guide = {
 
         <h3>Suggested Compositions & Class Roles (1M Damage Cap)</h3>
         <p>
-            To aim for the <strong>1,000,000 damage cap in 3 turns</strong> (+15,000 bonus score points), the suggested composition combines placement and vulnerability debuffs, single-target powerhouses and team-wide damage amplification. No class is mandatory: adapt these synergies to your roster. DofusNoobs explicitly cites Pandawa, Iop, Huppermage, Sram, Zobal and Ouginak (Eliotrope as range and placement support; since Update 3.8 — addendum of Dec. 2, 2026 — the portal damage bonus is exclusive to Eliotrope, allies no longer benefit from it); other single-target DPS (Cra, Ecaflip, Sacrier — melee brute —, Forgelance, Enutrof) remain viable but are not reference-guide recommendations.
+            To aim for the <strong>1,000,000 damage cap in 3 turns</strong> (+15,000 bonus score points), the suggested composition combines placement and vulnerability debuffs, single-target powerhouses and team-wide damage amplification. No class is mandatory: adapt these synergies to your roster. DofusNoobs explicitly cites <img src="/assets/dofus/classes/12.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Pandawa, <img src="/assets/dofus/classes/8.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Iop, <img src="/assets/dofus/classes/17.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Huppermage, <img src="/assets/dofus/classes/4.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Sram, <img src="/assets/dofus/classes/14.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Zobal and <img src="/assets/dofus/classes/18.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Ouginak (<img src="/assets/dofus/classes/16.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Eliotrope as range and placement support; since Update 3.8 — addendum of Dec. 2, 2026 — the portal damage bonus is exclusive to Eliotrope, allies no longer benefit from it); other single-target DPS (<img src="/assets/dofus/classes/9.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Cra, <img src="/assets/dofus/classes/6.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Ecaflip, <img src="/assets/dofus/classes/11.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Sacrier — melee brute —, <img src="/assets/dofus/classes/20.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Forgelance, <img src="/assets/dofus/classes/3.png" alt="" class="guide-inline-icon no-zoom" width="16" height="16" />Enutrof) remain viable but are not reference-guide recommendations.
         </p>
 
         <table>

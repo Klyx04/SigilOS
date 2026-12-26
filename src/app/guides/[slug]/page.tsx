@@ -212,9 +212,11 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
                                 <img
                                     src={theme.banner}
                                     alt={theme.bannerAlt[locale === "en" ? "en" : "fr"]}
-                                    className="h-full w-full object-cover"
-                                    width={640}
-                                    height={360}
+                                    className="h-44 w-full object-cover sm:h-52 md:h-full"
+                                    style={theme.bannerPosition ? { objectPosition: theme.bannerPosition } : undefined}
+                                    width={theme.bannerWidth ?? 640}
+                                    height={theme.bannerHeight ?? 360}
+                                    decoding="async"
                                 />
                             </div>
                         </div>

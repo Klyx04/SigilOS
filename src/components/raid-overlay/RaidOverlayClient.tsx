@@ -66,6 +66,7 @@ import { JardinsEnigmaTracker } from "@/components/raid-overlay/JardinsEnigmaTra
 import {
   chestRouteIdForStep,
   enigmaTabForJardinStep,
+  lightTimerState,
   matchesAutowinRule,
   normalizeDoneSteps,
   toggleStepDone,
@@ -530,15 +531,19 @@ export function RaidOverlayClient({
   }, [liveSession?.currentStepIndex, liveSession?.status]);
 
   const liveTickActive = Boolean(liveSession && liveSession.status === "LIVE");
-  const lightExpiresAtMs = lightStartedAtMs ? lightStartedAtMs + 2 * 60 * 1000 : null;
-  const lightActive = Boolean(lightExpiresAtMs && lightExpiresAtMs > liveNow);
+  const lightTimer = lightTimerState(lightStartedAtMs, liveNow);
+  const lightRunning = lightTimer.status === "running";
+  const lightExpired = lightTimer.status === "expired";
 
-  // Horloge du chrono (1 s) quand une session live OU le timer lumière tourne encore.
+  // Horloge du chrono (1 s) quand une session live OU le minuteur lumière tourne.
+  // `setLiveNow(Date.now())` au démarrage évite un premier rendu avec une horloge
+  // restée figée depuis l'ouverture (le minuteur sautait à 07:00 après 5 min d'inactivité).
   useEffect(() => {
-    if (!liveTickActive && !lightActive) return;
+    if (!liveTickActive && !lightRunning) return;
+    setLiveNow(Date.now());
     const id = window.setInterval(() => setLiveNow(Date.now()), 1000);
     return () => window.clearInterval(id);
-  }, [liveTickActive, lightActive]);
+  }, [liveTickActive, lightRunning]);
 
   // L'image de salle se replie par défaut à chaque changement d'étape ou de raid.
   useEffect(() => {
@@ -553,7 +558,6 @@ export function RaidOverlayClient({
   const liveAlert = liveSession
     ? liveAlertLevelForRaid(new Date(liveSession.startedAt).getTime(), liveSession.raidType || currentRaidSlug, liveNow)
     : "ok";
-  const lightRemaining = lightExpiresAtMs ? formatLiveRemaining(lightExpiresAtMs, liveNow) : null;
   const inlineEnigmaTab: JardinsEnigmaTab | null =
     currentRaidSlug === "jardin-eternel" ? enigmaTabForJardinStep(currentStep?.id) : null;
   const chestRouteId = chestRouteIdForStep(currentRaidSlug, currentStep?.id);
@@ -872,13 +876,13 @@ export function RaidOverlayClient({
       className="rush-overlay w-full h-full min-h-dvh bg-background text-foreground flex flex-col font-sans select-none overflow-hidden isolate text-[12px]"
     >
       {/* ── 1. HEADER HUD DISCRET (Pas de double bouton fermer avec le PiP) ── */}
-      <header className="h-9 shrink-0 px-3 bg-surface border-b border-border-strong flex items-center justify-between z-30 relative">
+      <header className="raid-overlay-head">
         {/* Dropdown choix de raid stylisé */}
         <div className="relative min-w-0" ref={raidDropdownRef}>
           <button
             type="button"
             onClick={() => setIsRaidMenuOpen((prev) => !prev)}
-            className="flex min-w-0 items-center gap-1.5 px-2 py-1 -ml-1 rounded hover:bg-elevated text-foreground transition-colors cursor-pointer group"
+            className="raid-overlay-raid-btn group"
             aria-expanded={isRaidMenuOpen}
             aria-label={isEn ? "Select raid" : "Sélectionner le raid"}
           >
@@ -1058,7 +1062,8 @@ export function RaidOverlayClient({
       {/* ── 2. NAVIGATION ÉPURÉE : 3 ONGLETS (Trame · Équipe · Rappel) ── */}
       <nav
         aria-label={isEn ? "Overlay sections" : "Sections de l'overlay"}
-        className="flex items-center justify-between gap-2 shrink-0 bg-surface border-b border-border-strong px-3 text-xs"
+        className="raid-overlay-tabs"
+        role="tablist"
       >
         {(
           [
@@ -1071,12 +1076,11 @@ export function RaidOverlayClient({
             key={tab.id}
             type="button"
             onClick={() => setMainView(tab.id)}
-            className={cn(
-              "flex-1 py-2 px-2 text-center transition-colors border-b-2 font-semibold cursor-pointer",
-              tab.active
-                ? "text-[var(--da-acc-ink)] border-[var(--da-acc2)]"
-                : "text-muted-foreground border-transparent hover:text-foreground"
-            )}
+            className="raid-overlay-tab"
+            data-active={tab.active ? "true" : "false"}
+            role="tab"
+            aria-selected={tab.active}
+            aria-controls="raid-overlay-panel"
           >
             {tab.label}
           </button>
@@ -1084,24 +1088,24 @@ export function RaidOverlayClient({
       </nav>
 
       {/* ── 2b. BARRE COOPÉRATIVE COMPACTE (20 PV Jardin / Porte-pince & Lumière Gigalodon) ── */}
-      <div className="shrink-0 bg-elevated border-b border-border px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11px] flex-wrap">
+      <div className="raid-overlay-coop">
         {currentRaidSlug === "jardin-eternel" ? (
-          <div className="flex items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 font-semibold text-muted-foreground">
-              <img src="/assets/dofus/stats/pv.png" alt="" className="h-3 w-3 object-contain" />
+          <div className="flex items-center gap-1.5 min-w-0 flex-1">
+            <span className="inline-flex items-center gap-1 font-semibold text-muted-foreground shrink-0">
+              <img src="/assets/dofus/stats/pv.png" alt="" className="h-3.5 w-3.5 object-contain" />
               {isEn ? "Raid HP" : "PV Raid"}
             </span>
             <button
               type="button"
               onClick={() => void patchCoopState({ jardinHp: Math.max(0, jardinHp - 1) })}
-              className="px-1.5 py-0.5 rounded border border-border bg-surface text-foreground font-mono font-bold hover:border-border-strong cursor-pointer"
+              className="raid-overlay-mini-btn"
               aria-label={isEn ? "Remove 1 HP" : "Retirer 1 PV"}
             >
               −
             </button>
             <span
               className={cn(
-                "font-mono font-bold tabular-nums px-1.5 py-0.5 rounded border",
+                "font-mono font-bold tabular-nums px-1.5 py-0.5 rounded border shrink-0",
                 jardinHp <= 5
                   ? "border-danger/40 bg-danger/15 text-danger"
                   : jardinHp <= 10
@@ -1114,14 +1118,26 @@ export function RaidOverlayClient({
             <button
               type="button"
               onClick={() => void patchCoopState({ jardinHp: Math.min(20, jardinHp + 1) })}
-              className="px-1.5 py-0.5 rounded border border-border bg-surface text-foreground font-mono font-bold hover:border-border-strong cursor-pointer"
+              className="raid-overlay-mini-btn"
               aria-label={isEn ? "Add 1 HP" : "Ajouter 1 PV"}
             >
               +
             </button>
+            <span
+              className="h-1.5 min-w-5 flex-1 max-w-20 overflow-hidden rounded-full border border-border bg-background"
+              aria-hidden="true"
+            >
+              <span
+                className={cn(
+                  "block h-full transition-all",
+                  jardinHp <= 5 ? "bg-danger" : jardinHp <= 10 ? "bg-warning" : "bg-success"
+                )}
+                style={{ width: `${Math.min(100, Math.max(0, (jardinHp / 20) * 100))}%` }}
+              />
+            </span>
           </div>
         ) : (
-          <div className="flex items-center gap-2 min-w-0 flex-1">
+          <div className="flex items-center gap-2 min-w-0 flex-1 flex-wrap">
             <label className="flex items-center gap-1.5 min-w-0">
               <span className="text-muted-foreground font-semibold shrink-0">{isEn ? "Claw:" : "Pince :"}</span>
               <DraftInput
@@ -1130,22 +1146,31 @@ export function RaidOverlayClient({
                 ariaLabel={isEn ? "Execrabe claw holder" : "Porteur de la pince d'Exécrabe"}
                 placeholder={isEn ? "Holder" : "Porteur"}
                 maxLength={40}
-                className="w-24 px-1.5 py-0.5 rounded border border-border bg-surface text-foreground text-[11px] focus:outline-none focus:border-[var(--da-acc2)]"
+                className="raid-overlay-input w-24"
               />
             </label>
             <button
               type="button"
-              onClick={() => void patchCoopState({ lightStartedAtMs: lightActive ? null : Date.now() })}
-              className={cn(
-                "px-2 py-0.5 rounded border font-mono text-[11px] font-semibold cursor-pointer shrink-0",
-                lightActive
-                  ? "border-warning/40 bg-warning/15 text-warning"
-                  : "border-border bg-surface text-muted-foreground hover:text-foreground"
-              )}
-              title={isEn ? "2-minute light decay timer" : "Minuteur de baisse de lumière (2 min)"}
+              onClick={() => {
+                const now = Date.now();
+                setLiveNow(now);
+                void patchCoopState({ lightStartedAtMs: lightRunning ? null : now });
+              }}
+              className="raid-overlay-timer"
+              data-state={lightTimer.status}
+              title={
+                lightRunning
+                  ? (isEn ? "Light timer running — click to stop" : "Minuteur lumière en cours — cliquer pour arrêter")
+                  : lightExpired
+                  ? (isEn ? "Light timer elapsed — click to restart" : "Minuteur lumière écoulé — cliquer pour relancer")
+                  : (isEn ? "2-minute light decay timer" : "Minuteur de baisse de lumière (2 min)")
+              }
               aria-label={isEn ? "Start or stop the 2-minute light timer" : "Lancer ou arrêter le minuteur lumière de 2 minutes"}
+              aria-pressed={lightRunning}
             >
-              💡 {lightActive && lightRemaining ? lightRemaining : "2:00"}
+              <img src="/assets/dofus/stats/sablier.png" alt="" className="h-3.5 w-3.5 shrink-0 object-contain" />
+              <span className="font-sans">{isEn ? "Light" : "Lumière"}</span>
+              <span className="tabular-nums">{lightTimer.label}</span>
             </button>
           </div>
         )}
@@ -1155,20 +1180,20 @@ export function RaidOverlayClient({
             <button
               type="button"
               onClick={() => setMainView("objectifs")}
-              className="px-1.5 py-0.5 rounded border border-border bg-surface text-[11px] font-mono font-semibold text-[var(--da-acc-ink)] hover:border-border-strong cursor-pointer"
+              className="raid-overlay-chip text-[var(--da-acc-ink)] hover:border-border-strong cursor-pointer"
             >
               {doneObjectivesCount}/{liveObjectives.length}
             </button>
           )}
-          <span className="px-1.5 py-0.5 rounded border border-border bg-surface font-mono text-[10px] text-muted-foreground tabular-nums">
+          <span className="raid-overlay-chip">
             {isEn ? "Step" : "Étape"} {activeStepIdx + 1}/{raid.steps.length}
           </span>
         </div>
       </div>
 
       {/* Barre de progression linéaire de la trame */}
-      <div className="h-1 shrink-0 bg-elevated" aria-hidden="true">
-        <div className="h-full bg-[var(--da-acc)] transition-all" style={{ width: `${progressPct}%` }} />
+      <div className="raid-overlay-progress" aria-hidden="true">
+        <div style={{ width: `${progressPct}%` }} />
       </div>
 
       {/* ── 3. SÉLECTEUR D'ÉTAGES COMPACT (DÉFILEMENT MOLETTE) ── */}
@@ -1176,7 +1201,7 @@ export function RaidOverlayClient({
         <div
           ref={floorNavRef}
           onWheel={handleHorizontalWheel}
-          className="shrink-0 bg-surface border-b border-border px-2 py-1 flex items-center gap-1 overflow-x-auto scrollbar-none"
+          className="raid-overlay-floors"
         >
           {raid.steps.map((st, idx) => {
             const isActive = idx === activeStepIdx;
@@ -1209,14 +1234,10 @@ export function RaidOverlayClient({
                 onClick={() => void goToStep(idx)}
                 disabled={followLiveLead}
                 title={followLiveLead ? (isEn ? "Step followed by the raid leader" : "Étape suivie par le lead du raid") : undefined}
-                className={cn(
-                  "inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs shrink-0 transition-colors whitespace-nowrap cursor-pointer disabled:cursor-default",
-                  isActive
-                    ? "bg-[var(--da-acc)] text-[var(--da-on)] font-bold border border-[var(--da-acc2)]"
-                    : isDone
-                    ? "text-success border border-success/40 bg-success/10 hover:bg-success/15"
-                    : "text-muted-foreground hover:text-foreground hover:bg-elevated border border-transparent"
-                )}
+                data-active={isActive ? "true" : "false"}
+                data-done={isDone ? "true" : "false"}
+                aria-current={isActive ? "step" : undefined}
+                className="raid-overlay-floor"
               >
                 {shortLabel}
                 {isDone && <Check size={10} aria-hidden="true" />}
@@ -1224,18 +1245,18 @@ export function RaidOverlayClient({
             );
           })}
           {/* Coussin de fin : le dernier étage ne reste jamais coupé à mi-mot. */}
-          <div className="w-3 shrink-0" aria-hidden="true" />
+          <div className="w-4 shrink-0" aria-hidden="true" />
         </div>
       )}
 
       {/* ── 4. CONTENU PRINCIPAL EN LISTE CONTINUE ── */}
-      <main className="flex-1 overflow-y-auto min-h-0 scrollbar-thin bg-background">
+      <main id="raid-overlay-panel" role="tabpanel" className="flex-1 overflow-y-auto min-h-0 scrollbar-thin bg-background">
         <div className="p-3 space-y-3 min-h-full flex flex-col [&>*]:shrink-0 [&>*:last-child]:flex-1">
         {/* ════════════════════════════════════════════════════════════════════ */}
         {/* VUE 1 : STRATÉGIE SALLE (LISTE CONTINUE, PAS DE CARTES MULTIPLES)   */}
         {/* ════════════════════════════════════════════════════════════════════ */}
         {mainView === "step" && currentStep && (
-          <div className="rounded-md border border-border-strong bg-surface p-3 flex flex-col gap-3">
+          <div className="rounded-md border border-border-strong bg-surface p-3 flex flex-col gap-3 raid-overlay-card">
             {/* En-tête : Titre & /travel */}
             <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-border">
               <div className="flex min-w-0 flex-1 items-start gap-2">
@@ -1272,7 +1293,7 @@ export function RaidOverlayClient({
                 ) : null}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <h2 className="text-[13px] font-semibold text-foreground">
+                    <h2 className="raid-overlay-step-title">
                       {currentStep.floor} ·{" "}
                       {currentStep.monsterSlug ? (
                         <button
@@ -1722,7 +1743,7 @@ export function RaidOverlayClient({
         {/* VUE 3 : TRAJETS SÉCURISÉS & GISEMENTS DE SEL                         */}
         {/* ════════════════════════════════════════════════════════════════════ */}
         {mainView === "safe_travel" && (
-          <div className="rounded-md border border-border bg-surface p-3 space-y-3">
+          <div className="rounded-md border border-border bg-surface p-3 space-y-3 raid-overlay-panel">
             {/* Sous-onglets Itinéraires vs Sels (affichés UNIQUEMENT si le raid possède des gisements de sel, ex: Gigalodon) */}
             {hasSalts && (
               <div className="flex border-b border-border text-[11px]">
@@ -1927,7 +1948,7 @@ export function RaidOverlayClient({
         {/* VUE 4 : RÈGLES DE LA LUMIÈRE & MALUS — GIGALODON UNIQUEMENT        */}
         {/* ════════════════════════════════════════════════════════════════════ */}
         {mainView === "light" && currentRaidSlug === "gigalodon" && (
-          <div className="rounded-md border border-border bg-surface p-3 space-y-3">
+          <div className="rounded-md border border-border bg-surface p-3 space-y-3 raid-overlay-panel">
             <div>
               <h2 className="text-[13px] font-semibold text-foreground">
                 {isEn ? "Light Scale" : "Barème de la Lumière"}
@@ -2005,7 +2026,7 @@ export function RaidOverlayClient({
         {/* VUE 5 : BURST & COMPOSITIONS — DYNAMIQUE PAR RAID                  */}
         {/* ════════════════════════════════════════════════════════════════════ */}
         {mainView === "burst" && (
-          <div className="rounded-md border border-border bg-surface p-3 space-y-3">
+          <div className="rounded-md border border-border bg-surface p-3 space-y-3 raid-overlay-panel">
             <div>
               <h2 className="text-[13px] font-semibold text-foreground">
                 {currentRaidSlug === "jardin-eternel"
@@ -2193,7 +2214,7 @@ export function RaidOverlayClient({
         {/* VUE OBJECTIFS LIVE (COTABLE PAR LE LEAD, SYNCHRO TEMPS RÉEL)       */}
         {/* ════════════════════════════════════════════════════════════════════ */}
         {mainView === "objectifs" && (
-          <div className="rounded-md border border-border bg-surface p-3 space-y-3">
+          <div className="rounded-md border border-border bg-surface p-3 space-y-3 raid-overlay-panel">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-bold text-foreground flex items-center gap-1.5">
@@ -2302,7 +2323,7 @@ export function RaidOverlayClient({
         )}
 
         {mainView === "bestiaire" && (
-          <div className="rounded-md border border-border bg-surface p-3 space-y-3">
+          <div className="rounded-md border border-border bg-surface p-3 space-y-3 raid-overlay-panel">
             <div>
               <h2 className="text-[13px] font-semibold text-foreground">
                 {isEn ? "Raid Bestiary" : "Bestiaire du raid"}

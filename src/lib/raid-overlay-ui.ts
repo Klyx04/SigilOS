@@ -9,6 +9,38 @@
 
 export type JardinsEnigmaTab = "echecs" | "objets" | "bateaux" | "statues";
 
+/** Durée du minuteur de baisse de lumière du Gouffre du Gigalodon (2 min). */
+export const LIGHT_TIMER_MS = 2 * 60 * 1000;
+
+export interface LightTimerState {
+    status: "idle" | "running" | "expired";
+    remainingMs: number;
+    label: string;
+}
+
+/**
+ * État pur du minuteur lumière : repos `02:00`, décompte `mm:ss` (arrondi haut
+ * pour afficher 02:00 dès le clic), expiration `00:00` — jamais de valeur négative.
+ */
+export function lightTimerState(startedAtMs: number | null, nowMs: number = Date.now()): LightTimerState {
+    if (
+        startedAtMs === null ||
+        !Number.isFinite(startedAtMs) ||
+        startedAtMs <= 0 ||
+        !Number.isFinite(nowMs)
+    ) {
+        return { status: "idle", remainingMs: LIGHT_TIMER_MS, label: "02:00" };
+    }
+    const remainingMs = Math.min(LIGHT_TIMER_MS, Math.max(0, startedAtMs + LIGHT_TIMER_MS - nowMs));
+    if (remainingMs <= 0) {
+        return { status: "expired", remainingMs: 0, label: "00:00" };
+    }
+    const totalS = Math.ceil(remainingMs / 1000);
+    const mm = String(Math.floor(totalS / 60)).padStart(2, "0");
+    const ss = String(totalS % 60).padStart(2, "0");
+    return { status: "running", remainingMs, label: `${mm}:${ss}` };
+}
+
 const ENIGMA_TAB_BY_JARDIN_STEP: Record<string, JardinsEnigmaTab> = {
     "sanctuaire-step-1": "bateaux",
     "sanctuaire-step-2": "echecs",

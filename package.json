@@ -180,6 +180,7 @@
     "parse5-htmlparser2-tree-adapter": "8.0.2",
     "parse5-parser-stream": "8.1.1",
     "es-toolkit": "^1.54.0",
+    "effect": "^3.22.6",
     "@typescript-eslint/typescript-estree": {
       "minimatch": "^11.0.1"
     },

@@ -75,4 +75,12 @@ describe("Dependabot — dépendances dev corrigées par override", () => {
             expect(vulnerable, `${entry.key}@${entry.version}`).toBe(false);
         }
     });
+
+    it("aucune version vulnérable d'effect (<= 3.22.0, via @prisma/config)", () => {
+        const entries = entriesNamed("effect");
+        expect(entries.length).toBeGreaterThan(0);
+        for (const entry of entries) {
+            expect(versionAtLeast(entry.version, "3.22.1"), `${entry.key}@${entry.version}`).toBe(true);
+        }
+    });
 });

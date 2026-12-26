@@ -1,10 +1,10 @@
 export const guide = {
     slug: "guide-elevage-enclos-guilde-dofus",
-    title: "Élevage de montures Dofus 3.7 : le guide",
+    title: "Élevage de montures Dofus 3.8 : le guide",
     description:
-        "Capturer sa monture, monter éleveur, enclos, sérénité, accouplements, croisements, clonage et génétons : le guide complet à jour de la MàJ 3.7.",
+        "Capturer sa monture, monter éleveur, enclos, sérénité, accouplements, croisements, clonage et génétons : le guide complet à jour de la MàJ 3.8.",
     publishedAt: "2026-08-17",
-    updatedAt: "2026-12-22",
+    updatedAt: "2026-12-26",
     draft: false,
     badgeColor: "amber",
     body: `
@@ -25,15 +25,15 @@ export const guide = {
                     </div>
                     <div>
                         <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold text-[11px] mb-1.5">
-                            ✨ Outil Gratuit & Simulateur Interactif
+                            Outil Gratuit & Simulateur Interactif
                         </div>
-                        <h3 class="text-lg font-bold text-foreground">Studio Élevage Dofus Unity 3.7</h3>
+                        <h3 class="text-lg font-bold text-foreground">Studio Élevage Dofus Unity 3.8</h3>
                         <p class="text-xs text-muted-foreground mt-1 max-w-xl leading-relaxed">
                             Testez vos probabilités de croisement à 100% (Optimakina + niveaux), simulez vos durées d'XP en mangeoire et évitez la dérive de sérénité grâce au minuteur d'enclos.
                         </p>
                     </div>
                 </div>
-                <a href="/elevage" class="shrink-0 inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-amber-500 text-[var(--da-on)] font-bold text-xs hover:bg-amber-400 transition-all hover:shadow-amber-500/20 hover:scale-[1.02]">
+                <a href="/elevage" class="da-btn shrink-0" data-variant="main">
                     <img src="/images/guides/elevage/dragodindes.png" alt="Icône Dragodinde" class="no-zoom w-4 h-4 object-contain" />
                     <span>Lancer le Studio Élevage →</span>
                 </a>
@@ -310,7 +310,7 @@ export const guide = {
                             <p class="text-[11px] text-muted-foreground mt-0.5">Calculez les paliers de carburants et le minuteur exact avant bascule dans le Studio Élevage.</p>
                         </div>
                     </div>
-                    <a href="/elevage" class="shrink-0 px-4 py-2 rounded-lg bg-cyan-500 text-[var(--da-on)] font-semibold text-xs hover:bg-cyan-400 transition-colors">
+                    <a href="/elevage" class="da-btn shrink-0" data-variant="main">
                         Ouvrir le Minuteur →
                     </a>
                 </div>
@@ -359,7 +359,7 @@ export const guide = {
                             <p class="text-[11px] text-muted-foreground mt-0.5">Vérifiez vos pourcentages et calculez les niveaux requis dans le Calculateur de Croisements.</p>
                         </div>
                     </div>
-                    <a href="/elevage" class="shrink-0 px-4 py-2 rounded-lg bg-amber-500 text-[var(--da-on)] font-semibold text-xs hover:bg-amber-400 transition-colors">
+                    <a href="/elevage" class="da-btn shrink-0" data-variant="main">
                         Tester mes croisements →
                     </a>
                 </div>
@@ -1082,7 +1082,7 @@ export const guide = {
                 <div class="mt-8 p-6 rounded-2xl border border-border bg-surface/60 text-center">
                     <h3 class="text-base font-bold text-foreground mb-1.5">Prêt à optimiser vos portées ?</h3>
                     <p class="text-xs text-muted-foreground max-w-lg mx-auto mb-4">Accédez à notre simulateur interactif pour tester vos probabilités de croisement, calculer vos fenêtres de sérénité et suivre vos 10 générations.</p>
-                    <a href="/elevage" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-foreground text-background font-semibold text-xs hover:opacity-90 transition-opacity">
+                    <a href="/elevage" class="da-btn shrink-0" data-variant="main">
                         <img src="/images/guides/elevage/dragodindes.png" alt="Icône Dragodinde" class="no-zoom w-4 h-4 object-contain" />
                         <span>Lancer le Studio Élevage</span>
                     </a>

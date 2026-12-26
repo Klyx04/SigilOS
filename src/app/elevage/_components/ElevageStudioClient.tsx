@@ -15,6 +15,7 @@ import {
     Calendar
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
+import { MOUNT_GENETON_REWARDS, MOUNT_XP_PER_10S_BY_TIER } from "@/lib/elevage-constants";
 import { MOUNT_DATABASE, StatTag } from "@/data/mount-data";
 import { MountSelectCombobox } from "./MountSelectCombobox";
 import { MountStatBadges } from "./MountStatBadges";
@@ -49,24 +50,11 @@ const FAMILY_CONFIG: Record<MountFamily, {
     },
 };
 
-const GENETON_TABLE: Record<number, number> = {
-    1: 1,
-    2: 2,
-    3: 4,
-    4: 8,
-    5: 15,
-    6: 30,
-    7: 60,
-    8: 120,
-    9: 250,
-    10: 500,
-};
-
 const XP_TIERS: Record<CatalystTier, { name: string; xpPer10s: number; item: string; img: string }> = {
-    1: { name: "Tier 1", xpPer10s: 20, item: "Extrait de Mangeoire", img: "/images/guides/elevage/carburant_extrait.png" },
-    2: { name: "Tier 2", xpPer10s: 40, item: "Philtre de Mangeoire", img: "/images/guides/elevage/carburant_philtre.png" },
-    3: { name: "Tier 3", xpPer10s: 60, item: "Potion de Mangeoire", img: "/images/guides/elevage/carburant_potion.png" },
-    4: { name: "Tier 4", xpPer10s: 80, item: "Élixir de Mangeoire", img: "/images/guides/elevage/carburant_elixir.png" },
+    1: { name: "Tier 1", xpPer10s: MOUNT_XP_PER_10S_BY_TIER[1], item: "Extrait de Mangeoire", img: "/images/guides/elevage/carburant_extrait.png" },
+    2: { name: "Tier 2", xpPer10s: MOUNT_XP_PER_10S_BY_TIER[2], item: "Philtre de Mangeoire", img: "/images/guides/elevage/carburant_philtre.png" },
+    3: { name: "Tier 3", xpPer10s: MOUNT_XP_PER_10S_BY_TIER[3], item: "Potion de Mangeoire", img: "/images/guides/elevage/carburant_potion.png" },
+    4: { name: "Tier 4", xpPer10s: MOUNT_XP_PER_10S_BY_TIER[4], item: "Élixir de Mangeoire", img: "/images/guides/elevage/carburant_elixir.png" },
 };
 
 export function ElevageStudioClient() {
@@ -157,7 +145,7 @@ export function ElevageStudioClient() {
     const avgLevelNeeded = Math.ceil(totalLevelsNeeded / 2);
 
     // Calculs de sérénité
-    const currentSpeed = catalystTier * 20; // 20, 40, 60, 80 pts / 10s
+    const currentSpeed = MOUNT_XP_PER_10S_BY_TIER[catalystTier]; // 10, 20, 30, 40 pts / 10s (guide carburants)
     let targetRange = { min: -2000, max: 2000, label: "Maturité (Neutre)" };
     let requiredAction = "Aucun (Déjà dans la zone)";
 
@@ -196,7 +184,7 @@ export function ElevageStudioClient() {
     const totalSecondsXp = (xpNeeded / xpSpeedPer10s) * 10;
     const hoursXp = Math.round((totalSecondsXp / 3600) * 10) / 10;
     const daysXp = Math.round((hoursXp / 24) * 10) / 10;
-    const currentGenetons = GENETON_TABLE[selectedGen] || 1;
+    const currentGenetons = MOUNT_GENETON_REWARDS[selectedGen] ?? 0;
 
     // Filtrage du catalogue
     const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -409,7 +397,7 @@ export function ElevageStudioClient() {
                             {/* Catalyseurs & Makinas 3.7 */}
                             <div className="space-y-2.5 pt-2 border-t border-border">
                                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
-                                    Catalyseurs & Bonus (MàJ 3.7)
+                                    Catalyseurs & Bonus
                                 </span>
 
                                 {/* Optimakina */}
@@ -534,7 +522,7 @@ export function ElevageStudioClient() {
                     <div className="space-y-6">
                         <div className="p-6 rounded-xl border border-border bg-surface/40 space-y-5">
                             <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                                Synthèse du Croisement 3.7
+                                Synthèse du Croisement
                             </h3>
 
                             {/* Probabilité de génération cible */}
@@ -576,7 +564,7 @@ export function ElevageStudioClient() {
                                 </div>
                                 {useOptimakina && (
                                     <div className="py-2 flex justify-between text-muted-foreground">
-                                        <span>Optimakina 3.7</span>
+                                        <span>Optimakina</span>
                                         <span className="text-foreground">+20.0%</span>
                                     </div>
                                 )}
@@ -721,7 +709,7 @@ export function ElevageStudioClient() {
                             {/* Choix du Tier de Carburant */}
                             <div className="space-y-2">
                                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
-                                    {l10n.sereniteTool.tierSelect} (Efficacité doublée 3.7)
+                                    {l10n.sereniteTool.tierSelect} (Efficacité doublée depuis la 3.7)
                                 </span>
                                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                                     {(Object.keys(XP_TIERS) as unknown as CatalystTier[]).map((tierNum) => {
@@ -751,7 +739,7 @@ export function ElevageStudioClient() {
                                                 <div className="min-w-0 flex-1">
                                                     <span className="block font-bold text-xs truncate">{tInfo.name}</span>
                                                     <span className="text-[10px] text-muted-foreground font-mono block">
-                                                        {tierNum * 20} pts/10s
+                                                        {MOUNT_XP_PER_10S_BY_TIER[tierNum]} pts/10s
                                                     </span>
                                                 </div>
                                             </button>
@@ -766,7 +754,7 @@ export function ElevageStudioClient() {
                     <div className="space-y-6">
                         <div className="p-6 rounded-xl border border-border bg-surface/40 space-y-5">
                             <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                                Horodateur d'Enclos 3.7
+                                Horodateur d'Enclos
                             </h3>
 
                             <div className="p-5 rounded-lg border border-border bg-surface/50 space-y-2 text-center">
@@ -786,7 +774,7 @@ export function ElevageStudioClient() {
                                 </div>
 
                                 <div className="p-3.5 rounded-lg border border-border bg-surface/60 space-y-1 text-muted-foreground text-[11px]">
-                                    <strong className="text-foreground block">⚠️ Vigilance Sur-Dérive (3.7)</strong>
+                                    <strong className="text-foreground block">⚠️ Vigilance Sur-Dérive</strong>
                                     <p className="leading-relaxed">
                                         Retirez votre monture dès que l'horloge atteint zéro pour éviter de basculer dans l'extrême opposé.
                                     </p>
@@ -946,10 +934,10 @@ export function ElevageStudioClient() {
                             <div className="p-3.5 rounded-lg border border-border bg-surface/60 text-[11px] text-muted-foreground space-y-1">
                                 <span className="font-semibold text-foreground inline-flex items-center gap-1.5">
                                     <Image src="/images/guides/elevage/geneton.png" alt="" width={14} height={14} unoptimized className="object-contain" />
-                                    <span>Astuce Génétons 3.7</span>
+                                    <span>Astuce Génétons</span>
                                 </span>
                                 <p className="leading-relaxed">
-                                    Les Génétons sont attribués seulement si le bébé dépasse tous les ancêtres. Au palier 9 et 10, le gain atteint 500 Génétons par portée.
+                                    Les Génétons sont attribués seulement si le bébé dépasse tous les ancêtres. Au palier 9, le gain atteint 500 Génétons par portée ; en Gen 10, il est de 0 (aucune génération supérieure).
                                 </p>
                             </div>
                         </div>
@@ -1042,7 +1030,7 @@ export function ElevageStudioClient() {
                                             <div className="text-[11px] text-muted-foreground font-mono pt-0.5 inline-flex items-center gap-1.5 flex-wrap">
                                                 <span className="inline-flex items-center gap-1">
                                                     <Image src="/images/guides/elevage/geneton.png" alt="" width={13} height={13} unoptimized className="object-contain" />
-                                                    <span>+{GENETON_TABLE[potentialMutation.generation] || 1} Génétons</span>
+                                                    <span>+{MOUNT_GENETON_REWARDS[potentialMutation.generation] ?? 0} Génétons</span>
                                                 </span>
                                                 <span>•</span>
                                                 <span>{potentialMutation.type === "pure" ? l10n.treesTool.pureRace : l10n.treesTool.bicoloreRace}</span>
@@ -1159,7 +1147,7 @@ export function ElevageStudioClient() {
                         ) : (
                             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
                                 {filteredMounts.map((mount) => {
-                                    const genetons = GENETON_TABLE[mount.generation] || 1;
+                                    const genetons = MOUNT_GENETON_REWARDS[mount.generation] ?? 0;
                                     return (
                                         <div
                                             key={mount.id}

@@ -44,6 +44,15 @@ const notifySchema = z.object({
             "metadata : valeurs scalaires uniquement (string | number | boolean)"
         )
         .optional(),
+    // Champs de détail lisibles (console God), même contrat que `notifyGod({ fields })`.
+    fields: z
+        .array(z.object({
+            name: z.string().min(1).max(100),
+            value: z.string().min(1).max(1000),
+            inline: z.boolean().optional(),
+        }))
+        .max(25)
+        .optional(),
 }).strict();
 
 export async function POST(req: Request) {
@@ -71,7 +80,7 @@ export async function POST(req: Request) {
             return new NextResponse(`Payload invalide: ${parsed.error.issues[0]?.message}`, { status: 400 });
         }
 
-        const { title, message, type, success, metadata } = parsed.data;
+        const { title, message, type, success, metadata, fields } = parsed.data;
 
         // Enregistrement de la télémétrie CRON pour le panel GOD
         if (type === "VPS_MAINTENANCE") {
@@ -101,6 +110,7 @@ export async function POST(req: Request) {
             type,
             success: success ?? true,
             metadata,
+            fields,
             ping: success === false // Ping on Discord only if it failed
         });
 

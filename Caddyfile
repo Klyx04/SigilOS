@@ -19,29 +19,67 @@
 }
 
 
-# ─── Rate-limit (F-14) — dernier rempart anti-DoS au niveau proxy ─────────────
-# ⚠️ Borne HAUTE par IP + exemption des assets statiques. Ce n'est PAS une
-# limitation fine du dashboard authentifié (la régulation par utilisateur est
-# déjà faite dans l'app via Redis). Le rate-limit au proxy sert de filet de
-# sécurité grossier, il ne doit JAMAIS bloquer la navigation légitime :
-#  - assets statiques / monde (tuiles webp, worldmap.json, _next, uploads)
-#    → EXEMPTS (un dashboard/monde chargé = centaines de requêtes en rafale).
-#  - reste (pages, RSC, API) → limite haute 3000 req/min + burst 500 req/s/IP.
+# ─── Rate-limit (F-14 + Lot C anti-abus) — dernier rempart AVANT Node ────────
+# ⚠️ Ce n'est PAS une limitation fine du dashboard authentifié (la régulation par
+# utilisateur/route est dans l'app via Redis + proxy). Le rate-limit Caddy sert de
+# filet grossier qui bloque MÊME si l'application est saturée :
+#  - fichiers statiques applicatifs (_next, images, polices, /assets/*) → EXEMPTS
+#    pour ne jamais casser une page (un dashboard/monde chargé = rafales).
+#  - assets/fichiers de jeu (/game-data/*, /uploads/*, /api/storage/*,
+#    /api/assets-dofus/*) → plafond HAUT mais NON NUL : 1200 req/min/IP.
+#  - /api/auth (120/min), /api/health (120/min), /api/god/notify (30/min) → règles dédiées
+#    (ces routes échappent au matcher du proxy Next).
+#  - reste (pages, RSC, API) → 3000 req/min + burst 500 req/s/IP.
 # Correctif 2026-08-10 : anciens seuils (300/min + burst 60/s) déclenchaient des
 # 429 en pagaille sur le monde/tuiles et le prefetch RSC d'un utilisateur normal.
-# Recalibrage 2026-08-10 (suite) : + `/assets/*` (logo-ui, icônes, images Dofus)
-# et `/uploads/*` (preuves/guides) dans l'exemption — ces ressources légitimes
-# ne doivent JAMAIS être limitées.
+# Lot C : les assets/fichiers ne sont PLUS « illimités » (c'était le contournement
+# du plafond applicatif) tout en restant très au-dessus d'un usage humain normal.
 (rate_limit_base) {
-    @rl_exempt not path /game-data/* /_next/* /manifest.webmanifest /images/* /icons/* /fonts/* /assets/* /uploads/* /api/storage/* /api/assets-dofus/*
-
-    rate_limit @rl_exempt {
+    rate_limit {
+        zone assets_ip {
+            match {
+                path /game-data/* /uploads/* /api/storage/* /api/assets-dofus/*
+            }
+            key {remote_host}
+            events 1200
+            window 1m
+        }
+        zone auth_ip {
+            match {
+                path /api/auth /api/auth/*
+            }
+            key {remote_host}
+            events 120
+            window 1m
+        }
+        zone health_ip {
+            match {
+                path /api/health /api/health/*
+            }
+            key {remote_host}
+            events 120
+            window 1m
+        }
+        zone notify_ip {
+            match {
+                path /api/god/notify
+            }
+            key {remote_host}
+            events 30
+            window 1m
+        }
         zone public_ip {
+            match {
+                not path /game-data/* /uploads/* /api/storage/* /api/assets-dofus/* /api/auth /api/auth/* /api/health /api/health/* /api/god/notify /_next/* /manifest.webmanifest /images/* /icons/* /fonts/* /assets/*
+            }
             key {remote_host}
             events 3000
             window 1m
         }
         zone burst {
+            match {
+                not path /_next/* /manifest.webmanifest /images/* /icons/* /fonts/* /assets/*
+            }
             key {remote_host}
             events 500
             window 1s

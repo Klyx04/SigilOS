@@ -18,6 +18,12 @@ export interface PublicApiRoute {
     method: PublicApiMethod;
     pattern: RegExp;
     note: string;
+    /** Coût pondéré du quota distribué (défaut 1) : recherche = 5, image OG = 10… */
+    cost?: number;
+    /** Exige un ticket de passage public (cookie éphémère) ou une session, sinon quota bas. */
+    passRequired?: boolean;
+    /** Soumis au quota Redis coûté (minute + jour) et aux alertes God anti-abus. */
+    distributedQuota?: boolean;
 }
 
 export const PUBLIC_API_ROUTES: readonly PublicApiRoute[] = [
@@ -31,21 +37,23 @@ export const PUBLIC_API_ROUTES: readonly PublicApiRoute[] = [
     { method: "GET", pattern: /^\/api\/health\/maintenance\/?$/, note: "maintenance (rate-limit 120/min)" },
 
     // Données de jeu publiques (lecture seule, bornées dans la route)
-    { method: "GET", pattern: /^\/api\/dofusdb\/search\/?$/, note: "recherche encyclopédie" },
-    { method: "GET", pattern: /^\/api\/dofusdb\/items\/[^/]+\/?$/, note: "fiche objet" },
-    { method: "GET", pattern: /^\/api\/dofusdb\/recipes\/[^/]+\/?$/, note: "recette" },
-    { method: "GET", pattern: /^\/api\/dofusdb\/quests\/?$/, note: "recherche de quêtes (bornée)" },
+    // Lot B : quota Redis coûté + ticket de passage (sans ticket → 20 pts/min, soit 4 recherches).
+    { method: "GET", pattern: /^\/api\/dofusdb\/search\/?$/, note: "recherche encyclopédie", cost: 5, passRequired: true, distributedQuota: true },
+    { method: "GET", pattern: /^\/api\/dofusdb\/items\/[^/]+\/?$/, note: "fiche objet", cost: 2, passRequired: true, distributedQuota: true },
+    { method: "GET", pattern: /^\/api\/dofusdb\/recipes\/[^/]+\/?$/, note: "recette", cost: 2, passRequired: true, distributedQuota: true },
+    { method: "GET", pattern: /^\/api\/dofusdb\/quests\/?$/, note: "recherche de quêtes (bornée)", cost: 3, passRequired: true, distributedQuota: true },
 
     // Images publiques (Googlebot y accède pour le rendu des pages)
     { method: "GET", pattern: /^\/api\/assets-dofus\/[^/]+\/[^/]+\/?$/, note: "icônes de jeu (proxy auto-siphon)" },
-    { method: "GET", pattern: /^\/api\/proxy-image\/?$/, note: "proxy d'images externes allowlistées" },
+    { method: "GET", pattern: /^\/api\/proxy-image\/?$/, note: "proxy d'images externes allowlistées", cost: 5, passRequired: true, distributedQuota: true },
     { method: "GET", pattern: /^\/api\/storage\/.+$/, note: "fichiers publics + RBAC interne (storage)" },
 
     // Géométrie / cartes publiques
-    { method: "GET", pattern: /^\/api\/worldmap\/location\/?$/, note: "géométrie des zones" },
-    { method: "GET", pattern: /^\/api\/rush\/map-at\/?$/, note: "carte HD Rush par coordonnées" },
-    { method: "GET", pattern: /^\/api\/dj\/minimap\/?$/, note: "capture de zone (embed Discord)" },
-    { method: "GET", pattern: /^\/api\/og\/build\/[^/]+\/?$/, note: "image OG d'un build" },
+    { method: "GET", pattern: /^\/api\/worldmap\/location\/?$/, note: "géométrie des zones", cost: 1, passRequired: true, distributedQuota: true },
+    { method: "GET", pattern: /^\/api\/rush\/map-at\/?$/, note: "carte HD Rush par coordonnées", cost: 1, passRequired: true, distributedQuota: true },
+    // Images d'embed Discord : pas de ticket possible (appel serveur), quota coûté par IP.
+    { method: "GET", pattern: /^\/api\/dj\/minimap\/?$/, note: "capture de zone (embed Discord)", cost: 10, distributedQuota: true },
+    { method: "GET", pattern: /^\/api\/og\/build\/[^/]+\/?$/, note: "image OG d'un build", cost: 10, distributedQuota: true },
 
     // Télémétrie publique bornée
     { method: "POST", pattern: /^\/api\/csp-report\/?$/, note: "rapports CSP (rate-limit IP)" },
@@ -71,11 +79,15 @@ export const PUBLIC_API_ROUTES: readonly PublicApiRoute[] = [
     { method: "POST", pattern: /^\/api\/god\/notify\/?$/, note: "notify God (Bearer CRON_SECRET)" },
 ];
 
-export function isPublicApiRoute(method: string, pathname: string): boolean {
+export function findPublicApiRoute(method: string, pathname: string): PublicApiRoute | null {
     const upper = method.toUpperCase();
     // HEAD est une lecture (mêmes routes que GET, sans corps) — utile aux sondes/link previews.
     const effective = upper === "HEAD" ? "GET" : upper;
-    return PUBLIC_API_ROUTES.some((route) => route.method === effective && route.pattern.test(pathname));
+    return PUBLIC_API_ROUTES.find((route) => route.method === effective && route.pattern.test(pathname)) ?? null;
+}
+
+export function isPublicApiRoute(method: string, pathname: string): boolean {
+    return findPublicApiRoute(method, pathname) !== null;
 }
 
 /**
@@ -90,5 +102,8 @@ export function publicApiRateLimitPerMinute(pathname: string): number {
     if (pathname.startsWith("/api/assets-dofus")) return 1200;
     if (pathname.startsWith("/api/storage")) return 1200;
     if (pathname.startsWith("/api/not-found-log")) return 120;
+    // Images d'embed Discord : IP serveur partagées (plusieurs embeds en parallèle),
+    // coût 10 → 18 images/min/IP au lieu de 6.
+    if (pathname.startsWith("/api/og") || pathname.startsWith("/api/dj/minimap")) return 180;
     return 60;
 }

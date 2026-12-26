@@ -3,7 +3,7 @@
  *
  * - Le leader peut valider les participants (y compris un membre ajouté hors-liste
  *   qui a réellement participé) ; le leader lui-même n'est jamais récompensé.
- * - Un staff non-leader (`GAME_OPERATIONS`) qui clôture à la place du leader est
+ * - Un staff non-leader (`GAME_MODERATE`) qui clôture à la place du leader est
  *   borné aux membres réels de la run et ne peut jamais se récompenser lui-même.
  */
 export function resolveSongesClosureRewardProfileIds(input: {

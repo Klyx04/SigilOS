@@ -102,9 +102,9 @@ async function findUserByDiscordId(discordId: string) {
  */
 const DISCORD_PERM_MAP: Record<string, PermissionId> = {
     calendar: PERMISSION_IDS.COMMUNITY_ACCESS,   // Calendrier = participation sociale
-    songes: PERMISSION_IDS.GAME_OPERATIONS,      // Songes = organisation d'activités
-    dj: PERMISSION_IDS.GAME_OPERATIONS,          // Donjons = organisation d'activités
-    svc: PERMISSION_IDS.GAME_OPERATIONS,         // Services = organisation d'activités
+    songes: PERMISSION_IDS.GAME_OPERATIONS,      // Songes = organisateur d'activités
+    dj: PERMISSION_IDS.GAME_OPERATIONS,          // Donjons = organisateur d'activités
+    svc: PERMISSION_IDS.GAME_OPERATIONS,         // Services = organisateur d'activités
     mkt: PERMISSION_IDS.MARKET_TRADE,            // Marché = réserver / offrir / contacter
 };
 
@@ -3142,7 +3142,7 @@ export async function POST(request: NextRequest) {
                             await editInteractionMessage(
                                 payload.application_id,
                                 payload.token,
-                                "🚫 `/valider-recrue` est réservée au staff : permission « Ressources Humaines » ou rôle autorisé par la guilde."
+                                "🚫 `/valider-recrue` est réservée au staff : permission « Gestion des Membres » ou rôle autorisé par la guilde."
                             );
                             return;
                         }

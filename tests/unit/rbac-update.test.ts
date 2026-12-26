@@ -175,6 +175,60 @@ describe("updateRBACMapping — validation fail-closed & garde-fou (#66bis)", ()
         expect(res.error).toContain("administrateurs Discord");
     });
 
+    it("bloque un gestionnaire délégué qui octroie staff:member_delete (sensible)", async () => {
+        mockRequireRbacManagement.mockResolvedValue({
+            isAuthorized: true,
+            discordUserId: USER_ID,
+            rbacLevel: "delegated",
+        });
+
+        const res = await updateRBACMapping(
+            GUILD_ID,
+            { [ROLE_ID]: [PERMISSIONS.DASHBOARD_LOGIN, PERMISSIONS.STAFF_MEMBER_DELETE] },
+            {}
+        );
+
+        expect(res.success).toBe(false);
+        expect(res.error).toContain("administrateurs Discord");
+        expect(mockDb.guildConfig.update).not.toHaveBeenCalled();
+    });
+
+    it("bloque un gestionnaire délégué qui octroie staff:member_delete via usersMapping (sensible)", async () => {
+        mockRequireRbacManagement.mockResolvedValue({
+            isAuthorized: true,
+            discordUserId: USER_ID,
+            rbacLevel: "delegated",
+        });
+
+        const res = await updateRBACMapping(
+            GUILD_ID,
+            {},
+            { [USER_ID]: [PERMISSIONS.STAFF_MEMBER_DELETE] }
+        );
+
+        expect(res.success).toBe(false);
+        expect(res.error).toContain("administrateurs Discord");
+        expect(mockDb.guildConfig.update).not.toHaveBeenCalled();
+    });
+
+    it("bloque un gestionnaire délégué qui octroie market:moderate (sensible)", async () => {
+        mockRequireRbacManagement.mockResolvedValue({
+            isAuthorized: true,
+            discordUserId: USER_ID,
+            rbacLevel: "delegated",
+        });
+
+        const res = await updateRBACMapping(
+            GUILD_ID,
+            { [ROLE_ID]: [PERMISSIONS.DASHBOARD_LOGIN, PERMISSIONS.MARKET_MODERATE] },
+            {}
+        );
+
+        expect(res.success).toBe(false);
+        expect(res.error).toContain("administrateurs Discord");
+        expect(mockDb.guildConfig.update).not.toHaveBeenCalled();
+    });
+
     it("bloque un gestionnaire délégué qui RÉVOQUE system:god existant", async () => {
         mockRequireRbacManagement.mockResolvedValue({
             isAuthorized: true,

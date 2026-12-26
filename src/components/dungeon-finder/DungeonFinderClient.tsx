@@ -28,7 +28,7 @@ interface DungeonFinderClientProps {
     initialPosts: DjPostWithDetails[];
     currentProfileId?: string;
     isAdmin?: boolean;
-    /** Staff Donjons & Quêtes (`GAME_OPERATIONS`) : peut fermer le post d'un autre membre. */
+    /** Modération des activités (`GAME_MODERATE`) : peut fermer le post d'un autre membre. */
     canCloseOthers?: boolean;
     // Server action bound at page level
     refreshPosts: () => Promise<DjPostWithDetails[]>;

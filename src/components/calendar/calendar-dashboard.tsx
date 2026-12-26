@@ -84,6 +84,9 @@ interface DiscordRole {
 const FILTER_TYPE_KEYS = ["RAID_OFFICIAL", "EVENT_GUILD", "SESSION_MISSIONS", "SORTIE_FARM", "DUNGEON_FARM", "SONGES_RUN"] as const;
 
 export function CalendarDashboard({ guildId, currentUserId, canManage, canManageRaid, userPseudo, discordChannels, isAdmin = false, myCharacters, currentProfileId: propsProfileId }: CalendarDashboardProps) {
+    // Créer un événement : gestionnaire du calendrier (tous types) ou officier de raid (raids seuls).
+    // Le formulaire et le serveur appliquent la même règle (`canCreateCalendarEventType`).
+    const canCreateEvent = canManage || Boolean(canManageRaid);
     const [displayMode] = useState<ViewMode>("grid");
     const [gridType, setGridType] = useState<"week" | "month">("week");
     // Chantier #87/#88 : `new Date()` en SSR (serveur UTC) vs client (Europe/Paris) peut
@@ -194,9 +197,14 @@ export function CalendarDashboard({ guildId, currentUserId, canManage, canManage
 
     useEffect(() => {
         fetchEvents();
-        // Fetch Discord roles if user can manage
-        if (canManage) {
-            getDiscordRolesForCalendar(guildId).then(res => {
+        // Fetch Discord roles: calendrier pour un gestionnaire, rôles raid pour un officier seul.
+        const rolesRequest = canManage
+            ? getDiscordRolesForCalendar(guildId)
+            : canManageRaid
+                ? getDiscordRolesForCalendar(guildId, true)
+                : null;
+        if (rolesRequest) {
+            rolesRequest.then(res => {
                 setDiscordRoles(res.roles || []);
                 setEveryoneAllowed(res.everyoneAllowed || false);
             });
@@ -213,7 +221,7 @@ export function CalendarDashboard({ guildId, currentUserId, canManage, canManage
                 });
             }
         });
-    }, [currentDate, guildId, canManage]);
+    }, [currentDate, guildId, canManage, canManageRaid]);
 
     const searchParams = useSearchParams();
 
@@ -445,7 +453,7 @@ export function CalendarDashboard({ guildId, currentUserId, canManage, canManage
     };
 
     const handleDayClick = (date: Date) => {
-        if (!canManage) return;
+        if (!canCreateEvent) return;
         if (isBefore(startOfDay(date), startOfDay(new Date()))) {
             toast.error("Impossible de créer un événement sur un jour passé.");
             return;
@@ -496,7 +504,7 @@ export function CalendarDashboard({ guildId, currentUserId, canManage, canManage
                                 )}
                             </Button>
 
-                            {canManage && (
+                            {canCreateEvent && (
                                 <Button
                                     data-tour="calendar-create"
                                     onClick={() => setIsCreateOpen(true)}
@@ -650,7 +658,7 @@ export function CalendarDashboard({ guildId, currentUserId, canManage, canManage
                     onEventClick={handleEventClick}
                     onDayClick={handleDayClick}
                     onDayEventsClick={handleDayEventsClick}
-                    canManage={canManage}
+                    canManage={canCreateEvent}
                     viewMode={gridType}
                     onViewModeChange={setGridType}
                 />
@@ -683,6 +691,7 @@ export function CalendarDashboard({ guildId, currentUserId, canManage, canManage
                             guildId={guildId}
                             onSubmit={handleCreate}
                             discordChannels={discordChannels}
+                            canManageCalendar={canManage}
                             canManageRaid={canManageRaid}
                             userPseudo={userPseudo}
                             initialData={prefilledDate ? { startDate: prefilledDate } : undefined}
@@ -802,6 +811,7 @@ export function CalendarDashboard({ guildId, currentUserId, canManage, canManage
                                 }}
                                 onSubmit={handleUpdate}
                                 discordChannels={discordChannels}
+                                canManageCalendar={canManage || editingEvent.creator?.id === currentUserId}
                                 canManageRaid={canManageRaid}
                                 userPseudo={userPseudo}
                                 discordRoles={discordRoles}

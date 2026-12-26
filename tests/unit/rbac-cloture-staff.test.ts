@@ -1,11 +1,12 @@
 /**
- * RBAC de clôture staff — réutilise les permissions existantes :
- *  - `GAME_OPERATIONS` : ferme/rouvre les posts Donjons & Quêtes et les runs Songes ;
+ * RBAC de clôture staff :
+ *  - `GAME_MODERATE` : ferme/rouvre les posts Donjons & Quêtes et les runs Songes ;
+ *  - `GAME_OPERATIONS` : organiser / participer, fermer ses propres posts et runs ;
  *  - `COMMUNITY_MOD` (`canManageCalendar`) : gère/annule/clôture les événements ;
- *  - `RAID_OFFICER` (`canManageRaid`) : clôture les raids officiels.
+ *  - `RAID_OFFICER` (`canManageRaid`) : crée, modifie et clôture les raids officiels.
  *
- * Aucune nouvelle permission RBAC : les flags dérivés du contexte sont verrouillés
- * par les modules, et les écrans affichent les actions au même staff que le serveur.
+ * Les flags dérivés du contexte sont verrouillés par les modules, et les écrans
+ * affichent les actions au même staff que le serveur.
  */
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
@@ -36,12 +37,18 @@ function functionBody(source: string, startMarker: string, endMarker?: string): 
   return source.slice(start, end > start ? end : start + 12_000);
 }
 
-describe("contexte — flags staff dérivés de GAME_OPERATIONS", () => {
-  it("définit canManageFinder / canManageSonges depuis GAME_OPERATIONS et les verrouille par module", () => {
+describe("contexte — flags staff dérivés de GAME_MODERATE", () => {
+  it("définit canManageFinder / canManageSonges depuis GAME_MODERATE et les verrouille par module", () => {
     expect(USER_CONTEXT).toMatch(
-      /const canManageSonges = permissionSet\.has\(PERMISSIONS\.GAME_OPERATIONS\) \|\| isAdminFinal;/
+      /const canManageSonges = permissionSet\.has\(PERMISSIONS\.GAME_MODERATE\) \|\| isAdminFinal;/
     );
     expect(USER_CONTEXT).toMatch(
+      /const canManageFinder = permissionSet\.has\(PERMISSIONS\.GAME_MODERATE\) \|\| isAdminFinal;/
+    );
+    expect(USER_CONTEXT).not.toMatch(
+      /const canManageSonges = permissionSet\.has\(PERMISSIONS\.GAME_OPERATIONS\) \|\| isAdminFinal;/
+    );
+    expect(USER_CONTEXT).not.toMatch(
       /const canManageFinder = permissionSet\.has\(PERMISSIONS\.GAME_OPERATIONS\) \|\| isAdminFinal;/
     );
     expect(USER_CONTEXT).toMatch(
@@ -56,7 +63,7 @@ describe("contexte — flags staff dérivés de GAME_OPERATIONS", () => {
   });
 });
 
-describe("Donjons & Quêtes — clôture staff (GAME_OPERATIONS)", () => {
+describe("Donjons & Quêtes — clôture staff (GAME_MODERATE)", () => {
   const closePost = functionBody(DJ_ACTIONS, "export async function closeDjPost(", "export async function joinDjPost(");
   const closeDungeon = functionBody(DJ_ACTIONS, "export async function closeDjDungeon(", "export async function getDjGuildMembersForClose(");
   const closeWithContrib = functionBody(
@@ -97,7 +104,7 @@ describe("Donjons & Quêtes — clôture staff (GAME_OPERATIONS)", () => {
   });
 });
 
-describe("Songes — clôture/réouverture staff (GAME_OPERATIONS)", () => {
+describe("Songes — clôture/réouverture staff (GAME_MODERATE)", () => {
   const closeRun = functionBody(SONGES_ACTIONS, "export async function closeDreamRun(", "export async function reopenDreamRun(");
   const reopenRun = functionBody(SONGES_ACTIONS, "export async function reopenDreamRun(", "export async function cancelJoinRequest(");
   const closeContrib = functionBody(
@@ -144,25 +151,31 @@ describe("Songes — clôture/réouverture staff (GAME_OPERATIONS)", () => {
 });
 
 describe("Calendrier — clôture staff (COMMUNITY_MOD / RAID_OFFICER)", () => {
+  const EVENT_FORM = codeOf("src/components/calendar/event-form.tsx");
+  const createEvent = functionBody(
+    CALENDAR_ACTIONS,
+    "export async function createCalendarEvent(",
+    "export async function importKralaEvent("
+  );
   const updateEvent = functionBody(
     CALENDAR_ACTIONS,
     "export async function updateCalendarEvent(",
     "export async function cancelCalendarEvent("
   );
 
-  it("updateCalendarEvent accepte le créateur ou le gestionnaire du calendrier, borné à la guilde", () => {
-    expect(updateEvent).toContain(
-      "if (event.creatorId !== ctx.id && !ctx.isAdmin && !ctx.canManageCalendar)"
-    );
-    expect(updateEvent).not.toContain('if (!ctx.canManageCalendar) return { success: false, error: "Permission insuffisante" };');
-    expect(updateEvent).toContain("where: { id: eventId, guildId: guildConfig.id }");
+  it("createCalendarEvent ouvre les raids à RAID_OFFICER et les autres événements à COMMUNITY_MOD", () => {
+    expect(createEvent).toContain("canCreateCalendarEventType(validated.data.type");
+    expect(createEvent).not.toContain('if (!ctx.canManageCalendar) return { success: false, error: "Permission requise: Gérer le calendrier" };');
+    expect(createEvent).toContain("Permission requise: Gestion des Raids");
+    expect(createEvent).toContain("Permission requise: Gérer le calendrier");
   });
 
-  it("updateCalendarEvent exige RAID_OFFICER pour créer/modifier un raid officiel", () => {
-    expect(updateEvent).toContain(
-      "if ((validated.data.type === \"RAID_OFFICIAL\" || event.type === \"RAID_OFFICIAL\") && !ctx.isAdmin && !ctx.canManageRaid)"
-    );
+  it("updateCalendarEvent accepte créateur / gestionnaire / officier de raid (raid) via la règle pure", () => {
+    expect(updateEvent).toContain("canEditCalendarEvent(event,");
+    expect(updateEvent).toContain("validated.data.type");
+    expect(updateEvent).toContain("where: { id: eventId, guildId: guildConfig.id }");
     expect(updateEvent).toContain('return { success: false, error: "Permission requise: Gestion des Raids" };');
+    expect(updateEvent).not.toContain('if (!ctx.canManageCalendar) return { success: false, error: "Permission insuffisante" };');
   });
 
   it("les gardes serveur existantes de clôture/annulation/raid restent intactes", () => {
@@ -182,12 +195,19 @@ describe("Calendrier — clôture staff (COMMUNITY_MOD / RAID_OFFICER)", () => {
 
   it("la modale affiche annuler/éditer/clôturer au gestionnaire et le raid à l'officier", () => {
     expect(CALENDAR_DASHBOARD).toContain("canManageRaid={canManageRaid}");
+    expect(CALENDAR_DASHBOARD).toContain("const canCreateEvent = canManage || Boolean(canManageRaid);");
+    expect(EVENT_FORM).toContain("const allowedEventTypes = EVENT_TYPES.filter((t) => canCreateCalendarEventType(t, { canManageCalendar, canManageRaid }));");
+    expect(EVENT_FORM).toContain('type: validType');
+    expect(EVENT_FORM).not.toContain('type: "EVENT_GUILD",');
     expect(EVENT_DETAIL).toContain("canManageRaid?: boolean;");
     expect(EVENT_DETAIL).toContain(
       "const canManageEvent = isCreator || isAdmin || canManage;"
     );
+    expect(EVENT_DETAIL).toContain("canEditCalendarEvent(");
+    expect(EVENT_DETAIL).toContain("const canEditEvent =");
     expect(EVENT_DETAIL).toContain("const canCloseRaid = canManageEvent || canManageRaid;");
     expect(EVENT_DETAIL).toContain("{!readOnly && !isMirror && (canManageEvent || (isRaid && canManageRaid)) && (");
+    expect(EVENT_DETAIL).toContain("{onEdit && event.type !== \"KRALAMOURE\" && canEditEvent && (");
     expect(EVENT_DETAIL).toContain("canCloseRaid && (");
     expect(EVENT_DETAIL).toContain("canManageEvent && (");
     // Annuler la clôture exige le même droit que le serveur (gestionnaire calendrier).

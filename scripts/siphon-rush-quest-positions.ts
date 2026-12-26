@@ -17,7 +17,7 @@ import "dotenv/config";
 import fs from "node:fs";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { load } from "cheerio";
+import { loadHtml } from "../src/lib/html-lite";
 import { Client } from "pg";
 import {
     positionFromDofusQuestEntry,
@@ -38,7 +38,7 @@ const offset = Math.max(0, Number(valueOf("--offset", "0")) || 0);
 const delay = Math.max(250, Number(valueOf("--delay", "1100")) || 1100);
 
 const cleanText = (html: string, selector: string): string =>
-    load(html)(selector).text().replace(/\s+/g, " ").trim();
+    loadHtml(html)(selector).text().replace(/\s+/g, " ").trim();
 
 /**
  * Position de lancement : la ligne du haut quand elle existe, sinon le **premier

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
-import { load } from "cheerio";
+import { loadHtml } from "@/lib/html-lite";
 import { getModuleRoute } from "@/lib/docs-modules";
 
 /** Dossier volatile des docs produit (absent en CI : les tests de contenu sont alors sautés). */
@@ -90,11 +90,11 @@ describe("documentation produit", () => {
             // Le texte **affiché** vient du parseur, jamais d'une découpe de balises par
             // expression régulière : une seule passe de `replace(/<[^>]+>/)` laisse du balisage
             // (alerte CodeQL « incomplete multi-character sanitization »).
-            const $ = load(html);
+            const $ = loadHtml(html);
 
             // 1. Blocs `pre` : une ligne trop longue déborde du drawer (~340 px utiles sur mobile).
-            for (const bloc of $("pre").toArray()) {
-                const lignes = $(bloc)
+            $("pre").each((_index, bloc) => {
+                const lignes = bloc
                     .text()
                     .split(/\r?\n/)
                     .map((l) => l.trimEnd());
@@ -103,15 +103,15 @@ describe("documentation produit", () => {
                         violations.push(`${fichier} → pre ligne ${index + 1} : ${ligne.length} car.`);
                     }
                 });
-            }
+            });
 
             // 2. Tableaux : au-delà de 2 colonnes, les cellules se tassent et le texte se coupe mal.
-            for (const table of $("table").toArray()) {
-                const colonnes = $(table).find("tr").first().find("th").length;
+            $("table").each((_index, table) => {
+                const colonnes = table.find("tr").first().find("th").length;
                 if (colonnes > 2) {
                     violations.push(`${fichier} → tableau de ${colonnes} colonnes`);
                 }
-            }
+            });
         }
         expect(violations).toEqual([]);
     });

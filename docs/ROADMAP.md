@@ -200,7 +200,8 @@
 | ID | Chantier | Livré |
 |---|---|---|
 | `BULLMQ-6-SCHEDULERS` | BullMQ 6.9.2 : Job Schedulers, reprise des schedulers v5 + purge doublons — verrou `cron-schedulers` (9) | 26/12/2026 |
-| `ALERTES-SENTRY-CODEQL` | Hydratations (Rush, missions, dashboard, guilde), querySelector doc, bruit Sentry, N+1 sync-members, CodeQL `guide-theme` — verrou `alertes-sentry-codeql` | 26/12/2026 |
+| `ALERTES-SENTRY-CODEQL` | Hydratations, bruit Sentry, N+1 sync-members, CodeQL `guide-theme` — verrou `alertes-sentry-codeql` | 26/12/2026 |
+| `DEPENDABOT-SOLDE` | cheerio→html-lite, overrides mysql2, minimatch, semver, effect — verrou `alertes-dependabot` (5) | 26/12/2026 |
 | `GUIDES-RAIDS-VISUEL-OVERLAY` | Guides raid : visuels réels calendrier + icônes Dofus FR/EN ; overlays : chrome Gouache, minuteur lumière corrigé — verrous `guides-raid-*`, `raid-overlay-da-lot6` | 26/12/2026 |
 | `PILOTE-DA-COQUE-DJ` | Pilote DA « carnet de guilde » — coque dashboard (sidebar bannière de guilde + topbar) et Donjons & Quêtes (en-tête peint, filtres, cartes, boutons) — verrou `da-pilote-coque-dj` (11) | 25/12/2026 |
 | `AUDIT-SUPPRESSIONS` | Audit 24/12 (suppressions, JWT, e-mail, essais, rappels, pilote) | 24/12/2026 |

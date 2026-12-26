@@ -23,7 +23,7 @@ import {
     describeSpellLevelConditions,
     parseDropRange,
 } from "@/lib/monster-spell-levels";
-import { findUnityMonsterBySlug } from "@/lib/unity-bestiary";
+import { getLocalMonsterFiche } from "@/lib/monster-stats-core";
 
 export interface MonsterSpellLevelView {
     spellId: number;
@@ -229,23 +229,28 @@ export interface RaidBestiaryEntryView {
 }
 
 /**
- * Lot 5 — fiche compacte d'une entité du bestiaire de raid, depuis le
- * bestiaire LOCAL Unity (zéro réseau). `null` si le slug ne résout pas
- * (jamais de fiche inventée). L'enrichissement sorts (lot 6) se fait côté
- * appelant via `getMonsterSpellLevels`.
+ * Lot 5 — fiche compacte d'une entité du bestiaire de raid, depuis le catalogue client
+ * synchronisé en base (`MonsterStat`, repli statique fail-soft via `getLocalMonsterFiche`,
+ * zéro réseau). `null` si le slug ne résout pas (jamais de fiche inventée). L'enrichissement
+ * sorts (lot 6) se fait côté appelant via `getMonsterSpellLevels`.
  */
 export async function getRaidBestiaryEntry(slug: string): Promise<ActionResponse<RaidBestiaryEntryView | null>> {
     const clean = String(slug ?? "").trim().toLowerCase().slice(0, 150);
     if (!clean) return { success: false, error: "Slug invalide" };
     try {
-        const m = findUnityMonsterBySlug(clean);
-        if (!m) return { success: true, data: null };
-        const grades = Array.isArray((m as any).grades) ? (m as any).grades : [];
+        const fiche = await getLocalMonsterFiche(clean);
+        if (!fiche) return { success: true, data: null };
+        const data: any = fiche.data ?? {};
+        const grades = Array.isArray(data.grades) ? data.grades : [];
         const top = grades[grades.length - 1] ?? grades[0] ?? {};
-        const spells = (Array.isArray((m as any).spells) ? (m as any).spells : []).slice(0, 12).map((s: any) => ({
+        const res = top.resists ?? {};
+        const carac = top.carac ?? {};
+        const toNum = (value: unknown): number | null => (Number.isFinite(Number(value)) ? Number(value) : null);
+        const monsterId = Math.floor(Number(fiche.monsterId) || Number(data.id) || 0);
+        const spells = (Array.isArray(data.spells) ? data.spells : []).slice(0, 12).map((s: any) => ({
             id: Math.floor(Number(s?.id)) || 0,
             name: String(s?.name ?? "Sort"),
-            iconId: Number.isFinite(Number(s?.iconId)) ? Number(s.iconId) : null,
+            iconId: Number.isFinite(Number(s?.iconId ?? s?.unityIconId)) ? Number(s.iconId ?? s.unityIconId) : null,
             apCost: Math.floor(Number(s?.apCost)) || 0,
             minRange: Math.floor(Number(s?.minRange)) || 0,
             range: Math.floor(Number(s?.range)) || 0,
@@ -255,29 +260,29 @@ export async function getRaidBestiaryEntry(slug: string): Promise<ActionResponse
             success: true,
             data: {
                 slug: clean,
-                monsterId: Math.floor(Number((m as any).id)) || 0,
-                name: String((m as any).name ?? clean),
-                lifePoints: Number.isFinite(Number(top.lifePoints)) ? Number(top.lifePoints) : null,
-                actionPoints: Number.isFinite(Number(top.actionPoints)) ? Number(top.actionPoints) : null,
-                movementPoints: Number.isFinite(Number(top.movementPoints)) ? Number(top.movementPoints) : null,
+                monsterId,
+                name: String(fiche.name || data.name || clean),
+                lifePoints: toNum(top.lifePoints),
+                actionPoints: toNum(top.actionPoints),
+                movementPoints: toNum(top.movementPoints),
                 resistances: {
-                    neutral: Number.isFinite(Number(top.neutralResistance)) ? Number(top.neutralResistance) : null,
-                    earth: Number.isFinite(Number(top.earthResistance)) ? Number(top.earthResistance) : null,
-                    fire: Number.isFinite(Number(top.fireResistance)) ? Number(top.fireResistance) : null,
-                    water: Number.isFinite(Number(top.waterResistance)) ? Number(top.waterResistance) : null,
-                    air: Number.isFinite(Number(top.airResistance)) ? Number(top.airResistance) : null,
+                    neutral: toNum(res.neutral ?? top.neutralResistance),
+                    earth: toNum(res.earth ?? top.earthResistance),
+                    fire: toNum(res.fire ?? top.fireResistance),
+                    water: toNum(res.water ?? top.waterResistance),
+                    air: toNum(res.air ?? top.airResistance),
                 },
-                dodgeAp: Number.isFinite(Number(top.apDodge)) ? Number(top.apDodge) : null,
-                dodgeMp: Number.isFinite(Number(top.mpDodge)) ? Number(top.mpDodge) : null,
+                dodgeAp: toNum(top.apDodge),
+                dodgeMp: toNum(top.mpDodge),
                 damageStats: {
-                    earth: Number.isFinite(Number(top.strength)) ? Number(top.strength) : null,
-                    fire: Number.isFinite(Number(top.intelligence)) ? Number(top.intelligence) : null,
-                    water: Number.isFinite(Number(top.chance)) ? Number(top.chance) : null,
-                    air: Number.isFinite(Number(top.agility)) ? Number(top.agility) : null,
+                    earth: toNum(carac.strength ?? top.strength),
+                    fire: toNum(carac.intelligence ?? top.intelligence),
+                    water: toNum(carac.chance ?? top.chance),
+                    air: toNum(carac.agility ?? top.agility),
                 },
-                imageUrl: `/api/assets-dofus/monsters/${Math.floor(Number((m as any).id)) || 0}`,
+                imageUrl: `/api/assets-dofus/monsters/${monsterId}`,
                 spells,
-                passiveName: typeof (m as any).passive?.name === "string" ? (m as any).passive.name : null,
+                passiveName: typeof data.passive?.name === "string" ? data.passive.name : null,
             },
         };
     } catch (error) {

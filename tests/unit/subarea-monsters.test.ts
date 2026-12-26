@@ -21,6 +21,7 @@ import { readFileSync } from "fs";
 import path from "path";
 import {
     buildSubareaFamilies,
+    buildSubareaFamiliesFromCatalog,
     loadSubareaMonsters,
     subareaIdsForMonster,
     subareaMonsterIds,
@@ -70,6 +71,41 @@ describe("buildSubareaFamilies — familles réelles, jamais inventées", () => 
     it("une sous-zone vide n'invente aucune famille", () => {
         expect(buildSubareaFamilies(999999)).toEqual({ families: [], monsters: [] });
         expect(buildSubareaFamilies(null)).toEqual({ families: [], monsters: [] });
+    });
+});
+
+describe("buildSubareaFamiliesFromCatalog — catalogue client synchronisé", () => {
+    it("écarte les races exclues, dédoublonne par nom et calcule le niveau minimal", () => {
+        const rows = [
+            { monsterId: 1, name: "Tourbière A", raceId: 10, raceName: "Tourbières", superRaceId: 1, superRaceName: "Créatures", level: 12 },
+            { monsterId: 2, name: "Tourbière B", raceId: 10, raceName: "Tourbières", superRaceId: 1, superRaceName: "Créatures", level: 8 },
+            { monsterId: 3, name: "Tourbière A", raceId: 10, raceName: "Tourbières", superRaceId: 1, superRaceName: "Créatures", level: 1 },
+            { monsterId: 4, name: "Avis", raceId: 32, raceName: "Avis de recherche", superRaceId: null, superRaceName: null, level: 20 },
+            { monsterId: 5, name: "Archimonstre", raceId: 78, raceName: "Archimonstres", superRaceId: null, superRaceName: null, level: 200 },
+            { monsterId: 6, name: "Sans famille", raceId: 10, raceName: "  ", superRaceId: null, superRaceName: null, level: 5 },
+        ];
+        const { families, monsters } = buildSubareaFamiliesFromCatalog(rows);
+        expect(families).toHaveLength(1);
+        expect(families[0]).toMatchObject({
+            raceId: 10,
+            name: "Tourbières",
+            superRaceId: 1,
+            superRaceName: "Créatures",
+            level: 8,
+        });
+        expect(families[0].monsters.map((m) => m.id)).toEqual([1, 2]);
+        expect(families[0].monsters.map((m) => m.name)).toEqual(["Tourbière A", "Tourbière B"]);
+        expect(monsters.map((m) => m.id)).toEqual([1, 2]);
+    });
+
+    it("trie les familles par poids décroissant puis par nom", () => {
+        const rows = [
+            { monsterId: 1, name: "Solo", raceId: 1, raceName: "Zèbres", superRaceId: null, superRaceName: null, level: 5 },
+            { monsterId: 2, name: "Deux A", raceId: 2, raceName: "Alphas", superRaceId: null, superRaceName: null, level: 10 },
+            { monsterId: 3, name: "Deux B", raceId: 2, raceName: "Alphas", superRaceId: null, superRaceName: null, level: 12 },
+        ];
+        const { families } = buildSubareaFamiliesFromCatalog(rows);
+        expect(families.map((f) => f.name)).toEqual(["Alphas", "Zèbres"]);
     });
 });
 

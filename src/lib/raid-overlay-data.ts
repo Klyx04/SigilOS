@@ -2211,7 +2211,7 @@ export function getLocalizedRaidData(slug: string, locale?: string): RaidData {
 }
 
 export interface RaidBestiaryEntry {
-  /** Slug `slugifyBossName` — résout via `findUnityMonsterBySlug` + `/bestiaire/<slug>`. */
+  /** Slug `slugifyBossName` — résout via le catalogue client / `/bestiaire/<slug>`. */
   slug: string;
   name: string;
   role: "boss" | "monstre" | "invocation";

@@ -1,10 +1,10 @@
 export const guide = {
     slug: "guide-elevage-enclos-guilde-dofus",
-    title: "Raising mounts in Dofus Unity: Breeder guide for beginners (Update 3.7)",
+    title: "Raising mounts in Dofus Unity: Breeder guide for beginners (Update 3.8)",
     description:
-        "Where to start: catching a first mount, leveling the breeder profession, paddocks, serenity and mating, up to crosses, cloning and genetons. Up to date for Update 3.7.",
+        "Where to start: catching a first mount, leveling the breeder profession, paddocks, serenity and mating, up to crosses, cloning and genetons. Up to date for Update 3.8.",
     publishedAt: "2026-08-17",
-    updatedAt: "2026-12-22",
+    updatedAt: "2026-12-26",
     draft: false,
     badgeColor: "amber",
     body: `
@@ -25,17 +25,17 @@ export const guide = {
                     </div>
                     <div>
                         <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold text-[11px] mb-1.5">
-                            ✨ Free Interactive Simulator Tool
+                            Free Interactive Simulator Tool
                         </div>
-                        <h3 class="text-lg font-bold text-foreground">Breeding Studio Dofus Unity 3.7</h3>
+                        <h3 class="text-lg font-bold text-foreground">Breeding Studio Dofus Unity 3.8</h3>
                         <p class="text-xs text-muted-foreground mt-1 max-w-xl leading-relaxed">
                             Test 100% target generation odds (Optimakina + parent levels), simulate paddock XP durations, and prevent mood drift with our paddock timers.
                         </p>
                     </div>
                 </div>
-                <a href="/elevage" class="shrink-0 inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-amber-500 text-[var(--da-on)] font-bold text-xs hover:bg-amber-400 transition-all hover:shadow-amber-500/20 hover:scale-[1.02]">
+                <a href="/elevage" class="da-btn shrink-0" data-variant="main">
                     <img src="/images/guides/elevage/dragodindes.png" alt="" class="no-zoom w-4 h-4 object-contain" />
-                    <span>Launch Breeding Studio 3.7 →</span>
+                    <span>Launch Breeding Studio →</span>
                 </a>
             </div>
         </div>
@@ -310,7 +310,7 @@ export const guide = {
                             <p class="text-[11px] text-muted-foreground mt-0.5">Calculate catalyst steps and exact duration before boundary crossing in Breeding Studio.</p>
                         </div>
                     </div>
-                    <a href="/elevage" class="shrink-0 px-4 py-2 rounded-lg bg-cyan-500 text-[var(--da-on)] font-semibold text-xs hover:bg-cyan-400 transition-colors">
+                    <a href="/elevage" class="da-btn shrink-0" data-variant="main">
                         Open Timer →
                     </a>
                 </div>
@@ -359,7 +359,7 @@ export const guide = {
                             <p class="text-[11px] text-muted-foreground mt-0.5">Check odds and compute level targets in our Breeding Studio Cross Calculator.</p>
                         </div>
                     </div>
-                    <a href="/elevage" class="shrink-0 px-4 py-2 rounded-lg bg-amber-500 text-[var(--da-on)] font-semibold text-xs hover:bg-amber-400 transition-colors">
+                    <a href="/elevage" class="da-btn shrink-0" data-variant="main">
                         Test my crosses →
                     </a>
                 </div>
@@ -1082,9 +1082,9 @@ export const guide = {
                 <div class="mt-8 p-6 rounded-2xl border border-border bg-surface/60 text-center">
                     <h3 class="text-base font-bold text-foreground mb-1.5">Ready to optimize your breeding?</h3>
                     <p class="text-xs text-muted-foreground max-w-lg mx-auto mb-4">Open our interactive simulator to calculate crossing odds, check serenity windows, and track all 10 generations.</p>
-                    <a href="/elevage" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-foreground text-background font-semibold text-xs hover:opacity-90 transition-opacity">
+                    <a href="/elevage" class="da-btn shrink-0" data-variant="main">
                         <img src="/images/guides/elevage/dragodindes.png" alt="" class="no-zoom w-4 h-4 object-contain" />
-                        <span>Launch Breeding Studio 3.7</span>
+                        <span>Launch Breeding Studio</span>
                     </a>
                 </div>
             </div>

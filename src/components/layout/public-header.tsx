@@ -103,7 +103,7 @@ const TOOLS = [
     },
     {
         id: "elevage",
-        label: "Élevage Studio 3.7",
+        label: "Élevage Studio 3.8",
         hint: "Calculateur, Croisements & Sérénité",
         href: "/elevage",
         icon: "/images/guides/elevage/dragodindes.png",

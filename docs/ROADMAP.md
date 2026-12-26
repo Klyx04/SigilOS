@@ -202,6 +202,7 @@
 | `BULLMQ-6-SCHEDULERS` | BullMQ 6.9.2 : Job Schedulers, reprise des schedulers v5 + purge doublons — verrou `cron-schedulers` (9) | 26/12/2026 |
 | `ALERTES-SENTRY-CODEQL` | Hydratations, bruit Sentry, N+1 sync-members, CodeQL `guide-theme` — verrou `alertes-sentry-codeql` | 26/12/2026 |
 | `DEPENDABOT-SOLDE` | cheerio→html-lite, overrides mysql2, minimatch, semver, effect — verrou `alertes-dependabot` (5) | 26/12/2026 |
+| `RUSH-BLOCS-METIERS-KAMAS` | Validation de bloc publique = cascade prérequis + donjons, métiers Éleveur, icône Kamas — verrou `rush-bloc-parite` (10) | 26/12/2026 |
 | `GUIDES-RAIDS-VISUEL-OVERLAY` | Guides raid : visuels réels calendrier + icônes Dofus FR/EN ; overlays : chrome Gouache, minuteur lumière corrigé — verrous `guides-raid-*`, `raid-overlay-da-lot6` | 26/12/2026 |
 | `PILOTE-DA-COQUE-DJ` | Pilote DA « carnet de guilde » — coque dashboard (sidebar bannière de guilde + topbar) et Donjons & Quêtes (en-tête peint, filtres, cartes, boutons) — verrou `da-pilote-coque-dj` (11) | 25/12/2026 |
 | `AUDIT-SUPPRESSIONS` | Audit 24/12 (suppressions, JWT, e-mail, essais, rappels, pilote) | 24/12/2026 |
@@ -234,7 +235,7 @@
 | `TICKETS-GOD` | Tickets d'exploitation God (`?tab=tickets`, catégories libres, runtime, CSAT, `ticket-bot`) — audit 21/12 : livré | 15/11/2026 |
 | `RETENTION-LOGS · GOD-TELEMETRIE` | Rétention télémétrie 90 j / activité 365 j (lot A) · God télémétrie + vue d'ensemble (lots B/C) — audit 21/12 : livré | 16/11/2026 |
 
-| `VISITEUR-OMEGA` | Niveaux Dofus — le ladder renvoie le **niveau Oméga** (128), pas le total : `src/lib/dofus-level.ts` convertit avec l'XP cumulée (> 4 716 600 000), stocke **200 + Oméga** (`dofusLevel` total, plafond 400) et affiche **« Ω 128 »** partout (annuaire, fiche, bandeau, ladder, alertes, mules, guide public) ; les lignes existantes (128 + `totalXp` déjà stocké) s'affichent juste sans resynchro — verrou `dofus-level` **8** + `ladder-snapshot` **8** | 11/11/2026 |
+| `VISITEUR-OMEGA` | Niveaux Dofus — le ladder renvoie le niveau Oméga (128) : `src/lib/dofus-level.ts` stocke 200 + Oméga et affiche « Ω 128 » partout — verrou `dofus-level` **8** + `ladder-snapshot` **8** | 11/11/2026 |
 
 | `HEADBAR-EVENEMENTS` | Barre du haut : **visuel réel** des événements (donjon, titan, Kralamoure) dans le bouton et la liste, cluster de droite **sans contour imbriqué ni séparateur**, nom/rôle du profil tronqués — branche `feat/headbar-evenements-assets` | 04/11/2026 |
 | `DJ-DA-LANDING` | Module DJ/Quête : **DA landing** appliquée (tokens seuls, un accent d'état), croix du tiroir qui ne recouvre plus « Ouvert », transfert de lead en `Select` maison, actions uniformisées, `SupportOrb` **sous** les modales — branche `feat/dj-da-landing` | 04/11/2026 |

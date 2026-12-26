@@ -26,8 +26,8 @@ export function ResourceImage({
   className,
   loading = "lazy",
 }: ResourceImageProps) {
-  const primary = resolveItemImage(id, imageUrl);
-  const fallback = getItemImageFallback(id, imageUrl);
+  const primary = resolveItemImage(id, imageUrl, alt);
+  const fallback = getItemImageFallback(id, imageUrl, alt);
   const [src, setSrc] = useState(primary);
 
   // Resynchronise si la source primaire change (id / imageUrl).

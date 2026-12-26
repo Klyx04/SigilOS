@@ -39,15 +39,19 @@ describe("Prérequis — le public refuse EXACTEMENT ce que l'interne refuse", (
     expect(PUB).toMatch(/const isStepLocked = useCallback/);
   });
 
-  it("la validation est gardée fail-closed dans les TROIS chemins d'écriture", () => {
-    // étape · chapitre entier · lot de quêtes
+  it("l'étape seule reste fail-closed ; la validation de bloc cascade les prérequis (parité interne)", () => {
+    // Étape seule : la garde fail-closed reste dans les écritures.
     expect(PUB).toMatch(/if \(!was && isStepLocked\(seqId\)\)/);
-    // Chapitre entier : les candidates sont filtrées AVANT la validation (une quête
-    // verrouillée n'est jamais cochée en lot) ; les variantes exclusives sont ensuite
-    // réduites à un représentant.
-    expect(PUB).toMatch(/const candidates = chapterSteps[\s\S]{0,160}!isStepLocked\(s\.id\)/);
-    expect(PUB).toMatch(/choiceRepresentatives\(chapterSteps, candidates, current\)/);
     expect(PUB).toMatch(/isSequenceBlockedByPrereqs\(s, completedSeqIds, milestones\)/);
+    // Bloc / lot de quêtes : même règle que l'interne (décision 23/11) — la validation
+    // cascade les prérequis récursivement et coche les donjons requis via la règle pure
+    // partagée (plus de filtre « verrouillé » qui laissait BLOC VALIDÉ à 0/N).
+    expect(PUB).toMatch(/import \{\s*planPublicBlockToggle,/);
+    expect(PUB).toMatch(/const plan = planPublicBlockToggle\(\{/);
+    const helper = codeOf("src/lib/rush-public-block-toggle.ts");
+    expect(helper).toMatch(/planPrerequisiteCascade\(/);
+    expect(helper).toMatch(/choiceRepresentatives\(content, scopeIds, completedBefore\)/);
+    expect(helper).toMatch(/planRequiredDungeonChecks\(/);
   });
 
   it("la quête verrouillée se dit : carte danger, case inerte, prérequis nommés", () => {

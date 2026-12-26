@@ -248,9 +248,17 @@ export const DOFUS_JOBS = {
 // IDs of all Forgemagie jobs for quick checking
 export const FM_JOB_IDS: string[] = DOFUS_JOBS[JOB_CATEGORIES.FORGEMAGIE].map(j => j.id);
 
+/** Normalise un libellé de métier : accents retirés, casse et espaces ignorés. */
+function normalizeJobLookup(value: string): string {
+    return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+}
+
 export function getJob(id: string) {
+    const wanted = normalizeJobLookup(id);
     for (const category of Object.values(DOFUS_JOBS)) {
-        const job = category.find(j => j.id === id || j.name.toLowerCase() === id.toLowerCase());
+        const job = category.find(
+            j => j.id === id || normalizeJobLookup(j.name) === wanted
+        );
         if (job) return job;
     }
     return null;

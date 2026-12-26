@@ -7,7 +7,7 @@
  * niveau) sans jamais dépendre d'un asset distant.
  */
 
-import { getJob } from "@/lib/dofus-assets";
+import { resolveMetierJob } from "@/lib/metiers";
 import { getMetierIconPath } from "@/lib/rush-guide-utils";
 
 export type ParsedPenseBeteMetier = {
@@ -30,7 +30,7 @@ export function parsePenseBeteMetier(raw: string): ParsedPenseBeteMetier {
   const level = Number.isFinite(parsedLevel)
     ? Math.max(1, Math.min(200, Math.round(parsedLevel)))
     : null;
-  const job = getJob(baseName) ?? getJob(original);
+  const job = resolveMetierJob(original) ?? resolveMetierJob(baseName);
   const name = job?.name ?? baseName;
   return {
     raw: original,

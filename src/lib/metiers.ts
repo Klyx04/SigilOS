@@ -4,6 +4,27 @@ import { getJob } from "@/lib/dofus-assets";
 export type MetierEntry = { id: string; name: string; level: number };
 
 /**
+ * Résout un libellé de métier vers le référentiel `DOFUS_JOBS`.
+ * Tolère casse/accents (`ELEVEUR`), niveau suffixé (`Paysan 200`) et libellé
+ * éditorial (`Éleveur · Être Éleveur 20` → segment « Éleveur »).
+ */
+export function resolveMetierJob(value: string) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return null;
+  const withoutLevel = raw.replace(/\s+\d{1,3}\s*$/, "").trim();
+  const segments = raw
+    .split(/\s*[·•|:—–]\s*|\s*,\s*/)
+    .map((segment) => segment.replace(/\s+\d{1,3}\s*$/, "").trim())
+    .filter(Boolean);
+  const candidates = [raw, withoutLevel, ...segments];
+  for (const candidate of candidates) {
+    const job = getJob(candidate);
+    if (job) return job;
+  }
+  return null;
+}
+
+/**
  * Normalise `UserProfile.metiers` (legacy `string[]` de slugs métiers — niveau
  * inconnu → convention **200** — ou format enrichi `{name|id, level}`) vers
  * `MetierEntry[]`. Rétro-compatible : ne casse aucun consommateur existant.

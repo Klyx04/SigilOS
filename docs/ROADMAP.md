@@ -57,7 +57,7 @@
 | 25 | `acquisition` (E) | SEO / contenu : autorité avant volume | 23/12 : assainissement (robots, hub, -2, almanax, skill) | E-1 → E-2 → E-3 ; backfill `MonsterStat` | `docs/plans/SEO_REPRISE.md` | **D6** |
 | 27 | `salons-vocaux` (Q) | Module « salons vocaux temporaires » (cahier V2.1) | idée neuve, **à cadrer** | cadrage → lots | `docs/plans/PLAN-SALONS-VOCAUX.md` | **D4** |
 | 28 | `onboarding` (ONB) | Onboarding & acquisition (prospect → guilde) | proposition du 06/09 | valider la proposition + migration | `docs/plans/PLAN-REFONTE-ONBOARDING.md` | **D5** |
-| 29 | `reseau` (NET) | Anti-abus API / réseau (Cloudflare/WAF ?) | **Lots A+B livrés** ; D8 ouverte | Lot C ; décision + DPA | — | **D8** |
+| 29 | `reseau` (NET) | Anti-abus API / réseau (Cloudflare/WAF ?) | **Lots A+B+C livrés** ; D8 ouverte | décision D8 ; DPA | — | **D8** |
 | 30 | `observabilite` (W) | Sentry : couverture bot/workers, 25 crons, alertes | W-1/W-2 livrés le 11/10 | W-3 → W-6 | `docs/agents/journal-sessions-2026.md` (bloc 11/10) | — |
 | 31 | `dofusdb-zero` (U) | Zéro dépendance DofusDB à l'exécution | cadré 08/10 ; Lot 0 providers + Ressources locales + journal panoplies #1657 ; **DofusDude encore présent** (conditions, Services, recherche) | suite = rang 70 (`PLAN-DONNEES-JEU-CLIENT.md`) | `docs/plans/PLAN-DONNEES-JEU-CLIENT.md` | — |
 | 32 | `solveurs` | Solveurs tactiques (Kalisthe, Minogolem, Harebourg) : données de combat, pas de décompilation | prototypes dans `src/temp/` | cadrer → POC | `docs/plans/PLAN-SOLVEURS-TACTIQUES.md` | — |

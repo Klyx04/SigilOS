@@ -328,6 +328,7 @@ describe("runGameDataAudit", () => {
         expect(monsters).toMatchObject({ snapshotCount: 2, databaseCount: 2, missingInDb: 1, orphanInDb: 1, divergent: 0 });
         expect(monsters?.metrics?.[0]?.value).toContain("1/2");
         expect(monsters?.metrics).toContainEqual({ label: "MonsterStat — source client", value: "1/1" });
+        expect(monsters?.metrics).toContainEqual({ label: "MonsterStat — documentées", value: "1/1" });
 
         const dungeons = byDataset.get("dungeons");
         expect(dungeons).toMatchObject({ missingInDb: 0, orphanInDb: 1, divergent: 0 });

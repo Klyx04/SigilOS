@@ -65,6 +65,18 @@ describe("Infrastructure - Redis Fail-Soft & Fallback", () => {
             expect(result).toEqual({ id: 1, name: "Test Data" });
             expect(mockFetcher).toHaveBeenCalled();
         });
+
+        it("ne persiste pas un résultat dégradé quand le prédicat shouldCache refuse", async () => {
+            vi.mocked(redis.get).mockResolvedValue(null);
+            vi.mocked(redis.set).mockResolvedValue("OK");
+            const fetcher = vi.fn().mockResolvedValue({ id: 2, degraded: true });
+
+            const result = await withCache(cacheKey, 60, fetcher, (value: { degraded: boolean }) => !value.degraded);
+
+            expect(result).toEqual({ id: 2, degraded: true });
+            expect(fetcher).toHaveBeenCalled();
+            expect(redis.set).not.toHaveBeenCalled();
+        });
     });
 
     describe("rateLimit", () => {

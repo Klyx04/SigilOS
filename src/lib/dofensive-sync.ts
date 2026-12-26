@@ -27,7 +27,7 @@ import {
 } from "@/lib/dofensive-spells";
 import type { DofensiveDungeonInfo, DofensiveMapData } from "@/lib/dofensive-api";
 import { getQilbyCustomMapData, getQilbyDungeonInfo, QILBY_MAP_ID } from "@/lib/qilby-map";
-import { pickBestMonsterStatRow } from "@/lib/monster-stat-choice";
+import { isMonsterStatDocumented, pickBestMonsterStatRow } from "@/lib/monster-stat-choice";
 import { isLegacyWriterDormant } from "@/lib/game-data-source-mode";
 
 /**
@@ -456,12 +456,15 @@ export async function persistMonsterStat(data: any): Promise<void> {
         // 🏷️ Estampille de FORME : tout ce qui est écrit ici est lisible par le code courant
         // (voir `COMBAT_SPELLS_PAYLOAD_VERSION`) — sans quoi un futur ajout de champ rendrait la
         // ligne « fraîche mais illisible », le bug mesuré du 22/09/2026.
-        const payload = { ...data, spellsVersion: COMBAT_SPELLS_PAYLOAD_VERSION };
-        const nextHash = hashPayload(payload);
         // 🔍 Image **avant** de la fiche (une seule lecture) — sert au journal des changements.
         const previous = await db.monsterStat
             .findUnique({ where: { monsterId }, select: { versionHash: true, stats: true } })
             .catch(() => null);
+        // 🛡️ SEO — le mode secours réactivé ne doit jamais transformer les 3 788 fiches
+        // catalogue (`documented: false`) en fiches indexables par omission du drapeau.
+        const documented = previous ? isMonsterStatDocumented(previous.stats) : false;
+        const payload = { ...data, spellsVersion: COMBAT_SPELLS_PAYLOAD_VERSION, documented };
+        const nextHash = hashPayload(payload);
 
         // 🛡️ Garde anti-dégradation (mesure du 30/10/2026) : quand DofusDB répond 429, la fiche
         // retombe sur le bestiaire Unity (`drops: []`) **en succès** et le cron la persistait

@@ -34,6 +34,8 @@ import { resolveDofusStateLabels, resolveDofusStateLabelsDeep } from "@/lib/dofu
 import { NO_DAMAGE_BONUS, type MonsterDamageStats } from "@/lib/dofus-monster-damage";
 import { deriveGradeCombatStats } from "@/lib/dofus-monster-grades";
 import { isLegacyWriterDormant } from "@/lib/game-data-source-mode";
+import { findClientMonsterCatalogBySlug } from "@/lib/monster-catalog";
+import { isMonsterStatDocumented } from "@/lib/monster-stat-choice";
 
 type ActionResponse<T = void> = {
     success: boolean;
@@ -58,7 +60,7 @@ function normSpellName(s: string): string {
  *    (source unique partagée avec la fiche boss — aucune règle dupliquée).
  *
  * Résolu **côté serveur** : la fiche publique (`/bestiaire/<slug>`) et l'onglet interne
- * reçoivent déjà le texte humain, et le client n'embarque pas les 5 129 noms de monstres.
+ * reçoivent déjà le texte humain, et le client n'embarque pas les 5 205 noms de monstres.
  */
 function resolveUnityEffectLabel(effect: unknown): string {
     return resolveDofusStateLabels(
@@ -353,6 +355,8 @@ export interface LocalMonsterFiche {
     monsterId: number;
     name: string;
     source: MonsterFicheSource;
+    /** Fiche documentée (indexable/sitemap) — les fiches catalogue client ajoutées restent `noindex`. */
+    documented: boolean;
     /** Payload de fiche (grades, sorts, butin, encyclopédie) — même forme que `getMonsterStats`. */
     data: any;
 }
@@ -364,7 +368,7 @@ export interface LocalMonsterFiche {
  *    existent —, sinon par nom) : c'est la fiche la plus riche (encyclopédie, butin,
  *    sorts détaillés), enrichie du bestiaire Unity (tacle/fuite, icônes) ;
  * 2. sinon le **bestiaire local du client** (`public/game-data/unity-bestiary.json`,
- *    5 129 monstres, versionné au dépôt) : identité, paliers complets, sorts, passif.
+ *    5 205 monstres, versionné au dépôt) : identité, paliers complets, sorts, passif.
  *
  * 🎯 Demande user (11/10/2026) : `/bestiaire/<slug>` rendait **404** pour tout monstre
  * normal (mesure : `/bestiaire/piou-rouge` → 404 alors que la racine rend 200) parce que
@@ -414,8 +418,26 @@ export async function getLocalMonsterFiche(identifier: string | number): Promise
                     monsterId: numeric,
                     name,
                     source: "siphon",
+                    documented: isMonsterStatDocumented(byId.data),
                     data: enrichWithUnityData(byId.data, name, numeric),
                 };
+            }
+        } else {
+            // Résolution d'un slug d'URL par le catalogue synchronisé (couvre les 5 205 fiches,
+            // y compris un monstre ajouté par le client absent de l'ancien JSON statique).
+            const catalogMatch = await findClientMonsterCatalogBySlug(raw);
+            if (catalogMatch) {
+                const byId = await getLocalMonsterStatByIdAny(catalogMatch.monsterId);
+                if (byId?.data) {
+                    const name = String(byId.data.name ?? "").trim() || catalogMatch.name;
+                    return {
+                        monsterId: catalogMatch.monsterId,
+                        name,
+                        source: "siphon",
+                        documented: catalogMatch.documented && isMonsterStatDocumented(byId.data),
+                        data: enrichWithUnityData(byId.data, name, catalogMatch.monsterId),
+                    };
+                }
             }
         }
         const unityEntry = numeric > 0 ? getUnityMonster(numeric) : findUnityMonsterBySlug(raw);
@@ -426,6 +448,7 @@ export async function getLocalMonsterFiche(identifier: string | number): Promise
                 monsterId: Number(byName.data.id) || unityEntry?.id || numeric,
                 name: String(byName.data.name ?? "").trim() || name,
                 source: "siphon",
+                documented: isMonsterStatDocumented(byName.data),
                 data: enrichWithUnityData(byName.data, name, unityEntry?.id),
             };
         }
@@ -433,13 +456,18 @@ export async function getLocalMonsterFiche(identifier: string | number): Promise
         logger.warn("[getLocalMonsterFiche] Lecture locale MonsterStat échouée:", { error: String(err) });
     }
 
-    // 2. Bestiaire local du client (Unity) : couvre TOUS les monstres, y compris ceux
-    //    qu'aucune passe de siphon n'a encore visités.
+    // 2. Bestiaire local du client (Unity) : repli si la base est indisponible.
     const unity = numeric > 0
         ? getUnityMonster(numeric)
         : (findUnityMonsterBySlug(raw) ?? getUnityMonster(raw));
     if (!unity) return null;
-    return { monsterId: unity.id, name: unity.name, source: "unity", data: buildMonsterDataFromUnity(unity) };
+    return {
+        monsterId: unity.id,
+        name: unity.name,
+        source: "unity",
+        documented: false,
+        data: buildMonsterDataFromUnity(unity),
+    };
 }
 
 

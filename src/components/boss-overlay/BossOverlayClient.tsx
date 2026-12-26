@@ -425,7 +425,7 @@ export function BossOverlayClient({
   const isEn = locale === "en";
   const [catalog, setCatalog] = useState<BestiaireEntry[]>([]);
   /**
-   * Onglet « Monstres » : résultats du **bestiaire local complet** (5 129 monstres, hors
+   * Onglet « Monstres » : résultats du **catalogue client complet** (5 205 monstres, hors
    * boss de donjon / avis / titans), cherchés **côté serveur**. Le catalogue unifié ne
    * contient que les monstres référencés par les familles de donjons (800) : chercher
    * « piou » n'y rendait rien (mesure user du 11/10/2026).
@@ -602,7 +602,7 @@ export function BossOverlayClient({
     }
 
     const q = search.trim().toLowerCase();
-    // Monstres : la recherche a déjà été faite côté serveur (accents, familles, 5 129 entrées).
+    // Monstres : la recherche a déjà été faite côté serveur (accents, familles, 5 205 entrées).
     if (catalogFilter === "monstre") return pool.slice(0, 40);
     if (!q) return pool.slice(0, 40);
     return pool.filter(

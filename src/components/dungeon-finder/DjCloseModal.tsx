@@ -21,7 +21,7 @@ interface DjCloseModalProps {
     guildId: string;
     onClose: () => void;
     onClosed: () => void;
-    /** #138 — vrai pour une clôture admin (pas de points de contribution, mais succès possibles). */
+    /** #138 — vrai pour une clôture staff/admin (pas de points de contribution, mais succès possibles). */
     adminMode?: boolean;
     /**
      * Clôture **unitaire** : index du donjon visé dans un post multi (demande du 23/10/2026).
@@ -43,7 +43,7 @@ function getPointsFromLevel(level?: number | null): number {
 
 export function DjCloseModal({ isOpen, post, guildId, onClose, onClosed, adminMode = false, dungeonIndex = null }: DjCloseModalProps) {
     const [isPending, startTransition] = useTransition();
-    // #option-b — Motif obligatoire quand un admin ferme le post d'un autre membre.
+    // #option-b — Motif obligatoire quand un staff/admin ferme le post d'un autre membre.
     const [reason, setReason] = useState("");
 
     // ── Participants qui se sont inscrits formellement ──────────────────────

@@ -1141,7 +1141,6 @@ export async function getImportedKralamoureIds(guildId: string): Promise<{ succe
 export async function updateCalendarEvent(guildId: string, eventId: string, data: GuildEventInput) {
     const ctx = await getUserContext(guildId);
     if (!ctx.isAuthenticated) return { success: false, error: "Non authentifié" };
-    if (!ctx.canManageCalendar) return { success: false, error: "Permission insuffisante" };
 
     const validated = GuildEventSchema.safeParse(data);
     if (!validated.success) return { success: false, error: validated.error.issues[0].message };
@@ -1155,8 +1154,8 @@ export async function updateCalendarEvent(guildId: string, eventId: string, data
 
         const event = await db.guildEvent.findUnique({ where: { id: eventId }, select: { creatorId: true, discordMessageId: true, discordChannelId: true, startDate: true } });
         if (!event) return { success: false, error: "Événement introuvable" };
-        if (event.creatorId !== ctx.id && !ctx.isAdmin) {
-            return { success: false, error: "Seul le créateur de l'événement ou un administrateur peut le modifier." };
+        if (event.creatorId !== ctx.id && !ctx.isAdmin && !ctx.canManageCalendar) {
+            return { success: false, error: "Seul le créateur de l'événement ou un gestionnaire du calendrier peut le modifier." };
         }
 
         // Exclude virtual fields

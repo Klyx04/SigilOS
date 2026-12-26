@@ -2008,10 +2008,10 @@ export async function closeDreamRun(guildId: string, runId: string) {
         return { success: false, error: "Run non trouvée" };
     }
 
-    // Dérogation administrateur (lot B, 30/10/2026) : sans elle, une run dont le leader est
-    // parti / banni restait **inclôturable** par quiconque.
-    if (run.leaderId !== ctx.userId && !ctx.isAdmin) {
-        return { success: false, error: "Seul le leader ou un administrateur peut clôturer la run" };
+    // Dérogation administrateur (lot B, 30/10/2026) + staff Songes (`GAME_OPERATIONS`) :
+    // sans elle, une run dont le leader est parti / banni restait **inclôturable**.
+    if (run.leaderId !== ctx.userId && !ctx.isAdmin && !ctx.canManageSonges) {
+        return { success: false, error: "Seul le leader ou un membre autorisé (Organisation d'Activités) peut clôturer la run" };
     }
 
     if (run.status !== "IN_PROGRESS") {
@@ -2052,9 +2052,9 @@ export async function reopenDreamRun(guildId: string, runId: string) {
         return { success: false, error: "Run non trouvée" };
     }
 
-    // Dérogation administrateur (lot B, 30/10/2026) — même raison que la clôture.
-    if (run.leaderId !== ctx.userId && !ctx.isAdmin) {
-        return { success: false, error: "Seul le leader ou un administrateur peut réouvrir la run" };
+    // Dérogation administrateur (lot B, 30/10/2026) + staff Songes — même raison que la clôture.
+    if (run.leaderId !== ctx.userId && !ctx.isAdmin && !ctx.canManageSonges) {
+        return { success: false, error: "Seul le leader ou un membre autorisé (Organisation d'Activités) peut réouvrir la run" };
     }
 
     if (run.status !== "COMPLETED" && run.status !== "FAILED") {
@@ -2308,9 +2308,10 @@ export async function closeRunWithContributions(
 
     if (!run) return { success: false, error: "Run non trouvée" };
 
-    // Only leader can close with contribution distribution
-    if (run.leaderId !== ctx.userId) {
-        return { success: false, error: "Seul le leader peut valider la clôture avec distribution" };
+    // Leader, admin ou staff Songes (`GAME_OPERATIONS`) : la clôture avec distribution
+    // reste tracée (acteur + `byStaff`) et le leader est toujours exclu des points.
+    if (run.leaderId !== ctx.userId && !ctx.isAdmin && !ctx.canManageSonges) {
+        return { success: false, error: "Seul le leader ou un membre autorisé peut valider la clôture avec distribution" };
     }
 
     // Les runs « épreuve » distribuent le barème de leur difficulté, exactement comme les autres :
@@ -2375,7 +2376,7 @@ export async function closeRunWithContributions(
             data: {
                 guildId: guildConfig.id,
                 actorUserId: ctx.userId,
-                actorName: ctx.name || "Leader",
+                actorName: ctx.name || (run.leaderId !== ctx.userId ? "Staff" : "Leader"),
                 action: "SONGES_RUN_CLOSED_WITH_CONTRIBUTIONS",
                 targetType: "DREAM_RUN",
                 targetId: runId,
@@ -2384,6 +2385,7 @@ export async function closeRunWithContributions(
                     epreuveCode: run.epreuveCode,
                     pointsAwarded: pts,
                     rewardedCount: toReward.length,
+                    byStaff: run.leaderId !== ctx.userId,
                 } as any,
             },
         });

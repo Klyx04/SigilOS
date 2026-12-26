@@ -28,6 +28,8 @@ interface DungeonFinderClientProps {
     initialPosts: DjPostWithDetails[];
     currentProfileId?: string;
     isAdmin?: boolean;
+    /** Staff Donjons & Quêtes (`GAME_OPERATIONS`) : peut fermer le post d'un autre membre. */
+    canCloseOthers?: boolean;
     // Server action bound at page level
     refreshPosts: () => Promise<DjPostWithDetails[]>;
     isDiscordConfigured?: boolean;
@@ -43,6 +45,7 @@ export function DungeonFinderClient({
     initialPosts,
     currentProfileId,
     isAdmin,
+    canCloseOthers,
     refreshPosts,
     isDiscordConfigured,
 }: DungeonFinderClientProps) {
@@ -274,6 +277,7 @@ export function DungeonFinderClient({
                                 guildId={guildId}
                                 currentProfileId={currentProfileId}
                                 isAdmin={isAdmin}
+                                canCloseOthers={canCloseOthers}
                                 onRefresh={handleRefresh}
                             />
                         ))}

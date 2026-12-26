@@ -53,10 +53,12 @@ interface DjPostCardProps {
     guildId: string;
     currentProfileId?: string;
     isAdmin?: boolean;
+    /** Staff Donjons & Quêtes (`GAME_OPERATIONS`) : peut fermer le post d'un autre membre. */
+    canCloseOthers?: boolean;
     onRefresh: () => void;
 }
 
-export const DjPostCard = memo(function DjPostCard({ post, guildId, currentProfileId, isAdmin, onRefresh }: DjPostCardProps) {
+export const DjPostCard = memo(function DjPostCard({ post, guildId, currentProfileId, isAdmin, canCloseOthers, onRefresh }: DjPostCardProps) {
     const [isDetailOpen, setIsDetailOpen] = useState(false);
     const [isCloseModalOpen, setIsCloseModalOpen] = useState(false);
     const [isPending, startTransition] = useTransition();
@@ -552,14 +554,14 @@ export const DjPostCard = memo(function DjPostCard({ post, guildId, currentProfi
                             </Button>
                         )}
 
-                        {/* Admin (non owner) : Action discrète de fermeture */}
-                        {isAdmin && !isOwner && (post.status === "OPEN" || post.status === "FULL") && (
+                        {/* Staff/admin (non owner) : action discrète de fermeture */}
+                        {(isAdmin || canCloseOthers) && !isOwner && (post.status === "OPEN" || post.status === "FULL") && (
                             <Button
                                 size="sm"
                                 variant="outline"
                                 onClick={() => setIsCloseModalOpen(true)}
                                 disabled={isPending}
-                                title="Fermer le post (admin)"
+                                title={isAdmin ? "Fermer le post (admin)" : "Fermer le post (staff)"}
                                 className="h-8 px-2.5 rounded-lg border-border hover:border-danger/40 hover:bg-danger/10 text-muted-foreground hover:text-danger text-xs font-bold transition-colors"
                             >
                                 <XCircle className="w-3.5 h-3.5" />
@@ -577,16 +579,17 @@ export const DjPostCard = memo(function DjPostCard({ post, guildId, currentProfi
                     guildId={guildId}
                     currentProfileId={currentProfileId}
                     isAdmin={isAdmin}
+                    canCloseOthers={canCloseOthers}
                     onRefresh={onRefresh}
                 />
             )}
 
-            {isCloseModalOpen && (isOwner || (isAdmin && !isOwner)) && (
+            {isCloseModalOpen && (isOwner || isAdmin || canCloseOthers) && (
                 <DjCloseModal
                     isOpen
                     post={post}
                     guildId={guildId}
-                    adminMode={isAdmin && !isOwner}
+                    adminMode={!isOwner && Boolean(isAdmin || canCloseOthers)}
                     onClose={() => setIsCloseModalOpen(false)}
                     onClosed={onRefresh}
                 />

@@ -91,12 +91,14 @@ interface RunCardProps {
     currentUserId?: string;
     canJoinSonges?: boolean;
     isAdmin?: boolean;
+    /** Staff Songes (`GAME_OPERATIONS`) : peut clôturer la run d'un autre leader. */
+    canManageSonges?: boolean;
     isDiscordConfigured?: boolean;
     guildId?: string;
     onRefresh?: () => void;
 }
 
-export function RunCard({ run, currentUserId, canJoinSonges = true, isAdmin = false, isDiscordConfigured = false, guildId: propsGuildId, onRefresh }: RunCardProps) {
+export function RunCard({ run, currentUserId, canJoinSonges = true, isAdmin = false, canManageSonges = false, isDiscordConfigured = false, guildId: propsGuildId, onRefresh }: RunCardProps) {
     const params = useParams();
     const router = useRouter();
     const guildId = propsGuildId || (params?.guildId as string);
@@ -560,6 +562,16 @@ export function RunCard({ run, currentUserId, canJoinSonges = true, isAdmin = fa
                             </div>
                         )}
                     </>
+                )}
+
+                {/* Staff Songes (`GAME_OPERATIONS`) : clôture la run d'un autre leader. */}
+                {!isLeader && (isAdmin || canManageSonges) && (run.status === "RECRUITING" || run.status === "IN_PROGRESS") && (
+                    <Button
+                        className={cn(SONGES_BUTTON.close, "flex-1 h-11 uppercase tracking-wider text-caption rounded-lg")}
+                        onClick={() => setCloseModalOpen(true)}
+                    >
+                        <Check className="w-4 h-4 mr-2" /> Clôturer
+                    </Button>
                 )}
             </div>
 

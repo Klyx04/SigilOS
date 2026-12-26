@@ -2900,7 +2900,9 @@ export async function closeDjDungeon(
         // #149 — Isolement tenant strict (le post doit appartenir à la guilde de l'appelant).
         const djTenant = await assertPostGuildTenant(guildId, post.guildId);
         if (!djTenant.ok) return { success: false, error: djTenant.error || "Accès refusé" };
-        if (post.profileId !== user.profileId) return { success: false, error: "Seul le créateur peut clôturer un donjon" };
+        if (post.profileId !== user.profileId && !user.isAdmin && !user.canManageFinder) {
+            return { success: false, error: "Seul le créateur ou un membre autorisé peut clôturer un donjon" };
+        }
         if (post.status === "CLOSED" || post.status === "EXPIRED") return { success: false, error: "Ce post est déjà fermé" };
 
         const entries = getMultiDungeons(post.dungeonsJson);
@@ -3057,23 +3059,31 @@ export async function closeDjPost(
         // #149 — Isolement tenant strict : un admin de la guilde A ne peut PAS fermer un post de la guilde B.
         const djTenant = await assertPostGuildTenant(guildId, post.guildId);
         if (!djTenant.ok) return { success: false, error: djTenant.error || "Accès refusé" };
-        if (post.profileId !== user.profileId && !user.isAdmin) {
+        const staffClosure = post.profileId !== user.profileId;
+        if (staffClosure && !user.isAdmin && !user.canManageFinder) {
             return { success: false, error: "Tu ne peux fermer que tes propres posts" };
         }
 
-        // #option-b — Fermeture par un admin avec motif obligatoire (traçabilité).
-        if (user.isAdmin && reason) {
-            const safeReason = sanitizeName(reason, 500) || reason.slice(0, 500);
+        // #option-b — Fermeture par un staff/admin avec motif obligatoire (traçabilité).
+        if (staffClosure) {
+            const safeReason = sanitizeName(reason ?? "", 500) || (reason ?? "").slice(0, 500);
+            if (!safeReason) {
+                return { success: false, error: "Un motif est requis pour fermer le post d'un autre membre" };
+            }
             await createAuditLog({
                 guildId,
                 actorUserId: user.id ?? "",
-                actorName: user.name || "Admin",
+                actorName: user.name || (user.isAdmin ? "Admin" : "Staff"),
                 action: "FINDER_POST_CLOSED" as any,
                 targetType: "DJ_SEARCH_POST" as any,
                 targetId: postId,
-                metadata: { reason: safeReason, byAdmin: true },
+                metadata: {
+                    reason: safeReason,
+                    byAdmin: Boolean(user.isAdmin),
+                    byStaff: !user.isAdmin,
+                },
             });
-            logger.info(`[closeDjPost] Fermeture admin du post ${postId} — motif: ${safeReason}`);
+            logger.info(`[closeDjPost] Fermeture staff du post ${postId} — motif: ${safeReason}`);
         }
 
         await (db as any).djSearchPost.update({

@@ -29,9 +29,10 @@ function closeActionBody(): string {
 }
 
 describe("Clôture unitaire d'un donjon", () => {
-    it("l'action est réservée au créateur, isolée à la guilde et gardée dans le WHERE", () => {
+    it("l'action est réservée au créateur ou au staff (GAME_OPERATIONS), isolée à la guilde et gardée dans le WHERE", () => {
         const body = closeActionBody();
-        expect(body).toContain("Seul le créateur peut clôturer un donjon");
+        expect(body).toContain("Seul le créateur ou un membre autorisé peut clôturer un donjon");
+        expect(body).toContain("!user.isAdmin && !user.canManageFinder");
         expect(body).toContain("assertPostGuildTenant(guildId, post.guildId)");
         // Garde d'état : deux clics ne peuvent pas clôturer deux fois le même donjon.
         expect(body).toContain("if (updated.count === 0)");

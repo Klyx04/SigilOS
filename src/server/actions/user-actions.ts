@@ -230,6 +230,8 @@ export type UserContext = {
     canViewSonges: boolean;
     canCreateSonges: boolean;
     canJoinSonges: boolean;
+    /** Staff Songes (`game:operations` ou admin) : clôture/rouvre toute run de la guilde. */
+    canManageSonges: boolean;
     canViewOcre: boolean;
     canViewLadder: boolean;
     canSyncLadder: boolean;
@@ -237,6 +239,8 @@ export type UserContext = {
     canViewQuests: boolean;
     canViewWorldmap: boolean;
     canViewFinder: boolean;
+    /** Staff Donjons & Quêtes (`game:operations` ou admin) : ferme le post d'un autre membre. */
+    canManageFinder: boolean;
     canViewSucces: boolean;
     canEditOwnSucces: boolean;
     canViewGuildSucces: boolean;
@@ -594,6 +598,7 @@ async function _getUserContext(targetGuildId?: string): Promise<UserContext> {
         canViewSonges: false,
         canCreateSonges: false,
         canJoinSonges: false,
+        canManageSonges: false,
         canViewOcre: false,
         canViewLadder: false,
         canSyncLadder: false,
@@ -601,6 +606,7 @@ async function _getUserContext(targetGuildId?: string): Promise<UserContext> {
         canViewQuests: false,
         canViewWorldmap: false,
         canViewFinder: false,
+        canManageFinder: false,
         canViewSucces: false,
         canEditOwnSucces: false,
         canViewGuildSucces: false,
@@ -1292,6 +1298,9 @@ async function _getUserContext(targetGuildId?: string): Promise<UserContext> {
     const canViewSonges = permissionSet.has(PERMISSIONS.GAME_OPERATIONS) || isAdminFinal;
     const canCreateSonges = permissionSet.has(PERMISSIONS.GAME_OPERATIONS) || isAdminFinal;
     const canJoinSonges = permissionSet.has(PERMISSIONS.GAME_OPERATIONS) || isAdminFinal;
+    // Même permission que l'organisation des runs : le staff Songes peut clôturer/rouvrir
+    // la run d'un autre membre (sans nouvelle permission RBAC).
+    const canManageSonges = permissionSet.has(PERMISSIONS.GAME_OPERATIONS) || isAdminFinal;
     const canViewOcre = permissionSet.has(PERMISSIONS.GAME_VIEW) || isAdminFinal;
     // #66bis : la Galerie Stuff appartient à "Encyclopédie de jeu" (GAME_VIEW) uniquement.
     // Avant : COMMUNITY_ACCESS suffisait (chevauchement non documenté). Décision produit 16/08.
@@ -1300,6 +1309,9 @@ async function _getUserContext(targetGuildId?: string): Promise<UserContext> {
     const canViewQuests = permissionSet.has(PERMISSIONS.GAME_VIEW) || isAdminFinal;
     const canViewWorldmap = permissionSet.has(PERMISSIONS.GAME_VIEW) || isAdminFinal;
     const canViewDJQuests = permissionSet.has(PERMISSIONS.GAME_OPERATIONS) || isAdminFinal;
+    // Gestion du module Donjons & Quêtes : le staff (GAME_OPERATIONS) ferme aussi le post
+    // d'un autre membre (clôture tracée par motif), en plus du créateur et de l'admin.
+    const canManageFinder = permissionSet.has(PERMISSIONS.GAME_OPERATIONS) || isAdminFinal;
     // #138 — Module Succès dédié : indépendant du finder DJ (GAME_OPERATIONS). Permission
     // `success:view` seule pour v1 — canEditOwnSucces / canViewGuildSucces exposés séparément
     // pour granularité future (ex. « cocher pour un autre » = permission dédiée plus tard).
@@ -1408,6 +1420,7 @@ async function _getUserContext(targetGuildId?: string): Promise<UserContext> {
         canViewSonges: !!applyModule(!!mod?.songes, !!canViewSonges),
         canCreateSonges: !!applyModule(!!mod?.songes, !!canCreateSonges),
         canJoinSonges: !!applyModule(!!mod?.songes, !!canJoinSonges),
+        canManageSonges: !!applyModule(!!mod?.songes, !!canManageSonges),
         canViewOcre: !!applyModule(!!mod?.ocre, !!canViewOcre),
         canViewLadder: !!applyModule(!!mod?.ladder, !!canViewLadder) && !!guildConfig?.dofusServerId,
         canSyncLadder: !!applyModule(!!mod?.ladderSync, !!isAdminFinal),
@@ -1415,6 +1428,7 @@ async function _getUserContext(targetGuildId?: string): Promise<UserContext> {
         canViewQuests: !!applyModule(!!mod?.quests, !!canViewQuests),
         canViewWorldmap: !!applyModule(!!mod?.worldmap, !!canViewWorldmap),
         canViewFinder: !!applyModule(!!mod?.donjons, !!canViewDJQuests),
+        canManageFinder: !!applyModule(!!mod?.donjons, !!canManageFinder),
         canViewSucces: !!applyModule(!!mod?.succes, !!canViewSucces),
         canEditOwnSucces: !!applyModule(!!mod?.succes, !!canEditOwnSucces),
         canViewGuildSucces: !!applyModule(!!mod?.succes, !!canViewGuildSucces),
@@ -1503,6 +1517,7 @@ async function _getUserContext(targetGuildId?: string): Promise<UserContext> {
         finalContext.canViewSonges = false;
         finalContext.canCreateSonges = false;
         finalContext.canJoinSonges = false;
+        finalContext.canManageSonges = false;
         finalContext.canViewOcre = false;
         finalContext.canViewLadder = false;
         finalContext.canSyncLadder = false;
@@ -1510,6 +1525,7 @@ async function _getUserContext(targetGuildId?: string): Promise<UserContext> {
         finalContext.canViewQuests = false;
         finalContext.canViewWorldmap = false;
         finalContext.canViewFinder = false;
+        finalContext.canManageFinder = false;
         finalContext.canViewSucces = false;
         finalContext.canEditOwnSucces = false;
         finalContext.canViewGuildSucces = false;

@@ -19,6 +19,8 @@ interface RunCardGridProps {
     currentUserId?: string;
     canJoinSonges?: boolean;
     isAdmin?: boolean;
+    /** Staff Songes (`GAME_OPERATIONS`) : peut clôturer la run d'un autre leader. */
+    canManageSonges?: boolean;
     isDiscordConfigured?: boolean;
 }
 
@@ -57,7 +59,7 @@ const TIER_CONFIG: Record<TierFilter, { label: string; asset: string; color: str
     },
 };
 
-export function RunCardGrid({ runs: initialRuns, currentUserId, canJoinSonges, isAdmin = false, isDiscordConfigured = false }: RunCardGridProps) {
+export function RunCardGrid({ runs: initialRuns, currentUserId, canJoinSonges, isAdmin = false, canManageSonges = false, isDiscordConfigured = false }: RunCardGridProps) {
     const [runs, setRuns] = useState(initialRuns);
     const [tierFilter, setTierFilter] = useState<TierFilter>("ALL");
 
@@ -133,6 +135,7 @@ export function RunCardGrid({ runs: initialRuns, currentUserId, canJoinSonges, i
                             currentUserId={currentUserId}
                             canJoinSonges={canJoinSonges}
                             isAdmin={isAdmin}
+                            canManageSonges={canManageSonges}
                             isDiscordConfigured={isDiscordConfigured}
                         />
                     ))}

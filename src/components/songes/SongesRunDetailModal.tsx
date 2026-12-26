@@ -19,6 +19,7 @@ interface SongesRunDetailModalProps {
     currentUserId?: string;
     canJoinSonges?: boolean;
     isAdmin?: boolean;
+    canManageSonges?: boolean;
     isDiscordConfigured?: boolean;
     onRefresh?: () => void;
 }
@@ -31,6 +32,7 @@ export function SongesRunDetailModal({
     currentUserId,
     canJoinSonges = true,
     isAdmin = false,
+    canManageSonges = false,
     isDiscordConfigured = false,
     onRefresh,
 }: SongesRunDetailModalProps) {
@@ -45,6 +47,7 @@ export function SongesRunDetailModal({
                     currentUserId={currentUserId}
                     canJoinSonges={canJoinSonges}
                     isAdmin={isAdmin}
+                    canManageSonges={canManageSonges}
                     isDiscordConfigured={isDiscordConfigured}
                     onRefresh={onRefresh}
                 />

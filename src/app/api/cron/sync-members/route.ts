@@ -5,6 +5,7 @@ import { syncTicketChannelNamesForGuild } from "@/server/ticket-channel-names";
 import { syncTicketChannelOrderForGuild } from "@/server/tickets/channel-order";
 import { verifyCronSecret } from "@/lib/cron-auth";
 import { logger } from "@/lib/logger";
+import { db } from "@/lib/prisma";
 
 /**
  * CRON — Member Departure Sync (Safety Net)
@@ -31,21 +32,39 @@ export async function GET(req: NextRequest) {
         logger.info("[SyncMembersCron] Starting scheduled member departure sync...");
 
         const { results } = await syncAllGuilds();
+        const guildIds = Object.keys(results);
+
+        // Préchargement UNIQUE des GuildConfig pour tout le cron : les helpers ci-dessous
+        // les consomment au lieu de refaire un findUnique par guilde (N+1 Sentry).
+        const guildConfigs = guildIds.length > 0
+            ? await db.guildConfig.findMany({
+                  where: { discordGuildId: { in: guildIds } },
+                  select: {
+                      id: true,
+                      discordGuildId: true,
+                      name: true,
+                      trialEndNotifyChannelId: true,
+                      rolesMapping: true,
+                  },
+              })
+            : [];
+        const guildByDiscordId = new Map(guildConfigs.map((guild) => [guild.discordGuildId, guild]));
 
         // 🎓 Fin d'essai : un embed par membre dont l'échéance est passée (jamais de
         // validation automatique), idempotent via Redis (une clé par membre + échéance).
         // ⏰ Puis l'alerte J-3 : échéance dans les 3 jours, même idempotence.
         let trialsNotified = 0;
         let trialsSoonNotified = 0;
-        for (const guildId of Object.keys(results)) {
+        for (const guildId of guildIds) {
+            const guild = guildByDiscordId.get(guildId) ?? null;
             try {
-                const trialSync = await notifyEndedTrialsForGuild(guildId);
+                const trialSync = await notifyEndedTrialsForGuild(guildId, guild);
                 trialsNotified += trialSync.notified;
             } catch (error) {
                 logger.warn(`[SyncMembersCron] fin d'essai: ${guildId} — ${(error as Error).message || "?"}`);
             }
             try {
-                const soonSync = await notifyUpcomingTrialEndsForGuild(guildId);
+                const soonSync = await notifyUpcomingTrialEndsForGuild(guildId, guild);
                 trialsSoonNotified += soonSync.notified;
             } catch (error) {
                 logger.warn(`[SyncMembersCron] alerte J-3: ${guildId} — ${(error as Error).message || "?"}`);
@@ -65,15 +84,16 @@ export async function GET(req: NextRequest) {
         let ticketsRenamed = 0;
         let ticketsReordered = 0;
         const ticketErrors: string[] = [];
-        for (const guildId of Object.keys(results)) {
+        for (const guildId of guildIds) {
+            const guild = guildByDiscordId.get(guildId) ?? null;
             try {
-                const ticketSync = await syncTicketChannelNamesForGuild(guildId);
+                const ticketSync = await syncTicketChannelNamesForGuild(guildId, guild);
                 ticketsRenamed += ticketSync.renamed;
             } catch (error) {
                 ticketErrors.push(`${guildId}: ${(error as Error).message || "?"}`);
             }
             try {
-                const orderSync = await syncTicketChannelOrderForGuild(guildId);
+                const orderSync = await syncTicketChannelOrderForGuild(guildId, guild);
                 ticketsReordered += orderSync.moved;
             } catch (error) {
                 ticketErrors.push(`${guildId}: ${(error as Error).message || "?"}`);

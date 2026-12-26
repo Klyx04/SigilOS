@@ -4464,7 +4464,7 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
       </div>{/* rush-guide · coque DA */}
 
       {/* ── Navigation flottante haut / position / bas (comme le guide interne) ── */}
-      {typeof document !== "undefined" &&
+      {hydrated &&
         createPortal(
           <div
             {...daScope}

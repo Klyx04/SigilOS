@@ -264,7 +264,7 @@ export function GuildPublicView({ guild, foundedYear, isMember, user }: Props) {
                                     <div className="flex items-center justify-between gap-4 border-b border-border py-3 last:border-b-0">
                                         <dt className="text-sm text-muted-foreground">Fondation</dt>
                                         <dd className="reg-mono text-sm text-foreground">
-                                            {foundedDate.toLocaleDateString("fr-FR", { year: 'numeric', month: 'long', day: 'numeric' })}
+                                            {foundedDate.toLocaleDateString("fr-FR", { year: 'numeric', month: 'long', day: 'numeric', timeZone: "Europe/Paris" })}
                                         </dd>
                                     </div>
                                 )}

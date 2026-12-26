@@ -17,6 +17,7 @@ import { rateLimit } from "@/lib/ratelimit";
 import { decrypt } from "@/lib/encryption";
 import { isAgendaMirror, agendaMirrorSource } from "@/lib/agenda-mirror";
 import { shouldBlindAutoClose } from "@/lib/calendar-auto-close";
+import { isCalendarChannelMissingError } from "@/lib/calendar-publish-error";
 import { getInternalGuildId } from "@/server/guild-id";
 import { deriveDashboardCalendar } from "@/lib/dashboard-calendar";
 import {
@@ -962,7 +963,11 @@ export async function createCalendarEvent(guildId: string, data: GuildEventInput
                 discordSent = true;
             } else {
                 discordError = result.error || "Erreur de publication Discord";
-                logger.error("[Calendar] Auto-publish failed:", result.error);
+                if (isCalendarChannelMissingError(result.error)) {
+                    logger.warn("[Calendar] Auto-publish skipped (canal Discord non configuré):", result.error);
+                } else {
+                    logger.error("[Calendar] Auto-publish failed:", result.error);
+                }
             }
         }
 

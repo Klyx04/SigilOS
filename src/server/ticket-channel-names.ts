@@ -25,19 +25,22 @@ import { ticketOpeningChannelName, ticketStandbyChannelName } from "@/lib/ticket
  *    manuel par le staff n'est pas écrasé à chaque passage.
  */
 export async function syncTicketChannelNamesForGuild(
-    discordGuildId: string
+    discordGuildId: string,
+    prefetchedGuild?: { id: string } | null
 ): Promise<{ checked: number; renamed: number; updated: number }> {
     const result = { checked: 0, renamed: 0, updated: 0 };
 
-    const guild = await db.guildConfig.findUnique({
-        where: { discordGuildId },
-        select: { id: true },
-    });
-    if (!guild) return result;
+    const guildId = prefetchedGuild === undefined
+        ? (await db.guildConfig.findUnique({
+              where: { discordGuildId },
+              select: { id: true },
+          }))?.id
+        : prefetchedGuild?.id;
+    if (!guildId) return result;
 
     const tickets = await db.ticketRecord.findMany({
         where: {
-            guildId: guild.id,
+            guildId,
             status: "OPEN",
             discordChannelId: { not: null },
         },
@@ -54,7 +57,7 @@ export async function syncTicketChannelNamesForGuild(
     });
     if (tickets.length === 0) return result;
     const ticketConfig = await db.ticketGuildConfig.findUnique({
-        where: { guildId: guild.id },
+        where: { guildId },
         select: { settingsJson: true },
     });
 

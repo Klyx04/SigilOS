@@ -18,6 +18,7 @@ import {
     REWARDS_PER_TRANCHE,
 } from "@/lib/kama-constants";
 import { cn } from "@/lib/utils";
+import { formatGroupedInteger } from "@/lib/market/kamas";
 
 interface KamaContributionWidgetProps {
     guildId: string;
@@ -119,7 +120,7 @@ export function KamaContributionWidget({ guildId, initialStatus }: KamaContribut
         fd.append("file", file);
         const res = await submitKamaDonation({ guildId, tranches, note: note || null }, fd);
         if (res.success) {
-            toast.success(`✅ Don de ${(tranches * KAMA_TRANCHE).toLocaleString("fr-FR")} kamas soumis !`);
+            toast.success(`✅ Don de ${formatGroupedInteger(tranches * KAMA_TRANCHE)} kamas soumis !`);
             setTranches(1); setNote(""); setFile(null); setPreview(null); setStep("form");
             setExpanded(false);
             await refreshStatus();
@@ -221,7 +222,7 @@ export function KamaContributionWidget({ guildId, initialStatus }: KamaContribut
                             <div className="flex items-start gap-2">
                                 <Info className="w-3.5 h-3.5 text-warning shrink-0 mt-0.5" />
                                 <div className="text-caption text-muted-foreground space-y-0.5">
-                                    <p>Max <span className="text-foreground font-bold">{KAMA_MAX_PER_WEEK.toLocaleString("fr-FR")} kamas</span> par semaine</p>
+                                    <p>Max <span className="text-foreground font-bold">{formatGroupedInteger(KAMA_MAX_PER_WEEK)} kamas</span> par semaine</p>
                                     <p>Chaque tranche de <span className="text-warning font-bold">10 000k</span> → {REWARDS_PER_TRANCHE.xp} XP · {REWARDS_PER_TRANCHE.guildatons} guildatons</p>
                                 </div>
                             </div>
@@ -235,7 +236,7 @@ export function KamaContributionWidget({ guildId, initialStatus }: KamaContribut
                             <div className="flex justify-between text-caption">
                                 <span className="text-muted-foreground">Progression hebdo</span>
                                 <span className="text-muted-foreground font-mono">
-                                    {submittedKamas.toLocaleString("fr-FR")} / {KAMA_MAX_PER_WEEK.toLocaleString("fr-FR")} k
+                                    {formatGroupedInteger(submittedKamas)} / {formatGroupedInteger(KAMA_MAX_PER_WEEK)} k
                                 </span>
                             </div>
                             <div className="h-1.5 bg-elevated rounded-full overflow-hidden">
@@ -264,7 +265,7 @@ export function KamaContributionWidget({ guildId, initialStatus }: KamaContribut
                                             </button>
                                             <div className="flex-1 text-center">
                                                 <div className="text-lg font-black text-warning font-mono">{tranches}</div>
-                                                <div className="text-caption text-muted-foreground">= {totalKamas.toLocaleString("fr-FR")} kamas</div>
+                                                <div className="text-caption text-muted-foreground">= {formatGroupedInteger(totalKamas)} kamas</div>
                                             </div>
                                             <button
                                                 onClick={() => setTranches(t => Math.min(tranchesLeft, t + 1))}
@@ -312,7 +313,7 @@ export function KamaContributionWidget({ guildId, initialStatus }: KamaContribut
                                             ← Retour
                                         </button>
                                         <span className="text-caption text-muted-foreground">
-                                            {totalKamas.toLocaleString("fr-FR")} kamas ({tranches} tranche{tranches > 1 ? "s" : ""})
+                                            {formatGroupedInteger(totalKamas)} kamas ({tranches} tranche{tranches > 1 ? "s" : ""})
                                         </span>
                                     </div>
 
@@ -380,7 +381,7 @@ export function KamaContributionWidget({ guildId, initialStatus }: KamaContribut
                                 </div>
                                 <p className="text-xs font-bold text-success text-center">Maximum hebdomadaire atteint !</p>
                                 <p className="text-caption text-muted-foreground text-center">
-                                    {submittedKamas.toLocaleString("fr-FR")} kamas contribués cette semaine.<br />
+                                    {formatGroupedInteger(submittedKamas)} kamas contribués cette semaine.<br />
                                     Reset au prochain cycle de missions.
                                 </p>
                             </div>
@@ -457,7 +458,7 @@ export function KamaContributionWidget({ guildId, initialStatus }: KamaContribut
                                 <p className="text-caption font-bold text-foreground uppercase tracking-widest mb-2">Limites hebdomadaires</p>
                                 <div className="grid grid-cols-2 gap-1.5 text-caption text-muted-foreground">
                                     <span>Max par semaine :</span>
-                                    <span className="text-warning font-bold">{KAMA_MAX_PER_WEEK.toLocaleString("fr-FR")} kamas</span>
+                                    <span className="text-warning font-bold">{formatGroupedInteger(KAMA_MAX_PER_WEEK)} kamas</span>
                                     <span>Max tranches :</span>
                                     <span className="text-warning font-bold">{KAMA_MAX_TRANCHES} tranches</span>
                                     <span>Par tranche :</span>

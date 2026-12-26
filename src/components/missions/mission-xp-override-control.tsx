@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { Loader2, SlidersHorizontal, RotateCcw, Check, Info } from "lucide-react";
 import { GUILD_TIERS } from "@/lib/game-data/guild-tiers";
+import { formatGroupedInteger } from "@/lib/market/kamas";
 
 interface MissionXpOverrideControlProps {
     guildId: string;
@@ -62,14 +63,14 @@ export function MissionXpOverrideControl({ guildId, targetTier = 3 }: MissionXpO
     const handleSave = async () => {
         const n = parseInt(inputValue, 10);
         if (isNaN(n) || n < realXp || n > maxXP) {
-            toast.error(`Valeur invalide. Le total ne peut être inférieur à l'XP vérifié (${realXp.toLocaleString()}).`);
+            toast.error(`Valeur invalide. Le total ne peut être inférieur à l'XP vérifié (${formatGroupedInteger(realXp)}).`);
             return;
         }
         setSaving(true);
         const res = await setGuildMissionXpOverride({ guildId, xpOverride: n });
         if (res.success) {
             setCurrentOverride(n);
-            toast.success(`✅ Barre XP fixée à ${n.toLocaleString()} XP — la page missions reflète maintenant cette valeur.`);
+            toast.success(`✅ Barre XP fixée à ${formatGroupedInteger(n)} XP — la page missions reflète maintenant cette valeur.`);
         } else {
             toast.error(res.error || "Erreur");
         }
@@ -117,7 +118,7 @@ export function MissionXpOverrideControl({ guildId, targetTier = 3 }: MissionXpO
                 {currentOverride !== null && (
                     <div className="ml-auto flex items-center gap-1.5 text-caption font-bold text-warning bg-warning/10 border border-warning/20 px-2 py-1 rounded-full">
                         <div className="w-1.5 h-1.5 rounded-full bg-warning" />
-                        Override actif : {currentOverride.toLocaleString()} XP
+                        Override actif : {formatGroupedInteger(currentOverride)} XP
                     </div>
                 )}
             </div>
@@ -125,7 +126,7 @@ export function MissionXpOverrideControl({ guildId, targetTier = 3 }: MissionXpO
             <div className="flex items-start gap-2.5 p-3 rounded-lg bg-info/5 border border-info/10">
                 <Info className="w-4 h-4 text-info shrink-0 mt-0.5" />
                 <p className="text-xs text-info/70 leading-relaxed">
-                    Les membres ont actuellement vérifié <b>{realXp.toLocaleString()} XP</b>. 
+                    Les membres ont actuellement vérifié <b>{formatGroupedInteger(realXp)} XP</b>. 
                     Le curseur détermine le total de la jauge et bloque toute pénalité non intentionnelle.
                     {currentOverride === null && <span className="text-muted-foreground"> Aucun override actif — calcul automatique.</span>}
                 </p>
@@ -134,9 +135,9 @@ export function MissionXpOverrideControl({ guildId, targetTier = 3 }: MissionXpO
             {/* Slider */}
             <div className="space-y-3">
                 <div className="flex items-center justify-between text-caption font-bold text-muted-foreground">
-                    <span className="text-success">{realXp.toLocaleString()} XP (Min)</span>
+                    <span className="text-success">{formatGroupedInteger(realXp)} XP (Min)</span>
                     <span className="text-foreground">{percentage}%</span>
-                    <span>{maxXP.toLocaleString()} XP (Palier {targetTier})</span>
+                    <span>{formatGroupedInteger(maxXP)} XP (Palier {targetTier})</span>
                 </div>
 
                 <input

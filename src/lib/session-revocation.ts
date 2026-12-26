@@ -68,7 +68,9 @@ export async function isUserSessionRevoked(userId: string): Promise<boolean> {
         const value = await withRedisTimeout(redis.get(sessionRevocationKey(userId)));
         return value !== null;
     } catch (error) {
-        logger.error("[SessionRevocation] lecture impossible — session refusée (fail-closed)", { err: String(error) });
+        // Fail-closed conservé (session refusée) ; `warn` = tracé sans Issue Sentry pour
+        // un timeout Redis transitoire (mesure du 26/12/2026 : 1 événement isolé).
+        logger.warn("[SessionRevocation] lecture impossible — session refusée (fail-closed)", { err: String(error) });
         return true;
     }
 }

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { GUILD_TIERS } from "@/lib/game-data/guild-tiers";
 import { cn } from "@/lib/utils";
+import { formatGroupedInteger } from "@/lib/market/kamas";
 import { Sparkles, BarChart3 } from "lucide-react";
 import { GameIcon } from "@/components/shared/game-icon";
 import {
@@ -75,10 +76,10 @@ export function GuildProgressBar({
                         <div className="text-left sm:text-right shrink-0">
                             <div className="flex items-baseline justify-start sm:justify-end gap-1.5 font-mono">
                                 <span className="text-xl sm:text-2xl font-bold text-foreground">
-                                    {currentXP.toLocaleString()}
+                                    {formatGroupedInteger(currentXP)}
                                 </span>
                                 <span className="text-xs font-semibold text-muted-foreground">
-                                    / {maxXP.toLocaleString()} XP
+                                    / {formatGroupedInteger(maxXP)} XP
                                 </span>
                             </div>
                             <div className="text-[10px] text-muted-foreground font-bold">
@@ -103,7 +104,7 @@ export function GuildProgressBar({
                                     </div>
                                 </TooltipTrigger>
                                 <TooltipContent side="bottom" className="bg-surface border-border text-foreground font-mono font-bold text-xs">
-                                    {currentXP.toLocaleString()} / {maxXP.toLocaleString()} XP ({Math.floor(percentage)}%)
+                                    {formatGroupedInteger(currentXP)} / {formatGroupedInteger(maxXP)} XP ({Math.floor(percentage)}%)
                                 </TooltipContent>
                             </Tooltip>
                         </TooltipProvider>

@@ -40,6 +40,7 @@ import {
 } from "../lib/game-data-reconcile";
 import { hashPayload } from "../lib/dofensive-sync";
 import { resolveGameDataSourceOwner } from "../lib/game-data-source-mode";
+import { GAME_DATA_CHANGELOG_KEEP_PER_DATASET } from "../lib/game-data-changelog";
 
 export type GameDataReconcilePass = "a" | "b" | "c" | "d" | "e" | "all";
 
@@ -1167,10 +1168,30 @@ async function runPassE(
     let created = 0;
     let updated = 0;
     let journal: JournalEntry[] = [];
+    const pushJournal = (entry: JournalEntry) => {
+        journal.push(entry);
+        // Le journal est borné par rétention (500 entrées/dataset) : inutile d'insérer des
+        // milliers de lignes qui seraient purgées aussitôt. On garde les dernières.
+        if (journal.length > GAME_DATA_CHANGELOG_KEEP_PER_DATASET) {
+            journal.splice(0, journal.length - GAME_DATA_CHANGELOG_KEEP_PER_DATASET);
+        }
+    };
     const flushJournal = async () => {
         if (journal.length === 0) return;
         await writeJournal(db, "monsters", journal, runId);
         journal = [];
+    };
+    // Écritures MonsterStat par paquets bornés (concurrence limitée) : le premier apply
+    // synchronise 5 205 fiches sans 5 205 allers-retours séquentiels.
+    const STAT_WRITE_BATCH_SIZE = 50;
+    const STAT_WRITE_CONCURRENCY = 10;
+    const pendingStatWrites: (() => Promise<unknown>)[] = [];
+    const flushStatWrites = async () => {
+        if (pendingStatWrites.length === 0) return;
+        const batch = pendingStatWrites.splice(0, pendingStatWrites.length);
+        for (let index = 0; index < batch.length; index += STAT_WRITE_CONCURRENCY) {
+            await Promise.all(batch.slice(index, index + STAT_WRITE_CONCURRENCY).map((write) => write()));
+        }
     };
     const monstersFile = buildSnapshotDatasetFilePath(
         baseDir,
@@ -1198,20 +1219,19 @@ async function runPassE(
             statUpdatesCount += 1;
             if (updateSamples.length < 10) updateSamples.push({ id: built.stat.id, name: built.stat.name });
             if (!apply) continue;
-            await db.monsterStat.update({
-                where: { monsterId: built.stat.id },
-                data: {
-                    monsterName: built.stat.name,
-                    stats: built.stat as unknown as Prisma.InputJsonValue,
-                    versionHash,
-                    lastSyncedAt: new Date(),
-                },
-            });
+            const stat = built.stat;
+            const updateData = {
+                monsterName: stat.name,
+                stats: stat as unknown as Prisma.InputJsonValue,
+                versionHash,
+                lastSyncedAt: new Date(),
+            };
+            pendingStatWrites.push(() => db.monsterStat.update({ where: { monsterId: stat.id }, data: updateData }));
             updated += 1;
-            journal.push({
+            pushJournal({
                 entityType: "monster_stat",
-                entityId: String(built.stat.id),
-                entityName: built.stat.name,
+                entityId: String(stat.id),
+                entityName: stat.name,
                 changeType: "MODIFIED",
             });
         } else {
@@ -1225,27 +1245,27 @@ async function runPassE(
                 });
             }
             if (!apply) continue;
-            await db.monsterStat.create({
-                data: {
-                    monsterId: built.stat.id,
-                    monsterName: built.stat.name,
-                    dungeonName: null,
-                    stats: built.stat as unknown as Prisma.InputJsonValue,
-                    versionHash,
-                    lastSyncedAt: new Date(),
-                },
-            });
+            const stat = built.stat;
+            const createData = {
+                monsterId: stat.id,
+                monsterName: stat.name,
+                dungeonName: null,
+                stats: stat as unknown as Prisma.InputJsonValue,
+                versionHash,
+                lastSyncedAt: new Date(),
+            };
+            pendingStatWrites.push(() => db.monsterStat.create({ data: createData }));
             created += 1;
-            journal.push({
+            pushJournal({
                 entityType: "monster_stat",
-                entityId: String(built.stat.id),
-                entityName: built.stat.name,
+                entityId: String(stat.id),
+                entityName: stat.name,
                 changeType: "NEW",
             });
         }
-        if (journal.length >= 500) await flushJournal();
+        if (pendingStatWrites.length >= STAT_WRITE_BATCH_SIZE) await flushStatWrites();
     }
-    await flushJournal();
+    await flushStatWrites();
 
     // Enrichissement des catalogues existants uniquement (jamais de nouvelle fiche Monster :
     // les 3 491 fiches manquantes restent une décision produit/SEO).
@@ -1345,7 +1365,7 @@ async function runPassE(
         if (plan.patch.imageUrl !== undefined) {
             fields.imageUrl = { before: plan.before.imageUrl, after: plan.patch.imageUrl };
         }
-        journal.push({
+        pushJournal({
             entityType: "monster_family",
             entityId: plan.before.id,
             entityName: plan.before.name,
@@ -1362,7 +1382,7 @@ async function runPassE(
         if (plan.patch.imageUrl !== undefined) {
             fields.imageUrl = { before: plan.before.imageUrl, after: plan.patch.imageUrl };
         }
-        journal.push({
+        pushJournal({
             entityType: "monster",
             entityId: plan.before.id,
             entityName: plan.patch.name ?? plan.before.name,

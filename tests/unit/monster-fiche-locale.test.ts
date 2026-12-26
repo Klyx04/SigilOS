@@ -354,5 +354,8 @@ describe("fiche publique et onglet interne — même source, même rendu", () =>
         const scope = readSource("src/server/game/normal-monster-scope.ts");
         expect(scope).toContain("loadClientMonsterCatalog");
         expect(scope).toMatch(/if \(!row\.documented\) continue;/);
+        expect(scope).toMatch(/if \(row\.origin !== "database"\) continue;/);
+        // Le comportement réel (ligne parasite `[object Object]` jamais au sitemap) est verrouillé
+        // dans `tests/unit/monster-catalog.test.ts` (catalogue + périmètre sitemap).
     });
 });

@@ -8,9 +8,16 @@
  * `monster-races.json`, fichiers statiques non mis à jour par la synchro des snapshots. Ici,
  * tout le bestiaire (5 205 fiches) suit le client à chaque passe E.
  *
+ * Fusion sûre : le référentiel statique versionné sert de **socle** (tous les ids connus) et
+ * seules les lignes `MonsterStat` réellement issues du snapshot client (`stats.source ===
+ * "client"`, nom/slug valides) le surchargent ou l'étendent (nouveau monstre du snapshot).
+ * Une ligne legacy DofusDB ou un nom parasite (`[object Object]`) n'entre jamais dans le
+ * catalogue. Ainsi une base partielle avant `--apply e` ne tronque jamais les listes.
+ *
  * Repli fail-soft : si la base est illisible (ou sous Vitest sans mock), on retombe sur les
  * fichiers statiques historiques — jamais d'écran vide. Les lignes en repli sont `documented:
- * false` (pas d'indexation automatique) et seront remplacées dès que la base répond.
+ * false` (pas d'indexation automatique) et ne sont jamais mises en cache mémoire : dès que la
+ * base répond, le catalogue réel est relu.
  */
 
 import { db } from "@/lib/prisma";
@@ -19,6 +26,14 @@ import { DB_READABLE } from "@/lib/dofensive-sync";
 import { listUnityMonsters } from "@/lib/unity-bestiary";
 import { monsterRaces, monsterSuperRaces } from "@/lib/monster-races";
 import { slugifyBossName } from "@/lib/boss-slug";
+import { isMonsterStatDocumented, monsterStatScore } from "@/lib/monster-stat-choice";
+import { subareaMonsterIds } from "@/lib/subarea-monsters";
+
+/**
+ * Préfixe de la clé Redis du sommaire `/bestiaire` ; le suffixe porte le nombre de fiches et
+ * `max(lastSyncedAt)` pour qu'un apply Passe E invalide le cache sans purge manuelle.
+ */
+export const BESTIARY_HUB_CACHE_KEY = "bestiary:hub:v4";
 
 export interface ClientMonsterCatalogRow {
     monsterId: number;
@@ -33,14 +48,30 @@ export interface ClientMonsterCatalogRow {
     subareaIds: number[];
     lastSyncedAt: Date | null;
     slug: string;
+    /** Origine de la ligne : base client synchronisée ou socle statique de repli. */
+    origin: "database" | "static";
+}
+
+interface InternalCatalogRow extends ClientMonsterCatalogRow {
+    /** Score de complétude (butins > source non-Unity), pour départager les homonymes. */
+    completeness: number;
+    syncedAtMs: number;
+}
+
+interface ClientMonsterCatalogState {
+    rows: InternalCatalogRow[];
+    bySlug: Map<string, InternalCatalogRow>;
+    degraded: boolean;
 }
 
 const CATALOG_CACHE_TTL_MS = 5 * 60 * 1000;
-let catalogCache: { rows: ClientMonsterCatalogRow[]; expiresAt: number } | null = null;
+let catalogCache: { state: ClientMonsterCatalogState; expiresAt: number } | null = null;
+let catalogInFlight: Promise<ClientMonsterCatalogState> | null = null;
 
-/** Vide le cache mémoire (tests / invalidation explicite). */
+/** Vide le cache mémoire (tests / invalidation explicite après apply Passe E). */
 export function resetClientMonsterCatalogCache(): void {
     catalogCache = null;
+    catalogInFlight = null;
 }
 
 function toInt(value: unknown): number | null {
@@ -59,12 +90,26 @@ function toRecord(value: unknown): Record<string, unknown> {
     return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
-function buildStaticFallbackRows(): ClientMonsterCatalogRow[] {
+/** Nom réellement publiable : jamais le `[object Object]` historique du siphon. */
+function isValidMonsterName(name: string): boolean {
+    return name.trim() !== "" && !/\[object\b/i.test(name);
+}
+
+function toSyncMs(value: Date | string | null | undefined): number {
+    if (!value) return 0;
+    const ms = value instanceof Date ? value.getTime() : new Date(value).getTime();
+    return Number.isFinite(ms) ? ms : 0;
+}
+
+function buildStaticFallbackRows(): InternalCatalogRow[] {
     const races = monsterRaces();
     const superRaces = monsterSuperRaces();
-    const rows: ClientMonsterCatalogRow[] = [];
+    const rows: InternalCatalogRow[] = [];
     for (const monster of listUnityMonsters()) {
         if (!monster || !(monster.id > 0) || !monster.name) continue;
+        if (!isValidMonsterName(monster.name)) continue;
+        const slug = slugifyBossName(monster.name);
+        if (!slug) continue;
         const raceId = Math.max(0, Math.floor(Number(monster.raceId) || 0));
         const race = races.get(raceId);
         const superRaceId = race?.superRaceId ?? null;
@@ -79,7 +124,10 @@ function buildStaticFallbackRows(): ClientMonsterCatalogRow[] {
             documented: false,
             subareaIds: [],
             lastSyncedAt: null,
-            slug: slugifyBossName(monster.name),
+            slug,
+            origin: "static",
+            completeness: 0,
+            syncedAtMs: 0,
         });
     }
     return rows;
@@ -90,11 +138,18 @@ function mapStoredMonsterStat(row: {
     monsterName: string;
     stats: unknown;
     lastSyncedAt: Date | null;
-}): ClientMonsterCatalogRow | null {
+}): InternalCatalogRow | null {
     const stats = toRecord(row.stats);
-    const id = toInt(stats.id) ?? row.monsterId;
+    // Seules les fiches écrites par la Passe E client sont souveraines dans le catalogue.
+    // Les lignes legacy (DofusDB/Dofensive, sans source ou `unity`) restent hors catalogue.
+    if (stats.source !== "client") return null;
+    const statsId = toInt(stats.id);
+    if (statsId !== null && statsId !== row.monsterId) return null;
+    const id = toInt(row.monsterId);
     const name = toText(stats.name) ?? toText(row.monsterName);
-    if (id === null || id <= 0 || !name) return null;
+    if (id === null || id <= 0 || !name || !isValidMonsterName(name)) return null;
+    const slug = slugifyBossName(name);
+    if (!slug) return null;
     const encyclo = toRecord(stats.encyclo);
     const names = toRecord(encyclo.names);
     const raceId = Math.max(0, toInt(stats.familyId ?? encyclo.raceId) ?? 0);
@@ -124,11 +179,86 @@ function mapStoredMonsterStat(row: {
         superRaceId,
         superRaceName,
         level: levels.length > 0 ? Math.min(...levels) : 0,
-        documented: stats.documented !== false,
+        documented: isMonsterStatDocumented(stats),
         subareaIds,
         lastSyncedAt: row.lastSyncedAt,
-        slug: slugifyBossName(name),
+        slug,
+        origin: "database",
+        completeness: monsterStatScore({ stats: stats as never }),
+        syncedAtMs: toSyncMs(row.lastSyncedAt),
     };
+}
+
+/** Préfère la fiche documentée, puis la plus complète, la plus fraîche, le plus petit id. */
+function compareCatalogRows(a: InternalCatalogRow, b: InternalCatalogRow): number {
+    if (a.documented !== b.documented) return a.documented ? -1 : 1;
+    if (a.completeness !== b.completeness) return b.completeness - a.completeness;
+    if (a.syncedAtMs !== b.syncedAtMs) return b.syncedAtMs - a.syncedAtMs;
+    return a.monsterId - b.monsterId;
+}
+
+async function loadCatalogInternal(): Promise<ClientMonsterCatalogState> {
+    const useCache = process.env.VITEST !== "true";
+    if (useCache && catalogCache && catalogCache.expiresAt > Date.now()) return catalogCache.state;
+    // Single-flight : `/bestiaire` charge le périmètre sitemap et les lignes en parallèle ;
+    // une seule lecture `MonsterStat` doit partir (idem requêtes concurrentes à froid).
+    if (catalogInFlight) return catalogInFlight;
+
+    const task = (async (): Promise<ClientMonsterCatalogState> => {
+        const byId = new Map<number, InternalCatalogRow>();
+        for (const row of buildStaticFallbackRows()) byId.set(row.monsterId, row);
+        let degraded = !DB_READABLE;
+        if (DB_READABLE) {
+            try {
+                const stored = await db.monsterStat.findMany({
+                    select: { monsterId: true, monsterName: true, stats: true, lastSyncedAt: true },
+                    orderBy: { monsterId: "asc" },
+                });
+                for (const row of stored) {
+                    const mapped = mapStoredMonsterStat(row);
+                    if (mapped) byId.set(mapped.monsterId, mapped);
+                }
+            } catch (error) {
+                degraded = true;
+                logger.warn("[monster-catalog] Lecture MonsterStat échouée — repli statique", {
+                    error: error instanceof Error ? error.message : String(error),
+                });
+            }
+        }
+        const rows = [...byId.values()].sort((a, b) => a.monsterId - b.monsterId);
+        const bySlug = new Map<string, InternalCatalogRow>();
+        for (const row of rows) {
+            const current = bySlug.get(row.slug);
+            if (!current || compareCatalogRows(row, current) < 0) bySlug.set(row.slug, row);
+        }
+        return { rows, bySlug, degraded };
+    })();
+
+    catalogInFlight = task;
+    try {
+        const state = await task;
+        // Un repli statique (base illisible) n'est jamais conservé 5 min : dès que la base
+        // revient, la requête suivante sert les vraies lignes (et le vrai drapeau `documented`).
+        if (useCache && !state.degraded) {
+            catalogCache = { state, expiresAt: Date.now() + CATALOG_CACHE_TTL_MS };
+        }
+        return state;
+    } finally {
+        if (catalogInFlight === task) catalogInFlight = null;
+    }
+}
+
+/**
+ * Charge le catalogue bestiaire complet. `degraded: true` signale un repli statique (base
+ * illisible ou coupée en test) : les appelants qui mettent en cache long (sommaire `/bestiaire`)
+ * ne doivent pas persister ce résultat dégradé.
+ */
+export async function loadClientMonsterCatalogState(): Promise<{
+    rows: ClientMonsterCatalogRow[];
+    degraded: boolean;
+}> {
+    const state = await loadCatalogInternal();
+    return { rows: state.rows, degraded: state.degraded };
 }
 
 /**
@@ -136,43 +266,40 @@ function mapStoredMonsterStat(row: {
  * mocks Prisma restent isolés). Repli statique si la base ne répond pas.
  */
 export async function loadClientMonsterCatalog(): Promise<ClientMonsterCatalogRow[]> {
-    const useCache = process.env.VITEST !== "true";
-    if (useCache && catalogCache && catalogCache.expiresAt > Date.now()) return catalogCache.rows;
-
-    let rows: ClientMonsterCatalogRow[] | null = null;
-    if (DB_READABLE) {
-        try {
-            const stored = await db.monsterStat.findMany({
-                select: { monsterId: true, monsterName: true, stats: true, lastSyncedAt: true },
-                orderBy: { monsterId: "asc" },
-            });
-            const mapped = stored
-                .map((row) => mapStoredMonsterStat(row))
-                .filter((row): row is ClientMonsterCatalogRow => row !== null);
-            if (mapped.length > 0) rows = mapped;
-        } catch (error) {
-            logger.warn("[monster-catalog] Lecture MonsterStat échouée — repli statique", {
-                error: error instanceof Error ? error.message : String(error),
-            });
-        }
-    }
-    if (!rows) rows = buildStaticFallbackRows();
-    if (useCache) catalogCache = { rows, expiresAt: Date.now() + CATALOG_CACHE_TTL_MS };
-    return rows;
+    const state = await loadCatalogInternal();
+    return state.rows;
 }
 
 /** Recherche par slug d'URL (`slugifyBossName`) dans le catalogue synchronisé. */
 export async function findClientMonsterCatalogBySlug(slug: string): Promise<ClientMonsterCatalogRow | null> {
     const key = String(slug ?? "").trim().toLowerCase();
     if (!key) return null;
-    const rows = await loadClientMonsterCatalog();
-    return rows.find((row) => row.slug === key) ?? null;
+    const state = await loadCatalogInternal();
+    return state.bySlug.get(key) ?? null;
 }
 
-/** Monstres d'une sous-zone (pour les écrans de zone) — même source que le reste du bestiaire. */
+/**
+ * Monstres d'une sous-zone (pour les écrans de zone) — même source que le reste du bestiaire.
+ * Les fiches `MonsterStat` issues du snapshot client font foi pour leur appartenance ; les
+ * fiches encore servies par le socle statique (base partielle avant `--apply e`) utilisent le
+ * dataset `subarea-monsters.json`, sans doublon. Après apply, tout vient de la base.
+ */
 export async function listClientMonstersBySubarea(subAreaId: number): Promise<ClientMonsterCatalogRow[]> {
     const id = Math.floor(Number(subAreaId) || 0);
     if (id <= 0) return [];
-    const rows = await loadClientMonsterCatalog();
-    return rows.filter((row) => row.subareaIds.includes(id));
+    const state = await loadCatalogInternal();
+    const byId = new Map(state.rows.map((row) => [row.monsterId, row]));
+    const selected = new Map<number, ClientMonsterCatalogRow>();
+    for (const row of state.rows) {
+        if (row.origin === "database" && row.subareaIds.includes(id)) {
+            selected.set(row.monsterId, row);
+        }
+    }
+    for (const monsterId of subareaMonsterIds(id)) {
+        if (selected.has(monsterId)) continue;
+        const row = byId.get(monsterId);
+        if (!row || row.origin !== "static") continue;
+        selected.set(row.monsterId, row);
+    }
+    return [...selected.values()].sort((a, b) => a.monsterId - b.monsterId);
 }

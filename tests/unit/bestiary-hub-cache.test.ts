@@ -23,11 +23,22 @@ const read = (rel: string) => fs.readFileSync(path.join(REPO_ROOT, rel), "utf8")
 
 describe("sommaire /bestiaire — donnée mise en cache, hors-écran ignoré", () => {
     const actions = read("src/server/actions/game-data-actions.ts");
+    const catalog = read("src/lib/monster-catalog.ts");
 
     it("`getBestiaryHub` passe par `withCache` avec un TTL d'une heure", () => {
-        expect(actions).toContain('const BESTIARY_HUB_CACHE_KEY = "bestiary:hub:v3";');
-        expect(actions).toContain('const BESTIARY_HUB_TTL_SECONDS = 3600;');
-        expect(actions).toContain("withCache(BESTIARY_HUB_CACHE_KEY, BESTIARY_HUB_TTL_SECONDS");
+        expect(catalog).toContain('export const BESTIARY_HUB_CACHE_KEY = "bestiary:hub:v4";');
+        expect(actions).toContain("const BESTIARY_HUB_TTL_SECONDS = 3600;");
+        expect(actions).toContain("withCache(");
+        expect(actions).toContain("() => !degraded");
+        // La clé inclut l'état base : un apply Passe E la fait changer sans purge Redis manuelle.
+        expect(actions).toContain("async function bestiaryHubCacheKey");
+        expect(actions).toContain("db.monsterStat.aggregate");
+    });
+
+    it("`withCache` accepte un prédicat pour ne jamais persister un résultat dégradé", () => {
+        const cache = read("src/lib/cache.ts");
+        expect(cache).toContain("shouldCache?: (value: T) => boolean");
+        expect(cache).toContain("!shouldCache || shouldCache(data)");
     });
 
     it("la construction du sommaire est PURE (cachable telle quelle, aucune IO)", () => {

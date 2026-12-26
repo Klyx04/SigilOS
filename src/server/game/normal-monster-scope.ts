@@ -72,10 +72,11 @@ export async function listSiphonedNormalMonsterSlugs(): Promise<SiphonedNormalMo
         // Seules les fiches **documentées** (déjà en base avant la Passe E) restent indexables ;
         // les fiches catalogue ajoutées par la synchro client sont en `noindex`.
         if (!row.documented) continue;
+        // Une ligne du socle statique n'est jamais indexable et un slug doit être réellement
+        // porté par une fiche `MonsterStat` client valide (pas de nom parasite `[object Object]`).
+        if (row.origin !== "database") continue;
         const slug = row.slug;
         if (!slug || seen.has(slug) || excluded.has(slug)) continue;
-        // Un slug valide et unique dans le catalogue garantit que la fiche répond (pas de nom
-        // parasite `[object Object]` ni de doublon).
         seen.add(slug);
         out.push({ slug, lastSyncedAt: row.lastSyncedAt });
     }

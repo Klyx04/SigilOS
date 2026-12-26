@@ -1,10 +1,12 @@
 /**
- * Catalogue bestiaire client (Passe E) : lecture des `MonsterStat` synchronisés pour les
- * listes/familles/filtres, drapeau `documented` (SEO), repli statique si base illisible.
+ * Catalogue bestiaire client (Passe E) : fusion socle statique + `MonsterStat` client,
+ * listes/familles/filtres, drapeau `documented` (SEO), sous-zones, repli fail-soft et
+ * invalidation/cache.
  */
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
+import { subareaMonsterIds } from "@/lib/subarea-monsters";
 
 const {
     monsterStatFindMany,
@@ -56,6 +58,7 @@ function storedRow(overrides: Record<string, unknown> = {}) {
             documented: true,
             familyId: 9,
             grades: [{ level: 30, lifePoints: 610 }],
+            drops: [{ objectId: 10917, name: "Cuir de Bouftou", percent: 53 }],
             encyclo: {
                 raceId: 9,
                 superRaceId: 2,
@@ -139,11 +142,12 @@ afterEach(() => {
     vi.unstubAllEnvs();
 });
 
-describe("loadClientMonsterCatalog — base synchronisée", () => {
-    it("mappe identité, famille, niveau, sous-zones et drapeau documented", async () => {
+describe("loadClientMonsterCatalog — fusion base client + socle statique", () => {
+    it("mappe identité, famille, niveau, sous-zones et drapeau documented depuis la base", async () => {
         const rows = await catalog.loadClientMonsterCatalog();
-        expect(rows.map((row) => row.monsterId)).toEqual([147, 500, 489]);
-        expect(rows[0]).toMatchObject({
+        // La base partielle (3 lignes) ne tronque jamais le socle statique complet.
+        expect(rows.length).toBeGreaterThanOrEqual(5205);
+        expect(rows.find((row) => row.monsterId === 147)).toMatchObject({
             monsterId: 147,
             name: "Bouftou Royal",
             raceId: 9,
@@ -154,8 +158,9 @@ describe("loadClientMonsterCatalog — base synchronisée", () => {
             documented: true,
             subareaIds: [82],
             slug: "bouftou-royal",
+            origin: "database",
         });
-        expect(rows[1]).toMatchObject({
+        expect(rows.find((row) => row.monsterId === 500)).toMatchObject({
             monsterId: 500,
             raceId: 196,
             raceName: "Monstres de quête de Pwâk",
@@ -165,10 +170,14 @@ describe("loadClientMonsterCatalog — base synchronisée", () => {
             documented: false,
             subareaIds: [471],
             slug: "monstre-de-quete",
+            origin: "database",
         });
+        const untouched = rows.find((row) => row.origin === "static" && row.monsterId > 0);
+        expect(untouched).toBeDefined();
+        expect(untouched?.documented).toBe(false);
     });
 
-    it("une fiche legacy sans champ documented reste documentée ; une fiche explicite false non", async () => {
+    it("une fiche client legacy sans champ documented reste documentée ; une fiche explicite false non", async () => {
         monsterStatFindMany.mockResolvedValue([
             storedRow({ stats: { id: 147, name: "Bouftou Royal", source: "client", familyId: 9, encyclo: {} } }),
             storedRow({
@@ -177,23 +186,139 @@ describe("loadClientMonsterCatalog — base synchronisée", () => {
                 stats: { id: 501, name: "Catalogue", source: "client", documented: false, encyclo: {} },
             }),
         ]);
+        catalog.resetClientMonsterCatalogCache();
         const rows = await catalog.loadClientMonsterCatalog();
         expect(rows.find((row) => row.monsterId === 147)?.documented).toBe(true);
         expect(rows.find((row) => row.monsterId === 501)?.documented).toBe(false);
     });
 
-    it("sert les sous-zones et la résolution par slug depuis la base", async () => {
-        const bySubarea = await catalog.listClientMonstersBySubarea(471);
-        expect(bySubarea.map((row) => row.monsterId)).toEqual([500]);
-        const bySlug = await catalog.findClientMonsterCatalogBySlug("monstre-de-quete");
-        expect(bySlug?.monsterId).toBe(500);
-        expect(await catalog.findClientMonsterCatalogBySlug("inconnu-xyz")).toBeNull();
+    it("ignore lignes legacy non-client, noms parasites et garde le socle statique ; accepte un nouveau monstre client", async () => {
+        monsterStatFindMany.mockResolvedValue([
+            storedRow({
+                monsterId: 99999,
+                monsterName: "[object Object]",
+                stats: { id: 99999, name: "[object Object]", source: "client", documented: true, encyclo: {} },
+            }),
+            storedRow({
+                monsterId: 88888,
+                monsterName: "Legacy",
+                stats: { id: 88888, name: "Legacy", source: "dofusdb", documented: true, encyclo: {} },
+            }),
+            storedRow({
+                monsterId: 147,
+                monsterName: "Bouftou Royal",
+                stats: { id: 147, name: "Bouftou Royal", source: "dofusdb", documented: true, encyclo: {} },
+            }),
+            storedRow({
+                monsterId: 77777,
+                monsterName: "Nouveau Monstre",
+                stats: {
+                    id: 77777,
+                    name: "Nouveau Monstre",
+                    source: "client",
+                    documented: false,
+                    encyclo: {},
+                },
+            }),
+        ]);
+        catalog.resetClientMonsterCatalogCache();
+        const rows = await catalog.loadClientMonsterCatalog();
+        expect(rows.some((row) => row.slug === "object-object")).toBe(false);
+        expect(rows.some((row) => row.monsterId === 99999 || row.monsterId === 88888)).toBe(false);
+        const bouftou = rows.find((row) => row.monsterId === 147);
+        expect(bouftou?.origin).toBe("static");
+        expect(bouftou?.documented).toBe(false);
+        const nouveau = rows.find((row) => row.monsterId === 77777);
+        expect(nouveau).toMatchObject({ name: "Nouveau Monstre", origin: "database", documented: false });
+
+        const slugs = await scope.listSiphonedNormalMonsterSlugs();
+        expect(slugs.map((row) => row.slug)).not.toContain("object-object");
+        expect(slugs).toEqual([]);
     });
 
-    it("le sitemap ne garde que les fiches documentées, hors boss/avis/titans", async () => {
+    it("préfère la fiche documentée, puis la plus complète, pour résoudre un homonyme", async () => {
+        monsterStatFindMany.mockResolvedValue([
+            storedRow({
+                monsterId: 7835,
+                monsterName: "Bouftou Royal",
+                stats: {
+                    id: 7835,
+                    name: "Bouftou Royal",
+                    source: "client",
+                    documented: false,
+                    drops: [{ objectId: 10917, percent: 53 }],
+                    encyclo: { raceId: 298 },
+                },
+            }),
+            storedRow({
+                monsterId: 147,
+                monsterName: "Bouftou Royal",
+                stats: { id: 147, name: "Bouftou Royal", source: "client", documented: false, drops: [], encyclo: {} },
+            }),
+        ]);
+        catalog.resetClientMonsterCatalogCache();
+        const sansDoc = await catalog.findClientMonsterCatalogBySlug("bouftou-royal");
+        expect(sansDoc?.monsterId).toBe(7835);
+
+        monsterStatFindMany.mockResolvedValue([
+            storedRow({
+                monsterId: 7835,
+                monsterName: "Bouftou Royal",
+                stats: {
+                    id: 7835,
+                    name: "Bouftou Royal",
+                    source: "client",
+                    documented: false,
+                    drops: [{ objectId: 10917, percent: 53 }],
+                    encyclo: {},
+                },
+            }),
+            storedRow({
+                monsterId: 147,
+                monsterName: "Bouftou Royal",
+                stats: { id: 147, name: "Bouftou Royal", source: "client", documented: true, drops: [], encyclo: {} },
+            }),
+        ]);
+        catalog.resetClientMonsterCatalogCache();
+        const avecDoc = await catalog.findClientMonsterCatalogBySlug("bouftou-royal");
+        expect(avecDoc?.monsterId).toBe(147);
+    });
+
+    it("sitemap : seules les fiches documentées en base, hors boss/avis/titans", async () => {
         const slugs = await scope.listSiphonedNormalMonsterSlugs();
         expect(slugs.map((row) => row.slug)).toEqual(["piou-rouge"]);
         expect(slugs[0].lastSyncedAt).toBe(NOW);
+    });
+
+    it("sous-zone : base client prioritaire + complément statique sans doublon", async () => {
+        const staticIds = subareaMonsterIds(471);
+        expect(staticIds.length).toBeGreaterThan(0);
+        const rows = await catalog.listClientMonstersBySubarea(471);
+        expect(rows.some((row) => row.monsterId === 500 && row.origin === "database")).toBe(true);
+        for (const staticId of staticIds) {
+            expect(rows.some((row) => row.monsterId === staticId)).toBe(true);
+        }
+        expect(new Set(rows.map((row) => row.monsterId)).size).toBe(rows.length);
+    });
+
+    it("sous-zone : une fiche client fait foi et n'est pas ré-ajoutée par l'ancien mapping statique", async () => {
+        const staticId = subareaMonsterIds(471)[0];
+        monsterStatFindMany.mockResolvedValue([
+            storedRow({
+                monsterId: staticId,
+                monsterName: "Monstre déplacé",
+                stats: {
+                    id: staticId,
+                    name: "Monstre déplacé",
+                    source: "client",
+                    documented: false,
+                    encyclo: { subareaIds: [999] },
+                },
+            }),
+        ]);
+        catalog.resetClientMonsterCatalogCache();
+        const rows = await catalog.listClientMonstersBySubarea(471);
+        expect(rows.some((row) => row.monsterId === staticId)).toBe(false);
     });
 
     it("résout une fiche par slug depuis le catalogue, avec son drapeau documented", async () => {
@@ -219,21 +344,88 @@ describe("loadClientMonsterCatalog — base synchronisée", () => {
         });
     });
 
-    it("repli statique si la base est illisible, sans indexer automatiquement", async () => {
+    it("une fiche legacy non-client n'est jamais indexable même lue par id", async () => {
+        monsterStatFindUnique.mockResolvedValue({
+            monsterName: "Legacy",
+            lastSyncedAt: NOW,
+            stats: { id: 600, name: "Legacy", source: "dofusdb" },
+        });
+        const fiche = await core.getLocalMonsterFiche(600);
+        expect(fiche?.source).toBe("siphon");
+        expect(fiche?.documented).toBe(false);
+    });
+
+    it("repli statique dégradé si la base est illisible, jamais mis en cache 5 min", async () => {
         monsterStatFindMany.mockRejectedValue(new Error("db down"));
         catalog.resetClientMonsterCatalogCache();
-        const rows = await catalog.loadClientMonsterCatalog();
-        expect(rows.length).toBeGreaterThan(5000);
-        expect(rows.some((row) => row.monsterId === 489 && row.name === "Piou Rouge")).toBe(true);
-        expect(rows.every((row) => row.documented === false)).toBe(true);
+        const degraded = await catalog.loadClientMonsterCatalogState();
+        expect(degraded.degraded).toBe(true);
+        expect(degraded.rows.length).toBeGreaterThan(5000);
+        expect(degraded.rows.some((row) => row.monsterId === 489 && row.name === "Piou Rouge")).toBe(true);
+        expect(degraded.rows.every((row) => row.documented === false)).toBe(true);
+
+        // La base revient : sans reset, on relit immédiatement les vraies fiches documentées.
+        monsterStatFindMany.mockResolvedValue([
+            storedRow({
+                monsterId: 147,
+                monsterName: "Bouftou Royal",
+                stats: {
+                    id: 147,
+                    name: "Bouftou Royal",
+                    source: "client",
+                    documented: true,
+                    encyclo: { raceId: 9 },
+                },
+            }),
+        ]);
+        const recovered = await catalog.loadClientMonsterCatalogState();
+        expect(recovered.degraded).toBe(false);
+        expect(recovered.rows.find((row) => row.monsterId === 147)?.documented).toBe(true);
+    });
+
+    it("single-flight : le sommaire et le périmètre sitemap ne lancent qu'une lecture MonsterStat", async () => {
+        let resolveRows: (rows: unknown[]) => void = () => undefined;
+        monsterStatFindMany.mockImplementation(
+            () =>
+                new Promise((resolve) => {
+                    resolveRows = resolve;
+                }),
+        );
+        catalog.resetClientMonsterCatalogCache();
+        const first = catalog.loadClientMonsterCatalog();
+        const second = scope.listSiphonedNormalMonsterSlugs();
+        await Promise.resolve();
+        resolveRows([
+            storedRow(),
+            storedRow({
+                monsterId: 489,
+                monsterName: "Piou Rouge",
+                stats: {
+                    id: 489,
+                    name: "Piou Rouge",
+                    source: "client",
+                    documented: true,
+                    familyId: 33,
+                    grades: [{ level: 2 }],
+                    encyclo: { raceId: 33, superRaceId: 1, names: { raceName: "Pious" } },
+                },
+            }),
+        ]);
+        const [rows, slugs] = await Promise.all([first, second]);
+        expect(rows.length).toBeGreaterThanOrEqual(5205);
+        expect(slugs.map((row) => row.slug)).toEqual(["piou-rouge"]);
+        expect(monsterStatFindMany).toHaveBeenCalledTimes(1);
     });
 
     it("les listes/familles/zones de game-data-actions lisent le catalogue synchronisé", () => {
         const actions = readFileSync("src/server/actions/game-data-actions.ts", "utf8");
+        const catalogSource = readFileSync("src/lib/monster-catalog.ts", "utf8");
         expect(actions).toContain("loadClientMonsterCatalog()");
+        expect(actions).toContain("loadClientMonsterCatalogState()");
         expect(actions).toContain("listClientMonstersBySubarea");
         expect(actions).toContain("buildSubareaFamiliesFromCatalog");
         expect(actions).not.toContain("listUnityMonsters()");
         expect(actions).not.toContain("localMonsterRaces");
+        expect(catalogSource).toContain('export const BESTIARY_HUB_CACHE_KEY = "bestiary:hub:v4";');
     });
 });

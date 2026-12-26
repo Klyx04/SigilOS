@@ -35,6 +35,7 @@ import { NO_DAMAGE_BONUS, type MonsterDamageStats } from "@/lib/dofus-monster-da
 import { deriveGradeCombatStats } from "@/lib/dofus-monster-grades";
 import { isLegacyWriterDormant } from "@/lib/game-data-source-mode";
 import { findClientMonsterCatalogBySlug } from "@/lib/monster-catalog";
+import { isMonsterStatDocumented } from "@/lib/monster-stat-choice";
 
 type ActionResponse<T = void> = {
     success: boolean;
@@ -417,7 +418,7 @@ export async function getLocalMonsterFiche(identifier: string | number): Promise
                     monsterId: numeric,
                     name,
                     source: "siphon",
-                    documented: byId.data.documented !== false,
+                    documented: isMonsterStatDocumented(byId.data),
                     data: enrichWithUnityData(byId.data, name, numeric),
                 };
             }
@@ -433,7 +434,7 @@ export async function getLocalMonsterFiche(identifier: string | number): Promise
                         monsterId: catalogMatch.monsterId,
                         name,
                         source: "siphon",
-                        documented: catalogMatch.documented,
+                        documented: catalogMatch.documented && isMonsterStatDocumented(byId.data),
                         data: enrichWithUnityData(byId.data, name, catalogMatch.monsterId),
                     };
                 }
@@ -447,7 +448,7 @@ export async function getLocalMonsterFiche(identifier: string | number): Promise
                 monsterId: Number(byName.data.id) || unityEntry?.id || numeric,
                 name: String(byName.data.name ?? "").trim() || name,
                 source: "siphon",
-                documented: byName.data.documented !== false,
+                documented: isMonsterStatDocumented(byName.data),
                 data: enrichWithUnityData(byName.data, name, unityEntry?.id),
             };
         }

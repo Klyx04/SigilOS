@@ -56,6 +56,20 @@ export function monsterStatScore(row: Pick<MonsterStatChoiceRow, "stats"> | null
  * Meilleure ligne à servir : score de complétude le plus haut, puis `lastSyncedAt` le plus
  * récent. `null` si la liste est vide (ou n'en contient aucune ligne exploitable).
  */
+/**
+ * Une fiche `MonsterStat` est-elle **documentée** (indexable / sitemap) ?
+ *  · `documented: false` explicite (fiche catalogue ajoutée par la Passe E complète) ⇒ non ;
+ *  · `documented: true` ou absent sur une fiche issue du snapshot client historique ⇒ oui ;
+ *  · ligne legacy DofusDB/Dofensive sans marqueur ⇒ non (fail-closed SEO).
+ */
+export function isMonsterStatDocumented(stats: unknown): boolean {
+    if (!stats || typeof stats !== "object" || Array.isArray(stats)) return false;
+    const record = stats as Record<string, unknown>;
+    if (record.documented === false) return false;
+    if (record.documented === true) return true;
+    return record.source === "client";
+}
+
 export function pickBestMonsterStatRow(
     rows: readonly (MonsterStatChoiceRow | null | undefined)[] | null | undefined
 ): MonsterStatChoiceRow | null {

@@ -1,5 +1,6 @@
 import type { DaScopeBlock } from "./da-scope";
 import { raidImagePath } from "./calendar-event-images";
+import { loadHtml } from "./html-lite";
 
 export type GuideDaBlock = Exclude<DaScopeBlock, "custom">;
 
@@ -97,16 +98,14 @@ export interface GuideFaqItem {
   answer: string;
 }
 
+/**
+ * Texte visible d'un fragment HTML (FAQ JSON-LD / extraction).
+ * Passe par le parseur `html-lite` (parse5) : décodage des entités en UNE passe
+ * et suppression des balises par l'arbre, pas par regex — élimine le double
+ * décodage (`&amp;lt;` → `<`) et la sanitisation incomplète (CodeQL #144/#145).
+ */
 function stripTags(html: string): string {
-  return html
-    .replace(/<[^>]+>/g, "")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/\s+/g, " ")
-    .trim();
+  return loadHtml(html)("body").text().replace(/\s+/g, " ").trim();
 }
 
 /**

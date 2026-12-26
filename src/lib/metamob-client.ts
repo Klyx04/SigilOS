@@ -446,6 +446,19 @@ export class MetamobApiError extends Error {
     }
 }
 
+/**
+ * Rejet 4xx d'une écriture Metamob (demande utilisateur invalide / refusée côté
+ * client) : cas attendu à tracer en `warn`, pas une panne à lever en Issue Sentry.
+ * Les 5xx / erreurs réseau restent des `API_ERROR` à logguer en `error`.
+ */
+export function isMetamobClientRejection(error: unknown): boolean {
+    return (
+        error instanceof MetamobApiError &&
+        error.code === "API_ERROR" &&
+        /^Erreur 4\d\d\b/.test(error.message)
+    );
+}
+
 // I-08: Retry with exponential backoff on transient errors (429/5xx).
 // The original 3s timeout was too short under load and there was no retry,
 // causing intermittent failures and empty dashboards when Metamob is slow.

@@ -163,16 +163,28 @@ export async function updateTrialEndSettings(
  *  - `soon` : échéance dans les **3 jours** (J-3).
  * Appelé par le cron `sync-members` : pas de nouvelle tâche planifiée.
  */
+export type PrefetchedTrialGuild = {
+    id: string;
+    name: string | null;
+    trialEndNotifyChannelId: string | null;
+    rolesMapping: unknown;
+};
+
 async function notifyTrialsForGuild(
     discordGuildId: string,
-    mode: "ended" | "soon"
+    mode: "ended" | "soon",
+    prefetchedGuild?: PrefetchedTrialGuild | null
 ): Promise<{ checked: number; notified: number }> {
     const result = { checked: 0, notified: 0 };
 
-    const guild = await db.guildConfig.findUnique({
-        where: { discordGuildId },
-        select: { id: true, name: true, trialEndNotifyChannelId: true, rolesMapping: true },
-    });
+    // Le cron `sync-members` précharge les GuildConfig (une requête) et les passe ici :
+    // `undefined` = appel hors cron → repli sur la lecture par guilde.
+    const guild = prefetchedGuild === undefined
+        ? await db.guildConfig.findUnique({
+              where: { discordGuildId },
+              select: { id: true, name: true, trialEndNotifyChannelId: true, rolesMapping: true },
+          })
+        : prefetchedGuild;
     if (!guild?.trialEndNotifyChannelId) return result;
 
     // Ping des **rôles staff autorisés** (permission « Gérer les membres ») : l'oubli de
@@ -322,15 +334,17 @@ async function notifyTrialsForGuild(
 
 /** Fin d'essai (échéance passée) — une fois par membre et par échéance. */
 export async function notifyEndedTrialsForGuild(
-    discordGuildId: string
+    discordGuildId: string,
+    prefetchedGuild?: PrefetchedTrialGuild | null
 ): Promise<{ checked: number; notified: number }> {
-    return notifyTrialsForGuild(discordGuildId, "ended");
+    return notifyTrialsForGuild(discordGuildId, "ended", prefetchedGuild);
 }
 
 /** Alerte J-3 (échéance dans les 3 jours) — une fois par membre et par échéance. */
 export async function notifyUpcomingTrialEndsForGuild(
-    discordGuildId: string
+    discordGuildId: string,
+    prefetchedGuild?: PrefetchedTrialGuild | null
 ): Promise<{ checked: number; notified: number }> {
-    return notifyTrialsForGuild(discordGuildId, "soon");
+    return notifyTrialsForGuild(discordGuildId, "soon", prefetchedGuild);
 }
 

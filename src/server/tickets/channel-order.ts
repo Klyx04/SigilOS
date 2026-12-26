@@ -16,17 +16,20 @@ import { computeTicketChannelOrder } from "@/lib/tickets/channel-order";
  * lire les positions réelles (le `fetchGuildChannels` global a un TTL de 60 s).
  */
 export async function syncTicketChannelOrderForGuild(
-    discordGuildId: string
+    discordGuildId: string,
+    prefetchedGuild?: { id: string } | null
 ): Promise<{ success: boolean; moved: number; error?: string }> {
     try {
-        const guild = await db.guildConfig.findUnique({
-            where: { discordGuildId },
-            select: { id: true },
-        });
-        if (!guild) return { success: true, moved: 0 };
+        const guildId = prefetchedGuild === undefined
+            ? (await db.guildConfig.findUnique({
+                  where: { discordGuildId },
+                  select: { id: true },
+              }))?.id
+            : prefetchedGuild?.id;
+        if (!guildId) return { success: true, moved: 0 };
 
         const tickets = await db.ticketRecord.findMany({
-            where: { guildId: guild.id, discordChannelId: { not: null } },
+            where: { guildId, discordChannelId: { not: null } },
             select: {
                 discordChannelId: true,
                 ticketNumber: true,

@@ -200,6 +200,7 @@
 | ID | Chantier | Livré |
 |---|---|---|
 | `BULLMQ-6-SCHEDULERS` | BullMQ 6.9.2 : Job Schedulers, reprise des schedulers v5 + purge doublons — verrou `cron-schedulers` (9) | 26/12/2026 |
+| `ALERTES-SENTRY-CODEQL` | Hydratations (Rush, missions, dashboard, guilde), querySelector doc, bruit Sentry, N+1 sync-members, CodeQL `guide-theme` — verrou `alertes-sentry-codeql` | 26/12/2026 |
 | `GUIDES-RAIDS-VISUEL-OVERLAY` | Guides raid : visuels réels calendrier + icônes Dofus FR/EN ; overlays : chrome Gouache, minuteur lumière corrigé — verrous `guides-raid-*`, `raid-overlay-da-lot6` | 26/12/2026 |
 | `PILOTE-DA-COQUE-DJ` | Pilote DA « carnet de guilde » — coque dashboard (sidebar bannière de guilde + topbar) et Donjons & Quêtes (en-tête peint, filtres, cartes, boutons) — verrou `da-pilote-coque-dj` (11) | 25/12/2026 |
 | `AUDIT-SUPPRESSIONS` | Audit 24/12 (suppressions, JWT, e-mail, essais, rappels, pilote) | 24/12/2026 |
@@ -295,7 +296,7 @@
 | `DOFUSBOOK-FORCE` | Dofusbook — `force` de bout en bout (worker sans cache, TTL 60 s, `changed` renvoyé, stats `ii`/`ic` comptées) puis relais **redéployé** (`175b2e54`, en-tête `X-SigilOS-Cache`) — verrou `dofusbook-sync-force` **7** | 25-26/10/2026 |
 | `DONJON-ETAT` | Rush — coche donjon de bout en bout : table `PlayerGuideDungeonState` (**une coche par quête × donjon**, migration `20270115000000`), refus à la validation (quête **et** bloc), décocher un donjon **dévalide** la quête | 21/10/2026 |
 | `RUSH-OVERLAY-DONJON` | Overlay — verrou de donjons requis (`missingRequiredDungeons` + vignettes, clic ciblé), Toaster **dédié** dans le portail PiP, carte donjon refaite — verrou `rush-overlay-dungeon-gate` **12** | 22/10/2026 |
-| `OCRE-VIGNETTES` | Quête Ocre — vignettes : l'image est résolue **par nom** dans `Archimonstre` puis proxifiée (espace apparence `?sprite=1`), au lieu de l'id Metamob (347 = introuvable, 2508 = un autre monstre) et de l'URL Metamob distante que `ocreMonsterImageUrl` refuse ; chaîne de repli extraite en règle pure `ocreMonsterThumbChain` (plus de 404 `.webp` par vignette) — verrou `rush-overlay-ocre` **46** | 09/11/2026 |
+| `OCRE-VIGNETTES` | Quête Ocre — vignettes résolues par nom dans `Archimonstre` puis proxifiées (plus de 404 `.webp`), chaîne `ocreMonsterThumbChain` — verrou `rush-overlay-ocre` **46** | 09/11/2026 |
 | `ROLES-ESSAI` | Cycle de vie — rôles Discord **optionnels** (essai, confirmé, retrait), réglage **Paramètres ▸ Fin d'essai**, règle pure `filterAssignableRoles` ; **V2** case « me montrer avant d'appliquer » (colonne `trialConfirmRoleChange`, migration additive) + garde fail-closed — verrous `assignable-roles` **7** · `trial-roles` **9** | 09/11/2026 |
 | `SENTRY-BRUIT-METAMOB` | Bruit Sentry — un **429 Metamob** (cas prévu, la file se met en pause via `retryAfterMs`) n'est plus loggué en `error` ; le calendrier et les événements **déchiffrent** la clé API avant `/v1/kralove` (elle partait chiffrée ⇒ **400**) et l'échec Krala passe en `warn` (config utilisateur / amont) — verrou `sentry-bruit-metamob` **3** | 09/11/2026 |
 | `OCRE-VIGNETTES-ISO` | Quête Ocre — conversion unique `toOcrePanelData` partout ; proxy `/api/assets-dofus` logge la cause d'un échec — verrous `rush-overlay-ocre` **48**, `assets-dofus-diagnostic` **2** | 09/11/2026 |

@@ -81,6 +81,6 @@ describe("tickets — câblage Discord", () => {
     expect(actions).toContain("scheduleTicketChannelOrderSync(");
     expect(actions).toContain("syncTicketChannelOrderForGuild");
     const cron = read("src/app/api/cron/sync-members/route.ts");
-    expect(cron).toContain("syncTicketChannelOrderForGuild(guildId)");
+    expect(cron).toContain("syncTicketChannelOrderForGuild(guildId, guild)");
   });
 });

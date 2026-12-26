@@ -138,7 +138,7 @@ export default async function GuildMemberPresentationPage({ params }: Props) {
                                 {guild.foundedDate && (
                                     <div className="flex items-center gap-1.5">
                                         <Calendar className="w-4 h-4" />
-                                        <span>Guilde fondée le {new Date(guild.foundedDate).toLocaleDateString("fr-FR", { year: 'numeric', month: 'long', day: 'numeric' })}</span>
+                                        <span>Guilde fondée le {new Date(guild.foundedDate).toLocaleDateString("fr-FR", { year: 'numeric', month: 'long', day: 'numeric', timeZone: "Europe/Paris" })}</span>
                                     </div>
                                 )}
                             </div>

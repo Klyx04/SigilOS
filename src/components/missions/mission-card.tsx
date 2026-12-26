@@ -524,7 +524,7 @@ export function MissionCard({
                                         <div className="flex flex-col flex-1 min-w-0">
                                             <span className="text-xs font-bold text-foreground truncate">{val.pseudo}</span>
                                             <span className="text-[10px] text-muted-foreground">
-                                                Validé le {new Date(val.date).toLocaleDateString('fr-FR')}
+                                                Validé le {new Date(val.date).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })}
                                             </span>
                                         </div>
                                     </div>

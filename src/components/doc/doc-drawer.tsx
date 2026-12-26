@@ -102,7 +102,9 @@ export function DocDrawer({ guildId }: DocDrawerProps) {
     const scrollToHeading = (id: string) => {
         setActiveHeadingId(id);
         if (!scrollContainerRef.current) return;
-        const target = scrollContainerRef.current.querySelector(`#${id}`);
+        // `getElementById` accepte les IDs commençant par un chiffre (ex. `1-crer-une-run`),
+        // contrairement à `querySelector('#...')` qui lève une SyntaxError CSS.
+        const target = document.getElementById(id);
         if (target) {
             target.scrollIntoView({ behavior: "smooth", block: "start" });
         }

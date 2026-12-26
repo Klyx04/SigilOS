@@ -55,6 +55,18 @@ describe("Lot 4 — guideThemeFor & extractFaqFromHtml", () => {
     it("retourne un tableau vide sans section FAQ", () => {
         expect(extractFaqFromHtml("<h2>I. Intro</h2><p>Bonjour</p>")).toEqual([]);
     });
+
+    it("neutralise le double décodage et les balises dans les réponses FAQ (CodeQL #144/#145)", () => {
+        const html = `
+            <h2>Questions fréquentes</h2>
+            <h3>Q1</h3><p>&amp;lt;script&amp;gt;alert(1)&amp;lt;/script&amp;gt;</p>
+            <h3>Q2</h3><p><img src="x" onerror="alert(1)">Texte <strong>sûr</strong></p>
+        `;
+        expect(extractFaqFromHtml(html)).toEqual([
+            { question: "Q1", answer: "&lt;script&gt;alert(1)&lt;/script&gt;" },
+            { question: "Q2", answer: "Texte sûr" },
+        ]);
+    });
 });
 
 describe("Lot 4 — DA Gouache Wakfu sur /guides et /guides/[slug]", () => {

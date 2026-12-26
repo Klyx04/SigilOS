@@ -205,6 +205,7 @@
 | `RUSH-BLOCS-METIERS-KAMAS` | Rush : blocs, métiers, Kamas — verrous `rush-public-block-toggle`, `rush-metier-kamas`, `guest-progress` | 26/12/2026 |
 | `RBAC-CLOTURE-STAFF` | Clôture staff DJ/Quêtes/Songes/calendrier/raids — `rbac-cloture-staff` | 26/12/2026 |
 | `RBAC-CLARTE` | RBAC : modération séparée, libellés, 4 sensibles, vue par rôle + modèles, raid officer autonome — `rbac-clarte` (16) | 26/12/2026 |
+| `PILOTAGE-REVUE-GOUACHE` | Pilotage : revue + RBAC cible→droits + DA Gouache — `pilotage-revue` (9), `pilotage-gouache` (5) | 26/12/2026 |
 | `GUIDES-RAIDS-VISUEL-OVERLAY` | Guides raid : visuels réels, icônes FR/EN ; overlays Gouache, minuteur — verrous `guides-raid-*`, `raid-overlay-da-lot6` | 26/12/2026 |
 | `PILOTE-DA-COQUE-DJ` | Pilote DA « carnet de guilde » — coque dashboard (sidebar + topbar) et Donjons & Quêtes (en-tête peint, filtres, cartes, boutons) — verrou `da-pilote-coque-dj` (11) | 25/12/2026 |
 | `AUDIT-SUPPRESSIONS` | Audit 24/12 (suppressions, JWT, e-mail, essais, rappels, pilote) | 24/12/2026 |
@@ -213,7 +214,7 @@
 | `UI-CALENDAR` | Calendrier — DA Gouache (en-tête illustré Gouache, grille, cartes, 7 modales) — verrou `calendar-da-gouache` (5) | 21/12/2026 |
 | `UI-SERVICES` | Services — DA Gouache (9 modales) — verrou `services-da-gouache` (8) | 21/12/2026 |
 | `UI-DJ` | Donjons & Quêtes — DA Gouache : en-tête, fiche détail, clôture Radix, carte HD, filtres, mémoïsation — verrous `dj-da-gouache` (5), `dj-module-complet` (7), `dj-detail-cloture-et-carte` (6) | 21/12/2026 |
-| `DASH-SOCLE · DASH-BENTO` | Dashboard — données allégées (stats 47→7, croissance réelle, sondages/focus légers, Almanax borné, sections streamées) · Bento (stats/Aujourd'hui, Agenda+Groupes / Activité, grille adaptative, flux libellé/regroupé, vitrine, validation staff, composant mort retiré) — verrous `dashboard-*` (9) | 21/12/2026 |
+| `DASH-SOCLE · DASH-BENTO` | Dashboard — données allégées et Bento (stats/Aujourd'hui, Agenda+Groupes, flux, vitrine, validation staff, composant mort retiré) — verrous `dashboard-*` (9) | 21/12/2026 |
 | `ACCUEIL-GOUACHE` | Vitrine `sigilos.fr` en DA Gouache (hero + 3 illustrations, clair/sombre, verrou `vitrine-accueil-gouache`) | 21/12/2026 |
 | `GAME-DATA-LISIBILITE` | Avis `isBounty` + curation protégée, icône succès « Donjon validé », crons silencieux sans neuf, data-watch vs passage précédent, journal Ladder par guilde, veille Discord jour J unique | 20/12/2026 |
 | `NOM-DOFUSBOOK` | Nom retiré (#1635 + historique) ; relais = dofusbook-relay | 20/12/2026 |

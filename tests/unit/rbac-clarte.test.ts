@@ -20,7 +20,7 @@ import {
 import {
     ROLE_PRESETS,
     applyRolePresetToState,
-    getRolePermissionStatus,
+    getPermissionStatusForTarget,
 } from "@/lib/rbac-presets";
 import { canCreateCalendarEventType, canEditCalendarEvent } from "@/lib/calendar-permissions";
 import { OFFICIAL_DOCS } from "@/lib/docs-catalog";
@@ -122,7 +122,7 @@ describe("modèles de rôles (presets)", () => {
         state[PERMISSIONS.GAME_MODERATE] = ["role-1"];
         state[PERMISSIONS.STAFF_AUDIT] = ["role-1"];
 
-        const status = getRolePermissionStatus(state, "role-1", [PERMISSIONS.STAFF_AUDIT]);
+        const status = getPermissionStatusForTarget(state, "role-1", [PERMISSIONS.STAFF_AUDIT]);
 
         expect(status.assigned).toEqual(expect.arrayContaining([
             PERMISSIONS.DASHBOARD_LOGIN,
@@ -134,27 +134,43 @@ describe("modèles de rôles (presets)", () => {
             PERMISSIONS.GAME_MODERATE,
         ]));
         expect(status.inactive).toEqual([PERMISSIONS.STAFF_AUDIT]);
+
+        // Même règle pour une exception individuelle (cible membre).
+        const memberState = emptyPermState();
+        memberState[PERMISSIONS.DASHBOARD_LOGIN] = ["discord-user-1"];
+        memberState[PERMISSIONS.MARKET_TRADE] = ["discord-user-1"];
+        const memberStatus = getPermissionStatusForTarget(memberState, "discord-user-1");
+        expect(memberStatus.assigned).toEqual([PERMISSIONS.DASHBOARD_LOGIN, PERMISSIONS.MARKET_TRADE]);
+        expect(memberStatus.effective).toHaveLength(2);
     });
 });
 
-describe("écrans RBAC — vue par rôle", () => {
+describe("écrans RBAC — un seul parcours « Qui ? → Quoi ? »", () => {
     const ui = read("src/app/dashboard/[guildId]/admin/_components/permissions-manager.tsx");
-    const roleView = read("src/app/dashboard/[guildId]/admin/_components/role-permissions-view.tsx");
+    const targetView = read("src/app/dashboard/[guildId]/admin/_components/permission-target-view.tsx");
 
-    it("la matrice s'ouvre sur la vue par rôle et garde la matrice avancée", () => {
-        expect(ui).toContain('useState<"role" | "permission">("role")');
-        expect(ui).toContain("Par rôle Discord");
-        expect(ui).toContain("Par permission (avancé)");
-        expect(ui).toContain("RolePermissionsView");
+    it("la matrice n'a plus deux vues concurrentes : rôle OU membre, même liste de droits", () => {
+        expect(ui).toContain("PermissionTargetView");
+        expect(ui).not.toContain("Par permission (avancé)");
+        expect(ui).not.toContain("RolePermissionsView");
+        expect(targetView).toContain("Un rôle Discord");
+        expect(targetView).toContain("Un membre précis");
+        expect(targetView).toContain("Exception individuelle");
+        expect(targetView).toContain("getPermissionStatusForTarget");
         expect(ui).toContain("applyRolePresetToState");
     });
 
-    it("la vue par rôle verrouille les permissions sensibles hors admin Discord", () => {
-        expect(roleView).toContain("sensitiveLocked");
-        expect(roleView).toContain("canGrantSensitive");
-        expect(roleView).toContain("ROLE_PRESETS");
-        expect(ui).toContain("sensitiveLocked={Boolean(PERMISSION_DETAILS[permId].sensitive && !canGrantSensitive)}");
-        expect(read("src/app/dashboard/[guildId]/admin/_components/permission-card.tsx")).toContain("sensitiveLocked");
+    it("la vue unique verrouille les permissions sensibles hors admin Discord", () => {
+        expect(targetView).toContain("sensitiveLocked");
+        expect(targetView).toContain("canGrantSensitive");
+        expect(targetView).toContain("ROLE_PRESETS");
+        expect(targetView).toContain("details.sensitive && !canGrantSensitive");
+    });
+
+    it("une exception individuelle peut porter l'Accès Dashboard (même règle que usersMapping côté serveur)", () => {
+        expect(targetView).not.toContain('targetType === "member" && permissionId === PERMISSIONS.DASHBOARD_LOGIN');
+        expect(targetView).toContain("PERMISSIONS.DASHBOARD_LOGIN");
+        expect(targetView).toContain("Cochez <strong>Accès Dashboard</strong>");
     });
 });
 

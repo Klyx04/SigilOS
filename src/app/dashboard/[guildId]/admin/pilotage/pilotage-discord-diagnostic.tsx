@@ -6,9 +6,11 @@ import {
     RefreshCw, ShieldAlert, XCircle, Hash, ChevronRight,
     ListChecks, Sparkles, Clock, Copy, Check,
 } from "lucide-react";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import type { AuditReport, AuditFinding, AuditStatus, ChannelSuggestion } from "@/server/actions/discord-guild-audit-actions";
 import { runDiscordGuildAudit } from "@/server/actions/discord-guild-audit-actions";
+import { resolveAuditModuleName } from "@/lib/discord-audit-engine";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -95,16 +97,16 @@ function SetupGuide({ suggestion }: { suggestion: ChannelSuggestion }) {
     };
 
     return (
-        <div className="mt-3 rounded-xl border border-accent/20 bg-accent/5 p-4 space-y-3">
+        <div className="da-pilotage-panel-soft mt-3 p-4 space-y-3">
             <div className="flex items-center gap-2">
-                <Sparkles className="w-3.5 h-3.5 text-accent" />
-                <p className="text-xs font-black uppercase tracking-wider text-accent">
+                <Sparkles className="w-3.5 h-3.5 da-pilotage-accent" aria-hidden="true" />
+                <p className="text-xs font-semibold da-pilotage-accent">
                     Guide de configuration
                 </p>
             </div>
 
             <div className="flex items-center gap-2 text-xs text-foreground/80">
-                <span className="px-2 py-0.5 rounded-md bg-accent/10 border border-accent/20 font-mono font-bold text-accent">
+                <span className="px-2 py-0.5 rounded-md bg-accent/10 border border-accent/20 font-mono font-bold da-pilotage-accent">
                     #{suggestion.suggestedName}
                 </span>
                 <span className="text-muted-foreground">·</span>
@@ -118,7 +120,7 @@ function SetupGuide({ suggestion }: { suggestion: ChannelSuggestion }) {
             <ol className="space-y-1.5">
                 {suggestion.steps.map((step, i) => (
                     <li key={i} className="flex items-start gap-2 text-xs text-foreground/70">
-                        <span className="shrink-0 w-4 h-4 rounded-full bg-accent/15 text-accent text-[10px] font-black flex items-center justify-center mt-0.5">
+                        <span className="shrink-0 w-4 h-4 rounded-full bg-accent/15 da-pilotage-accent text-[10px] font-bold flex items-center justify-center mt-0.5">
                             {i + 1}
                         </span>
                         {step}
@@ -141,15 +143,15 @@ function FindingCard({ finding }: { finding: AuditFinding }) {
 
     return (
         <div className={cn(
-            "rounded-xl border p-4 transition-colors",
-            isOk   ? "border-border/50 bg-black/10"
-            : isSetup ? `border-accent/20 bg-accent/3`
+            "rounded-lg border p-4 transition-colors",
+            isOk   ? "border-border/60 bg-background/30"
+            : isSetup ? "border-border bg-accent/5"
             : `${cfg.border} ${cfg.bg}`,
         )}>
             <div className="flex items-start gap-2.5">
                 {isSetup
-                    ? <ListChecks className="w-4 h-4 mt-0.5 shrink-0 text-accent" />
-                    : <Icon className={cn("w-4 h-4 mt-0.5 shrink-0", cfg.color)} />
+                    ? <ListChecks className="w-4 h-4 mt-0.5 shrink-0 da-pilotage-accent" aria-hidden="true" />
+                    : <Icon className={cn("w-4 h-4 mt-0.5 shrink-0", cfg.color)} aria-hidden="true" />
                 }
                 <div className="flex-1 min-w-0">
                     {/* Titre */}
@@ -186,9 +188,9 @@ function FindingCard({ finding }: { finding: AuditFinding }) {
                     {!isOk && finding.settingsHref && (
                         <a
                             href={finding.settingsHref}
-                            className="inline-flex items-center gap-1 mt-3 text-xs font-bold text-accent hover:underline"
+                            className="da-pilotage-link inline-flex items-center gap-1 mt-3 text-xs"
                         >
-                            Ouvrir les réglages <ChevronRight className="w-3 h-3" />
+                            Ouvrir les réglages <ChevronRight className="w-3 h-3" aria-hidden="true" />
                         </a>
                     )}
 
@@ -223,19 +225,19 @@ function ModuleGroup({ moduleName, findings }: { moduleName: string; findings: A
     const worstStatus: AuditStatus = hasBlocked ? "blocked" : hasWarning ? "warning" : allOk ? "operational" : "unknown";
     const worstCfg = STATUS_CONFIG[worstStatus];
     const ModuleIcon = hasSetup ? ListChecks : worstCfg.icon;
-    const moduleIconColor = hasSetup ? "text-accent" : worstCfg.color;
+    const moduleIconColor = hasSetup ? "da-pilotage-accent" : worstCfg.color;
 
     return (
         <div className="space-y-2">
-            <div className="flex items-center gap-2 px-1">
-                <ModuleIcon className={cn("w-3.5 h-3.5", moduleIconColor)} />
-                <h3 className="text-xs font-black uppercase tracking-widest text-foreground">
+            <div className="flex flex-wrap items-center gap-2 px-1">
+                <ModuleIcon className={cn("w-4 h-4", moduleIconColor)} aria-hidden="true" />
+                <h3 className="da-pilotage-section-title">
                     {moduleName}
                 </h3>
-                {allOk && <span className="text-[10px] font-bold text-success/70 uppercase tracking-wider">— tout OK</span>}
-                {hasSetup && !hasBlocked && <span className="text-[10px] font-bold text-accent uppercase tracking-wider">— à configurer</span>}
-                {hasBlocked && <span className="text-[10px] font-bold text-danger uppercase tracking-wider">— action requise</span>}
-                {hasWarning && !hasBlocked && <span className="text-[10px] font-bold text-warning uppercase tracking-wider">— à vérifier</span>}
+                {allOk && <span className="text-xs font-semibold text-success/80">— tout OK</span>}
+                {hasSetup && !hasBlocked && <span className="text-xs font-semibold da-pilotage-accent">— à configurer</span>}
+                {hasBlocked && <span className="text-xs font-semibold text-danger">— action requise</span>}
+                {hasWarning && !hasBlocked && <span className="text-xs font-semibold text-warning">— à vérifier</span>}
             </div>
             <div className="space-y-1.5 pl-1">
                 {visibleFindings.map((f, i) => (
@@ -263,7 +265,7 @@ function CopyReportButton({ report }: { report: AuditReport }) {
         <button
             onClick={handleCopy}
             title="Copier le rapport"
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-black/20 text-xs font-bold text-muted-foreground hover:text-foreground hover:border-border-strong transition-colors"
+            className="da-pilotage-ghost inline-flex items-center gap-1.5 px-3 py-2 text-xs"
         >
             {copied
                 ? <><Check className="w-3 h-3 text-success" />Copié</>
@@ -290,8 +292,8 @@ function SummaryBar({ summary }: { summary: AuditReport["summary"] }) {
                 const Icon = cfg.icon;
                 return (
                     <div key={item.status} className="flex items-center gap-1.5">
-                        <Icon className={cn("w-3.5 h-3.5", cfg.color)} />
-                        <span className="text-sm font-black text-foreground">{item.count}</span>
+                        <Icon className={cn("w-3.5 h-3.5", cfg.color)} aria-hidden="true" />
+                        <span className="text-sm font-bold text-foreground">{item.count}</span>
                         <span className="text-xs text-muted-foreground">{item.label}</span>
                     </div>
                 );
@@ -347,24 +349,34 @@ export function PilotageDiscordDiagnostic({ guildId }: { guildId: string }) {
         markRun();
         startTransition(async () => {
             const result = await runDiscordGuildAudit(guildId);
+            // Ne jamais écraser un dernier rapport valide par une indisponibilité
+            // (quota, panne Redis, API Discord) : on garde l'écran et on signale.
+            if (result.globalStatus === "unavailable" && report) {
+                toast.error(result.globalError || "Diagnostic momentanément indisponible.");
+                return;
+            }
             setReport(result);
-            try { localStorage.setItem(STORAGE_KEY(guildId), JSON.stringify(result)); } catch { /* silent */ }
+            try {
+                if (result.globalStatus !== "unavailable") {
+                    localStorage.setItem(STORAGE_KEY(guildId), JSON.stringify(result));
+                }
+            } catch { /* silent */ }
         });
     }
 
     // ── État initial (aucun rapport, pas de localStorage) ──
     if (!report && !isPending) {
         return (
-            <section className="rounded-2xl border border-border bg-surface p-6 space-y-5">
+            <section className="da-pilotage-panel p-5 sm:p-6 space-y-5">
                 <div className="flex items-center gap-2">
-                    <Activity className="w-4 h-4 text-accent" />
-                    <h2 className="text-sm font-black uppercase tracking-widest text-foreground">
+                    <Activity className="w-4 h-4 da-pilotage-accent" aria-hidden="true" />
+                    <h2 className="da-pilotage-section-title">
                         Diagnostic Discord
                     </h2>
                 </div>
                 <div className="space-y-1.5">
                     <p className="text-sm text-foreground/80 leading-relaxed max-w-prose">
-                        Vérifie que le bot SigilOS est bien configuré pour chaque module activé.
+                        Vérifie que le bot SigilOS est bien configuré pour chaque module actif et non verrouillé.
                         Détecte les salons manquants, les permissions insuffisantes et les rôles mal hiérarchisés.
                     </p>
                     <div className="flex flex-wrap gap-3 pt-1">
@@ -373,22 +385,22 @@ export function PilotageDiscordDiagnostic({ guildId }: { guildId: string }) {
                             { icon: ShieldAlert, label: "Permissions" },
                             { icon: ListChecks, label: "Guide de setup" },
                         ].map(({ icon: Icon, label }) => (
-                            <span key={label} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                                <Icon className="w-3.5 h-3.5 text-accent/60" />
+                            <span key={label} className="da-pilotage-chip text-muted-foreground">
+                                <Icon className="w-3.5 h-3.5 da-pilotage-accent" aria-hidden="true" />
                                 {label}
                             </span>
                         ))}
                     </div>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                     <button
                         onClick={handleRun}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-accent text-accent-foreground text-xs font-black uppercase tracking-wider hover:bg-accent/90 transition-colors"
+                        className="da-pilotage-primary inline-flex items-center gap-2 px-5 text-xs"
                     >
-                        <Activity className="w-3.5 h-3.5" />
+                        <Activity className="w-3.5 h-3.5" aria-hidden="true" />
                         Lancer le diagnostic
                     </button>
-                    <span className="text-[11px] text-muted-foreground/60">
+                    <span className="text-[11px] text-muted-foreground/70">
                         Lecture seule — aucune modification sur Discord
                     </span>
                 </div>
@@ -399,10 +411,10 @@ export function PilotageDiscordDiagnostic({ guildId }: { guildId: string }) {
     // ── Loading ──
     if (isPending) {
         return (
-            <section className="rounded-2xl border border-border bg-surface p-8 flex flex-col items-center gap-3">
-                <Loader2 className="w-6 h-6 text-accent animate-spin" />
+            <section className="da-pilotage-panel p-8 flex flex-col items-center gap-3">
+                <Loader2 className="w-6 h-6 da-pilotage-accent animate-spin" aria-hidden="true" />
                 <p className="text-sm font-bold text-muted-foreground">Interrogation du serveur Discord…</p>
-                <p className="text-[11px] text-muted-foreground/60">Salons · Permissions · Rôles · Modules actifs</p>
+                <p className="text-[11px] text-muted-foreground/70">Salons · Permissions · Rôles · Modules actifs</p>
             </section>
         );
     }
@@ -410,18 +422,18 @@ export function PilotageDiscordDiagnostic({ guildId }: { guildId: string }) {
     // ── Erreur globale ──
     if (report && report.globalStatus === "unavailable") {
         return (
-            <section className="rounded-2xl border border-danger/30 bg-danger/5 p-6 space-y-4">
+            <section className="da-pilotage-panel p-5 sm:p-6 space-y-4" data-tone="danger">
                 <div className="flex items-center gap-2">
-                    <ShieldAlert className="w-4 h-4 text-danger" />
-                    <h2 className="text-sm font-black uppercase tracking-widest text-danger">Diagnostic impossible</h2>
+                    <ShieldAlert className="w-4 h-4 text-danger" aria-hidden="true" />
+                    <h2 className="da-pilotage-section-title">Diagnostic impossible</h2>
                 </div>
                 <p className="text-sm text-foreground">{report.globalError}</p>
                 <button
                     onClick={handleRun}
                     disabled={!canRun || isPending}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-border bg-surface text-xs font-bold text-foreground hover:bg-surface/80 transition-colors disabled:opacity-50"
+                    className="da-pilotage-ghost inline-flex items-center gap-2 px-4 text-xs"
                 >
-                    <RefreshCw className={cn("w-3.5 h-3.5", isPending && "animate-spin")} />
+                    <RefreshCw className={cn("w-3.5 h-3.5", isPending && "animate-spin")} aria-hidden="true" />
                     Réessayer
                 </button>
             </section>
@@ -430,22 +442,12 @@ export function PilotageDiscordDiagnostic({ guildId }: { guildId: string }) {
 
     if (!report) return null;
 
-    // ── Grouper par module ──
-    const MODULE_MAP: Record<string, string> = {
-        "bot": "Bot Discord", "system": "Bot Discord",
-        "mission": "Missions", "calendar": "Calendrier",
-        "raid": "Calendrier", "songes": "Songes", "ticket": "Tickets",
-        "welcome": "Bienvenue", "rr": "Réaction-Rôles", "reaction": "Réaction-Rôles",
-        "blacklist": "Blacklist", "market": "Marché", "lifecycle": "Cycle de vie",
-        "polls": "Sondages", "guildaton": "Guildaton", "bonus": "Bonus", "relance": "Relance",
-    };
-
+    // ── Grouper par module (champ `module` du rapport, repli préfixe historique) ──
     const moduleOrder: string[] = [];
     const moduleMap = new Map<string, AuditFinding[]>();
 
     for (const f of report.findings) {
-        const prefix = f.capabilityId.split("-")[0];
-        const moduleName = MODULE_MAP[prefix] ?? "Autre";
+        const moduleName = resolveAuditModuleName(f);
         if (!moduleMap.has(moduleName)) { moduleMap.set(moduleName, []); moduleOrder.push(moduleName); }
         moduleMap.get(moduleName)!.push(f);
     }
@@ -470,20 +472,18 @@ export function PilotageDiscordDiagnostic({ guildId }: { guildId: string }) {
     return (
         <section className="space-y-6">
             {/* En-tête rapport */}
-            <div className={cn(
-                "rounded-2xl border p-5 space-y-3",
-                allOk ? "border-success/20 bg-success/5"
-                : report.summary.blocked > 0 ? "border-danger/20 bg-danger/5"
-                : "border-warning/20 bg-warning/5",
-            )}>
+            <div
+                className="da-pilotage-panel p-5 space-y-3"
+                data-tone={allOk ? "success" : report.summary.blocked > 0 ? "danger" : "warning"}
+            >
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                     <div>
                         <div className="flex items-center gap-2">
                             {allOk
-                                ? <CheckCircle2 className="w-5 h-5 text-success" />
-                                : <AlertTriangle className={cn("w-5 h-5", report.summary.blocked > 0 ? "text-danger" : "text-warning")} />
+                                ? <CheckCircle2 className="w-5 h-5 text-success" aria-hidden="true" />
+                                : <AlertTriangle className={cn("w-5 h-5", report.summary.blocked > 0 ? "text-danger" : "text-warning")} aria-hidden="true" />
                             }
-                            <h2 className="text-sm font-black uppercase tracking-widest text-foreground">
+                            <h2 className="da-pilotage-section-title">
                                 {allOk ? "Tout est opérationnel"
                                 : report.summary.blocked > 0 ? `${report.summary.blocked} problème${report.summary.blocked > 1 ? "s" : ""} détecté${report.summary.blocked > 1 ? "s" : ""}`
                                 : "Points à vérifier"}
@@ -493,8 +493,8 @@ export function PilotageDiscordDiagnostic({ guildId }: { guildId: string }) {
                             {report.guildName} — {dateStr}
                         </p>
                         {setupCount > 0 && (
-                            <p className="text-xs text-accent mt-1 flex items-center gap-1">
-                                <ListChecks className="w-3 h-3" />
+                            <p className="da-pilotage-accent text-xs mt-1 flex items-center gap-1">
+                                <ListChecks className="w-3 h-3" aria-hidden="true" />
                                 {setupCount} salon{setupCount > 1 ? "s" : ""} à configurer — guide inclus
                             </p>
                         )}
@@ -507,16 +507,16 @@ export function PilotageDiscordDiagnostic({ guildId }: { guildId: string }) {
                                 <button
                                     onClick={handleRun}
                                     disabled={!canRun || isPending}
-                                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-black/20 text-xs font-bold text-muted-foreground hover:text-foreground hover:border-border-strong transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                                    className="da-pilotage-ghost inline-flex items-center gap-1.5 px-3 py-2 text-xs"
                                 >
-                                    <RefreshCw className={cn("w-3 h-3", isPending && "animate-spin")} />
+                                    <RefreshCw className={cn("w-3 h-3", isPending && "animate-spin")} aria-hidden="true" />
                                     Relancer
                                 </button>
                                 <CopyReportButton report={report} />
                             </div>
                             {!canRun && (
-                                <span className="text-[10px] text-muted-foreground/50 flex items-center gap-1">
-                                    <Clock className="w-2.5 h-2.5" />
+                                <span className="text-[10px] text-muted-foreground/70 flex items-center gap-1">
+                                    <Clock className="w-2.5 h-2.5" aria-hidden="true" />
                                     {Math.ceil(remaining / 1000)}s
                                 </span>
                             )}
@@ -525,7 +525,7 @@ export function PilotageDiscordDiagnostic({ guildId }: { guildId: string }) {
                 </div>
 
                 {allOk && (
-                    <p className="text-xs text-success/80 leading-relaxed border-t border-success/10 pt-3">
+                    <p className="text-xs text-success/90 leading-relaxed border-t border-border pt-3">
                         Le bot a accès à tous les salons configurés avec les permissions requises.
                         Les rôles sont correctement hiérarchisés. Toutes les fonctionnalités Discord actives devraient fonctionner.
                     </p>
@@ -540,9 +540,9 @@ export function PilotageDiscordDiagnostic({ guildId }: { guildId: string }) {
             </div>
 
             {report.findings.length === 0 && (
-                <div className="rounded-xl border border-border bg-surface/50 p-6 text-center space-y-2">
+                <div className="da-pilotage-panel-soft p-6 text-center space-y-2">
                     <p className="text-sm text-muted-foreground">Aucune capacité Discord active à vérifier.</p>
-                    <p className="text-xs text-muted-foreground/60">Activez des modules dans l&apos;onglet Modules.</p>
+                    <p className="text-xs text-muted-foreground/70">Activez des modules dans l&apos;onglet Modules.</p>
                 </div>
             )}
         </section>

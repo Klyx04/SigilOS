@@ -148,6 +148,13 @@ describe("checkChannelPermsEngine", () => {
         expect(result.suggestion?.suggestedName).toBe("missions-semaine");
     });
 
+    it("warning quand la fonctionnalité est optionnelle et le salon absent", () => {
+        const ctx = makeCtx();
+        const result = checkChannelPermsEngine(ctx, null, "dj-notify", { ...baseOpts, optional: true });
+        expect(result.status).toBe("warning");
+        expect(result.title).toContain("optionnel");
+    });
+
     it("blocked quand channelId est null sans suggestion", () => {
         const ctx = makeCtx();
         const result = checkChannelPermsEngine(ctx, null, "mission-notify", baseOpts);

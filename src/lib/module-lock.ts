@@ -156,6 +156,21 @@ export const MAINTENANCE_LABEL = "Indisponible — maintenance";
 /** Message affiché quand le module est simplement éteint par la guilde (A3 ③). */
 export const GUILD_DISABLED_LABEL = "Désactivé par ta guilde";
 
+/**
+ * État affiché d'une carte de module dans la grille d'administration :
+ *  - un verrou (plateforme ou guilde) prime toujours sur le toggle local ;
+ *  - sinon le toggle local (optimiste après clic) fait foi, avec repli sur
+ *    l'état effectif serveur tant que le clic n'a pas mis à jour `rawToggle`.
+ */
+export function resolveModuleCardEnabled(
+    state: ModuleLockState | undefined,
+    rawToggle: boolean | undefined,
+): boolean {
+    if (state?.lockedBy) return state.enabled;
+    if (typeof rawToggle === "boolean") return rawToggle;
+    return Boolean(state?.enabled);
+}
+
 /** État effectif de TOUS les modules du registre (une seule passe de normalisation). */
 export function resolveModuleGrid(
     modules: Partial<GuildModulesState> | null | undefined,

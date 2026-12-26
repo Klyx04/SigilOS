@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Puzzle, Shield, Rocket, Crown } from "lucide-react";
+import { Shield, Rocket, Crown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -67,7 +67,7 @@ export function AdminConsoleNav({
                         href={tab.href}
                         aria-current={tab.active ? "page" : undefined}
                         className={cn(
-                            "inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider border transition-colors",
+                            "inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold border transition-colors",
                             tab.active
                                 ? "bg-success/15 border-success/40 text-success"
                                 : "bg-surface border-border text-muted-foreground hover:text-foreground hover:border-border-strong"

@@ -37,7 +37,7 @@ export async function PilotageCommandsSection({ guildId }: { guildId: string }) 
 
     return (
         <section className="space-y-4">
-            <h2 className="text-sm font-black uppercase tracking-widest text-foreground px-1">
+            <h2 className="da-pilotage-section-title px-1">
                 Commandes Slash Discord
             </h2>
             <SlashCommandsRbacPanel

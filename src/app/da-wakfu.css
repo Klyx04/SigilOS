@@ -6083,7 +6083,7 @@ html.light [data-da="wakfu"].da-sidebar .da-side-medallion {
 }
 
 /* ── 3. En-tête de module (Donjons & Quêtes) ───────────────────────────── */
-[data-da="wakfu"].da-dj-header {
+[data-da="wakfu"].da-dj-header, [data-da="wakfu"].da-pilotage-header {
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -6104,7 +6104,7 @@ html.light [data-da="wakfu"].da-sidebar .da-side-medallion {
   overflow: hidden;
   pointer-events: none;
 }
-[data-da="wakfu"].da-dj-header .da-module-scene::after {
+[data-da="wakfu"].da-dj-header .da-module-scene::after, [data-da="wakfu"].da-pilotage-header .da-module-scene::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -6115,7 +6115,7 @@ html.light [data-da="wakfu"].da-sidebar .da-side-medallion {
       var(--da-bg) 97%),
     linear-gradient(90deg, color-mix(in srgb, var(--da-bg) 55%, transparent), transparent 62%);
 }
-html.light [data-da="wakfu"].da-dj-header .da-module-scene::after {
+html.light [data-da="wakfu"].da-dj-header .da-module-scene::after, html.light [data-da="wakfu"].da-pilotage-header .da-module-scene::after {
   background:
     linear-gradient(to bottom,
       color-mix(in srgb, var(--da-bg) 62%, transparent) 0,
@@ -6123,7 +6123,7 @@ html.light [data-da="wakfu"].da-dj-header .da-module-scene::after {
       var(--da-bg) 98%),
     linear-gradient(90deg, color-mix(in srgb, var(--da-bg) 68%, transparent), transparent 62%);
 }
-[data-da="wakfu"].da-dj-header .da-module-icon {
+[data-da="wakfu"].da-dj-header .da-module-icon, [data-da="wakfu"].da-pilotage-header .da-module-icon {
   width: 58px;
   height: 58px;
   padding: 0;
@@ -6134,10 +6134,10 @@ html.light [data-da="wakfu"].da-dj-header .da-module-scene::after {
   background: var(--da-field);
   box-shadow: 0 3px 0 var(--da-outline), inset 0 0 0 1px color-mix(in srgb, var(--da-acc2) 40%, transparent);
 }
-[data-da="wakfu"].da-dj-header .da-module-icon img {
+[data-da="wakfu"].da-dj-header .da-module-icon img, [data-da="wakfu"].da-pilotage-header .da-module-icon img {
   padding: 7px;
 }
-[data-da="wakfu"].da-dj-header .da-title {
+[data-da="wakfu"].da-dj-header .da-title, [data-da="wakfu"].da-pilotage-header .da-title {
   margin: 0;
   font-family: var(--da-font-title);
   font-weight: 700;
@@ -6148,8 +6148,8 @@ html.light [data-da="wakfu"].da-dj-header .da-module-scene::after {
   color: var(--da-ink);
   text-shadow: 0 2px 0 var(--da-outline);
 }
-html.light [data-da="wakfu"].da-dj-header .da-title { text-shadow: none; }
-[data-da="wakfu"].da-dj-header .da-title::after {
+html.light [data-da="wakfu"].da-dj-header .da-title, html.light [data-da="wakfu"].da-pilotage-header .da-title { text-shadow: none; }
+[data-da="wakfu"].da-dj-header .da-title::after, [data-da="wakfu"].da-pilotage-header .da-title::after {
   content: "";
   display: block;
   width: 215px;
@@ -6160,12 +6160,12 @@ html.light [data-da="wakfu"].da-dj-header .da-title { text-shadow: none; }
   -webkit-mask: url("/images/da/trait.png") left center / 100% 100% no-repeat;
   mask: url("/images/da/trait.png") left center / 100% 100% no-repeat;
 }
-[data-da="wakfu"].da-dj-header p {
+[data-da="wakfu"].da-dj-header p, [data-da="wakfu"].da-pilotage-header p {
   max-width: 62ch;
   border-left-color: var(--da-acc2);
   color: var(--da-muted);
 }
-[data-da="wakfu"].da-dj-header > div:last-child { border-color: var(--da-line); }
+[data-da="wakfu"].da-dj-header > div:last-child, [data-da="wakfu"].da-pilotage-header > div:last-child { border-color: var(--da-line); }
 
 /* ── 4. Barre d'outils, filtres et recherche ───────────────────────────── */
 [data-da="wakfu"].da-dj-page .da-dj-toolbar {
@@ -6568,4 +6568,151 @@ html.light [data-da="wakfu"].da-dj-header .da-title { text-shadow: none; }
 }
 [data-da="wakfu"].da-modal .rounded-full[class*="px-"] {
   border-radius: 6px 3px 6px 3px;
+}
+
+/* ── PILOTAGE — console propriétaire (revue + DA Gouache Wakfu) ─────────────
+   Réutilise les tokens `--da-*` et la matière du pilote (double filet, coins
+   asymétriques ≤ 12 px, aucun flou, aucune ombre molle, aucune couleur en dur). */
+.da-pilotage-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.da-pilotage-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  font: 600 12px/1.2 var(--da-font-text);
+  text-decoration: none;
+  transition: border-color .15s, background-color .15s, color .15s;
+}
+.da-pilotage-tab:hover {
+  border-color: var(--da-acc2);
+  color: var(--da-ink);
+}
+.da-pilotage-tab[aria-current="page"] {
+  border-color: var(--da-outline);
+  background: var(--da-acc);
+  color: var(--da-on);
+  box-shadow: 0 2px 0 var(--da-outline);
+}
+.da-pilotage-panel {
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 6px 10px 6px;
+  background: var(--da-card);
+  box-shadow:
+    0 3px 0 var(--da-outline),
+    inset 0 0 0 1px color-mix(in srgb, var(--da-acc2) 24%, transparent);
+  color: var(--da-ink);
+}
+.da-pilotage-panel[data-tone="success"] { border-color: color-mix(in srgb, var(--da-ok) 45%, var(--da-line)); }
+.da-pilotage-panel[data-tone="warning"] { border-color: color-mix(in srgb, var(--da-amber) 50%, var(--da-line)); }
+.da-pilotage-panel[data-tone="danger"] { border-color: color-mix(in srgb, var(--da-warn) 45%, var(--da-line)); }
+.da-pilotage-panel-soft {
+  border: 1.5px solid var(--da-line);
+  border-radius: 9px 5px 9px 5px;
+  background: color-mix(in srgb, var(--da-field) 62%, var(--da-card));
+  color: var(--da-ink);
+}
+.da-pilotage-card {
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 6px 10px 6px;
+  background: var(--da-card);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 70%, transparent);
+  color: var(--da-ink);
+  transition: border-color .15s, background-color .15s;
+}
+.da-pilotage-card:hover { border-color: var(--da-acc2); }
+.da-pilotage-card[data-disabled="true"] { opacity: .72; }
+.da-pilotage-section-title {
+  margin: 0;
+  font-family: var(--da-font-title);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.2;
+  color: var(--da-ink);
+}
+.da-pilotage-primary {
+  min-height: 44px;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 9px 4px 9px 4px;
+  background: var(--da-acc);
+  color: var(--da-on);
+  font-family: var(--da-font-text);
+  font-weight: 700;
+  font-size: 12px;
+  box-shadow: 0 2px 0 var(--da-outline);
+  transition: background-color .15s, transform .1s;
+}
+.da-pilotage-primary:hover { background: color-mix(in srgb, var(--da-acc) 88%, var(--da-plank)); }
+.da-pilotage-primary:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+.da-pilotage-ghost {
+  min-height: 44px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 9px 4px 9px 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-family: var(--da-font-text);
+  font-weight: 600;
+  font-size: 12px;
+  transition: border-color .15s, background-color .15s;
+}
+.da-pilotage-ghost:hover { border-color: var(--da-acc2); background: var(--da-panel); }
+.da-pilotage-link { color: var(--da-acc-ink); font-weight: 600; }
+.da-pilotage-link:hover { color: var(--da-ink); text-decoration: underline; text-underline-offset: 2px; }
+.da-pilotage-accent { color: var(--da-acc-ink); }
+.da-pilotage-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 5px 7px 4px 6px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-family: var(--da-font-mono);
+  font-size: 10px;
+  padding: 3px 8px;
+}
+.da-pilotage-chip[data-tone="success"] {
+  border-color: color-mix(in srgb, var(--da-ok) 45%, var(--da-line));
+  background: color-mix(in srgb, var(--da-ok) 12%, var(--da-field));
+  color: var(--da-ok);
+}
+.da-pilotage-bar {
+  height: 8px;
+  overflow: hidden;
+  border: 1.5px solid var(--da-line);
+  border-radius: 4px;
+  background: var(--da-field);
+}
+.da-pilotage-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--da-acc);
+}
+.da-pilotage-input {
+  min-height: 44px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 5px 8px 5px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-size: 13.5px;
+}
+.da-pilotage-input::placeholder { color: var(--da-muted); }
+.da-pilotage-input:focus {
+  border-color: var(--da-acc);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--da-acc) 25%, transparent);
+  outline: none;
+}
+.da-pilotage-check {
+  border: 1.5px solid var(--da-line);
+  border-radius: 9px 5px 9px 5px;
+  background: color-mix(in srgb, var(--da-field) 58%, var(--da-card));
+  color: var(--da-ink);
 }

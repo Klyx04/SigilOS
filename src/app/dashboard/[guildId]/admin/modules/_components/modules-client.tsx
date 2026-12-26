@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { updateGuildModules } from "@/server/actions/module-actions";
 import { type GuildModulesState, type ModuleKey } from "@/lib/module-types";
-import { MAINTENANCE_LABEL, GUILD_DISABLED_LABEL, type ModuleLockState } from "@/lib/module-lock";
+import { MAINTENANCE_LABEL, GUILD_DISABLED_LABEL, resolveModuleCardEnabled, type ModuleLockState } from "@/lib/module-lock";
 import { MODULE_GROUPS, MODULE_DOFUS_ASSETS } from "@/lib/module-catalog";
 import { getPermissionsForGuildModule, PERMISSION_LABELS } from "@/lib/permissions";
 import { Switch } from "@/components/ui/switch";
@@ -61,9 +61,6 @@ const MODULE_ROUTES: Partial<Record<ModuleKey, { label: string; href: string }[]
 // ============================================================================
 // COMPONENT
 // ============================================================================
-// ============================================================================
-// COMPONENT
-// ============================================================================
 
 type Props = {
     guildId: string;
@@ -87,7 +84,7 @@ export function ModulesClient({ guildId, initialModules, moduleStates }: Props) 
     const [searchTerm, setSearchTerm] = useState("");
 
     const allModules = MODULE_GROUPS.flatMap(g => g.modules);
-    const enabledCount = allModules.filter(m => moduleStates[m.key]?.enabled ?? modules[m.key]).length;
+    const enabledCount = allModules.filter(m => resolveModuleCardEnabled(moduleStates[m.key], modules[m.key])).length;
     const totalCount = allModules.length;
 
     async function handleToggle(key: ModuleKey, value: boolean) {
@@ -103,22 +100,28 @@ export function ModulesClient({ guildId, initialModules, moduleStates }: Props) 
         setPending(key);
 
         startTransition(async () => {
-            const result = await updateGuildModules(guildId, { ...modules, [key]: value });
-            if (!result.success) {
+            try {
+                const result = await updateGuildModules(guildId, { ...modules, [key]: value });
+                if (!result.success) {
+                    setModules((prev) => ({ ...prev, [key]: previous }));
+                    toast.error(result.error || "Erreur lors de la mise à jour");
+                } else {
+                    const label = allModules.find(m => m.key === key)?.label;
+                    toast.success(`Module "${label}" ${value ? "activé" : "désactivé"}`);
+                }
+            } catch {
                 setModules((prev) => ({ ...prev, [key]: previous }));
-                toast.error(result.error || "Erreur lors de la mise à jour");
-            } else {
-                const label = allModules.find(m => m.key === key)?.label;
-                toast.success(`Module "${label}" ${value ? "activé" : "désactivé"}`);
+                toast.error("Erreur lors de la mise à jour");
+            } finally {
+                setPending(null);
             }
-            setPending(null);
         });
     }
 
     return (
         <div className="mx-auto max-w-[1600px] space-y-6">
-            {/* Summary bar - Technical Stats Style */}
-            <div className="flex flex-col items-start justify-between gap-4 rounded-xl border border-border bg-surface/40 px-4 py-3 md:flex-row md:items-center">
+            {/* Summary bar */}
+            <div className="da-pilotage-panel flex flex-col items-start justify-between gap-4 px-4 py-3 md:flex-row md:items-center">
                 <div className="flex items-center gap-4">
                     <div className="flex flex-col">
                         <span className="text-xs font-medium text-muted-foreground">Modules actifs</span>
@@ -128,15 +131,12 @@ export function ModulesClient({ guildId, initialModules, moduleStates }: Props) 
                         </div>
                     </div>
                     <div className="mx-2 hidden h-8 w-px bg-border md:block" />
-                    <div className="flex h-2 w-32 overflow-hidden rounded-full bg-border">
-                        <div 
-                            className="h-full bg-success transition-all duration-200 ease-out"
-                            style={{ width: `${(enabledCount / totalCount) * 100}%` }} 
-                        />
+                    <div className="da-pilotage-bar w-32" role="progressbar" aria-valuenow={enabledCount} aria-valuemin={0} aria-valuemax={totalCount} aria-label="Modules actifs">
+                        <span style={{ width: `${(enabledCount / totalCount) * 100}%` }} />
                     </div>
                 </div>
-                <Badge variant="outline" className="rounded-lg border-border bg-surface px-3 py-1 text-xs font-medium text-muted-foreground">
-                    Modifications appliquées instantanément
+                <Badge variant="outline" className="rounded-lg border-border bg-background/40 px-3 py-1 text-xs font-medium text-muted-foreground">
+                    Chaque bascule est enregistrée immédiatement
                 </Badge>
             </div>
 
@@ -145,10 +145,11 @@ export function ModulesClient({ guildId, initialModules, moduleStates }: Props) 
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                 <input
                     type="text"
-                    placeholder="Rechercher un module (ex: chat, missions...)"
+                    placeholder="Rechercher un module (ex : missions, calendrier...)"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-full rounded-xl border border-border bg-surface py-2.5 pl-9 pr-4 text-sm font-medium text-foreground placeholder:text-muted-foreground transition-colors hover:border-border-strong focus:border-success/50 focus:outline-none"
+                    className="da-pilotage-input w-full py-2.5 pl-9 pr-4 text-sm font-medium"
+                    aria-label="Rechercher un module"
                 />
             </div>
 
@@ -166,7 +167,7 @@ export function ModulesClient({ guildId, initialModules, moduleStates }: Props) 
                     return (
                         <div key={group.label} className="space-y-4">
                         <div className="flex items-center gap-3 px-1">
-                            <h3 className="text-sm font-semibold text-foreground">
+                            <h3 className="da-pilotage-section-title">
                                 {group.label}
                             </h3>
                         </div>
@@ -175,20 +176,18 @@ export function ModulesClient({ guildId, initialModules, moduleStates }: Props) 
                             {filteredModules.map((mod) => {
                                 const state = moduleStates[mod.key];
                                 const isLocked = Boolean(state?.lockedBy);
-                                // Affichage = état EFFECTIF : un module verrouillé est OFF
-                                // même si son toggle est conservé à `true` en BDD.
-                                const isEnabled = state ? state.enabled : modules[mod.key];
-                                const isLoading = pending === mod.key && isPending;
+                                // Affichage = état EFFECTIF : un verrou prime, sinon le toggle local
+                                // optimiste (le serveur confirme derrière ; rollback si erreur).
+                                const isEnabled = resolveModuleCardEnabled(state, modules[mod.key]);
+                                const isLoading = pending === mod.key;
                                 const Icon = mod.icon;
                                 const routes = MODULE_ROUTES[mod.key];
 
                                 return (
                                     <div
                                         key={mod.key}
-                                        className={cn(
-                                            "flex h-full flex-col rounded-xl border p-4 transition-colors",
-                                            isEnabled ? "border-border bg-surface/40" : "border-border bg-surface/10",
-                                        )}
+                                        data-disabled={!isEnabled ? "true" : undefined}
+                                        className="da-pilotage-card flex h-full flex-col p-4"
                                     >
                                         <div className="flex items-start justify-between gap-3">
                                             <div className="flex min-w-0 items-start gap-3">
@@ -255,8 +254,8 @@ export function ModulesClient({ guildId, initialModules, moduleStates }: Props) 
                                                         <Switch
                                                             checked={isEnabled}
                                                             onCheckedChange={(val) => handleToggle(mod.key, val)}
-                                                            disabled={isPending || isLocked}
-                                                            className="scale-110 data-[state=checked]:bg-success"
+                                                            disabled={pending !== null || isPending || isLocked}
+                                                            className="data-[state=checked]:bg-success"
                                                             aria-label={`Toggle module ${mod.label}`}
                                                         />
                                                     )}

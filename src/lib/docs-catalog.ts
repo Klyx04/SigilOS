@@ -930,7 +930,7 @@ La copie est <em>unitaire</em> : plus de bouton qui copiait toute la liste d'un 
 <ul>
     <li><strong>La permission</strong> (cochée dans <em>Administration → Rôles</em>) autorise l'action.</li>
     <li><strong>Le module de guilde</strong> (activé dans <em>Modules</em>) doit être allumé pour que la permission soit effective.</li>
-    <li>Un <strong>Administrateur Discord</strong> a tous les droits sans rien cocher ; les rôles staff se configurent dans l'onglet <em>Par rôle Discord</em> (ou la matrice avancée par permission).</li>
+    <li>Un <strong>Administrateur Discord</strong> a tous les droits sans rien cocher ; les autres se configurent dans <em>Rôles &amp; Permissions</em> en choisissant la cible (un rôle Discord ou un membre précis) puis en cochant ses droits.</li>
 </ul>
 
 <h2>Créer / fermer ses propres activités ≠ modérer celles des autres</h2>
@@ -980,7 +980,7 @@ La copie est <em>unitaire</em> : plus de bouton qui copiait toute la liste d'un 
 </table>
 
 <h2>Modèles de rôles</h2>
-<p>Dans l'onglet <em>Par rôle Discord</em>, des modèles rapides ajoutent les permissions manquantes sans retirer l'existant : Membre, Organisateur d'activités, Modérateur d'activités, Gestionnaire du calendrier, Officier de raid, Gestionnaire des membres et Modérateur du marché (sensible). Le modèle « Pilote de guilde » reste réservé aux administrateurs Discord.</p>
+<p>Dans <em>Rôles &amp; Permissions</em>, une seule liste de droits s'applique à la cible choisie : un rôle Discord (avec des modèles rapides qui ajoutent les permissions manquantes sans retirer l'existant : Membre, Organisateur d'activités, Modérateur d'activités, Gestionnaire du calendrier, Officier de raid, Gestionnaire des membres, Modérateur du marché sensible) ou un membre précis (exception individuelle, Accès Dashboard inclus si aucun rôle ne l'ouvre). Le modèle « Pilote de guilde » reste réservé aux administrateurs Discord.</p>
 
 <div class="callout callout-important">
 <strong>Protection Anti-Escalade</strong>

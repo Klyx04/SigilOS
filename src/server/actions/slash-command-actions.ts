@@ -280,7 +280,15 @@ export async function checkSlashCommandExecutionAllowed(
                 }
             }
             if (channelId && perm.channelIds.length > 0) {
-                if (!perm.channelIds.includes(channelId)) {
+                const { isSlashChannelAllowedForCommand } = await import("@/server/polls/slash-command-channel");
+                const allowedChannel = await isSlashChannelAllowedForCommand({
+                    channelIds: perm.channelIds,
+                    commandName,
+                    discordGuildId,
+                    internalGuildId: guild.id,
+                    channelId,
+                });
+                if (!allowedChannel) {
                     return { allowed: false, reason: "Cette commande n'est pas autorisée dans ce salon Discord" };
                 }
             }

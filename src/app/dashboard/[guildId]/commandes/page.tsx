@@ -86,7 +86,7 @@ export default async function CommandesBotPage({ params }: Props) {
     }));
 
     const discordChannels = rawChannels
-        .filter((c: any) => c.type === 0 || c.type === 5)
+        .filter((c: any) => c.type === 0 || c.type === 5 || c.type === 15)
         .map((c: any) => ({
             id: c.id,
             name: c.name || "salon"

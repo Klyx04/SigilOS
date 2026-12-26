@@ -44,6 +44,15 @@ import {
     buildSupportModalTitle,
 } from "@/lib/tickets/god-modals";
 import { resolveGodTicketCategory, toLegacyTicketCategory } from "@/lib/tickets/god-config";
+import {
+    DISCORD_POLL_CREATE_COOLDOWN_MS,
+    DISCORD_POLL_CREATE_RATE,
+    DISCORD_POLL_VOTE_RATE,
+    buildDiscordPollModalId,
+    parseDiscordPollModalId,
+    parseDurationChoiceValue,
+    validateDiscordPollInput,
+} from "@/lib/polls/standalone-discord-poll";
 
 // ============================================
 // DOFUS CLASSES for Modal validation
@@ -370,6 +379,123 @@ async function isDiscordPrefixAuthorized(
     } catch {
         // Fail-closed : Discord/RBAC injoignable ⇒ refus, jamais un accès par défaut.
         return false;
+    }
+}
+
+/**
+ * Acteur des commandes de sondage `/poll` et boutons `dpoll:` : profil SigilOS
+ * ACTIF dans la guilde + permission `community:access` (ou admin) + module
+ * `polls` actif. Fail-closed sur chaque étage.
+ */
+async function resolvePollActor(
+    discordGuildId: string | null | undefined,
+    discordUserId: string | null | undefined,
+    opts: { checkPermission?: boolean } = {},
+): Promise<
+    | { ok: true; internalGuildId: string; userId: string; profileId: string; profileName: string }
+    | { ok: false; response: NextResponse }
+> {
+    if (!discordGuildId || !discordUserId) {
+        return { ok: false, response: ephemeralDiscordRefusal("❌ Commande utilisable uniquement dans un serveur Discord.") };
+    }
+    try {
+        const guild = await db.guildConfig.findUnique({
+            where: { discordGuildId },
+            select: { id: true },
+        });
+        if (!guild) {
+            return { ok: false, response: ephemeralDiscordRefusal("❌ Guilde introuvable sur SigilOS.") };
+        }
+        const { isModuleEnabled } = await import("@/server/actions/module-actions");
+        if (!(await isModuleEnabled(discordGuildId, "polls"))) {
+            return { ok: false, response: ephemeralDiscordRefusal("❌ Le module Sondages est désactivé sur cette guilde.") };
+        }
+        const account = await db.account.findFirst({
+            where: { provider: "discord", providerAccountId: discordUserId },
+            select: { userId: true },
+        });
+        if (!account) {
+            return { ok: false, response: ephemeralDiscordRefusal(DISCORD_ACCOUNT_REQUIRED) };
+        }
+        const profile = await db.userProfile.findFirst({
+            where: { userId: account.userId, guildId: guild.id, status: "ACTIVE" },
+            select: {
+                id: true,
+                pseudoDofus: true,
+                discordNickname: true,
+                user: { select: { name: true } },
+            },
+        });
+        if (!profile) {
+            return {
+                ok: false,
+                response: ephemeralDiscordRefusal("❌ Tu n'as pas de profil SigilOS actif dans cette guilde."),
+            };
+        }
+        if (opts.checkPermission !== false) {
+            const { internalCheckPermission } = await import("@/server/actions/user-actions");
+            const allowed = await internalCheckPermission(
+                discordGuildId,
+                discordUserId,
+                PERMISSION_IDS.COMMUNITY_ACCESS,
+                { module: "polls" },
+            ).catch(() => false);
+            if (!allowed) {
+                return { ok: false, response: ephemeralDiscordRefusal(DISCORD_PERMISSION_DENIED) };
+            }
+        }
+        return {
+            ok: true,
+            internalGuildId: guild.id,
+            userId: account.userId,
+            profileId: profile.id,
+            profileName: profile.pseudoDofus || profile.discordNickname || profile.user?.name || "Membre",
+        };
+    } catch (error) {
+        logger.error("[Discord Poll] résolution acteur en échec", { error: String(error) });
+        return {
+            ok: false,
+            response: ephemeralDiscordRefusal("❌ Impossible de vérifier tes droits pour le moment. Réessaie dans un instant."),
+        };
+    }
+}
+
+/** Profil ACTIF dans la guilde (sondage de dates d'un post : l'éligibilité est vérifiée en aval). */
+async function resolveActiveGuildProfile(
+    discordGuildId: string | null | undefined,
+    discordUserId: string | null | undefined,
+): Promise<{ ok: true; internalGuildId: string; profileId: string } | { ok: false; response: NextResponse }> {
+    if (!discordGuildId || !discordUserId) {
+        return { ok: false, response: ephemeralDiscordRefusal("❌ Interaction utilisable uniquement dans un serveur Discord.") };
+    }
+    try {
+        const guild = await db.guildConfig.findUnique({
+            where: { discordGuildId },
+            select: { id: true },
+        });
+        if (!guild) return { ok: false, response: ephemeralDiscordRefusal("❌ Guilde introuvable sur SigilOS.") };
+        const account = await db.account.findFirst({
+            where: { provider: "discord", providerAccountId: discordUserId },
+            select: { userId: true },
+        });
+        if (!account) return { ok: false, response: ephemeralDiscordRefusal(DISCORD_ACCOUNT_REQUIRED) };
+        const profile = await db.userProfile.findFirst({
+            where: { userId: account.userId, guildId: guild.id, status: "ACTIVE" },
+            select: { id: true },
+        });
+        if (!profile) {
+            return {
+                ok: false,
+                response: ephemeralDiscordRefusal("❌ Tu n'as pas de profil SigilOS actif dans cette guilde."),
+            };
+        }
+        return { ok: true, internalGuildId: guild.id, profileId: profile.id };
+    } catch (error) {
+        logger.error("[PostDatePoll] résolution acteur en échec", { error: String(error) });
+        return {
+            ok: false,
+            response: ephemeralDiscordRefusal("❌ Impossible de vérifier ton profil pour le moment. Réessaie dans un instant."),
+        };
     }
 }
 
@@ -858,6 +984,58 @@ export async function POST(request: NextRequest) {
                     discordGuildId: guild_id,
                     accountUserId: account!.userId,
                 });
+            } else if (prefix === "datepoll") {
+                if (action === "vote") {
+                    const resolved = await resolveActiveGuildProfile(guild_id, member.user.id);
+                    if (!resolved.ok) return resolved.response;
+                    const waitSecs = await consumeRateLimit(
+                        `datepoll:vote:${member.user.id}:${guild_id}`,
+                        30,
+                        60_000,
+                    );
+                    if (waitSecs > 0) {
+                        return ephemeralDiscordMessage(`⏳ Doucement ! Réessaie dans **${waitSecs}s**.`);
+                    }
+                    const { voteOnPostDatePoll } = await import("@/server/polls/post-date-poll-service");
+                    const result = await voteOnPostDatePoll({
+                        optionId: entityId,
+                        voterProfileId: resolved.profileId,
+                    });
+                    if (result.success) {
+                        return ephemeralDiscordMessage(
+                            result.action === "removed"
+                                ? "✅ Ton vote a été retiré."
+                                : "✅ Ton vote a été enregistré !",
+                        );
+                    }
+                    return ephemeralDiscordRefusal(`❌ ${result.error || "Vote impossible."}`);
+                }
+            } else if (prefix === "dpoll") {
+                if (action === "vote") {
+                    const resolved = await resolvePollActor(guild_id, member.user.id);
+                    if (!resolved.ok) return resolved.response;
+                    const waitSecs = await consumeRateLimit(
+                        `dpoll:vote:${member.user.id}:${guild_id}`,
+                        DISCORD_POLL_VOTE_RATE.max,
+                        DISCORD_POLL_VOTE_RATE.windowMs,
+                    );
+                    if (waitSecs > 0) {
+                        return ephemeralDiscordMessage(`⏳ Doucement ! Réessaie dans **${waitSecs}s**.`);
+                    }
+                    const { voteOnDiscordPoll } = await import("@/server/polls/discord-poll-service");
+                    const result = await voteOnDiscordPoll({
+                        optionId: entityId,
+                        voterProfileId: resolved.profileId,
+                    });
+                    if (result.success) {
+                        return ephemeralDiscordMessage(
+                            result.action === "removed"
+                                ? "✅ Ton vote a été retiré."
+                                : "✅ Ton vote a été enregistré !",
+                        );
+                    }
+                    return ephemeralDiscordRefusal(`❌ ${result.error || "Vote impossible."}`);
+                }
             } else if (prefix === "poll") {
                 if (action === "vote") {
                     // Find the internal guild config by discordGuildId (guild_id)
@@ -2331,6 +2509,88 @@ export async function POST(request: NextRequest) {
 
             const [prefix, action, entityId, extra] = custom_id.split(":");
 
+            // ── Retour de la modale /poll → création du sondage libre Discord ──
+            if (prefix === "dpoll" && action === "create") {
+                const parsedModal = parseDiscordPollModalId(custom_id);
+                if (!parsedModal.ok) {
+                    return ephemeralDiscordRefusal("❌ Paramètres de sondage invalides.");
+                }
+                const modalChannelId: string = payload.channel_id || payload.channel?.id || "";
+                if (!guild_id || !modalChannelId) {
+                    return ephemeralDiscordRefusal("❌ Commande utilisable uniquement dans un serveur Discord.");
+                }
+                const pollActor = await resolvePollActor(guild_id, member.user.id);
+                if (!pollActor.ok) return pollActor.response;
+
+                let question = "";
+                let optionsText = "";
+                let description = "";
+                for (const row of components ?? []) {
+                    for (const comp of row.components ?? []) {
+                        if (comp.custom_id === "question") question = String(comp.value ?? "");
+                        if (comp.custom_id === "options") optionsText = String(comp.value ?? "");
+                        if (comp.custom_id === "description") description = String(comp.value ?? "");
+                    }
+                }
+                const validated = validateDiscordPollInput({
+                    title: question,
+                    optionsText,
+                    description,
+                    durationHours: parsedModal.durationHours,
+                });
+                if (!validated.ok) {
+                    return ephemeralDiscordRefusal(`❌ ${validated.error}`);
+                }
+
+                const creationLimit = await rateLimit(
+                    `dpoll:create:rate:${pollActor.profileId}`,
+                    DISCORD_POLL_CREATE_RATE.max,
+                    DISCORD_POLL_CREATE_RATE.windowMs,
+                );
+                if (!creationLimit.success) {
+                    return ephemeralDiscordRefusal("⏳ Trop de sondages créés, réessaie dans une minute.");
+                }
+                const cooldown = await rateLimit(
+                    `dpoll:create:cooldown:${pollActor.profileId}`,
+                    1,
+                    DISCORD_POLL_CREATE_COOLDOWN_MS,
+                );
+                if (!cooldown.success) {
+                    const waitMin = Math.max(1, Math.ceil((cooldown.reset - Date.now()) / 60_000));
+                    return ephemeralDiscordRefusal(`⏳ Un sondage vient déjà d'être créé — réessaie dans ${waitMin} min.`);
+                }
+
+                const { createAndPublishDiscordPoll } = await import("@/server/polls/discord-poll-service");
+                const created = await createAndPublishDiscordPoll({
+                    guildId: pollActor.internalGuildId,
+                    creatorProfileId: pollActor.profileId,
+                    title: validated.title,
+                    description: validated.description,
+                    options: validated.options,
+                    allowMultipleVotes: parsedModal.allowMultipleVotes,
+                    durationHours: validated.durationHours,
+                    channelId: modalChannelId,
+                });
+                if (!created.success) {
+                    return ephemeralDiscordRefusal(`❌ ${created.error}`);
+                }
+                try {
+                    const { createAuditLog } = await import("@/server/actions/audit-actions");
+                    await createAuditLog({
+                        guildId: guild_id,
+                        actorUserId: pollActor.userId,
+                        actorName: pollActor.profileName,
+                        action: "DISCORD_POLL_CREATED",
+                        targetType: "POLL",
+                        targetId: created.pollId,
+                        metadata: { optionsCount: validated.options.length, allowMultipleVotes: parsedModal.allowMultipleVotes },
+                    });
+                } catch {
+                    // audit best-effort : ne jamais annuler un sondage déjà publié
+                }
+                return ephemeralDiscordMessage(`✅ Sondage publié dans <#${modalChannelId}>.`);
+            }
+
             // Rate limit: 5 modal submits per 5min per discord user
             if ((await consumeRateLimit(`modal:${member.user.id}`, 5, 5 * 60_000)) > 0) {
                 return NextResponse.json({
@@ -3611,7 +3871,17 @@ export async function POST(request: NextRequest) {
                         });
                     }
                     if (perm && perm.channelIds && perm.channelIds.length > 0) {
-                        if (!channelId || !perm.channelIds.includes(channelId)) {
+                        const { isSlashChannelAllowedForCommand } = await import("@/server/polls/slash-command-channel");
+                        const allowedInChannel = channelId
+                            ? await isSlashChannelAllowedForCommand({
+                                  channelIds: perm.channelIds,
+                                  commandName,
+                                  discordGuildId: guild_id,
+                                  internalGuildId: guildConfig.id,
+                                  channelId,
+                              })
+                            : false;
+                        if (!allowedInChannel) {
                             const allowedChannels = perm.channelIds.map((cId: string) => `<#${cId}>`).join(", ");
                             return NextResponse.json({
                                 type: 4,
@@ -3635,6 +3905,75 @@ export async function POST(request: NextRequest) {
                         }
                     }
                 }
+            }
+
+            // ── /poll — sondage libre dans le salon courant ───────────
+            if (commandName === "poll") {
+                // ACK rapide (<3 s) : le RBAC complet est vérifié à la soumission de la modale
+                // (même patron que `/valider-recrue`, qui évite 3 appels Discord avant la réponse).
+                const pollActor = await resolvePollActor(guild_id, discordUserId, { checkPermission: false });
+                if (!pollActor.ok) return pollActor.response;
+                const channelId: string = payload.channel_id || payload.channel?.id || "";
+                if (!channelId) {
+                    return ephemeralDiscordRefusal("❌ Salon introuvable pour publier le sondage.");
+                }
+                const durationValue = payload.data?.options?.find((o: any) => o.name === "duree")?.value;
+                const multipleValue = payload.data?.options?.find((o: any) => o.name === "multiple")?.value;
+                const durationHours = parseDurationChoiceValue(durationValue);
+                const allowMultipleVotes = multipleValue === true;
+                return NextResponse.json({
+                    type: 9, // MODAL
+                    data: {
+                        custom_id: buildDiscordPollModalId(durationHours, allowMultipleVotes),
+                        title: "📊 Créer un sondage",
+                        components: [
+                            {
+                                type: 1,
+                                components: [
+                                    {
+                                        type: 4,
+                                        custom_id: "question",
+                                        label: "Question",
+                                        style: 1,
+                                        placeholder: "Ex: Quel jour pour le prochain raid ?",
+                                        required: true,
+                                        min_length: 3,
+                                        max_length: 150,
+                                    },
+                                ],
+                            },
+                            {
+                                type: 1,
+                                components: [
+                                    {
+                                        type: 4,
+                                        custom_id: "options",
+                                        label: "Options (une par ligne, 2 à 10)",
+                                        style: 2,
+                                        placeholder: "Samedi 21h\nDimanche 20h\nLundi 19h",
+                                        required: true,
+                                        min_length: 3,
+                                        max_length: 2000,
+                                    },
+                                ],
+                            },
+                            {
+                                type: 1,
+                                components: [
+                                    {
+                                        type: 4,
+                                        custom_id: "description",
+                                        label: "Description (optionnelle)",
+                                        style: 2,
+                                        placeholder: "Contexte du sondage…",
+                                        required: false,
+                                        max_length: 2000,
+                                    },
+                                ],
+                            },
+                        ],
+                    },
+                });
             }
 
             // ── /almanax ──────────────────────────────────────────────

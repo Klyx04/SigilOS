@@ -49,6 +49,7 @@ import { getDungeonFinderConfig } from "@/server/actions/dungeon-finder-actions"
 import { Eye } from "lucide-react";
 import { QuestThumbnail } from "./quest-thumbnail";
 import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
+import { DatePollFields, buildDatePollSubmission, createEmptyDatePollDraft, type DatePollDraft } from "@/components/sondages/date-poll-fields";
 
 /** Les 4 modes du chercheur de groupe. */
 type FinderMode = "DONJON" | "QUETE" | "DEFI" | "TITAN";
@@ -188,6 +189,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
     }, [mode, selectedTitan]);
     const [message, setMessage] = useState("");
     const [targetDate, setTargetDate] = useState("");
+    const [datePollDraft, setDatePollDraft] = useState<DatePollDraft>(() => createEmptyDatePollDraft());
     const [requiredClasses, setRequiredClasses] = useState<string[]>([]);
     // Classe du CRÉATEUR (main ou mule) : le sélecteur partagé charge le roster et
     // pré-sélectionne le personnage principal. Ce n'est PAS « les classes recherchées ».
@@ -244,6 +246,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
             setMaxMembers(4);
             setMessage("");
             setTargetDate("");
+            setDatePollDraft(createEmptyDatePollDraft());
             setRequiredClasses([]);
             setIsDiscordPublished(isDiscordConfigured === true);
             setPresetMemberProfileIds([]);
@@ -486,8 +489,14 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                 setStep(3);
                 return;
             }
-            const input = {
-                posts: multiDungeons.map((s) => ({
+            const multiPosts = [];
+            for (const s of multiDungeons) {
+                const builtPoll = buildDatePollSubmission(s.datePoll);
+                if (!builtPoll.ok) {
+                    toast.error(`${s.dungeon.name} : ${builtPoll.error}`);
+                    return;
+                }
+                multiPosts.push({
                     dungeonId: s.dungeon.id,
                     wantedAchievementIds: s.achievements,
                     message: s.message ? s.message : null,
@@ -498,7 +507,11 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                     requiredClasses: s.requiredClasses ?? [],
                     memberProfileIds: s.memberProfileIds ?? [],
                     memberClasses: s.memberClasses ?? {},
-                })),
+                    ...(builtPoll.value ? { datePoll: builtPoll.value } : {}),
+                });
+            }
+            const input = {
+                posts: multiPosts,
                 maxMembers,
                 requiredClasses,
                 creatorClass: creatorClass ?? undefined,
@@ -544,6 +557,11 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
             return;
         }
 
+        const builtPoll = buildDatePollSubmission(datePollDraft);
+        if (!builtPoll.ok) {
+            toast.error(builtPoll.error);
+            return;
+        }
         const input = {
             mode,
             dungeonId: mode === "DONJON" ? selectedDungeon!.id : null,
@@ -564,6 +582,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
             mentionRoleIds,
             memberProfileIds: presetMemberProfileIds,
             memberClasses: presetMemberClasses,
+            ...(builtPoll.value ? { datePoll: builtPoll.value } : {}),
         };
 
         startTransition(async () => {
@@ -1226,6 +1245,14 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                                     </div>
                                 </div>
 
+                                {!multiDungeons && (
+                                    <DatePollFields
+                                        idPrefix="dj-datepoll"
+                                        value={datePollDraft}
+                                        onChange={setDatePollDraft}
+                                    />
+                                )}
+
                                 {/* Message */}
                                 {!multiDungeons && (
                                 <div className="space-y-3">
@@ -1524,7 +1551,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
                 initial={multiDungeons ?? undefined}
                 onClose={() => setIsMultiOpen(false)}
                 onConfirm={(selections) => {
-                    setMultiDungeons(selections);
+                    setMultiDungeons(selections.map((s) => ({ ...s, datePoll: s.datePoll ?? createEmptyDatePollDraft() })));
                     setIsMultiOpen(false);
                     if (step < 2) setStep(2);
                 }}

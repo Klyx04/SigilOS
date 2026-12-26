@@ -51,6 +51,13 @@ import {
     type RaidPresenceStatus,
     type RaidPresenceSummary,
 } from "@/lib/raid-presence";
+import { DatePollInputSchema } from "@/lib/polls/post-date-poll-input";
+import { normalizeDatePollOptions } from "@/lib/polls/post-date-poll";
+import {
+    closePostDatePollsForSource,
+    createPostDatePollRecord,
+    removePostDatePollVotesForUser,
+} from "@/server/polls/post-date-poll-service";
 
 // ============================================
 // LOCAL ENUM DEFINITIONS (mirrors Prisma schema)
@@ -104,6 +111,8 @@ const GuildEventSchema = z.object({
         .record(z.string().max(64), z.string().trim().max(30))
         .refine((map) => Object.keys(map).length <= 20, { message: "Trop de classes de membres" })
         .optional(),
+    /** Sondage de dates optionnel créé avec le post (ignoré en édition). */
+    datePoll: DatePollInputSchema.optional().nullable(),
 }).refine(data => data.endDate > data.startDate, {
     message: "La date de fin doit être après la date de début",
     path: ["endDate"]
@@ -723,6 +732,15 @@ export async function createCalendarEvent(guildId: string, data: GuildEventInput
         };
     }
 
+    // Sondage de dates : validé AVANT creation pour ne jamais laisser un post à moitié créé.
+    if (validated.data.datePoll) {
+        if ((validated.data.recurrence ?? "UNIQUE") !== "UNIQUE") {
+            return { success: false, error: "Le sondage de dates n'est pas disponible pour un événement récurrent." };
+        }
+        const optionsCheck = normalizeDatePollOptions(validated.data.datePoll.options, new Date());
+        if (!optionsCheck.ok) return { success: false, error: optionsCheck.error };
+    }
+
     try {
         const guildConfig = await db.guildConfig.findUnique({
             where: { discordGuildId: guildId },
@@ -730,7 +748,7 @@ export async function createCalendarEvent(guildId: string, data: GuildEventInput
         });
         if (!guildConfig) return { success: false, error: "Guilde non trouvée" };
 
-        const { publishOnDiscord, missionIds, mentionRoleIds, creatorClass, memberProfileIds, memberClasses, ...eventData } = validated.data;
+        const { publishOnDiscord, missionIds, mentionRoleIds, creatorClass, memberProfileIds, memberClasses, datePoll, ...eventData } = validated.data;
 
         // Membres pré-inscrits : profils actifs de la guilde uniquement, ordre de sélection
         // conservé, créateur ignoré (il est inscrit d'office juste après la création).
@@ -845,6 +863,40 @@ export async function createCalendarEvent(guildId: string, data: GuildEventInput
                 creatorId: ctx.id!
             }
         });
+
+        if (datePoll) {
+            const creatorProfile = await db.userProfile.findFirst({
+                where: { userId: ctx.id!, guildId: guildConfig.id },
+                select: { id: true },
+            });
+            if (!creatorProfile) {
+                await db.guildEvent.delete({ where: { id: event.id } }).catch(() => null);
+                return { success: false, error: "Profil introuvable pour créer le sondage de dates." };
+            }
+            const createdPoll = await createPostDatePollRecord({
+                guildId: guildConfig.id,
+                creatorProfileId: creatorProfile.id,
+                sourceType: "CALENDAR_EVENT",
+                sourceId: event.id,
+                options: datePoll.options,
+                allowMultipleVotes: datePoll.allowMultipleVotes,
+                durationHours: datePoll.durationHours,
+            });
+            if (!createdPoll.ok) {
+                await db.guildEvent.delete({ where: { id: event.id } }).catch(() => null);
+                return { success: false, error: createdPoll.error };
+            }
+            const { createAuditLog } = await import("@/server/actions/audit-actions");
+            await createAuditLog({
+                guildId,
+                actorUserId: ctx.id!,
+                actorName: ctx.name || "Membre",
+                action: "POST_DATE_POLL_CREATED",
+                targetType: "POLL",
+                targetId: createdPoll.pollId,
+                metadata: { sourceType: "CALENDAR_EVENT", eventId: event.id, optionsCount: datePoll.options.length },
+            }).catch(() => null);
+        }
 
         // Interrupteur « Agenda » (chantier N, lot N-4) : l'événement entre dans le **flux** de vie
         // de la guilde — un événement qui existe est exactement ce que la préférence annonce
@@ -1176,8 +1228,8 @@ export async function updateCalendarEvent(guildId: string, eventId: string, data
             return { success: false, error: "Seul le créateur de l'événement, un gestionnaire du calendrier ou un officier de raid peut le modifier." };
         }
 
-        // Exclude virtual fields
-        const { publishOnDiscord, missionIds, mentionRoleIds, creatorClass, memberProfileIds: _memberProfileIds, ...updateData } = validated.data;
+        // Exclude virtual fields (le sondage de dates se modifie via son action dédiée)
+        const { publishOnDiscord, missionIds, mentionRoleIds, creatorClass, memberProfileIds: _memberProfileIds, datePoll: _datePoll, ...updateData } = validated.data;
         if (isPastDay(updateData.startDate)) {
             return { success: false, error: "Impossible de déplacer un événement sur un jour passé." };
         }
@@ -1296,6 +1348,7 @@ export async function cancelCalendarEvent(guildId: string, eventId: string) {
             where: { id: eventId, guildId: guildConfig.id },
             data: { status: "CANCELLED" }
         });
+        await closePostDatePollsForSource("CALENDAR_EVENT", eventId, { removeMessages: true }).catch(() => null);
 
         // D7 (décision du 31/10/2026) : l'annulation n'est plus **muette**. Chaque **inscrit**
         // reçoit une notification **dans le tableau de bord** — aucun DM, aucun message Discord :
@@ -1495,6 +1548,7 @@ export async function deleteCalendarEvent(guildId: string, eventId: string) {
         }
         if (hardDeleteTasks.length > 0) await Promise.allSettled(hardDeleteTasks);
 
+        await closePostDatePollsForSource("CALENDAR_EVENT", eventId, { removeMessages: true }).catch(() => null);
         await db.guildEvent.delete({
             where: { id: eventId, guildId: guildConfig.id }
         });
@@ -1605,6 +1659,7 @@ export async function completeEvent(guildId: string, eventId: string) {
             where: { id: eventId },
             data: { status: "COMPLETED" }
         });
+        await closePostDatePollsForSource("CALENDAR_EVENT", eventId, { removeMessages: true }).catch(() => null);
 
         // Close Discord message + cleanup reminder messages (attendu : le runtime Next
         // coupait les promesses non attendues). Purge partagée avec la passe de fond.
@@ -1764,6 +1819,7 @@ export async function completeRaidEvent(
                 }
             }),
         ]);
+        await closePostDatePollsForSource("CALENDAR_EVENT", eventId, { removeMessages: true }).catch(() => null);
 
         // Close Discord message + cleanup reminder messages (même purge partagée que la
         // passe de fond : rappels outbox résolus par leur clé Redis + embed de publication).
@@ -2430,6 +2486,7 @@ export async function kickParticipant(guildId: string, eventId: string, targetUs
         await db.eventParticipant.delete({
             where: { id: participant.id }
         });
+        await removePostDatePollVotesForUser("CALENDAR_EVENT", eventId, targetUserId, guildConfig.id).catch(() => null);
 
         // Promote first reserve if a registered participant was kicked
         if (wasRegistered) {

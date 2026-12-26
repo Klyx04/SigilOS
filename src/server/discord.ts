@@ -922,7 +922,45 @@ export async function createForumThread(
 }
 
 /**
- * PATCH /channels/{id} — **renomme un salon** (jamais d'exception : `false` = à retenter).
+ * Crée un **fil public sur un message** (salon textuel) — endpoint Discord
+ * `POST /channels/{channel.id}/messages/{message.id}/threads`.
+ * Retourne `{ id }` ou `null` (jamais de throw). IDs validés en snowflakes.
+ */
+export async function createThreadFromMessage(
+    channelId: string,
+    messageId: string,
+    name: string
+): Promise<{ id: string } | null> {
+    const token = process.env.DISCORD_BOT_TOKEN;
+    if (!token) return null;
+    if (!/^\d{5,25}$/.test(channelId) || !/^\d{5,25}$/.test(messageId)) return null;
+    const cleanName = name.trim().slice(0, 100) || "Sondage de dates";
+    try {
+        const res = await fetchWithRetry(
+            `/api/v10/channels/${channelId}/messages/${messageId}/threads`,
+            {
+                method: "POST",
+                headers: {
+                    Authorization: `Bot ${token}`,
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({ name: cleanName, auto_archive_duration: 1440 }),
+            }
+        );
+        if (!res.ok) {
+            await res.text();
+            logger.warn(`[Discord] Thread from message failed: ${res.status}`);
+            return null;
+        }
+        return (await res.json()) as { id: string };
+    } catch (error) {
+        logger.warn("[Discord] Error creating thread from message:", error);
+        return null;
+    }
+}
+
+/**
+ * PATCH /channels/{id} - **renomme un salon** (jamais d'exception : `false` = à retenter).
  *
  * Utilisé pour aligner le nom d'un salon de ticket sur le pseudo Discord du demandeur.
  * `reason` part dans l'audit Discord (`X-Audit-Log-Reason`, borné et encodé).

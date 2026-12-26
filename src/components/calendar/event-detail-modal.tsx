@@ -68,6 +68,7 @@ import { calendarEventTheme } from "@/lib/calendar-event-theme";
 import { expeditionModeLabel } from "@/lib/mission-payloads";
 import { PseudoChip } from "@/components/shared/pseudo-chip";
 import { DOFUS_CLASSES, getClass, resolveEffectiveClass } from "@/lib/dofus-assets";
+import { PostDatePollSection } from "@/components/sondages/post-date-poll-section";
 import { ClassIcon } from "@/components/shared/class-icon";
 import { RegistrationModal } from "./registration-modal";
 import { CalendarDiscordDialog } from "./calendar-discord-dialog";
@@ -1026,6 +1027,12 @@ export function EventDetailModal({
                                     <p className="text-sm text-foreground whitespace-pre-wrap">{event.description}</p>
                                 </div>
                             )}
+
+                            <PostDatePollSection
+                                guildId={guildId}
+                                sourceType="CALENDAR_EVENT"
+                                sourceId={event.id}
+                            />
 
                             {/* ========== MIROIR DJ / SONGES (R1) ========== */}
                             {mirrorDetail && (

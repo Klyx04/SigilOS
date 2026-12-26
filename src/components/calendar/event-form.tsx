@@ -60,6 +60,8 @@ import Link from "next/link";
 import { getDiscordRolesAction } from "@/server/actions/user-actions";
 import { getUserRaidEligibility } from "@/server/actions/kama-actions";
 import { PingEstimate } from "@/components/shared/ping-estimate";
+import { DatePollFields, buildDatePollSubmission, createEmptyDatePollDraft, type DatePollDraft } from "@/components/sondages/date-poll-fields";
+import { toast } from "sonner";
 import {
     Command,
     CommandEmpty,
@@ -269,6 +271,7 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
             : (allowedEventTypes[0] ?? "EVENT_GUILD");
     const [selectedType, setSelectedType] = useState<string>(validType);
     const [selectedMissions, setSelectedMissions] = useState<string[]>(initialData?.metadata?.missionIds || []);
+    const [datePollDraft, setDatePollDraft] = useState<DatePollDraft>(() => createEmptyDatePollDraft());
     // Raid-specific state
     const [raidType, setRaidType] = useState<"jardin" | "gigalodon">(initialData?.metadata?.raidType || "gigalodon");
     const [raidCaptain, setRaidCaptain] = useState<string>(initialData?.metadata?.raidCaptain || userPseudo || "");
@@ -501,6 +504,15 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
             }
 
             const raidDef = RAID_TYPES.find(r => r.id === raidType);
+            let datePollPayload = null;
+            if (!initialData) {
+                const builtPoll = buildDatePollSubmission(datePollDraft);
+                if (!builtPoll.ok) {
+                    toast.error(builtPoll.error);
+                    return;
+                }
+                datePollPayload = builtPoll.value;
+            }
             const submissionData = {
                 title: values.title,
                 description: values.description,
@@ -511,6 +523,7 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
                 publishOnDiscord: values.publishOnDiscord,
                 mentionRoleIds: values.mentionRoleIds || [],
                 missionIds: values.type === "SESSION_MISSIONS" ? selectedMissions : [],
+                ...(datePollPayload ? { datePoll: datePollPayload } : {}),
                 // Classe du créateur (il est inscrit d'office, tous types) : à la création le
                 // sélecteur a présélectionné son personnage principal ; en édition, on n'envoie
                 // que si elle a changé.
@@ -533,6 +546,7 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
             if (!initialData) {
                 setPresetMemberProfileIds([]);
                 setPresetMemberClasses({});
+                setDatePollDraft(createEmptyDatePollDraft());
             }
         } catch (error) {
             console.error(error);
@@ -1019,6 +1033,14 @@ export function EventForm({ guildId, initialData, onSubmit, discordChannels, can
                                 <FormMessage />
                             </FormItem>
                         )}
+                    />
+                )}
+
+                {!initialData && (
+                    <DatePollFields
+                        idPrefix="calendar-datepoll"
+                        value={datePollDraft}
+                        onChange={setDatePollDraft}
                     />
                 )}
 

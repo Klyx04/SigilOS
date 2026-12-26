@@ -498,6 +498,8 @@ model GuildConfig {
   reactionRoleIconPacks            ReactionRoleIconPack[]
   polls                            Poll[]
   scheduledPolls                   ScheduledPoll[]
+  postDatePolls                    PostDatePoll[]
+  discordPolls                     DiscordPoll[]
   relances                         Relance[]
   resourceCategories               ResourceCategory[]
   serviceActivityLogs              ServiceActivityLog[]
@@ -874,6 +876,10 @@ model UserProfile {
   dofusQuestProgress         PlayerDofusQuestProgress[]
   polls                      Poll[]                     @relation("PollCreator")
   pollVotes                  PollVote[]
+  postDatePolls              PostDatePoll[]             @relation("PostDatePollCreator")
+  postDatePollVotes          PostDatePollVote[]         @relation("PostDatePollVoter")
+  discordPolls               DiscordPoll[]              @relation("DiscordPollCreator")
+  discordPollVotes           DiscordPollVote[]          @relation("DiscordPollVoter")
   serviceActivityLogs        ServiceActivityLog[]
   serviceFeedbacksReceived   ServiceFeedback[]
   serviceListings            ServiceListing[]
@@ -1688,6 +1694,7 @@ model DreamRun {
   members             DreamRunMember[]
   reminders           DreamRunReminder[]
   waitlist            DreamWaitlist[]
+  postDatePolls       PostDatePoll[]
 
   @@index([guildId, status])
   @@index([leaderId, status])
@@ -1815,6 +1822,7 @@ model GuildEvent {
   updatedAt        DateTime           @updatedAt
   participants     EventParticipant[]
   raidPresences    RaidPresence[]
+  postDatePolls    PostDatePoll[]
   creator          User               @relation(fields: [creatorId], references: [id], onDelete: Cascade)
   guild            GuildConfig        @relation(fields: [guildId], references: [id], onDelete: Cascade)
 
@@ -2185,6 +2193,124 @@ model Poll {
   @@index([expiresAt])
 }
 
+/// Statut commun des sondages « activité » (sondage de dates d'un post et
+/// sondage libre Discord `/sondage`) — tables dédiées, hors module `/sondages`.
+enum ActivityPollStatus {
+  ACTIVE
+  CLOSED
+  CANCELLED
+}
+
+/// Sondage de dates rattaché à un post (calendrier/raid, DJ/Quêtes, Songes).
+/// `eventId` / `djPostId` / `dreamRunId` : une seule FK est renseignée, avec
+/// suppression en cascade quand le post disparaît. `dungeonIndex` n'est utilisé
+/// que pour un post DJ multi-donjons (un sondage par donjon).
+model PostDatePoll {
+  id                 String             @id @default(cuid())
+  guildId            String
+  creatorProfileId   String
+  eventId            String?
+  djPostId           String?
+  dreamRunId         String?
+  dungeonIndex       Int?
+  label              String?
+  allowMultipleVotes Boolean            @default(false)
+  status             ActivityPollStatus @default(ACTIVE)
+  expiresAt          DateTime
+  closedAt           DateTime?
+  appliedAt          DateTime?
+  appliedOptionId    String?
+  discordChannelId   String?
+  discordMessageId   String?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  guild              GuildConfig        @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  creator            UserProfile        @relation("PostDatePollCreator", fields: [creatorProfileId], references: [id], onDelete: Cascade)
+  event              GuildEvent?        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  djPost             DjSearchPost?      @relation(fields: [djPostId], references: [id], onDelete: Cascade)
+  dreamRun           DreamRun?           @relation(fields: [dreamRunId], references: [id], onDelete: Cascade)
+  options            PostDatePollOption[]
+
+  @@index([guildId, status])
+  @@index([expiresAt])
+  @@index([eventId])
+  @@index([djPostId])
+  @@index([dreamRunId])
+}
+
+model PostDatePollOption {
+  id        String           @id @default(cuid())
+  pollId    String
+  startsAt  DateTime
+  label     String?
+  order     Int              @default(0)
+  poll      PostDatePoll     @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  votes     PostDatePollVote[]
+
+  @@index([pollId])
+}
+
+model PostDatePollVote {
+  id             String             @id @default(cuid())
+  optionId       String
+  voterProfileId String
+  createdAt      DateTime           @default(now())
+  option         PostDatePollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  voter          UserProfile        @relation("PostDatePollVoter", fields: [voterProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([optionId, voterProfileId])
+  @@index([optionId])
+  @@index([voterProfileId])
+}
+
+/// Sondage libre créé par la commande Discord `/sondage` — jamais listé sur le
+/// dashboard, stocké uniquement pour les boutons, les votants et l'expiration.
+model DiscordPoll {
+  id                 String             @id @default(cuid())
+  guildId            String
+  creatorProfileId   String
+  title              String
+  description        String?
+  allowMultipleVotes Boolean            @default(false)
+  status             ActivityPollStatus @default(ACTIVE)
+  expiresAt          DateTime
+  closedAt           DateTime?
+  discordChannelId   String?
+  discordMessageId   String?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  guild              GuildConfig        @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  creator            UserProfile        @relation("DiscordPollCreator", fields: [creatorProfileId], references: [id], onDelete: Cascade)
+  options            DiscordPollOption[]
+
+  @@index([guildId, status])
+  @@index([expiresAt])
+}
+
+model DiscordPollOption {
+  id     String            @id @default(cuid())
+  pollId String
+  label  String
+  order  Int               @default(0)
+  poll   DiscordPoll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  votes  DiscordPollVote[]
+
+  @@index([pollId])
+}
+
+model DiscordPollVote {
+  id             String            @id @default(cuid())
+  optionId       String
+  voterProfileId String
+  createdAt      DateTime          @default(now())
+  option         DiscordPollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  voter          UserProfile       @relation("DiscordPollVoter", fields: [voterProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([optionId, voterProfileId])
+  @@index([optionId])
+  @@index([voterProfileId])
+}
+
 model PollOption {
   id     String     @id @default(cuid())
   pollId String
@@ -2335,6 +2461,7 @@ model DjSearchPost {
    */
   dungeonsJson         Json?
   participants         DjSearchParticipant[]
+  postDatePolls        PostDatePoll[]
   dungeon              Dungeon?              @relation(fields: [dungeonId], references: [id], onDelete: Cascade)
   /* Mode Défi (# — chantier double boss/défi) : post rattaché à un défi (simple ou multi). */
   defiId               String?

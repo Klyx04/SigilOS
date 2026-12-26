@@ -45,6 +45,7 @@ import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { DateTimePicker } from "@/components/ui/date-time-picker";
+import { DatePollFields, buildDatePollSubmission, createEmptyDatePollDraft, type DatePollDraft } from "@/components/sondages/date-poll-fields";
 
 // Couleur selon difficulté
 function getDifficultyBadgeColor(diffKey: DifficultyKey) {
@@ -82,6 +83,7 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
     // Date de départ OPTIONNELLE, unifiée avec le reste de l'app : fini le
     // « aujourd'hui 20:00 » pré-rempli (qui laissait croire à une run programmée).
     const [scheduledDateInput, setScheduledDateInput] = useState("");
+    const [datePollDraft, setDatePollDraft] = useState<DatePollDraft>(() => createEmptyDatePollDraft());
     const [stuffs, setStuffs] = useState<GalleryBuild[]>([]);
     const [selectedStuffId, setSelectedStuffId] = useState<string>("none");
     const [customStuffName, setCustomStuffName] = useState("");
@@ -184,6 +186,11 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
 
     const handleCreate = () => {
         const selectedStuff = stuffs.find(s => s.id === selectedStuffId);
+        const builtPoll = buildDatePollSubmission(datePollDraft);
+        if (!builtPoll.ok) {
+            setError(builtPoll.error);
+            return;
+        }
         if (mode === "standard") {
             if (objectives.length === 0) {
                 setError("Veuillez sélectionner au moins un objectif.");
@@ -207,6 +214,7 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
                     leaderClass: leaderClass || undefined,
                     memberProfileIds: presetMemberProfileIds,
                     memberClasses: presetMemberClasses,
+                    ...(builtPoll.value ? { datePoll: builtPoll.value } : {}),
                 });
                 if (result.success) {
                     toast.success("Run créée avec succès !");
@@ -215,6 +223,7 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
                     setObjectives([]);
                     setPresetMemberProfileIds([]);
                     setPresetMemberClasses({});
+                    setDatePollDraft(createEmptyDatePollDraft());
                     router.refresh();
                 } else if (result.resetAt) {
                     setRateLimitReset(result.resetAt);
@@ -248,6 +257,7 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
                     leaderClass: leaderClass || undefined,
                     memberProfileIds: presetMemberProfileIds,
                     memberClasses: presetMemberClasses,
+                    ...(builtPoll.value ? { datePoll: builtPoll.value } : {}),
                 });
                 if (result.success) {
                     toast.success(`Épreuve ${epreuve.code} lancée !`);
@@ -256,6 +266,7 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
                     setSelectedEpreuve(null);
                     setPresetMemberProfileIds([]);
                     setPresetMemberClasses({});
+                    setDatePollDraft(createEmptyDatePollDraft());
                     router.refresh();
                 } else if (result.resetAt) {
                     setRateLimitReset(result.resetAt);
@@ -513,6 +524,12 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
 
                     {/* Les classes non possédées ne sont plus proposées ici : le roster du
                         profil (et sa validation serveur) est la seule source. */}
+
+                    <DatePollFields
+                        idPrefix="songes-datepoll"
+                        value={datePollDraft}
+                        onChange={setDatePollDraft}
+                    />
 
                     {/* Submit Step 1 */}
                     <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">

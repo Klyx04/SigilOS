@@ -142,6 +142,14 @@ describe("payloads Discord dérivés du catalogue", () => {
         const payload = buildDiscordCommandPayloads().find((entry) => entry.name === "valider-recrue");
         expect(payload?.options?.map((option) => option.name)).toEqual(["membre"]);
     });
+
+    it("/poll expose la durée (choices) et le vote multiple", () => {
+        const payload = buildDiscordCommandPayloads().find((entry) => entry.name === "poll");
+        expect(payload?.options?.map((option) => option.name)).toEqual(["duree", "multiple"]);
+        expect(payload?.options?.[0]).toMatchObject({ type: 3, required: false });
+        expect(payload?.options?.[0]?.choices?.length).toBeGreaterThanOrEqual(4);
+        expect(payload?.options?.[1]).toMatchObject({ type: 5, required: false });
+    });
 });
 
 describe("synchronisation — contrats de source", () => {

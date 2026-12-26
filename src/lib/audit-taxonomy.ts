@@ -74,7 +74,7 @@ export const AUDIT_ACTION_FILTER_OPTIONS: readonly {
     { value: "DEFI_CREATED,DEFI_UPDATED,DEFI_DELETED", label: "🎯 Défis PvM", category: "functional" },
     { value: "EVENT_STANDBY,EVENT_CLOSED,EVENT_CANCELLED,EVENT_DELETED,RAID_CLOSED,RAID_CLOSURE_UNDONE,RAID_PRESENCE_CORRECTED", label: "🗓️ Calendrier & raids", category: "functional" },
     { value: "BONUS_PURCHASED,BONUS_CANCELLED", label: "🔮 Bonus", category: "functional" },
-    { value: "POLL_CREATED,POLL_CLOSED,POLL_DELETED,POLL_CREATOR_ROLE_ACQUIRED,SCHEDULED_POLL_CREATED,SCHEDULED_POLL_UPDATED,SCHEDULED_POLL_CANCELLED,SCHEDULED_POLL_PUBLISHED", label: "📊 Sondages & micro", category: "functional" },
+    { value: "POLL_CREATED,POLL_CLOSED,POLL_DELETED,POLL_CREATOR_ROLE_ACQUIRED,SCHEDULED_POLL_CREATED,SCHEDULED_POLL_UPDATED,SCHEDULED_POLL_CANCELLED,SCHEDULED_POLL_PUBLISHED,POST_DATE_POLL_CREATED,POST_DATE_POLL_UPDATED,POST_DATE_POLL_CLOSED,POST_DATE_POLL_APPLIED,DISCORD_POLL_CREATED", label: "📊 Sondages & micro", category: "functional" },
     { value: "GUILDATON_UPDATE,GUILDATON_CSV_IMPORT,GUILDATON_SETTINGS_UPDATE", label: "🏰 Guildaton", category: "functional" },
     { value: "HELP_CREDIT_GIVEN", label: "🤝 Coups de main", category: "functional" },
     { value: "SUCCESS_SYNC", label: "🔄 Synchronisations", category: "functional" },

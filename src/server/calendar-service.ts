@@ -412,6 +412,8 @@ export async function processUnregistration(guildId: string, eventId: string, us
     await db.eventParticipant.delete({
         where: { id: participant.id }
     });
+    const { removePostDatePollVotesForUser } = await import("@/server/polls/post-date-poll-service");
+    await removePostDatePollVotesForUser("CALENDAR_EVENT", eventId, userId, guildConfig.id).catch(() => null);
     // La fenêtre ne s'arme qu'ici : un « Non inscrit » ne doit jamais bloquer l'action suivante.
     armCooldown(userId, eventId, "leave");
 
@@ -794,6 +796,15 @@ export async function publishDiscordEvent(guildId: string, eventId: string) {
                     status: "PUBLISHED"
                 }
             });
+            try {
+                const { publishPostDatePollsForSource } = await import("@/server/polls/post-date-poll-service");
+                await publishPostDatePollsForSource("CALENDAR_EVENT", eventId);
+            } catch (pollError) {
+                logger.warn("[Calendar] publication du sondage de dates en échec (non bloquant)", {
+                    eventId,
+                    error: String(pollError),
+                });
+            }
             return { success: true };
         } else {
             return { success: false, error: "Erreur lors de l'envoi Discord" };

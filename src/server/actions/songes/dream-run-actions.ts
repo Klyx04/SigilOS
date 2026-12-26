@@ -24,6 +24,13 @@ import { getUserAllowedClasses, resolveOwnedClass } from "@/lib/user-character-c
 import { loadClassProfileByUserId } from "@/server/character-class-profile";
 import { isRunOpen, runJoinRefusal } from "@/lib/songes/run-status";
 import { resolveSongesClosureRewardProfileIds } from "@/lib/songes/closure-rewards";
+import { DatePollInputSchema } from "@/lib/polls/post-date-poll-input";
+import { normalizeDatePollOptions } from "@/lib/polls/post-date-poll";
+import {
+    closePostDatePollsForSource,
+    createPostDatePollRecord,
+    removePostDatePollVotesForUser,
+} from "@/server/polls/post-date-poll-service";
 
 // ============================================
 // CONSTANTS & HELPERS
@@ -117,6 +124,8 @@ const CreateRunSchema = z.object({
         .record(z.string().max(64), z.string().trim().max(30))
         .refine((map) => Object.keys(map).length <= 20, { message: "Trop de classes de membres" })
         .optional(),
+    /** Sondage de dates optionnel créé avec la run. */
+    datePoll: DatePollInputSchema.optional().nullable(),
 }).refine((data) => {
     if (data.epreuveCode) return true; // Épreuve bypasse la restriction objectifs
     const isParadoxeOrHigher = data.difficulty.startsWith("PARADOXE") || data.difficulty.startsWith("CAUCHEMAR");
@@ -168,6 +177,26 @@ export async function createDreamRun(guildId: string, data: z.infer<typeof Creat
     const validated = CreateRunSchema.safeParse(data);
     if (!validated.success) {
         return { success: false, error: validated.error.issues[0].message };
+    }
+
+    const datePoll = validated.data.datePoll ?? null;
+    let pollInternalGuildId: string | null = null;
+    let pollCreatorProfileId: string | null = null;
+    if (datePoll) {
+        const check = normalizeDatePollOptions(datePoll.options, new Date());
+        if (!check.ok) return { success: false, error: check.error };
+        const cfg = await db.guildConfig.findUnique({
+            where: { discordGuildId: guildId },
+            select: { id: true },
+        });
+        if (!cfg) return { success: false, error: "Guilde non trouvée" };
+        const creatorProfile = await db.userProfile.findFirst({
+            where: { userId: ctx.userId, guildId: cfg.id, status: "ACTIVE" },
+            select: { id: true },
+        });
+        if (!creatorProfile) return { success: false, error: "Profil SigilOS actif requis pour créer un sondage de dates." };
+        pollInternalGuildId = cfg.id;
+        pollCreatorProfileId = creatorProfile.id;
     }
 
     // Classe du meneur : validée contre SON roster (main + mules), fail-closed. Le menu
@@ -276,6 +305,32 @@ export async function createDreamRun(guildId: string, data: z.infer<typeof Creat
             },
         },
     });
+
+    if (datePoll && pollInternalGuildId && pollCreatorProfileId) {
+        const createdPoll = await createPostDatePollRecord({
+            guildId: pollInternalGuildId,
+            creatorProfileId: pollCreatorProfileId,
+            sourceType: "DREAM_RUN",
+            sourceId: run.id,
+            options: datePoll.options,
+            allowMultipleVotes: datePoll.allowMultipleVotes,
+            durationHours: datePoll.durationHours,
+        });
+        if (!createdPoll.ok) {
+            await db.dreamRun.delete({ where: { id: run.id } }).catch(() => null);
+            return { success: false, error: createdPoll.error };
+        }
+        const { createAuditLog } = await import("@/server/actions/audit-actions");
+        await createAuditLog({
+            guildId,
+            actorUserId: ctx.userId,
+            actorName: ctx.name || "Membre",
+            action: "POST_DATE_POLL_CREATED",
+            targetType: "POLL",
+            targetId: createdPoll.pollId,
+            metadata: { sourceType: "DREAM_RUN", dreamRunId: run.id, optionsCount: datePoll.options.length },
+        }).catch(() => null);
+    }
 
     // Create an ACCEPTED join request for the leader to store their class choice
     if (ownedLeaderClass.classe) {
@@ -1062,6 +1117,7 @@ export async function leaveDreamRun(guildId: string, runId: string) {
     const member = run.members.find((m) => m.userId === ctx.userId);
     if (member) {
         await db.dreamRunMember.delete({ where: { id: member.id } });
+        await removePostDatePollVotesForUser("DREAM_RUN", runId, ctx.userId, ctx.guildId).catch(() => null);
 
         // Promote first waitlisted user
         const firstWaitlisted = run.waitlist[0];
@@ -1752,6 +1808,7 @@ export async function kickMember(guildId: string, runId: string, targetUserId: s
 
     // Remove member
     await db.dreamRunMember.delete({ where: { id: member.id } });
+    await removePostDatePollVotesForUser("DREAM_RUN", runId, targetUserId, ctx.guildId).catch(() => null);
 
     // Notify kicked member
     await createNotification(
@@ -2026,6 +2083,7 @@ export async function closeDreamRun(guildId: string, runId: string) {
             completedAt: new Date(),
         },
     });
+    await closePostDatePollsForSource("DREAM_RUN", runId, { removeMessages: true }).catch(() => null);
 
     // Remove Discord embed
     const { deleteDiscordRunEmbed } = await import("@/server/songes-service");
@@ -2384,6 +2442,7 @@ export async function closeRunWithContributions(
         where: { id: runId },
         data: { status: "COMPLETED", completedAt: new Date() },
     });
+    await closePostDatePollsForSource("DREAM_RUN", runId, { removeMessages: true }).catch(() => null);
     await syncSongesMirror(guildId, runId);
 
     // Delete the run (Ménage Time)

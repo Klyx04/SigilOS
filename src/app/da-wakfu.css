@@ -6059,6 +6059,7 @@ html.light [data-da="wakfu"].da-sidebar .da-side-medallion {
   color: var(--da-ink);
 }
 .da-topnav-userbtn {
+  min-height: 44px;
   border-radius: 10px 5px 10px 5px;
   padding: 3px 8px;
   gap: 9px;
@@ -6070,7 +6071,12 @@ html.light [data-da="wakfu"].da-sidebar .da-side-medallion {
   border-radius: 9px 5px 9px 5px;
   box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 45%, transparent);
 }
-.da-topnav-right { gap: 8px; }
+.da-topnav-right { gap: 4px; }
+.da-topnav-user { margin-left: 2px; }
+@media (min-width: 640px) {
+  .da-topnav-right { gap: 8px; }
+  .da-topnav-user { margin-left: 8px; }
+}
 
 /* ── 3. En-tête de module (Donjons & Quêtes) ───────────────────────────── */
 [data-da="wakfu"].da-dj-header {
@@ -6412,8 +6418,30 @@ html.light [data-da="wakfu"].da-dj-header .da-title { text-shadow: none; }
 [data-da="wakfu"].da-topnav-sheet {
   width: min(320px, calc(100vw - 2rem));
   max-width: calc(100vw - 2rem);
+  gap: 0;
   background: var(--da-bg);
   border-right: 1.5px solid var(--da-outline);
+}
+[data-da="wakfu"].da-topnav-sheet > .da-sidebar {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+[data-da="wakfu"].da-topnav-sheet .da-side-brandrow { padding-right: 48px; }
+[data-da="wakfu"].da-topnav-sheet > button[aria-label="Fermer"] {
+  top: 10px;
+  right: 10px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 8px 5px 8px 5px;
+  background: var(--da-panel);
+  color: var(--da-ink);
+  box-shadow: 0 2px 0 var(--da-outline);
+  opacity: 1;
 }
 .da-side-pin { pointer-events: none; }
 .da-side-item:hover .da-side-pin,
@@ -6444,4 +6472,96 @@ html.light [data-da="wakfu"].da-dj-header .da-title { text-shadow: none; }
 }
 @media (hover: none) {
   .da-side-pin { opacity: .85; pointer-events: auto; }
+}
+
+/* ── 6. MODALES — même carnet de guilde ─────────────────────────────────── */
+[data-da="wakfu"].da-modal,
+.da-modal[data-da="wakfu"] {
+  border: 2px solid var(--da-outline);
+  border-radius: 12px 6px 12px 6px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  font-family: var(--da-font-text);
+  box-shadow: 0 4px 0 var(--da-outline), 0 0 0 1px color-mix(in srgb, var(--da-acc2) 35%, transparent);
+}
+[data-da="wakfu"].da-modal .da-modal-head,
+.da-modal[data-da="wakfu"] .da-modal-head {
+  padding: 12px 16px 10px;
+  border-bottom: 1.5px solid var(--da-outline);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--da-acc) 8%, transparent), transparent 55%),
+    var(--da-panel);
+}
+[data-da="wakfu"].da-modal .da-modal-title,
+.da-modal[data-da="wakfu"] .da-modal-title {
+  font-family: var(--da-font-title);
+  font-weight: 700;
+  font-size: 20px;
+  line-height: .95;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-modal .da-modal-sub,
+.da-modal[data-da="wakfu"] .da-modal-sub {
+  font-family: var(--da-font-mono);
+  font-size: 10.5px;
+  letter-spacing: .02em;
+  color: var(--da-muted);
+}
+[data-da="wakfu"].da-modal .da-modal-body,
+.da-modal[data-da="wakfu"] .da-modal-body {
+  padding: 14px 16px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--da-line) transparent;
+}
+[data-da="wakfu"].da-modal .da-modal-foot,
+.da-modal[data-da="wakfu"] .da-modal-foot {
+  padding: 10px 16px;
+  border-top: 1.5px solid var(--da-outline);
+  background: var(--da-panel);
+}
+[data-da="wakfu"].da-modal :is(div, section, article).rounded-lg[class*="border-border"],
+[data-da="wakfu"].da-modal :is(div, section, article).rounded-xl[class*="border-border"],
+[data-da="wakfu"].da-modal :is(div, section, article).rounded-md[class*="border-border"] {
+  border-width: 1.5px;
+  border-color: var(--da-line);
+  border-radius: 9px 6px 9px 6px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--da-acc2) 20%, transparent);
+}
+[data-da="wakfu"].da-modal :is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select, [role="combobox"]) {
+  border: 1.5px solid var(--da-line);
+  border-radius: 7px 5px 7px 5px;
+  background: var(--da-field);
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-modal :is(input, textarea, select, [role="combobox"]):focus-visible {
+  border-color: var(--da-acc);
+  outline: 2px solid color-mix(in srgb, var(--da-acc) 35%, transparent);
+  outline-offset: 1px;
+}
+[data-da="wakfu"].da-modal :is(button, a[href])[class~="bg-accent"],
+[data-da="wakfu"].da-modal :is(button, a[href])[class~="bg-primary"] {
+  border: 1.5px solid var(--da-outline);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-acc);
+  color: var(--da-on);
+  font-family: var(--da-font-title);
+  font-weight: 700;
+  letter-spacing: .035em;
+  box-shadow: 0 2px 0 var(--da-outline), inset 0 1px 0 color-mix(in srgb, var(--da-plank) 30%, transparent);
+}
+[data-da="wakfu"].da-modal :is(button, a[href])[class~="bg-success"] {
+  border: 1.5px solid var(--da-outline);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-ok);
+  color: var(--da-on);
+  box-shadow: 0 2px 0 var(--da-outline);
+}
+[data-da="wakfu"].da-modal :is(button, a[href])[class~="border"]:not([role="switch"], [role="checkbox"], [role="radio"], [class*="absolute"]) {
+  border-width: 1.5px;
+  border-radius: 8px 4px 8px 4px;
+}
+[data-da="wakfu"].da-modal .rounded-full[class*="px-"] {
+  border-radius: 6px 3px 6px 3px;
 }

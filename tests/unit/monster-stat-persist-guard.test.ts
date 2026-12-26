@@ -72,6 +72,7 @@ describe("persistMonsterStat — le butin acquis n'est jamais écrasé", () => {
         monsterStatFindUnique.mockResolvedValue({ versionHash: "v1", stats: { drops: [] } });
         await persistMonsterStat(COMPLETE_PAYLOAD);
         expect(monsterStatUpsert).toHaveBeenCalledTimes(1);
+        expect(monsterStatUpsert.mock.calls[0][0].update.stats.documented).toBe(false);
     });
 
     it("écrit la première fiche d'un monstre (aucune ligne précédente), même Unity", async () => {
@@ -87,6 +88,17 @@ describe("persistMonsterStat — le butin acquis n'est jamais écrasé", () => {
             drops: [...DROPS, { objectId: 2, name: "Dofus Pourpre", percent: 0.1 }],
         });
         expect(monsterStatUpsert).toHaveBeenCalledTimes(1);
+    });
+
+    it("préserve `documented: false` quand le mode secours réactivé réécrit une fiche catalogue", async () => {
+        monsterStatFindUnique.mockResolvedValue({
+            versionHash: "v1",
+            stats: { drops: [], documented: false, source: "client" },
+        });
+        await persistMonsterStat(COMPLETE_PAYLOAD);
+        expect(monsterStatUpsert).toHaveBeenCalledTimes(1);
+        const payload = monsterStatUpsert.mock.calls[0][0].update.stats;
+        expect(payload.documented).toBe(false);
     });
 
     it("no-op quand le client possède le bestiaire (secours dormant)", async () => {

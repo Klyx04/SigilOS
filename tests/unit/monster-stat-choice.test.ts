@@ -12,7 +12,12 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { monsterStatScore, pickBestMonsterStatRow, type MonsterStatChoiceRow } from "@/lib/monster-stat-choice";
+import {
+    isMonsterStatDocumented,
+    monsterStatScore,
+    pickBestMonsterStatRow,
+    type MonsterStatChoiceRow,
+} from "@/lib/monster-stat-choice";
 
 const NOW = Date.parse("2026-10-30T12:00:00.000Z");
 const H = 60 * 60 * 1000;
@@ -43,6 +48,20 @@ describe("monsterStatScore — hiérarchie de complétude", () => {
     it("un payload sans `stats` ne jette pas et reste comparable", () => {
         expect(() => monsterStatScore(row({ monsterId: 3, stats: null }))).not.toThrow();
         expect(Number.isFinite(monsterStatScore(row({ monsterId: 3, stats: null })))).toBe(true);
+    });
+});
+
+describe("isMonsterStatDocumented — drapeau SEO fail-closed", () => {
+    it("documente une fiche client historique, exclut une fiche catalogue marquée false", () => {
+        expect(isMonsterStatDocumented({ source: "client" })).toBe(true);
+        expect(isMonsterStatDocumented({ source: "client", documented: true })).toBe(true);
+        expect(isMonsterStatDocumented({ source: "client", documented: false })).toBe(false);
+    });
+
+    it("refuse toute fiche non-client même avec documented: true", () => {
+        expect(isMonsterStatDocumented({ source: "dofusdb", documented: true })).toBe(false);
+        expect(isMonsterStatDocumented({ documented: true })).toBe(false);
+        expect(isMonsterStatDocumented(null)).toBe(false);
     });
 });
 

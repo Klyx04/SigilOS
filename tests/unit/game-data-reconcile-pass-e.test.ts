@@ -412,6 +412,21 @@ describe("runPassE — bestiaire", () => {
         expect(mockDb.monsterStat.update.mock.calls.map((call) => call[0].where.monsterId)).toEqual([147]);
     });
 
+    it("ignore un doublon d'id dans le snapshot sans double création", async () => {
+        setupSnapshot([monster(1, "Bouftou doublon", 50, 500)]);
+        const report = await runGameDataReconciliation({
+            db: mockDb as never,
+            baseDir: tmpDir,
+            pass: "e",
+            apply: true,
+        });
+        expect(report.passes).toEqual([{ pass: "e", created: 2, updated: 3, skipped: 2, ignoredEffects: 0 }]);
+        const createdIds = mockDb.monsterStat.create.mock.calls
+            .map((call) => call[0].data.monsterId)
+            .sort((a, b) => a - b);
+        expect(createdIds).toEqual([1, 3]);
+    });
+
     it("refuse explicitement un snapshot sans dataset de niveaux de sorts", async () => {
         rmSync(buildSnapshotDatasetFilePath(tmpDir, VERSION, SHA, "spell_levels"));
         await expect(

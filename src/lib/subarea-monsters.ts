@@ -32,7 +32,7 @@ import { monsterSpriteUrl } from "@/lib/monster-fiche";
 
 export interface SubareaMonstersDataset {
     updatedAt: string;
-    /** Taille du bestiaire siphonné (5 129) — pour dire « N sur M » sans mentir. */
+    /** Taille du bestiaire couvert par ce dataset versionné — pour dire « N sur M » sans mentir. */
     totalMonsters: number;
     /** Nombre de sous-zones couvertes (445). */
     totalSubareas: number;

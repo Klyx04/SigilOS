@@ -1049,6 +1049,7 @@ async function runPassE(
         const id = toInt(record.id);
         const name = toText(record.name);
         if (id === null || id <= 0 || !name) return;
+        if (summariesById.has(id)) return;
         const raceIdRaw = toInt(record.race);
         const raceId = raceIdRaw !== null && raceIdRaw > 0 ? raceIdRaw : null;
         const race = raceId !== null ? races.get(raceId) : undefined;
@@ -1160,6 +1161,7 @@ async function runPassE(
     // 2e lecture en flux : construit et écrit chaque fiche (tout le bestiaire client, pas
     // seulement les boss/avis) ; le drapeau `documented` des lignes existantes est préservé.
     const statSkipped: { id: number | null; name: string | null; reason: string }[] = [];
+    const seenStatIds = new Set<number>();
     const createSamples: { id: number; name: string; grades: number; spells: number }[] = [];
     const updateSamples: { id: number; name: string }[] = [];
     let statCreatesCount = 0;
@@ -1208,6 +1210,11 @@ async function runPassE(
             statSkipped.push({ id: built.id, name: built.name, reason: built.reason });
             continue;
         }
+        if (seenStatIds.has(built.stat.id)) {
+            statSkipped.push({ id: built.stat.id, name: built.stat.name, reason: "doublon d'id dans le snapshot" });
+            continue;
+        }
+        seenStatIds.add(built.stat.id);
         const before = existingStatById.get(built.stat.id);
         built.stat.documented = before ? before.documented : false;
         const versionHash = hashPayload(built.stat);

@@ -178,7 +178,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     // Monstres : **uniquement les fiches siphonnées** (butin, encyclopédie, zone — contenu réel).
     // Les fiches servies par le seul bestiaire local du client sont en `noindex` (contenu
-    // auto-généré répétitif) : on n'injecte pas 5 129 pages minces dans l'index.
+    // auto-généré répétitif) : on n'injecte pas 5 205 pages minces dans l'index.
     // Les boss / avis / titans sont écartés par la **source unique** du périmètre
     // (`@/server/game/normal-monster-scope`) : ils ont déjà leur URL `/boss/<slug>`.
     try {

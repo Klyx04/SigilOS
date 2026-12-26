@@ -49,6 +49,8 @@ import {
   guestCharacterSlot,
   guestRouteStorageKey,
   guestRouteOrderStorageKey,
+  writeGuestCompletedIds,
+  writeGuestProgressState,
 } from "@/lib/guest-progress";
 // F2 — sauvegarde du profil local : le fichier ne contient QUE les clés ci-dessus.
 import {
@@ -64,9 +66,14 @@ import {
   clearDungeonStates,
   clearDungeonStatesForSequence,
   readDungeonStates,
+  writeDungeonStates,
   writeDungeonState,
   type LocalDungeonStates,
 } from "@/lib/rush-dungeon-storage";
+import {
+  planPublicBlockToggle,
+  recomputeCompletedMilestones,
+} from "@/lib/rush-public-block-toggle";
 import {
   dungeonOccurrenceKey,
   doneDungeonKeysForSequence,
@@ -975,10 +982,22 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
       setRouteOrder(null);
     }
     const snapshot = readGuestProgress(guide.slug, effectiveCharacter);
-    setCompletedIds(snapshot.completedIds);
+    // Auto-réparation : un ancien état local pouvait marquer « BLOC VALIDÉ » sans
+    // aucune étape cochée (bug du bouton « Tout valider » public). Les blocs sont
+    // toujours recalculés depuis les étapes réellement cochées, puis persistés pour
+    // que l'overlay et les autres personnages lisent le même état réparé.
+    const reconciledCompletedIds = recomputeCompletedMilestones(
+      milestones,
+      snapshot.completedStepsByMs
+    );
+    const storedPrefix = guestProgressPrefix(guide.slug, effectiveCharacter);
+    const hadGhostBlocks =
+      reconciledCompletedIds.size !== snapshot.completedIds.size ||
+      [...reconciledCompletedIds].some((id) => !snapshot.completedIds.has(id));
+    if (hadGhostBlocks) writeGuestCompletedIds(storedPrefix, reconciledCompletedIds);
+    setCompletedIds(reconciledCompletedIds);
     setCompletedStepsByMs(snapshot.completedStepsByMs);
     setBookmarksByMs(snapshot.bookmarksByMs);
-    const storedPrefix = guestProgressPrefix(guide.slug, effectiveCharacter);
     setDungeonStates(readDungeonStates(storedPrefix));
     try {
       const storedResources = localStorage.getItem(`${storedPrefix}resources`);
@@ -1488,10 +1507,6 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
   const publicMultiResourceCharacters = useMemo<RushMultiProgressCharacter[]>(() => {
     // Lecture localStorage uniquement APRÈS hydratation (SSR identique au 1er rendu).
     if (!hydrated || !publicMultiState) return [];
-    const seqIdsByMs = new Map<string, string[]>();
-    for (const ms of rawMilestones) {
-      seqIdsByMs.set(ms.id, (ms.sequences ?? []).map((seq) => seq.id));
-    }
     return publicMultiState.characterSlots.map((slot) => {
       const declared = declaredPublicMulti.find((entry) => entry.slot === slot);
       const active = slot === publicMultiActiveSlot;
@@ -1508,9 +1523,8 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
                 serverId: visitor?.serverId ?? null,
               };
         const snapshot = readGuestProgress(guide.slug, guestChar);
-        for (const msId of snapshot.completedIds) {
-          for (const seqId of seqIdsByMs.get(msId) ?? []) completed.add(seqId);
-        }
+        // Les étapes réellement cochées font foi : un vieux `completed_ms` fantôme
+        // ne doit pas compter toutes les quêtes d'un bloc pour un autre personnage.
         for (const steps of snapshot.completedStepsByMs.values()) {
           for (const id of steps) completed.add(id);
         }
@@ -1541,7 +1555,6 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
     declaredPublicMulti,
     publicMultiActiveSlot,
     completedSeqIds,
-    rawMilestones,
     publicAlignmentIndex,
     guide.slug,
     visitor?.serverId,
@@ -1696,7 +1709,43 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
     };
   }, [handleToggleStep]);
 
-  // Toggle whole chapter
+  /**
+   * Applique un plan de bascule de bloc (validation avec cascade de prérequis et
+   * donjons requis, ou dévalidation) aux états locaux + au localStorage.
+   */
+  const applyBlockTogglePlan = useCallback(
+    (plan: ReturnType<typeof planPublicBlockToggle>) => {
+      const seqByIdLocal = new Map<string, RushSequence>();
+      for (const ms of milestones) for (const s of ms.sequences ?? []) seqByIdLocal.set(s.id, s);
+      for (const update of plan.resourceUpdates) {
+        const sequence = seqByIdLocal.get(update.sequenceId);
+        if (sequence) applyResourceChecksForQuest((sequence as any).activityTags, update.checked);
+      }
+
+      if (plan.dungeonChecks.length > 0) {
+        const updates: Record<string, "done"> = {};
+        for (const check of plan.dungeonChecks) {
+          updates[dungeonOccurrenceKey(check.sequenceId, check.dungeonKey)] = "done";
+        }
+        setDungeonStates(writeDungeonStates(storagePrefix, updates));
+      }
+      for (const sequenceId of plan.removedSeqIds) {
+        setDungeonStates(clearDungeonStatesForSequence(storagePrefix, sequenceId));
+      }
+
+      setCompletedStepsByMs(plan.stepsByMilestone);
+      setCompletedIds(plan.completedMilestoneIds);
+      writeGuestProgressState(storagePrefix, {
+        completedIds: plan.completedMilestoneIds,
+        completedStepsByMs: plan.stepsByMilestone,
+      });
+    },
+    [milestones, storagePrefix, applyResourceChecksForQuest]
+  );
+
+  // Toggle whole chapter — même règle que le guide interne : validation de bloc sans
+  // verrou de prérequis/donjon, cascade montante récursive des prérequis dans les
+  // autres blocs, coche des donjons requis, puis statut recalculé sur les étapes réelles.
   const handleToggleChapterAll = useCallback(
     (msId: string, completeAll: boolean) => {
       if (completeAll && startState.needsCharacter) {
@@ -1704,72 +1753,20 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
         toast.error("Choisis d'abord ton personnage pour valider tes quêtes.");
         return;
       }
-      const ms = milestones.find((m) => m.id === msId);
-      if (!ms || !ms.sequences) return;
-
-      const current = new Set(completedStepsByMs.get(msId) || []);
-      const before = new Set(current);
-      // Jamais les encarts info : ils n'ont pas de case à cocher. Et jamais une quête
-      // verrouillée : « Tout valider » ne contourne pas les prérequis.
-      const chapterSteps = ms.sequences.filter((s) => !isInfoSequence(s));
-      const candidates = chapterSteps
-        .filter((s) => !current.has(s.id) && !isStepLocked(s.id))
-        .map((s) => s.id);
-      // Une seule variante par étape à choix (celle déjà cochée si possible).
-      const toCheck = new Set(choiceRepresentatives(chapterSteps, candidates, current));
-      chapterSteps.forEach((s) => {
-        if (completeAll) {
-          // La validation par BLOC bypass le verrou donjon (décision 20/11) :
-          // on ne filtre pas sur `isSeqBlockedByDungeon` ici.
-          if (toCheck.has(s.id) || current.has(s.id)) current.add(s.id);
-        } else {
-          current.delete(s.id);
-        }
+      const plan = planPublicBlockToggle({
+        milestones,
+        stepsByMilestone: completedStepsByMs,
+        targetMilestoneId: msId,
+        completeAll,
+        dungeonStates,
       });
-
-      // Une quête invalidée remet ses donjons à « À faire ».
-      for (const s of ms.sequences) {
-        if (isInfoSequence(s)) continue;
-        if (before.has(s.id) && !current.has(s.id)) clearDungeonStatesOnInvalidate(s.id);
-      }
-
-      // Ressources : seules les quêtes réellement basculées touchent leurs coches.
-      for (const s of ms.sequences) {
-        if (isInfoSequence(s)) continue;
-        if (before.has(s.id) === current.has(s.id)) continue;
-        applyResourceChecksForQuest((s as any).activityTags, current.has(s.id));
-      }
-
-      setCompletedStepsByMs((prev) => {
-        const next = new Map(prev);
-        next.set(msId, current);
-        if (typeof window !== "undefined") {
-          try {
-            const stepsObj: Record<string, string[]> = {};
-            next.forEach((set, k) => {
-              stepsObj[k] = Array.from(set);
-            });
-            localStorage.setItem(`${storagePrefix}steps`, JSON.stringify(stepsObj));
-          } catch {}
-        }
-        return next;
-      });
-
-      setCompletedIds((prev) => {
-        const next = new Set(prev);
-        completeAll ? next.add(msId) : next.delete(msId);
-        if (typeof window !== "undefined") {
-          try {
-            localStorage.setItem(`${storagePrefix}completed_ms`, JSON.stringify(Array.from(next)));
-          } catch {}
-        }
-        return next;
-      });
+      applyBlockTogglePlan(plan);
     },
-    [completedStepsByMs, milestones, storagePrefix, isStepLocked, isSeqBlockedByDungeon, clearDungeonStatesOnInvalidate, applyResourceChecksForQuest, startState.needsCharacter]
+    [completedStepsByMs, milestones, dungeonStates, startState.needsCharacter, applyBlockTogglePlan]
   );
 
-  // Toggle all steps of one quest block (comme le guide interne)
+  // Toggle all steps of one quest block (comme le guide interne) : sous-périmètre
+  // du bloc, avec la même cascade de prérequis et les mêmes donjons requis.
   const handleToggleBlockSteps = useCallback(
     (msId: string, seqIds: string[], completeAll: boolean) => {
       if (completeAll && startState.needsCharacter) {
@@ -1777,75 +1774,17 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
         toast.error("Choisis d'abord ton personnage pour valider tes quêtes.");
         return;
       }
-      // Une quête verrouillée par un prérequis n'est jamais cochée en lot (même règle
-      // que le guide interne) : on filtre la cible AVANT d'écrire quoi que ce soit.
-      const unlocked = completeAll
-        ? seqIds.filter((id) => {
-            const s = seqById.get(id);
-            if (!s || completedSeqIds.has(id)) return true;
-            // La validation par BLOC bypass le verrou donjon (décision 20/11).
-            return !isSequenceBlockedByPrereqs(s, completedSeqIds, milestones);
-          })
-        : seqIds;
-      // Une étape à variantes exclusives ne valide qu'UNE variante (la première, ou
-      // celle déjà cochée) : `seqIds` peut les contenir toutes.
-      const blockSeqs = (milestones.find((m) => m.id === msId)?.sequences || []).filter(
-        (s) => !isInfoSequence(s)
-      );
-      const targets = completeAll
-        ? choiceRepresentatives(blockSeqs, unlocked, completedSeqIds)
-        : unlocked;
-      // Ressources : les quêtes réellement basculées cochent/décochent leurs ressources.
-      for (const id of targets) {
-        const s = seqById.get(id);
-        if (s) applyResourceChecksForQuest((s as any).activityTags, completeAll);
-      }
-      // Une quête invalidée remet ses donjons à « À faire » (le bloc valide, lui,
-      // laisse le verrou donjon de côté — décision 20/11).
-      for (const id of targets) if (!completeAll) clearDungeonStatesOnInvalidate(id);
-      setCompletedStepsByMs((prev) => {
-        const next = new Map(prev);
-        const current = new Set(next.get(msId) || []);
-        targets.forEach((id) => {
-          if (completeAll) current.add(id);
-          else current.delete(id);
-        });
-        next.set(msId, current);
-        if (typeof window !== "undefined") {
-          try {
-            const stepsObj: Record<string, string[]> = {};
-            next.forEach((set, k) => {
-              stepsObj[k] = Array.from(set);
-            });
-            localStorage.setItem(`${storagePrefix}steps`, JSON.stringify(stepsObj));
-          } catch {}
-        }
-        return next;
+      const plan = planPublicBlockToggle({
+        milestones,
+        stepsByMilestone: completedStepsByMs,
+        targetMilestoneId: msId,
+        completeAll,
+        scopeSeqIds: seqIds,
+        dungeonStates,
       });
-
-      const ms = milestones.find((m) => m.id === msId);
-      if (ms && ms.sequences) {
-        const doneSet = new Set(completedStepsByMs.get(msId) || []);
-        targets.forEach((id) => {
-          if (completeAll) doneSet.add(id);
-          else doneSet.delete(id);
-        });
-        const relevant = ms.sequences.filter((s) => !isInfoSequence(s));
-        const counts = stepCounts(relevant, doneSet);
-        const allDone = counts.total > 0 && counts.done === counts.total;
-        setCompletedIds((prev) => {
-          const next = new Set(prev);
-          allDone ? next.add(msId) : next.delete(msId);
-          if (typeof window !== "undefined") {
-            try {
-              localStorage.setItem(`${storagePrefix}completed_ms`, JSON.stringify(Array.from(next)));
-            } catch {}
-          }
-          return next;
-        });
-      }
+      applyBlockTogglePlan(plan);
     },
-    [completedStepsByMs, milestones, storagePrefix, seqById, completedSeqIds, isSeqBlockedByDungeon, applyResourceChecksForQuest, clearDungeonStatesOnInvalidate, startState.needsCharacter]
+    [completedStepsByMs, milestones, dungeonStates, startState.needsCharacter, applyBlockTogglePlan]
   );
 
   // Personnage déclaré → libellé affiché (icône de classe + pseudo + serveur) et
@@ -2037,7 +1976,18 @@ export function PublicRushGuideClient({ guide, milestones: rawMilestones, dofusI
       setCharacter(normalized);
 
       const snapshot = readGuestProgress(guide.slug, normalized);
-      setCompletedIds(snapshot.completedIds);
+      // Même réconciliation qu'à l'hydratation : un état adopté ou rechargé ne doit
+      // jamais garder un « BLOC VALIDÉ » sans étapes (et le stockage est réparé).
+      const reconciledCompletedIds = recomputeCompletedMilestones(
+        milestones,
+        snapshot.completedStepsByMs
+      );
+      const targetPrefix = guestProgressPrefix(guide.slug, normalized);
+      const hadGhostBlocks =
+        reconciledCompletedIds.size !== snapshot.completedIds.size ||
+        [...reconciledCompletedIds].some((id) => !snapshot.completedIds.has(id));
+      if (hadGhostBlocks) writeGuestCompletedIds(targetPrefix, reconciledCompletedIds);
+      setCompletedIds(reconciledCompletedIds);
       setCompletedStepsByMs(snapshot.completedStepsByMs);
       setBookmarksByMs(snapshot.bookmarksByMs);
       // Même défaut qu'au premier rendu : tous les blocs ouverts.

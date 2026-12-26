@@ -137,8 +137,10 @@ describe("Guide public — les encarts sont dans le flux et hors des compteurs",
     // décompte par chapitre est désormais porté par le rail de droite.
     // Milestone terminé / validation globale.
     expect(code).toMatch(/const steps = ms\.sequences\.filter\(\(s\) => !isInfoSequence\(s\)\);/);
-    expect(code).toMatch(/const chapterSteps = ms\.sequences\.filter\(\(s\) => !isInfoSequence\(s\)\);/);
-    expect(code).toMatch(/const relevant = ms\.sequences\.filter\(\(s\) => !isInfoSequence\(s\)\);/);
+    // Validation de bloc (règle pure partagée) : les encarts restent exclus des
+    // séquences de contenu (donc jamais cochés ni comptés).
+    const blockToggle = codeOf("src/lib/rush-public-block-toggle.ts");
+    expect(blockToggle).toMatch(/filter\(\(sequence\) => !isInfoSequence\(sequence\)\)/);
   });
 
   it("un bloc fait uniquement d'encarts ne montre pas d'en-tête de quête vide", () => {

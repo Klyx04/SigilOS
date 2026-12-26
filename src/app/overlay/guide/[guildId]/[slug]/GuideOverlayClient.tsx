@@ -39,7 +39,17 @@ import {
   getRushDungeonsCommunity,
 } from "@/server/actions/rush-dungeons-overview-actions";
 import { useRushDungeonStates } from "@/hooks/use-rush-dungeon-states";
-import { readDungeonStates, writeDungeonState } from "@/lib/rush-dungeon-storage";
+import {
+  clearDungeonStatesForSequence,
+  readDungeonStates,
+  writeDungeonStates,
+  writeDungeonState,
+} from "@/lib/rush-dungeon-storage";
+import {
+  planPublicBlockToggle,
+  recomputeCompletedMilestones,
+} from "@/lib/rush-public-block-toggle";
+import { writeGuestCompletedIds, writeGuestProgressState } from "@/lib/guest-progress";
 import {
   dungeonOccurrenceKey,
   doneDungeonKeysForSequence,
@@ -708,6 +718,20 @@ export default function GuideOverlayClient({
     { setCompletedIds, setCompletedStepsByMs, setBookmarksByMs },
     isGuest ? undefined : guideCharacterScope(profileId, effectiveAltPseudo ?? "PRINCIPAL")
   );
+
+  // Auto-réparation (invité) : un ancien état local pouvait marquer un bloc validé
+  // sans aucune étape cochée. On recalcule les blocs depuis les étapes et on répare
+  // le stockage partagé avec la page publique (même règle que sa réconciliation).
+  useEffect(() => {
+    if (!isGuest || typeof window === "undefined") return;
+    const reconciled = recomputeCompletedMilestones(milestones, completedStepsByMs);
+    const same =
+      reconciled.size === completedIds.size &&
+      [...reconciled].every((id) => completedIds.has(id));
+    if (same) return;
+    setCompletedIds(reconciled);
+    writeGuestCompletedIds(storagePrefix, reconciled);
+  }, [isGuest, milestones, storagePrefix, completedStepsByMs, completedIds]);
 
   const [loadingIds, setLoadingIds] = useState<Set<string>>(new Set());
   const [hideCompleted, setHideCompleted] = useState<boolean>(false);
@@ -1494,6 +1518,72 @@ export default function GuideOverlayClient({
         return;
       }
       const was = completedIds.has(ms.id);
+
+      // Invité (guide public) : même règle pure que la page publique et l'interne —
+      // cascade montante récursive des prérequis, donjons requis, statuts recalculés.
+      if (isGuest) {
+        const plan = planPublicBlockToggle({
+          milestones,
+          stepsByMilestone: completedStepsByMs,
+          targetMilestoneId: ms.id,
+          completeAll: !was,
+          dungeonStates: guestDungeonStates,
+        });
+        const seqById = new Map<string, RushSequence>();
+        for (const milestone of milestones) {
+          for (const sequence of milestone.sequences ?? []) seqById.set(sequence.id, sequence);
+        }
+        let nextResourceChecks = resourceChecks;
+        for (const update of plan.resourceUpdates) {
+          const sequence = seqById.get(update.sequenceId);
+          if (sequence) {
+            nextResourceChecks = applyQuestResourceChecks(
+              nextResourceChecks,
+              sequence.activityTags,
+              update.checked
+            );
+          }
+        }
+        setResourceChecks(nextResourceChecks);
+        persistGuestResourceChecks(nextResourceChecks);
+
+        if (plan.dungeonChecks.length > 0) {
+          const updates: Record<string, "done"> = {};
+          for (const check of plan.dungeonChecks) {
+            updates[dungeonOccurrenceKey(check.sequenceId, check.dungeonKey)] = "done";
+          }
+          setGuestDungeonStates(writeDungeonStates(storagePrefix, updates));
+        }
+        for (const sequenceId of plan.removedSeqIds) {
+          setGuestDungeonStates(clearDungeonStatesForSequence(storagePrefix, sequenceId));
+        }
+
+        setCompletedStepsByMs(plan.stepsByMilestone);
+        setCompletedIds(plan.completedMilestoneIds);
+        if (!was && bookmarksByMs.get(ms.id)) {
+          const nextBookmarks = new Map(bookmarksByMs);
+          nextBookmarks.delete(ms.id);
+          setBookmarksByMs(nextBookmarks);
+          if (typeof window !== "undefined") {
+            try {
+              localStorage.setItem(
+                `${storagePrefix}bookmarks`,
+                JSON.stringify(Object.fromEntries(nextBookmarks))
+              );
+            } catch {}
+          }
+        }
+        writeGuestProgressState(storagePrefix, {
+          completedIds: plan.completedMilestoneIds,
+          completedStepsByMs: plan.stepsByMilestone,
+        });
+        if (!was) {
+          notifyBlockDone(ms);
+          goToNextMs();
+        }
+        return;
+      }
+
       const contentSeqs = (ms.sequences || []).filter((sequence) => !isInfoSequence(sequence));
       const scope = contentSeqs.map((sequence) => sequence.id);
       // Une étape à variantes exclusives ne coche qu'UNE variante : le serveur applique
@@ -1503,7 +1593,7 @@ export default function GuideOverlayClient({
         : choiceRepresentatives(contentSeqs, scope, completedStepsByMs.get(ms.id) || new Set());
       const checkedSet = new Set(checked);
       // Ressources : valider le chapitre coche celles des quêtes réellement validées ;
-      // l'invalider les décoche. Écho optimiste de la règle serveur, persisté pour l'invité.
+      // l'invalider les décoche. Écho optimiste de la règle serveur.
       const resourceBefore = resourceChecks;
       const nextResourceChecks = (ms.sequences || []).reduce(
         (acc, s) =>
@@ -1513,7 +1603,6 @@ export default function GuideOverlayClient({
         resourceChecks
       );
       setResourceChecks(nextResourceChecks);
-      if (isGuest) persistGuestResourceChecks(nextResourceChecks);
       setCompletedIds((prev) => {
         const n = new Set(prev);
         was ? n.delete(ms.id) : n.add(ms.id);
@@ -1528,36 +1617,6 @@ export default function GuideOverlayClient({
         n.set(ms.id, new Set(checked));
         return n;
       });
-      if (isGuest) {
-        if (typeof window !== "undefined") {
-          try {
-            const nextCompleted = was
-              ? Array.from(completedIds).filter((id) => id !== ms.id)
-              : [...Array.from(completedIds), ms.id];
-            localStorage.setItem(`${storagePrefix}completed_ms`, JSON.stringify(nextCompleted));
-            const stepsObj: Record<string, string[]> = {};
-            prevSteps.forEach((set, k) => {
-              stepsObj[k] = Array.from(set);
-            });
-            stepsObj[ms.id] = was ? [] : checked;
-            localStorage.setItem(`${storagePrefix}steps`, JSON.stringify(stepsObj));
-
-            if (!was && bookmarksByMs.get(ms.id)) {
-              setBookmarksByMs((prev) => {
-                const n = new Map(prev);
-                n.delete(ms.id);
-                localStorage.setItem(`${storagePrefix}bookmarks`, JSON.stringify(Object.fromEntries(n)));
-                return n;
-              });
-            }
-          } catch {}
-        }
-        if (!was) {
-          notifyBlockDone(ms);
-          goToNextMs();
-        }
-        return;
-      }
       setLoadingIds((prev) => new Set([...prev, ms.id]));
       let refusal: string | null = null;
       try {
@@ -1599,7 +1658,24 @@ export default function GuideOverlayClient({
         });
       }
     },
-    [completedIds, completedStepsByMs, loadingIds, bookmarksByMs, guildId, effectiveAltPseudo, goToNextMs, resourceChecks, isGuest, persistGuestResourceChecks, notifyBlockDone, guildDungeons.refresh, canValidate]
+    [
+      completedIds,
+      completedStepsByMs,
+      loadingIds,
+      bookmarksByMs,
+      guildId,
+      effectiveAltPseudo,
+      goToNextMs,
+      resourceChecks,
+      isGuest,
+      persistGuestResourceChecks,
+      notifyBlockDone,
+      guildDungeons.refresh,
+      canValidate,
+      milestones,
+      storagePrefix,
+      guestDungeonStates,
+    ]
   );
 
   const handleResetMs = useCallback(

@@ -189,3 +189,46 @@ export function readGuestProgress(slug: string, character?: GuestCharacter | nul
   }
   return empty;
 }
+
+/**
+ * Écrit `completed_ms` pour un préfixe de progression invité (réconciliation des
+ * blocs fantômes, par exemple un ancien « BLOC VALIDÉ » sans étape cochée).
+ */
+export function writeGuestCompletedIds(
+  prefix: string,
+  completedIds: Iterable<string>
+): void {
+  if (typeof localStorage === "undefined") return;
+  try {
+    localStorage.setItem(
+      `${prefix}completed_ms`,
+      JSON.stringify([...new Set(completedIds)])
+    );
+  } catch {
+    /* stockage plein / navigation privée : l'état mémoire reste la référence */
+  }
+}
+
+/** Écrit `steps` ET `completed_ms` d'un même geste (bascule de bloc locale). */
+export function writeGuestProgressState(
+  prefix: string,
+  state: {
+    completedIds: Iterable<string>;
+    completedStepsByMs: ReadonlyMap<string, ReadonlySet<string>>;
+  }
+): void {
+  if (typeof localStorage === "undefined") return;
+  try {
+    const stepsObj: Record<string, string[]> = {};
+    state.completedStepsByMs.forEach((set, key) => {
+      stepsObj[key] = Array.from(set);
+    });
+    localStorage.setItem(`${prefix}steps`, JSON.stringify(stepsObj));
+    localStorage.setItem(
+      `${prefix}completed_ms`,
+      JSON.stringify([...new Set(state.completedIds)])
+    );
+  } catch {
+    /* stockage plein / navigation privée : l'état mémoire reste la référence */
+  }
+}

@@ -3,8 +3,7 @@
 import { z } from "zod";
 import { db } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
-import { getJob } from "@/lib/dofus-assets";
-import { normalizeMetiers } from "@/lib/metiers";
+import { normalizeMetiers, resolveMetierJob } from "@/lib/metiers";
 
 const inputSchema = z
     .object({
@@ -54,7 +53,7 @@ export async function getRushMetierMembers(input: {
     if (!parsed.success) return { success: false, error: "Requête invalide" };
 
     const { guildId, metierName, requiredLevel } = parsed.data;
-    const job = getJob(metierName);
+    const job = resolveMetierJob(metierName);
     const jobKey = normalizeKey(job?.name || metierName);
     const metierIcon = job?.icon || `/assets/rush-sylvestre/${jobKey.replace(/ /g, "-")}.png`;
     const required = requiredLevel ?? null;

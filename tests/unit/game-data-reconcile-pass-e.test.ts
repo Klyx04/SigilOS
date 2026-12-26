@@ -258,7 +258,7 @@ describe("runPassE — bestiaire", () => {
             monsterId: 1,
             monsterName: "Bouftou",
             dungeonName: null,
-            stats: { id: 1, name: "Bouftou", source: "client", spellsVersion: 5 },
+            stats: { id: 1, name: "Bouftou", source: "client", documented: false, spellsVersion: 5 },
         });
         expect(createdBouftou.versionHash).toMatch(/^[a-f0-9]{16}$/);
         expect(createdBouftou.stats.grades[0]).toMatchObject({ level: 22, lifePoints: 120 });
@@ -269,7 +269,7 @@ describe("runPassE — bestiaire", () => {
         expect(updateArg.where).toEqual({ monsterId: 147 });
         expect(updateArg.data).toMatchObject({
             monsterName: "Bouftou Royal",
-            stats: { id: 147, name: "Bouftou Royal", source: "client", spellsVersion: 5 },
+            stats: { id: 147, name: "Bouftou Royal", source: "client", documented: true, spellsVersion: 5 },
         });
         expect(updateArg.data).not.toHaveProperty("dungeonName");
         expect(updateArg.data.stats.spells.map((spell: { id: number }) => spell.id)).toEqual([252, 2927]);
@@ -392,9 +392,8 @@ describe("runPassE — bestiaire", () => {
         expect(mockDb.gameDataChangeLog.createMany).not.toHaveBeenCalled();
     });
 
-    it("ciblage : un nom de boss homonyme n'est jamais résolu au hasard", async () => {
+    it("synchronise tout le bestiaire par id, y compris les homonymes (aucune résolution par nom)", async () => {
         setupSnapshot([monster(100, "Ronce", 50, 500), monster(101, "Ronce", 60, 600)]);
-        // Seul un boss homonyme est référencé : aucune des deux « Ronce » ne doit être ciblée.
         mockDb.dungeon.findMany.mockResolvedValue([{ name: "Donjon Ronce", bossName: "Ronce" }]);
         mockDb.titan.findMany.mockResolvedValue([]);
         mockDb.bounty.findMany.mockResolvedValue([]);
@@ -405,8 +404,11 @@ describe("runPassE — bestiaire", () => {
             pass: "e",
             apply: true,
         });
-        expect(report.passes).toEqual([{ pass: "e", created: 0, updated: 3, skipped: 1, ignoredEffects: 0 }]);
-        expect(mockDb.monsterStat.create).not.toHaveBeenCalled();
+        expect(report.passes).toEqual([{ pass: "e", created: 4, updated: 3, skipped: 1, ignoredEffects: 0 }]);
+        const createdIds = mockDb.monsterStat.create.mock.calls
+            .map((call) => call[0].data.monsterId)
+            .sort((a, b) => a - b);
+        expect(createdIds).toEqual([1, 3, 100, 101]);
         expect(mockDb.monsterStat.update.mock.calls.map((call) => call[0].where.monsterId)).toEqual([147]);
     });
 

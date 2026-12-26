@@ -853,6 +853,7 @@ async function auditMonsters(snapshot: SnapshotForAudit): Promise<GameDataAuditF
     }
 
     let clientStats = 0;
+    let documentedStats = 0;
     let divergent = 0;
     let statOrphans = 0;
     const divergentSample: GameDataAuditSample[] = [];
@@ -868,6 +869,7 @@ async function auditMonsters(snapshot: SnapshotForAudit): Promise<GameDataAuditF
                 : {};
         const source = asText(stats.source);
         if (source === "client") clientStats += 1;
+        if (stats.documented !== false) documentedStats += 1;
         const mismatches: string[] = [];
         if (source !== "client") mismatches.push("source");
         if ((asText(stats.name) ?? row.monsterName ?? "") !== (snap.name ?? "")) mismatches.push("name");
@@ -923,6 +925,7 @@ async function auditMonsters(snapshot: SnapshotForAudit): Promise<GameDataAuditF
                 value: `${statRows.length} ligne(s) · ${coveredByStats}/${snapshotCount} id(s) du snapshot couverts`,
             },
             { label: "MonsterStat — source client", value: `${clientStats}/${statRows.length}` },
+            { label: "MonsterStat — documentées", value: `${documentedStats}/${statRows.length}` },
             ...(statOrphans > 0
                 ? [{ label: "MonsterStat hors snapshot", value: String(statOrphans) }]
                 : []),

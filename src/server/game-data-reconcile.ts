@@ -33,7 +33,6 @@ import {
     type ReconcileMonsterBuildContext,
     type ReconcileMonsterSpellLevel,
     type ReconcileMonsterSpellRef,
-    type ReconcileMonsterStat,
     type ReconcileMonsterSummary,
     type ReconcileQuest,
     type ReconcileRecipe,
@@ -1010,24 +1009,39 @@ async function runPassE(
         if (id !== null && id > 0 && name) spellStateNames.set(id, name);
     });
 
-    const [existingStats, monsterRows, familyRows, dungeonRows, titanRows, bountyRows] = await Promise.all([
-        db.monsterStat.findMany({ select: { monsterId: true, monsterName: true, versionHash: true } }),
+    const [existingStatsRaw, monsterRows, familyRows] = await Promise.all([
+        db.monsterStat.findMany({
+            select: { monsterId: true, monsterName: true, versionHash: true, stats: true },
+        }),
         db.monster.findMany({ select: { id: true, name: true, familyId: true, level: true, imageUrl: true } }),
         db.monsterFamily.findMany({ select: { id: true, name: true, level: true, imageUrl: true } }),
-        db.dungeon.findMany({ select: { bossName: true, name: true } }),
-        db.titan.findMany({ select: { name: true, dofusdbId: true } }),
-        db.bounty.findMany({ select: { name: true, dofusdbId: true } }),
     ]);
-    const existingStatById = new Map(existingStats.map((row) => [row.monsterId, row]));
-    const targetIds = new Set<number>();
-    for (const row of existingStats) if (row.monsterId > 0) targetIds.add(row.monsterId);
-    for (const row of titanRows) if (row.dofusdbId && row.dofusdbId > 0) targetIds.add(row.dofusdbId);
-    for (const row of bountyRows) if (row.dofusdbId && row.dofusdbId > 0) targetIds.add(row.dofusdbId);
+    type ExistingMonsterStat = {
+        monsterId: number;
+        monsterName: string;
+        versionHash: string | null;
+        documented: boolean;
+    };
+    const existingStatById = new Map<number, ExistingMonsterStat>();
+    for (const row of existingStatsRaw) {
+        const stats = toRecord(row.stats);
+        // Une fiche déjà en base reste « documentée » (indexable/sitemap) ; `documented: false`
+        // explicite est respecté pour qu'une fiche catalogue ne devienne jamais indexable.
+        existingStatById.set(row.monsterId, {
+            monsterId: row.monsterId,
+            monsterName: row.monsterName,
+            versionHash: row.versionHash,
+            documented: stats.documented !== false,
+        });
+    }
+    const existingStats = [...existingStatById.values()];
 
-    // 1re lecture des monstres : index léger (noms, races, niveaux) pour résoudre les cibles
-    // éditoriales (boss de donjon, titans, avis) et enrichir Monster / MonsterFamily.
+    // 1re lecture des monstres : index léger (noms, races, niveaux) pour enrichir
+    // Monster / MonsterFamily et collecter les sorts/niveaux nécessaires à tout le bestiaire.
     const summariesById = new Map<number, ReconcileMonsterSummary>();
     const summaryIdsByName = new Map<string, number[]>();
+    const neededSpellIds = new Set<number>();
+    const neededLevelIds = new Set<number>();
     let snapshotMonsterCount = 0;
     await readDataset(snapshot, baseDir, "monsters", (record) => {
         snapshotMonsterCount += 1;
@@ -1058,33 +1072,6 @@ async function runPassE(
         const ids = summaryIdsByName.get(key) ?? [];
         if (!ids.includes(id)) ids.push(id);
         summaryIdsByName.set(key, ids);
-    });
-    let ambiguousNameTargets = 0;
-    const addUniqueNameTarget = (name: unknown) => {
-        const rawName = toText(name);
-        if (!rawName) return;
-        const ids = summaryIdsByName.get(normalizeMonsterNameKey(rawName)) ?? [];
-        if (ids.length === 1) targetIds.add(ids[0]);
-        else if (ids.length > 1) ambiguousNameTargets += 1;
-    };
-    // Le boss d'un donjon est `bossName` (jamais `name`, qui est le nom du donjon lui-même) ;
-    // un homonyme non résolu par id n'est jamais ciblé au hasard (ex. les 3 « Ronce »).
-    for (const row of dungeonRows) addUniqueNameTarget(row.bossName);
-    for (const row of [...titanRows, ...bountyRows]) {
-        if (row.dofusdbId && row.dofusdbId > 0) continue;
-        addUniqueNameTarget(row.name);
-    }
-
-    // 2e lecture ciblée : on ne garde en mémoire que les monstres dont la fiche est éditée
-    // (MonsterStat existants + boss/titans/avis référencés en base) — jamais les 5 205 fiches.
-    const targetRecords = new Map<number, Record<string, unknown>>();
-    await readDataset(snapshot, baseDir, "monsters", (record) => {
-        const id = toInt(record.id);
-        if (id !== null && targetIds.has(id)) targetRecords.set(id, record);
-    });
-    const neededSpellIds = new Set<number>();
-    const neededLevelIds = new Set<number>();
-    for (const record of targetRecords.values()) {
         if (Array.isArray(record.spells)) {
             for (const raw of record.spells) {
                 const spellId = toInt(raw);
@@ -1098,7 +1085,7 @@ async function runPassE(
                 if (starting !== null && starting > 0) neededLevelIds.add(starting);
             }
         }
-    }
+    });
 
     const spells = new Map<number, ReconcileMonsterSpellRef>();
     await readDataset(snapshot, baseDir, "spells", (record) => {
@@ -1169,31 +1156,96 @@ async function runPassE(
         spellStateNames,
     };
 
-    const statCreates: { stat: ReconcileMonsterStat; versionHash: string }[] = [];
-    const statUpdates: {
-        before: (typeof existingStats)[number];
-        stat: ReconcileMonsterStat;
-        versionHash: string;
-    }[] = [];
+    // 2e lecture en flux : construit et écrit chaque fiche (tout le bestiaire client, pas
+    // seulement les boss/avis) ; le drapeau `documented` des lignes existantes est préservé.
     const statSkipped: { id: number | null; name: string | null; reason: string }[] = [];
+    const createSamples: { id: number; name: string; grades: number; spells: number }[] = [];
+    const updateSamples: { id: number; name: string }[] = [];
+    let statCreatesCount = 0;
+    let statUpdatesCount = 0;
     let statUnchanged = 0;
-    for (const record of targetRecords.values()) {
+    let created = 0;
+    let updated = 0;
+    let journal: JournalEntry[] = [];
+    const flushJournal = async () => {
+        if (journal.length === 0) return;
+        await writeJournal(db, "monsters", journal, runId);
+        journal = [];
+    };
+    const monstersFile = buildSnapshotDatasetFilePath(
+        baseDir,
+        snapshot.clientVersion,
+        snapshot.snapshotSha256,
+        "monsters",
+    );
+    if (!existsSync(monstersFile)) {
+        throw new Error(`Dataset monsters absent du snapshot ${snapshot.clientVersion} : ${monstersFile}`);
+    }
+    for await (const record of streamNdjsonRecords(monstersFile)) {
         const built = buildMonsterFromSnapshot(record, context);
         if (!built.ok) {
             statSkipped.push({ id: built.id, name: built.name, reason: built.reason });
             continue;
         }
-        const versionHash = hashPayload(built.stat);
         const before = existingStatById.get(built.stat.id);
+        built.stat.documented = before ? before.documented : false;
+        const versionHash = hashPayload(built.stat);
         if (before && before.versionHash === versionHash && before.monsterName === built.stat.name) {
             statUnchanged += 1;
             continue;
         }
-        if (before) statUpdates.push({ before, stat: built.stat, versionHash });
-        else statCreates.push({ stat: built.stat, versionHash });
+        if (before) {
+            statUpdatesCount += 1;
+            if (updateSamples.length < 10) updateSamples.push({ id: built.stat.id, name: built.stat.name });
+            if (!apply) continue;
+            await db.monsterStat.update({
+                where: { monsterId: built.stat.id },
+                data: {
+                    monsterName: built.stat.name,
+                    stats: built.stat as unknown as Prisma.InputJsonValue,
+                    versionHash,
+                    lastSyncedAt: new Date(),
+                },
+            });
+            updated += 1;
+            journal.push({
+                entityType: "monster_stat",
+                entityId: String(built.stat.id),
+                entityName: built.stat.name,
+                changeType: "MODIFIED",
+            });
+        } else {
+            statCreatesCount += 1;
+            if (createSamples.length < 10) {
+                createSamples.push({
+                    id: built.stat.id,
+                    name: built.stat.name,
+                    grades: built.stat.grades.length,
+                    spells: built.stat.spells.length,
+                });
+            }
+            if (!apply) continue;
+            await db.monsterStat.create({
+                data: {
+                    monsterId: built.stat.id,
+                    monsterName: built.stat.name,
+                    dungeonName: null,
+                    stats: built.stat as unknown as Prisma.InputJsonValue,
+                    versionHash,
+                    lastSyncedAt: new Date(),
+                },
+            });
+            created += 1;
+            journal.push({
+                entityType: "monster_stat",
+                entityId: String(built.stat.id),
+                entityName: built.stat.name,
+                changeType: "NEW",
+            });
+        }
+        if (journal.length >= 500) await flushJournal();
     }
-    statCreates.sort((a, b) => a.stat.id - b.stat.id);
-    statUpdates.sort((a, b) => a.before.monsterId - b.before.monsterId);
+    await flushJournal();
 
     // Enrichissement des catalogues existants uniquement (jamais de nouvelle fiche Monster :
     // les 3 491 fiches manquantes restent une décision produit/SEO).
@@ -1255,18 +1307,15 @@ async function runPassE(
     }
     monsterUpdates.sort((a, b) => a.before.name.localeCompare(b.before.name, "fr"));
 
-    const unmatchedTargets = [...targetIds].filter((id) => !summariesById.has(id)).length;
     log(
-        `[E] fiches monstres : snapshot ${snapshotMonsterCount} · MonsterStat base ${existingStats.length} · cibles ${targetRecords.size}` +
-            ` · à créer ${statCreates.length} · divergentes ${statUpdates.length} · inchangées ${statUnchanged} · refusées ${statSkipped.length}` +
-            (unmatchedTargets > 0 ? ` · cibles hors snapshot ${unmatchedTargets}` : "") +
-            (ambiguousNameTargets > 0 ? ` · homonymes ignorés ${ambiguousNameTargets}` : ""),
+        `[E] fiches monstres : snapshot ${snapshotMonsterCount} · MonsterStat base ${existingStats.length}` +
+            ` · à créer ${statCreatesCount} · divergentes ${statUpdatesCount} · inchangées ${statUnchanged} · refusées ${statSkipped.length}`,
     );
-    for (const plan of statCreates.slice(0, 10)) {
-        log(`  + ${plan.stat.id} ${plan.stat.name} (${plan.stat.grades.length} grade(s), ${plan.stat.spells.length} sort(s))`);
+    for (const plan of createSamples) {
+        log(`  + ${plan.id} ${plan.name} (${plan.grades} grade(s), ${plan.spells} sort(s))`);
     }
-    for (const plan of statUpdates.slice(0, 10)) {
-        log(`  ~ ${plan.stat.id} ${plan.stat.name}`);
+    for (const plan of updateSamples) {
+        log(`  ~ ${plan.id} ${plan.name}`);
     }
     for (const skip of statSkipped.slice(0, 10)) {
         log(`  ! ${skip.id ?? "?"} ${skip.name ?? "(sans nom)"} : ${skip.reason}`);
@@ -1279,61 +1328,12 @@ async function runPassE(
         log("[E] dry-run — aucune écriture.");
         return {
             pass: "e",
-            created: statCreates.length,
-            updated: statUpdates.length + monsterUpdates.length + familyUpdates.length,
+            created: statCreatesCount,
+            updated: statUpdatesCount + monsterUpdates.length + familyUpdates.length,
             skipped: statSkipped.length,
             ignoredEffects: 0,
         };
     }
-
-    let created = 0;
-    let updated = 0;
-    let journal: JournalEntry[] = [];
-    const flushJournal = async () => {
-        if (journal.length === 0) return;
-        await writeJournal(db, "monsters", journal, runId);
-        journal = [];
-    };
-    for (const plan of statCreates) {
-        await db.monsterStat.create({
-            data: {
-                monsterId: plan.stat.id,
-                monsterName: plan.stat.name,
-                dungeonName: null,
-                stats: plan.stat as unknown as Prisma.InputJsonValue,
-                versionHash: plan.versionHash,
-                lastSyncedAt: new Date(),
-            },
-        });
-        created += 1;
-        journal.push({
-            entityType: "monster_stat",
-            entityId: String(plan.stat.id),
-            entityName: plan.stat.name,
-            changeType: "NEW",
-        });
-        if (journal.length >= 500) await flushJournal();
-    }
-    for (const plan of statUpdates) {
-        await db.monsterStat.update({
-            where: { monsterId: plan.stat.id },
-            data: {
-                monsterName: plan.stat.name,
-                stats: plan.stat as unknown as Prisma.InputJsonValue,
-                versionHash: plan.versionHash,
-                lastSyncedAt: new Date(),
-            },
-        });
-        updated += 1;
-        journal.push({
-            entityType: "monster_stat",
-            entityId: String(plan.stat.id),
-            entityName: plan.stat.name,
-            changeType: "MODIFIED",
-        });
-        if (journal.length >= 500) await flushJournal();
-    }
-    await flushJournal();
 
     for (const plan of familyUpdates) {
         await db.monsterFamily.update({ where: { id: plan.before.id }, data: plan.patch });
@@ -1373,7 +1373,7 @@ async function runPassE(
     await flushJournal();
 
     log(
-        `[E] appliqué : ${statCreates.length} fiche(s) créée(s), ${statUpdates.length} fiche(s) mise(s) à jour, ` +
+        `[E] appliqué : ${statCreatesCount} fiche(s) créée(s), ${statUpdatesCount} fiche(s) mise(s) à jour, ` +
             `${monsterUpdates.length} monstre(s) et ${familyUpdates.length} famille(s) enrichis.`,
     );
     return { pass: "e", created, updated, skipped: statSkipped.length, ignoredEffects: 0 };

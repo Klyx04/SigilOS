@@ -68,7 +68,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
          * (`listSiphonedNormalMonsterSlugs`). Le volume indexé est donc borné et grandit avec
          * le siphon, jamais avec le bestiaire.
          */
-        robots: fiche.source === "siphon" ? undefined : { index: false, follow: true },
+        robots: fiche.documented ? undefined : { index: false, follow: true },
     };
 }
 

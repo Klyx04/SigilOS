@@ -32,10 +32,8 @@ import { zoneNameKey } from "@/lib/zone-label";
 import { syncZonesFromDofusDbCore, type ZonesSyncSource } from "@/lib/zones-siphon";
 import { syncMonsterFamiliesCore } from "@/lib/monster-families-siphon";
 import { dofusdbFicheInit, getMonsterStats as getMonsterStatsCore, getLocalMonsterFiche, type MonsterFicheSource } from "@/lib/monster-stats-core";
-import {
-    listUnityMonsters,
-    getUnityBestiary,
-} from "@/lib/unity-bestiary";
+import { getUnityBestiary } from "@/lib/unity-bestiary";
+import { listClientMonstersBySubarea, loadClientMonsterCatalog } from "@/lib/monster-catalog";
 import {
     searchNormalMonsters as searchNormalMonstersRule,
     listNormalMonsters,
@@ -45,13 +43,14 @@ import {
 } from "@/lib/monster-fiche";
 import {
     buildSubareaFamilies,
+    buildSubareaFamiliesFromCatalog,
     subareaMonsterIds,
     subareaIdsForMonster,
 } from "@/lib/subarea-monsters";
 import { BOUNTY_RACE_IDS } from "@/lib/bounty";
 import { slugifyBossName } from "@/lib/boss-slug";
 import { excludedNormalMonsterKeys, listSiphonedNormalMonsterSlugs } from "@/server/game/normal-monster-scope";
-import { monsterRaces, monsterSuperRaces } from "@/lib/monster-races";
+
 
 const normStr = (s: string | null | undefined): string =>
     (s ?? "")
@@ -495,78 +494,29 @@ export async function getBestiaireCatalog(): Promise<ActionResponse<BestiaireEnt
 }
 
 /**
- * Familles des monstres du bestiaire local : **référentiel complet** (`monster-races.json`,
- * 264 races + 35 super-races) complété, en repli, par les libellés portés par
- * `dungeon-monsters.json`. Sert de libellé d'appoint dans les listes **et** de 2ᵉ niveau de
- * filtre (une race sans libellé connu n'est jamais proposée — aucun nom inventé).
- */
-let monsterRaceLabelsCache: Map<number, LocalMonsterRace> | null = null;
-
-interface LocalMonsterRace {
-    name: string;
-    superRaceId: number | null;
-    superRaceName: string | null;
-}
-
-function localMonsterRaces(): Map<number, LocalMonsterRace> {
-    if (monsterRaceLabelsCache) return monsterRaceLabelsCache;
-    const races = new Map<number, LocalMonsterRace>();
-    const superRaces = monsterSuperRaces();
-
-    // 1. Référentiel officiel (races + super-races).
-    for (const [id, race] of monsterRaces()) {
-        races.set(id, {
-            name: race.name,
-            superRaceId: race.superRaceId,
-            superRaceName: race.superRaceId ? (superRaces.get(race.superRaceId) ?? null) : null,
-        });
-    }
-
-    // 2. Repli : les libellés déjà siphonnés dans `dungeon-monsters.json` (si le référentiel
-    //    manque sur un environnement, on garde les 132 familles des donjons).
-    try {
-        for (const m of getLocalDungeonMonstersData()?.monsters ?? []) {
-            const id = Math.floor(Number(m?.raceId) || 0);
-            const label = String(m?.raceName ?? '').trim();
-            if (id > 0 && label && !races.has(id)) {
-                races.set(id, { name: label, superRaceId: null, superRaceName: null });
-            }
-        }
-    } catch (e) {
-        logger.warn('[localMonsterRaces] Familles locales de repli indisponibles:', { error: String(e) });
-    }
-
-    monsterRaceLabelsCache = races;
-    return races;
-}
-
-/**
- * Construit les lignes du bestiaire local avec leur famille connue (`raceId` → libellé) et
- * leur drapeau « a déjà sa fiche » (exclusions lues en base, **source unique**
- * `@/server/game/normal-monster-scope`). Une seule préparation pour la liste, la recherche
- * et les facettes de familles.
+ * Construit les lignes du bestiaire **client synchronisé** (`MonsterStat` Passe E, 5 205
+ * fiches) avec leur famille et leur drapeau « a déjà sa fiche » (exclusions lues en base,
+ * source unique `@/server/game/normal-monster-scope`). Une seule préparation pour la liste,
+ * la recherche et les facettes de familles ; les fichiers statiques ne servent qu'au repli
+ * si la base est illisible.
  */
 async function normalMonsterRows() {
-    const [excluded, races] = await Promise.all([
+    const [excluded, catalog] = await Promise.all([
         excludedNormalMonsterKeys(),
-        Promise.resolve(localMonsterRaces()),
+        loadClientMonsterCatalog(),
     ]);
-    return listUnityMonsters()
-        .filter((m) => m && m.id > 0 && m.name)
-        .map((m) => {
-            const raceId = Math.floor(Number(m.raceId) || 0);
-            const race = races.get(raceId) ?? null;
-            return {
-                monsterId: m.id,
-                name: m.name,
-                raceId,
-                raceName: race?.name ?? null,
-                superRaceId: race?.superRaceId ?? null,
-                superRaceName: race?.superRaceName ?? null,
-                level: Math.floor(Number(m.grades?.[0]?.level) || 0),
-                isBoss: excluded.has(slugifyBossName(m.name)),
-            };
-        });
+    return catalog
+        .filter((row) => row.monsterId > 0 && row.name)
+        .map((row) => ({
+            monsterId: row.monsterId,
+            name: row.name,
+            raceId: row.raceId,
+            raceName: row.raceName,
+            superRaceId: row.superRaceId,
+            superRaceName: row.superRaceName,
+            level: row.level,
+            isBoss: excluded.has(row.slug),
+        }));
 }
 
 /**
@@ -685,7 +635,7 @@ const BESTIARY_HUB_MAX_LINKS = 6000;
  * (« ça fait lagger notre site »). La donnée ne change qu'au siphon ⇒ 1 h de cache est sûre, et
  * `withCache` retombe sur la source si Redis est indisponible (jamais d'écran vide, jamais d'erreur).
  */
-const BESTIARY_HUB_CACHE_KEY = "bestiary:hub:v2";
+const BESTIARY_HUB_CACHE_KEY = "bestiary:hub:v3";
 const BESTIARY_HUB_TTL_SECONDS = 3600;
 
 /**
@@ -801,6 +751,8 @@ export interface MonsterFicheResponse {
     monsterId: number;
     name: string;
     source: MonsterFicheSource;
+    /** Fiche documentée (indexable/sitemap) — les fiches catalogue client restent `noindex`. */
+    documented: boolean;
     /** Payload de fiche (grades, sorts, butin, encyclopédie, passif). */
     data: any;
     /** Fiche officielle DÉJÀ publiée (boss / avis / titan) ⇒ l'appelant y renvoie. */
@@ -1137,7 +1089,10 @@ export async function getZoneMonsters(zoneName: string, subAreaId?: number): Pro
         // résolution par nom (donc plus aucun faux positif « nom ressemblant ») et aucune
         // dépendance à la base : les familles viennent des référentiels locaux.
         if (subAreaId) {
-            const { families: subFamilies, monsters: subMonsters } = buildSubareaFamilies(subAreaId);
+            const catalogRows = await listClientMonstersBySubarea(subAreaId);
+            const { families: subFamilies, monsters: subMonsters } = catalogRows.length > 0
+                ? buildSubareaFamiliesFromCatalog(catalogRows)
+                : buildSubareaFamilies(subAreaId);
             if (subMonsters.length > 0) {
                 return {
                     success: true,
@@ -1360,9 +1315,15 @@ export async function getBountiesForZone(zoneName: string, subAreaId?: number): 
         if (subAreaId) {
             const avisRaceIds = new Set<number>(BOUNTY_RACE_IDS);
             const bestiary = getUnityBestiary();
-            const candidates = subareaMonsterIds(subAreaId)
-                .map((id) => bestiary[String(id)])
-                .filter((m) => Boolean(m?.name) && avisRaceIds.has(Math.floor(Number(m?.raceId) || 0)));
+            const catalogRows = await listClientMonstersBySubarea(subAreaId);
+            const candidates = catalogRows.length > 0
+                ? catalogRows
+                      .filter((row) => Boolean(row.name) && avisRaceIds.has(Math.floor(Number(row.raceId) || 0)))
+                      .map((row) => ({ id: row.monsterId, name: row.name, raceId: row.raceId }))
+                : subareaMonsterIds(subAreaId)
+                      .map((id) => bestiary[String(id)])
+                      .filter((m) => Boolean(m?.name) && avisRaceIds.has(Math.floor(Number(m?.raceId) || 0)))
+                      .map((m) => ({ id: m.id, name: m.name, raceId: m.raceId }));
 
             if (candidates.length === 0) return { success: true, data: [] };
 

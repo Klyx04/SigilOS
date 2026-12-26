@@ -282,7 +282,7 @@ describe("fiche publique et onglet interne — même source, même rendu", () =>
         // milliers de pages de monstres sur internet ? » ⇒ non : seules les fiches dont le
         // contenu est réellement siphonné (butin, encyclopédie) sont indexables et au sitemap.
         const page = readSource("src/app/bestiaire/[slug]/page.tsx");
-        expect(page).toContain('robots: fiche.source === "siphon" ? undefined : { index: false, follow: true }');
+        expect(page).toContain('robots: fiche.documented ? undefined : { index: false, follow: true }');
         const sitemap = readSource("src/app/sitemap.ts");
         expect(sitemap).toContain("listSiphonedNormalMonsterSlugs()");
         // La règle d'exclusion vit dans UN module serveur, partagé avec la liste et le sitemap.
@@ -352,7 +352,7 @@ describe("fiche publique et onglet interne — même source, même rendu", () =>
         expect(findUnityMonsterBySlug("object-object")).toBeNull();
         expect(findUnityMonsterBySlug("piou-rouge")).not.toBeNull();
         const scope = readSource("src/server/game/normal-monster-scope.ts");
-        expect(scope).toContain("findUnityMonsterBySlug");
-        expect(scope).toMatch(/if \(!findUnityMonsterBySlug\(slug\)\) continue;/);
+        expect(scope).toContain("loadClientMonsterCatalog");
+        expect(scope).toMatch(/if \(!row\.documented\) continue;/);
     });
 });

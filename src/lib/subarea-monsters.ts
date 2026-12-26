@@ -155,6 +155,72 @@ function toFacet(monster: UnityMonsterData): SubareaMonsterFacet {
     };
 }
 
+/** Ligne minimale d'un monstre du catalogue client synchronisé (Passe E). */
+export interface CatalogSubareaMonster {
+    monsterId: number;
+    name: string;
+    raceId: number;
+    raceName: string | null;
+    superRaceId: number | null;
+    superRaceName: string | null;
+    level: number;
+}
+
+/**
+ * Familles + monstres d'une sous-zone depuis le **catalogue client synchronisé** (source
+ * `MonsterStat.stats.encyclo.subareaIds`) : même règle de rendu que `buildSubareaFamilies`,
+ * sans dépendre des fichiers statiques.
+ */
+export function buildSubareaFamiliesFromCatalog(
+    rows: readonly CatalogSubareaMonster[],
+    options: { excludeRaceIds?: readonly number[] } = {},
+): { families: SubareaFamilyFacet[]; monsters: SubareaMonsterFacet[] } {
+    const excluded = options.excludeRaceIds ? new Set(options.excludeRaceIds) : EXCLUDED_RACE_IDS;
+    const byRace = new Map<number, SubareaFamilyFacet>();
+    const all: SubareaMonsterFacet[] = [];
+    const seen = new Set<string>();
+
+    for (const row of rows) {
+        const raceId = Math.floor(Number(row.raceId) || 0);
+        if (raceId <= 0 || excluded.has(raceId)) continue;
+        const name = String(row.raceName ?? "").trim();
+        if (!name || !row.name) continue;
+        if (seen.has(row.name)) continue;
+        seen.add(row.name);
+        const facet: SubareaMonsterFacet = {
+            id: row.monsterId,
+            name: row.name,
+            raceId,
+            raceName: name,
+            level: Math.max(0, Math.floor(Number(row.level) || 0)),
+            imageUrl: monsterSpriteUrl(row.monsterId),
+        };
+        all.push(facet);
+        const family = byRace.get(raceId);
+        if (family) {
+            family.monsters.push(facet);
+            if (facet.level > 0 && (family.level === 0 || facet.level < family.level)) family.level = facet.level;
+            continue;
+        }
+        byRace.set(raceId, {
+            raceId,
+            name,
+            superRaceId: row.superRaceId,
+            superRaceName: row.superRaceName,
+            imageUrl: monsterSpriteUrl(row.monsterId),
+            level: facet.level,
+            monsters: [facet],
+        });
+    }
+
+    const families = [...byRace.values()].sort(
+        (a, b) => b.monsters.length - a.monsters.length || a.name.localeCompare(b.name, "fr"),
+    );
+    for (const family of families) family.monsters.sort((a, b) => a.name.localeCompare(b.name, "fr"));
+    all.sort((a, b) => a.name.localeCompare(b.name, "fr"));
+    return { families, monsters: all };
+}
+
 /**
  * Familles + monstres d'une sous-zone, à partir du **dataset souverain** et des référentiels
  * locaux. Une famille sans libellé officiel n'est **pas** proposée (on n'invente pas un nom

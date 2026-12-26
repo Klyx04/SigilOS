@@ -34,6 +34,7 @@ import { resolveDofusStateLabels, resolveDofusStateLabelsDeep } from "@/lib/dofu
 import { NO_DAMAGE_BONUS, type MonsterDamageStats } from "@/lib/dofus-monster-damage";
 import { deriveGradeCombatStats } from "@/lib/dofus-monster-grades";
 import { isLegacyWriterDormant } from "@/lib/game-data-source-mode";
+import { findClientMonsterCatalogBySlug } from "@/lib/monster-catalog";
 
 type ActionResponse<T = void> = {
     success: boolean;
@@ -353,6 +354,8 @@ export interface LocalMonsterFiche {
     monsterId: number;
     name: string;
     source: MonsterFicheSource;
+    /** Fiche documentée (indexable/sitemap) — les fiches catalogue client ajoutées restent `noindex`. */
+    documented: boolean;
     /** Payload de fiche (grades, sorts, butin, encyclopédie) — même forme que `getMonsterStats`. */
     data: any;
 }
@@ -414,8 +417,26 @@ export async function getLocalMonsterFiche(identifier: string | number): Promise
                     monsterId: numeric,
                     name,
                     source: "siphon",
+                    documented: byId.data.documented !== false,
                     data: enrichWithUnityData(byId.data, name, numeric),
                 };
+            }
+        } else {
+            // Résolution d'un slug d'URL par le catalogue synchronisé (couvre les 5 205 fiches,
+            // y compris un monstre ajouté par le client absent de l'ancien JSON statique).
+            const catalogMatch = await findClientMonsterCatalogBySlug(raw);
+            if (catalogMatch) {
+                const byId = await getLocalMonsterStatByIdAny(catalogMatch.monsterId);
+                if (byId?.data) {
+                    const name = String(byId.data.name ?? "").trim() || catalogMatch.name;
+                    return {
+                        monsterId: catalogMatch.monsterId,
+                        name,
+                        source: "siphon",
+                        documented: catalogMatch.documented,
+                        data: enrichWithUnityData(byId.data, name, catalogMatch.monsterId),
+                    };
+                }
             }
         }
         const unityEntry = numeric > 0 ? getUnityMonster(numeric) : findUnityMonsterBySlug(raw);
@@ -426,6 +447,7 @@ export async function getLocalMonsterFiche(identifier: string | number): Promise
                 monsterId: Number(byName.data.id) || unityEntry?.id || numeric,
                 name: String(byName.data.name ?? "").trim() || name,
                 source: "siphon",
+                documented: byName.data.documented !== false,
                 data: enrichWithUnityData(byName.data, name, unityEntry?.id),
             };
         }
@@ -433,13 +455,18 @@ export async function getLocalMonsterFiche(identifier: string | number): Promise
         logger.warn("[getLocalMonsterFiche] Lecture locale MonsterStat échouée:", { error: String(err) });
     }
 
-    // 2. Bestiaire local du client (Unity) : couvre TOUS les monstres, y compris ceux
-    //    qu'aucune passe de siphon n'a encore visités.
+    // 2. Bestiaire local du client (Unity) : repli si la base est indisponible.
     const unity = numeric > 0
         ? getUnityMonster(numeric)
         : (findUnityMonsterBySlug(raw) ?? getUnityMonster(raw));
     if (!unity) return null;
-    return { monsterId: unity.id, name: unity.name, source: "unity", data: buildMonsterDataFromUnity(unity) };
+    return {
+        monsterId: unity.id,
+        name: unity.name,
+        source: "unity",
+        documented: false,
+        data: buildMonsterDataFromUnity(unity),
+    };
 }
 
 

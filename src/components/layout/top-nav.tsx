@@ -212,14 +212,16 @@ export function TopNav({ sidebarProps, userId, events = [], eventsPromise }: Top
                     {/* Interactive Tools — icônes nues, même gabarit 36 px, hover seul. */}
                     <div className="flex items-center gap-0.5">
                         {sidebarProps.user.isAdmin && (
-                            <Link href={`/dashboard/${sidebarProps.guildId}/admin/permissions`} className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-success" title="RBAC / Permissions">
+                            <Link href={`/dashboard/${sidebarProps.guildId}/admin/permissions`} className="hidden lg:flex da-topnav-tool h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-success" title="RBAC / Permissions">
                                 <Shield className="w-4 h-4" />
                             </Link>
                         )}
-                        <FeedBell
-                            guildId={sidebarProps.guildId}
-                            className="h-9 w-9 bg-transparent hover:bg-foreground/5 text-muted-foreground hover:text-foreground rounded-lg transition-all"
-                        />
+                        <div className="da-topnav-feed hidden md:flex">
+                            <FeedBell
+                                guildId={sidebarProps.guildId}
+                                className="h-9 w-9 bg-transparent hover:bg-foreground/5 text-muted-foreground hover:text-foreground rounded-lg transition-all"
+                            />
+                        </div>
                         <NotificationBell
                             userId={userId}
                             guildId={sidebarProps.guildId}

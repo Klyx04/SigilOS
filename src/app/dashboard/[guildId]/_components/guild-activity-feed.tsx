@@ -35,7 +35,7 @@ export function GuildActivityFeed({
     const groupedLogs = groupConsecutiveActivity(safeLogs).slice(0, 8);
 
     return (
-        <div className="rounded-xl border border-border bg-card px-4 py-3.5">
+        <div className="da-dash-panel rounded-xl border border-border bg-card px-4 py-3.5">
             <div className="flex items-center justify-between gap-3 mb-3">
                 <h2 className="text-sm font-semibold text-foreground">Activité de la guilde</h2>
                 {mounted && safeLogs.length > 0 && uniqueActorsToday > 0 && (

@@ -95,7 +95,7 @@ export async function TodaySection({
 
     return (
         <section data-tour="dash-todo" className="animate-in fade-in slide-in-from-top-1 duration-150">
-            <div className="rounded-xl border border-border/60 bg-background/40 p-3.5">
+            <div className="da-dash-panel rounded-xl border border-border/60 bg-background/40 p-3.5">
                 <div className="flex items-center gap-2 mb-2 px-1">
                     <span className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">Aujourd'hui</span>
                     <span className="flex-1 h-px bg-surface" />

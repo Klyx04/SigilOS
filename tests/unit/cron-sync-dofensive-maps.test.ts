@@ -29,6 +29,11 @@ vi.mock("@/lib/logger", () => ({
     logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 
+const mockIsLegacyWriterDormant = vi.fn();
+vi.mock("@/lib/game-data-source-mode", () => ({
+    isLegacyWriterDormant: (...args: any[]) => mockIsLegacyWriterDormant(...args),
+}));
+
 import { GET } from "@/app/api/cron/sync-dofensive-maps/route";
 
 function authedReq() {
@@ -49,6 +54,7 @@ const baseResult = {
 beforeEach(() => {
     vi.clearAllMocks();
     process.env.CRON_SECRET = "test-cron-secret";
+    mockIsLegacyWriterDormant.mockReturnValue(false);
     mockNotifyGod.mockResolvedValue({ success: true });
     mockRecordCronExecution.mockResolvedValue(true);
     mockCreateSystemAuditLog.mockResolvedValue(undefined);
@@ -100,5 +106,20 @@ describe("GET /api/cron/sync-dofensive-maps — notification", () => {
         const payload = mockNotifyGod.mock.calls[0][0];
         expect(payload.success).toBe(false);
         expect(payload.message).toContain("1 erreur(s)");
+    });
+
+    it("cartes au client (bêta) : cron en veille, aucun appel Dofensive ni notification", async () => {
+        mockIsLegacyWriterDormant.mockImplementation((family: string) => family === "maps");
+        const res = await GET(authedReq());
+        const body = await res.json();
+        expect(res.status).toBe(200);
+        expect(body).toMatchObject({ success: true, skipped: true, reason: "source-client" });
+        expect(mockIsLegacyWriterDormant).toHaveBeenCalledWith("maps");
+        expect(mockSyncDofensiveMaps).not.toHaveBeenCalled();
+        expect(mockNotifyGod).not.toHaveBeenCalled();
+        expect(mockRecordCronExecution).toHaveBeenCalledWith(
+            "sync_dofensive_maps",
+            expect.objectContaining({ summary: expect.stringContaining("En veille") }),
+        );
     });
 });

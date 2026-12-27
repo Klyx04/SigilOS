@@ -56,6 +56,10 @@ import {
     getClientMapFull,
     withClientExtraMaps,
 } from "@/lib/dungeons/client-maps-registry";
+import {
+    getClientDungeonInfoFromSnapshot,
+    getClientMapDataFromSnapshot,
+} from "@/server/game/client-dungeon-catalog";
 
 type ActionResponse<T = void> = {
     success: boolean;
@@ -176,10 +180,23 @@ export async function getDofensiveDungeonForBoss(
         // Aucune ligne locale exploitable → résolution live ci-dessous
     }
 
-    // Registre client (layouts siphonnés) : couvre les donjons absents de
+    // Registre client statique (layouts siphonnés) : couvre les donjons absents de
     // `DofensiveDungeon` et du réseau, notamment l'arène du titan Gargandyas.
     const clientDungeon = getClientDungeonForBoss(bossName, dungeonName);
     if (clientDungeon) return { success: true, data: clientDungeon };
+
+    // Mode source `maps` = client (défaut bêta) : snapshot client de référence (`dungeon_maps`
+    // + `dungeons`, 205 donjons) local sans réseau, puis échec explicite — aucun repli
+    // DofusDB/Dofensive. En `secours`, le flux historique (ci-dessous) reprend la main.
+    if (isLegacyWriterDormant("maps")) {
+        try {
+            const snapshotDungeon = await getClientDungeonInfoFromSnapshot(bossName, dungeonName, opts);
+            if (snapshotDungeon) return { success: true, data: snapshotDungeon };
+        } catch {
+            // Snapshot illisible → échec explicite ci-dessous.
+        }
+        return { success: false, error: "Donjon indisponible (source client)" };
+    }
 
     // Chantier double boss : résolution explicite par champs configurés — tentée UNIQUEMENT
     // sans donnée locale (sinon on ne paierait un appel réseau pour rien).
@@ -376,6 +393,23 @@ export async function getDofensiveMap(mapId: number | string): Promise<ActionRes
     const clientFull = getClientMapFull(id);
     if (clientFull) return { success: true, data: clientFull };
 
+    // Mode source `maps` = client (défaut bêta) : snapshot client de référence (`dungeon_maps`)
+    // local, sans réseau. Un layout client sans aucun placement (terrain seul) ne masque pas
+    // une éventuelle ligne locale jouable : il n'est servi qu'en dernier recours avant l'échec.
+    // En `secours`, le flux historique (base locale puis Dofensive live) reste inchangé.
+    const mapsDormant = isLegacyWriterDormant("maps");
+    let snapshotMap: DofensiveMapData | null = null;
+    if (mapsDormant) {
+        try {
+            snapshotMap = await getClientMapDataFromSnapshot(id);
+            if (snapshotMap && (snapshotMap.allyCells.length > 0 || snapshotMap.enemyCells.length > 0)) {
+                return { success: true, data: snapshotMap };
+            }
+        } catch {
+            // Snapshot illisible → lecture locale puis échec explicite ci-dessous.
+        }
+    }
+
     // 1. Essai local-first 🛰️ Lot 1 : une ligne **périmée** est servie (datée) — seul
     //    « aucune ligne » bascule sur le réseau.
     try {
@@ -392,6 +426,13 @@ export async function getDofensiveMap(mapId: number | string): Promise<ActionRes
         const qilbyData = getQilbyCustomMapData();
         persistDofensiveMap(qilbyData).catch(() => {});
         return { success: true, data: qilbyData };
+    }
+
+    // Mode source `maps` = client : layout client sans placements (dernière chance locale) ou
+    // échec explicite — plus aucun téléchargement Dofensive à la volée.
+    if (mapsDormant) {
+        if (snapshotMap) return { success: true, data: snapshotMap };
+        return { success: false, error: "Carte indisponible (source client)" };
     }
 
     // 2. Fetch live Dofensive

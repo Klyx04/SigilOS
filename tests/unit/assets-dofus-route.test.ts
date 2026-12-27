@@ -7,7 +7,7 @@
  * l'image de l'embed « tente de se générer puis rien », ex. Muldo sans jet).
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 // ─── Mocks ───────────────────────────────────────────────────────────────
 const mockExistsSync = vi.fn();
@@ -30,7 +30,13 @@ vi.mock("sharp", () => ({
 }));
 
 vi.mock("@/lib/dofus-asset-siphon", () => ({
-    ASSET_DIRS: { monsters: "/tmp/sigilos-m", items: "/tmp/sigilos-i", spells: "/tmp/sigilos-s" },
+    ASSET_DIRS: {
+        monsters: "/tmp/sigilos-m",
+        items: "/tmp/sigilos-i",
+        spells: "/tmp/sigilos-s",
+        challenges: "/tmp/sigilos-ch",
+        achievements: "/tmp/sigilos-a",
+    },
     ensureAssetDirsExist: vi.fn(),
 }));
 
@@ -444,6 +450,71 @@ describe("GET /api/assets-dofus/spells/sort_<iconId> — espace d'ICÔNE (le nom
         expect(res.status).toBe(200);
         expect(res.headers.get("content-type")).toBe("image/webp");
         expect(fetchMock).not.toHaveBeenCalled();
+    });
+});
+
+describe("GET /api/assets-dofus — images en veille (source client, bêta)", () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it("image absente du cache disque : placeholder neutre, AUCUN appel DofusDB", async () => {
+        vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://beta.sigilos.fr");
+        const fetchMock = vi.fn();
+        vi.stubGlobal("fetch", fetchMock);
+        mockExistsSync.mockReturnValue(false);
+
+        const monster = await GET(req("http://localhost/api/assets-dofus/monsters/123"), ctx("monsters", "123"));
+        const item = await GET(req("http://localhost/api/assets-dofus/items/456"), ctx("items", "456"));
+        const challenge = await GET(req("http://localhost/api/assets-dofus/challenges/977"), ctx("challenges", "977"));
+        const sprite = await GET(
+            req(
+                "http://localhost/api/assets-dofus/monsters/90?url=" +
+                    encodeURIComponent("https://api.dofusdb.fr/img/monsters/90.png") +
+                    "&sprite=1",
+            ),
+            ctx("monsters", "90"),
+        );
+
+        for (const res of [monster, item, challenge, sprite]) {
+            expect(res.status).toBe(200);
+            expect(res.headers.get("X-SigilOS-Placeholder")).toBe("1");
+        }
+        expect(fetchMock).not.toHaveBeenCalled();
+        // Réseau coupé : aucun compteur Redis ni portillon anti-abus consommé sur un cache-miss.
+        expect(mockRateLimit).not.toHaveBeenCalled();
+    });
+
+    it("image déjà en cache disque : servie normalement même en mode client", async () => {
+        vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://beta.sigilos.fr");
+        const fetchMock = vi.fn();
+        vi.stubGlobal("fetch", fetchMock);
+        mockExistsSync.mockReturnValue(true);
+        mockReadFileSync.mockReturnValue(Buffer.alloc(100));
+
+        const res = await GET(req("http://localhost/api/assets-dofus/monsters/123"), ctx("monsters", "123"));
+
+        expect(res.status).toBe(200);
+        expect(res.headers.get("content-type")).toBe("image/webp");
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("la bascule secours réactive le siphon à la volée (contrôle)", async () => {
+        vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://beta.sigilos.fr");
+        vi.stubEnv("GAME_DATA_SOURCE_IMAGES", "secours");
+        const fetchMock = vi.fn().mockResolvedValue(
+            jsonResponse({
+                id: 123,
+                gfxId: 456,
+                img: "https://api.dofusdb.fr/img/monsters/456.png",
+            }),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+        mockExistsSync.mockReturnValue(false);
+
+        await GET(req("http://localhost/api/assets-dofus/monsters/123"), ctx("monsters", "123"));
+
+        expect(fetchMock).toHaveBeenCalled();
     });
 });
 

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tv, Link2, Plus, Edit2, Trash2, CheckCircle2, AlertTriangle, Loader2, Sparkles, ExternalLink, RefreshCw, ShieldAlert, FolderPlus } from "lucide-react";
-import { upsertContentCreator, deleteContentCreator, upsertResourceCategory, deleteResourceCategory, upsertResourceLink, deleteResourceLink, checkResourceLinksHealth } from "@/server/actions/resources-actions";
+import { upsertContentCreator, deleteContentCreator, upsertResourceCategory, deleteResourceCategory, upsertResourceLink, deleteResourceLink, checkResourceLinksHealth, seedCuratedResourceLinks, seedCuratedContentCreators } from "@/server/actions/resources-actions";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
@@ -201,8 +201,43 @@ export function GodResourcesClient({
         }
     };
 
+    const handleSeedCurated = async (kind: "links" | "creators") => {
+        startTransition(async () => {
+            try {
+                const res = kind === "links" ? await seedCuratedResourceLinks(godGuildId) : await seedCuratedContentCreators(godGuildId);
+                if (!res.success) {
+                    toast.error(res.error || "Seed impossible");
+                    return;
+                }
+                if (kind === "links") {
+                    const r = res as { createdCategories?: number; createdLinks?: number };
+                    toast.success(`Sélection complétée : ${r.createdLinks ?? 0} lien(s), ${r.createdCategories ?? 0} catégorie(s)`);
+                } else {
+                    const r = res as { created?: number };
+                    toast.success(`Sélection complétée : ${r.created ?? 0} créateur(s)`);
+                }
+                setTimeout(() => window.location.reload(), 600);
+            } catch (err: any) {
+                toast.error(err?.message || "Seed impossible");
+            }
+        });
+    };
+
     return (
         <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface p-3">
+                <p className="text-xs text-muted-foreground">
+                    Seed additif : complète les liens et créateurs officiels manquants sans supprimer ni modifier l&apos;existant.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                    <Button type="button" variant="outline" size="sm" disabled={isPending} onClick={() => handleSeedCurated("links")}>
+                        Compléter les liens &amp; outils
+                    </Button>
+                    <Button type="button" variant="outline" size="sm" disabled={isPending} onClick={() => handleSeedCurated("creators")}>
+                        Compléter les créateurs suivis
+                    </Button>
+                </div>
+            </div>
             <Tabs defaultValue="creators" className="w-full">
                 <TabsList className="bg-surface border border-border p-1 rounded-xl">
                     <TabsTrigger value="creators" className="rounded-xl font-bold gap-2">

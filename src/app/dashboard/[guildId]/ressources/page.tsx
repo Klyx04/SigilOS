@@ -16,63 +16,54 @@ import { ResourcesTabs } from "@/components/ressources/ResourcesTabs";
 import { GuidesGrid } from "@/components/ressources/GuidesGrid";
 import { publishedGuides } from "@/content/guides";
 import { ModuleTourReplayButton } from "@/components/tour/module-tour-replay-button";
+import { GameDataVersionBadge } from "@/components/shared/game-data-version-badge";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 export const metadata = {
     title: "Ressources Dofus | SigilOS",
-    description: "Hub centralisé : Almanax, actualités Ankama, guides, builds et outils communautaires Dofus.",
+    description: "Hub centralisé : Almanax, actualités Ankama, encyclopédie locale, guides, builds et outils communautaires Dofus.",
 };
 
-type Props = { 
+type Props = {
     params: Promise<{ guildId: string }>;
     searchParams: Promise<{ tab?: string }>;
 };
 
-// ─── Section wrapper ──────────────────────────────────────────────────────────
-
 function SectionHeader({
     icon: Icon,
-    color,
     label,
+    hint,
 }: {
     icon: any;
-    color: string;
     label: string;
+    hint?: string;
 }) {
     return (
-        <div className="flex items-center gap-3 mb-4">
-            <div
-                className="flex items-center justify-center w-8 h-8 rounded-lg"
-                style={{ background: `${color}15`, border: `1px solid ${color}30` }}
-            >
-                <Icon className="h-4 w-4" style={{ color }} />
+        <div className="da-ressources-section-head mb-4">
+            <span className="da-ressources-section-icon" aria-hidden="true">
+                <Icon className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+                <h2 className="da-ressources-section-title">{label}</h2>
+                {hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}
             </div>
-            <h2 className="text-xs font-black uppercase tracking-widest text-muted-foreground">
-                {label}
-            </h2>
-            <div className="flex-1 h-px bg-surface" />
         </div>
     );
 }
 
-// ─── Skeleton fallback ────────────────────────────────────────────────────────
-
 function GenericSkeleton({ height = "200px" }: { height?: string }) {
     return (
         <div
-            className="w-full rounded-2xl border border-border bg-surface p-6 animate-pulse"
+            className="da-ressources-panel w-full animate-pulse"
             style={{ height }}
         />
     );
 }
 
-// ─── Data components (server-side) ────────────────────────────────────────────
-
 async function AlmanaxSection() {
     const items = await getUpcomingAlmanax();
     return <AlmanaxWidget items={items} />;
 }
-
-// ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default async function RessourcesPage({ params, searchParams }: Props) {
     const session = await auth();
@@ -89,68 +80,74 @@ export default async function RessourcesPage({ params, searchParams }: Props) {
     if (!enabled && !user.isSuperAdmin) return <AccessDenied />;
 
     return (
-        <div className="space-y-12 pb-24">
-            {/* ── Header ──────────────────────────────────────────────── */}
+        <div
+            {...DA_DASHBOARD_SCOPE}
+            className="da-portal da-ressources-page space-y-6 pb-24"
+        >
             <div data-tour="ressources-header">
                 <UnifiedModuleHeader
                     title="Ressources Dofus"
-                    description="Hub centralisé : Almanax, actualités Ankama et outils communautaires."
+                    description="Hub centralisé : Almanax, actualités Ankama, encyclopédie locale et outils communautaires."
                     icon={Library}
-                    iconColor="#a855f7"
+                    iconColor="#ffffff"
                     backHref={`/dashboard/${guildId}`}
-                    actions={<ModuleTourReplayButton phase="ressources" />}
+                    actions={
+                        <div className="flex flex-wrap items-center gap-2">
+                            <GameDataVersionBadge />
+                            <ModuleTourReplayButton phase="ressources" />
+                        </div>
+                    }
+                    gouache
+                    sceneSrc="/assets/illustrations/ressources/entete-ressources.webp"
+                    className="da-ressources-header"
                 />
             </div>
 
-            <ResourcesTabs 
+            <ResourcesTabs
                 initialTab={initialTab}
                 guildId={guildId}
                 isSuperAdmin={user.isSuperAdmin}
                 almanaxSection={
                     <section data-tour="ressources-almanax">
-                        <SectionHeader icon={Flame} color="#f59e0b" label="Almanax — Hub Temporel" />
+                        <SectionHeader icon={Flame} label="Almanax — Hub temporel" hint="Offrande du jour, 30 prochains jours et bonus par type." />
                         <Suspense fallback={<GenericSkeleton height="350px" />}>
                             <AlmanaxSection />
                         </Suspense>
                     </section>
                 }
                 newsSection={
-                    <section data-tour="ressources-news">
-                        <SectionHeader icon={BookOpen} color="#3b82f6" label="Actualités des Mondes — Ankama & DPLN" />
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
-                            {/* Left: Ankama News */}
-                            <NewsGrid defaultFeed="news" title="Official Ankama News" maxItems={6} showKralamoure={false} />
-                            {/* Right: DPLN */}
+                    <section data-tour="ressources-news" className="space-y-5">
+                        <SectionHeader icon={BookOpen} label="Actualités des mondes" hint="Ankama, patch notes et Dofuspourlesnoobs - flux mis en cache côté serveur (30 min à 1 h)." />
+                        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-start">
+                            <NewsGrid defaultFeed="news" title="Actualités Ankama" maxItems={6} showKralamoure={false} />
                             <NewsGrid defaultFeed="dpln" title="Dofuspourlesnoobs (DPLN)" maxItems={6} showKralamoure={false} />
                         </div>
-
-                        {/* Bottom: Patch Notes Full Width */}
-                        <div className="mt-12 pt-12 border-t border-border">
-                            <NewsGrid defaultFeed="changelog" title="Dofus Patch Notes & Correctifs" maxItems={5} layout="list" />
+                        <div className="border-t border-border pt-5">
+                            <NewsGrid defaultFeed="changelog" title="Patch notes & correctifs" maxItems={5} layout="list" />
                         </div>
                     </section>
                 }
                 encyclopediaSection={
                     <section>
-                        <SectionHeader icon={Library} color="#a855f7" label="Nexus Encyclopédique — Multi-Sources" />
-                        <ItemSearchPanel />
+                        <SectionHeader icon={Library} label="Encyclopédie" hint="Catalogue local des objets Dofus : filtres complets, fiche détaillée, obtention et recettes." />
+                        <ItemSearchPanel guildId={guildId} />
                     </section>
                 }
                 creatorsSection={
                     <section>
-                        <SectionHeader icon={Tv} color="#ef4444" label="Elite Creators Hub — Live & Replay" />
+                        <SectionHeader icon={Tv} label="Créateurs suivis" hint="Chaînes et streams de la communauté Dofus." />
                         <CreatorsWidget guildId={guildId} />
                     </section>
                 }
                 linksSection={
                     <section data-tour="ressources-links">
-                        <SectionHeader icon={Link2} color="#10b981" label="Bibliothèque de Liens & Outils" />
+                        <SectionHeader icon={Link2} label="Liens & outils" hint="Sites de référence, calculateurs, économie et outils communautaires." />
                         <UsefulLinksGrid guildId={guildId} />
                     </section>
                 }
                 guidesSection={
                     <section>
-                        <SectionHeader icon={BookMarked} color="#f59e0b" label="Guides Dofus" />
+                        <SectionHeader icon={BookMarked} label="Guides Dofus" hint="Guides de guilde, raids, forgemagie et élevage." />
                         <GuidesGrid guides={publishedGuides} />
                     </section>
                 }

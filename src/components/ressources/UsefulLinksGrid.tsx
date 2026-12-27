@@ -1,10 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ExternalLink } from "lucide-react";
-import {
-    getResourceCategories,
-} from "@/server/actions/resources-actions";
+import { useEffect, useMemo, useState } from "react";
+import { ExternalLink, Search } from "lucide-react";
+import { getResourceCategories } from "@/server/actions/resources-actions";
 
 interface ResourceLink {
     id: string;
@@ -24,121 +22,118 @@ interface ResourceCategory {
     links: ResourceLink[];
 }
 
-/**
- * Déslop + gouvernance 10/10/2026 — vitrine **lecture seule** : l'ajout et l'édition
- * (catégories, liens + modales) vivent côté God, plus ici — ni pour les guildes, ni
- * pour le God sur cette page. Aucune RBAC requise pour lire.
- */
 export function UsefulLinksGrid({ guildId }: { guildId: string }) {
     const [categories, setCategories] = useState<ResourceCategory[]>([]);
     const [loading, setLoading] = useState(true);
+    const [query, setQuery] = useState("");
 
     useEffect(() => {
-        refreshData();
+        let active = true;
+        getResourceCategories(guildId)
+            .then((data) => {
+                if (active) setCategories((data as any) || []);
+            })
+            .catch(() => {
+                if (active) setCategories([]);
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
     }, [guildId]);
 
-    async function refreshData() {
-        setLoading(true);
-        const data = await getResourceCategories(guildId);
-        setCategories(data as any);
-        setLoading(false);
-    }
+    const filtered = useMemo(() => {
+        const needle = query.trim().toLowerCase();
+        if (!needle) return categories;
+        return categories
+            .map((category) => ({
+                ...category,
+                links: category.links.filter((link) =>
+                    `${link.title} ${link.description ?? ""} ${link.url}`.toLowerCase().includes(needle),
+                ),
+            }))
+            .filter((category) => category.links.length > 0 || category.label.toLowerCase().includes(needle));
+    }, [categories, query]);
+
+    const totalLinks = categories.reduce((sum, category) => sum + category.links.length, 0);
 
     if (loading) {
         return (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 min-h-[400px]">
-                {[1, 2, 3, 4].map(i => (
-                    <div key={i} className="h-64 rounded-2xl bg-surface border border-border animate-pulse" />
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                {[1, 2, 3, 4].map((i) => (
+                    <div key={i} className="da-ressources-panel h-48 animate-pulse" />
                 ))}
             </div>
         );
     }
 
     return (
-        <div className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {categories.map((cat) => (
-                    <div
-                        key={cat.id}
-                        className="relative overflow-hidden rounded-2xl p-5 space-y-3 bg-surface/60 border border-border"
-                    >
-                        {/* Category header */}
-                        <div
-                            className="flex items-center justify-between pb-3 border-b border-border"
-                        >
-                            <div className="flex items-center gap-3">
-                                <div
-                                    className="w-1.5 h-5 rounded-full flex-shrink-0"
-                                    style={{ background: cat.color }}
-                                />
-                                <h3 className="text-caption font-bold uppercase tracking-widest text-muted-foreground">
-                                    {cat.label}
-                                </h3>
+        <div className="da-link space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-muted-foreground">
+                    <span className="reg-mono text-foreground">{totalLinks}</span> outil{totalLinks > 1 ? "s" : ""} et lien{totalLinks > 1 ? "s" : ""} sur {categories.length} catégorie{categories.length > 1 ? "s" : ""}
+                </p>
+                <div className="relative w-full sm:w-64">
+                    <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                    <label htmlFor="links-search" className="sr-only">
+                        Rechercher un outil
+                    </label>
+                    <input
+                        id="links-search"
+                        type="search"
+                        value={query}
+                        onChange={(event) => setQuery(event.target.value)}
+                        placeholder="Rechercher un site, un outil…"
+                        className="da-link-input h-10 w-full pl-9 pr-3"
+                    />
+                </div>
+            </div>
+
+            {filtered.length === 0 ? (
+                <div className="da-ressources-panel p-8 text-center text-sm text-muted-foreground">
+                    Aucun lien ne correspond à cette recherche.
+                </div>
+            ) : (
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                    {filtered.map((category) => (
+                        <section key={category.id} className="da-link-category p-4" style={{ borderLeftColor: category.color }}>
+                            <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
+                                <h3 className="da-link-category-title">{category.label}</h3>
+                                <span className="reg-mono text-caption text-muted-foreground">{category.links.length}</span>
                             </div>
-                        </div>
-
-                        {/* Links - Scrollable area */}
-                        <div className="space-y-1 relative max-h-[320px] overflow-y-auto pr-2 custom-scrollbar">
-                            {cat.links.length === 0 && (
-                                <div className="py-10 text-center text-muted-foreground text-caption font-medium tracking-widest uppercase italic">
-                                    Aucun lien pour le moment
-                                </div>
-                            )}
-                            {cat.links.map((link) => (
-                                <div key={link.id} className="relative group/link-container">
-                                    <a
-                                        href={link.url}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="group/link flex items-center gap-3 p-2.5 rounded-xl border border-transparent hover:border-border-strong hover:bg-elevated transition-colors"
-                                        title={link.title}
-                                    >
-                                        <div
-                                            className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 text-lg bg-elevated border border-border overflow-hidden relative"
+                            <ul className="mt-2 max-h-[300px] space-y-1 overflow-y-auto pr-1">
+                                {category.links.map((link) => (
+                                    <li key={link.id}>
+                                        <a
+                                            href={link.url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="da-link-item group"
+                                            title={link.title}
                                         >
-                                            {(() => {
-                                                try {
-                                                    const hostname = new URL(link.url).hostname;
-                                                    return (
-                                                        <img
-                                                            src={`https://www.google.com/s2/favicons?domain=${hostname}&sz=128`}
-                                                            alt={link.title}
-                                                            className="w-5 h-5 object-contain"
-                                                            loading="lazy"
-                                                        />
-                                                    );
-                                                } catch {
-                                                    return <span>{link.emoji || "🔗"}</span>;
-                                                }
-                                            })()}
-                                        </div>
-
-                                        <div className="flex-1 min-w-0">
-                                            <div className="flex items-center gap-2">
-                                                <span className="text-sm font-semibold text-foreground truncate">
-                                                    {link.title}
+                                            <span className="da-link-icon">{link.emoji || "🔗"}</span>
+                                            <span className="min-w-0 flex-1">
+                                                <span className="flex items-center gap-2">
+                                                    <span className="truncate text-sm font-semibold text-foreground">{link.title}</span>
+                                                    {link.isOfficial && <span className="da-link-official">Officiel</span>}
                                                 </span>
-                                                {link.isOfficial && (
-                                                    <span
-                                                        className="text-caption font-bold uppercase tracking-widest px-1.5 py-0.5 rounded-full flex-shrink-0 bg-danger/10 text-danger border border-danger/20"
-                                                    >
-                                                        Officiel
+                                                {link.description && (
+                                                    <span className="mt-0.5 block truncate text-caption text-muted-foreground">
+                                                        {link.description}
                                                     </span>
                                                 )}
-                                            </div>
-                                            <p className="text-xs text-muted-foreground leading-tight truncate">{link.description}</p>
-                                        </div>
-
-                                        <ExternalLink
-                                            className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground"
-                                        />
-                                    </a>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                ))}
-            </div>
+                                            </span>
+                                            <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                                        </a>
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
+                    ))}
+                </div>
+            )}
         </div>
     );
 }

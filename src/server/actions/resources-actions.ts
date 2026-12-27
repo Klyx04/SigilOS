@@ -24,6 +24,63 @@ async function requireResourcesManage(guildId: string): Promise<void> {
     }
 }
 
+// ─── Sélection officielle (seed God additif) ──────────────────────────────────
+
+const CURATED_LINK_CATEGORIES = [
+    {
+        label: "Référence & Quêtes",
+        color: "#10b981",
+        order: 0,
+        links: [
+            { title: "Dofus Pour Les Noobs", description: "Le wiki de référence pour toutes les quêtes et donjons", url: "https://www.dofuspourlesnoobs.com", emoji: "📖" },
+            { title: "DofusDB", description: "Base complète pour objets, monstres, recettes et quêtes", url: "https://dofusdb.fr/", emoji: "📚" },
+            { title: "Metamob", description: "Outil indispensable pour l'Éternelle Moisson (Ocre)", url: "https://www.metamob.fr/", emoji: "🐙" },
+            { title: "Barbofus", description: "Aides, quêtes et outils pratiques", url: "https://barbofus.com/", emoji: "🧔" },
+            { title: "Doflinks", description: "Annuaire des outils et sites Dofus", url: "https://doflinks.fr/", emoji: "🔗" },
+        ],
+    },
+    {
+        label: "Builds & Solveurs",
+        color: "#a855f7",
+        order: 1,
+        links: [
+            { title: "DofusRoom & Insight", description: "Calculateur de builds avancé et statistiques PvP", url: "https://www.dofusroom.com/insightroom", emoji: "📈" },
+            { title: "DofusBook", description: "Simulateur d'équipement et de stuff complet", url: "https://www.dofusbook.net", emoji: "⚔️" },
+            { title: "Comte Harebourg", description: "Solveurs tactiques et mini-jeux Dofus", url: "https://www.comteharebourg.com/", emoji: "🦉" },
+        ],
+    },
+    {
+        label: "Économie, FM & Élevage",
+        color: "#f59e0b",
+        order: 2,
+        links: [
+            { title: "Dofocus", description: "Simulateur et calcul du coefficient de brisage des objets", url: "https://dofocus.fr/guide", emoji: "💥" },
+            { title: "Dofus Élevage", description: "Généalogie, cycles de gestation et gestion d'enclos", url: "https://dofuselevage.fr/guide", emoji: "🐴" },
+            { title: "Huzounet", description: "Outils de forgemagie, rentabilité et élevage", url: "https://huzounet.fr/", emoji: "🔨" },
+            { title: "Dofus-Map", description: "Carte interactive des nœuds de récolte par métier", url: "https://dofus-map.com", emoji: "🗺️" },
+            { title: "XP Familiers", description: "Tableau détaillé de l'expérience des familiers", url: "https://www.dofustool.com/tableau-xp-familier-dofus/", emoji: "🐾" },
+        ],
+    },
+    {
+        label: "Officiel Ankama",
+        color: "#ef4444",
+        order: 3,
+        links: [
+            { title: "Site Officiel Dofus", description: "Portail officiel du jeu et de la communauté", url: "https://www.dofus.com/fr", emoji: "🌐", isOfficial: true },
+            { title: "Ankama Forum (Discord)", description: "Rejoins le Discord officiel Dofus pour les annonces", url: "https://discord.gg/dofus", emoji: "💬", isOfficial: true },
+        ],
+    },
+] as const;
+
+const CURATED_CREATORS = [
+    { name: "Huzounet", role: "Streamer & créateur Dofus", youtube: "https://www.youtube.com/@Huzounet", twitch: "https://www.twitch.tv/huzounet", handle: "huzounet", color: "#f59e0b" },
+    { name: "Skyzio", role: "Streamer & créateur Dofus", youtube: "https://www.youtube.com/@Skyzio", twitch: "https://www.twitch.tv/skyziotv", handle: "skyziotv", color: "#3b82f6" },
+    { name: "Laniyelle", role: "Créatrice Dofus", youtube: "https://www.youtube.com/@Laniyelle", twitch: "https://www.twitch.tv/laniyelle", handle: "laniyelle", color: "#ec4899" },
+    { name: "BarbeDouce", role: "Créateur Dofus", youtube: "https://www.youtube.com/@BarbeDouce-YT", twitch: "https://www.twitch.tv/barbe___douce", handle: "barbe___douce", color: "#10b981" },
+    { name: "SAPEUH", role: "Créateur Dofus", youtube: "https://www.youtube.com/@SAPEUH1", twitch: "https://www.twitch.tv/sapeuh", handle: "sapeuh", color: "#8b5cf6" },
+    { name: "Liche", role: "Créateur Dofus", youtube: "https://www.youtube.com/@Liche_fr", twitch: "https://www.twitch.tv/liche", handle: "liche", color: "#ef4444" },
+] as const;
+
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 export interface AlmanaxItem {
@@ -157,43 +214,7 @@ export async function getResourceCategories(guildId: string) {
             }
         }
 
-        const defaultCats = [
-            {
-                label: "Référence & Quêtes", color: "#10b981", order: 0,
-                links: [
-                    { title: "Dofus Pour Les Noobs", description: "Le wiki ultime pour toutes les quêtes et donjons", url: "https://www.dofuspourlesnoobs.com", emoji: "📖" },
-                    { title: "Metamob", description: "Outil indispensable pour l'Éternelle Moisson (Ocre)", url: "https://www.metamob.fr/", emoji: "🐙" },
-                    { title: "Barbofus", description: "Aides, quêtes et outils pratiques", url: "https://barbofus.com/", emoji: "🧔" },
-                    { title: "Doflinks", description: "Annuaire exhaustif de tous les outils et sites Dofus", url: "https://doflinks.fr/", emoji: "🔗" },
-                ]
-            },
-            {
-                label: "Builds & Solveurs", color: "#a855f7", order: 1,
-                links: [
-                    { title: "DofusRoom & Insight", description: "Calculateur de builds avancé et statistiques PvP", url: "https://www.dofusroom.com/insightroom", emoji: "📈" },
-                    { title: "DofusBook", description: "Simulateur d'équipement et de stuff complet", url: "https://www.dofusbook.net", emoji: "⚔️" },
-                    { title: "Comte Harebourg", description: "Solveurs tactiques et mini-jeux Dofus", url: "https://www.comteharebourg.com/", emoji: "🦉" },
-                ]
-            },
-            {
-                label: "Économie, FM & Élevage", color: "#f59e0b", order: 2,
-                links: [
-                    { title: "Dofocus", description: "Simulateur et calcul du coefficient de brisage d'items", url: "https://dofocus.fr/guide", emoji: "💥" },
-                    { title: "Dofus Élevage", description: "Généalogie, cycles de gestation et gestion d'enclos", url: "https://dofuselevage.fr/guide", emoji: "🐴" },
-                    { title: "Huzounet", description: "Outils de forgemagie, rentabilité et élevage", url: "https://huzounet.fr/", emoji: "🔨" },
-                    { title: "Dofus-Map", description: "Carte interactive des nœuds de récolte par métier", url: "https://dofus-map.com", emoji: "🗺️" },
-                    { title: "XP Familiers", description: "Tableau détaillé de l'expérience des familiers", url: "https://www.dofustool.com/tableau-xp-familier-dofus/", emoji: "🐾" },
-                    { title: "DofusDB", description: "Base complète pour objets, monstres, recettes", url: "https://dofusdb.fr/", emoji: "📚" },
-                ]
-            },
-            {
-                label: "Officiel Ankama", color: "#ef4444", order: 3,
-                links: [
-                    { title: "Site Officiel Dofus", description: "Portail officiel du jeu et de la communauté", url: "https://www.dofus.com/fr", emoji: "🌐", isOfficial: true },
-                    { title: "Ankama Forum (Discord)", description: "Rejoins le Discord officiel Dofus pour les annonces", url: "https://discord.gg/dofus", emoji: "💬", isOfficial: true },
-                ]
-            },
-        ];
+        const defaultCats = CURATED_LINK_CATEGORIES;
 
         for (const cat of defaultCats) {
             await db.resourceCategory.create({
@@ -206,6 +227,106 @@ export async function getResourceCategories(guildId: string) {
         return await db.resourceCategory.findMany({ where: { guildId: targetId }, include: { links: { orderBy: { order: "asc" } } }, orderBy: { order: "asc" } });
     }
     return categories;
+}
+
+/**
+ * Seed God **additif** : ajoute les catégories/liens manquants de la sélection
+ * officielle à la guilde cible (aucune suppression, aucun existant modifié).
+ */
+export async function seedCuratedResourceLinks(guildId: string): Promise<{
+    success: boolean;
+    error?: string;
+    createdCategories?: number;
+    createdLinks?: number;
+}> {
+    await requireResourcesManage(guildId);
+    const targetId = await getDbGuildId(guildId);
+    try {
+        let createdCategories = 0;
+        let createdLinks = 0;
+        const existingCats = await db.resourceCategory.findMany({
+            where: { guildId: targetId },
+            include: { links: { select: { url: true, title: true } } },
+        });
+        for (const cat of CURATED_LINK_CATEGORIES) {
+            let category = existingCats.find((c) => c.label.trim().toLowerCase() === cat.label.toLowerCase());
+            if (!category) {
+                category = await db.resourceCategory.create({
+                    data: { guildId: targetId, label: cat.label, color: cat.color, order: cat.order },
+                    include: { links: { select: { url: true, title: true } } },
+                });
+                existingCats.push(category as never);
+                createdCategories += 1;
+            }
+            const existingUrls = new Set(category.links.map((l) => l.url.toLowerCase().replace(/\/$/, "")));
+            const existingTitles = new Set(category.links.map((l) => l.title.toLowerCase()));
+            for (const [index, link] of cat.links.entries()) {
+                const normalizedUrl = link.url.toLowerCase().replace(/\/$/, "");
+                if (existingUrls.has(normalizedUrl) || existingTitles.has(link.title.toLowerCase())) continue;
+                await db.resourceLink.create({
+                    data: {
+                        categoryId: category.id,
+                        title: link.title,
+                        description: link.description,
+                        url: link.url,
+                        emoji: link.emoji,
+                        isOfficial: "isOfficial" in link ? Boolean(link.isOfficial) : false,
+                        order: category.links.length + index,
+                    },
+                });
+                existingUrls.add(normalizedUrl);
+                existingTitles.add(link.title.toLowerCase());
+                createdLinks += 1;
+            }
+        }
+        revalidatePath(`/dashboard/${guildId}/ressources`);
+        return { success: true, createdCategories, createdLinks };
+    } catch (error) {
+        logger.error("[seedCuratedResourceLinks]", error);
+        return { success: false, error: "Seed des liens impossible" };
+    }
+}
+
+/** Seed God **additif** des créateurs suivis : n'enlève ni ne modifie aucun existant. */
+export async function seedCuratedContentCreators(guildId: string): Promise<{
+    success: boolean;
+    error?: string;
+    created?: number;
+}> {
+    await requireResourcesManage(guildId);
+    const targetId = await getDbGuildId(guildId);
+    try {
+        const existing = await db.contentCreator.findMany({
+            where: { guildId: targetId },
+            select: { name: true, handle: true },
+        });
+        const names = new Set(existing.map((c) => c.name.toLowerCase()));
+        const handles = new Set(existing.map((c) => (c.handle || "").toLowerCase()));
+        let created = 0;
+        let order = existing.length;
+        for (const creator of CURATED_CREATORS) {
+            if (names.has(creator.name.toLowerCase()) || handles.has(creator.handle.toLowerCase())) continue;
+            await db.contentCreator.create({
+                data: {
+                    guildId: targetId,
+                    name: creator.name,
+                    role: creator.role,
+                    youtube: creator.youtube,
+                    twitch: creator.twitch,
+                    handle: creator.handle,
+                    color: creator.color,
+                    order,
+                },
+            });
+            order += 1;
+            created += 1;
+        }
+        revalidatePath(`/dashboard/${guildId}/ressources`);
+        return { success: true, created };
+    } catch (error) {
+        logger.error("[seedCuratedContentCreators]", error);
+        return { success: false, error: "Seed des créateurs impossible" };
+    }
 }
 
 export async function upsertResourceCategory(guildId: string, data: any) {

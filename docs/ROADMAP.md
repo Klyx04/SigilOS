@@ -153,7 +153,7 @@
 | 75 | `seniority-roles-plafond` | Rôles d'ancienneté > 5 000 membres Discord | audit 21/12 : troncature à 5 000 relue depuis `after=0` (« passe suivante » faux) ; annonces chargées sans filtre de palier | consigner ou paginer par curseur | — | — |
 | 60 | `standby-etendu` | Marché (`market-expire`), services (`cleanup-inactive-service-requests`), sondages (`close-old-polls`) : aucune pause | mesuré 05/11/2026 (3 modèles `standBy`) | si demandé : `standBy` sur 3 modèles (**migration**) + bouton + gardes cron | `docs/MAINTENANCE.md` § Stand-by | — |
 | 78 | `events-recurrents` | Événements récurrents | — | — | — | — |
-| 79 | `refonte-modules-27-12` | Refonte 5 lots : Dashboard, Guilde, Annuaire, Essai, Ressources | Lots 1-4 livrés (Dashboard, Guilde, Annuaire, Essai/Bienvenue) | Lot 5 | décisions 27/12 | — |
+| 79 | `refonte-modules-27-12` | Refonte 5 lots : Dashboard, Guilde, Annuaire, Essai, Ressources | Lots 1-5 livrés (Dashboard, Guilde, Annuaire, Essai/Bienvenue, Ressources) | — | décisions 27/12 | — |
 ## 3 bis. File d'exécution — Rush Sylvestre + espace visiteur
 
 > **Seul ordre pour ces deux périmètres.** Le **détail des restes** vit dans **une seule** section :

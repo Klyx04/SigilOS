@@ -29,15 +29,63 @@ export interface BountyRowInput {
     rewards?: unknown;
     mechanics?: string | null;
     dpnlUrl?: string | null;
+    mapUrl?: string | null;
+    reward?: string | null;
     dofusdbId?: number | null;
     slug?: string | null;
     raceId?: number | null;
     raceName?: string | null;
     battleMapId?: number | null;
     battleMapSource?: string | null;
+    isBountyMonster?: boolean | null;
     /** Sous-zones de traque (id worldmap.json) — support de l'encart « Localisation ». */
     subareaIds?: unknown;
     dofusdbSyncedAt?: Date | string | null;
+}
+
+/**
+ * Fusionne la **curation historique** (`Bounty` de seed, `isBountyMonster=false`)
+ * dans la ligne siphonnée quand celle-ci n'a pas encore ses champs curés.
+ *
+ * Mesure : 83 lignes historiques portent `rewards` / `doplons` / `rewardType` /
+ * `milice` / `mechanics` / `position`, alors que les 91 lignes siphonnées
+ * (`isBountyMonster=true`) sont majoritairement vides — l'adoption du siphon ne
+ * les avait pas rattachées en base. La lecture complète donc la ligne siphonnée
+ * sans jamais écraser une curation déjà présente sur celle-ci.
+ */
+export function mergeBountyCuratedFields<T extends BountyRowInput>(
+    row: T,
+    legacy: Partial<BountyRowInput> | null | undefined
+): T {
+    if (!legacy) return row;
+    const rowRewards = Array.isArray(row.rewards) ? row.rewards : [];
+    const legacyRewards = Array.isArray(legacy.rewards) ? legacy.rewards : [];
+    const rowDoplons = Math.floor(Number(row.doplons) || 0);
+    const legacyDoplons = Math.floor(Number(legacy.doplons) || 0);
+    const rowHasCurated =
+        rowRewards.length > 0 ||
+        rowDoplons > 0 ||
+        Boolean(String(row.mechanics ?? "").trim()) ||
+        Boolean(String(row.milice ?? "").trim()) ||
+        (String(row.rewardType ?? "").trim() !== "" &&
+            String(row.rewardType ?? "").trim().toLowerCase() !== "doplon");
+    if (rowHasCurated) return row;
+
+    return {
+        ...row,
+        rewards: legacyRewards.length > 0 ? legacyRewards : rowRewards,
+        doplons: legacyDoplons > 0 ? legacyDoplons : row.doplons,
+        rewardType:
+            String(legacy.rewardType ?? "").trim() || row.rewardType,
+        milice: String(legacy.milice ?? "").trim() || row.milice,
+        mechanics:
+            String(legacy.mechanics ?? "").trim() || row.mechanics,
+        position:
+            String(legacy.position ?? "").trim() || row.position,
+        dpnlUrl: String(legacy.dpnlUrl ?? "").trim() || row.dpnlUrl,
+        mapUrl: String(legacy.mapUrl ?? "").trim() || row.mapUrl,
+        reward: String(legacy.reward ?? "").trim() || row.reward,
+    };
 }
 
 /** Une ligne de prime (« Aliton », « Kama de glace »… + montant), telle que saisie dans God. */

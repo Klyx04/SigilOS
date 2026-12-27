@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Users, MapPin, Clock, ChevronRight, Plus } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -73,6 +73,13 @@ export function UpcomingEventsWidget({
     guildId: string;
     events: UpcomingEvent[];
 }) {
+    // L'heure « HH:mm », la semaine courante et « Aujourd'hui » dépendent du fuseau
+    // du navigateur (Europe/Paris) alors que le SSR tourne en UTC : rendu seulement
+    // après montage pour garantir un HTML serveur identique au premier rendu client.
+    const [mounted, setMounted] = useState(false);
+    useEffect(() => {
+        setMounted(true);
+    }, []);
     const nowTs = Date.now();
     const activeEvents = useMemo(() => {
         return events
@@ -95,6 +102,24 @@ export function UpcomingEventsWidget({
         });
         return map;
     }, [events]);
+
+    if (!mounted) {
+        return (
+            <div
+                className="@container rounded-xl border border-border-strong bg-surface/60 px-4 py-3.5"
+                aria-busy="true"
+            >
+                <div className="mb-3 flex items-center justify-between gap-3">
+                    <div className="h-5 w-28 rounded-md bg-elevated" />
+                    <div className="h-4 w-32 rounded-md bg-elevated" />
+                </div>
+                <div className="mb-3 h-24 rounded-xl border border-border bg-background/50" />
+                <div className="grid grid-cols-1 gap-2.5 @lg:grid-cols-2 @3xl:grid-cols-3">
+                    <div className="h-24 rounded-xl border border-border bg-surface/40" />
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="@container rounded-xl border border-border-strong bg-surface/60 px-4 py-3.5">

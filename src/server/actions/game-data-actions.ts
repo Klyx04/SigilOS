@@ -9,7 +9,7 @@ import { withCache } from "@/lib/cache";
 import fs from 'fs';
 import path from 'path';
 import { logger } from "@/lib/logger";
-import { buildBountyBestiaireEntry } from "@/lib/bounty-fiche";
+import { buildBountyBestiaireEntry, mergeBountyCuratedFields, type BountyRowInput } from "@/lib/bounty-fiche";
 import { resolveSubAreaCenter } from "@/lib/zone-minimap";
 import { internalDofusDbImageUrl, normalizeChallengeIconUrl, normalizeDofusAssetStoredUrl } from "@/lib/dofus-image-url";
 import { visibleDungeonAchievements } from "@/lib/dungeon-no-achievement";
@@ -52,7 +52,7 @@ import {
     subareaMonsterIds,
     subareaIdsForMonster,
 } from "@/lib/subarea-monsters";
-import { BOUNTY_RACE_IDS } from "@/lib/bounty";
+import { BOUNTY_RACE_IDS, pickAdoptableBounty } from "@/lib/bounty";
 import { slugifyBossName } from "@/lib/boss-slug";
 import { excludedNormalMonsterKeys, listSiphonedNormalMonsterSlugs } from "@/server/game/normal-monster-scope";
 
@@ -324,6 +324,51 @@ export async function getDungeonsWithAchievements(): Promise<ActionResponse<any[
     } catch (error) {
         logger.error('[getDungeonsWithAchievements] Error:', { error });
         return { success: false, error: 'Erreur lors du chargement' };
+    }
+}
+
+/**
+ * Catalogue des entités de raid issues du client (`MonsterStat` Passe E) :
+ * races 329 (Sanctuaire des Jardins Éternels) et 330 (Gouffre du Gigalodon).
+ * Complète les `Dungeon.isRaidBoss` éditoriaux sans liste de noms en dur.
+ */
+export async function getRaidBossEntries(): Promise<ActionResponse<any[]>> {
+    try {
+        const catalog = await loadClientMonsterCatalog();
+        const raidRaces = new Set([329, 330]);
+        const data = catalog
+            .filter((row) => raidRaces.has(row.raceId) && row.level >= 190)
+            .map((row) => ({
+                id: `raid-${row.monsterId}`,
+                slug: null,
+                name: row.raceName || "Raid",
+                bossName: row.name,
+                level: row.level > 0 && row.level <= 200 ? row.level : 200,
+                imageUrl: `/api/assets-dofus/monsters/${row.monsterId}`,
+                dofensiveUrl: null,
+                dpnlUrl: null,
+                dofuspourlesnoobsUrl: null,
+                dofusdbId: row.monsterId,
+                bossMonsterId: row.monsterId,
+                dofensiveMonsterName: row.name,
+                dofensiveDungeonName: null,
+                isAnomalyBoss: false,
+                isRaidBoss: true,
+                anomalyMapId: null,
+                anomalyFamily: null,
+                mapId: null,
+                achievements: [],
+            }))
+            .sort(
+                (a, b) =>
+                    b.level - a.level ||
+                    a.name.localeCompare(b.name, "fr") ||
+                    a.bossName.localeCompare(b.bossName, "fr")
+            );
+        return { success: true, data };
+    } catch (error) {
+        logger.error("[getRaidBossEntries] Error:", { error });
+        return { success: false, error: "Erreur lors du chargement des raids" };
     }
 }
 
@@ -1342,6 +1387,36 @@ export async function getBountiesForZone(zoneName: string, subAreaId?: number): 
         const norm = (s: string | null | undefined) =>
             (s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
+        // Curation historique (`isBountyMonster=false`, sans dofusdbId) : complète les
+        // primes/milice/mécaniques absentes des lignes siphonnées (même règle que la fiche).
+        const loadLegacyCuration = async () =>
+            db.bounty.findMany({
+                where: { isBountyMonster: false, dofusdbId: null },
+                select: {
+                    id: true,
+                    name: true,
+                    level: true,
+                    slug: true,
+                    dofusdbId: true,
+                    isBountyMonster: true,
+                    position: true,
+                    milice: true,
+                    doplons: true,
+                    rewardType: true,
+                    rewards: true,
+                    mechanics: true,
+                    dpnlUrl: true,
+                    mapUrl: true,
+                    reward: true,
+                },
+                take: 300,
+            });
+        const curate = <T extends { name?: string | null }>(row: T, legacyRows: Awaited<ReturnType<typeof loadLegacyCuration>>) =>
+            mergeBountyCuratedFields(
+                row as unknown as BountyRowInput & T,
+                pickAdoptableBounty(legacyRows, row.name) as Partial<BountyRowInput> | undefined
+            );
+
         // ① SOURCE SOUVERAINE (12/10/2026) : l'appartenance d'un avis à une sous-zone est lue
         // dans le dataset `subarea-monsters.json` (races d'avis 32/90/127/147/156).
         //
@@ -1367,14 +1442,17 @@ export async function getBountiesForZone(zoneName: string, subAreaId?: number): 
 
             // La fiche (butin, mécanique, récompenses) vit en base : on y joint par
             // `dofusdbId` (clé de rattachement du siphon), jamais par le nom.
-            const rows = await db.bounty.findMany({ where: { dofusdbId: { in: candidates.map((m) => m.id) } } });
+            const [rows, legacyRows] = await Promise.all([
+                db.bounty.findMany({ where: { dofusdbId: { in: candidates.map((m) => m.id) } } }),
+                loadLegacyCuration(),
+            ]);
             const byDofusDbId = new Map(rows.map((row) => [Math.floor(Number(row.dofusdbId) || 0), row]));
 
             return {
                 success: true,
                 data: candidates.map((monster) => {
-                    const row = byDofusDbId.get(monster.id);
-                    if (!row) {
+                    const rawRow = byDofusDbId.get(monster.id);
+                    if (!rawRow) {
                         // Avis réel de la zone sans fiche siphonnée : nom + sprite réels, pas de
                         // lien de fiche (`bountyId: null`) ⇒ l'UI n'ouvre rien, aucun 404.
                         return {
@@ -1392,6 +1470,7 @@ export async function getBountiesForZone(zoneName: string, subAreaId?: number): 
                             mechanics: null,
                         };
                     }
+                    const row = curate(rawRow, legacyRows);
                     return {
                         id: row.id,
                         bountyId: row.id,
@@ -1414,25 +1493,33 @@ export async function getBountiesForZone(zoneName: string, subAreaId?: number): 
         // siphonnés (`isBountyMonster`) — jamais de préfixe, et les 83 lignes historiques
         // (archimonstres/boss) ne sont plus jamais servies comme avis.
         const zNorm = norm(zoneName);
-        const localBounties = (await db.bounty.findMany({ where: { isBountyMonster: true } }))
-            .filter((b) => Boolean(b.zoneName) && norm(b.zoneName) === zNorm);
+        const [allLocalBounties, legacyRows] = await Promise.all([
+            db.bounty.findMany({ where: { isBountyMonster: true } }),
+            loadLegacyCuration(),
+        ]);
+        const localBounties = allLocalBounties.filter(
+            (b) => Boolean(b.zoneName) && norm(b.zoneName) === zNorm
+        );
 
         logger.debug(`[Bounties] Requested zone: "${zoneName}". Found local: ${localBounties.length}`);
 
-        const merged = localBounties.map(b => ({
-            id: b.id,
-            bountyId: b.id,
-            name: b.name,
-            imageUrl: normalizeDofusAssetStoredUrl("monsters", b.imageUrl, b.dofusdbId),
-            level: b.level,
-            subarea: b.zoneName,
-            guideUrl: b.dpnlUrl,
-            doplons: b.doplons,
-            rewardType: b.rewardType,
-            rewards: b.rewards,
-            milice: b.milice,
-            mechanics: b.mechanics
-        }));
+        const merged = localBounties.map((rawBounty) => {
+            const b = curate(rawBounty, legacyRows);
+            return {
+                id: b.id,
+                bountyId: b.id,
+                name: b.name,
+                imageUrl: normalizeDofusAssetStoredUrl("monsters", b.imageUrl, b.dofusdbId),
+                level: b.level,
+                subarea: b.zoneName,
+                guideUrl: b.dpnlUrl,
+                doplons: b.doplons,
+                rewardType: b.rewardType,
+                rewards: b.rewards,
+                milice: b.milice,
+                mechanics: b.mechanics,
+            };
+        });
 
         return { success: true, data: merged };
     } catch (error) {

@@ -3,6 +3,7 @@ import {
     resolveDofusImageUrl,
     resolveDofusAssetImageUrl,
     resolveSpellIconUrl,
+    resolveMonsterDisplayImageUrl,
     internalDofusDbImageUrl,
     normalizeDofusAssetStoredUrl,
     isSafeDofusImageSrc,
@@ -260,6 +261,44 @@ describe("resolveSpellIconUrl — espace d'icône d'un sort (`sort_<iconId>`)", 
 });
 
 
+
+describe("resolveMonsterDisplayImageUrl — apparence sprite=1, jamais un id de donjon comme monstre", () => {
+    it("convertit une URL DofusDB de monstre vers l'espace apparence (sprite=1)", () => {
+        expect(
+            resolveMonsterDisplayImageUrl(
+                "https://api.dofusdb.fr/img/monsters/2513.png",
+                207
+            )
+        ).toBe(
+            `/api/assets-dofus/monsters/2513?url=${encodeURIComponent("https://api.dofusdb.fr/img/monsters/2513.png")}&sprite=1`
+        );
+    });
+
+    it("préserve les chemins internes et normalise les chemins stockés legacy", () => {
+        expect(resolveMonsterDisplayImageUrl("/api/assets-dofus/monsters/8062")).toBe(
+            "/api/assets-dofus/monsters/8062"
+        );
+        expect(resolveMonsterDisplayImageUrl("/assets/dofus/monsters/2513.png", 8062)).toBe(
+            "/assets/dofus/monsters/2513.png"
+        );
+        expect(resolveMonsterDisplayImageUrl("/uploads/assets-dofus/monsters/4834.webp", 4834)).toBe(
+            "/api/assets-dofus/monsters/4834"
+        );
+    });
+
+    it("sans image, retombe sur l'id d'entité explicite, sinon null", () => {
+        expect(resolveMonsterDisplayImageUrl(null, 8062)).toBe("/api/assets-dofus/monsters/8062");
+        expect(resolveMonsterDisplayImageUrl("", undefined)).toBeNull();
+    });
+
+    it("rejette les URL arbitraires (jamais d'hôte externe ni de javascript: dans img src)", () => {
+        expect(resolveMonsterDisplayImageUrl("https://evil.example.com/x.png")).toBeNull();
+        expect(resolveMonsterDisplayImageUrl("javascript:alert(1)")).toBeNull();
+        expect(resolveMonsterDisplayImageUrl("javascript:alert(1)", 8062)).toBe(
+            "/api/assets-dofus/monsters/8062"
+        );
+    });
+});
 
 describe("isSafeDofusImageSrc — rien d'arbitraire ne part dans une URL du DOM", () => {
     it("accepte nos chemins internes et DofusDB", () => {

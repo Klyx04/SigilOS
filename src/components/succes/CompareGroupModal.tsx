@@ -217,8 +217,8 @@ export function CompareGroupModal({
             <div className="space-y-3 border-t border-border pt-4">
               <p className="text-sm font-semibold text-foreground">
                 {result.total === 0
-                  ? "Aucun succès manquant en commun : ce groupe a tout validé !"
-                  : `${result.total} succès manquant${result.total > 1 ? "s" : ""} en commun pour ${result.profiles
+                  ? "Aucun succès manquant pour ce groupe : tous les membres ont tout validé."
+                  : `${result.total} succès manquant${result.total > 1 ? "s" : ""} pour au moins un membre de ${result.profiles
                       .map((p) => p.name)
                       .join(", ")}`}
               </p>
@@ -247,6 +247,11 @@ export function CompareGroupModal({
                           <li key={achievement.achievementId} className="text-xs text-muted-foreground">
                             <span className="font-semibold text-foreground">{achievement.name}</span>
                             {achievement.description ? ` — ${achievement.description}` : ""}
+                            {achievement.missingMembers.length > 0 && (
+                              <span className="ml-1.5 text-[11px] text-warning">
+                                manque à {achievement.missingMembers.map((member) => member.name).join(", ")}
+                              </span>
+                            )}
                           </li>
                         ))}
                       </ul>

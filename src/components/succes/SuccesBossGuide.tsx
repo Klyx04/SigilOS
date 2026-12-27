@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Brain, ChevronDown, ChevronUp, Compass, Crown, ExternalLink, MapPin, PictureInPicture2, ScrollText, Search, Shield, Swords, Target, Users, X, Zap, Gem, Check, ArrowRight } from "lucide-react";
 import { useBossOverlay } from "@/hooks/use-boss-overlay";
-import { getDungeonsWithAchievements, getDungeonMonsters, getMonsterStats } from "@/server/actions/game-data-actions";
+import { getDungeonsWithAchievements, getRaidBossEntries, getDungeonMonsters, getMonsterStats } from "@/server/actions/game-data-actions";
 import { getLinkedQuests } from "@/server/actions/dofus-quest-actions";
 import { SuccesBossQuests, type BossLinkedQuestsData } from "./SuccesBossQuests";
 import { SuccesBossEncyclo, type EncycloGradeView, type EncycloView } from "./SuccesBossEncyclo";
@@ -19,7 +19,7 @@ import {
 } from "@/server/actions/dofensive-actions";
 import { getAnomalyBossBattleMap, getAnomalyBossFamily } from "@/server/actions/anomaly-boss-actions";
 import { cn } from "@/lib/utils";
-import { resolveSpellIconUrl } from "@/lib/dofus-image-url";
+import { isSafeDofusImageSrc, resolveMonsterDisplayImageUrl, resolveSpellIconUrl } from "@/lib/dofus-image-url";
 import { toast } from "sonner";
 import { getWorldName } from "@/lib/dofus-assets";
 import { BRAND_ICONS } from "@/lib/source-icons";
@@ -67,24 +67,29 @@ function MonsterImage({
     assetType?: "monsters" | "items" | "spells";
 }) {
     const targetId = monsterId ?? assetId;
-    const initialSrc = targetId
-        ? `/api/assets-dofus/${assetType}/${targetId}${src ? `?url=${encodeURIComponent(src)}` : ''}`
-        : (src || null);
+    const resolveSrc = () => {
+        if (assetType === "monsters") {
+            return resolveMonsterDisplayImageUrl(src, targetId);
+        }
+        return targetId
+            ? `/api/assets-dofus/${assetType}/${targetId}${src ? `?url=${encodeURIComponent(src)}` : ''}`
+            : (isSafeDofusImageSrc(src) ? src! : null);
+    };
+    const initialSrc = resolveSrc();
     const [currentSrc, setCurrentSrc] = useState<string | null>(initialSrc);
     const [triedRemote, setTriedRemote] = useState(false);
     const [failed, setFailed] = useState(false);
 
     useEffect(() => {
-        const newSrc = targetId
-            ? `/api/assets-dofus/${assetType}/${targetId}${src ? `?url=${encodeURIComponent(src)}` : ''}`
-            : (src || null);
+        const newSrc = resolveSrc();
         setCurrentSrc(newSrc);
         setTriedRemote(false);
         setFailed(false);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [src, targetId, assetType]);
 
     const handleError = () => {
-        if (!triedRemote && src && currentSrc !== src) {
+        if (!triedRemote && src && currentSrc !== src && isSafeDofusImageSrc(src)) {
             setTriedRemote(true);
             setCurrentSrc(src);
         } else {
@@ -123,6 +128,8 @@ interface BossDungeon {
     dpnlUrl?: string | null;
     dofuspourlesnoobsUrl?: string | null;
     dofusdbId?: number | null;
+    /** Id monstre explicite quand la ligne ne vient pas d'un donjon classique (raids). */
+    bossMonsterId?: number | null;
     /* Chantier double boss — dissociation affichage / résolution Dofensive. */
     dofensiveMonsterName?: string | null;
     dofensiveDungeonName?: string | null;
@@ -397,8 +404,13 @@ export function SuccesBossGuide({
     // 1. Charger la liste des donjons (instantané ~50ms, sans spammer 89 requêtes réseau)
     useEffect(() => {
         let cancelled = false;
-        getDungeonsWithAchievements()
-            .then((res) => {
+        Promise.all([
+            getDungeonsWithAchievements(),
+            scope === "raid"
+                ? getRaidBossEntries()
+                : Promise.resolve({ success: true as const, data: [] as any[] }),
+        ])
+            .then(([res, raidRes]) => {
                 if (cancelled) return;
                 if (res.success && Array.isArray(res.data)) {
                     const withBoss = (res.data as any[])
@@ -418,6 +430,7 @@ export function SuccesBossGuide({
                             dpnlUrl: d.dpnlUrl ?? null,
                             dofuspourlesnoobsUrl: d.dofuspourlesnoobsUrl ?? null,
                             dofusdbId: d.dofusdbId ?? null,
+                            bossMonsterId: typeof d.bossMonsterId === "number" ? d.bossMonsterId : null,
                             dofensiveMonsterName: d.dofensiveMonsterName ?? null,
                             dofensiveDungeonName: d.dofensiveDungeonName ?? null,
                             isAnomalyBoss: !!d.isAnomalyBoss,
@@ -427,7 +440,41 @@ export function SuccesBossGuide({
                             mapId: d.mapId ?? null,
                             achievements: Array.isArray(d.achievements) ? d.achievements : [],
                         }));
-                    setDungeons(withBoss);
+                    if (scope === "raid" && raidRes.success && Array.isArray(raidRes.data)) {
+                        const mapRaid = (d: any) => ({
+                            id: d.id,
+                            slug: d.slug ?? null,
+                            name: d.name,
+                            bossName: d.bossName || d.name,
+                            level: d.level ?? 0,
+                            imageUrl: d.imageUrl ?? null,
+                            dofensiveUrl: d.dofensiveUrl ?? null,
+                            dpnlUrl: d.dpnlUrl ?? null,
+                            dofuspourlesnoobsUrl: d.dofuspourlesnoobsUrl ?? null,
+                            dofusdbId: d.dofusdbId ?? null,
+                            bossMonsterId: typeof d.bossMonsterId === "number" ? d.bossMonsterId : null,
+                            dofensiveMonsterName: d.dofensiveMonsterName ?? null,
+                            dofensiveDungeonName: d.dofensiveDungeonName ?? null,
+                            isAnomalyBoss: false,
+                            isRaidBoss: true,
+                            anomalyMapId: null,
+                            anomalyFamily: null,
+                            mapId: null,
+                            achievements: [],
+                        });
+                        const norm = (value: string) =>
+                            value
+                                .toLowerCase()
+                                .normalize("NFD")
+                                .replace(/[\u0300-\u036f]/g, "")
+                                .replace(/[^a-z0-9]/g, "");
+                        const catalog = (raidRes.data as any[]).map(mapRaid);
+                        const catalogNames = new Set(catalog.map((d) => norm(d.bossName)));
+                        const dbOnly = withBoss.filter((d) => !catalogNames.has(norm(d.bossName)));
+                        setDungeons([...catalog, ...dbOnly]);
+                    } else {
+                        setDungeons(withBoss);
+                    }
                 }
             })
             .finally(() => {
@@ -460,7 +507,7 @@ export function SuccesBossGuide({
 
         if (!statsByBoss[key] && !loadingStatsByBoss[key]) {
             setLoadingStatsByBoss((prev) => ({ ...prev, [key]: true }));
-            getMonsterStats(targetMonster, d.name)
+            getMonsterStats(targetMonster, d.name, false, d.bossMonsterId ?? undefined)
                 .then(async (statsRes) => {
                     if (statsRes.success && statsRes.data) {
                         let data = statsRes.data;
@@ -499,7 +546,7 @@ export function SuccesBossGuide({
             // (métadonnées siphonnées) — aucun donjon Dofensive à interroger.
             const request = d.isAnomalyBoss
                 ? getAnomalyBossFamily(d.bossName)
-                : getDungeonMonsters(d.bossName, d.name);
+                : getDungeonMonsters(focusOf(d), d.name, d.bossMonsterId ?? undefined);
             request.then((res) => {
                 if (res.success && res.data) {
                     setFamilyByDungeon((prev) => ({ ...prev, [d.id]: res.data as DungeonFamily }));
@@ -713,7 +760,7 @@ export function SuccesBossGuide({
                                     <MonsterImage
                                         src={stats?.imageUrl ?? d.imageUrl}
                                         alt={d.bossName}
-                                        monsterId={stats?.id ?? (typeof d.dofusdbId === 'number' ? d.dofusdbId : undefined)}
+                                        monsterId={stats?.id ?? d.bossMonsterId ?? undefined}
                                         className="max-h-full max-w-full object-contain transition-opacity"
                                     />
                                     <div className="absolute top-1.5 left-1.5 rounded-md bg-background/85 backdrop-blur px-1.5 py-0.5 text-[11px] font-bold text-foreground border border-border">
@@ -811,13 +858,13 @@ export function SuccesBossGuide({
                                                             : (currentStats?.imageUrl ?? selected.imageUrl)
                                                     }
                                                     alt={activeMonsterName ?? selectedFocus}
-                                                    monsterId={currentStats?.id ?? selected.dofusdbId ?? undefined}
+                                                    monsterId={currentStats?.id ?? selected.bossMonsterId ?? undefined}
                                                     className="max-w-full max-h-full object-contain"
                                                 />
                                             </div>
                                             <div className="min-w-0">
                                                 <p className="flex items-center gap-2 text-[11px] uppercase tracking-wide text-muted-foreground">
-                                                    {selected.isAnomalyBoss ? "Gardien d'anomalie" : "Boss de donjon"}
+                                                    {selected.isAnomalyBoss ? "Gardien d'anomalie" : selected.isRaidBoss ? "Monstre de raid" : "Boss de donjon"}
                                                     <span className="font-mono normal-case">Niv. {selected.level ?? 200}</span>
                                                 </p>
                                                 <h3 className="mt-0.5 truncate text-2xl font-bold text-foreground">
@@ -825,7 +872,7 @@ export function SuccesBossGuide({
                                                 </h3>
                                                 <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">
                                                     <Compass className="w-3.5 h-3.5 opacity-70" />
-                                                    {selected.isAnomalyBoss ? "Carte :" : "Donjon :"}{" "}
+                                                    {selected.isAnomalyBoss ? "Carte :" : selected.isRaidBoss ? "Raid :" : "Donjon :"}{" "}
                                                     <span className="text-foreground/90 font-medium">{selected.name}</span>
                                                     {selected.isAnomalyBoss && selected.anomalyFamily ? (
                                                         <span className="ml-1 text-[11px] font-semibold text-info/90">· {selected.anomalyFamily}</span>

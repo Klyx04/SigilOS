@@ -21,6 +21,11 @@ import {
   filterAchievementMembers,
   type SuccesSeekFilter,
 } from "@/lib/succes-social";
+import {
+  readSuccesCharacters,
+  resolveSuccesCharacterSlotOrNull,
+  SUCCES_SLOT_MAX,
+} from "@/lib/succes-characters";
 import { getUserContext, type ActionResponse } from "./user-actions";
 
 export type SuccesMember = {
@@ -69,6 +74,8 @@ export type CompareGroupResult = {
       description: string | null;
       points: number;
       iconUrl: string | null;
+      /** Membres sélectionnés qui n'ont pas encore validé ce succès. */
+      missingMembers: { id: string; name: string; classe: string | null }[];
     }[];
   }[];
 };
@@ -78,10 +85,12 @@ const TargetSchema = z.object({
   guildId: GuildIdSchema,
   dungeonId: z.string().min(1).max(64),
   achievementId: z.string().min(1).max(64),
+  characterSlot: z.string().max(SUCCES_SLOT_MAX).optional(),
 });
 const BountyTargetSchema = z.object({
   guildId: GuildIdSchema,
   bountyId: z.string().min(1).max(64),
+  characterSlot: z.string().max(SUCCES_SLOT_MAX).optional(),
 });
 const MembersSchema = z.object({
   guildId: GuildIdSchema,
@@ -118,6 +127,18 @@ function displayName(profile: {
   discordNickname?: string | null;
 }): string {
   return profile.pseudoDofus || profile.discordNickname || "Inconnu";
+}
+
+/** Slot de personnage validé contre les personnages déclarés du profil (fail-closed). */
+async function resolveProfileCharacterSlot(
+  profileId: string,
+  raw: string | undefined
+): Promise<string | null> {
+  const profile = await db.userProfile.findUnique({
+    where: { id: profileId },
+    select: { pseudoDofus: true, classe: true, altPseudos: true },
+  });
+  return resolveSuccesCharacterSlotOrNull(raw, readSuccesCharacters(profile ?? {}));
 }
 
 async function loadActiveMembers(internalGuildId: string): Promise<SuccesMember[]> {
@@ -178,12 +199,14 @@ function paginate(members: SuccesMember[], page?: number): SuccesMemberPage {
 export async function toggleAchievementSeek(
   rawGuildId: string,
   rawDungeonId: string,
-  rawAchievementId: string
+  rawAchievementId: string,
+  rawCharacterSlot?: string
 ): Promise<ActionResponse<{ seeking: boolean; expiresAt: string | null }>> {
   const parsed = TargetSchema.safeParse({
     guildId: rawGuildId,
     dungeonId: rawDungeonId,
     achievementId: rawAchievementId,
+    characterSlot: rawCharacterSlot,
   });
   if (!parsed.success) return { success: false, error: "Données invalides" };
   const { guildId, dungeonId, achievementId } = parsed.data;
@@ -205,6 +228,9 @@ export async function toggleAchievementSeek(
     });
     if (!profile) return { success: false, error: "Profil introuvable" };
 
+    const characterSlot = await resolveProfileCharacterSlot(user.profileId, parsed.data.characterSlot);
+    if (!characterSlot) return { success: false, error: "Personnage inconnu." };
+
     // La cible doit appartenir au donjon demandé (jamais un id fourni tel quel).
     const achievement = await db.dungeonAchievement.findFirst({
       where: { id: achievementId, dungeonId },
@@ -212,8 +238,10 @@ export async function toggleAchievementSeek(
     });
     if (!achievement) return { success: false, error: "Succès introuvable pour ce donjon" };
 
+    // La validation est par personnage : un succès validé sur une mule ne
+    // bloque plus « Je cherche » sur le personnage sélectionné.
     const done = await db.userDungeonProgress.findFirst({
-      where: { profileId: user.profileId, achievementId: achievement.id },
+      where: { profileId: user.profileId, achievementId: achievement.id, characterSlot },
       select: { id: true },
     });
     if (done) {
@@ -269,9 +297,14 @@ export async function toggleAchievementSeek(
 
 export async function toggleBountySeek(
   rawGuildId: string,
-  rawBountyId: string
+  rawBountyId: string,
+  rawCharacterSlot?: string
 ): Promise<ActionResponse<{ seeking: boolean; expiresAt: string | null }>> {
-  const parsed = BountyTargetSchema.safeParse({ guildId: rawGuildId, bountyId: rawBountyId });
+  const parsed = BountyTargetSchema.safeParse({
+    guildId: rawGuildId,
+    bountyId: rawBountyId,
+    characterSlot: rawCharacterSlot,
+  });
   if (!parsed.success) return { success: false, error: "Données invalides" };
   const { guildId, bountyId } = parsed.data;
 
@@ -292,6 +325,9 @@ export async function toggleBountySeek(
     });
     if (!profile) return { success: false, error: "Profil introuvable" };
 
+    const characterSlot = await resolveProfileCharacterSlot(user.profileId, parsed.data.characterSlot);
+    if (!characterSlot) return { success: false, error: "Personnage inconnu." };
+
     const bounty = await db.bounty.findFirst({
       where: { id: bountyId, isBountyMonster: true },
       select: { id: true },
@@ -299,7 +335,7 @@ export async function toggleBountySeek(
     if (!bounty) return { success: false, error: "Cet avis de recherche n'existe pas." };
 
     const done = await db.userBountyCompletion.findFirst({
-      where: { userId: user.profileId, bountyId: bounty.id },
+      where: { userId: user.profileId, bountyId: bounty.id, characterSlot },
       select: { id: true },
     });
     if (done) {
@@ -773,6 +809,9 @@ export async function compareGuildMembersMissingAchievements(
         description: achievement.description ?? achievement.challenge.description ?? null,
         points: achievement.points,
         iconUrl: achievement.imageUrl ?? achievement.challenge.iconUrl ?? null,
+        missingMembers: profiles
+          .filter((profile) => !completedByProfile[profile.id]?.has(achievement.id))
+          .map((profile) => ({ id: profile.id, name: profile.name, classe: profile.classe })),
       });
     }
 

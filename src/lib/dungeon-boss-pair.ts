@@ -60,11 +60,30 @@ function sameName(a: string, b: string): boolean {
  *   Harebourg » → « Comte Harebourg ») devient le **partner** ;
  * - sinon ⇒ `focus` = `bossName` (ou `name`) et **aucun** partner.
  */
+/** Alias éditoriaux de doubles boss dont les champs Dofensive ne sont pas renseignés. */
+const DOUBLE_BOSS_ALIASES: Record<string, { focus: string; partner: string }> = {
+    harebourgetfrizz: { focus: "Comte Harebourg", partner: "Missiz Frizz" },
+};
+
+function aliasKey(value: string): string {
+    return value
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]/g, "");
+}
+
 export function resolveDungeonBossPair(input: DungeonBossPairInput): DungeonBossPair {
     const fallback = (input.bossName || input.name || "").trim();
     const focus = (input.dofensiveMonsterName ?? "").trim();
 
     if (!focus) {
+        const alias =
+            DOUBLE_BOSS_ALIASES[aliasKey(input.bossName ?? "")] ??
+            DOUBLE_BOSS_ALIASES[aliasKey(input.name ?? "")];
+        if (alias) {
+            return { focus: alias.focus, partner: alias.partner, isDoubleBoss: true };
+        }
         return { focus: fallback, partner: null, isDoubleBoss: false };
     }
 

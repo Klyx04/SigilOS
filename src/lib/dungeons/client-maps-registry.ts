@@ -21,7 +21,7 @@
  * Pur (données statiques), testé (`tests/unit/client-maps-registry.test.ts`).
  */
 
-import type { DofensiveMapData, DofensiveMapLite } from "@/lib/dofensive-api";
+import type { DofensiveDungeonInfo, DofensiveMapData, DofensiveMapLite } from "@/lib/dofensive-api";
 import {
     SERVITUDE_DUNGEON_ID,
     SERVITUDE_DUNGEON_NAME,
@@ -208,4 +208,44 @@ export function withClientExtraMaps(
     const extra = entry.maps.filter((m) => !known.has(m.id));
     if (extra.length === 0) return maps;
     return [...maps, ...extra];
+}
+
+function normalizeDungeonLabel(value: string): string {
+    return value
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+}
+
+/**
+ * Repli local quand Dofensive ne connaît pas le donjon (ex. l'arène du titan
+ * Gargandyas, absente de `DofensiveDungeon` et du réseau) : retrouve le donjon
+ * du registre client par son nom ou celui de son boss, avec ses salles réelles.
+ */
+export function getClientDungeonForBoss(
+    bossName: string,
+    dungeonName?: string
+): DofensiveDungeonInfo | null {
+    const boss = normalizeDungeonLabel(bossName ?? "");
+    const requested = normalizeDungeonLabel(dungeonName ?? "");
+    if (!boss && !requested) return null;
+    const source = SOURCES.find((candidate) => {
+        const name = normalizeDungeonLabel(candidate.dungeonName);
+        if (requested && (name === requested || name.includes(requested) || requested.includes(name))) {
+            return true;
+        }
+        if (requested) return false;
+        return boss.length >= 4 && (name.includes(boss) || boss.includes(name));
+    });
+    if (!source) return null;
+    const entry = INDEX.extras.find((e) => e.dungeonId === source.dungeonId);
+    return {
+        dungeonId: source.dungeonId,
+        dungeonName: source.dungeonName,
+        maps: entry?.maps ?? [],
+        monsters: [],
+        bossMonsterId: null,
+    };
 }

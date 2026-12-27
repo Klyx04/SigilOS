@@ -2308,6 +2308,7 @@ export async function getLinkedQuests(
                 profile: {
                     select: {
                         pseudoDofus: true,
+                        classe: true,
                         user: { select: { name: true, image: true } },
                     },
                 },
@@ -2327,6 +2328,7 @@ export async function getLinkedQuests(
                 profileId: string;
                 pseudo: string;
                 avatarUrl: string | null;
+                dofusClass: string | null;
                 status: "COMPLETED" | "IN_PROGRESS";
             }>();
 
@@ -2338,6 +2340,7 @@ export async function getLinkedQuests(
                         profileId: p.profileId,
                         pseudo: p.profile?.pseudoDofus || p.profile?.user?.name || "Membre",
                         avatarUrl: p.profile?.user?.image || null,
+                        dofusClass: p.profile?.classe || null,
                         status: p.status as "COMPLETED" | "IN_PROGRESS",
                     });
                 }

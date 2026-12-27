@@ -2,7 +2,15 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { CheckCircle2, Circle, ExternalLink, Loader2, MapPin, Crown, Users, Search, Calendar, Layers, Swords, Clock, ScrollText, Zap, Target } from "lucide-react";
+import {
+    CheckCircle2,
+    Circle,
+    ExternalLink,
+    Loader2,
+    MapPin,
+    Search,
+    Swords,
+} from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { getUserTitansData, setTitanCompleted } from "@/server/actions/titan-actions";
@@ -11,12 +19,20 @@ import { BRAND_ICONS } from "@/lib/source-icons";
 import { getMonsterStats, getDungeonMonsters } from "@/server/actions/game-data-actions";
 import { getLinkedQuests } from "@/server/actions/dofus-quest-actions";
 import { SuccesBossQuests, type BossLinkedQuestsData } from "./SuccesBossQuests";
-import { getBossDofensiveSpells, getDofensiveDungeonForBoss, type DofensiveDungeonInfo } from "@/server/actions/dofensive-actions";
+import {
+    getBossDofensiveSpells,
+    getDofensiveDungeonForBoss,
+    type DofensiveDungeonInfo,
+} from "@/server/actions/dofensive-actions";
 import { mergeDofensiveSpells } from "@/lib/dofensive-spells";
-import { cleanDofusText, isRenderableDofusEffectLine } from "@/lib/dofus-spells";
-import { resolveDofusAssetImageUrl } from "@/lib/dofus-image-url";
+import { cleanDofusText, isRenderableDofusEffectLine, normalizeSpellEffectDetails } from "@/lib/dofus-spells";
+import { formatDofusEffectLine, SpellDamageSummaryChips } from "@/lib/dofus-effects-formatter";
+import { isSafeDofusImageSrc, resolveMonsterDisplayImageUrl, resolveSpellIconUrl } from "@/lib/dofus-image-url";
 import { SpellRangeGrid } from "@/components/succes/SpellRangeGrid";
 import { MonsterStatsSummary } from "@/components/succes/MonsterStatsSummary";
+import { SuccesBossEncyclo, type EncycloGradeView, type EncycloView } from "@/components/succes/SuccesBossEncyclo";
+import { SuccesClassIcon } from "@/components/succes/succes-character-select";
+import { BOSS_FICHE_TAB_ICONS } from "@/lib/boss-fiche-tabs";
 
 interface Titan {
     id: string;
@@ -33,11 +49,8 @@ interface Titan {
     dofusdbId?: number | null;
     questName?: string | null;
     questUrl?: string | null;
-    scheduleConfig?: any;
-    seasonBosses?: { season: string; bossName: string }[] | null;
     seasons: string[];
     currentSeason?: string | null;
-    maxMembers?: number;
 }
 
 interface TitanProgressEntry {
@@ -49,59 +62,38 @@ interface TitanProgressEntry {
     completedAt: string | null;
 }
 
-function formatSchedule(schedule?: any): string {
-    if (!schedule) return "Disponibilité non renseignée";
-    const days: string[] = [];
-    if (Array.isArray(schedule.daysOfWeek)) {
-        const labels = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
-        schedule.daysOfWeek.forEach((d: number) => {
-            if (labels[d]) days.push(labels[d]);
-        });
-    }
-    const time = schedule.startTime && schedule.endTime ? `${schedule.startTime} → ${schedule.endTime}` : null;
-    const parts: string[] = [];
-    if (schedule.onlyWeekend) parts.push("Week-end uniquement");
-    if (days.length) parts.push(`Jours : ${days.join(", ")}`);
-    if (time) parts.push(time);
-    if (schedule.maxWinsPerWeekend) parts.push(`${schedule.maxWinsPerWeekend} victoires max / week-end`);
-    return parts.length ? parts.join(" · ") : "Disponibilité non renseignée";
-}
-
-/**
- * Résout la meilleure source d'image du titan (stats DofusDB > image locale > fallback)
- * — **toujours via le proxy interne** `/api/assets-dofus/monsters/{id}` : le navigateur
- * ne doit jamais hotlinker `api.dofusdb.fr` (le serveur sert le WebP siphonné, cache 1 an).
- */
 function titanImage(t: Titan, stats?: any): string | null {
     const src = stats?.imageUrl || t.imageUrl;
-    return resolveDofusAssetImageUrl("monsters", t.dofusdbId, src) ?? src ?? null;
+    return resolveMonsterDisplayImageUrl(src, t.dofusdbId);
 }
 
-function MonsterImage({ src, alt = "", className = "", monsterId }: { src?: string | null; alt?: string; className?: string; monsterId?: number | string }) {
-    const targetId = monsterId;
-    const initialSrc = targetId ? `/api/assets-dofus/monsters/${targetId}${src ? `?url=${encodeURIComponent(src)}` : ""}` : (src || null);
-    const [currentSrc, setCurrentSrc] = useState<string | null>(initialSrc);
+function TitanImage({
+    src,
+    alt = "",
+    className = "",
+}: {
+    src?: string | null;
+    alt?: string;
+    className?: string;
+}) {
     const [failed, setFailed] = useState(false);
-    useEffect(() => {
-        const newSrc = targetId ? `/api/assets-dofus/monsters/${targetId}${src ? `?url=${encodeURIComponent(src)}` : ""}` : (src || null);
-        setCurrentSrc(newSrc);
-        setFailed(false);
-    }, [src, targetId]);
-    const handleError = () => setFailed(true);
-    if (!currentSrc || failed) {
+    useEffect(() => setFailed(false), [src]);
+    if (!src || failed) {
         return (
-            <span className={cn("inline-flex items-center justify-center text-muted-foreground/40 bg-elevated", className)}>
-                <Swords className="w-1/2 h-1/2 max-w-6 max-h-6" />
+            <span className={cn("inline-flex items-center justify-center text-muted-foreground/40", className)}>
+                <Swords className="h-1/2 w-1/2 max-h-6 max-w-6" aria-hidden="true" />
             </span>
         );
     }
-    return <img src={currentSrc} alt={alt} className={className} loading="lazy" onError={handleError} />;
+    return (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt={alt} className={className} loading="lazy" onError={() => setFailed(true)} />
+    );
 }
 
 export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit: boolean }) {
     const [titans, setTitans] = useState<Titan[]>([]);
     const [completedIds, setCompletedIds] = useState<Set<string>>(new Set());
-    /** Titan en cours d'enregistrement : bouton désactivé (anti double-clic). */
     const [pendingTitanId, setPendingTitanId] = useState<string | null>(null);
     const [progress, setProgress] = useState<TitanProgressEntry[]>([]);
     const [loading, setLoading] = useState(true);
@@ -113,11 +105,15 @@ export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit:
     const [activeGradeIndex, setActiveGradeIndex] = useState<number | null>(null);
     const searchParams = useSearchParams();
     const titanParam = searchParams.get("titan");
-    const [detailTab, setDetailTab] = useState<"info" | "sim" | "monsters" | "quetes">("info");
+    const [detailTab, setDetailTab] = useState<"sorts" | "grades" | "sim" | "monsters" | "quetes">("sorts");
     const [linkedQuests, setLinkedQuests] = useState<BossLinkedQuestsData | null>(null);
     const [activeSpellId, setActiveSpellId] = useState<number | undefined>(undefined);
     const [dungeonMaps, setDungeonMaps] = useState<DofensiveDungeonInfo | null | undefined>(undefined);
-    const [family, setFamily] = useState<{ familyId: number | null; monsters: { id: number; name: string; imageUrl: string | null; isBoss: boolean }[]; source?: "local" | "network" | "empty" } | null>(null);
+    const [family, setFamily] = useState<{
+        familyId: number | null;
+        monsters: { id: number; name: string; imageUrl: string | null; isBoss: boolean }[];
+        source?: "local" | "network" | "empty";
+    } | null>(null);
 
     useEffect(() => {
         let cancelled = false;
@@ -134,39 +130,46 @@ export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit:
             })
             .catch(() => toast.error("Impossible de charger les titans"))
             .finally(() => !cancelled && setLoading(false));
-        return () => { cancelled = true; };
+        return () => {
+            cancelled = true;
+        };
     }, [guildId]);
 
     const filtered = useMemo(() => {
         let list = titans;
         if (search.trim()) {
             const q = search.toLowerCase();
-            list = list.filter((d) => d.name.toLowerCase().includes(q) || (d.zone || "").toLowerCase().includes(q));
+            list = list.filter(
+                (titan) => titan.name.toLowerCase().includes(q) || (titan.zone || "").toLowerCase().includes(q)
+            );
         }
-        if (filter === "done") list = list.filter((d) => completedIds.has(d.id));
-        else if (filter === "todo") list = list.filter((d) => !completedIds.has(d.id));
+        if (filter === "done") list = list.filter((titan) => completedIds.has(titan.id));
+        else if (filter === "todo") list = list.filter((titan) => !completedIds.has(titan.id));
         return list;
     }, [titans, search, filter, completedIds]);
 
-    const selected = titans.find((d) => d.id === selectedId) ?? null;
+    const selected = titans.find((titan) => titan.id === selectedId) ?? null;
 
-    // Deep-link `?titan=<slug|id|dofusdbId>` : ouvre directement le bon titan
-    // (depuis la carte du monde ou l'overlay), jamais la liste générique.
+    // Deep-link `?titan=<slug|id|dofusdbId>`.
     useEffect(() => {
         if (!titanParam || titans.length === 0) return;
         const key = titanParam.trim().toLowerCase();
-        const match = titans.find((t) =>
-            t.id === titanParam
-            || t.slug?.toLowerCase() === key
-            || (t.dofusdbId != null && String(t.dofusdbId) === key)
-            || t.name.toLowerCase() === key
+        const match = titans.find(
+            (titan) =>
+                titan.id === titanParam ||
+                titan.slug?.toLowerCase() === key ||
+                (titan.dofusdbId != null && String(titan.dofusdbId) === key) ||
+                titan.name.toLowerCase() === key
         );
         if (match) setSelectedId(match.id);
     }, [titanParam, titans]);
 
-    // Stats & sorts du titan (local-first via getMonsterStats / Dofensive).
+    // Statistiques et sorts du titan : lecture locale par ID quand il est connu.
     useEffect(() => {
-        if (!selected) { setStats(null); return; }
+        if (!selected) {
+            setStats(null);
+            return;
+        }
         let cancelled = false;
         setLoadingStats(true);
         setStats(null);
@@ -176,7 +179,13 @@ export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit:
                 if (cancelled) return;
                 if (res.success && res.data) {
                     let data = res.data;
-                    const dRes = await getBossDofensiveSpells(selected.name, undefined);
+                    const dRes = await getBossDofensiveSpells(
+                        selected.name,
+                        undefined,
+                        undefined,
+                        false,
+                        { dofensiveMonsterName: selected.name }
+                    );
                     if (dRes.success && dRes.data) {
                         data = { ...data, spells: mergeDofensiveSpells(data.spells ?? [], dRes.data) };
                     }
@@ -184,40 +193,63 @@ export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit:
                 }
             })
             .catch(() => {})
-            .finally(() => { if (!cancelled) setLoadingStats(false); });
-        return () => { cancelled = true; };
+            .finally(() => {
+                if (!cancelled) setLoadingStats(false);
+            });
+        return () => {
+            cancelled = true;
+        };
     }, [selected]);
 
-    // Quêtes liées au titan (même source que les fiches boss — affichage partagé).
+    // Quêtes liées (même source que les fiches boss).
     useEffect(() => {
-        if (!selected) { setLinkedQuests(null); return; }
+        if (!selected) {
+            setLinkedQuests(null);
+            return;
+        }
         let cancelled = false;
-        getLinkedQuests(guildId, selected.name, selected.name, selected.dofusdbId ?? null).then((res) => {
-            if (!cancelled && res.success && res.data) setLinkedQuests(res.data as BossLinkedQuestsData);
-        }).catch(() => {});
-        return () => { cancelled = true; };
+        getLinkedQuests(guildId, selected.name, selected.name, selected.dofusdbId ?? null)
+            .then((res) => {
+                if (!cancelled && res.success && res.data) {
+                    setLinkedQuests(res.data as BossLinkedQuestsData);
+                }
+            })
+            .catch(() => {});
+        return () => {
+            cancelled = true;
+        };
     }, [selected, guildId]);
 
-    // Maps Dofensive + monstres de salle du titan (onglet Simulation / Monstres de salle).
+    // Cartes et monstres de salle.
     useEffect(() => {
-        if (!selected) { setDungeonMaps(undefined); setFamily(null); return; }
+        if (!selected) {
+            setDungeonMaps(undefined);
+            setFamily(null);
+            return;
+        }
         let cancelled = false;
         const name = selected.name;
         const map = selected.mapName ?? undefined;
         getDungeonMonsters(name, map, selected.dofusdbId ?? undefined)
-            .then((res) => { if (!cancelled && res.success && res.data) setFamily(res.data); })
+            .then((res) => {
+                if (!cancelled && res.success && res.data) setFamily(res.data);
+            })
             .catch(() => {});
         getDofensiveDungeonForBoss(name, map)
-            .then((res) => { if (!cancelled) setDungeonMaps(res.success && res.data ? res.data : null); })
-            .catch(() => { if (!cancelled) setDungeonMaps(null); });
-        setDetailTab("info");
-        return () => { cancelled = true; };
+            .then((res) => {
+                if (!cancelled) setDungeonMaps(res.success && res.data ? res.data : null);
+            })
+            .catch(() => {
+                if (!cancelled) setDungeonMaps(null);
+            });
+        setDetailTab("sorts");
+        return () => {
+            cancelled = true;
+        };
     }, [selected]);
 
     async function handleToggle(id: string) {
         if (!canEdit || pendingTitanId) return;
-        // L'état **voulu** est décidé ici et le serveur l'applique : plus de toggle implicite, donc
-        // plus de 1er clic en erreur (défaut mesuré le 30/10/2026).
         const desired = !completedIds.has(id);
         const previous = new Set(completedIds);
         const next = new Set(completedIds);
@@ -232,7 +264,7 @@ export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit:
                 toast.error(res.error || "Erreur lors de la mise à jour");
                 return;
             }
-            toast.success(desired ? "Titan validé ✓" : "Titan décoché");
+            toast.success(desired ? "Titan validé" : "Titan décoché");
         } catch {
             setCompletedIds(previous);
             toast.error("Erreur lors de la mise à jour");
@@ -244,404 +276,500 @@ export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit:
     if (loading) {
         return (
             <div className="flex items-center justify-center py-24">
-                <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" aria-hidden="true" />
+            </div>
+        );
+    }
+
+    if (selected) {
+        const grades: any[] = Array.isArray(stats?.grades) ? stats.grades : [];
+        const spells: any[] = Array.isArray(stats?.spells) ? stats.spells : [];
+        const gradeIndex = activeGradeIndex ?? (grades.length > 0 ? grades.length - 1 : null);
+        const roomMonsters = family?.monsters ?? [];
+        const questCount = linkedQuests?.quests.length ?? 0;
+        const tabs: { id: typeof detailTab; label: string; icon: string; hidden?: boolean }[] = [
+            { id: "sorts", label: `Sorts du Titan (${spells.length})`, icon: BOSS_FICHE_TAB_ICONS.sorts },
+            { id: "grades", label: `Rangs & Paliers (${grades.length})`, icon: BOSS_FICHE_TAB_ICONS.grades, hidden: grades.length <= 1 },
+            { id: "sim", label: "Simulation", icon: BOSS_FICHE_TAB_ICONS.sim },
+            { id: "monsters", label: `Monstres de la salle (${roomMonsters.length})`, icon: BOSS_FICHE_TAB_ICONS.family, hidden: roomMonsters.length <= 1 },
+            { id: "quetes", label: `Quêtes liées (${questCount || (selected.questName ? 1 : 0)})`, icon: BOSS_FICHE_TAB_ICONS.quests },
+        ];
+        const visibleTabs = tabs.filter((tab) => !tab.hidden);
+        const doneMembers = progress.filter((entry) => entry.titanId === selected.id);
+
+        return (
+            <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <button
+                        type="button"
+                        onClick={() => setSelectedId(null)}
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-background/60 px-3 text-xs font-semibold text-foreground hover:bg-elevated"
+                    >
+                        Retour aux titans
+                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {canEdit && (
+                            <button
+                                type="button"
+                                onClick={() => handleToggle(selected.id)}
+                                disabled={pendingTitanId === selected.id}
+                                className={cn(
+                                    "inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-xs font-semibold transition-colors",
+                                    completedIds.has(selected.id)
+                                        ? "border-border-strong bg-elevated text-foreground"
+                                        : "border-border bg-background/60 text-muted-foreground hover:bg-elevated hover:text-foreground",
+                                    pendingTitanId === selected.id && "cursor-wait opacity-60"
+                                )}
+                            >
+                                {pendingTitanId === selected.id ? (
+                                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                                ) : completedIds.has(selected.id) ? (
+                                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                                ) : (
+                                    <Circle className="h-4 w-4" aria-hidden="true" />
+                                )}
+                                {completedIds.has(selected.id) ? "Titan vaincu" : "Marquer vaincu"}
+                            </button>
+                        )}
+                        {selected.dofuspourlesnoobsUrl && (
+                            <a
+                                href={selected.dofuspourlesnoobsUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-background/60 px-3 text-xs font-semibold text-foreground hover:bg-elevated"
+                            >
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src={BRAND_ICONS.dofuspourlesnoobs.src} alt="" className="h-3.5 w-3.5 object-contain" />
+                                DofusPourLesNoobs
+                            </a>
+                        )}
+                    </div>
+                </div>
+
+                <div className="da-succes-panel space-y-4 p-4 sm:p-5">
+                    <header className="flex flex-wrap items-start gap-4 border-b border-border pb-4">
+                        <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-background p-1.5">
+                            <TitanImage
+                                src={titanImage(selected, stats)}
+                                alt={selected.name}
+                                className="h-full w-full object-contain"
+                            />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <h2 className="truncate text-xl font-bold text-foreground">{selected.name}</h2>
+                                <span className="rounded-md border border-border bg-background/60 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                                    Titan
+                                </span>
+                            </div>
+                            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                                {selected.zone && (
+                                    <span className="inline-flex items-center gap-1">
+                                        <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                                        {selected.zone}
+                                    </span>
+                                )}
+                                <span className="inline-flex items-center gap-1">
+                                    <Swords className="h-3.5 w-3.5" aria-hidden="true" />
+                                    Niveau {selected.level ?? "—"}
+                                </span>
+                            </p>
+                            {selected.description && (
+                                <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-muted-foreground">
+                                    {cleanDofusText(selected.description)}
+                                </p>
+                            )}
+                        </div>
+                    </header>
+
+                    {doneMembers.length > 0 && (
+                        <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                            <span>Déjà vaincu par :</span>
+                            {doneMembers.slice(0, 12).map((member, index) => (
+                                <span
+                                    key={`${member.profileId}-${index}`}
+                                    className="inline-flex items-center gap-1 rounded-md border border-border bg-background/60 px-1.5 py-0.5 text-[11px] font-semibold text-foreground"
+                                >
+                                    {member.pseudo}
+                                    <SuccesClassIcon classe={member.dofusClass} className="h-3.5 w-3.5" />
+                                </span>
+                            ))}
+                            {doneMembers.length > 12 && <span>+{doneMembers.length - 12}</span>}
+                        </p>
+                    )}
+
+                    {loadingStats ? (
+                        <div className="flex items-center gap-2 py-4 text-xs text-muted-foreground">
+                            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                            Chargement des caractéristiques…
+                        </div>
+                    ) : (
+                        <MonsterStatsSummary
+                            grades={grades}
+                            activeGradeIndex={gradeIndex}
+                            onGradeChange={(index) => setActiveGradeIndex(index)}
+                        />
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-1 border-b border-border">
+                        {visibleTabs.map((tab) => {
+                            const active = detailTab === tab.id;
+                            return (
+                                <button
+                                    key={tab.id}
+                                    type="button"
+                                    onClick={() => setDetailTab(tab.id)}
+                                    aria-pressed={active}
+                                    className={cn(
+                                        "inline-flex min-h-11 items-center gap-2 border-b-2 -mb-px px-3 text-xs font-semibold transition-colors",
+                                        active
+                                            ? "border-foreground/60 text-foreground"
+                                            : "border-transparent text-muted-foreground hover:text-foreground"
+                                    )}
+                                >
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img
+                                        src={tab.icon}
+                                        alt=""
+                                        aria-hidden="true"
+                                        className={cn("h-4 w-4 object-contain", !active && "opacity-60")}
+                                    />
+                                    {tab.label}
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    {detailTab === "sorts" && (
+                        <div className="space-y-2">
+                            {spells.length === 0 ? (
+                                <p className="py-6 text-center text-xs text-muted-foreground">
+                                    Aucun sort référencé pour ce titan.
+                                </p>
+                            ) : (
+                                <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+                                    {spells.map((spell: any, index: number) => {
+                                        const details = normalizeSpellEffectDetails(spell);
+                                        const criticals = (Array.isArray(spell.unityCriticalEffects) && spell.unityCriticalEffects.length > 0
+                                            ? spell.unityCriticalEffects
+                                            : Array.isArray(spell.criticalEffects)
+                                              ? spell.criticalEffects
+                                              : []
+                                        )
+                                            .map((line: unknown) => cleanDofusText(String(line ?? "")))
+                                            .filter((line: string) => isRenderableDofusEffectLine(line));
+                                        const iconSrc =
+                                            resolveSpellIconUrl(spell.unityIconId) ||
+                                            (typeof spell.imageUrl === "string" &&
+                                            isSafeDofusImageSrc(spell.imageUrl)
+                                                ? spell.imageUrl
+                                                : null);
+                                        return (
+                                            <div
+                                                key={spell.id ?? index}
+                                                className="flex flex-col gap-2 rounded-xl border border-border bg-background/40 p-3"
+                                            >
+                                                <div className="flex items-start gap-2.5">
+                                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-surface p-0.5">
+                                                        {iconSrc ? (
+                                                            // eslint-disable-next-line @next/next/no-img-element
+                                                            <img
+                                                                src={iconSrc}
+                                                                alt=""
+                                                                className="h-full w-full object-contain"
+                                                                loading="lazy"
+                                                                onError={(event) => {
+                                                                    event.currentTarget.style.display = "none";
+                                                                }}
+                                                            />
+                                                        ) : (
+                                                            <Swords className="h-4 w-4 text-muted-foreground/50" aria-hidden="true" />
+                                                        )}
+                                                    </div>
+                                                    <div className="min-w-0 flex-1">
+                                                        <div className="flex flex-wrap items-center gap-1.5">
+                                                            <span className="text-sm font-bold text-foreground">
+                                                                {spell.name}
+                                                            </span>
+                                                            {spell.grade !== undefined && spell.grade !== null && (
+                                                                <span className="rounded border border-border bg-background px-1 py-px font-mono text-[10px] text-muted-foreground">
+                                                                    Niv. {spell.grade}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <div className="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-[10px] text-muted-foreground">
+                                                            <span className="inline-flex items-center gap-0.5">
+                                                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                                <img src="/assets/dofus/stats/pa.png" alt="PA" className="h-3 w-3 object-contain" />
+                                                                {spell.apCost ?? 0}
+                                                            </span>
+                                                            <span className="inline-flex items-center gap-0.5">
+                                                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                                <img src="/assets/dofus/stats/po.png" alt="PO" className="h-3 w-3 object-contain" />
+                                                                {spell.minRange === spell.range
+                                                                    ? `${spell.range ?? 0}`
+                                                                    : `${spell.minRange ?? 0}-${spell.range ?? 0}`}
+                                                            </span>
+                                                            {spell.castTestLos === false && <span>sans LdV</span>}
+                                                            <SpellDamageSummaryChips effectDetails={details} />
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                {(spell.unityDescription || spell.description) && (
+                                                    <p className="whitespace-pre-line text-[11px] leading-relaxed text-muted-foreground">
+                                                        {cleanDofusText(spell.unityDescription || spell.description)}
+                                                    </p>
+                                                )}
+                                                {details.length > 0 && (
+                                                    <ul className="space-y-0.5">
+                                                        {details.map((detail: any, detailIndex: number) => (
+                                                            <li
+                                                                key={detailIndex}
+                                                                className="flex items-start gap-1.5 text-[11px] leading-relaxed text-muted-foreground"
+                                                            >
+                                                                <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-border" />
+                                                                <span>
+                                                                    {formatDofusEffectLine(detail.label)}
+                                                                    {detail.duration ? (
+                                                                        <span className="ml-1 font-mono text-[10px] opacity-70">
+                                                                            ({detail.duration})
+                                                                        </span>
+                                                                    ) : null}
+                                                                </span>
+                                                            </li>
+                                                        ))}
+                                                    </ul>
+                                                )}
+                                                {criticals.length > 0 && (
+                                                    <div className="border-t border-border/60 pt-1.5">
+                                                        <span className="block text-[10px] font-semibold uppercase tracking-wide text-warning">
+                                                            Effets critiques
+                                                        </span>
+                                                        <ul className="mt-0.5 space-y-0.5">
+                                                            {criticals.slice(0, 4).map((line: string, criticalIndex: number) => (
+                                                                <li key={criticalIndex} className="text-[11px] text-muted-foreground">
+                                                                    {formatDofusEffectLine(line)}
+                                                                </li>
+                                                            ))}
+                                                        </ul>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    {detailTab === "grades" && (
+                        <SuccesBossEncyclo
+                            level={selected.level ?? 200}
+                            grades={grades as EncycloGradeView[]}
+                            encyclo={(stats?.encyclo ?? null) as EncycloView | null}
+                            activeGradeIndex={gradeIndex}
+                            onGradeChange={(index) => setActiveGradeIndex(index)}
+                        />
+                    )}
+
+                    {detailTab === "sim" && (
+                        <div className="space-y-3">
+                            {spells.length > 0 ? (
+                                <SpellRangeGrid
+                                    spells={spells}
+                                    activeSpellId={activeSpellId}
+                                    onSelectSpell={(spell) => setActiveSpellId(spell.id)}
+                                    bossName={selected.name}
+                                    bossImageUrl={stats?.imageUrl ?? selected.imageUrl ?? undefined}
+                                    bossId={stats?.id ?? selected.dofusdbId ?? undefined}
+                                    dungeonMaps={dungeonMaps?.maps ?? undefined}
+                                    dungeonName={dungeonMaps?.dungeonName}
+                                    grades={grades.map((grade: any) => ({ level: grade.level }))}
+                                    activeGradeIndex={gradeIndex ?? undefined}
+                                    onGradeChange={(index) => setActiveGradeIndex(index)}
+                                    monsters={roomMonsters.map((monster) => ({
+                                        id: monster.id,
+                                        name: monster.name,
+                                        isBoss: monster.isBoss,
+                                        imageUrl: monster.imageUrl,
+                                    }))}
+                                    entityScale={4}
+                                    allowFreeCasterMove
+                                    embedded
+                                />
+                            ) : (
+                                <p className="py-6 text-center text-xs text-muted-foreground">
+                                    Aucun sort disponible pour la simulation.
+                                </p>
+                            )}
+                        </div>
+                    )}
+
+                    {detailTab === "monsters" && (
+                        <div className="space-y-3">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <h4 className="text-sm font-bold text-foreground">Monstres de la salle</h4>
+                                {family?.source === "network" && (
+                                    <span className="rounded-md border border-warning/40 px-2 py-0.5 text-[10px] font-semibold uppercase text-warning">
+                                        Composition : repli réseau
+                                    </span>
+                                )}
+                            </div>
+                            {roomMonsters.length > 0 ? (
+                                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                    {roomMonsters.map((monster) => (
+                                        <div
+                                            key={monster.id}
+                                            className="flex items-center gap-2.5 rounded-xl border border-border bg-background/40 p-2.5"
+                                        >
+                                            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-elevated">
+                                                <TitanImage
+                                                    src={
+                                                        monster.id
+                                                            ? `/api/assets-dofus/monsters/${monster.id}`
+                                                            : monster.imageUrl
+                                                    }
+                                                    alt={monster.name}
+                                                    className="h-full w-full object-contain"
+                                                />
+                                            </div>
+                                            <div className="min-w-0 flex-1">
+                                                <p className="truncate text-sm font-bold text-foreground">
+                                                    {monster.name}
+                                                </p>
+                                                <p className="text-[11px] text-muted-foreground">
+                                                    {monster.isBoss ? "Titan" : "Monstre de salle"}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <p className="py-4 text-center text-xs text-muted-foreground">
+                                    Aucun monstre de salle renseigné pour ce titan.
+                                </p>
+                            )}
+                        </div>
+                    )}
+
+                    {detailTab === "quetes" && (
+                        <div className="space-y-3">
+                            {linkedQuests && linkedQuests.quests.length > 0 ? (
+                                <SuccesBossQuests guildId={guildId} bossName={selected.name} data={linkedQuests} />
+                            ) : selected.questName ? (
+                                <div className="rounded-xl border border-border bg-background/40 p-3">
+                                    <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-foreground">
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img src="/assets/dofus/icons/quest.png" alt="" className="h-4 w-4 object-contain" />
+                                        {selected.questName}
+                                    </p>
+                                    {selected.questUrl ? (
+                                        <a
+                                            href={selected.questUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-background/60 px-3 text-xs font-semibold text-foreground hover:bg-elevated"
+                                        >
+                                            Guide de la quête
+                                            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                                        </a>
+                                    ) : null}
+                                    {selected.dofuspourlesnoobsUrl &&
+                                    selected.dofuspourlesnoobsUrl !== selected.questUrl ? (
+                                        <a
+                                            href={selected.dofuspourlesnoobsUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="mt-2 ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-background/60 px-3 text-xs font-semibold text-foreground hover:bg-elevated"
+                                        >
+                                            Guide DofusPourLesNoobs
+                                            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                                        </a>
+                                    ) : null}
+                                </div>
+                            ) : (
+                                <p className="py-4 text-center text-xs text-muted-foreground">
+                                    Aucune quête de Dofus liée à {selected.name} pour le moment.
+                                </p>
+                            )}
+                        </div>
+                    )}
+                </div>
             </div>
         );
     }
 
     return (
-        <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-5">
-            {/* Liste */}
-            <div className="space-y-3">
-                <div className="relative">
-                    <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+        <div className="space-y-4">
+            <div className="flex flex-col gap-3 md:flex-row md:items-center">
+                <div className="relative flex-1">
+                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <input
                         value={search}
-                        onChange={(e) => setSearch(e.target.value)}
+                        onChange={(event) => setSearch(event.target.value)}
                         placeholder="Rechercher un titan…"
-                        className="w-full pl-9 pr-3 py-2.5 bg-surface/60 border border-border rounded-xl text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-warning/30"
+                        aria-label="Rechercher un titan"
+                        className="h-11 w-full rounded-xl border border-border bg-surface pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     />
                 </div>
-
-                <div className="flex gap-1.5 p-1 bg-surface/60 rounded-xl border border-border">
-                    {(["all", "done", "todo"] as const).map((f) => (
+                <div className="flex gap-1.5 rounded-lg border border-border bg-background/60 p-1">
+                    {(["all", "done", "todo"] as const).map((item) => (
                         <button
-                            key={f}
-                            onClick={() => setFilter(f)}
+                            key={item}
+                            type="button"
+                            aria-pressed={filter === item}
+                            onClick={() => setFilter(item)}
                             className={cn(
-                                "flex-1 py-1.5 rounded-lg text-[11px] font-bold transition-colors",
-                                filter === f ? "bg-amber-600 text-white" : "text-muted-foreground hover:text-foreground"
+                                "min-h-11 rounded-md px-3 text-xs font-semibold transition-colors",
+                                filter === item
+                                    ? "bg-elevated text-foreground"
+                                    : "text-muted-foreground hover:text-foreground"
                             )}
                         >
-                            {f === "all" ? "Tous" : f === "done" ? "Validé" : "À faire"}
-                        </button>
-                    ))}
-                </div>
-
-                <div className="space-y-2 max-h-[70vh] overflow-y-auto pr-1 custom-scrollbar">
-                    {filtered.length === 0 && <p className="text-sm text-muted-foreground text-center py-8">Aucun titan.</p>}
-                    {filtered.map((t) => (
-                        <button
-                            key={t.id}
-                            onClick={() => setSelectedId(t.id)}
-                            className={cn(
-                                "w-full text-left flex items-center gap-3 p-3 rounded-xl border transition-colors",
-                                selectedId === t.id ? "border-amber-600/40 bg-amber-600/10" : "border-border bg-surface/40 hover:bg-elevated/60"
-                            )}
-                        >
-                            <div className="w-11 h-11 rounded-lg bg-elevated border border-border flex items-center justify-center shrink-0 overflow-hidden">
-                                {titanImage(t) ? <img src={titanImage(t)!} alt={t.name} className="w-full h-full object-contain" onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} /> : <Crown className="w-5 h-5 text-amber-500" />}
-                            </div>
-                            <div className="flex-1 min-w-0">
-                                <p className="font-bold text-foreground truncate">{t.name}</p>
-                                <p className="text-[11px] text-muted-foreground">Niveau {t.level ?? "—"} · {t.zone || "—"}</p>
-                            </div>
-                            {completedIds.has(t.id) ? (
-                                <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
-                            ) : (
-                                <Circle className="w-5 h-5 text-muted-foreground/40 shrink-0" />
-                            )}
+                            {item === "all" ? "Tous" : item === "done" ? "Validés" : "À faire"}
                         </button>
                     ))}
                 </div>
             </div>
 
-            {/* Détail */}
-            {selected ? (
-                <div className="bg-surface/40 border border-border rounded-2xl p-6 space-y-5 min-w-0">
-                    <div className="flex flex-wrap items-start gap-4">
-                        <div className="w-24 h-24 rounded-2xl bg-elevated border border-border flex items-center justify-center overflow-hidden shrink-0">
-                            {titanImage(selected, stats) ? <img src={titanImage(selected, stats)!} alt={selected.name} className="w-full h-full object-contain" onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} /> : <Crown className="w-10 h-10 text-amber-500" />}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                                <h2 className="text-2xl font-black text-foreground">{selected.name}</h2>
-                                <span className="px-2 py-0.5 rounded-md bg-amber-600/15 border border-amber-600/30 text-[11px] font-bold text-amber-500">TITAN</span>
-                            </div>
-                            <p className="text-sm text-muted-foreground mt-1">{selected.zone && (<span className="inline-flex items-center gap-1 mr-3"><MapPin className="w-3.5 h-3.5" /> {selected.zone}</span>)}<span className="inline-flex items-center gap-1"><Swords className="w-3.5 h-3.5" /> Niveau {selected.level ?? "—"}</span></p>
-                            <div className="flex flex-wrap gap-2 mt-4">
-                                {canEdit && (
-                                    <button
-                                        onClick={() => handleToggle(selected.id)}
-                                        disabled={pendingTitanId === selected.id}
-                                        className={cn(
-                                            "inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-colors",
-                                            completedIds.has(selected.id) ? "bg-emerald-600 text-white" : "bg-surface border border-border text-foreground hover:bg-elevated",
-                                            pendingTitanId === selected.id && "opacity-60 cursor-wait",
-                                        )}
-                                    >
-                                        {pendingTitanId === selected.id
-                                            ? <><Loader2 className="w-4 h-4 animate-spin" /> Enregistrement…</>
-                                            : completedIds.has(selected.id)
-                                                ? <><CheckCircle2 className="w-4 h-4" /> Je l&apos;ai vaincu</>
-                                                : <><Circle className="w-4 h-4" /> Marquer je l&apos;ai vaincu</>}
-                                    </button>
-                                )}
-                                {selected.dofuspourlesnoobsUrl && (
-                                    <a href={selected.dofuspourlesnoobsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border bg-surface text-foreground text-xs font-bold hover:bg-elevated transition-colors"><img src={BRAND_ICONS.dofuspourlesnoobs.src} alt="" className="w-3.5 h-3.5 object-contain" /> DofusPourLesNoobs</a>
-                                )}
-                            </div>
-                        </div>
-                    </div>
-
-                    {selected.currentSeason && (
-                        <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-surface/60 border border-border">
-                            <Calendar className="w-4 h-4 text-amber-500" />
-                            <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Saison en cours</span>
-                            <span className="ml-auto text-sm font-bold text-foreground">{selected.currentSeason}</span>
-                        </div>
-                    )}
-
-                    <div className="flex items-start gap-2 px-4 py-3 rounded-xl bg-surface/60 border border-border">
-                        <Clock className="w-4 h-4 text-muted-foreground mt-0.5" />
-                        <div>
-                            <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Disponibilité</span>
-                            <p className="text-sm text-foreground mt-0.5">{formatSchedule(selected.scheduleConfig)}</p>
-                        </div>
-                    </div>
-
-                    {selected.maxMembers && (
-                        <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-surface/60 border border-border">
-                            <Users className="w-4 h-4 text-muted-foreground" />
-                            <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Composition</span>
-                            <span className="ml-auto text-sm font-bold text-foreground">{selected.maxMembers} joueurs max</span>
-                        </div>
-                    )}
-
-                    {selected.mapName && (
-                        <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-surface/60 border border-border">
-                            <Layers className="w-4 h-4 text-muted-foreground" />
-                            <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Map isométrique</span>
-                            <span className="ml-auto text-sm font-bold text-foreground">{selected.mapName}</span>
-                        </div>
-                    )}
-
-                    {selected.questName && (
-                        <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-surface/60 border border-border">
-                            <ScrollText className="w-4 h-4 text-muted-foreground" />
-                            <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Quête liée</span>
-                            {selected.questUrl ? (
-                                <a href={selected.questUrl} target="_blank" rel="noopener noreferrer" className="ml-auto inline-flex items-center gap-1 text-sm font-bold text-info hover:underline">{selected.questName}<ExternalLink className="w-3 h-3" /></a>
-                            ) : (
-                                <span className="ml-auto text-sm font-bold text-foreground">{selected.questName}</span>
-                            )}
-                        </div>
-                    )}
-
-                    {/* Onglets : Stats & Sorts / Simulation / Monstres de salle / Quêtes */}
-                    {(() => {
-                        const roomMonsters = family?.monsters ?? [];
-                        const questCount = linkedQuests?.quests.length ?? 0;
-                        const tabList = [
-                            { id: "info", label: "Stats & Sorts", icon: Swords },
-                            { id: "sim", label: "Simulation", icon: Target },
-                            ...(roomMonsters.length > 1 ? [{ id: "monsters", label: `Monstres de salle (${roomMonsters.length})`, icon: Users }] : []),
-                            { id: "quetes", label: `Quêtes (${questCount})`, icon: ScrollText },
-                        ];
-                        return (
-                            <div className="flex items-center gap-1.5 p-1 bg-surface border border-border rounded-xl overflow-x-auto no-scrollbar">
-                                {tabList.map((tb) => {
-                                    const Icon = tb.icon;
-                                    const active = detailTab === tb.id;
-                                    return (
-                                        <button
-                                            key={tb.id}
-                                            type="button"
-                                            onClick={() => setDetailTab(tb.id as any)}
-                                            className={cn(
-                                                "flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap",
-                                                active
-                                                    ? "bg-warning/15 text-warning border border-warning/30"
-                                                    : "text-muted-foreground hover:text-foreground hover:bg-elevated/50"
-                                            )}
-                                        >
-                                            <Icon className={cn("w-3.5 h-3.5", active ? "text-warning" : "text-muted-foreground")} />
-                                            <span>{tb.label}</span>
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        );
-                    })()}
-
-                    {detailTab === "info" && (<>
-                    {/* Stats & sorts (local-first) — bloc partagé avec les fiches boss (lot B3). */}
-                    {loadingStats ? (
-                        <MonsterStatsSummary
-                            grades={[]}
-                            activeGradeIndex={null}
-                            loading
-                            loadingLabel={`Chargement des caractéristiques de ${selected.name}…`}
-                        />
-                    ) : stats ? (() => {
-                        const grades = stats.grades ?? [];
-                        return (
-                            <div className="space-y-4">
-                                <MonsterStatsSummary
-                                    grades={grades}
-                                    activeGradeIndex={activeGradeIndex ?? (grades.length > 0 ? grades.length - 1 : null)}
-                                    onGradeChange={(idx) => setActiveGradeIndex(idx)}
-                                />
-
-                                {Array.isArray(stats.spells) && stats.spells.length > 0 && (
-                                    <div className="space-y-2">
-                                        <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Sorts détaillés ({stats.spells.length})</p>
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                            {stats.spells.map((spell: any, i: number) => {
-                                                const hasRange = spell.range != null;
-                                                const rangeStr = hasRange
-                                                    ? (spell.minRange === spell.range ? `${spell.range} PO` : `${spell.minRange ?? 0}-${spell.range} PO`)
-                                                    : null;
-                                                const criticals = (Array.isArray(spell.criticalEffects) ? spell.criticalEffects : [])
-                                                    .map((c: any) => cleanDofusText(String(c ?? "")))
-                                                    .filter((c: string) => isRenderableDofusEffectLine(c));
-                                                const rawEffects = Array.isArray(spell.effectDetails) && spell.effectDetails.length > 0
-                                                    ? spell.effectDetails
-                                                    : (Array.isArray(spell.effects) ? spell.effects : []);
-                                                const effects = rawEffects
-                                                    .map((eff: any) => ({
-                                                        label: cleanDofusText(typeof eff === "string" ? eff : eff?.label ?? ""),
-                                                        duration: eff?.duration ? cleanDofusText(String(eff.duration)) : "",
-                                                    }))
-                                                    .filter((eff: any) => isRenderableDofusEffectLine(eff.label));
-                                                return (
-                                                    <div key={spell.id ?? i} className="rounded-xl bg-surface/60 border border-border p-3 space-y-2">
-                                                        <div className="flex items-center gap-2.5">
-                                                            <div className="w-9 h-9 rounded-lg bg-background border border-border flex items-center justify-center p-0.5 shrink-0 overflow-hidden">
-                                                                {spell.imageUrl ? (
-                                                                    <img src={`/api/assets-dofus/spells/${spell.id}?url=${encodeURIComponent(spell.imageUrl)}`} alt={spell.name ?? ""} className="w-full h-full object-contain" loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
-                                                                ) : (
-                                                                    <Zap className="w-4 h-4 text-warning" />
-                                                                )}
-                                                            </div>
-                                                            <div className="min-w-0 flex-1">
-                                                                <p className="font-bold text-foreground truncate">{spell.name ?? `Sort ${i + 1}`}</p>
-                                                                <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-                                                                    {spell.apCost != null && (
-                                                                        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-info/10 border border-info/20 text-info shrink-0">
-                                                                            <img src="/assets/dofus/stats/pa.png" alt="PA" className="w-3 h-3 object-contain" />{spell.apCost}
-                                                                        </span>
-                                                                    )}
-                                                                    {rangeStr && (
-                                                                        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-accent/10 border border-accent/20 text-accent shrink-0">
-                                                                            <img src="/assets/dofus/stats/po.png" alt="PO" className="w-3 h-3 object-contain" />{rangeStr}
-                                                                        </span>
-                                                                    )}
-                                                                    {spell.grade != null && <span className="text-[10px] font-bold text-muted-foreground bg-background border border-border px-1 py-px rounded">Niv. {spell.grade}</span>}
-                                                                    {spell.criticalChance != null && spell.criticalChance > 0 && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-warning/10 border border-warning/20 text-warning">CC {spell.criticalChance}%</span>}
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                        {spell.description && <p className="whitespace-pre-line text-[11px] text-muted-foreground leading-relaxed">{cleanDofusText(spell.description)}</p>}
-                                                        {effects.length > 0 && (
-                                                            <div className="space-y-1">
-                                                                <span className="block text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Effet principal</span>
-                                                                <ul className="space-y-1">
-                                                                    {effects.slice(0, 6).map((eff: any, ei: number) => (
-                                                                        <li key={ei} className="text-[11px] text-muted-foreground leading-relaxed">
-                                                                            <span className="text-foreground font-semibold">{eff.label}</span>{eff.duration ? ` · ${eff.duration}` : ""}
-                                                                        </li>
-                                                                    ))}
-                                                                </ul>
-                                                            </div>
-                                                        )}
-                                                        {criticals.length > 0 && (
-                                                            <p className="text-[11px] text-danger mt-1">⚠️ <span className="uppercase tracking-wider text-[9px]">Critique</span> {criticals.slice(0, 3).join(" · ")}</p>
-                                                        )}
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        );
-                    })() : (
-                        <p className="text-xs text-muted-foreground">Stats non disponibles (rien de synchronisé pour ce titan). Lancez le cron de sync.</p>
-                    )}
-
-                    {selected.seasonBosses && selected.seasonBosses.length > 0 && (
-                        <div className="space-y-2">
-                            <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Boss de phase 4 par saison</p>
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                {selected.seasonBosses.map((b, i) => (
-                                    <div key={i} className="px-3 py-2.5 rounded-xl bg-surface border border-border text-sm">
-                                        <p className="text-[11px] text-muted-foreground font-bold uppercase tracking-widest">{b.season}</p>
-                                        <p className="font-bold text-foreground">{b.bossName}</p>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-
-                    {selected.description && (
-                        <p className="whitespace-pre-line text-sm text-muted-foreground leading-relaxed">{cleanDofusText(selected.description)}</p>
-                    )}
-
-                    {(() => {
-                        const done = progress.filter((p) => p.titanId === selected.id);
-                        if (done.length === 0) return null;
-                        return (
-                            <div className="space-y-2">
-                                <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">L'ont déjà vaincu</p>
-                                <div className="flex flex-wrap gap-1.5">
-                                    {done.map((m, i) => (
-                                        <span key={i} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface border border-warning/20 text-[11px] font-bold text-foreground">
-                                            <span className="w-1.5 h-1.5 rounded-full bg-warning"></span>
-                                            {m.pseudo}
-                                        </span>
-                                    ))}
-                                </div>
-                            </div>
-                        );
-                    })()}
-                    </>)}
-
-                    {/* Onglet Simulation */}
-                    {detailTab === "sim" && (
-                        <div className="space-y-3">
-                            <div className="flex items-center gap-2">
-                                <Target className="w-4 h-4 text-warning" />
-                                <h4 className="text-sm font-bold text-foreground">Simulation & Portée des Sorts</h4>
-                            </div>
-                            {loadingStats ? (
-                                <div className="flex items-center justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
-                            ) : stats?.spells && stats.spells.length > 0 ? (
-                                <SpellRangeGrid
-                                    spells={stats.spells}
-                                    activeSpellId={activeSpellId}
-                                    onSelectSpell={(s) => setActiveSpellId(s.id)}
-                                    bossName={selected.name}
-                                    bossImageUrl={stats?.imageUrl ?? selected.imageUrl ?? undefined}
-                                    bossId={stats?.id ?? (selected as any)?.dofusdbId ?? undefined}
-                                    dungeonMaps={dungeonMaps?.maps ?? undefined}
-                                    dungeonName={dungeonMaps?.dungeonName}
-                                    grades={stats?.grades?.map((g: any) => ({ level: g.level })) ?? []}
-                                    activeGradeIndex={activeGradeIndex ?? undefined}
-                                    onGradeChange={(idx) => setActiveGradeIndex(idx)}
-                                    monsters={(family?.monsters ?? []).map((m) => ({ id: m.id, name: m.name, isBoss: m.isBoss, imageUrl: m.imageUrl }))}
-                                    entityScale={4}
-                                    allowFreeCasterMove
-                                />
-                            ) : (
-                                <p className="text-xs text-muted-foreground">Aucun sort disponible pour la simulation. Lancez le cron de sync.</p>
-                            )}
-                        </div>
-                    )}
-
-                    {/* Onglet Monstres de salle */}
-                    {detailTab === "monsters" && (
-                        <div className="space-y-3">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <Users className="w-4 h-4 text-warning" />
-                                <h4 className="text-sm font-bold text-foreground">Monstres de la salle</h4>
-                                {/* Lot 6 — provenance non locale : dite, jamais déguisée. */}
-                                {family?.source === "network" && (
-                                    <span className="rounded-full border border-warning/40 px-2 py-0.5 text-[10px] font-semibold uppercase text-warning">
-                                        Composition : repli réseau
-                                    </span>
-                                )}
-                            </div>
-                            {family && family.monsters.length > 0 ? (
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                    {family.monsters.map((m) => (
-                                        <div key={m.id} className="flex items-center gap-2.5 p-2.5 rounded-xl bg-surface border border-border">
-                                            <div className="w-9 h-9 rounded-lg bg-elevated border border-border flex items-center justify-center overflow-hidden shrink-0">
-                                                <MonsterImage src={m.imageUrl} alt={m.name} monsterId={m.id} className="w-full h-full object-contain" />
-                                            </div>
-                                            <div className="flex-1 min-w-0">
-                                                <p className="text-sm font-bold text-foreground truncate">{m.isBoss && "👑 "}{m.name}</p>
-                                                <p className="text-[11px] text-muted-foreground">{m.isBoss ? "Gardien du titan" : "Monstre de salle"}</p>
-                                            </div>
-                                            {m.isBoss && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-warning/15 border border-warning/30 text-warning">Boss</span>}
-                                        </div>
-                                    ))}
-                                </div>
-                            ) : (
-                                <p className="text-xs text-muted-foreground">Aucun monstre de salle renseigné pour ce titan.</p>
-                            )}
-                        </div>
-                    )}
-
-                    {/* Onglet Quêtes liées */}
-                    {detailTab === "quetes" && (
-                        <div className="space-y-3">
-                            <div className="flex items-center gap-2">
-                                <ScrollText className="w-4 h-4 text-warning" />
-                                <h4 className="text-sm font-bold text-foreground">Quêtes liées</h4>
-                            </div>
-                            {linkedQuests ? (
-                                <SuccesBossQuests guildId={guildId} bossName={selected.name} data={linkedQuests} />
-                            ) : (
-                                <p className="text-xs text-muted-foreground py-4 text-center">Chargement des quêtes liées…</p>
-                            )}
-                        </div>
-                    )}
+            {filtered.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-border bg-background/40 py-16 text-center text-sm text-muted-foreground">
+                    Aucun titan ne correspond à cette recherche.
                 </div>
             ) : (
-                <div className="hidden lg:flex flex-col items-center justify-center py-24 text-muted-foreground border border-dashed border-border rounded-2xl bg-background/40">
-                    <Crown className="w-12 h-12 mb-4 opacity-20" />
-                    <p className="font-medium">Sélectionne un titan pour voir ses détails.</p>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {filtered.map((titan) => (
+                        <button
+                            key={titan.id}
+                            type="button"
+                            onClick={() => setSelectedId(titan.id)}
+                            className="flex flex-col overflow-hidden rounded-xl border border-border bg-surface/70 text-left transition-colors hover:border-border-strong hover:bg-elevated/80"
+                        >
+                            <div className="relative flex h-28 items-center justify-center overflow-hidden bg-background p-2">
+                                <TitanImage
+                                    src={titanImage(titan)}
+                                    alt={titan.name}
+                                    className="max-h-full max-w-full object-contain"
+                                />
+                                <span className="absolute left-1.5 top-1.5 rounded-md border border-border bg-background/85 px-1.5 py-0.5 text-[11px] font-bold text-foreground">
+                                    Niv. {titan.level ?? "—"}
+                                </span>
+                            </div>
+                            <div className="flex items-center gap-2 border-t border-border p-3">
+                                <div className="min-w-0 flex-1">
+                                    <p className="truncate text-sm font-bold text-foreground">{titan.name}</p>
+                                    <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                                        {titan.zone || "Zone inconnue"}
+                                    </p>
+                                </div>
+                                {completedIds.has(titan.id) ? (
+                                    <CheckCircle2 className="h-5 w-5 shrink-0 text-success" aria-hidden="true" />
+                                ) : (
+                                    <Circle className="h-5 w-5 shrink-0 text-muted-foreground/40" aria-hidden="true" />
+                                )}
+                            </div>
+                        </button>
+                    ))}
                 </div>
             )}
         </div>

@@ -231,12 +231,12 @@ export function HeroHeader({
                             {isUpcomingVacation && vacationStart && (
                                 <Badge variant="outline" className="bg-warning/10 text-warning border-warning/30 hover:bg-warning/20">
                                     <Palmtree className="w-3 h-3 mr-1" />
-                                    Absence : {vacationStart.toLocaleDateString("fr-FR", { day: 'numeric', month: 'short' })}
+                                    Absence : {vacationStart.toLocaleDateString("fr-FR", { day: 'numeric', month: 'short', timeZone: "Europe/Paris" })}
                                 </Badge>
                             )}
                             {joinedAt && (
                                 <Badge variant="outline" className="bg-surface text-muted-foreground border-border">
-                                    Membre depuis {new Date(joinedAt).toLocaleDateString("fr-FR", { month: 'long', year: 'numeric' })}
+                                    Membre depuis {new Date(joinedAt).toLocaleDateString("fr-FR", { month: 'long', year: 'numeric', timeZone: "Europe/Paris" })}
                                 </Badge>
                             )}
 

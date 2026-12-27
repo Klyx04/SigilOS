@@ -7,6 +7,7 @@ import { Trophy, Loader2, Sparkles, RefreshCw, Edit2, ExternalLink, UserSearch, 
 import { refreshUserSuccessPoints, getLadderPreview, syncMemberSuccessPoints } from "@/server/actions/profile-actions";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import { formatGroupedInteger } from "@/lib/market/kamas";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { DOFUS_UNITY_SERVERS } from "@/lib/presentation-constants";
@@ -149,7 +150,7 @@ export function SuccessSync({
                 if (res.data.pending) {
                     toast.info("Capture enregistrée et soumise à la validation des administrateurs.");
                 } else {
-                    toast.success(`Points de succès détectés et validés par OCR : ${res.data.points.toLocaleString()} pts !`);
+                    toast.success(`Points de succès détectés et validés par OCR : ${formatGroupedInteger(res.data.points)} pts !`);
                     onSuccess?.(res.data.points);
                 }
                 setOcrModalOpen(false);
@@ -181,7 +182,7 @@ export function SuccessSync({
                     </div>
                     {successPoints ? (
                         <div className="text-2xl font-bold text-warning">
-                            {successPoints.toLocaleString()}
+                            {formatGroupedInteger(successPoints)}
                         </div>
                     ) : null}
                 </div>
@@ -314,7 +315,14 @@ export function SuccessSync({
                 {lastUpdate && (
                     <div className="flex items-center justify-between text-sm text-foreground/50 bg-surface p-3 rounded-xl border border-border">
                         <span className="font-medium">Dernière synchronisation</span>
-                        <span className="font-bold text-foreground/90">{new Date(lastUpdate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+                        <span className="font-bold text-foreground/90">
+                            {new Date(lastUpdate).toLocaleDateString("fr-FR", {
+                                day: "numeric",
+                                month: "long",
+                                year: "numeric",
+                                timeZone: "Europe/Paris",
+                            })}
+                        </span>
                     </div>
                 )}
 
@@ -465,7 +473,7 @@ export function SuccessSync({
                                             <div className="ml-auto flex items-center gap-6 text-right">
                                                 <div className="flex flex-col items-end">
                                                     <span className="text-caption uppercase font-bold text-muted-foreground leading-none mb-1">Points</span>
-                                                    <span className="text-sm font-black text-warning tabular-nums">{previewData.points.toLocaleString()}</span>
+                                                    <span className="text-sm font-black text-warning tabular-nums">{formatGroupedInteger(previewData.points)}</span>
                                                 </div>
                                                 
                                                 <div className="flex gap-3">

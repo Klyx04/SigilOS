@@ -26,8 +26,10 @@ export function isSeekActive(
 }
 
 /**
- * Succès manquants **en commun** : un succès est retenu s'il n'a été validé
- * par AUCUN des membres sélectionnés (intersection de leurs manquants).
+ * Succès manquants **pour le groupe** : un succès est retenu dès qu'il manque à
+ * AU MOINS UN des membres sélectionnés (union de leurs manquants). C'est la
+ * lecture utile pour planifier une sortie : un membre qui a déjà tout validé ne
+ * doit pas masquer les succès encore manquants aux autres.
  * Sans membre sélectionné, la réponse est vide (jamais « tout manquant »).
  */
 export function computeCommonMissingAchievements<T extends { id: string }>(
@@ -39,7 +41,7 @@ export function computeCommonMissingAchievements<T extends { id: string }>(
   if (uniqueIds.length === 0) return [];
   const completedSets = uniqueIds.map((id) => new Set(completedByProfile[id] ?? []));
   return achievements.filter((achievement) =>
-    completedSets.every((set) => !set.has(achievement.id))
+    completedSets.some((set) => !set.has(achievement.id))
   );
 }
 

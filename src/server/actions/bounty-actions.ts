@@ -12,10 +12,11 @@
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 import { DB_READABLE, getLocalDofensiveMapAny, getLocalMonsterStatByIdAny } from "@/lib/dofensive-sync";
-import { BOUNTY_MAP_EMPTY_LABEL, bountyIdFromLegacySlug } from "@/lib/bounty";
+import { BOUNTY_MAP_EMPTY_LABEL, bountyIdFromLegacySlug, bountySlug } from "@/lib/bounty";
 import {
     buildBountyPublicDungeon,
     buildBountyPublicMeta,
+    mergeBountyCuratedFields,
     type BountyPublicDungeon,
     type BountyPublicMeta,
     type BountyRowInput,
@@ -38,6 +39,8 @@ const BOUNTY_SELECT = {
     rewards: true,
     mechanics: true,
     dpnlUrl: true,
+    mapUrl: true,
+    reward: true,
     dofusdbId: true,
     slug: true,
     raceId: true,
@@ -81,7 +84,39 @@ export async function findBountyRow(idOrSlug: string): Promise<BountyRowInput | 
             },
             select: BOUNTY_SELECT,
         });
-        return (row as unknown as BountyRowInput) ?? null;
+        if (!row) return null;
+        // Curation historique (seed `isBountyMonster=false`, sans dofusdbId) :
+        // complète les primes / milice / mécaniques absentes de la ligne siphonnée.
+        const legacyRows = await db.bounty.findMany({
+            where: { isBountyMonster: false, dofusdbId: null },
+            select: {
+                name: true,
+                slug: true,
+                position: true,
+                milice: true,
+                doplons: true,
+                rewardType: true,
+                rewards: true,
+                mechanics: true,
+                dpnlUrl: true,
+                mapUrl: true,
+                reward: true,
+            },
+            take: 300,
+        });
+        const rowKey = bountySlug(String(row.name ?? ""));
+        const legacy = legacyRows.find((candidate) => {
+            const keyBySlug = String(candidate.slug ?? "").trim().toLowerCase();
+            const keyByName = bountySlug(String(candidate.name ?? ""));
+            return (
+                (keyBySlug && (keyBySlug === key.toLowerCase() || keyBySlug === rowKey)) ||
+                (keyByName && keyByName === rowKey)
+            );
+        });
+        return mergeBountyCuratedFields(
+            row as unknown as BountyRowInput,
+            legacy as Partial<BountyRowInput> | undefined
+        );
     } catch (error) {
         logger.warn("[bounty-actions] findBountyRow échec:", { error: String(error) });
         return null;

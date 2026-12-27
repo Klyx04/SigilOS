@@ -34,7 +34,7 @@ export const DEFI_ICON_ASSETS = [
     "/assets/dofus/icons/challenges.png",
     "/assets/dofus/icons/boss.png",
     "/assets/dofus/icons/crown.png",
-    "/assets/dofus/icons/crossed-swords.png",
+    "/assets/dofus/icons/crossedSwords.png",
     "/assets/dofus/icons/archimonster.png",
     "/assets/dofus/icons/titan.png",
     "/assets/dofus/icons/success.png",

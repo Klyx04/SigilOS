@@ -104,7 +104,7 @@ export function SuccesBossEncyclo({
     const is5Grades = grades.length === 5;
 
     return (
-        <div className="space-y-3 rounded-xl border border-border bg-surface/40 px-3 py-2.5">
+        <div className="max-w-3xl space-y-2.5 rounded-xl border border-border bg-surface/40 px-3 py-2.5">
             {/* Identité — race, zone (siphonnés, jamais saisis) + donjon local */}
             {(names?.raceName || names?.zoneName || dungeonName) && (
                 <div className="space-y-0.5">
@@ -163,7 +163,7 @@ export function SuccesBossEncyclo({
                 <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-1">
                     Caractéristiques
                 </p>
-                <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-x-5">
+                <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 sm:grid-cols-3 xl:grid-cols-4">
                     <StatCell icon="/assets/dofus/stats/pv.png" label="PV" value={fmt(g?.lifePoints)} />
                     <StatCell icon="/assets/dofus/stats/pa.png" label="PA" value={fmt(g?.actionPoints)} />
                     <StatCell icon="/assets/dofus/stats/pm.png" label="PM" value={fmt(g?.movementPoints)} />
@@ -188,7 +188,7 @@ export function SuccesBossEncyclo({
                 <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-1">
                     Résistances
                 </p>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                     {(
                         [
                             { key: "neutral", label: "Neutre", icon: "/assets/dofus/stats/resNeutre.png" },

@@ -52,6 +52,7 @@ import { isLegacyWriterDormant } from "@/lib/game-data-source-mode";
 import { getQilbyCustomMapData, getQilbyDungeonInfo, QILBY_MAP_ID } from "@/lib/qilby-map";
 import {
     applyClientMapFreshness,
+    getClientDungeonForBoss,
     getClientMapFull,
     withClientExtraMaps,
 } from "@/lib/dungeons/client-maps-registry";
@@ -174,6 +175,11 @@ export async function getDofensiveDungeonForBoss(
     } catch {
         // Aucune ligne locale exploitable → résolution live ci-dessous
     }
+
+    // Registre client (layouts siphonnés) : couvre les donjons absents de
+    // `DofensiveDungeon` et du réseau, notamment l'arène du titan Gargandyas.
+    const clientDungeon = getClientDungeonForBoss(bossName, dungeonName);
+    if (clientDungeon) return { success: true, data: clientDungeon };
 
     // Chantier double boss : résolution explicite par champs configurés — tentée UNIQUEMENT
     // sans donnée locale (sinon on ne paierait un appel réseau pour rien).

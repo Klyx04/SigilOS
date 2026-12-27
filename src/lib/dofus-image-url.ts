@@ -358,6 +358,39 @@ function parseAnkamaCdnImageUrl(rawUrl: string): { type: DofusAssetType; id: str
 }
 
 /**
+ * Image d'affichage d'un monstre : conserve les chemins locaux/proxy, convertit
+ * une URL DofusDB en espace apparence (`sprite=1`, car le nombre d'une URL
+ * `img/monsters/{n}` est un `gfxId`, jamais l'id de l'entité) et ne retombe
+ * sur l'id d'entité que s'il est explicitement fourni. Toute valeur non
+ * reconnue est rejetée (`null`) — jamais d'URL arbitraire dans `<img src>`.
+ */
+export function resolveMonsterDisplayImageUrl(
+    raw: string | null | undefined,
+    monsterId?: number | string | null,
+): string | null {
+    const value = String(raw ?? "").trim();
+    if (
+        value.startsWith("/game-data/") ||
+        value.startsWith("/assets/") ||
+        value.startsWith("/api/assets-dofus/")
+    ) {
+        return value;
+    }
+    if (value && /^https?:\/\//i.test(value)) {
+        const internal = internalDofusDbImageUrl(value);
+        if (internal) return internal;
+    }
+    if (value.startsWith("/uploads/")) {
+        const normalized = normalizeDofusAssetStoredUrl("monsters", value, monsterId);
+        if (normalized) return normalized;
+    }
+    if (monsterId != null && String(monsterId).trim() !== "") {
+        return resolveDofusAssetImageUrl("monsters", monsterId);
+    }
+    return null;
+}
+
+/**
  * Normalise une URL d'asset **telle qu'elle est stockée** vers la forme que le navigateur doit
  * demander : `/api/assets-dofus/{type}/{id}` (proxy auto-siphon, jamais de 404).
  *

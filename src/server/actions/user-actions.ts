@@ -2231,9 +2231,13 @@ export async function getGuildMembers(guildId: string) {
 
     if (!guildConfig) throw new Error("Guild not found");
 
-    // SECURITY: Must be admin or have management/relance permissions to list all members
+    // SECURITY: Must be admin or have management/relance/RBAC permissions to list all members.
+    // `system:rbac` ouvre la matrice des permissions (page + actions) à un successeur
+    // désigné : il a besoin de l'annuaire pour attribuer des droits par membre.
     const user = await getUserContext(guildId);
-    if (!user.isAdmin && !user.canManageMembers && !user.canManageRelance) throw new Error("Forbidden: Admin access required");
+    if (!user.isAdmin && !user.canManageMembers && !user.canManageRelance && !user.canManageRBAC) {
+        throw new Error("Forbidden: Admin access required");
+    }
 
     const members = await db.userProfile.findMany({
         where: { guildId: guildConfig.id },

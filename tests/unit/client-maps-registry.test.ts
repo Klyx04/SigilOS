@@ -3,6 +3,7 @@ import {
     applyClientMapFreshness,
     DOFUS_MAP_COLS,
     DOFUS_MAP_ROWS,
+    getClientDungeonForBoss,
     getClientLayout,
     getClientMapFull,
     layoutToCells,
@@ -104,5 +105,20 @@ describe("client-maps-registry — corrélation simus ↔ client 3.6.11.15", () 
         expect(withClientExtraMaps(999, base)).toBe(base);
         const solar = withClientExtraMaps(109, []);
         expect(solar.map((m) => m.id)).toEqual([187957506, 187957508, 187957248, 187957510, 187957512]);
+    });
+
+    it("getClientDungeonForBoss : l'arène du titan Gargandyas est résolue avec sa carte client", () => {
+        const garga = getClientDungeonForBoss("Gargandyas");
+        expect(garga).not.toBeNull();
+        expect(garga?.dungeonId).toBe(-1001);
+        expect(garga?.dungeonName).toBe("Temple de Gargandyas");
+        expect(garga?.maps.map((m) => m.id)).toEqual([237241609]);
+        expect(garga?.maps[0]?.isBoss).toBe(true);
+        const full = getClientMapFull(237241609);
+        expect(full?.dungeon).toEqual({ id: -1001, name: "Temple de Gargandyas" });
+        expect(full?.cells).toHaveLength(DOFUS_MAP_ROWS);
+        expect(full?.cells[0]).toHaveLength(DOFUS_MAP_COLS);
+        // Un boss inconnu ne doit pas hériter d'un donjon du registre.
+        expect(getClientDungeonForBoss("Predagob")).toBeNull();
     });
 });

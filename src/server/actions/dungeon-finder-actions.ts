@@ -4988,9 +4988,25 @@ export async function getDungeonDirectory(
     hasCompleted: { id: string; name: string; imageUrl: string | null; classe: string | null }[];
     missing: { id: string; name: string; imageUrl: string | null; classe: string | null }[];
 }[]>> {
+    const parsed = z
+        .object({
+            guildId: z.string().min(1).max(32),
+            dungeonId: z.string().min(1).max(64),
+            dungeonName: z.string().max(150).optional(),
+        })
+        .safeParse({ guildId, dungeonId, dungeonName });
+    if (!parsed.success) return { success: false, error: "Données invalides" };
     const user = await getUserContext(guildId);
-    // #138 — l'annuaire de guilde = vue Succès Commun (canViewGuildSucces).
+    // #138 - l'annuaire de guilde = vue Succès Commun (canViewGuildSucces).
     if (!user.canViewGuildSucces) return { success: false, error: "Accès refusé" };
+    const limited = await rateLimit(
+        `dungeon-directory:${user.profileId ?? user.id ?? "anon"}`,
+        60,
+        60_000
+    );
+    if (!limited.success) {
+        return { success: false, error: "Trop de requêtes — réessaie dans une minute." };
+    }
 
     try {
         const guildConfig = await db.guildConfig.findUnique({

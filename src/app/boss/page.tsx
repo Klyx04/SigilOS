@@ -10,6 +10,7 @@ import { getAppBaseUrl } from "@/lib/utils";
 import { getBestiaireCatalog } from "@/server/actions/game-data-actions";
 import { listSiphonedNormalMonsterSlugs } from "@/server/game/normal-monster-scope";
 import { PublicBossCatalogClient } from "./_components/PublicBossCatalogClient";
+import { PublicBestiaryDirectory } from "@/components/public/PublicBestiaryDirectory";
 import { BossOverlayButton } from "@/components/boss-overlay/boss-overlay-button";
 import { getUserContext } from "@/server/actions/user-actions";
 import { getServerI18n } from "@/lib/i18n/server";
@@ -40,7 +41,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function PublicBossCatalogPage() {
   const session = await auth();
-  const [userContext, { t }] = await Promise.all([getUserContext(), getServerI18n()]);
+  const [userContext, { t, locale }] = await Promise.all([getUserContext(), getServerI18n()]);
 
   const catalogRes = await getBestiaireCatalog();
   const bosses = (catalogRes.success && catalogRes.data) ? catalogRes.data : [];
@@ -112,6 +113,9 @@ export default async function PublicBossCatalogPage() {
             ) : null}
           </div>
         </div>
+
+        {/* Bloc unique des surfaces publiques (boss/donjons, bestiaire, carte) */}
+        <PublicBestiaryDirectory active="boss" locale={locale} />
 
         {/* Client Boss Catalog Search & Filter */}
         <PublicBossCatalogClient bosses={bosses} />

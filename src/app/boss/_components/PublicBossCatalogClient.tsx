@@ -42,6 +42,12 @@ const RAW_TYPE_FILTERS = [
  * (filtré **côté serveur**, accents et familles inclus) sert à affiner, comme dans l'overlay.
  */
 const MONSTER_LIST_LIMIT = 300;
+/**
+ * Lot D (27/12/2026) — rendu borné : le catalogue « Tout » peut cumuler des centaines d'entrées
+ * (boss + bestiaire), chacune avec un sprite. On ne monte que 36 cartes à la fois (images
+ * encore `loading="lazy"`), le reste sur demande : plus de rafale de centaines d'images.
+ */
+const VISIBLE_CARDS_BATCH = 36;
 
 type TypeFilter = (typeof RAW_TYPE_FILTERS)[number];
 
@@ -59,6 +65,11 @@ export function PublicBossCatalogClient({ bosses }: PublicBossCatalogClientProps
   const [loadingMonsters, setLoadingMonsters] = useState(false);
   /** 2ᵉ niveau de filtre : famille (`raceId`) — « Monstres de quête », « Blops »… */
   const [monsterFamilyId, setMonsterFamilyId] = useState<number | null>(null);
+  const [visibleCount, setVisibleCount] = useState(VISIBLE_CARDS_BATCH);
+
+  useEffect(() => {
+    setVisibleCount(VISIBLE_CARDS_BATCH);
+  }, [search, selectedRange, selectedType, monsterFamilyId]);
 
   useEffect(() => {
     /**
@@ -136,6 +147,11 @@ export function PublicBossCatalogClient({ bosses }: PublicBossCatalogClientProps
     return selectedType === "all" ? [...published, ...monsters] : monsters;
   }, [bosses, monsterCatalog, search, selectedRange, selectedType]);
 
+  const visibleBosses = useMemo(
+    () => filteredBosses.slice(0, visibleCount),
+    [filteredBosses, visibleCount]
+  );
+
   return (
     <div className="space-y-5">
       {/* ── BARRE DE FILTRES ── */}
@@ -210,8 +226,9 @@ export function PublicBossCatalogClient({ bosses }: PublicBossCatalogClientProps
           {t.bossPage.noResults}
         </div>
       ) : (
+        <>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {filteredBosses.map((boss) => {
+          {visibleBosses.map((boss) => {
             const bossName = boss.bossName || boss.name;
             const dungeonName = boss.name;
             // Un monstre normal a SA fiche (`/bestiaire/<slug>`, source unique `monsterFicheHref`) ;
@@ -289,6 +306,20 @@ export function PublicBossCatalogClient({ bosses }: PublicBossCatalogClientProps
             );
           })}
         </div>
+        {filteredBosses.length > visibleCount && (
+          <div className="pt-2 text-center">
+            <button
+              type="button"
+              onClick={() => setVisibleCount((count) => count + VISIBLE_CARDS_BATCH)}
+              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border bg-surface px-4 text-xs font-semibold text-foreground transition-colors hover:border-border-strong hover:bg-elevated"
+            >
+              {locale === "en"
+                ? `Show more (${filteredBosses.length - visibleCount} remaining)`
+                : `Afficher plus (${filteredBosses.length - visibleCount} restants)`}
+            </button>
+          </div>
+        )}
+        </>
       )}
     </div>
   );

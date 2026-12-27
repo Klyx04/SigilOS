@@ -1,24 +1,21 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import { ExternalLink, Zap, Scroll, ChevronDown, RefreshCw, Rss, Send, Bell, Hash } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Bell, ChevronDown, ExternalLink, Hash, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
+import { useParams } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { KralamoureWidget } from "@/components/ressources/KralamoureWidget";
-import { useParams } from "next/navigation";
 import { getUserContext, type UserContext } from "@/server/actions/user-actions";
-import { sendNewsToDiscord, type DiscordNewsItem } from "@/server/actions/news-discord-actions";
-import { toast } from "sonner";
-import { 
-    Dialog, 
-    DialogContent, 
-    DialogHeader, 
-    DialogTitle, 
+import { sendNewsToDiscord } from "@/server/actions/news-discord-actions";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
     DialogFooter,
-    DialogDescription
+    DialogHeader,
+    DialogTitle,
 } from "@/components/ui/dialog";
-
-
-// ─── Types ────────────────────────────────────────────────────────────────────
 
 interface NewsItem {
     title: string;
@@ -29,315 +26,45 @@ interface NewsItem {
     category?: string;
 }
 
-// ─── Feed options ─────────────────────────────────────────────────────────────
-
 const FEEDS = [
-    { key: "news", label: "Actualités", icon: Rss, color: "#3b82f6" },
-    { key: "changelog", label: "Changelog", icon: Scroll, color: "#10b981" },
-    { key: "devblog", label: "Devblog", icon: Zap, color: "#a855f7" },
-    { key: "dpln", label: "Guides & Quêtes (DPLN)", icon: Scroll, color: "#f59e0b" },
+    { key: "news", label: "Actualités", icon: Bell },
+    { key: "changelog", label: "Changelog", icon: RefreshCw },
+    { key: "devblog", label: "Devblog", icon: Bell },
+    { key: "dpln", label: "Guides & Quêtes (DPLN)", icon: Bell },
 ] as const;
 
-type FeedKey = typeof FEEDS[number]["key"];
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
+type FeedKey = (typeof FEEDS)[number]["key"];
 const MONTHS_FR = ["jan.", "fév.", "mar.", "avr.", "mai", "jun.", "jul.", "aoû.", "sep.", "oct.", "nov.", "déc."];
 
 function formatPubDate(raw: string): string {
     if (!raw) return "";
-    const d = new Date(raw);
-    if (isNaN(d.getTime())) return "";
-    return `${d.getDate()} ${MONTHS_FR[d.getMonth()]} ${d.getFullYear()}`;
+    const date = new Date(raw);
+    if (Number.isNaN(date.getTime())) return "";
+    return `${date.getDate()} ${MONTHS_FR[date.getMonth()]} ${date.getFullYear()}`;
 }
 
-// ─── News Actions Subcomponent ────────────────────────────────────────────────
-
-// Déslop 10/10/2026 — l'ancienne `CARD_PALETTE` (dégradés sombres + orbes + lignes SVG
-// par carte) est supprimée : carte plate sur tokens, l'info c'est l'image et le titre.
-
-function NewsActions({ 
-    item, 
-    userCtx, 
-    sending, 
-    handleSendToDiscord, 
-    variant = "default"
-}: { 
-    item: NewsItem; 
-    userCtx: UserContext | null; 
-    sending: string | null;
-    handleSendToDiscord: (item: NewsItem) => void;
-    variant?: "default" | "minimal"
-}) {
-    // Only show to admins if enabled, or if SuperAdmin
-    if (!userCtx?.isAdmin) return null;
-    if (!userCtx.newsBroadcastEnabled && !userCtx.isSuperAdmin) return null;
-
-    const isSending = sending === item.link;
-
+function NewsImage({ src, alt }: { src?: string; alt: string }) {
+    const [failed, setFailed] = useState(false);
+    if (!src || failed) {
+        return (
+            <span className="da-news-image-fallback">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/assets/ui/logo-v2.png" alt="" className="h-8 w-8 object-contain opacity-50" />
+            </span>
+        );
+    }
     return (
-        <div className={cn(
-            "flex items-center gap-2 transition-colors",
-            variant === "default" ? "opacity-0 group-hover:opacity-100" : "opacity-40 group-hover:opacity-100"
-        )}>
-            <button
-                onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleSendToDiscord(item); }}
-                disabled={isSending}
-                className={cn(
-                    "rounded-lg transition-colors disabled:opacity-50",
-                    variant === "default" 
-                        ? "p-2 bg-[#5865F2]/10 border border-[#5865F2]/20 text-[#5865F2] hover:bg-[#5865F2] hover:text-foreground"
-                        : "p-1.5 bg-surface border border-border text-muted-foreground hover:text-[#5865F2] hover:border-[#5865F2]/30"
-                )}
-                title="Partager sur Discord"
-            >
-                <Bell className={cn(variant === "default" ? "w-4 h-4" : "w-3.5 h-3.5", isSending && "animate-spin")} />
-            </button>
-        </div>
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+            src={src}
+            alt={alt}
+            referrerPolicy="no-referrer"
+            loading="lazy"
+            className="h-full w-full object-cover"
+            onError={() => setFailed(true)}
+        />
     );
 }
-
-// ─── Featured card ────────────────────────────────────────────────────────────
-
-function FeaturedCard({ 
-    item, 
-    feedLabel,
-    userCtx,
-    sending,
-    handleSendToDiscord,
-}: { 
-    item: NewsItem; 
-    feedLabel: string;
-    userCtx: UserContext | null;
-    sending: string | null;
-    handleSendToDiscord: (item: NewsItem) => void;
-}) {
-    const [imgError, setImgError] = useState(false);
-
-    return (
-        <a
-            href={item.link}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group relative overflow-hidden rounded-2xl cursor-pointer block bg-surface/60 border border-border hover:border-border-strong transition-colors"
-        >
-            {/* Image / Placeholder */}
-            <div className="relative h-52 lg:h-60 overflow-hidden border-b border-border">
-                {item.imageUrl && !imgError ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                        src={item.imageUrl}
-                        alt={item.title}
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover"
-                        onError={() => setImgError(true)}
-                    />
-                ) : (
-                    <div className="relative w-full h-full flex items-center justify-center overflow-hidden bg-elevated">
-                        {/* Center icon / Logo */}
-                        <div className="relative z-10 flex flex-col items-center gap-3">
-                            <div className="w-20 h-20 rounded-2xl flex items-center justify-center overflow-hidden bg-background border border-border">
-                                <img src="/assets/ui/logo-v2.png" alt="SigilOS" className="w-12 h-12 object-contain" />
-                            </div>
-                            <span className="text-caption font-bold uppercase tracking-widest text-muted-foreground">{feedLabel}</span>
-                        </div>
-                    </div>
-                )}
-                
-                {/* ACTIONS TOP RIGHT */}
-                <div className="absolute top-4 right-4 z-20">
-                    {feedLabel !== "Changelog" && (
-                        <NewsActions 
-                            item={item} 
-                            userCtx={userCtx} 
-                            sending={sending} 
-                            handleSendToDiscord={handleSendToDiscord} 
-                        />
-                    )}
-                </div>
-            </div>
-
-            {/* Content */}
-            <div className="relative p-5 space-y-3">
-                <div className="flex items-center gap-2 flex-wrap">
-                    {item.category && (
-                        <span className="text-caption font-bold uppercase tracking-widest px-2 py-0.5 rounded-full bg-elevated text-foreground border border-border">
-                            {item.category}
-                        </span>
-                    )}
-                    {item.pubDate && (
-                        <span className="text-caption text-muted-foreground">{formatPubDate(item.pubDate)}</span>
-                    )}
-                </div>
-                <h3 className="text-lg font-bold text-foreground leading-tight line-clamp-3">
-                    {item.title}
-                </h3>
-                {item.description && (
-                    <p className="text-muted-foreground text-sm leading-relaxed line-clamp-2">{item.description}</p>
-                )}
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-                    Lire l&apos;article <ExternalLink className="h-3 w-3" />
-                </div>
-            </div>
-        </a>
-    );
-}
-
-// ─── Side card ────────────────────────────────────────────────────────────────
-
-function SideCard({ 
-    item, 
-    feedColor,
-    userCtx,
-    sending,
-    handleSendToDiscord,
-}: { 
-    item: NewsItem; 
-    feedColor: string;
-    userCtx: UserContext | null;
-    sending: string | null;
-    handleSendToDiscord: (item: NewsItem) => void;
-}) {
-    const [imgError, setImgError] = useState(false);
-
-    return (
-        <a
-            href={item.link}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group flex items-start gap-4 p-3 rounded-xl cursor-pointer border border-transparent hover:border-border-strong hover:bg-elevated transition-colors"
-        >
-            <div className="relative w-14 h-14 flex-shrink-0 rounded-xl overflow-hidden flex items-center justify-center bg-elevated border border-border">
-                {item.imageUrl && !imgError ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                        src={item.imageUrl}
-                        alt={item.title}
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover"
-                        onError={() => setImgError(true)}
-                    />
-                ) : (
-                    <img src="/assets/ui/logo-v2.png" alt="SigilOS" className="w-8 h-8 object-contain opacity-40" />
-                )}
-            </div>
-
-            <div className="flex-1 min-w-0 space-y-1">
-                {item.pubDate && (
-                    <time className="text-caption font-bold uppercase tracking-widest text-muted-foreground block">
-                        {formatPubDate(item.pubDate)}
-                    </time>
-                )}
-                <h4 className="text-sm font-semibold text-foreground leading-tight line-clamp-2">
-                    {item.title}
-                </h4>
-            </div>
-            
-            {feedColor !== "#10b981" && ( /* Changelog color */
-                <div className="flex flex-col items-end gap-2 h-full justify-between py-1">
-                    <NewsActions 
-                        item={item} 
-                        userCtx={userCtx} 
-                        sending={sending} 
-                        handleSendToDiscord={handleSendToDiscord} 
-                        variant="minimal"
-                    />
-                </div>
-            )}
-        </a>
-    );
-}
-
-// ─── List item card ───────────────────────────────────────────────────────────
-
-function ListCard({ 
-    item, 
-    userCtx, 
-    currentFeed, 
-    sending, 
-    handleSendToDiscord, 
-}: { 
-    item: NewsItem; 
-    userCtx: UserContext | null; 
-    currentFeed: any; 
-    sending: string | null; 
-    handleSendToDiscord: (item: NewsItem) => void; 
-}) {
-    const [imgError, setImgError] = useState(false);
-
-    return (
-        <a
-            href={item.link}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group relative flex items-center gap-6 p-3 rounded-2xl bg-surface/40 border border-border hover:bg-elevated hover:border-border-strong transition-colors"
-        >
-            {/* Dot / Timeline */}
-            <div className="relative z-10 w-24 h-16 rounded-xl overflow-hidden flex-shrink-0 bg-elevated border border-border flex items-center justify-center">
-                {item.imageUrl && !imgError ? (
-                    <img 
-                        src={item.imageUrl} 
-                        alt="" 
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover" 
-                        onError={() => setImgError(true)}
-                    />
-                ) : (
-                    <div className="relative w-full h-full flex items-center justify-center bg-elevated">
-                        {currentFeed.key === "changelog" ? (
-                            <img src="/module-dofus/Dofus_Emeraude.png" alt="" className="w-10 h-10 object-contain opacity-80" />
-                        ) : (
-                            <Scroll className="w-6 h-6 text-muted-foreground" />
-                        )}
-                    </div>
-                )}
-            </div>
-            
-            <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-3 mb-1">
-                    <span className="text-caption font-bold uppercase tracking-widest text-muted-foreground">
-                        {formatPubDate(item.pubDate)}
-                    </span>
-                    <div className="h-px w-8 bg-border" />
-                </div>
-                <h4 className="text-base font-bold text-foreground line-clamp-1">
-                    {item.title}
-                </h4>
-            </div>
-
-            {currentFeed.key !== "changelog" && (
-                <NewsActions 
-                    item={item} 
-                    userCtx={userCtx} 
-                    sending={sending} 
-                    handleSendToDiscord={handleSendToDiscord} 
-                />
-            )}
-
-            <div className="px-4 py-1.5 rounded-lg bg-elevated border border-border text-caption font-bold uppercase tracking-widest text-muted-foreground">
-                Détails
-            </div>
-            <ExternalLink className="w-3.5 h-3.5 text-muted-foreground ml-2 mr-2" />
-        </a>
-    );
-}
-
-// ─── Skeleton ─────────────────────────────────────────────────────────────────
-
-function Skeleton() {
-    return (
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-3">
-            <div className="lg:col-span-3 rounded-2xl bg-surface animate-pulse" style={{ minHeight: 380 }} />
-            <div className="lg:col-span-2 flex flex-col gap-2">
-                {[...Array(5)].map((_, i) => (
-                    <div key={i} className="h-20 rounded-xl bg-elevated animate-pulse" />
-                ))}
-            </div>
-        </div>
-    );
-}
-
-// ─── Main Component ───────────────────────────────────────────────────────────
 
 export function NewsGrid({
     defaultFeed = "news",
@@ -345,7 +72,7 @@ export function NewsGrid({
     title,
     maxItems = 8,
     showKralamoure = false,
-    layout = "grid"
+    layout = "grid",
 }: {
     defaultFeed?: FeedKey;
     hideSelector?: boolean;
@@ -359,75 +86,35 @@ export function NewsGrid({
     const [items, setItems] = useState<NewsItem[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [query, setQuery] = useState("");
     const [userCtx, setUserCtx] = useState<UserContext | null>(null);
-    const [sending, setSending] = useState<string | null>(null); // URL of item being sent
-    const [previewItem, setPreviewItem] = useState<{ item: NewsItem } | null>(null);
-    const [targetChannelName, setTargetChannelName] = useState<string>("annonces");
+    const [sending, setSending] = useState<string | null>(null);
+    const [previewItem, setPreviewItem] = useState<NewsItem | null>(null);
+    const [targetChannelName, setTargetChannelName] = useState("annonces");
 
     const params = useParams();
     const discordGuildId = params.guildId as string;
-
+    const currentFeed = FEEDS.find((feed) => feed.key === activeFeed) ?? FEEDS[0];
 
     useEffect(() => {
-        getUserContext(discordGuildId).then(setUserCtx);
-        
-        // Fetch News Target Channel name via server action
-        import("@/server/actions/news-discord-actions").then(({ getNewsTargetChannelName }) => {
-            getNewsTargetChannelName(discordGuildId).then(res => {
-                if (res.success && res.channelName) {
-                    setTargetChannelName(res.channelName);
-                }
-            }).catch(() => {});
-        }).catch(() => {});
-    }, [discordGuildId]);
-
-
-    const currentFeed = FEEDS.find(f => f.key === activeFeed) ?? FEEDS[0];
-
-    const handleSendToDiscord = async (item: NewsItem) => {
-        setPreviewItem({ item });
-    };
-
-    const confirmSendToDiscord = async (item: NewsItem) => {
         if (!discordGuildId) return;
-        setSending(item.link);
-        setPreviewItem(null);
-        
-        try {
-            const res = await sendNewsToDiscord(discordGuildId, {
-                title: item.title,
-                url: item.link,
-                imageUrl: item.imageUrl,
-                description: item.description,
-                pubDate: item.pubDate,
-                category: currentFeed.label
-            });
-
-            if (res.success) {
-                toast.success("Envoyé sur Discord !");
-            } else {
-                toast.error("Échec de l'envoi: " + (res.error || "Une erreur est survenue."));
-            }
-        } catch (err) {
-            toast.error("Impossible de contacter l'API Discord.");
-        } finally {
-            setSending(null);
-        }
-    };
+        getUserContext(discordGuildId).then(setUserCtx).catch(() => {});
+        import("@/server/actions/news-discord-actions")
+            .then(({ getNewsTargetChannelName }) => getNewsTargetChannelName(discordGuildId))
+            .then((res) => {
+                if (res.success && res.channelName) setTargetChannelName(res.channelName);
+            })
+            .catch(() => {});
+    }, [discordGuildId]);
 
     const fetchNews = useCallback(async (feedKey: FeedKey) => {
         setLoading(true);
         setError(null);
         try {
-            const res = await fetch(`/api/resources/news?feed=${feedKey}`, {
-                cache: "no-store",
-            });
-            const data = await res.json() as { items: NewsItem[]; error?: string };
-            if (data.error && !data.items?.length) {
-                setError("Flux temporairement indisponible.");
-            } else {
-                setItems(data.items ?? []);
-            }
+            const res = await fetch(`/api/resources/news?feed=${feedKey}`, { cache: "no-store" });
+            const data = (await res.json()) as { items: NewsItem[]; error?: string };
+            if (data.error && !data.items?.length) setError("Flux temporairement indisponible.");
+            else setItems(data.items ?? []);
         } catch {
             setError("Impossible de charger le flux RSS.");
         } finally {
@@ -436,197 +123,251 @@ export function NewsGrid({
     }, []);
 
     useEffect(() => {
-        fetchNews(activeFeed);
+        void fetchNews(activeFeed);
     }, [activeFeed, fetchNews]);
 
-    const [featured, ...rest] = items;
+    async function sendItem(item: NewsItem) {
+        if (!discordGuildId) return;
+        setSending(item.link);
+        setPreviewItem(null);
+        try {
+            const res = await sendNewsToDiscord(discordGuildId, {
+                title: item.title,
+                url: item.link,
+                imageUrl: item.imageUrl,
+                description: item.description,
+                pubDate: item.pubDate,
+                category: currentFeed.label,
+            });
+            if (res.success) toast.success("Envoyé sur Discord !");
+            else toast.error(`Échec de l'envoi : ${res.error || "erreur inconnue"}`);
+        } catch {
+            toast.error("Impossible de contacter l'API Discord.");
+        } finally {
+            setSending(null);
+        }
+    }
+
+    const canShare = Boolean(userCtx?.isAdmin && (userCtx.newsBroadcastEnabled || userCtx.isSuperAdmin));
+    const needle = query.trim().toLowerCase();
+    const filtered = needle
+        ? items.filter((item) => `${item.title} ${item.description}`.toLowerCase().includes(needle))
+        : items;
+    const shown = filtered.slice(0, maxItems);
+    const [featured, ...rest] = shown;
 
     return (
-        <div className="space-y-4">
-            {/* ── Header / Selector ─────────────────────────────────────── */}
-            <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div className="da-news space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
                 {title ? (
-                    <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-elevated border border-border">
-                            <currentFeed.icon className="h-4 w-4" style={{ color: currentFeed.color }} />
-                        </div>
-                        <h3 className="text-sm font-bold uppercase tracking-widest text-foreground">{title}</h3>
-                    </div>
+                    <h3 className="da-news-title">{title}</h3>
                 ) : !hideSelector ? (
                     <div className="relative">
                         <button
-                            onClick={() => setDropdownOpen(o => !o)}
-                            className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl text-sm font-semibold bg-surface border border-border text-foreground hover:bg-elevated hover:border-border-strong transition-colors"
+                            type="button"
+                            onClick={() => setDropdownOpen((open) => !open)}
+                            className="da-news-select-btn"
+                            aria-expanded={dropdownOpen}
                         >
-                            <currentFeed.icon className="h-3.5 w-3.5 text-muted-foreground" />
                             {currentFeed.label}
                             <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", dropdownOpen && "rotate-180")} />
                         </button>
-
                         {dropdownOpen && (
-                            <div
-                                className="absolute top-full mt-2 left-0 z-50 min-w-[160px] rounded-xl overflow-hidden bg-elevated border border-border shadow-xl"
-                            >
+                            <ul className="da-news-dropdown">
                                 {FEEDS.map((feed) => (
-                                    <button
-                                        key={feed.key}
-                                        onClick={() => { setActiveFeed(feed.key); setDropdownOpen(false); }}
-                                        className={cn(
-                                            "w-full flex items-center gap-3 px-4 py-3 text-sm text-left hover:bg-surface",
-                                            activeFeed === feed.key ? "font-semibold text-foreground" : "font-medium text-muted-foreground"
-                                        )}
-                                    >
-                                        <feed.icon className="h-3.5 w-3.5 text-muted-foreground" />
-                                        {feed.label}
-                                        {activeFeed === feed.key && (
-                                            <span className="ml-auto w-1.5 h-1.5 rounded-full" style={{ background: feed.color }} />
-                                        )}
-                                    </button>
+                                    <li key={feed.key}>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setActiveFeed(feed.key);
+                                                setDropdownOpen(false);
+                                            }}
+                                            className={cn("da-news-dropdown-item", activeFeed === feed.key && "font-semibold text-foreground")}
+                                        >
+                                            {feed.label}
+                                        </button>
+                                    </li>
                                 ))}
-                            </div>
+                            </ul>
                         )}
                     </div>
                 ) : (
-                    <div />
+                    <span />
                 )}
-
-                {/* Refresh */}
-                <button
-                    onClick={() => fetchNews(activeFeed)}
-                    disabled={loading}
-                    className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors hover:bg-elevated border border-border disabled:opacity-40"
-                >
-                    <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} />
-                    Rafraîchir
-                </button>
+                <div className="flex items-center gap-2">
+                    {items.length > 0 && (
+                        <input
+                            type="search"
+                            value={query}
+                            onChange={(event) => setQuery(event.target.value)}
+                            placeholder="Filtrer…"
+                            aria-label={`Filtrer ${title || currentFeed.label}`}
+                            className="da-news-search h-9 w-36 px-2.5 text-xs"
+                        />
+                    )}
+                    <button
+                        type="button"
+                        onClick={() => void fetchNews(activeFeed)}
+                        disabled={loading}
+                        className="da-news-refresh h-9"
+                    >
+                        <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} aria-hidden="true" />
+                        Rafraîchir
+                    </button>
+                </div>
             </div>
 
-            {/* ── Content ───────────────────────────────────────────── */}
             {loading ? (
-                <Skeleton />
-            ) : error || !items.length ? (
-                <div
-                    className="rounded-2xl p-10 flex flex-col items-center justify-center min-h-[200px] text-center gap-4 bg-surface/60 border border-border"
-                >
-                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-elevated border border-border">
-                        <currentFeed.icon className="h-7 w-7 text-muted-foreground" />
-                    </div>
-                    <div>
-                        <p className="text-foreground font-semibold">
-                            {error ?? "Aucun article trouvé"}
-                        </p>
-                        <p className="text-muted-foreground text-sm mt-1">
-                            Essaie un autre flux ou rafraîchis
-                        </p>
-                    </div>
-                    <button
-                        onClick={() => fetchNews(activeFeed)}
-                        className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-elevated border border-border text-foreground hover:bg-surface transition-colors"
-                    >
-                        <RefreshCw className="h-3.5 w-3.5" /> Réessayer
+                <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="da-news-skeleton h-48" />
+                    <div className="da-news-skeleton h-48" />
+                </div>
+            ) : error || shown.length === 0 ? (
+                <div className="da-ressources-panel p-6 text-center">
+                    <p className="text-sm font-semibold text-foreground">{error ?? "Aucun article trouvé"}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">Essaie un autre flux ou rafraîchis.</p>
+                    <button type="button" onClick={() => void fetchNews(activeFeed)} className="da-news-refresh mt-3 h-9">
+                        <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                        Réessayer
                     </button>
                 </div>
             ) : layout === "list" ? (
-                <div className="flex flex-col gap-2 relative">
-                    {/* Vertical line connector removed */}
-                    
-                    {items.slice(0, maxItems).map((item, i) => (
-                        <ListCard 
-                            key={i} 
-                            item={item} 
-                            currentFeed={currentFeed}
-                            userCtx={userCtx}
-                            sending={sending}
-                            handleSendToDiscord={handleSendToDiscord}
-                        />
+                <div className="space-y-2">
+                    {shown.map((item, index) => (
+                        <a
+                            key={`${item.link}-${index}`}
+                            href={item.link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="da-news-list-item group"
+                        >
+                            <span className="h-12 w-12 shrink-0 overflow-hidden rounded-md border border-border">
+                                <NewsImage src={item.imageUrl} alt="" />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                                <span className="block truncate text-sm font-semibold text-foreground">{item.title}</span>
+                                <span className="mt-0.5 block text-caption text-muted-foreground">
+                                    {formatPubDate(item.pubDate)}
+                                    {item.category ? ` · ${item.category}` : ""}
+                                </span>
+                            </span>
+                            <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                        </a>
                     ))}
                 </div>
             ) : (
-                <div className="grid gap-4 grid-cols-1 lg:grid-cols-5 items-stretch">
+                <div className="space-y-3">
                     {featured && (
-                        <div className="lg:col-span-3">
-                            <FeaturedCard 
-                                item={featured} 
-                                feedLabel={currentFeed.label} 
-                                userCtx={userCtx}
-                                sending={sending}
-                                handleSendToDiscord={handleSendToDiscord}
-                            />
-                            {showKralamoure && <div className="mt-3"><KralamoureWidget /></div>}
-                        </div>
+                        <article className="da-news-featured">
+                            <a href={featured.link} target="_blank" rel="noopener noreferrer" className="block">
+                                <div className="relative h-44 overflow-hidden border-b border-border">
+                                    <NewsImage src={featured.imageUrl} alt={featured.title} />
+                                    {canShare && (
+                                        <button
+                                            type="button"
+                                            onClick={(event) => {
+                                                event.preventDefault();
+                                                event.stopPropagation();
+                                                setPreviewItem(featured);
+                                            }}
+                                            disabled={sending === featured.link}
+                                            className="da-news-share absolute right-2 top-2"
+                                            title="Partager sur Discord"
+                                            aria-label="Partager sur Discord"
+                                        >
+                                            <Bell className="h-3.5 w-3.5" aria-hidden="true" />
+                                        </button>
+                                    )}
+                                </div>
+                                <div className="p-3.5">
+                                    <div className="flex flex-wrap items-center gap-2 text-caption text-muted-foreground">
+                                        {featured.category && <span className="da-news-chip">{featured.category}</span>}
+                                        <span>{formatPubDate(featured.pubDate)}</span>
+                                    </div>
+                                    <h4 className="mt-1.5 line-clamp-2 text-base font-semibold leading-tight text-foreground">
+                                        {featured.title}
+                                    </h4>
+                                    {featured.description && (
+                                        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                                            {featured.description}
+                                        </p>
+                                    )}
+                                </div>
+                            </a>
+                        </article>
                     )}
-                    <div className="lg:col-span-2 flex flex-col gap-1 max-h-[500px] lg:max-h-none overflow-y-auto pr-1 custom-scrollbar">
-                        {rest.slice(0, maxItems - 1).map((item, i) => (
-                            <SideCard 
-                                key={i} 
-                                item={item} 
-                                feedColor={currentFeed.color} 
-                                userCtx={userCtx}
-                                sending={sending}
-                                handleSendToDiscord={handleSendToDiscord}
-                            />
+                    {showKralamoure && <KralamoureWidget />}
+                    <div className="grid gap-2">
+                        {rest.map((item, index) => (
+                            <a
+                                key={`${item.link}-${index}`}
+                                href={item.link}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="da-news-side group"
+                            >
+                                <span className="h-11 w-11 shrink-0 overflow-hidden rounded-md border border-border">
+                                    <NewsImage src={item.imageUrl} alt="" />
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                    <span className="block text-caption text-muted-foreground">{formatPubDate(item.pubDate)}</span>
+                                    <span className="line-clamp-2 text-xs font-semibold leading-snug text-foreground">
+                                        {item.title}
+                                    </span>
+                                </span>
+                                {canShare && (
+                                    <button
+                                        type="button"
+                                        onClick={(event) => {
+                                            event.preventDefault();
+                                            event.stopPropagation();
+                                            setPreviewItem(item);
+                                        }}
+                                        disabled={sending === item.link}
+                                        className="da-news-share"
+                                        title="Partager sur Discord"
+                                        aria-label="Partager sur Discord"
+                                    >
+                                        <Bell className="h-3 w-3" aria-hidden="true" />
+                                    </button>
+                                )}
+                            </a>
                         ))}
                     </div>
                 </div>
             )}
 
-            {/* PREVIEW MODAL — envoi au salon de notifications de LA guilde (la diffusion
-                toutes guildes a été retirée le 10/10/2026 : pilotée côté God). */}
             <Dialog open={!!previewItem} onOpenChange={(open) => !open && setPreviewItem(null)}>
-                <DialogContent className="max-w-2xl bg-background border-border rounded-2xl p-0 overflow-hidden ">
-                    <DialogHeader className="p-8 pb-4">
-                        <div className="flex items-center gap-4 mb-2">
-                            <div className="p-3 rounded-2xl border flex items-center justify-center bg-info/10 border-info/20">
-                                <Bell className="w-5 h-5 text-info" />
-                            </div>
-                            <div>
-                                <DialogTitle className="text-xl font-bold text-foreground">
-                                    Notification de Guilde
-                                </DialogTitle>
-                                <DialogDescription className="text-muted-foreground font-medium">
-                                    Vérifiez le rendu visuel avant l'envoi dans votre salon de notifications.
-                                </DialogDescription>
-                            </div>
-                        </div>
+                <DialogContent className="da-news-dialog max-w-lg gap-0 p-0">
+                    <DialogHeader className="border-b border-border p-4">
+                        <DialogTitle className="text-base font-semibold text-foreground">Notification de guilde</DialogTitle>
+                        <DialogDescription className="text-xs text-muted-foreground">
+                            Vérifie le rendu avant l&apos;envoi dans le salon de notifications.
+                        </DialogDescription>
                     </DialogHeader>
-
-                    <div className="px-8 py-4 pb-8">
-                        <div className="space-y-3">
-                            <div className="flex items-center gap-4 p-5 rounded-2xl border transition-colors bg-info/5 border-info/20">
-                                <div className="w-12 h-12 rounded-2xl flex items-center justify-center border bg-info/10 border-info/20">
-                                    <Hash className="w-6 h-6 text-info" />
-                                </div>
-                                <div className="flex flex-col gap-0.5">
-                                    <span className="text-caption font-bold uppercase tracking-widest text-muted-foreground">Destination de publication</span>
-                                    <span className="text-sm font-bold text-foreground flex items-center gap-2">
-                                        Posté dans 
-                                        <span className="italic font-bold text-info">
-                                            #{targetChannelName}
-                                        </span>
-                                    </span>
-                                </div>
+                    <div className="space-y-3 p-4">
+                        <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                            <Hash className="h-3.5 w-3.5" aria-hidden="true" />
+                            Posté dans <span className="font-semibold text-info">#{targetChannelName}</span>
+                        </p>
+                        {previewItem && (
+                            <div className="da-news-preview p-3">
+                                {previewItem.category && <span className="da-news-chip">{previewItem.category}</span>}
+                                <p className="mt-1.5 text-sm font-semibold text-foreground">{previewItem.title}</p>
+                                <p className="mt-1 line-clamp-3 text-xs text-muted-foreground">{previewItem.description}</p>
                             </div>
-                            
-                            <div className="p-4 bg-surface border border-border rounded-2xl">
-                                <p className="text-caption text-muted-foreground font-medium leading-relaxed italic">
-                                    Le post inclura le titre, la description et l'image de l'article avec un lien direct vers la source officielle.
-                                </p>
-                            </div>
-                        </div>
+                        )}
                     </div>
-
-                    <DialogFooter className="p-8 pt-4 bg-surface border-t border-border flex items-center gap-4">
-                        <button
-                            onClick={() => setPreviewItem(null)}
-                            className="flex-1 h-12 rounded-xl text-xs font-bold uppercase tracking-widest text-muted-foreground hover:text-foreground transition-colors"
-                        >
+                    <DialogFooter className="border-t border-border p-4">
+                        <button type="button" onClick={() => setPreviewItem(null)} className="da-news-refresh h-10">
                             Annuler
                         </button>
                         <button
-                            onClick={() => previewItem && confirmSendToDiscord(previewItem.item)}
-                            className="flex-[2] h-12 rounded-xl text-caption font-bold uppercase tracking-widest transition-colors flex items-center justify-center gap-3 bg-info hover:bg-info text-info-foreground"
+                            type="button"
+                            onClick={() => previewItem && void sendItem(previewItem)}
+                            disabled={!previewItem || sending !== null}
+                            className="da-news-send h-10"
                         >
-                            <Send className="w-4 h-4" />
                             Envoyer sur Discord
                         </button>
                     </DialogFooter>

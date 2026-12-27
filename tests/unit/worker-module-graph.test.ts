@@ -99,12 +99,15 @@ function libToServerEdges(): string[] {
 
 /**
  * Arêtes `src/lib → @/server` TOLÉRÉES, avec leur raison : `@/server/game/dungeon-slug` (helper
- * Prisma, sans session Next) et les notifications God **dynamiques** (`notifyGod`), qui ne tirent
- * ni jsdom ni la chaîne d'auth. Toute nouvelle ligne ici doit être justifiée **en commentaire**.
+ * Prisma, sans session Next), les notifications God **dynamiques** (`notifyGod`), et
+ * `@/server/game/client-dungeon-catalog` (lecture disque du snapshot `dungeon_maps`/`dungeons`
+ * pour la simulation — Prisma/fs purs, ni session Next ni jsdom). Toute nouvelle ligne ici doit
+ * être justifiée **en commentaire**.
  */
 const DOCUMENTED_LIB_TO_SERVER_EDGES = [
     "src/lib/anomaly-boss-siphon.ts → @/server/game/dungeon-slug",
     "src/lib/discord-veille.ts → @/server/god-notifications",
+    "src/lib/dofensive-api.ts → @/server/game/client-dungeon-catalog",
     "src/lib/dofusdb-limiter.ts → @/server/god-notifications",
 ];
 

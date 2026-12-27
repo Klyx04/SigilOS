@@ -56,6 +56,8 @@ import { BOUNTY_RACE_IDS, pickAdoptableBounty } from "@/lib/bounty";
 import { slugifyBossName } from "@/lib/boss-slug";
 import { excludedNormalMonsterKeys, listSiphonedNormalMonsterSlugs } from "@/server/game/normal-monster-scope";
 import { filterOutTitanArenaDungeons } from "@/lib/titan-arena";
+import { isLegacyWriterDormant } from "@/lib/game-data-source-mode";
+import { getClientDungeonBossMonstersFromSnapshot } from "@/server/game/client-dungeon-catalog";
 
 
 const normStr = (s: string | null | undefined): string =>
@@ -1774,6 +1776,27 @@ export async function getDungeonMonsters(
                 }
             }
         }
+    }
+
+    // Mode source `monsters` = client (bêta) : plus aucun repli réseau (ni DofusDB ni Dofensive).
+    // La famille complète vient de `dungeon-monsters.json` ci-dessus ; à défaut (nom inconnu du
+    // catalogue local), on expose au moins les boss du donjon lus dans le snapshot client.
+    if (isLegacyWriterDormant("monsters")) {
+        try {
+            const snapshotBosses = await getClientDungeonBossMonstersFromSnapshot(
+                bossName,
+                dungeonName,
+                safeMonsterId > 0 ? safeMonsterId : null,
+            );
+            if (snapshotBosses.length > 0) {
+                const result = { familyId: null, monsters: snapshotBosses, source: "local" as const };
+                dungeonFamilyCache.set(cacheKey, { data: result, expiresAt: Date.now() + DUNGEON_FAMILY_TTL });
+                return { success: true, data: result };
+            }
+        } catch {
+            // Snapshot illisible → résultat vide honnête (jamais de réseau).
+        }
+        return { success: true, data: { familyId: null, monsters: [], source: "empty" as const } };
     }
 
     try {

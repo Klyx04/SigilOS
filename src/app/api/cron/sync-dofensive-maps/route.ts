@@ -4,6 +4,7 @@ import { verifyCronSecret } from "@/lib/cron-auth";
 import { logger } from "@/lib/logger";
 import { createSystemAuditLog, syncDofensiveMaps } from "@/lib/dofensive-sync";
 import { boundCronList } from "@/lib/cron-metrics";
+import { isLegacyWriterDormant } from "@/lib/game-data-source-mode";
 
 /**
  * 🗺️ CRON quotidien : synchronisation locale des maps et donjons Dofensive.
@@ -25,6 +26,30 @@ export async function GET(req: Request) {
     }
 
     const startedAt = Date.now();
+
+    // Mode source `maps` = client (défaut bêta) : les cartes/salles viennent du snapshot client
+    // (`dungeon_maps` + `dungeons`). Ce cron Dofensive reste réactivable par
+    // `GAME_DATA_SOURCE_MAPS=secours`, comme tous les écrivains legacy.
+    if (isLegacyWriterDormant("maps")) {
+        logger.info("[Cron:SyncDofensiveMaps] En veille — source client propriétaire des cartes.");
+        const { recordCronExecution } = await import("@/lib/cron-telemetry");
+        await recordCronExecution("sync_dofensive_maps", {
+            success: true,
+            durationMs: Date.now() - startedAt,
+            summary: "En veille — source client propriétaire (GAME_DATA_SOURCE_MAPS=secours pour réactiver).",
+            details: { skipped: true, reason: "source-client", synced: 0, errors: 0 },
+        });
+        return NextResponse.json({
+            success: true,
+            skipped: true,
+            reason: "source-client",
+            synced: 0,
+            unchanged: 0,
+            skippedFresh: 0,
+            syncedMaps: [],
+            errors: [],
+        });
+    }
 
     try {
         const result = await syncDofensiveMaps();

@@ -6,6 +6,7 @@ import sharp from 'sharp';
 import { ASSET_DIRS, ensureAssetDirsExist } from '@/lib/dofus-asset-siphon';
 import { safeFetch } from '@/lib/safe-fetch';
 import { isRemoteSpriteFetchEnabled } from '@/lib/dofus-monster-assets';
+import { isLegacyWriterDormant } from '@/lib/game-data-source-mode';
 import { logger } from '@/lib/logger';
 import { rateLimit } from '@/lib/ratelimit';
 import { getClientIp } from '@/lib/client-ip';
@@ -141,6 +142,12 @@ export async function GET(
         // à partir de ce nombre.
         const spriteNamespace = req.nextUrl.searchParams.get('sprite') === '1';
 
+        // 🧊 Mode source `images` : en `client` (défaut bêta), plus aucun téléchargement à la
+        // volée sur cache-miss (le cache disque fait foi ; `ASSETS_REMOTE_FETCH=true` reste
+        // l'échappatoire d'urgence, comme pour les sprites). En `secours`, comportement historique.
+        const remoteSpriteFetchEnabled = isRemoteSpriteFetchEnabled();
+        const remoteFetchAllowed = remoteSpriteFetchEnabled || !isLegacyWriterDormant('images');
+
         // ESPACE D ICONE D UN SORT (`sort_<iconId>`) : ce NOM est l'identite de l'icone — c est lui
         // qui nomme le fichier sur disque (`spells/sort_<iconId>.webp`, ecrit hors ligne par
         // `scripts/siphon-unity-bestiary.py`) comme l asset DofusDB (`img/spells/sort_<iconId>.png`).
@@ -174,29 +181,33 @@ export async function GET(
             }
         }
 
-        // Cache-miss uniquement (les hits disque ci-dessus ne sont jamais throttlés) : borne les
-        // fetchs distants + Sharp + écritures disque. Fail-closed : au-delà, placeholder neutre.
-        const missLimit = await rateLimit(
-            `asset-fetch:${getClientIp(req)}`,
-            ASSET_MISS_RATE_LIMIT,
-            ASSET_MISS_RATE_WINDOW_MS,
-        );
-        if (!missLimit.success) {
-            // Pas de log par requête : sous abus/rafale, cela inonderait les logs (le compteur
-            // Redis reste la source d'observation). Alerte God seulement au seuil (dédupliquée).
-            await reportApiAbuse("asset_miss_limit", req, {
-                pathname: req.nextUrl.pathname,
-                detail: assetType,
-                action: "placeholder neutre (cache-miss refusé)",
-            });
-            return placeholderResponse();
-        }
+        // Cache-miss distant uniquement (les hits disque ci-dessus ne sont jamais throttlés) :
+        // quand le réseau est coupé (mode source `images=client`, sprites par défaut), aucun
+        // compteur Redis ni portillon n'est consommé — le placeholder neutre part directement.
+        let missGateAcquired = false;
+        if (remoteFetchAllowed) {
+            const missLimit = await rateLimit(
+                `asset-fetch:${getClientIp(req)}`,
+                ASSET_MISS_RATE_LIMIT,
+                ASSET_MISS_RATE_WINDOW_MS,
+            );
+            if (!missLimit.success) {
+                // Pas de log par requête : sous abus/rafale, cela inonderait les logs (le compteur
+                // Redis reste la source d'observation). Alerte God seulement au seuil (dédupliquée).
+                await reportApiAbuse("asset_miss_limit", req, {
+                    pathname: req.nextUrl.pathname,
+                    detail: assetType,
+                    action: "placeholder neutre (cache-miss refusé)",
+                });
+                return placeholderResponse();
+            }
 
-        // Portillon des cache-miss UNIQUEMENT (les hits disque au-dessus n'y touchent pas) :
-        // au-delà de 8 fetchs/Sharp simultanés, placeholder neutre immédiat. Le `finally`
-        // libère le créneau sur TOUS les retours (placeholder, image, erreur).
-        if (!assetMissGate.tryAcquire()) {
-            return placeholderResponse();
+            // Portillon des cache-miss réseau : au-delà de 8 fetchs/Sharp simultanés,
+            // placeholder neutre immédiat. Le `finally` libère le créneau sur TOUS les retours.
+            if (!assetMissGate.tryAcquire()) {
+                return placeholderResponse();
+            }
+            missGateAcquired = true;
         }
         try {
         // 1bis. Espace d'APPARENCE (`sprite=1`) : on sert le fichier amont **tel quel**, jamais un
@@ -335,6 +346,14 @@ export async function GET(
                     });
                 } catch {}
             }
+        }
+
+        // 🧊 Mode source `images` (client propriétaire) : aucun appel sortant (ni résolution
+        // d'apparence DofusDB, ni `?url=`). Le cache disque + les dumps locaux ont déjà été
+        // tentés ci-dessus ; un manquant rend le placeholder neutre, jamais une requête réseau
+        // (aucun log par requête : le placeholder est un état normal, pas une alerte).
+        if (!remoteFetchAllowed) {
+            return placeholderResponse();
         }
 
         // Guard : si l'ID n'est pas purement numérique (ex: CUID Prisma comme "cmrwd97k..."),
@@ -746,7 +765,7 @@ export async function GET(
         // (placeholder « lien cassé ») alors que la source est de nouveau disponible.
         return placeholderResponse();
         } finally {
-            assetMissGate.release();
+            if (missGateAcquired) assetMissGate.release();
         }
     } catch {
         return new NextResponse('Erreur serveur', { status: 500 });

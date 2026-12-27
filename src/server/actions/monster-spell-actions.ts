@@ -17,34 +17,21 @@
  */
 
 import { logger } from "@/lib/logger";
+import { db } from "@/lib/prisma";
 import { dofusDbFetch } from "@/lib/dofusdb-limiter";
 import {
+    buildLocalMonsterSpellLevelsData,
     parseSpellLevelConditions,
     describeSpellLevelConditions,
     parseDropRange,
+    type MonsterSpellLevelsData,
+    type MonsterSpellLevelView,
 } from "@/lib/monster-spell-levels";
 import { getLocalMonsterFiche } from "@/lib/monster-stats-core";
+import { isLegacyWriterDormant } from "@/lib/game-data-source-mode";
+import { loadClientMonsterCatalog } from "@/lib/monster-catalog";
 
-export interface MonsterSpellLevelView {
-    spellId: number;
-    name: string;
-    apCost: number;
-    minRange: number;
-    range: number;
-    maxCastPerTurn: number | null;
-    maxCastPerTarget: number | null;
-    conditions: string[];
-    effects: { diceMin: number; diceMax: number; element: number; actionId: number }[];
-}
-
-export interface MonsterSpellLevelsData {
-    monsterId: number;
-    monsterName: string;
-    spells: MonsterSpellLevelView[];
-    startingSpell: { id: number; name: string; levelId: number | null } | null;
-    drops: { objectId: number; alterationId: number; min: number; max: number; hasCriterions: boolean }[];
-    aggression: { zoneSize: number | null; delayMs: number | null };
-}
+export type { MonsterSpellLevelsData, MonsterSpellLevelView } from "@/lib/monster-spell-levels";
 
 type ActionResponse<T> = { success: boolean; data?: T; error?: string };
 
@@ -78,6 +65,34 @@ export async function getMonsterSpellLevels(monsterId: number): Promise<ActionRe
 
     const cached = CACHE.get(`m:${id}`);
     if (cached && cached.expiresAt > Date.now()) return { success: true, data: cached.data };
+
+    // Mode source `monsters` = client (bêta) : les sorts/conditions de la fiche viennent de
+    // `MonsterStat` (Passe E). Aucun appel DofusDB, même si la ligne locale manque (échec explicite).
+    if (isLegacyWriterDormant("monsters")) {
+        try {
+            const row = await db.monsterStat.findUnique({
+                where: { monsterId: id },
+                select: { monsterId: true, monsterName: true, stats: true },
+            });
+            const stats = row?.stats && typeof row.stats === "object" && !Array.isArray(row.stats)
+                ? (row.stats as Record<string, unknown>)
+                : null;
+            // Seules les fiches issues de la Passe E (`source: "client"`) font foi en mode client ;
+            // une ligne legacy DofusDB/Dofensive n'est jamais servie comme donnée client.
+            if (!row || !stats || stats.source !== "client") {
+                return { success: false, error: "Fiche locale absente (source client)" };
+            }
+            const payload = buildLocalMonsterSpellLevelsData(row.monsterId, row.monsterName, stats);
+            CACHE.set(`m:${id}`, { data: payload, expiresAt: Date.now() + CACHE_TTL_MS });
+            return { success: true, data: payload };
+        } catch (error) {
+            logger.warn("[getMonsterSpellLevels] lecture locale impossible (source client)", {
+                monsterId: id,
+                error: String(error),
+            });
+            return { success: false, error: "Fiche locale indisponible (source client)" };
+        }
+    }
 
     try {
         const monster = await fetchJson(`https://api.dofusdb.fr/monsters/${id}?lang=fr`);
@@ -193,6 +208,26 @@ export async function resolveMonsterNames(ids: number[]): Promise<ActionResponse
     const key = `n:${clean.slice().sort((a, b) => a - b).join(",")}`;
     const cached = NAME_CACHE.get(key);
     if (cached && cached.expiresAt > Date.now()) return { success: true, data: cached.data };
+
+    // Mode source `monsters` = client : annuaire local (catalogue bestiaire), zéro réseau.
+    if (isLegacyWriterDormant("monsters")) {
+        try {
+            const rows = await loadClientMonsterCatalog();
+            const byId = new Map(rows.map((row) => [row.monsterId, row.name]));
+            const out: Record<number, string> = {};
+            for (const monsterId of clean) {
+                const name = byId.get(monsterId);
+                if (name) out[monsterId] = name;
+            }
+            NAME_CACHE.set(key, { data: out, expiresAt: Date.now() + CACHE_TTL_MS });
+            return { success: true, data: out };
+        } catch (error) {
+            logger.warn("[resolveMonsterNames] annuaire local impossible (source client)", {
+                error: String(error),
+            });
+            return { success: false, error: "Annuaire local indisponible (source client)" };
+        }
+    }
 
     try {
         const q = clean.map((n) => `id[$in][]=${n}`).join("&");

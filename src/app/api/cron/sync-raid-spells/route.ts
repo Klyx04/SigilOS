@@ -4,6 +4,7 @@ import { verifyCronSecret } from "@/lib/cron-auth";
 import { dofusDbFetch } from "@/lib/dofusdb-limiter";
 import { getMonsterSpellLevels } from "@/server/actions/monster-spell-actions";
 import { logger } from "@/lib/logger";
+import { isLegacyWriterDormant } from "@/lib/game-data-source-mode";
 
 /**
  * 🛰️ API CRON — **pré-chauffe des sorts de raid** (lot 6 « sorts étrangers »).
@@ -57,6 +58,29 @@ export async function GET(req: Request) {
     }
 
     const startedAt = Date.now();
+
+    // Mode source `monsters` = client (défaut bêta) : les sorts de raid sont servis par
+    // `MonsterStat` local (Passe E). Ce cron de pré-chauffe DofusDB n'a plus de rôle ;
+    // `GAME_DATA_SOURCE_MONSTERS=secours` le réactive.
+    if (isLegacyWriterDormant("monsters")) {
+        logger.info("[Cron:SyncRaidSpells] En veille — source client propriétaire du bestiaire.");
+        const { recordCronExecution } = await import("@/lib/cron-telemetry");
+        await recordCronExecution("sync_raid_spells", {
+            success: true,
+            durationMs: Date.now() - startedAt,
+            summary: "En veille — source client propriétaire (GAME_DATA_SOURCE_MONSTERS=secours pour réactiver).",
+            details: { skipped: true, reason: "source-client", warmed: 0, failed: 0 },
+        });
+        return NextResponse.json({
+            success: true,
+            idle: true,
+            reason: "source-client",
+            warmed: 0,
+            failed: 0,
+            skipped: [],
+        });
+    }
+
     let warmed = 0;
     let failed = 0;
     const skipped: string[] = [];

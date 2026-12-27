@@ -1244,7 +1244,7 @@ const SUCCES_STEPS: TourStep[] = [
     {
         target: '[data-tour="succes-tracker-detail"]',
         title: "Le détail d'un donjon",
-        description: "Coche un succès, active « Je cherche » (30 jours) pour rejoindre les recherches actives, consulte les compteurs compacts de la guilde et ouvre le tiroir des membres. Le bouton « Voir la fiche du boss » ouvre l'Encyclopédie.",
+        description: "Coche un succès, active « Je cherche » (sans expiration) pour rejoindre les recherches actives, consulte les compteurs compacts de la guilde et ouvre le tiroir des membres. Le bouton « Voir la fiche du boss » ouvre l'Encyclopédie.",
         placement: "left",
         module: "succes",
     },

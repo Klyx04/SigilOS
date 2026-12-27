@@ -2,27 +2,28 @@
  * Règles pures du module Succès & Avis — « Je cherche » et comparaison de groupe.
  *
  * Aucun I/O ici : les actions serveur et les composants partagent ces règles.
- * Le TTL de 30 jours évite les recherches fantômes : un membre qui ne relance
- * pas son toggle disparaît des « recherches actives » sans perdre sa progression.
+ *
+ * Décision produit du 27/12/2026 : « Je cherche » est **sans expiration** (plus de TTL 30 jours).
+ * Zéro migration : la colonne `expiresAt` reste non nullable et reçoit une sentinelle lointaine ;
+ * les lectures ne filtrent plus sur la date (les anciennes lignes à 30 jours restent actives).
  */
+import { resolveDofusClassId } from "@/lib/dofus-assets";
 
-export const SEEK_TTL_DAYS = 30;
-export const SEEK_TTL_MS = SEEK_TTL_DAYS * 24 * 60 * 60 * 1000;
+export const SEEK_INDEFINITE_EXPIRY_ISO = "9999-12-31T23:59:59.999Z";
 
-/** Date d'expiration d'une recherche active (maintenant + 30 jours). */
-export function computeSeekExpiry(now: Date = new Date()): Date {
-  return new Date(now.getTime() + SEEK_TTL_MS);
+/** Date d'expiration d'une recherche active : sentinelle indéfinie. */
+export function computeSeekExpiry(_now: Date = new Date()): Date {
+  return new Date(SEEK_INDEFINITE_EXPIRY_ISO);
 }
 
-/** Une recherche est-elle encore active à l'instant `now` ? */
+/** Une recherche valide est active sans limite de durée (les lignes historiques aussi). */
 export function isSeekActive(
   expiresAt: Date | string | null | undefined,
-  now: Date = new Date()
+  _now: Date = new Date()
 ): boolean {
   if (!expiresAt) return false;
   const date = expiresAt instanceof Date ? expiresAt : new Date(expiresAt);
-  if (Number.isNaN(date.getTime())) return false;
-  return date.getTime() > now.getTime();
+  return !Number.isNaN(date.getTime());
 }
 
 /**
@@ -43,6 +44,23 @@ export function computeCommonMissingAchievements<T extends { id: string }>(
   return achievements.filter((achievement) =>
     completedSets.some((set) => !set.has(achievement.id))
   );
+}
+
+/** Filtre les membres par classe (id `cra` ou libellé `Cra`, insensible casse/accents). */
+export function filterMembersByClass<T extends { classe?: string | null }>(
+  members: readonly T[],
+  classe: string | null | undefined
+): T[] {
+  const wantedRaw = String(classe ?? "").trim();
+  if (!wantedRaw) return [...members];
+  const wantedId = resolveDofusClassId(wantedRaw);
+  const wantedNorm = wantedRaw.toLowerCase();
+  return members.filter((member) => {
+    const value = String(member.classe ?? "").trim();
+    if (!value) return false;
+    if (wantedId && resolveDofusClassId(value) === wantedId) return true;
+    return value.toLowerCase() === wantedNorm;
+  });
 }
 
 export type SuccesSeekFilter = "seeking" | "missing" | "completed";

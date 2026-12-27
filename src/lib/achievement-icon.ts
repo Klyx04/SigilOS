@@ -56,15 +56,62 @@ const SYSTEM_ACHIEVEMENT_ICONS: Record<string, string> = {
     "donjon-valide": "/assets/icons/icone-succes.png",
 };
 
-function systemAchievementIcon(slug: string | null | undefined): string | null {
-    const key = String(slug ?? "")
+function normalizedSlugKey(slug: string | null | undefined): string {
+    return String(slug ?? "")
         .trim()
         .toLowerCase()
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-+|-+$/g, "");
+}
+
+function systemAchievementIcon(slug: string | null | undefined): string | null {
+    const key = normalizedSlugKey(slug);
     return key ? SYSTEM_ACHIEVEMENT_ICONS[key] ?? null : null;
+}
+
+/**
+ * Les **27 challenges historiques** dont le badge orange local vit au dépôt
+ * (`public/game-data/achievements/<slug>.png`). Ils sont l'autorité visuelle face aux icônes
+ * DofusDB sombres (`img/challenges/{iconId}.png`, glyphes gris sur transparence) : mesure du
+ * 27/12/2026, la base bêta porte le proxy sombre après le siphon ⇒ succès « grisés ».
+ * `sp-cial` (slug seed de « Spécial ») pointe vers `special.png`.
+ */
+const LOCAL_CHALLENGE_ICON_FILES: Record<string, string> = {
+    barbare: "barbare",
+    blitzkrieg: "blitzkrieg",
+    chrono: "chrono",
+    circulez: "circulez",
+    collant: "collant",
+    compagnon: "compagnon",
+    conquerant: "conquerant",
+    dernier: "dernier",
+    duel: "duel",
+    duo: "duo",
+    "en-ligne-de-mire": "en-ligne-de-mire",
+    focus: "focus",
+    hardi: "hardi",
+    liberte: "liberte",
+    "mains-propres": "mains-propres",
+    misanthrope: "misanthrope",
+    mystique: "mystique",
+    nomade: "nomade",
+    premier: "premier",
+    prudent: "prudent",
+    quatuor: "quatuor",
+    special: "special",
+    statue: "statue",
+    survivant: "survivant",
+    trio: "trio",
+    versatile: "versatile",
+    zombie: "zombie",
+};
+
+function localChallengeIcon(slug: string | null | undefined): string | null {
+    const key = normalizedSlugKey(slug);
+    const file = key ? LOCAL_CHALLENGE_ICON_FILES[key] : undefined;
+    return file ? `/game-data/achievements/${file}.png` : null;
 }
 
 /**
@@ -81,6 +128,11 @@ function systemAchievementIcon(slug: string | null | undefined): string | null {
  * Aucune vérification `fs` ici : la fonction est utilisée côté client ET serveur.
  */
 export function getAchievementIconUrl(slug: string | null | undefined, apiIconUrl?: string | null): string | null {
+    // ⓪ Badge local curaté (27 challenges historiques) : préféré au glyphe sombre DofusDB
+    // (valeur `null`, proxy interne ou URL amont), mais un chemin local STOCKÉ reste prioritaire.
+    const curatedLocal = localChallengeIcon(slug);
+    const storedLocalPath = typeof apiIconUrl === "string" && apiIconUrl.startsWith("/game-data/");
+    if (curatedLocal && !storedLocalPath) return curatedLocal;
     // ① Icône DofusDB réelle (URL absolue ou déjà interne) → proxy interne, jamais un hotlink.
     if (
         typeof apiIconUrl === "string" &&

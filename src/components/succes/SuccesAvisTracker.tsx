@@ -224,7 +224,7 @@ export function SuccesAvisTracker({
     setSeeking(Boolean(res.data?.seeking));
     toast.success(
       res.data?.seeking
-        ? "Recherche active enregistrée pour 30 jours."
+        ? "Recherche active enregistrée (sans expiration)."
         : "Recherche retirée."
     );
     refreshSummary(selectedId);
@@ -372,7 +372,7 @@ export function SuccesAvisTracker({
                   )}
                 >
                   <Radar className="h-4 w-4" aria-hidden="true" />
-                  {seeking ? "Je cherche (30 j)" : "Je cherche"}
+                  {seeking ? "Je cherche (actif)" : "Je cherche"}
                 </button>
               )}
 
@@ -417,8 +417,8 @@ export function SuccesAvisTracker({
 
             <p className="text-sm text-muted-foreground">
               Coche l&apos;avis pour ton personnage, active « Je cherche » pour te faire remonter
-              auprès des membres motivés pendant 30 jours, ou consulte la fiche ci-dessous pour les
-              sorts, le butin et la zone de traque.
+              auprès des membres motivés sans limite de durée, ou consulte la fiche ci-dessous pour
+              les sorts, le butin et la zone de traque.
             </p>
 
             <div className="pt-1">
@@ -439,9 +439,9 @@ export function SuccesAvisTracker({
           open={drawerOpen}
           onOpenChange={setDrawerOpen}
           title={`${selected.bossName} — membres`}
-          subtitle="Recherche active (30 jours) par défaut, puis non cochés et validés."
-          loadPage={(filter, query, page) =>
-            getBountyMembers({ guildId, bountyId: selected.id, filter, query, page })
+          subtitle="Recherche active par défaut, puis non cochés et validés."
+          loadPage={(filter, query, page, classe) =>
+            getBountyMembers({ guildId, bountyId: selected.id, filter, query, classe, page })
           }
         />
       )}

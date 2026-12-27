@@ -32,7 +32,7 @@ import { SpellRangeGrid } from "@/components/succes/SpellRangeGrid";
 import { MonsterStatsSummary } from "@/components/succes/MonsterStatsSummary";
 import { SuccesBossEncyclo, type EncycloGradeView, type EncycloView } from "@/components/succes/SuccesBossEncyclo";
 import { SuccesClassIcon } from "@/components/succes/succes-character-select";
-import { BOSS_FICHE_TAB_ICONS } from "@/lib/boss-fiche-tabs";
+import { buildBossFicheTabs, type BossFicheTabId } from "@/lib/boss-fiche-tabs";
 
 interface Titan {
     id: string;
@@ -114,7 +114,14 @@ export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit:
     const [activeGradeIndex, setActiveGradeIndex] = useState<number | null>(null);
     const searchParams = useSearchParams();
     const titanParam = searchParams.get("titan");
-    const [detailTab, setDetailTab] = useState<"sorts" | "grades" | "sim" | "monsters" | "quetes">("sorts");
+    const [detailTab, setDetailTab] = useState<BossFicheTabId>("sorts");
+    const [selectedDrop, setSelectedDrop] = useState<{
+        objectId: number;
+        name: string;
+        imageUrl: string;
+        percent: number;
+        percentByGrade?: number[];
+    } | null>(null);
     const [linkedQuests, setLinkedQuests] = useState<BossLinkedQuestsData | null>(null);
     const [activeSpellId, setActiveSpellId] = useState<number | undefined>(undefined);
     const [dungeonMaps, setDungeonMaps] = useState<DofensiveDungeonInfo | null | undefined>(undefined);
@@ -296,14 +303,25 @@ export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit:
         const gradeIndex = activeGradeIndex ?? (grades.length > 0 ? grades.length - 1 : null);
         const roomMonsters = family?.monsters ?? [];
         const questCount = linkedQuests?.quests.length ?? 0;
-        const tabs: { id: typeof detailTab; label: string; icon: string; hidden?: boolean }[] = [
-            { id: "sorts", label: `Sorts du Titan (${spells.length})`, icon: BOSS_FICHE_TAB_ICONS.sorts },
-            { id: "grades", label: `Rangs & Paliers (${grades.length})`, icon: BOSS_FICHE_TAB_ICONS.grades, hidden: grades.length <= 1 },
-            { id: "sim", label: "Simulation", icon: BOSS_FICHE_TAB_ICONS.sim },
-            { id: "monsters", label: `Monstres de la salle (${roomMonsters.length})`, icon: BOSS_FICHE_TAB_ICONS.family, hidden: roomMonsters.length <= 1 },
-            { id: "quetes", label: `Quêtes liées (${questCount || (selected.questName ? 1 : 0)})`, icon: BOSS_FICHE_TAB_ICONS.quests },
-        ];
-        const visibleTabs = tabs.filter((tab) => !tab.hidden);
+        // Onglets partagés (source unique `boss-fiche-tabs`) : mêmes règles de masquage que les
+        // fiches donjon/avis/monstre, et l'onglet Butin n'est plus oublié côté Titans.
+        const visibleTabs = buildBossFicheTabs({
+            entity: "titan",
+            counts: {
+                grades: grades.length,
+                roomMonsters: roomMonsters.length,
+                quests: questCount || (selected.questName ? 1 : 0),
+                achievements: 0,
+            },
+            hasMechanics: false,
+        });
+        const loot: {
+            objectId: number;
+            name: string;
+            imageUrl: string;
+            percent: number;
+            percentByGrade?: number[];
+        }[] = Array.isArray(stats?.drops) ? stats.drops : [];
         const doneMembers = progress.filter((entry) => entry.titanId === selected.id);
 
         return (
@@ -614,7 +632,51 @@ export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit:
                         </div>
                     )}
 
-                    {detailTab === "monsters" && (
+                    {detailTab === "loot" && (
+                        <div className="space-y-3">
+                            <h4 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                                Butins notables &amp; taux de drop
+                            </h4>
+                            {loot.length === 0 ? (
+                                <p className="py-8 text-center text-xs text-muted-foreground">
+                                    Aucun butin renseigné pour ce titan.
+                                </p>
+                            ) : (
+                                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                                    {loot.map((drop, index) => (
+                                        <button
+                                            key={`${drop.objectId}-${index}`}
+                                            type="button"
+                                            onClick={() => setSelectedDrop(drop)}
+                                            title={`${drop.name} — ${drop.percent}%`}
+                                            className="flex items-center gap-2.5 rounded-xl border border-border bg-surface p-2 text-left transition-colors hover:border-border-strong hover:bg-elevated"
+                                        >
+                                            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-background p-1">
+                                                <TitanImage
+                                                    src={drop.imageUrl}
+                                                    alt={drop.name}
+                                                    className="h-full w-full object-contain"
+                                                />
+                                            </div>
+                                            <div className="min-w-0">
+                                                <p className="truncate text-xs font-semibold text-foreground">
+                                                    {drop.name}
+                                                </p>
+                                                <span className="text-[11px] font-bold text-info">
+                                                    {drop.percent > 0 && drop.percent < 0.01
+                                                        ? parseFloat(drop.percent.toFixed(3))
+                                                        : parseFloat(Number(drop.percent || 0).toFixed(2))}
+                                                    %
+                                                </span>
+                                            </div>
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    {detailTab === "family" && (
                         <div className="space-y-3">
                             <div className="flex flex-wrap items-center gap-2">
                                 <h4 className="text-sm font-bold text-foreground">Monstres de la salle</h4>
@@ -661,7 +723,7 @@ export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit:
                         </div>
                     )}
 
-                    {detailTab === "quetes" && (
+                    {detailTab === "quests" && (
                         <div className="space-y-3">
                             {linkedQuests && linkedQuests.quests.length > 0 ? (
                                 <SuccesBossQuests guildId={guildId} bossName={selected.name} data={linkedQuests} />
@@ -704,6 +766,38 @@ export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit:
                         </div>
                     )}
                 </div>
+
+                {selectedDrop && (
+                    <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
+                        <div
+                            className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+                            onClick={() => setSelectedDrop(null)}
+                        />
+                        <div className="relative w-full max-w-xs rounded-2xl border border-border bg-surface p-6 text-center">
+                            <div className="mx-auto mb-3 h-16 w-16 rounded-2xl border border-border bg-background p-2">
+                                <TitanImage
+                                    src={selectedDrop.imageUrl}
+                                    alt={selectedDrop.name}
+                                    className="h-full w-full object-contain"
+                                />
+                            </div>
+                            <h3 className="text-sm font-bold text-foreground">{selectedDrop.name}</h3>
+                            <p className="mt-1 text-xs font-bold text-info">
+                                Taux de drop :{' '}
+                                {selectedDrop.percentByGrade?.length
+                                    ? `${Math.min(...selectedDrop.percentByGrade)} % – ${Math.max(...selectedDrop.percentByGrade)} % (grade 1-5)`
+                                    : `${selectedDrop.percent} %`}
+                            </p>
+                            <button
+                                type="button"
+                                onClick={() => setSelectedDrop(null)}
+                                className="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg border border-border bg-background px-4 text-xs font-semibold text-foreground hover:bg-elevated"
+                            >
+                                Fermer
+                            </button>
+                        </div>
+                    </div>
+                )}
             </div>
         );
     }

@@ -13,7 +13,7 @@
 
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { dofusQuestHref } from "@/lib/dofus-quest-link";
+import { dofusQuestHref, dofusQuestTargetHref } from "@/lib/dofus-quest-link";
 
 const read = (path: string) => readFileSync(path, "utf8");
 const codeOf = (path: string) =>
@@ -37,6 +37,18 @@ describe("dofusQuestHref — la page Dofus, jamais un segment inventé", () => {
 
     it("encode le slug (aucune URL cassée par un caractère réservé)", () => {
         expect(dofusQuestHref("g1", "dofus/émeraude")).toBe("/dashboard/g1/quetes-dofus/dofus%2F%C3%A9meraude");
+    });
+
+    it("cible une quête précise de la fiche (`?entry=`) quand l'entrée est connue", () => {
+        expect(dofusQuestTargetHref("g1", "du-cauchemar", "entry-42")).toBe(
+            "/dashboard/g1/quetes-dofus/du-cauchemar?entry=entry-42"
+        );
+        expect(dofusQuestTargetHref("g1", "du-cauchemar", null)).toBe(
+            dofusQuestHref("g1", "du-cauchemar")
+        );
+        expect(dofusQuestTargetHref("g1", null, "entry-42")).toBe(
+            dofusQuestHref("g1", null)
+        );
     });
 });
 

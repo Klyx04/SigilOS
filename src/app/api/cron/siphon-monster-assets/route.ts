@@ -10,9 +10,11 @@ import { ASSET_DIRS, ensureAssetDirsExist } from "@/lib/dofus-asset-siphon";
 import {
     MIN_SPRITE_BYTES,
     gfxIdFromDofusDbImageUrl,
+    monsterEntityIdFromProxyImageUrl,
     planMissingSpriteWork,
     spriteAssetFileName,
 } from "@/lib/dofus-monster-assets";
+import { getUnityMonster } from "@/lib/unity-bestiary";
 
 export const dynamic = "force-dynamic";
 /** Une passe peut durer : on borne le travail par `limit`, jamais par le temps. */
@@ -114,9 +116,16 @@ export async function GET(req: NextRequest) {
         ];
 
         // `gfxId` dédupliqué : deux noms peuvent partager une apparence.
+        // Deux sources : URL DofusDB (`img/monsters/<gfx>.png`) ou URL proxy interne d'une ligne
+        // `Monster` Passe E (`/api/assets-dofus/monsters/<id>`) → `gfxId` résolu par le bestiaire.
         const byGfx = new Map<string, string>();
         for (const row of rows) {
-            const gfx = gfxIdFromDofusDbImageUrl(row.imageUrl);
+            let gfx = gfxIdFromDofusDbImageUrl(row.imageUrl);
+            if (!gfx) {
+                const entityId = monsterEntityIdFromProxyImageUrl(row.imageUrl);
+                const unityMonster = entityId ? getUnityMonster(entityId) : null;
+                if (unityMonster && unityMonster.gfxId > 0) gfx = String(unityMonster.gfxId);
+            }
             if (gfx && !byGfx.has(gfx)) byGfx.set(gfx, row.name);
         }
         const all = [...byGfx.entries()];

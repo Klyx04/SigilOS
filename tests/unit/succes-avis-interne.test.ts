@@ -39,7 +39,7 @@ describe("Avis de recherche internes — coche, recherche active et résumé com
     expect(body).toContain("canViewGuildSucces");
     expect(body).toContain("resolveInternalGuildId(guildId)");
     expect(body).toContain('status: "ACTIVE"');
-    expect(body).toContain("expiresAt: { gt: new Date() }");
+    expect(body).not.toMatch(/expiresAt\s*:\s*\{\s*gt/);
     expect(body).toContain("completedCount: completedIds.size");
     expect(body).toContain("activeSeekers: seekers.slice(0, 12)");
     expect(body).not.toContain("metamobApiKey");

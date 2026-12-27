@@ -304,7 +304,7 @@ La revente d'archimonstres capturés en guilde à l'hôtel des ventes est viveme
 <p><strong>Succès &amp; Avis</strong> réunit deux onglets : <strong>Donjons</strong> et <strong>Avis de recherche</strong>. La bascule <strong>Moi | Guilde</strong> change la lecture sans changer d'écran.</p>
 <ul>
     <li><strong>Donjons :</strong> une seule liste de donjons, tes coches personnelles, les compteurs compacts de la guilde (<em>X validés · Y restants</em>) et le bouton <em>Voir les membres</em> qui ouvre un tiroir limité par défaut aux recherches actives.</li>
-    <li><strong>Je cherche :</strong> active le toggle sur un succès ou un avis pour apparaître dans les recherches actives pendant 30 jours. Valider le succès retire automatiquement la recherche.</li>
+    <li><strong>Je cherche :</strong> active le toggle sur un succès ou un avis pour apparaître dans les recherches actives sans limite de durée. Valider le succès retire automatiquement la recherche.</li>
     <li><strong>Comparer un groupe :</strong> sélectionne 2 à 4 membres de la guilde pour afficher les succès manquants en commun, groupés par donjon, prêts à être planifiés.</li>
     <li><strong>Avis de recherche :</strong> coche tes avis par personnage, active <em>Je cherche</em> et consulte le résumé de guilde ; le lien <em>Voir la fiche</em> ouvre l'Encyclopédie.</li>
 </ul>

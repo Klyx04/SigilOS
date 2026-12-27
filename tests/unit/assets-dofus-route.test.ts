@@ -50,6 +50,11 @@ vi.mock("@/lib/ratelimit", () => ({
     rateLimit: (...args: unknown[]) => mockRateLimit(...args),
 }));
 
+const mockGetUnityMonster = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/unity-bestiary", () => ({
+    getUnityMonster: mockGetUnityMonster,
+}));
+
 import { NextRequest } from "next/server";
 import { GET } from "@/app/api/assets-dofus/[type]/[id]/route";
 
@@ -80,6 +85,8 @@ function jsonResponse(body: unknown) {
 
 beforeEach(() => {
     vi.clearAllMocks();
+    mockGetUnityMonster.mockReset();
+    mockGetUnityMonster.mockReturnValue(null);
     mockRateLimit.mockResolvedValue({ success: true, remaining: 119, reset: Date.now() + 60_000 });
     // Les téléchargements d'URL externe passent par `safeFetch` : on délègue au `fetch`
     // stubé par chaque cas, pour que les assertions existantes restent valables.
@@ -324,6 +331,39 @@ describe("GET /api/assets-dofus/monsters/[id] — l'apparence suit le gfxId (aut
         expect(res.headers.get("content-type")).toBe("image/webp");
         expect(mockReadFileSync).toHaveBeenCalledWith(expect.stringContaining(String(GFX_ID)));
         expect(fetched(fetchMock).some((u) => u.includes("img/monsters"))).toBe(false);
+    });
+});
+
+describe("GET /api/assets-dofus/monsters/[id] — apparence locale sans réseau (gfxId connu)", () => {
+    it("id d'entité sans `{id}.webp` : sert le sprite `.sprite.webp` du gfxId local, sans fetch", async () => {
+        const fetchMock = vi.fn();
+        vi.stubGlobal("fetch", fetchMock);
+        mockGetUnityMonster.mockReturnValue({ id: 8421, name: "Fardeau de l'Historienne", gfxId: 2664 });
+        mockExistsSync.mockImplementation((p: any) => typeof p === "string" && p.endsWith("2664.sprite.webp"));
+        mockReadFileSync.mockReturnValue(Buffer.alloc(100));
+
+        const res = await GET(req("http://localhost/api/assets-dofus/monsters/8421"), ctx("monsters", "8421"));
+
+        expect(res.status).toBe(200);
+        expect(res.headers.get("content-type")).toBe("image/webp");
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(mockGetUnityMonster).toHaveBeenCalledWith("8421");
+    });
+
+    it("sert l'asset 2x du dépôt (`/assets/dofus/monsters/{gfx}.webp`) quand le sprite cache manque", async () => {
+        const fetchMock = vi.fn();
+        vi.stubGlobal("fetch", fetchMock);
+        mockGetUnityMonster.mockReturnValue({ id: 8427, name: "Zuhul", gfxId: 2694 });
+        mockExistsSync.mockImplementation(
+            (p: any) => typeof p === "string" && p.includes("assets") && p.includes("dofus") && p.endsWith("2694.webp"),
+        );
+        mockReadFileSync.mockReturnValue(Buffer.alloc(64, 1));
+
+        const res = await GET(req("http://localhost/api/assets-dofus/monsters/8427"), ctx("monsters", "8427"));
+
+        expect(res.status).toBe(200);
+        expect(res.headers.get("content-type")).toBe("image/webp");
+        expect(fetchMock).not.toHaveBeenCalled();
     });
 });
 

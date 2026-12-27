@@ -386,6 +386,91 @@ describe("buildMonsterFromSnapshot", () => {
         expect(built.stat.drops[119].objectId).toBe(1119);
     });
 
+    it("fusionne les drops globaux (snake_case) dédupliqués par object_id, comme DofusDB", () => {
+        const globalDrops = [
+            {
+                object_id: 26870,
+                object_name: "Fragment d'anomalie",
+                min_percent_drop: 5,
+                max_percent_drop: 5,
+                percent_drops_for_grades: [5],
+            },
+            {
+                object_id: 26870,
+                object_name: "Fragment d'anomalie (doublon)",
+                min_percent_drop: 5,
+                max_percent_drop: 5,
+                percent_drops_for_grades: [5],
+            },
+            {
+                object_id: 5001,
+                object_name: "Griffe de Gargandyas",
+                min_percent_drop: 2,
+                max_percent_drop: 10,
+                percent_drops_for_grades: [],
+            },
+        ];
+        const built = buildMonsterFromSnapshot(
+            monsterRecord({
+                id: 8062,
+                name: "Gargandyas",
+                spells: [],
+                spell_grades: [],
+                drops: [],
+                global_drops: globalDrops,
+            }),
+            makeContext(),
+        );
+        expect(built.ok).toBe(true);
+        if (!built.ok) return;
+        expect(built.stat.dropsUnavailable).toBe(false);
+        expect(built.stat.drops.map((d) => d.objectId)).toEqual([26870, 5001]);
+        // Première occurrence conservée, taux snake_case lus, grille 5 rangs complétée par le minimum.
+        expect(built.stat.drops[0]).toMatchObject({
+            name: "Fragment d'anomalie",
+            percent: 5,
+            percentByGrade: [5, 5, 5, 5, 5],
+        });
+        expect(built.stat.drops[1]).toMatchObject({
+            name: "Griffe de Gargandyas",
+            percent: 2,
+            percentByGrade: [2, 2, 2, 2, 2],
+        });
+    });
+
+    it("ajoute les drops globaux APRÈS les drops spécifiques, sans dédupliquer entre les deux", () => {
+        const built = buildMonsterFromSnapshot(
+            monsterRecord({
+                id: 8427,
+                name: "Zuhul le Gardien",
+                spells: [],
+                spell_grades: [],
+                drops: [
+                    {
+                        object_id: 35033,
+                        object_name: "Flamme sombre",
+                        percent_drops_for_grades: [100],
+                        min_drop_percentage: 100,
+                        max_drop_percentage: 100,
+                    },
+                ],
+                global_drops: [
+                    { object_id: 35033, object_name: "Flamme sombre (globale)", min_percent_drop: 5, percent_drops_for_grades: [5] },
+                    { object_id: 26870, object_name: "Fragment d'anomalie", min_percent_drop: 5, percent_drops_for_grades: [5] },
+                    { object_id: 26870, object_name: "Fragment d'anomalie bis", min_percent_drop: 5, percent_drops_for_grades: [5] },
+                ],
+            }),
+            makeContext(),
+        );
+        expect(built.ok).toBe(true);
+        if (!built.ok) return;
+        expect(built.stat.drops.map((d) => d.name)).toEqual([
+            "Flamme sombre",
+            "Flamme sombre (globale)",
+            "Fragment d'anomalie",
+        ]);
+    });
+
     it("refuse un monstre sans id, sans nom ou sans palier", () => {
         expect(buildMonsterFromSnapshot({ id: 0, name: "X" }, makeContext())).toMatchObject({ ok: false, reason: "id invalide" });
         expect(buildMonsterFromSnapshot({ id: 1, name: " " }, makeContext())).toMatchObject({ ok: false, reason: "nom absent" });

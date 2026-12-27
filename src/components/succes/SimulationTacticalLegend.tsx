@@ -84,9 +84,9 @@ export function SimulationTacticalLegend({
       title: simT.legendGroups.cells,
       entries: isRealMap
         ? [
-            { label: simT.legend.walkable, swatch: <Swatch background="#8D8A66" /> },
-            { label: simT.legend.obstacle, swatch: <Swatch background="#777358" border="#5C5945" /> },
-            { label: simT.legend.hole, swatch: <Swatch background="#050505" border="#3a3a3a" /> },
+            { label: simT.legend.walkable, swatch: <Swatch background="#B8AF87" /> },
+            { label: simT.legend.obstacle, swatch: <Swatch background="#6F6B57" border="#403D32" /> },
+            { label: simT.legend.hole, swatch: <Swatch background="#0b0b0f" border="#3a3a3a" /> },
           ]
         : [],
     },

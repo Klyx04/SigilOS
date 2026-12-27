@@ -56,7 +56,7 @@ export function RaidHeroBanner({
     const pad = (n: number) => String(n).padStart(2, "0");
 
     return (
-        <div className="relative overflow-hidden rounded-xl border border-border bg-surface">
+        <div className="da-dash-panel relative overflow-hidden rounded-xl border border-border bg-surface">
             <div className="relative flex flex-col md:flex-row items-start md:items-center gap-5 p-5 md:p-6">
                 {/* Visuel **réel** du raid — même source que les cartes du calendrier
                     (`resolveEventImagePath`), jamais un glyphe générique. */}

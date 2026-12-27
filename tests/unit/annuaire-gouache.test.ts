@@ -8,6 +8,10 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import {
+    isMemberOnline,
+    isMemberOnTrial,
+    isMemberOnVacation,
+    isMemberUpcomingVacation,
     matchesDirectorySearch,
     matchesDirectoryStatus,
     normalizeDirectoryText,
@@ -102,6 +106,35 @@ describe("annuaire — filtres & tri purs", () => {
         expect(matchesDirectoryStatus(SAMPLE[2], "all", NOW)).toBe(true);
     });
 
+    it("une absence en cours ou à venir prime sur « En ligne » (même règle que la carte)", () => {
+        const awayButActive = {
+            ...SAMPLE[0],
+            lastActivityAt: new Date(NOW - 30_000).toISOString(),
+            vacationStart: new Date(NOW - 60_000).toISOString(),
+            vacationEnd: null,
+            trialValidated: false,
+            trialEndsAt: new Date(NOW).toISOString(),
+        };
+        expect(isMemberOnline(awayButActive, NOW)).toBe(true);
+        expect(isMemberOnVacation(awayButActive, NOW)).toBe(true);
+        expect(isMemberOnTrial(awayButActive, NOW)).toBe(true);
+        expect(matchesDirectoryStatus(awayButActive, "online", NOW)).toBe(false);
+        expect(matchesDirectoryStatus(awayButActive, "vacation", NOW)).toBe(true);
+
+        const upcoming = {
+            ...SAMPLE[0],
+            lastActivityAt: new Date(NOW - 30_000).toISOString(),
+            vacationStart: new Date(NOW + 3_600_000).toISOString(),
+            vacationEnd: new Date(NOW + 7_200_000).toISOString(),
+        };
+        expect(isMemberUpcomingVacation(upcoming, NOW)).toBe(true);
+        expect(matchesDirectoryStatus(upcoming, "online", NOW)).toBe(false);
+        expect(matchesDirectoryStatus(upcoming, "vacation", NOW)).toBe(false);
+
+        const expiredTrial = { ...SAMPLE[0], trialValidated: false, trialEndsAt: new Date(NOW - 1).toISOString() };
+        expect(isMemberOnTrial(expiredTrial, NOW)).toBe(false);
+    });
+
     it("trie par alpha, classe, arrivée et activité", () => {
         expect(sortDirectoryMembers(SAMPLE, "alpha").map((m) => m.displayName)).toEqual(["Ardamine", "Éliott", "Zoé"]);
         expect(sortDirectoryMembers(SAMPLE, "classe").map((m) => m.classe)).toEqual(["Cra", "Eniripsa", "Iop"]);
@@ -135,6 +168,21 @@ describe("annuaire — cartes iso + Gouache", () => {
         expect(card).toMatch(/if \(readOnly\) return <>\{children\}<\/>;/);
         expect(card).toContain("FACTION_EMBLEM");
         expect(card).toContain("Aucun métier");
+        for (const rule of ["isMemberOnline", "isMemberOnVacation", "isMemberUpcomingVacation", "isMemberOnTrial"]) {
+            expect(card, `règle partagée absente : ${rule}`).toContain(rule);
+        }
+        expect(card).toContain("nowMs");
+    });
+
+    it("le CSS iso est scopé Gouache et les quatre zones ont une hauteur fixe", () => {
+        const css = read("src/app/da-wakfu.css");
+        expect(css).not.toMatch(/^\.da-annuaire-/m);
+        expect(css).not.toMatch(/^\.da-member-/m);
+        for (const zone of ["head", "jobs", "status", "foot"]) {
+            const re = new RegExp(`\\[data-da="wakfu"\\] \\.da-member-${zone} \\{[^}]*\\bheight: \\d+px;`);
+            expect(css, `hauteur fixe absente : ${zone}`).toMatch(re);
+        }
+        expect(css).not.toMatch(/\.da-member-(head|jobs|status|foot) \{[^}]*min-height/);
     });
 
     it("l'annuaire branche recherche accentuée, statuts, tri et pagination douce", () => {

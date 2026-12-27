@@ -86,7 +86,7 @@ export function WelcomeOverview({
                         <ul className="mt-3 space-y-2">
                             {overview.recentMembers.map((member) => (
                                 <li
-                                    key={member.displayName + member.joinedAt}
+                                    key={member.id}
                                     className="flex items-center justify-between gap-3 border-b border-border py-2 last:border-b-0"
                                 >
                                     <span className="flex min-w-0 items-center gap-2.5">

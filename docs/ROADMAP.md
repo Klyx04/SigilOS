@@ -6,7 +6,7 @@
 > Historique complet (171 blocs) : `docs/agents/journal-sessions-2026.md` — **à la demande**, jamais au démarrage.
 > **Tenue.** Un chantier livré quitte le tableau et rejoint le §5. Aucun récit de session ici.
 > **Plus aucun fichier d'amorce** (15/11/2026) : l'ordre et l'état vivent ici ; `docs/plans/` ne porte que les références de module (décisions, mesures).
-> **Dernière MàJ** : 26/12/2026 · SHA courant injecté par `/reprise`.
+> **Dernière MàJ** : 27/12/2026 · SHA courant injecté par `/reprise`.
 
 ## 0. Reprise immédiate
 
@@ -71,10 +71,10 @@
 | 70 | `donnees-jeu-client` | Pipeline client Dofus, fiches, Ressources, éjection, nettoyage module God | Lot 0 + ITEMS ; Lots 1a/1b (31 datasets) ; Lots 2→2 quater (#1704→#1727) ; **Passe E complète : 5 205 MonsterStat depuis le client + runtime DB + mode source `monsters`** (26/12, bêta : 5 205 fiches, documentées 1 417, 0 divergent, visuel OK) ; couverture 31/207 | nettoyage God (3 vagues) ; lots suivants (quêtes/PNJ/Almanax/missions/icônes/tuiles, fiches, Gouache, éjection) ; placements §5 | `docs/plans/PLAN-DONNEES-JEU-CLIENT.md` | — |
 | 71 | `guides-autonomes` | Guides autonomes DofusPlanet + DofusDex v2 | cadrés 20/12, aucun code produit ; dump dans `src/temp/dofusplanet` non versionné | trancher D6/progression/moteur ; normaliser dataset ; POC Bonta/Brâkmar ; zones/dimensions ; DofusDex v2 §6 bis ; public A/B/D/E, réfugiés avant févr. 2027 | `docs/plans/PLAN-GUIDES-AUTONOMES.md` · `PLAN-REFONTE-OBJECTIF-DOFUS.md` §6 bis | **D6**, **D-GUIDES1** |
 | 72 | `stats-membre` | Stats membre, présences/no-show, vocal/co-présence, entraide, essai | cadré 20/12, aucun code ; `HelpCredit` dormant ; bot vocal incomplet | Lot 1 agrégateur + onglets Statistiques/Bilan ; Lot 2 no-show ; Lot 3 collecte + bot ; Lot 4 co-présence ; entraide E1→E3 reconnaissance seule ; essai à cadrer | `docs/plans/PLAN-STATS-MEMBRE.md` | **D-STATS1**, **D-ENTRAIDE1** |
-| 73 | `guildes-ux` | Cycle de vie : lots 3 (simplification UX Staff/Pilotage/Onboarding/God) et 4 (Gouache) | Lots 1/2/2 bis #1659/#1663/#1667 livrés ; reste nettoyage orphelins à lancer, lots 3/4 ; plan à jour | lancer God Stockage orphelins ; un onboarding/menu admin, D5, écrans honnêtes, God Guildes ; Gouache + contrôles ; D-C/D-D/D-E, 4.1-4.3 | `docs/plans/PLAN-GUILDES-CYCLE-DE-VIE.md` | **D5**, **D-CV2** |
-| 74 | `bonus-ui` | Module Bonus + sélecteur de rôles DA Gouache | demande 20/12 ; sélecteur de rôles sans recherche, styles hors DA | sélecteur partagé avec recherche + refonte du module Bonus | `docs/plans/PLAN-REFONTE-BONUS.md` | — |
+| 73 | `guildes-ux` | Cycle de vie : lots 3 (UX) et 4 (Gouache) | Lots 1/2/2 bis #1659/#1663/#1667 livrés ; reste orphelins, lots 3/4 | God Stockage orphelins ; onboarding/menu admin, D5, God Guildes ; D-C/D-D/D-E, 4.1-4.3 | `docs/plans/PLAN-GUILDES-CYCLE-DE-VIE.md` | **D5**, **D-CV2** |
+| 74 | `bonus-ui` | Module Bonus + sélecteur de rôles Gouache | sélecteur sans recherche, hors DA | sélecteur partagé + refonte Bonus | `docs/plans/PLAN-REFONTE-BONUS.md` | — |
 | 76 | `defis-pvm` | Défis PvM | module 27/12 ; retours | Lots 2-5 | `PLAN-DEFIS-PVM.md` | — |
-| 77 | `rendus-personnages` | Rendus de classes & skinator | POC 24/12 (3 classes, idle 49 images, marche + familier/montilier ; local hors dépôt) | socle multi-skins + pack 20 classes → catalogue objet→skin → UI | `docs/plans/PLAN-RENDUS-PERSONNAGES.md` | parking (rang 70) |
+| 77 | `rendus-personnages` | Rendus de classes & skinator | POC 24/12 (local hors dépôt) | socle multi-skins → catalogue objet→skin → UI | `docs/plans/PLAN-RENDUS-PERSONNAGES.md` | parking (70) |
 
 
 ## 2 bis. God — rétention, télémétrie, vue d'ensemble (cadré le 16/11/2026 — lots A, B et C livrés)
@@ -152,7 +152,8 @@
 | 59 | `god-rush-ux` | **Éditeur God Rush** : studio 3 panneaux (arbre / liste / inspecteur), Ctrl+K, filtres, actions de masse, DA God | **E1, E2b, E2c, E2d, E3c, E4 livrés** · coque 10/11 · Combat + liens 13/11 · dette DA 577 → **0** | **E5 livré** · choix Brak (#1539) · sous-blocs (#1547) · pied sticky (#1545) · panneau Dofus (#1554/#1555) | `docs/plans/REFONTE-EDITEUR-RUSH.md` | — |
 | 75 | `seniority-roles-plafond` | Rôles d'ancienneté > 5 000 membres Discord | audit 21/12 : troncature à 5 000 relue depuis `after=0` (« passe suivante » faux) ; annonces chargées sans filtre de palier | consigner ou paginer par curseur | — | — |
 | 60 | `standby-etendu` | Marché (`market-expire`), services (`cleanup-inactive-service-requests`), sondages (`close-old-polls`) : aucune pause | mesuré 05/11/2026 (3 modèles `standBy`) | si demandé : `standBy` sur 3 modèles (**migration**) + bouton + gardes cron | `docs/MAINTENANCE.md` § Stand-by | — |
-| 78 | `events-recurrents` | Événements récurrents | — | — |
+| 78 | `events-recurrents` | Événements récurrents | — | — | — | — |
+| 79 | `refonte-modules-27-12` | Refonte 5 lots : Dashboard, Guilde, Annuaire, Essai, Ressources | Lots 1-3 livrés (Dashboard KPI, Guilde, Annuaire Gouache) | Lots 4→5 | décisions 27/12 | — |
 ## 3 bis. File d'exécution — Rush Sylvestre + espace visiteur
 
 > **Seul ordre pour ces deux périmètres.** Le **détail des restes** vit dans **une seule** section :

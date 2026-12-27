@@ -54,7 +54,7 @@ export function QuickStatsRow({
     vitrineMetric,
 }: QuickStatsRowProps) {
     return (
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-border/60 bg-background/40 px-4 py-3">
+        <div className="da-dash-panel flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-border/60 bg-background/40 px-4 py-3">
             {/* Membres en ligne */}
             <div className="flex items-center gap-2.5 min-w-0">
                 <Users className="w-4 h-4 shrink-0 text-muted-foreground" />

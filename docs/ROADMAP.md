@@ -6,7 +6,7 @@
 > Historique complet (171 blocs) : `docs/agents/journal-sessions-2026.md` — **à la demande**, jamais au démarrage.
 > **Tenue.** Un chantier livré quitte le tableau et rejoint le §5. Aucun récit de session ici.
 > **Plus aucun fichier d'amorce** (15/11/2026) : l'ordre et l'état vivent ici ; `docs/plans/` ne porte que les références de module (décisions, mesures).
-> **Dernière MàJ** : 26/12/2026 · SHA courant injecté par `/reprise`.
+> **Dernière MàJ** : 27/12/2026 · SHA courant injecté par `/reprise`.
 
 ## 0. Reprise immédiate
 
@@ -152,7 +152,8 @@
 | 59 | `god-rush-ux` | **Éditeur God Rush** : studio 3 panneaux (arbre / liste / inspecteur), Ctrl+K, filtres, actions de masse, DA God | **E1, E2b, E2c, E2d, E3c, E4 livrés** · coque 10/11 · Combat + liens 13/11 · dette DA 577 → **0** | **E5 livré** · choix Brak (#1539) · sous-blocs (#1547) · pied sticky (#1545) · panneau Dofus (#1554/#1555) | `docs/plans/REFONTE-EDITEUR-RUSH.md` | — |
 | 75 | `seniority-roles-plafond` | Rôles d'ancienneté > 5 000 membres Discord | audit 21/12 : troncature à 5 000 relue depuis `after=0` (« passe suivante » faux) ; annonces chargées sans filtre de palier | consigner ou paginer par curseur | — | — |
 | 60 | `standby-etendu` | Marché (`market-expire`), services (`cleanup-inactive-service-requests`), sondages (`close-old-polls`) : aucune pause | mesuré 05/11/2026 (3 modèles `standBy`) | si demandé : `standBy` sur 3 modèles (**migration**) + bouton + gardes cron | `docs/MAINTENANCE.md` § Stand-by | — |
-| 78 | `events-recurrents` | Événements récurrents | — | — |
+| 78 | `events-recurrents` | Événements récurrents | — | — | — | — |
+| 79 | `refonte-modules-27-12` | Refonte 5 lots (worktree séparé) : Dashboard KPI Gouache, La Guilde, Annuaire, Essai/checklist + modèle de bienvenue Discord, Ressources Dofus | **Lot 1 Dashboard livré** : KPI staff (croissance 6 mois, classes, groupes, Discord, records, alertes), groupes sans nom (repli propre + renommage créateur/staff), visuels réels boss/donjon/titan dans dashboard + calendrier, DA Gouache + illustration originale | Lot 2 La Guilde → Lot 3 Annuaire → Lot 4 Essai/checklist (migration additive autorisée) + modèle bienvenue → Lot 5 Ressources | décisions user 27/12/2026 | — |
 ## 3 bis. File d'exécution — Rush Sylvestre + espace visiteur
 
 > **Seul ordre pour ces deux périmètres.** Le **détail des restes** vit dans **une seule** section :

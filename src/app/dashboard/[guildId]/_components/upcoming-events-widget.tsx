@@ -7,6 +7,7 @@ import Link from "next/link";
 import { format, isToday, isTomorrow, isThisWeek, startOfWeek, addDays, eachDayOfInterval, isSameDay } from "date-fns";
 import { fr } from "date-fns/locale";
 import { cn } from "@/lib/utils";
+import { eventThumbnailUrl } from "@/lib/calendar-event-visual";
 
 interface UpcomingEvent {
     id: string;
@@ -16,6 +17,8 @@ interface UpcomingEvent {
     endDate: Date;
     location?: string | null;
     maxParticipants?: number | null;
+    metadata?: unknown;
+    illustrationUrl?: string | null;
     _count?: { participants: number };
 }
 
@@ -33,22 +36,6 @@ const EVENT_LABELS: Record<string, string> = {
     OFFICIAL_RESET: "Reset",
     KRALAMOURE: "Kralamoure",
     OTHERS: "Autre",
-};
-
-/** Asset par type d'événement. */
-const EVENT_ASSETS: Record<string, string> = {
-    RAID_OFFICIAL: "/assets/dofus/game-icons/crossed-swords.png",
-    EVENT_GUILD: "/assets/dofus/modules/party.png",
-    SESSION_MISSIONS: "/assets/dofus/modules/guildatons.png",
-    SORTIE_FARM: "/assets/dofus/game-icons/kamas.png",
-    SONGES_RUN: "/assets/dofus/modules/songes_run.png",
-    DUNGEON_FARM: "/assets/dofus/game-icons/crossed-swords.png",
-    SOCIAL: "/assets/dofus/game-icons/party.png",
-    GUILD_MISSION: "/assets/dofus/modules/guildatons.png",
-    ALMANAX_BONUS: "/assets/dofus/game-icons/almanax.png",
-    OFFICIAL_RESET: "/assets/dofus/modules/calendar.png",
-    KRALAMOURE: "/assets/calendar/kralamoure-head.png",
-    OTHERS: "/assets/dofus/modules/calendar.png",
 };
 
 function formatEventDate(date: Date): string {
@@ -93,12 +80,14 @@ export function UpcomingEventsWidget({
     }, []);
 
     const eventsByDay = useMemo(() => {
-        const map = new Map<string, number>();
+        const map = new Map<string, UpcomingEvent[]>();
         events.forEach((e) => {
             const d = new Date(e.startDate);
             if (isNaN(d.getTime())) return;
             const key = format(d, "yyyy-MM-dd");
-            map.set(key, (map.get(key) || 0) + 1);
+            const list = map.get(key) ?? [];
+            list.push(e);
+            map.set(key, list);
         });
         return map;
     }, [events]);
@@ -106,7 +95,7 @@ export function UpcomingEventsWidget({
     if (!mounted) {
         return (
             <div
-                className="@container rounded-xl border border-border-strong bg-surface/60 px-4 py-3.5"
+                className="da-dash-panel @container rounded-xl border border-border-strong bg-surface/60 px-4 py-3.5"
                 aria-busy="true"
             >
                 <div className="mb-3 flex items-center justify-between gap-3">
@@ -122,7 +111,7 @@ export function UpcomingEventsWidget({
     }
 
     return (
-        <div className="@container rounded-xl border border-border-strong bg-surface/60 px-4 py-3.5">
+        <div className="da-dash-panel @container rounded-xl border border-border-strong bg-surface/60 px-4 py-3.5">
             <div className="flex items-center justify-between gap-3 mb-3">
                 <h2 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
                     {/* Pastille verte : l'agenda est une section de premier rang du dashboard,
@@ -166,7 +155,9 @@ export function UpcomingEventsWidget({
                     {weekDays.map((day) => {
                         const isCurrentDay = isSameDay(day, new Date());
                         const dayKey = format(day, "yyyy-MM-dd");
-                        const dayCount = eventsByDay.get(dayKey) || 0;
+                        const dayEvents = eventsByDay.get(dayKey) ?? [];
+                        const dayCount = dayEvents.length;
+                        const dayIcons = [...new Set(dayEvents.map((event) => eventThumbnailUrl(event)))].slice(0, 2);
                         return (
                             <Link
                                 key={dayKey}
@@ -185,10 +176,25 @@ export function UpcomingEventsWidget({
                                 <span className="text-xs font-bold tabular-nums">
                                     {format(day, "d")}
                                 </span>
-                                <span className={cn(
-                                    "h-1 w-1 rounded-full mt-0.5",
-                                    dayCount > 0 ? "bg-success" : "opacity-0"
-                                )} />
+                                {dayIcons.length > 0 ? (
+                                    <span className="mt-0.5 flex h-4 items-center justify-center gap-0.5" aria-hidden="true">
+                                        {dayIcons.map((src) => (
+                                            <Image
+                                                key={src}
+                                                src={src}
+                                                alt=""
+                                                width={14}
+                                                height={14}
+                                                className="h-3.5 w-3.5 rounded-[3px] border border-border/60 object-cover"
+                                                unoptimized
+                                            />
+                                        ))}
+                                    </span>
+                                ) : (
+                                    <span className="mt-0.5 h-4" aria-hidden="true">
+                                        <span className={cn("block h-1 w-1 rounded-full", dayCount > 0 ? "bg-success" : "opacity-0")} />
+                                    </span>
+                                )}
                             </Link>
                         );
                     })}
@@ -199,7 +205,7 @@ export function UpcomingEventsWidget({
                 <div className="grid grid-cols-1 gap-2.5 @lg:grid-cols-2 @3xl:grid-cols-3">
                     {activeEvents.slice(0, 6).map((event) => {
                         const label = EVENT_LABELS[event.type] ?? EVENT_LABELS.OTHERS;
-                        const assetSrc = EVENT_ASSETS[event.type] ?? EVENT_ASSETS.OTHERS;
+                        const assetSrc = eventThumbnailUrl(event);
                         const startTs = new Date(event.startDate).getTime();
                         const endTs = new Date(event.endDate).getTime();
                         const isOngoing = startTs <= nowTs && endTs >= nowTs;

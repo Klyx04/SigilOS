@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Loader2, RotateCcw, Search } from "lucide-react";
 import { GameIcon } from "@/components/shared/game-icon";
+import { EncyclopediaSelect } from "@/components/ressources/EncyclopediaSelect";
 import { cn } from "@/lib/utils";
 import { iconVersionOf, withItemImageVersion } from "@/lib/market/item-image";
 import {
@@ -129,8 +130,8 @@ export function ItemSearchPanel({ guildId }: { guildId?: string }) {
 
     return (
         <div className="da-encyclo space-y-4">
-            <div className="da-encyclo-panel p-3 sm:p-4">
-                <div className="flex flex-col gap-2.5 lg:flex-row">
+            <div className="da-encyclo-panel p-3 sm:p-4" aria-label="Filtres de l'encyclopédie">
+                <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
                     <div className="relative min-w-0 flex-1">
                         <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                         <label htmlFor="encyclo-search" className="sr-only">
@@ -148,26 +149,21 @@ export function ItemSearchPanel({ guildId }: { guildId?: string }) {
                             className="da-encyclo-input h-11 w-full pl-10 pr-3"
                         />
                     </div>
-                    <div className="flex items-center gap-2">
-                        <label htmlFor="encyclo-sort" className="sr-only">
-                            Trier par
-                        </label>
-                        <select
-                            id="encyclo-sort"
-                            value={sort}
-                            onChange={(e) => {
-                                setSort(e.target.value as EncyclopediaSort);
-                                setPage(1);
-                            }}
-                            className="da-encyclo-select h-11"
-                            aria-label="Trier par"
-                        >
-                            {SORTS.map((option) => (
-                                <option key={option.value} value={option.value}>
-                                    Trier par : {option.label}
-                                </option>
-                            ))}
-                        </select>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span className="hidden text-caption text-muted-foreground xl:inline">Trier par</span>
+                        <div className="w-full min-w-[13rem] sm:w-60">
+                            <EncyclopediaSelect
+                                id="encyclo-sort"
+                                value={sort}
+                                onChange={(next) => {
+                                    setSort(next as EncyclopediaSort);
+                                    setPage(1);
+                                }}
+                                options={SORTS.map((option) => ({ value: option.value, label: option.label }))}
+                                placeholder="Trier par"
+                                ariaLabel="Trier par"
+                            />
+                        </div>
                         {activeFilters > 0 && (
                             <button type="button" onClick={resetFilters} className="da-encyclo-btn h-11 gap-1.5">
                                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -194,66 +190,69 @@ export function ItemSearchPanel({ guildId }: { guildId?: string }) {
                     ))}
                 </div>
 
-                <div className="mt-3 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-6">
-                    <label className="da-encyclo-field">
+                <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+                    <div className="da-encyclo-field">
                         <span>Type</span>
-                        <select
+                        <EncyclopediaSelect
+                            id="encyclo-type"
                             value={typeName}
-                            onChange={(e) => {
-                                setTypeName(e.target.value);
+                            onChange={(next) => {
+                                setTypeName(next);
                                 setPage(1);
                             }}
-                            className="da-encyclo-select"
-                            aria-label="Type"
-                        >
-                            <option value="">Tous les types</option>
-                            {facets.types.map((type) => (
-                                <option key={type.name} value={type.name}>
-                                    {type.name} ({type.count})
-                                </option>
-                            ))}
-                        </select>
-                    </label>
+                            options={[
+                                { value: "", label: "Tous les types" },
+                                ...facets.types.map((type) => ({ value: type.name, label: type.name, hint: String(type.count) })),
+                            ]}
+                            placeholder="Tous les types"
+                            ariaLabel="Type"
+                            searchable
+                            searchPlaceholder="Rechercher un type…"
+                        />
+                    </div>
 
-                    <label className="da-encyclo-field">
+                    <div className="da-encyclo-field">
                         <span>Panoplie</span>
-                        <select
+                        <EncyclopediaSelect
+                            id="encyclo-sets"
                             value={itemSetId}
-                            onChange={(e) => {
-                                setItemSetId(e.target.value);
+                            onChange={(next) => {
+                                setItemSetId(next);
                                 setPage(1);
                             }}
-                            className="da-encyclo-select"
-                            aria-label="Panoplie"
-                        >
-                            <option value="">Toutes les panoplies</option>
-                            {facets.itemSets.map((set) => (
-                                <option key={set.id} value={set.id}>
-                                    {set.name}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
+                            options={[
+                                { value: "", label: "Toutes les panoplies" },
+                                ...facets.itemSets.map((set) => ({ value: String(set.id), label: set.name })),
+                            ]}
+                            placeholder="Toutes les panoplies"
+                            ariaLabel="Panoplie"
+                            searchable
+                            searchPlaceholder="Rechercher une panoplie…"
+                        />
+                    </div>
 
-                    <label className="da-encyclo-field">
+                    <div className="da-encyclo-field">
                         <span>Caractéristique</span>
-                        <select
+                        <EncyclopediaSelect
+                            id="encyclo-characteristic"
                             value={characteristicId}
-                            onChange={(e) => {
-                                setCharacteristicId(e.target.value);
+                            onChange={(next) => {
+                                setCharacteristicId(next);
                                 setPage(1);
                             }}
-                            className="da-encyclo-select"
-                            aria-label="Caractéristique"
-                        >
-                            <option value="">Toutes</option>
-                            {facets.characteristics.map((characteristic) => (
-                                <option key={characteristic.id} value={characteristic.id}>
-                                    {characteristic.name}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
+                            options={[
+                                { value: "", label: "Toutes" },
+                                ...facets.characteristics.map((characteristic) => ({
+                                    value: String(characteristic.id),
+                                    label: characteristic.name,
+                                })),
+                            ]}
+                            placeholder="Toutes"
+                            ariaLabel="Caractéristique"
+                            searchable
+                            searchPlaceholder="Rechercher une caractéristique…"
+                        />
+                    </div>
 
                     <div className="da-encyclo-field">
                         <span>Niveau</span>
@@ -364,9 +363,14 @@ export function ItemSearchPanel({ guildId }: { guildId?: string }) {
                                     src={withItemImageVersion(item.iconUrl, iconVersionOf(item.updatedAt)) ?? item.iconUrl}
                                     alt=""
                                     loading="lazy"
+                                    decoding="async"
                                     className="h-11 w-11 object-contain"
                                     onError={(event) => {
-                                        event.currentTarget.src = "/assets/dofus/game-icons/dofus.png";
+                                        const img = event.currentTarget;
+                                        if (!img.dataset.fallback) {
+                                            img.dataset.fallback = "1";
+                                            img.src = "/assets/dofus/game-icons/dofus.png";
+                                        }
                                     }}
                                 />
                             </span>

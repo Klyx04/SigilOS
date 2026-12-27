@@ -7043,3 +7043,219 @@ html.light [data-da="wakfu"].da-succes-header .da-title, html.light [data-da="wa
 .da-dashboard-page .rounded-lg {
   border-radius: 7px 4px 7px 4px;
 }
+
+/* ── Hub « La Guilde » — Gouache (présentation, bienvenue, règlement) ────── */
+[data-da="wakfu"].da-guilde-header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-bottom: 4px;
+  padding: 18px 20px 15px;
+  border: 2px solid var(--da-outline);
+  border-radius: 12px 6px 12px 6px;
+  background: var(--da-bg);
+  box-shadow: 0 4px 0 var(--da-outline), 0 0 0 1px color-mix(in srgb, var(--da-acc2) 35%, transparent);
+}
+[data-da="wakfu"].da-guilde-header .da-module-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom,
+      color-mix(in srgb, var(--da-bg) 26%, transparent) 0,
+      color-mix(in srgb, var(--da-bg) 72%, transparent) 58%,
+      var(--da-bg) 97%),
+    linear-gradient(90deg, color-mix(in srgb, var(--da-bg) 55%, transparent), transparent 62%);
+}
+html.light [data-da="wakfu"].da-guilde-header .da-module-scene::after {
+  background:
+    linear-gradient(to bottom,
+      color-mix(in srgb, var(--da-bg) 62%, transparent) 0,
+      color-mix(in srgb, var(--da-bg) 86%, transparent) 58%,
+      var(--da-bg) 98%),
+    linear-gradient(90deg, color-mix(in srgb, var(--da-bg) 68%, transparent), transparent 62%);
+}
+[data-da="wakfu"].da-guilde-header .da-module-icon {
+  width: 52px;
+  height: 52px;
+  border: 2px solid var(--da-outline);
+  border-radius: 12px 5px 12px 5px;
+  background: var(--da-field);
+  box-shadow: 0 3px 0 var(--da-outline);
+}
+[data-da="wakfu"].da-guilde-header .da-title {
+  font-size: clamp(2.1rem, 5vw, 3.6rem);
+  text-shadow: 0 2px 0 var(--da-outline);
+}
+html.light [data-da="wakfu"].da-guilde-header .da-title { text-shadow: none; }
+[data-da="wakfu"].da-guilde-header p {
+  max-width: 62ch;
+  border-left-color: var(--da-acc2);
+  color: var(--da-muted);
+}
+.da-guilde-tabs {
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 40%, transparent);
+}
+.da-guilde-tab {
+  min-height: 40px;
+  border: 1.5px solid transparent;
+  border-radius: 7px 4px 7px 4px;
+  color: var(--da-muted);
+  font-family: var(--da-font-text);
+  font-weight: 600;
+  font-size: 13px;
+}
+.da-guilde-tab:hover {
+  background: var(--da-field);
+  color: var(--da-ink);
+}
+.da-guilde-tab[aria-current="page"] {
+  border-color: var(--da-outline);
+  background: var(--da-acc);
+  color: var(--da-on);
+  box-shadow: 0 2px 0 var(--da-outline);
+}
+.da-guilde-panel {
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 38%, transparent);
+}
+.da-guilde-heading {
+  margin: 0;
+  font-family: var(--da-font-title);
+  font-size: clamp(1.35rem, 2.6vw, 1.9rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: .015em;
+  color: var(--da-ink);
+}
+.da-guilde-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  padding: 2px 8px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 5px 7px 4px 6px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-family: var(--da-font-mono);
+  font-size: 10px;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+.da-guilde-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-family: var(--da-font-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color .15s, background-color .15s;
+}
+.da-guilde-btn:hover { border-color: var(--da-acc2); background: var(--da-panel); }
+.da-guilde-btn-main {
+  background: var(--da-acc);
+  color: var(--da-on);
+  box-shadow: 0 2px 0 var(--da-outline);
+}
+.da-guilde-btn-main:hover { background: color-mix(in srgb, var(--da-acc) 88%, var(--da-plank)); }
+.da-guilde-link {
+  color: var(--da-acc-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.da-guilde-link:hover { color: var(--da-ink); text-decoration: underline; text-underline-offset: 2px; }
+.da-guilde-banner {
+  overflow: hidden;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-field);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 42%, transparent);
+}
+.da-guilde-step {
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: color-mix(in srgb, var(--da-field) 55%, var(--da-card));
+}
+.da-guilde-step-done {
+  border-color: color-mix(in srgb, var(--da-ok) 42%, var(--da-line));
+  background: color-mix(in srgb, var(--da-ok) 8%, var(--da-card));
+}
+.da-guilde-post {
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 35%, transparent);
+}
+.da-guilde-post-seal {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 50%;
+  background: var(--da-amber);
+  color: var(--da-plank-ink);
+}
+.da-guilde-quote {
+  border: 1.5px solid var(--da-line);
+  border-left: 3px solid var(--da-acc2);
+  border-radius: 6px 3px 6px 3px;
+  background: color-mix(in srgb, var(--da-field) 62%, var(--da-card));
+}
+.da-guilde-toc-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 5px 8px;
+  border: 1.5px solid transparent;
+  border-radius: 6px 3px 6px 3px;
+  color: var(--da-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.da-guilde-toc-link:hover {
+  border-color: var(--da-line);
+  background: var(--da-field);
+  color: var(--da-acc-ink);
+}
+.da-guilde-chapter h2 { scroll-margin-top: 6rem; }
+.da-guilde-manifesto {
+  border-left: 2px solid var(--da-acc2);
+  padding-left: 1rem;
+  color: var(--da-ink);
+  font-size: .9375rem;
+  line-height: 1.7;
+}
+.da-guilde-manifesto p + p { margin-top: .65rem; }
+.da-guilde-manifesto-list {
+  margin: .55rem 0;
+  padding-left: 1.1rem;
+  list-style: disc;
+}
+.da-guilde-manifesto-list li + li { margin-top: .3rem; }
+[data-da="wakfu"].da-guilde-page .rounded-2xl,
+[data-da="wakfu"].da-guilde-page .rounded-xl {
+  border-radius: 10px 5px 10px 5px;
+}
+

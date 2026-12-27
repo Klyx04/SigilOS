@@ -45,14 +45,46 @@ export interface RaidDefinition {
   achievements: RaidAchievementDefinition[];
 }
 
-/** Vue consommée par l'onglet Succès & Avis (même forme qu'un donjon + monstres objectifs). */
+/**
+ * Objectif **granulaire** d'un succès de raid : un monstre = une coche simple
+ * (`raid-ach-9044-8278`), ou pour Exploration / Sel (sans monstre) le succès lui-même.
+ */
+export interface RaidObjectiveDefinition {
+  key: string;
+  achievementId: string;
+  challengeId: string;
+  slug: string;
+  /** Nom affiché : nom du monstre, ou nom du succès s'il n'a pas de monstre. */
+  name: string;
+  /** Nom unique en base (`Challenge.name` est @unique). */
+  dbName: string;
+  description: string;
+  points: number;
+  iconId: number;
+  mob: RaidMobObjective | null;
+  groupKey: string;
+  groupName: string;
+  groupIconId: number;
+  groupHasMobs: boolean;
+}
+
+/** Vue consommée par l'onglet Succès & Avis (une ligne = un objectif cochable). */
 export interface RaidTabAchievement {
   id: string;
   points: number;
   description: string | null;
   imageUrl: string | null;
   challenge: { id: string; name: string; iconUrl: string | null };
-  mobs: RaidMobObjective[];
+  /** Sprite réel du monstre objectif (null pour Exploration / Sel). */
+  mobImageUrl: string | null;
+  raidGroup: {
+    key: string;
+    name: string;
+    iconUrl: string | null;
+    hasMobs: boolean;
+    index: number;
+    total: number;
+  };
 }
 
 export interface RaidTabEntry {
@@ -79,7 +111,8 @@ export const RAID_CATALOG: readonly RaidDefinition[] = [
     slug: "raid-sanctuaire-jardins-eternels",
     bossName: "Raid",
     level: 200,
-    imageUrl: "/assets/calendar/calendar_raid_sanctuaire.jpg",
+    // Visuel réel du client (Reine Écarlate, gfx 2601) — jamais une illustration IA.
+    imageUrl: "/assets/dofus/monsters/2601.webp",
     achievements: [
       {
         key: "sanctuaire-exploration",
@@ -154,7 +187,8 @@ export const RAID_CATALOG: readonly RaidDefinition[] = [
     slug: "raid-gouffre-gigalodon",
     bossName: "Raid",
     level: 200,
-    imageUrl: "/assets/calendar/calendar_raid_gigalodon.jpg",
+    // Visuel réel du client (Willorque, gfx 2635) — jamais une illustration IA.
+    imageUrl: "/assets/dofus/monsters/2635.webp",
     achievements: [
       {
         key: "gigalodon-exploration",
@@ -261,4 +295,78 @@ export function listRaidMobs(): RaidMobObjective[] {
     }
   }
   return [...byId.values()];
+}
+
+/**
+ * Objectifs granulaires d'un succès : **un par monstre** quand il y en a, sinon le succès
+ * lui-même (Exploration / Sel). Les ids sont déterministes (`raid-ach-9044-8278`).
+ */
+export function raidObjectivesForAchievement(
+  achievement: RaidAchievementDefinition
+): RaidObjectiveDefinition[] {
+  if (achievement.mobs.length === 0) {
+    return [
+      {
+        key: achievement.key,
+        achievementId: achievement.achievementId,
+        challengeId: achievement.challengeId,
+        slug: achievement.slug,
+        name: achievement.name,
+        dbName: achievement.name,
+        description: achievement.description,
+        points: achievement.points,
+        iconId: achievement.iconId,
+        mob: null,
+        groupKey: achievement.key,
+        groupName: achievement.name,
+        groupIconId: achievement.iconId,
+        groupHasMobs: false,
+      },
+    ];
+  }
+  return achievement.mobs.map((mob) => ({
+    key: `${achievement.key}-${mob.id}`,
+    achievementId: `${achievement.achievementId}-${mob.id}`,
+    challengeId: `${achievement.challengeId}-${mob.id}`,
+    slug: `${achievement.slug}-${mob.id}`,
+    name: mob.name,
+    dbName: `${mob.name} — ${achievement.name}`,
+    description: achievement.description,
+    points: achievement.points,
+    iconId: achievement.iconId,
+    mob,
+    groupKey: achievement.key,
+    groupName: achievement.name,
+    groupIconId: achievement.iconId,
+    groupHasMobs: true,
+  }));
+}
+
+/** Tous les objectifs granulaires des 2 raids (22 : 19 monstres + 3 objectifs sans monstre). */
+export function listRaidObjectives(): RaidObjectiveDefinition[] {
+  const out: RaidObjectiveDefinition[] = [];
+  for (const raid of RAID_CATALOG) {
+    for (const achievement of raid.achievements) {
+      out.push(...raidObjectivesForAchievement(achievement));
+    }
+  }
+  return out;
+}
+
+/** Objectif granulaire par id Prisma déterministe. */
+export function findRaidObjectiveById(achievementId: string | null | undefined): {
+  raid: RaidDefinition;
+  achievement: RaidAchievementDefinition;
+  objective: RaidObjectiveDefinition;
+} | null {
+  if (!achievementId) return null;
+  for (const raid of RAID_CATALOG) {
+    for (const achievement of raid.achievements) {
+      const objective = raidObjectivesForAchievement(achievement).find(
+        (item) => item.achievementId === achievementId
+      );
+      if (objective) return { raid, achievement, objective };
+    }
+  }
+  return null;
 }

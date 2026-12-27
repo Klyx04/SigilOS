@@ -15,7 +15,6 @@ import {
   Radar,
   RotateCcw,
   Search,
-  Swords,
   Trophy,
   Users,
   X,
@@ -54,7 +53,7 @@ import { SuccesMemberDrawer } from "@/components/succes/SuccesMemberDrawer";
 import { SuccesAvisTracker } from "@/components/succes/SuccesAvisTracker";
 import { CompareGroupModal } from "@/components/succes/CompareGroupModal";
 import { getRaidAchievements } from "@/server/actions/raid-achievement-actions";
-import { raidMobsForAchievementId, type RaidMobObjective } from "@/lib/raid-achievements";
+
 import { GameIcon } from "@/components/shared/game-icon";
 import { SuccesCharacterSelect, SuccesClassIcon } from "@/components/succes/succes-character-select";
 import {
@@ -71,8 +70,17 @@ interface Achievement {
   description?: string | null;
   imageUrl?: string | null;
   challenge: { id: string; name: string; iconUrl?: string | null };
-  /** Monstres objectifs d'un succès de raid (catégorie Raid 208). */
-  mobs?: RaidMobObjective[] | null;
+  /** Sprite réel du monstre objectif (objectif granulaire d'un raid, lot 27/12). */
+  mobImageUrl?: string | null;
+  /** Groupe d'appartenance d'un objectif de raid (succès de la catégorie 208). */
+  raidGroup?: {
+    key: string;
+    name: string;
+    iconUrl: string | null;
+    hasMobs: boolean;
+    index: number;
+    total: number;
+  } | null;
 }
 
 interface Dungeon {
@@ -125,32 +133,6 @@ function normalizeMemberSearch(value: string): string {
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
-}
-
-function RaidMobChips({ mobs }: { mobs?: RaidMobObjective[] | null }) {
-  if (!mobs || mobs.length === 0) return null;
-  return (
-    <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Monstres associés">
-      {mobs.map((mob) => (
-        <li
-          key={mob.id}
-          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background/60 px-2 py-0.5 text-[11px] font-semibold text-muted-foreground"
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={`/api/assets-dofus/monsters/${mob.id}`}
-            alt=""
-            className="h-4 w-4 shrink-0 object-contain"
-            loading="lazy"
-            onError={(event) => {
-              event.currentTarget.style.display = "none";
-            }}
-          />
-          {mob.name}
-        </li>
-      ))}
-    </ul>
-  );
 }
 
 function DirectoryMemberRow({ member }: { member: DirectoryMember }) {
@@ -739,7 +721,13 @@ export function SuccesAvisClient({
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
-            <Swords className="h-4 w-4" aria-hidden="true" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/assets/dofus/icons/crossedSwords.png"
+              alt=""
+              aria-hidden="true"
+              className="h-4 w-4 object-contain"
+            />
             Raids
           </button>
           <button
@@ -1205,7 +1193,6 @@ export function SuccesAvisClient({
                                         {entry.description}
                                       </p>
                                     )}
-                                    <RaidMobChips mobs={raidMobsForAchievementId(entry.achievementId)} />
                                     <div className="mt-1 flex flex-wrap items-center gap-2">
                                       <div className="h-1.5 w-20 overflow-hidden rounded-full border border-border bg-background">
                                         <div
@@ -1381,13 +1368,45 @@ export function SuccesAvisClient({
                                   )}
                                 </button>
                                 <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border/80 bg-background p-1">
-                                  <DungeonAchievementIcon
-                                    achievement={achievement}
-                                    className="h-full w-full"
-                                    fallbackClassName="h-4 w-4"
-                                  />
+                                  {achievement.mobImageUrl ? (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img
+                                      src={achievement.mobImageUrl}
+                                      alt=""
+                                      aria-hidden="true"
+                                      className="h-full w-full shrink-0 object-contain"
+                                      loading="lazy"
+                                      onError={(event) => {
+                                        event.currentTarget.style.display = "none";
+                                      }}
+                                    />
+                                  ) : (
+                                    <DungeonAchievementIcon
+                                      achievement={achievement}
+                                      className="h-full w-full"
+                                      fallbackClassName="h-4 w-4"
+                                    />
+                                  )}
                                 </div>
                                 <div className="min-w-0 flex-1">
+                                  {achievement.raidGroup?.hasMobs && (
+                                    <p className="mb-0.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                                      {achievement.raidGroup.iconUrl ? (
+                                        // eslint-disable-next-line @next/next/no-img-element
+                                        <img
+                                          src={achievement.raidGroup.iconUrl}
+                                          alt=""
+                                          aria-hidden="true"
+                                          className="h-3.5 w-3.5 shrink-0 object-contain"
+                                          loading="lazy"
+                                          onError={(event) => {
+                                            event.currentTarget.style.display = "none";
+                                          }}
+                                        />
+                                      ) : null}
+                                      <span className="truncate">{achievement.raidGroup.name}</span>
+                                    </p>
+                                  )}
                                   <p
                                     className={cn(
                                       "text-sm font-semibold",
@@ -1401,7 +1420,6 @@ export function SuccesAvisClient({
                                       {achievement.description || "Mécanique du succès dans la fiche."}
                                     </p>
                                   )}
-                                  <RaidMobChips mobs={achievement.mobs} />
                                 </div>
                               </div>
                               <div className="flex flex-wrap items-center gap-2 sm:justify-end">

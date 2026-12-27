@@ -19,7 +19,7 @@ import { getDiscordApiCode, getDiscordApiStatus } from "@/lib/discord-api-errors
 import { DOFUS_CLASSES } from "@/lib/dofus-assets";
 import { getMultiDungeons, achievementLines, embedCoverUrl, formatDiscordDateStamp, mergeMultiDungeonTargetDates, mergeMultiDungeonRequiredClasses, getDjDungeonStats, getMultiMessageIds, withMultiMessageIds, getDjCreatorClass, withDjCreatorClass, isDjDungeonClosed, withDjDungeonsClosed, openDjDungeonIndexes, resolveDjJoinCapacity } from "@/lib/dungeon-finder-utils";
 import { visibleDungeonAchievements } from "@/lib/dungeon-no-achievement";
-import { findRaidAchievementById, isSyntheticRaidDungeonId } from "@/lib/raid-achievements";
+import { findRaidObjectiveById, isSyntheticRaidDungeonId } from "@/lib/raid-achievements";
 import { ensureRaidCatalogRows } from "@/server/raid-achievements";
 import {
     extractDjPostAchievementTargets,
@@ -4703,8 +4703,8 @@ export async function toggleAchievementCompleted(
     if (!slot) return { success: false, error: "Personnage inconnu." };
 
     if (isSyntheticRaidDungeonId(dungeonId)) {
-        const raidAchievement = findRaidAchievementById(achievementId);
-        if (!raidAchievement || raidAchievement.raid.dungeonId !== dungeonId) {
+        const raidObjective = findRaidObjectiveById(achievementId);
+        if (!raidObjective || raidObjective.raid.dungeonId !== dungeonId) {
             return { success: false, error: "Succès de raid inconnu." };
         }
         // Les lignes de jeu Raids sont matérialisées à la demande (aucune migration).
@@ -5111,7 +5111,7 @@ export async function getDungeonDirectory(
 
             return {
                 achievementId: a.id,
-                achievementName: a.challenge.name,
+                achievementName: findRaidObjectiveById(a.id)?.objective.name ?? a.challenge.name,
                 // 🐛 Demande user du 12/10/2026 : « je veux le vrai dialogue de la mécanique
                 // pour chaque succès […] interne/public » — l'interne n'affichait que le nom.
                 // 10/12/2026 : la mécanique du succès « Spécial » vit **sur la ligne du succès**

@@ -6,6 +6,7 @@ import { ArrowLeft, GalleryVerticalEnd } from "lucide-react";
 
 import { auth } from "@/auth";
 import { PublicHeader } from "@/components/layout/public-header";
+import { DaWakfuFilters } from "@/components/da/DaWakfuFilters";
 import { GalacticFooter } from "@/components/layout/galactic-footer";
 import { JsonLd } from "@/components/shared/json-ld";
 import { MonsterFicheView } from "@/components/succes/MonsterFicheView";
@@ -117,8 +118,13 @@ export default async function MonsterFichePage({ params }: PageProps) {
     ];
 
     return (
-        <div className="registre relative min-h-screen w-full flex flex-col bg-background font-sans selection:bg-success/30 landing-theme text-foreground">
-            <PublicHeader user={session?.user} activePage="boss" isMember={userContext.isMember} />
+        <div
+            data-da="wakfu"
+            data-block="emeraude"
+            className="da-public da-grain da-bestiaire-page registre relative min-h-screen w-full flex flex-col bg-background font-sans selection:bg-success/30 landing-theme text-foreground"
+        >
+            <DaWakfuFilters />
+            <PublicHeader user={session?.user} activePage="boss" isMember={userContext.isMember} surface="wakfu" />
 
             <JsonLd id="json-ld-bestiaire-monstre" nonce={nonce} data={jsonLdData} />
 
@@ -127,7 +133,7 @@ export default async function MonsterFichePage({ params }: PageProps) {
                 <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                     <Link
                         href="/boss"
-                        className="inline-flex items-center gap-2 text-xs font-bold text-zinc-400 hover:text-zinc-100 transition-colors bg-surface/60 border border-border px-3.5 py-1.5 rounded-full backdrop-blur-md"
+                        className="da-public-back inline-flex items-center gap-2 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors bg-surface/60 border border-border px-3.5 py-1.5"
                     >
                         <ArrowLeft className="w-3.5 h-3.5" />
                         {fr ? "Toutes les fiches (boss, avis, titans, monstres)" : "All pages (bosses, bounties, titans, monsters)"}
@@ -136,7 +142,7 @@ export default async function MonsterFichePage({ params }: PageProps) {
                         <GameDataVersionBadge locale={locale} />
                         <Link
                             href="/bestiaire"
-                            className="inline-flex items-center gap-2 text-xs font-bold text-foreground bg-surface/60 border border-border hover:border-border-strong px-3.5 py-1.5 rounded-full backdrop-blur-md transition-colors"
+                            className="da-btn inline-flex items-center gap-2 text-xs font-bold text-foreground bg-surface/60 border border-border hover:border-border-strong px-3.5 py-1.5 transition-colors"
                         >
                             <GalleryVerticalEnd className="w-3.5 h-3.5" />
                             {t.bossPage.bestiaryHub.linkFromFiche}

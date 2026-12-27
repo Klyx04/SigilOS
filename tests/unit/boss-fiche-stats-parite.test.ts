@@ -92,10 +92,17 @@ describe("bloc de stats partagé — câblage des trois surfaces", () => {
         expect(code).toContain("Aucun butin renseigné pour ce titan.");
     });
 
-    it("l'overlay n'est pas refondu mais garde les mêmes assets (décision du 30/10/2026)", () => {
+    it("l'overlay rend la fiche partagée (mêmes pictos/stats que l'Encyclopédie, plus de legacy)", () => {
         const code = read(OVERLAY);
-        expect(code).toContain("/assets/dofus/stats/pv.png");
-        expect(code).toContain("/assets/dofus/stats/resNeutre.png");
+        // L'overlay ne réimplémente plus stats/sorts/butin : il monte les composants partagés.
+        expect(code).toContain("SuccesBossGuide");
+        expect(code).toContain("SuccesTitanTab");
+        expect(code).toContain("SuccesMonstresTab");
+        expect(code).toContain("SuccesAvisTab");
+        expect(code).not.toContain("ResistBar");
+        // Les pictos officiels restent dans MonsterStatsSummary (rendu par la fiche partagée).
+        expect(read(COMPONENT)).toContain("/assets/dofus/stats/pv.png");
+        expect(read(COMPONENT)).toContain("/assets/dofus/stats/resNeutre.png");
     });
 
     it("le composant n'utilise que les pictogrammes Dofus officiels", () => {

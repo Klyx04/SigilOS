@@ -56,6 +56,8 @@ export const en: Translations = {
     tools: {
         rushTitle: "Sylvan Rush",
         rushHint: "Current stage, /travel, resume",
+        encyclopedieTitle: "Encyclopedia",
+        encyclopedieHint: "Bosses, dungeons, bounties, titans & bestiary",
         bossTitle: "Boss & Dungeon Guides",
         bossHint: "Spells, ranges, resistances",
         bestiaireTitle: "Bestiary",
@@ -161,6 +163,9 @@ export const en: Translations = {
             rushTitle: "Sylvan Rush",
             rushGain: "Quest HUD, instant checkpoint resume, and copyable /travel coordinates",
             rushCta: "Launch Guide",
+            encyclopedieTitle: "Encyclopedia",
+            encyclopedieGain: "Boss & dungeon sheets, wanted bounties, titans, raids and the full bestiary by family",
+            encyclopedieCta: "Open the encyclopedia",
             bossTitle: "Boss Encyclopedia",
             bossGain: "Weaknesses, critical spells, invulnerability delocks, and strategies",
             bossCta: "View Boss Guide",

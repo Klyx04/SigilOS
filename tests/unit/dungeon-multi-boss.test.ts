@@ -28,12 +28,13 @@ describe("dungeon-multi-boss — configuration et helpers", () => {
         expect(isMultiBossDungeon({ slug: "bouftou-royal", bossName: "Bouftou Royal" })).toBe(false);
     });
 
-    it("intègre le support multi-boss dans l'overlay et les fiches", () => {
-        expect(OVERLAY).toContain("getMultiBossConfig");
-        expect(OVERLAY).toContain("isMultiBoss");
+    it("intègre le support multi-boss dans l'overlay (via la fiche partagée) et les fiches", () => {
+        // L'overlay ne duplique plus la logique : il rend SuccesBossGuide, seul porteur multi-boss.
+        expect(OVERLAY).toContain("SuccesBossGuide");
+        expect(INTERNAL_GUIDE).toContain("getMultiBossConfig");
+        expect(INTERNAL_GUIDE).toContain("isSelectedMulti");
+        expect(INTERNAL_GUIDE).toContain("locationImageUrl");
         expect(PUBLIC_DETAIL).toContain("getMultiBossConfig");
         expect(PUBLIC_DETAIL).toContain("locationImageUrl");
-        expect(INTERNAL_GUIDE).toContain("getMultiBossConfig");
-        expect(INTERNAL_GUIDE).toContain("locationImageUrl");
     });
 });

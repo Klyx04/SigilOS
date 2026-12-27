@@ -34,7 +34,8 @@ describe("Overlay — notifications et portail de la modale publique", () => {
         const overlay = stripComments(read(OVERLAY));
         expect(overlay).toContain("portalContainer={rootRef.current?.ownerDocument.body ?? null}");
         expect(stripComments(read(MODAL))).toContain("portalContainer={portalContainer}");
-        expect(stripComments(read(DIALOG))).toContain("container={portalContainer}");
+        // Le DialogContent accepte le conteneur explicite ET retombe sur la PiP via contexte.
+        expect(stripComments(read(DIALOG))).toContain("container={portalContainer ?? pipContainer}");
     });
 
     it("un bloc validé (ou un Dofus obtenu) produit un toast d'overlay", () => {

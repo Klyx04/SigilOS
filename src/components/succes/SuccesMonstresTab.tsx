@@ -22,8 +22,10 @@ import { MonsterFicheView, type MonsterFichePayload } from "@/components/succes/
 import { MonsterFamilyFilter } from "@/components/succes/MonsterFamilyFilter";
 import { MonsterImage } from "@/components/succes/BountyFicheView";
 import { monsterFicheHref } from "@/lib/monster-fiche";
+import { useEncyclopedieEmbed } from "./encyclopedie-embed";
 
-export function SuccesMonstresTab() {
+export function SuccesMonstresTab({ initialMonster = null }: { initialMonster?: string | null } = {}) {
+    const embed = useEncyclopedieEmbed();
     const [search, setSearch] = useState("");
     const [list, setList] = useState<BestiaireEntry[]>([]);
     const [loadingList, setLoadingList] = useState(true);
@@ -83,8 +85,21 @@ export function SuccesMonstresTab() {
     useEffect(() => {
         if (autoSelectedRef.current || loadingList || list.length === 0) return;
         autoSelectedRef.current = true;
+        if (initialMonster) {
+            const key = initialMonster.trim().toLowerCase();
+            const match = list.find(
+                (entry) =>
+                    (entry.slug ?? "").toLowerCase() === key ||
+                    entry.id.toLowerCase() === key ||
+                    entry.bossName.toLowerCase() === key
+            );
+            if (match) {
+                setSelectedSlug(match.slug ?? match.id);
+                return;
+            }
+        }
         setSelectedSlug(list[0].slug ?? list[0].id);
-    }, [loadingList, list]);
+    }, [loadingList, list, initialMonster]);
 
     const publicHref = fiche ? monsterFicheHref(fiche.name) : null;
 
@@ -151,7 +166,7 @@ export function SuccesMonstresTab() {
 
             {/* ── FICHE (rendu partagé avec `/bestiaire/<slug>`) ─────────────── */}
             <div className="min-w-0 space-y-3">
-                {publicHref && (
+                {publicHref && !embed.embedded && (
                     <div className="flex justify-end">
                         <Link
                             href={publicHref}

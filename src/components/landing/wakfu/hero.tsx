@@ -58,13 +58,8 @@ export function LandingHero({ autoOnboardingOn = true }: LandingHeroProps) {
                                     },
                                     {
                                         href: "/boss",
-                                        icon: "/assets/worldmap/dungeon-boss.png",
-                                        label: t.tools.bossTitle,
-                                    },
-                                    {
-                                        href: "/bestiaire",
-                                        icon: "/assets/dofus/icons/archimonster.png",
-                                        label: t.tools.bestiaireTitle,
+                                        icon: "/assets/dofus/modules/encyclopedia_2x.png",
+                                        label: t.tools.encyclopedieTitle,
                                     },
                                     {
                                         href: "/carte-du-monde",

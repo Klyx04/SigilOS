@@ -151,11 +151,15 @@ describe("lot 6 — la provenance est dite jusque dans les surfaces internes", (
         expect(src).toContain('source: "local" | "network" | "empty"');
     });
 
-    it("les trois surfaces internes affichent le repli réseau", () => {
-        for (const file of [BOSS_GUIDE, TITAN, OVERLAY]) {
+    it("les surfaces internes affichent le repli réseau (et l'overlay rend ces mêmes surfaces)", () => {
+        for (const file of [BOSS_GUIDE, TITAN]) {
             const src = read(file);
             expect(src, file).toContain('source === "network"');
             expect(src, file).toMatch(/repli réseau|network fallback/);
         }
+        const overlay = read(OVERLAY);
+        expect(overlay).toContain("SuccesBossGuide");
+        expect(overlay).toContain("SuccesTitanTab");
+        expect(overlay).not.toContain("ResistBar");
     });
 });

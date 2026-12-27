@@ -11,6 +11,8 @@ interface BossOverlayButtonProps {
   /** Boss transmis à l'overlay au premier affichage (facultatif). */
   monsterName?: string;
   dungeonName?: string;
+  /** Onglet Encyclopédie à ouvrir (mêmes onglets que la page interne). */
+  tab?: "boss" | "avis" | "anomalies" | "titans" | "raids" | "monstres";
   className?: string;
 }
 
@@ -25,6 +27,7 @@ export function BossOverlayButton({
   guildId = "public",
   monsterName,
   dungeonName,
+  tab,
   className,
 }: BossOverlayButtonProps) {
   const { openBossOverlay, isOpen } = useBossOverlay(guildId);
@@ -34,7 +37,9 @@ export function BossOverlayButton({
     <button
       type="button"
       onClick={() =>
-        openBossOverlay(monsterName ? { monsterName, dungeonName } : undefined)
+        openBossOverlay(
+          monsterName || dungeonName || tab ? { monsterName, dungeonName, tab } : undefined
+        )
       }
       title={
         locale === "en"
@@ -42,18 +47,13 @@ export function BossOverlayButton({
           : "Ouvre une mini-fenêtre détachable par-dessus votre jeu Dofus"
       }
       aria-pressed={isOpen}
-      className={cn(
-        "inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold transition-all duration-150",
-        isOpen
-          ? "border-warning bg-warning/20 text-warning ring-1 ring-warning/40"
-          : "border-warning/40 bg-warning/10 text-warning hover:border-warning/70 hover:bg-warning/20",
-        className
-      )}
+      className={cn("da-btn da-overlay-open-btn", className)}
+      data-open={isOpen ? "true" : undefined}
     >
-      <PictureInPicture2 className="h-4 w-4 shrink-0" />
+      <PictureInPicture2 className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span>{t.bossPage.overlayButton}</span>
       {isOpen && (
-        <span className="ml-0.5 h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
+        <span className="ml-0.5 h-1.5 w-1.5 rounded-full bg-[var(--da-ok)]" aria-hidden="true" />
       )}
     </button>
   );

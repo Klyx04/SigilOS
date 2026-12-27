@@ -57,16 +57,21 @@ describe("simulation — monstres posables dans la salle (boss compris)", () => 
         expect(code).not.toMatch(/!\s*m\.isBoss/);
     });
 
-    it("⑤ l'overlay ne renvoie plus sur la fiche du boss principal quand on choisit un autre boss", () => {
+    it("⑤ l'overlay (via la fiche partagée) ne renvoie plus sur le boss principal quand on choisit un autre boss", () => {
         // Même maladie que la grille : `if (m.isBoss || …) setActiveMonsterName(null)`
-        // rendait Sylargh (ou les 3 autres Cavaliers) inaccessibles — le clic ramenait au
-        // boss de l'en-tête. Seul CE boss doit ramener à l'état par défaut.
-        // Depuis les donjons **multi-boss**, le boss de l'en-tête est `effectiveBossName`
-        // (config du donjon) : la garde accepte cette branche, jamais le filtre `isBoss`.
-        const code = readFileSync("src/components/boss-overlay/BossOverlayClient.tsx", "utf8");
+        // rendait Sylargh (ou les 3 autres Cavaliers) inaccessibles. L'overlay rend désormais
+        // la fiche partagée `SuccesBossGuide`, seule porteuse de la sélection de monstre.
+        const overlay = readFileSync("src/components/boss-overlay/BossOverlayClient.tsx", "utf8");
+        expect(overlay).toContain("SuccesBossGuide");
+        const code = readFileSync("src/components/succes/SuccesBossGuide.tsx", "utf8");
+        expect(code).toContain("getMultiBossConfig");
         expect(code).not.toMatch(/if \(m\.isBoss \|\| m\.name === selected\?\.bossName\)/);
+        // Le boss secondaire sélectionné remplace bien le focus ; seul le focus courant se
+        // désélectionne (jamais un filtre `isBoss` qui rendrait Sylargh inatteignable).
         expect(code).toMatch(
-            /setActiveMonsterName\(m\.name === \(isMultiBoss \? effectiveBossName : selected\?\.bossName\) \? null : m\.name\)/
+            /if \(m\.name === \(activeMonsterName \?\? focusOf\(d\)\)\) \{\s*setActiveMonsterName\(null\);/
         );
+        expect(code).toMatch(/setActiveMonsterName\(m\.name\);/);
+        expect(code).not.toMatch(/if \(m\.isBoss \|\|/);
     });
 });

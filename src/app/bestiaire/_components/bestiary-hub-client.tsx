@@ -174,9 +174,9 @@ export function BestiaryHubClient({ hub, labels, locale = "fr" }: BestiaryHubCli
     const isSearching = cleanQuery.length > 0;
 
     return (
-        <div className="space-y-6">
+        <div className="da-bestiaire-hub space-y-6">
             {/* Search and Filters Bar */}
-            <div className="p-4 rounded-xl border border-border bg-surface/50 backdrop-blur-md space-y-3 shadow-xs">
+            <div className="da-public-filterbar p-4 rounded-xl border border-border bg-surface/50 backdrop-blur-md space-y-3 shadow-xs">
                 <div className="flex flex-col sm:flex-row gap-3">
                     {/* Search Input */}
                     <div className="relative flex-1">
@@ -189,7 +189,7 @@ export function BestiaryHubClient({ hub, labels, locale = "fr" }: BestiaryHubCli
                                 setVisibleMonstersCount(MONSTERS_PER_PAGE);
                             }}
                             placeholder={labels.searchPlaceholder}
-                            className="w-full h-10 pl-10 pr-9 rounded-lg bg-background/80 border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-border-strong transition-colors"
+                            className="da-public-input w-full h-10 pl-10 pr-9 rounded-lg bg-background/80 border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-border-strong transition-colors"
                         />
                         {searchQuery && (
                             <button
@@ -243,7 +243,7 @@ export function BestiaryHubClient({ hub, labels, locale = "fr" }: BestiaryHubCli
                         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
                             {matchedMonsters.slice(0, visibleMonstersCount).map((monster) => {
                                 const sprite = monsterSpriteUrl(monster.monsterId);
-                                const cardClass = "flex items-center gap-2.5 rounded-xl border border-border bg-surface/50 hover:bg-surface hover:border-border-strong p-2.5 transition-colors group";
+                                const cardClass = "da-public-card flex items-center gap-2.5 rounded-xl border border-border bg-surface/50 hover:bg-surface hover:border-border-strong p-2.5 transition-colors group";
                                 const content = (
                                     <>
                                         {sprite ? (
@@ -294,7 +294,7 @@ export function BestiaryHubClient({ hub, labels, locale = "fr" }: BestiaryHubCli
                                 <button
                                     type="button"
                                     onClick={() => setVisibleMonstersCount(prev => prev + MONSTERS_PER_PAGE)}
-                                    className="px-4 py-2 rounded-lg bg-surface border border-border hover:border-border-strong text-xs font-semibold text-foreground cursor-pointer transition-colors"
+                                    className="da-btn da-public-more px-4 py-2 rounded-lg bg-surface border border-border hover:border-border-strong text-xs font-semibold text-foreground cursor-pointer transition-colors"
                                 >
                                     Afficher plus ({matchedMonsters.length - visibleMonstersCount} restants)
                                 </button>
@@ -330,7 +330,7 @@ export function BestiaryHubClient({ hub, labels, locale = "fr" }: BestiaryHubCli
                             return (
                             <section
                                 key={family.raceId}
-                                className="rounded-xl border border-border bg-surface/30 p-4 sm:p-5 space-y-3"
+                                className="da-public-panel rounded-xl border border-border bg-surface/30 p-4 sm:p-5 space-y-3"
                                 style={{ contentVisibility: "auto", containIntrinsicSize: "auto 400px" }}
                             >
                                 <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border/50 pb-2.5">
@@ -353,7 +353,7 @@ export function BestiaryHubClient({ hub, labels, locale = "fr" }: BestiaryHubCli
                                 <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
                                     {visibleFamilyMonsters.map((monster) => {
                                         const sprite = monsterSpriteUrl(monster.monsterId);
-                                        const cardClass = "flex items-center gap-2 rounded-lg border border-border/80 bg-background/50 hover:bg-surface hover:border-border-strong p-2 transition-colors group";
+                                        const cardClass = "da-public-card flex items-center gap-2 rounded-lg border border-border/80 bg-background/50 hover:bg-surface hover:border-border-strong p-2 transition-colors group";
                                         const content = (
                                             <>
                                                 {sprite ? (
@@ -406,7 +406,7 @@ export function BestiaryHubClient({ hub, labels, locale = "fr" }: BestiaryHubCli
                                                     [family.raceId]: true,
                                                 }))
                                             }
-                                            className="inline-flex min-h-11 items-center rounded-lg border border-border bg-background/60 px-3.5 text-xs font-semibold text-foreground transition-colors hover:border-border-strong hover:bg-surface"
+                                            className="da-btn inline-flex min-h-11 items-center rounded-lg border border-border bg-background/60 px-3.5 text-xs font-semibold text-foreground transition-colors hover:border-border-strong hover:bg-surface"
                                         >
                                             {fr
                                                 ? `Afficher les ${hiddenInFamily} autres espèces`
@@ -423,7 +423,7 @@ export function BestiaryHubClient({ hub, labels, locale = "fr" }: BestiaryHubCli
                                 <button
                                     type="button"
                                     onClick={() => setVisibleFamiliesCount(prev => prev + FAMILIES_PER_PAGE)}
-                                    className="px-5 py-2.5 rounded-xl bg-surface border border-border hover:border-border-strong text-xs font-semibold text-foreground cursor-pointer transition-colors shadow-xs"
+                                    className="da-btn da-public-more px-5 py-2.5 rounded-xl bg-surface border border-border hover:border-border-strong text-xs font-semibold text-foreground cursor-pointer transition-colors shadow-xs"
                                 >
                                     Afficher plus de familles ({filteredFamilies.length - visibleFamiliesCount} restantes)
                                 </button>

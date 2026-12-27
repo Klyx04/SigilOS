@@ -11,6 +11,8 @@ import { getBestiaireCatalog } from "@/server/actions/game-data-actions";
 import { listSiphonedNormalMonsterSlugs } from "@/server/game/normal-monster-scope";
 import { PublicBossCatalogClient } from "./_components/PublicBossCatalogClient";
 import { PublicBestiaryDirectory } from "@/components/public/PublicBestiaryDirectory";
+import { PublicEncyclopedieHero } from "@/components/public/PublicEncyclopedieHero";
+import { DaWakfuFilters } from "@/components/da/DaWakfuFilters";
 import { GameDataVersionBadge } from "@/components/shared/game-data-version-badge";
 import { BossOverlayButton } from "@/components/boss-overlay/boss-overlay-button";
 import { getUserContext } from "@/server/actions/user-actions";
@@ -67,8 +69,13 @@ export default async function PublicBossCatalogPage() {
   ];
 
   return (
-    <div className="registre relative min-h-screen w-full flex flex-col bg-background font-sans selection:bg-warning/30 landing-theme text-foreground">
-      <PublicHeader user={session?.user} activePage="boss" isMember={userContext.isMember} />
+    <div
+      data-da="wakfu"
+      data-block="emeraude"
+      className="da-public da-grain da-boss-page registre relative min-h-screen w-full flex flex-col bg-background font-sans selection:bg-warning/30 landing-theme text-foreground"
+    >
+      <DaWakfuFilters />
+      <PublicHeader user={session?.user} activePage="boss" isMember={userContext.isMember} surface="wakfu" />
 
       <JsonLd id="json-ld-boss" nonce={nonce} data={jsonLdData} />
 
@@ -77,44 +84,38 @@ export default async function PublicBossCatalogPage() {
         <div className="mb-6 flex items-center justify-between">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-xs font-bold text-zinc-400 hover:text-zinc-100 transition-colors bg-surface/60 border border-border px-3.5 py-1.5 rounded-full backdrop-blur-md"
+            className="da-public-back inline-flex items-center gap-2 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors bg-surface/60 border border-border px-3.5 py-1.5"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             {t.bossPage.backHome}
           </Link>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <GameDataVersionBadge locale={locale} />
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-border text-muted-foreground text-xs font-medium">
+            <span className="da-version-badge inline-flex items-center gap-1.5 border border-border px-3 py-1 text-muted-foreground text-xs font-medium">
               {t.bossPage.freeBadge}
             </span>
             <BossOverlayButton />
           </div>
         </div>
 
-        {/* En-tête de section */}
-        <div className="rounded-xl border border-border bg-surface/40 p-5 sm:p-7 mb-6">
-          <div className="space-y-2.5 max-w-2xl">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-              {t.bossPage.eyebrow}
-            </p>
-            <h1 className="text-2xl sm:text-4xl font-bold text-foreground">
-              {t.bossPage.title}
-            </h1>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              {t.bossPage.subtitle}
-            </p>
-            {documentedMonsters > 0 ? (
-              <Link
-                href="/bestiaire"
-                className="inline-flex items-center gap-2 text-xs font-bold text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground transition-colors"
-              >
-                {t.bossPage.bestiaryHub.linkFromBoss}
-                <span className="font-mono text-[11px] text-muted-foreground">({documentedMonsters})</span>
-              </Link>
-            ) : null}
-          </div>
-        </div>
+        {/* En-tête de section — scène Gouache originale + voile de lisibilité */}
+        <PublicEncyclopedieHero
+          eyebrow={t.bossPage.eyebrow}
+          title={t.bossPage.title}
+          description={t.bossPage.subtitle}
+          sceneSrc="/assets/landing/overlays-donjon.webp"
+        >
+          {documentedMonsters > 0 ? (
+            <Link
+              href="/bestiaire"
+              className="inline-flex items-center gap-2 text-xs font-bold text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground transition-colors"
+            >
+              {t.bossPage.bestiaryHub.linkFromBoss}
+              <span className="font-mono text-[11px] text-muted-foreground">({documentedMonsters})</span>
+            </Link>
+          ) : null}
+        </PublicEncyclopedieHero>
 
         {/* Bloc unique des surfaces publiques (boss/donjons, bestiaire, carte) */}
         <PublicBestiaryDirectory active="boss" locale={locale} />

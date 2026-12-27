@@ -4,8 +4,8 @@
  *
  *   · **public** (pas de guilde, ou sentinelle `"public"`) → `/boss/<slug|id>`
  *     (fiche publique, hors guilde) ;
- *   · **interne** → `/dashboard/<guildId>/succes?dungeon=<slug|id>&view=boss`
- *     (fiche boss du module).
+ *   · **interne** → `/dashboard/<guildId>/encyclopedie?onglet=boss&dungeon=<slug|id>`
+ *     (fiche boss du module Encyclopédie).
  *
  * Le segment préfère le `slug` public quand la donnée de jeu le porte, sinon
  * l'identifiant. `null` = aucun lien (jamais d'URL inventée).
@@ -21,5 +21,5 @@ export function dungeonFicheHref(
     if (segment === "") return null;
     const seg = encodeURIComponent(segment);
     if (!guildId || guildId === "public") return `/boss/${seg}`;
-    return `/dashboard/${guildId}/succes?dungeon=${seg}&view=boss`;
+    return `/dashboard/${guildId}/encyclopedie?onglet=boss&dungeon=${seg}`;
 }

@@ -24,7 +24,7 @@ import {
 } from "@/lib/level-brackets";
 
 const read = (path: string) => readFileSync(path, "utf8");
-const CLIENT = read("src/components/succes/SuccesClient.tsx");
+const CLIENT = read("src/components/encyclopedie/EncyclopedieClient.tsx");
 const GUIDE = read("src/components/succes/SuccesBossGuide.tsx");
 const PUBLIC_CATALOG = read("src/app/boss/_components/PublicBossCatalogClient.tsx");
 
@@ -74,22 +74,22 @@ describe("tranches de niveau — une seule échelle pour tout le projet", () => 
 
 describe("onglet « Raids » — filtre sur la DONNÉE, jamais sur une liste de noms", () => {
     it("l'onglet est déclaré, routé, et les fiches passent par `scope`", () => {
-        expect(CLIENT).toMatch(/type FicheTab = "boss" \| "anomalies" \| "bounties" \| "titans" \| "raids" \| "monstres";/);
+        expect(CLIENT).toMatch(/type EncyclopedieTab = "boss" \| "avis" \| "anomalies" \| "titans" \| "raids" \| "monstres";/);
         expect(CLIENT).toMatch(/\{ id: "raids", label: "Raids"/);
-        expect(CLIENT).toMatch(/value === "raids"/);
+        expect(CLIENT).toMatch(/active === "raids"/);
         expect(CLIENT).toMatch(
-            /activeFiche === "raids" \? \(\s*<SuccesBossGuide guildId=\{guildId\} scope="raid" \/>/
+            /active === "raids" && <SuccesBossGuide guildId=\{guildId\} scope="raid" \/>/
         );
         expect(CLIENT).toMatch(/scope="anomalie"/);
-        // Le booléen `anomalyOnly` est remplacé par le périmètre typé (une seule façon de filtrer).
+        // Le booléen `anomalyOnly` n'existe plus dans l'Encyclopédie : le périmètre typé suffit.
         expect(CLIENT).not.toContain("anomalyOnly");
     });
 
-    it("l'onglet « Monstres » du hub route vers la fiche de monstre partagée", () => {
+    it("l'onglet « Monstres » de l'Encyclopédie route vers la fiche de monstre partagée", () => {
         // 🎯 Demande user (11/10/2026) : « pas de fiche monstres normaux ni interne/ni publique ».
         expect(CLIENT).toMatch(/\{ id: "monstres", label: "Monstres"/);
-        expect(CLIENT).toMatch(/value === "monstres"/);
-        expect(CLIENT).toMatch(/activeFiche === "monstres" \? \(\s*<SuccesMonstresTab \/>/);
+        expect(CLIENT).toMatch(/active === "monstres"/);
+        expect(CLIENT).toMatch(/active === "monstres" && <SuccesMonstresTab \/>/);
     });
 
     it("le périmètre raid lit `isRaidBoss` — un raid publié demain entre sans code", () => {

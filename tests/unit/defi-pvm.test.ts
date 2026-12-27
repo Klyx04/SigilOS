@@ -215,8 +215,8 @@ describe("Défis PvM — isolation tenant, RBAC et source unique", () => {
     const ACTIONS = read("src/server/actions/defi-actions.ts");
     const TAB = read("src/components/succes/SuccesDefiTab.tsx");
     const EDITOR = read("src/components/succes/DefiEditorModal.tsx");
-    const CLIENT = read("src/components/succes/SuccesClient.tsx");
-    const PAGE = read("src/app/dashboard/[guildId]/succes/page.tsx");
+    const CLIENT = read("src/components/encyclopedie/EncyclopedieClient.tsx");
+    const PAGE = read("src/app/dashboard/[guildId]/defis/page.tsx");
     const DJ_CREATE = read("src/components/dungeon-finder/DjPostCreateModal.tsx");
     const DJ_ACTIONS = read("src/server/actions/dungeon-finder-actions.ts");
     const MIGRATION = read("prisma/migrations/20270212000000_add_guild_defis/migration.sql");
@@ -224,7 +224,7 @@ describe("Défis PvM — isolation tenant, RBAC et source unique", () => {
     it("les défis vivent par guilde : lecture filtrée, mutations gardées par challenges:manage + rate limit", () => {
         expect(ACTIONS).toContain("where: { guildId: internalGuildId }");
         expect(ACTIONS).toContain("canManageChallenges");
-        expect(ACTIONS).toContain("if (!user.isAdmin && !user.canManageChallenges)");
+        expect(ACTIONS).toContain("if (!user.canManageChallenges)");
         expect(ACTIONS).toContain("rateLimit(`defi-manage:");
         expect(ACTIONS).toContain("rateLimit(`defi-toggle:");
         expect(ACTIONS).toContain("defiId: { in: defiIds }");
@@ -237,35 +237,40 @@ describe("Défis PvM — isolation tenant, RBAC et source unique", () => {
         expect(ACTIONS).toContain('"DEFI_DELETED", defiId');
     });
 
-    it("le picker DJ autorise les lecteurs Succès ou Finder, toujours cloisonné à la guilde", () => {
-        expect(ACTIONS).toContain("if (!user.canViewSucces && !user.canViewFinder)");
-        expect(ACTIONS).toContain("orderBy: [{ isPermanent: \"desc\" }, { startDate: \"desc\" }, { name: \"asc\" }]");
+    it("le picker DJ autorise les lecteurs Défis ou Finder, toujours cloisonné à la guilde", () => {
+        expect(ACTIONS).toContain("if (!user.canViewDefis && !user.canViewFinder)");
+        expect(ACTIONS).toContain("{ isOfficial: \"desc\" }");
+        expect(ACTIONS).toContain("{ isPermanent: \"desc\" }");
         expect(ACTIONS).toContain("searchMonstersForDefi");
         expect(ACTIONS).toContain("const session = await auth();");
     });
 
-    it("le RBAC challenges:manage est mappé sur le module succes et fail-closed quand le module est coupé", () => {
+    it("le RBAC challenges:manage est mappé sur le module defis et fail-closed quand le module est coupé", () => {
         const PERMS = read("src/lib/permissions.ts");
         const USER = read("src/server/actions/user-actions.ts");
         expect(PERMS).toContain('CHALLENGES_MANAGE: "challenges:manage"');
-        expect(PERMS).toContain("[PERMISSIONS.CHALLENGES_MANAGE]: [\"succes\"]");
+        expect(PERMS).toContain("[PERMISSIONS.CHALLENGES_MANAGE]: [\"defis\"]");
+        expect(PERMS).toContain("[PERMISSIONS.SUCCESS_VIEW]: [\"succes\", \"defis\"]");
         expect(USER).toContain("canManageChallenges: boolean;");
         expect(USER).toContain(
             "const canManageChallenges = permissionSet.has(PERMISSIONS.CHALLENGES_MANAGE) || isAdminFinal;",
         );
         expect(USER).toContain(
-            "canManageChallenges: !!applyModule(!!mod?.succes, !!canManageChallenges),",
+            "canManageChallenges: !!applyModule(!!mod?.defis, !!canManageChallenges),",
         );
         expect(USER).toContain("finalContext.canManageChallenges = false;");
-        expect(PAGE).toContain("canManageChallenges={user.canManageChallenges}");
-        expect(CLIENT).toContain("<SuccesDefiTab guildId={guildId} canEdit={canEditOwnSucces} canManage={canManageChallenges} />");
+        expect(PAGE).toContain('isModuleEnabled(guildId, "defis")');
+        expect(PAGE).toContain("canManage={user.canManageChallenges}");
+        expect(PAGE).toContain("<SuccesDefiTab");
+        // L'ancien hub /succes ne rend plus l'onglet Défi.
+        expect(CLIENT).not.toContain("SuccesDefiTab");
     });
 
     it("l'onglet Défi affiche la liste directe (aucune recherche/filtre préalable) avec détail critères", () => {
         expect(TAB).not.toContain("defiSearch");
         expect(TAB).not.toContain("setFilter");
         expect(TAB).not.toContain("Rechercher un défi");
-        expect(TAB).toContain("defis.map((defi) =>");
+        expect(TAB).toContain("visibleDefis.map((defi) =>");
         expect(TAB).toContain("safeParseDefiCriteria");
         expect(TAB).toContain("DEFI_TURNS_SCOPE_LABELS");
         expect(TAB).toContain("DefiEditorModal");

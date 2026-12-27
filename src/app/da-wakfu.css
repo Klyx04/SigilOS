@@ -6083,7 +6083,8 @@ html.light [data-da="wakfu"].da-sidebar .da-side-medallion {
 }
 
 /* ── 3. En-tête de module (Donjons & Quêtes) ───────────────────────────── */
-[data-da="wakfu"].da-dj-header, [data-da="wakfu"].da-pilotage-header {
+[data-da="wakfu"].da-dj-header, [data-da="wakfu"].da-pilotage-header,
+[data-da="wakfu"].da-succes-header, [data-da="wakfu"].da-encyclo-header, [data-da="wakfu"].da-defis-header {
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -6104,7 +6105,8 @@ html.light [data-da="wakfu"].da-sidebar .da-side-medallion {
   overflow: hidden;
   pointer-events: none;
 }
-[data-da="wakfu"].da-dj-header .da-module-scene::after, [data-da="wakfu"].da-pilotage-header .da-module-scene::after {
+[data-da="wakfu"].da-dj-header .da-module-scene::after, [data-da="wakfu"].da-pilotage-header .da-module-scene::after,
+[data-da="wakfu"].da-succes-header .da-module-scene::after, [data-da="wakfu"].da-encyclo-header .da-module-scene::after, [data-da="wakfu"].da-defis-header .da-module-scene::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -6115,7 +6117,8 @@ html.light [data-da="wakfu"].da-sidebar .da-side-medallion {
       var(--da-bg) 97%),
     linear-gradient(90deg, color-mix(in srgb, var(--da-bg) 55%, transparent), transparent 62%);
 }
-html.light [data-da="wakfu"].da-dj-header .da-module-scene::after, html.light [data-da="wakfu"].da-pilotage-header .da-module-scene::after {
+html.light [data-da="wakfu"].da-dj-header .da-module-scene::after, html.light [data-da="wakfu"].da-pilotage-header .da-module-scene::after,
+html.light [data-da="wakfu"].da-succes-header .da-module-scene::after, html.light [data-da="wakfu"].da-encyclo-header .da-module-scene::after, html.light [data-da="wakfu"].da-defis-header .da-module-scene::after {
   background:
     linear-gradient(to bottom,
       color-mix(in srgb, var(--da-bg) 62%, transparent) 0,
@@ -6123,7 +6126,8 @@ html.light [data-da="wakfu"].da-dj-header .da-module-scene::after, html.light [d
       var(--da-bg) 98%),
     linear-gradient(90deg, color-mix(in srgb, var(--da-bg) 68%, transparent), transparent 62%);
 }
-[data-da="wakfu"].da-dj-header .da-module-icon, [data-da="wakfu"].da-pilotage-header .da-module-icon {
+[data-da="wakfu"].da-dj-header .da-module-icon, [data-da="wakfu"].da-pilotage-header .da-module-icon,
+[data-da="wakfu"].da-succes-header .da-module-icon, [data-da="wakfu"].da-encyclo-header .da-module-icon, [data-da="wakfu"].da-defis-header .da-module-icon {
   width: 58px;
   height: 58px;
   padding: 0;
@@ -6134,10 +6138,12 @@ html.light [data-da="wakfu"].da-dj-header .da-module-scene::after, html.light [d
   background: var(--da-field);
   box-shadow: 0 3px 0 var(--da-outline), inset 0 0 0 1px color-mix(in srgb, var(--da-acc2) 40%, transparent);
 }
-[data-da="wakfu"].da-dj-header .da-module-icon img, [data-da="wakfu"].da-pilotage-header .da-module-icon img {
+[data-da="wakfu"].da-dj-header .da-module-icon img, [data-da="wakfu"].da-pilotage-header .da-module-icon img,
+[data-da="wakfu"].da-succes-header .da-module-icon img, [data-da="wakfu"].da-encyclo-header .da-module-icon img, [data-da="wakfu"].da-defis-header .da-module-icon img {
   padding: 7px;
 }
-[data-da="wakfu"].da-dj-header .da-title, [data-da="wakfu"].da-pilotage-header .da-title {
+[data-da="wakfu"].da-dj-header .da-title, [data-da="wakfu"].da-pilotage-header .da-title,
+[data-da="wakfu"].da-succes-header .da-title, [data-da="wakfu"].da-encyclo-header .da-title, [data-da="wakfu"].da-defis-header .da-title {
   margin: 0;
   font-family: var(--da-font-title);
   font-weight: 700;
@@ -6148,8 +6154,10 @@ html.light [data-da="wakfu"].da-dj-header .da-module-scene::after, html.light [d
   color: var(--da-ink);
   text-shadow: 0 2px 0 var(--da-outline);
 }
-html.light [data-da="wakfu"].da-dj-header .da-title, html.light [data-da="wakfu"].da-pilotage-header .da-title { text-shadow: none; }
-[data-da="wakfu"].da-dj-header .da-title::after, [data-da="wakfu"].da-pilotage-header .da-title::after {
+html.light [data-da="wakfu"].da-dj-header .da-title, html.light [data-da="wakfu"].da-pilotage-header .da-title,
+html.light [data-da="wakfu"].da-succes-header .da-title, html.light [data-da="wakfu"].da-encyclo-header .da-title, html.light [data-da="wakfu"].da-defis-header .da-title { text-shadow: none; }
+[data-da="wakfu"].da-dj-header .da-title::after, [data-da="wakfu"].da-pilotage-header .da-title::after,
+[data-da="wakfu"].da-succes-header .da-title::after, [data-da="wakfu"].da-encyclo-header .da-title::after, [data-da="wakfu"].da-defis-header .da-title::after {
   content: "";
   display: block;
   width: 215px;
@@ -6160,12 +6168,14 @@ html.light [data-da="wakfu"].da-dj-header .da-title, html.light [data-da="wakfu"
   -webkit-mask: url("/images/da/trait.png") left center / 100% 100% no-repeat;
   mask: url("/images/da/trait.png") left center / 100% 100% no-repeat;
 }
-[data-da="wakfu"].da-dj-header p, [data-da="wakfu"].da-pilotage-header p {
+[data-da="wakfu"].da-dj-header p, [data-da="wakfu"].da-pilotage-header p,
+[data-da="wakfu"].da-succes-header p, [data-da="wakfu"].da-encyclo-header p, [data-da="wakfu"].da-defis-header p {
   max-width: 62ch;
   border-left-color: var(--da-acc2);
   color: var(--da-muted);
 }
-[data-da="wakfu"].da-dj-header > div:last-child, [data-da="wakfu"].da-pilotage-header > div:last-child { border-color: var(--da-line); }
+[data-da="wakfu"].da-dj-header > div:last-child, [data-da="wakfu"].da-pilotage-header > div:last-child,
+[data-da="wakfu"].da-succes-header > div:last-child, [data-da="wakfu"].da-encyclo-header > div:last-child, [data-da="wakfu"].da-defis-header > div:last-child { border-color: var(--da-line); }
 
 /* ── 4. Barre d'outils, filtres et recherche ───────────────────────────── */
 [data-da="wakfu"].da-dj-page .da-dj-toolbar {
@@ -6715,4 +6725,135 @@ html.light [data-da="wakfu"].da-dj-header .da-title, html.light [data-da="wakfu"
   border-radius: 9px 5px 9px 5px;
   background: color-mix(in srgb, var(--da-field) 58%, var(--da-card));
   color: var(--da-ink);
+}
+
+/* ── Refonte Succès & Avis / Encyclopédie / Défis de Guilde ─────────────── */
+[data-da="wakfu"].da-succes-page .da-succes-panel,
+[data-da="wakfu"].da-succes-page .da-succes-toolbar,
+[data-da="wakfu"].da-encyclo-page .da-encyclo-panel,
+[data-da="wakfu"].da-defis-page .da-defis-toolbar,
+[data-da="wakfu"].da-defis-page .da-defis-palmares {
+  border: 1.5px solid var(--da-line);
+  border-radius: 11px 6px 11px 6px;
+  background: var(--da-card);
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-succes-page .da-succes-panel,
+[data-da="wakfu"].da-defis-page .da-defis-detail {
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 45%, transparent);
+}
+[data-da="wakfu"].da-succes-page .da-succes-toolbar {
+  background: color-mix(in srgb, var(--da-field) 55%, var(--da-card));
+}
+[data-da="wakfu"].da-succes-page .da-succes-tabsbar,
+[data-da="wakfu"].da-encyclo-page .da-encyclo-tabs {
+  position: sticky;
+  top: 56px;
+  z-index: 10;
+  padding: 6px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 11px 6px 11px 6px;
+  background: var(--da-panel);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 40%, transparent);
+}
+[data-da="wakfu"].da-succes-page .da-succes-tabs button[aria-selected="true"],
+[data-da="wakfu"].da-encyclo-page .da-encyclo-tabs button[aria-selected="true"],
+[data-da="wakfu"].da-succes-page .da-succes-mode button[aria-pressed="true"],
+[data-da="wakfu"].da-defis-page .da-defis-filters button[aria-pressed="true"] {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc2) 16%, var(--da-card));
+  color: var(--da-acc-ink);
+}
+[data-da="wakfu"].da-succes-page .da-succes-ach-row {
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: color-mix(in srgb, var(--da-field) 40%, var(--da-card));
+}
+[data-da="wakfu"].da-succes-page .da-succes-ach-row:hover {
+  border-color: var(--da-acc2);
+}
+[data-da="wakfu"].da-succes-page .da-succes-chip,
+[data-da="wakfu"].da-succes-page .da-succes-statbar {
+  border-color: var(--da-line);
+  background: color-mix(in srgb, var(--da-field) 55%, transparent);
+  color: var(--da-muted);
+}
+[data-da="wakfu"].da-succes-page .da-succes-dungeon-row {
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: color-mix(in srgb, var(--da-field) 35%, var(--da-card));
+}
+[data-da="wakfu"].da-succes-page .da-succes-dungeon-row[aria-current="true"] {
+  border-color: var(--da-acc);
+  background: color-mix(in srgb, var(--da-acc) 12%, var(--da-card));
+}
+[data-da="wakfu"].da-succes-page .da-succes-dungeon-row:hover {
+  border-color: var(--da-acc2);
+}
+[data-da="wakfu"].da-succes-page .da-succes-toolbar .bg-warning,
+[data-da="wakfu"].da-succes-page .da-succes-dungeon-row .bg-warning {
+  background: var(--da-acc);
+}
+[data-da="wakfu"].da-defis-page .da-defis-visual {
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-field);
+}
+[data-da="wakfu"].da-defis-page .da-defis-actionbar {
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: color-mix(in srgb, var(--da-field) 55%, var(--da-card));
+}
+[data-da="wakfu"].da-defis-page .da-defis-detail {
+  border: 1.5px solid var(--da-line);
+  border-radius: 11px 6px 11px 6px;
+  background: var(--da-card);
+}
+[data-da="wakfu"].da-succes-page .da-succes-utils,
+[data-da="wakfu"].da-encyclo-page .da-succes-utils,
+[data-da="wakfu"].da-defis-page .da-succes-utils {
+  border: 1.5px solid var(--da-line);
+  border-radius: 9px 5px 9px 5px;
+  background: color-mix(in srgb, var(--da-field) 55%, transparent);
+}
+[data-da="wakfu"].da-succes-page .da-succes-utils button,
+[data-da="wakfu"].da-encyclo-page .da-succes-utils button,
+[data-da="wakfu"].da-defis-page .da-succes-utils button {
+  min-height: 44px;
+  border-radius: 7px 4px 7px 4px;
+  color: var(--da-muted);
+}
+[data-da="wakfu"].da-succes-page .da-succes-utils button:hover,
+[data-da="wakfu"].da-encyclo-page .da-succes-utils button:hover,
+[data-da="wakfu"].da-defis-page .da-succes-utils button:hover {
+  background: color-mix(in srgb, var(--da-acc) 10%, transparent);
+  color: var(--da-acc-ink);
+}
+@media (max-width: 640px) {
+  [data-da="wakfu"].da-succes-page .da-succes-tabsbar,
+  [data-da="wakfu"].da-encyclo-page .da-encyclo-tabs {
+    position: static;
+  }
+}
+/* Harmonisation des fiches historiques (Boss, Titans, Monstres, Avis) sous la coque Encyclopédie. */
+[data-da="wakfu"] .da-encyclo-client .rounded-2xl,
+[data-da="wakfu"] .da-encyclo-client .rounded-3xl,
+[data-da="wakfu"] .da-defis-page .rounded-2xl,
+[data-da="wakfu"] .da-succes-page .rounded-2xl {
+  border-radius: 10px 5px 10px 5px;
+}
+[data-da="wakfu"] .da-encyclo-client .font-black,
+[data-da="wakfu"] .da-defis-page .font-black,
+[data-da="wakfu"] .da-succes-page .font-black {
+  font-weight: 700;
+}
+[data-da="wakfu"] .da-encyclo-client .bg-surface,
+[data-da="wakfu"] .da-defis-page .bg-surface,
+[data-da="wakfu"] .da-succes-page .bg-surface {
+  background-color: color-mix(in srgb, var(--da-field) 55%, var(--da-card));
+}
+[data-da="wakfu"] .da-encyclo-client .border-border,
+[data-da="wakfu"] .da-defis-page .border-border,
+[data-da="wakfu"] .da-succes-page .border-border {
+  border-color: var(--da-line);
 }

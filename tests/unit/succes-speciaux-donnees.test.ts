@@ -508,7 +508,7 @@ describe("couverture du siphon — le gabarit « Vaincre tel boss » est re-siph
 describe("la mécanique réelle du succès s'affiche aussi côté INTERNE (guilde)", () => {
     const finder = read("src/server/actions/dungeon-finder-actions.ts");
     const modal = read("src/components/worldmap/DungeonDetailModal.tsx");
-    const directory = read("src/components/succes/SuccesDirectory.tsx");
+    const directory = read("src/components/succes/SuccesAvisClient.tsx");
 
     it("l'annuaire transmet la mécanique PAR DONJON (sur le succès, puis le challenge)", () => {
         expect(finder).toContain("challenge: { select: { name: true, iconUrl: true, slug: true, description: true } }");
@@ -521,9 +521,10 @@ describe("la mécanique réelle du succès s'affiche aussi côté INTERNE (guild
         expect(modal).toContain("{achv.description && (");
     });
 
-    it("l'annuaire Succès de guilde l'affiche aussi", () => {
+    it("l'écran Succès & Avis de guilde l'affiche aussi (mécanique par succès)", () => {
         expect(directory).toContain("description?: string | null;");
-        expect(directory).toContain("{achv.description && (");
+        expect(directory).toContain("achievement.description");
+        expect(directory).toContain("Mécanique du succès dans la fiche.");
     });
 });
 

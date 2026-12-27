@@ -43,6 +43,8 @@ export type SerializedGuildDefi = {
     dofuspourlesnoobsUrl: string | null;
     bossNames: unknown;
     isPermanent: boolean;
+    /** Défi officiel (copie d'un ancien défi global) vs défi custom créé par le staff. */
+    isOfficial: boolean;
     startDate: string | null;
     endDate: string | null;
     createdAt: string | null;
@@ -66,6 +68,7 @@ function serializeDefi(defi: any): SerializedGuildDefi {
         dofuspourlesnoobsUrl: defi.dofuspourlesnoobsUrl ?? null,
         bossNames: defi.bossNames ?? [],
         isPermanent: defi.isPermanent ?? true,
+        isOfficial: defi.isOfficial ?? false,
         startDate: defi.startDate ? new Date(defi.startDate).toISOString() : null,
         endDate: defi.endDate ? new Date(defi.endDate).toISOString() : null,
         createdAt: defi.createdAt ? new Date(defi.createdAt).toISOString() : null,
@@ -87,7 +90,8 @@ async function requireGuildDefiManager(guildId: string) {
     if (!user.isAuthenticated || !user.profileId) {
         return { ok: false as const, error: "Non authentifié" };
     }
-    if (!user.isAdmin && !user.canManageChallenges) {
+    // `canManageChallenges` porte déjà `challenges:manage` OU admin ET le module `defis`.
+    if (!user.canManageChallenges) {
         return { ok: false as const, error: "Accès refusé" };
     }
     const internalGuildId = await resolveInternalGuildId(guildId);
@@ -124,9 +128,11 @@ export async function getUserDefisData(guildId: string): Promise<ActionResponse<
     completedDefiIds: string[];
     members: { id: string; pseudo: string; image: string | null; dofusClass: string | null }[];
     progress: { defiId: string; profileId: string; pseudo: string; image: string | null; dofusClass: string | null; completedAt: string | null }[];
+    /** Badges DEFI_COUNT déjà débloqués par les membres (affichés dans le palmarès). */
+    defiBadges: { profileId: string; name: string; imageUrl: string }[];
 }>> {
     const user = await getUserContext(guildId);
-    if (!user.canViewSucces) return { success: false, error: "Accès refusé" };
+    if (!user.canViewDefis) return { success: false, error: "Accès refusé" };
 
     try {
         const internalGuildId = await resolveInternalGuildId(guildId);
@@ -145,20 +151,39 @@ export async function getUserDefisData(guildId: string): Promise<ActionResponse<
             }),
             db.defi.findMany({
                 where: { guildId: internalGuildId },
-                orderBy: [{ isPermanent: "desc" }, { startDate: "desc" }, { name: "asc" }],
+                orderBy: [
+                    { isOfficial: "desc" },
+                    { isPermanent: "desc" },
+                    { startDate: "desc" },
+                    { name: "asc" },
+                ],
             }),
         ]);
 
         const profileIds = guildProfiles.map((p) => p.id);
         const defiIds = defis.map((d) => d.id);
 
-        const progress =
+        const [progress, badgeRows] = await Promise.all([
             profileIds.length > 0 && defiIds.length > 0
-                ? await db.userDefiProgress.findMany({
+                ? db.userDefiProgress.findMany({
                       where: { profileId: { in: profileIds }, defiId: { in: defiIds } },
                       select: { defiId: true, profileId: true, completedAt: true },
                   })
-                : [];
+                : Promise.resolve([]),
+            profileIds.length > 0
+                ? db.userBadge.findMany({
+                      where: {
+                          profileId: { in: profileIds },
+                          badge: { triggerType: "DEFI_COUNT" },
+                      },
+                      select: {
+                          profileId: true,
+                          badge: { select: { name: true, imageUrl: true } },
+                      },
+                      take: 2000,
+                  })
+                : Promise.resolve([]),
+        ]);
 
         const profileMap = new Map(guildProfiles.map((p) => [p.id, p]));
 
@@ -188,6 +213,11 @@ export async function getUserDefisData(guildId: string): Promise<ActionResponse<
                         completedAt: p.completedAt?.toISOString?.() ?? null,
                     };
                 }),
+                defiBadges: badgeRows.map((row) => ({
+                    profileId: row.profileId,
+                    name: row.badge.name,
+                    imageUrl: row.badge.imageUrl,
+                })),
             },
         };
     } catch (error) {
@@ -199,13 +229,18 @@ export async function getUserDefisData(guildId: string): Promise<ActionResponse<
 /** Défis de la guilde pour le sélecteur du mode Défi (DJ / quête). */
 export async function getGuildDefisForPicker(guildId: string): Promise<ActionResponse<SerializedGuildDefi[]>> {
     const user = await getUserContext(guildId);
-    if (!user.canViewSucces && !user.canViewFinder) return { success: false, error: "Accès refusé" };
+    if (!user.canViewDefis && !user.canViewFinder) return { success: false, error: "Accès refusé" };
     try {
         const internalGuildId = await resolveInternalGuildId(guildId);
         if (!internalGuildId) return { success: false, error: "Guilde introuvable" };
         const defis = await db.defi.findMany({
             where: { guildId: internalGuildId },
-            orderBy: [{ isPermanent: "desc" }, { startDate: "desc" }, { name: "asc" }],
+            orderBy: [
+                { isOfficial: "desc" },
+                { isPermanent: "desc" },
+                { startDate: "desc" },
+                { name: "asc" },
+            ],
             select: {
                 id: true,
                 guildId: true,
@@ -235,7 +270,7 @@ export async function toggleDefiCompleted(
     defiId: string
 ): Promise<ActionResponse<{ completed: boolean }>> {
     const user = await getUserContext(guildId);
-    if (!user.canEditOwnSucces) return { success: false, error: "Accès refusé" };
+    if (!user.canViewDefis) return { success: false, error: "Accès refusé" };
     if (!user.profileId) return { success: false, error: "Profil introuvable" };
 
     const limiter = await rateLimit(`defi-toggle:${guildId}:${user.profileId}`, 30, 60_000);
@@ -328,7 +363,7 @@ export async function searchDefiItemsAction(
     sets: { id: number; name: string; itemCount: number }[];
 }>> {
     const user = await getUserContext(guildId);
-    if (!user.canViewSucces) return { success: false, error: "Accès refusé" };
+    if (!user.canViewDefis && !user.canManageChallenges) return { success: false, error: "Accès refusé" };
     try {
         const q = (query || "").trim();
         if (q.length < 2) return { success: true, data: { items: [], sets: [] } };
@@ -421,12 +456,14 @@ export async function createGuildDefi(
                 dofuspourlesnoobsUrl: parsed.dofuspourlesnoobsUrl || null,
                 bossNames: parsed.bosses.length > 0 ? parsed.bosses : [],
                 isPermanent: parsed.isPermanent ?? true,
+                isOfficial: false,
                 startDate: window.startDate,
                 endDate: window.endDate,
             },
             select: { id: true },
         });
         await logDefiAudit(guildId, guard, "DEFI_CREATED", defi.id, { name: parsed.name });
+        revalidatePath(`/dashboard/${guildId}/defis`);
         revalidatePath(`/dashboard/${guildId}/succes`);
         revalidatePath(`/dashboard/${guildId}/donjons-et-quetes`);
         return { success: true, data: defi };
@@ -486,6 +523,7 @@ export async function updateGuildDefi(
         });
         if (updated.count === 0) return { success: false, error: "Défi introuvable" };
         await logDefiAudit(guildId, guard, "DEFI_UPDATED", defiId, { name: parsed.name, oldName: existing.name });
+        revalidatePath(`/dashboard/${guildId}/defis`);
         revalidatePath(`/dashboard/${guildId}/succes`);
         revalidatePath(`/dashboard/${guildId}/donjons-et-quetes`);
         return { success: true, data: { id: defiId } };
@@ -524,6 +562,7 @@ export async function deleteGuildDefi(guildId: string, defiId: string): Promise<
         });
         if (deleted.count === 0) return { success: false, error: "Défi introuvable" };
         await logDefiAudit(guildId, guard, "DEFI_DELETED", defiId, { name: existing.name });
+        revalidatePath(`/dashboard/${guildId}/defis`);
         revalidatePath(`/dashboard/${guildId}/succes`);
         revalidatePath(`/dashboard/${guildId}/donjons-et-quetes`);
         return { success: true };

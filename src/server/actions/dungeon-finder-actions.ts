@@ -19,6 +19,12 @@ import { getDiscordApiCode, getDiscordApiStatus } from "@/lib/discord-api-errors
 import { DOFUS_CLASSES } from "@/lib/dofus-assets";
 import { getMultiDungeons, achievementLines, embedCoverUrl, formatDiscordDateStamp, mergeMultiDungeonTargetDates, mergeMultiDungeonRequiredClasses, getDjDungeonStats, getMultiMessageIds, withMultiMessageIds, getDjCreatorClass, withDjCreatorClass, isDjDungeonClosed, withDjDungeonsClosed, openDjDungeonIndexes, resolveDjJoinCapacity } from "@/lib/dungeon-finder-utils";
 import { visibleDungeonAchievements } from "@/lib/dungeon-no-achievement";
+import {
+    extractDjPostAchievementTargets,
+    formatOwnerLinesForEmbed,
+    summarizeTargetFit,
+    type DjPostAchievementTarget,
+} from "@/lib/dj-post-achievement-fit";
 import { getUserAllowedClasses, resolveOwnedClass } from "@/lib/user-character-classes";
 import { loadClassProfileByProfileId } from "@/server/character-class-profile";
 import { DatePollInputSchema } from "@/lib/polls/post-date-poll-input";
@@ -970,6 +976,56 @@ async function sendMultiDiscordNotification(
 }
 
 /**
+ * Champ Discord « Déjà validés » : qui, parmi le créateur et les inscrits acceptés,
+ * a déjà coché les succès visés de ce donjon (lecture batch `UserDungeonProgress`).
+ */
+async function buildAchievementOwnersField(
+    target: DjPostAchievementTarget | undefined,
+    people: Array<{ profileId?: string | null; pseudo: string }>,
+    emo: (name: string) => string
+): Promise<{ name: string; value: string; inline: boolean } | null> {
+    if (!target || target.achievementIds.length === 0) return null;
+    const cleaned = people
+        .filter((person): person is { profileId: string; pseudo: string } => Boolean(person.profileId))
+        .slice(0, 40);
+    const profileIds = [...new Set(cleaned.map((person) => person.profileId))];
+    if (profileIds.length === 0) return null;
+
+    const rows = await db.userDungeonProgress
+        .findMany({
+            where: {
+                profileId: { in: profileIds },
+                achievementId: { in: target.achievementIds },
+            },
+            select: { profileId: true, achievementId: true },
+            take: 5000,
+        })
+        .catch(() => [] as Array<{ profileId: string; achievementId: string }>);
+
+    const completedByProfile = new Map<string, Set<string>>();
+    for (const row of rows) {
+        const set = completedByProfile.get(row.profileId) ?? new Set<string>();
+        set.add(row.achievementId);
+        completedByProfile.set(row.profileId, set);
+    }
+
+    const lines = cleaned.map((person) => ({
+        pseudo: person.pseudo,
+        achievementNames: summarizeTargetFit(
+            target,
+            completedByProfile.get(person.profileId) ?? new Set<string>()
+        ).completedNames,
+    }));
+    const value = formatOwnerLinesForEmbed(lines);
+    if (!value) return null;
+    return {
+        name: `${emo("dofus_success")} Déjà validés`,
+        value,
+        inline: false,
+    };
+}
+
+/**
  * Construit UN embed PAR donjon du mode multi (#26) : nom, image, succès visés,
  * date prévue, note, classes recherchées + membres (partagés sur la session).
  */
@@ -977,6 +1033,9 @@ async function buildMultiPostEmbeds(post: any, authorName: string, opts?: { plai
     const entries: any[] = getMultiDungeons(post.dungeonsJson);
     const acceptedParts = (post.participants ?? []).filter((p: any) => p.status === "ACCEPTED");
     const isMulti = entries.length > 0;
+    const targetsByKey = new Map(
+        extractDjPostAchievementTargets(post).map((target) => [target.key, target])
+    );
     // Origine publique du site (helper partagé `getAppBaseUrl`, déjà utilisé pour le SEO) :
     // une illustration d'embed doit être une URL **https absolue**, Discord ne sait pas
     // charger un chemin relatif — ni localhost.
@@ -997,7 +1056,7 @@ async function buildMultiPostEmbeds(post: any, authorName: string, opts?: { plai
         } catch { /* repli : créateur en « Sans classe » */ }
     }
 
-    return entries.map((entry: any, idx: number) => {
+    return Promise.all(entries.map(async (entry: any, idx: number) => {
         // #203 — comptage PAR donjon (participants ayant rejoint ce donjon ; ceux sans
         // index = legacy/global, comptés dans chaque donjon pour préserver l'existant).
         const partsForDungeon = isMulti
@@ -1051,6 +1110,18 @@ async function buildMultiPostEmbeds(post: any, authorName: string, opts?: { plai
                 emo
             );
             if (achNames) fields.push({ name: `${emo("dofus_success")} Succès visés`, value: achNames, inline: true });
+            const ownersField = await buildAchievementOwnersField(
+                targetsByKey.get(`dungeon:${idx}`),
+                [
+                    { profileId: post.profileId, pseudo: authorName },
+                    ...partsForDungeon.map((p: any) => ({
+                        profileId: p.profileId ?? p.profile?.id ?? null,
+                        pseudo: p.profile?.discordNickname || p.profile?.pseudoDofus || p.profile?.dofusPseudo || "Membre",
+                    })),
+                ],
+                emo
+            );
+            if (ownersField) fields.push(ownersField);
         }
         if (entry.message) fields.push({ name: `${emo("dofus_note")} Note`, value: entry.message, inline: false });
         // Classes recherchées : **celles du donjon** (#26). Un post créé avant la fonctionnalité
@@ -1093,7 +1164,7 @@ async function buildMultiPostEmbeds(post: any, authorName: string, opts?: { plai
             footer: { text: `SigilOS — Donjon ${idx + 1}/${entries.length}` },
             timestamp: new Date().toISOString(),
         };
-    });
+    }));
 }
 
 /**
@@ -1674,6 +1745,20 @@ async function buildPostEmbed(post: any, authorName: string, guildId: string, ac
         );
         if (achNames) {
             fields.push({ name: `${emo("dofus_success")} Succès visés`, value: achNames, inline: true });
+            const ownersField = await buildAchievementOwnersField(
+                extractDjPostAchievementTargets(post).find((target) => target.key === "single"),
+                [
+                    { profileId: post.profileId, pseudo: authorName },
+                    ...(post.participants ?? [])
+                        .filter((p: any) => p.status === "ACCEPTED")
+                        .map((p: any) => ({
+                            profileId: p.profileId ?? p.profile?.id ?? null,
+                            pseudo: p.profile?.discordNickname || p.profile?.pseudoDofus || p.profile?.dofusPseudo || "Membre",
+                        })),
+                ],
+                emo
+            );
+            if (ownersField) fields.push(ownersField);
         }
     }
 
@@ -4791,89 +4876,6 @@ export async function toggleLevelBracketAchievements(
         return { success: false, error: "Erreur lors de la validation de la tranche" };
     }
 }
-
-/**
- * Find achievements a user is missing + guild members who have them.
- */
-export async function findMissingAchievements(
-    guildId: string,
-    dungeonId: string
-): Promise<ActionResponse<{
-    achievementId: string;
-    achievementName: string;
-    iconUrl: string | null;
-    membersWhoHaveIt: { name: string; imageUrl: string | null }[];
-}[]>> {
-    const user = await getUserContext(guildId);
-    // #138 — « qui a quoi » appartient au module Succès.
-    if (!user.canViewSucces) return { success: false, error: "Accès refusé" };
-    if (!user.profileId) return { success: false, error: "Profil introuvable" };
-
-    try {
-        const guildConfig = await db.guildConfig.findUnique({
-            where: { discordGuildId: guildId },
-            select: { id: true },
-        });
-        if (!guildConfig) return { success: false, error: "Guilde introuvable" };
-
-        // Get all achievements for this dungeon
-        const dungeonAchievements = await (db as any).dungeonAchievement.findMany({
-            where: { dungeonId },
-            include: { challenge: { select: { name: true, iconUrl: true } } },
-        });
-
-        // Get user's completed achievements for this dungeon
-        const myProgress = await (db as any).userDungeonProgress.findMany({
-            where: { profileId: user.profileId, dungeonId },
-            select: { achievementId: true },
-        });
-        const myCompleted = new Set(myProgress.map((p: any) => p.achievementId));
-
-        // Find achievements user DON'T have
-        const missing = dungeonAchievements.filter((a: any) => !myCompleted.has(a.id));
-        if (missing.length === 0) return { success: true, data: [] };
-
-        // For each missing achievement, find guild members who have it
-        const missingIds = missing.map((a: any) => a.id);
-        const guildMembersWhoHave = await (db as any).userDungeonProgress.findMany({
-            where: {
-                achievementId: { in: missingIds },
-                profile: { guildId: guildConfig.id, status: "ACTIVE" },
-            },
-            include: {
-                profile: {
-                    select: {
-                        discordNickname: true,
-                        pseudoDofus: true,
-                        user: { select: { image: true } },
-                    },
-                },
-            },
-        });
-
-        const result = missing.map((a: any) => {
-            const membersWhoHaveIt = guildMembersWhoHave
-                .filter((m: any) => m.achievementId === a.id)
-                .map((m: any) => ({
-                    name: m.profile.pseudoDofus || m.profile.discordNickname || "Inconnu",
-                    imageUrl: m.profile.user.image,
-                }));
-
-            return {
-                achievementId: a.id,
-                achievementName: a.challenge.name,
-                iconUrl: a.challenge.iconUrl,
-                membersWhoHaveIt,
-            };
-        });
-
-        return { success: true, data: result };
-    } catch (error) {
-        logger.error("[findMissingAchievements]", error);
-        return { success: false, error: "Erreur lors de la recherche" };
-    }
-}
-
 
 // ---------------------------------------------------------------------------
 // SETTINGS (ADMIN)

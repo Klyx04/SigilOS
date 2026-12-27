@@ -300,15 +300,46 @@ La revente d'archimonstres capturés en guilde à l'hôtel des ventes est viveme
     <li>Un bouton vous permet d'ouvrir une discussion privée Discord pour fixer l'heure du combat.</li>
 </ol>
 
-<h2>3. Les vues du module</h2>
-<p>Le module s'ouvre sur un menu en quatre blocs : <strong>Mes Succès</strong>, <strong>Succès Commun</strong>, <strong>Fiches</strong> et <strong>Défi</strong>.</p>
+<h2>3. Un module, deux onglets</h2>
+<p><strong>Succès &amp; Avis</strong> réunit deux onglets : <strong>Donjons</strong> et <strong>Avis de recherche</strong>. La bascule <strong>Moi | Guilde</strong> change la lecture sans changer d'écran.</p>
 <ul>
-    <li><strong>Mes Succès :</strong> ta checklist par donjon — recherche, filtre « à faire / finis », tranche de niveau, et une bascule unique pour valider ou décocher toute la tranche.</li>
-    <li><strong>Succès Commun :</strong> l'annuaire « qui a quoi », donjon par donjon.</li>
-    <li><strong>Fiches :</strong> boss, anomalies, avis de recherche et titans — quatre sous-vues derrière un seul bloc. Chaque fiche boss s'ouvre sur une section <strong>encyclopédie</strong> (race, zone, rangs, caractéristiques par grade, résistances et propriétés, siphonnées de DofusDB), suivie des onglets sorts (mécaniques clés + détail en un seul onglet), simulation, butin et monstres de la salle. Chaque fiche boss ou titan porte aussi un onglet <strong>Quêtes</strong> avec les quêtes du donjon, le guide Dofus et la progression de guilde.</li>
-    <li><strong>Défi :</strong> les événements et défis one-shot.</li>
+    <li><strong>Donjons :</strong> une seule liste de donjons, tes coches personnelles, les compteurs compacts de la guilde (<em>X validés · Y restants</em>) et le bouton <em>Voir les membres</em> qui ouvre un tiroir limité par défaut aux recherches actives.</li>
+    <li><strong>Je cherche :</strong> active le toggle sur un succès ou un avis pour apparaître dans les recherches actives pendant 30 jours. Valider le succès retire automatiquement la recherche.</li>
+    <li><strong>Comparer un groupe :</strong> sélectionne 2 à 4 membres de la guilde pour afficher les succès manquants en commun, groupés par donjon, prêts à être planifiés.</li>
+    <li><strong>Avis de recherche :</strong> coche tes avis par personnage, active <em>Je cherche</em> et consulte le résumé de guilde ; le lien <em>Voir la fiche</em> ouvre l'Encyclopédie.</li>
 </ul>
-<p>Les coches groupées — un donjon entier ou une tranche de niveau — tiennent dans un seul bouton : il valide ce qui reste à faire, puis propose de décocher une fois que tout est validé.</p>
+<p>Les fiches (Boss, Avis, Anomalies, Titans, Raids, Monstres) vivent dans le module <strong>Encyclopédie</strong> ; les défis PvM dans <strong>Défis de Guilde</strong>. Les coches groupées — un donjon entier ou une tranche de niveau — restent disponibles dans un bouton unique.</p>
+        `
+    },
+    {
+        slug: 'encyclopedie',
+        title: 'Encyclopédie — Fiches de jeu',
+        category: 'Outils & Services',
+        accessLevel: 'MEMBER' as any,
+        content: `
+<h2>Encyclopédie</h2>
+<p>Le module <strong>Encyclopédie</strong> rassemble toutes les fiches de jeu du dashboard : <strong>Boss</strong>, <strong>Avis de recherche</strong>, <strong>Anomalies</strong>, <strong>Titans</strong>, <strong>Raids</strong> et <strong>Monstres</strong>.</p>
+<ul>
+    <li>Chaque fiche suit la même source de vérité que les pages publiques : sorts, mécaniques, résistances, butin, quêtes liées et simulation.</li>
+    <li>Les onglets <strong>Boss</strong> et <strong>Avis</strong> restent cochables pour ta progression personnelle (permission Succès requise).</li>
+    <li>Le module s'active dans Pilotage → Modules ; les guildes qui avaient déjà Succès actif l'ont reçu actif.</li>
+</ul>
+        `
+    },
+    {
+        slug: 'defis',
+        title: 'Défis de Guilde PvM',
+        category: 'Progression & Objectifs',
+        accessLevel: 'MEMBER' as any,
+        content: `
+<h2>Défis de Guilde PvM</h2>
+<p>Le module <strong>Défis de Guilde</strong> regroupe les défis PvM <strong>officiels et perpétuels</strong> (copies des défis historiques) et les <strong>défis personnalisés</strong> créés par le staff.</p>
+<ul>
+    <li><strong>Voir et participer :</strong> permission <code>success:view</code> + module Défis de Guilde actif. Coche « Je l'ai fait » sur un défi.</li>
+    <li><strong>Créer, modifier, supprimer :</strong> permission <code>challenges:manage</code> ou admin (critères structurés, presets, cibles donjons/monstres, classes, tours, stuff).</li>
+    <li><strong>Palmarès :</strong> classement par nombre de défis validés et liste des validateurs par défi, calculés sur les coches existantes.</li>
+    <li><strong>Posts Donjons &amp; Quêtes :</strong> le mode Défi du formulaire de post sélectionne un défi de la guilde ; « Organiser une sortie » préremplit le défi.</li>
+</ul>
         `
     },
     {

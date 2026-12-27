@@ -206,9 +206,9 @@ export const PERMISSION_DETAILS: Record<PermissionId, { label: string; descripti
     },
     [PERMISSIONS.CHALLENGES_MANAGE]: {
         label: "Gérer les défis PvM",
-        description: "Créer, modifier et supprimer les défis PvM personnalisés de la guilde (critères, donjons, succès, classes, stuff, textes).",
+        description: "Créer, modifier et supprimer les défis PvM de la guilde (officiels et personnalisés) : critères, donjons, succès, classes, stuff, textes.",
         module: "game",
-        modules: ["Défis PvM", "Onglet Défi"],
+        modules: ["Défis de Guilde (édition)"],
     },
 
     // Game
@@ -233,9 +233,9 @@ export const PERMISSION_DETAILS: Record<PermissionId, { label: string; descripti
     // #138 — module Succès dédié (Mes Succès + Succès Commun), indépendant du finder DJ.
     [PERMISSIONS.SUCCESS_VIEW]: {
         label: "Succès",
-        description: "Consulter sa checklist de succès de donjons, cocher sa progression et voir l'annuaire « qui a quoi » dans la guilde.",
+        description: "Consulter sa checklist de succès de donjons, cocher sa progression, voir l'annuaire « qui a quoi » et participer aux Défis de Guilde.",
         module: "game",
-        modules: ["Mes Succès", "Succès Commun"]
+        modules: ["Succès & Avis", "Défis de Guilde (participer)"]
     },
     [PERMISSIONS.RAID_OFFICER]: { 
         label: "Gestion des Raids", 
@@ -376,8 +376,8 @@ export const PERMISSION_GUILD_MODULES: Record<string, string[]> = {
     [PERMISSIONS.GAME_VIEW]: ["songes", "donjons", "quests", "ocre", "minigames", "worldmap", "ladder", "services"],
     [PERMISSIONS.GAME_OPERATIONS]: ["songes", "donjons", "quests", "services"],
     [PERMISSIONS.GAME_MODERATE]: ["songes", "donjons"],
-    [PERMISSIONS.SUCCESS_VIEW]: ["succes"],
-    [PERMISSIONS.CHALLENGES_MANAGE]: ["succes"],
+    [PERMISSIONS.SUCCESS_VIEW]: ["succes", "defis"],
+    [PERMISSIONS.CHALLENGES_MANAGE]: ["defis"],
     [PERMISSIONS.RAID_OFFICER]: ["missions", "donjons", "calendar"],
     [PERMISSIONS.RAID_MEMBER]: ["missions", "donjons", "calendar"],
     [PERMISSIONS.POINTS_MANAGE]: ["missions", "donjons"],
@@ -448,6 +448,8 @@ export const GUILD_MODULE_LABELS: Record<string, string> = {
     manualLadderSync: "Ladder OC",
     minigames: "Mini-Jeux",
     succes: "Succès",
+    encyclopedie: "Encyclopédie",
+    defis: "Défis de Guilde",
     marche: "Marché",
     admin: "Admin",
 };

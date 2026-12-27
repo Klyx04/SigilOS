@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { AchievementIcon } from "@/components/ui/achievement-icon";
 import { QuestThumbnail } from "./quest-thumbnail";
 
-import { useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -38,6 +38,16 @@ import { DOFUS_CLASSES, getClass } from "@/lib/dofus-assets";
 import { DofusUiIcon } from "@/components/shared/dofus-ui-icon";
 import { PseudoChip } from "@/components/shared/pseudo-chip";
 import { getMultiDungeons, getDjPostTitle, getDjPostSubtitle, formatDjDateLabel, getDjDungeonStats, summarizeDjDungeons, getMultiMessageIds, isDjDungeonClosed, questLaunchMapUrl } from "@/lib/dungeon-finder-utils";
+import {
+    extractDjPostAchievementTargets,
+    findOwnedWantedAchievements,
+    summarizeTargetFit,
+    type DjPostAchievementTarget,
+} from "@/lib/dj-post-achievement-fit";
+import {
+    getDjPostAchievementFit,
+    type DjPostAchievementFitPayload,
+} from "@/server/actions/dj-post-achievement-actions";
 import { dungeonFicheHref } from "@/lib/dungeon-fiche";
 import { DjMultiBossAvatars } from "./DjMultiBossAvatars";
 import { PostDatePollSection } from "@/components/sondages/post-date-poll-section";
@@ -74,6 +84,9 @@ export function DjPostDetailModal({
      * « global », donc dans **tous** les donjons — constat du 16/10/2026).
      */
     const [targets, setTargets] = useState<number[]>([]);
+    /** Succès visés déjà validés par le candidat : demande de confirmation avant candidature. */
+    const [joinWarning, setJoinWarning] = useState<string[] | null>(null);
+    const [achievementFit, setAchievementFit] = useState<DjPostAchievementFitPayload | null>(null);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [isReminderModalOpen, setIsReminderModalOpen] = useState(false);
     // Clôture (bilan des succès/points + fermeture Discord) : action principale du
@@ -153,6 +166,122 @@ export function DjPostDetailModal({
     const acceptedParticipants = post.participants.filter((p) => p.status === "ACCEPTED");
     const pendingParticipants = post.participants.filter((p) => p.status === "PENDING");
 
+    const achievementTargets = useMemo(() => extractDjPostAchievementTargets(post), [post]);
+    const singleTarget = achievementTargets.find((target) => target.key === "single");
+    const targetForDungeon = (index: number) =>
+        achievementTargets.find((target) => target.dungeonIndex === index);
+    const completedByProfile = useMemo(() => {
+        const map = new globalThis.Map<string, Set<string>>();
+        for (const [profileId, ids] of Object.entries(achievementFit?.completedByProfile ?? {})) {
+            map.set(profileId, new Set(ids));
+        }
+        return map;
+    }, [achievementFit]);
+
+    useEffect(() => {
+        if (!isOpen) return;
+        let cancelled = false;
+        setAchievementFit(null);
+        getDjPostAchievementFit(guildId, post.id)
+            .then((res) => {
+                if (!cancelled && res.success && res.data) setAchievementFit(res.data);
+            })
+            .catch(() => {});
+        return () => {
+            cancelled = true;
+        };
+    }, [isOpen, guildId, post.id]);
+
+    useEffect(() => {
+        setJoinWarning(null);
+    }, [targets, isOpen, post.id]);
+
+    /**
+     * Succès déjà validés par un membre sur ce post.
+     * · variant « full » (liste des participants) : détail lisible, un chip par succès ;
+     * · variant « compact » (roster multi) : compteur avec le détail en infobulle.
+     */
+    function FitPill({
+        profileId,
+        target,
+        variant = "full",
+    }: {
+        profileId: string;
+        target: DjPostAchievementTarget | undefined;
+        variant?: "full" | "compact";
+    }) {
+        if (!target) return null;
+        const completed = completedByProfile.get(profileId) ?? new Set<string>();
+        const fit = summarizeTargetFit(target, completed);
+        if (!fit.someDone) return null;
+        const summary = `Succès déjà validés : ${fit.completedNames.join(", ")}`;
+
+        const firstIcon = fit.completedIds[0] ? target.icons[fit.completedIds[0]] : undefined;
+
+        if (variant === "compact") {
+            return (
+                <span
+                    title={summary}
+                    className={cn(
+                        "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-bold",
+                        fit.allDone
+                            ? "border-success/40 bg-success/10 text-success"
+                            : "border-border-strong bg-elevated text-foreground"
+                    )}
+                >
+                    <AchievementIcon
+                        iconUrl={firstIcon?.iconUrl ?? null}
+                        slug={firstIcon?.slug ?? null}
+                        size={14}
+                    />
+                    {fit.allDone ? "Tout fait" : `${fit.completedIds.length}/${fit.total}`}
+                </span>
+            );
+        }
+
+        return (
+            <div
+                className="mt-1.5 flex flex-wrap items-center gap-1.5"
+                title={summary}
+                aria-label={summary}
+            >
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-muted-foreground">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                        src="/assets/dofus/icons/success.png"
+                        alt=""
+                        aria-hidden="true"
+                        className="h-3.5 w-3.5 shrink-0 object-contain"
+                    />
+                    Déjà validés
+                </span>
+                {fit.completedIds.map((id, index) => {
+                    const icon = target.icons[id];
+                    return (
+                        <span
+                            key={`${profileId}-${id}-${index}`}
+                            className="inline-flex items-center gap-1.5 rounded-md border border-success/35 bg-success/10 py-0.5 pl-0.5 pr-1.5 text-[11px] font-semibold leading-none text-success"
+                        >
+                            <AchievementIcon
+                                iconUrl={icon?.iconUrl ?? null}
+                                slug={icon?.slug ?? null}
+                                size={16}
+                            />
+                            {target.names[id] ?? fit.completedNames[index] ?? "Succès"}
+                        </span>
+                    );
+                })}
+                {fit.allDone ? (
+                    <span className="text-[11px] font-semibold text-success">Tout validé</span>
+                ) : (
+                    <span className="text-[11px] text-muted-foreground">
+                        +{fit.missingIds.length} à découvrir
+                    </span>
+                )}
+            </div>
+        );
+    }
+
     /** Places restantes du groupe d'un inscrit (par donjon en multi, #203). */
     const spotsLeftFor = (dungeonIndex?: number | null): number =>
         (stats.find((s) => s.index === (dungeonIndex ?? -1)) ?? stats[0])?.spotsLeft ?? 0;
@@ -169,7 +298,7 @@ export function DjPostDetailModal({
     // #179 — la copie des pseudos est UNITAIRE (voir `PseudoChip`) : plus de bouton
     // global qui collait toute la liste `\n/w Pseudo`.
 
-    function handleJoin() {
+    function submitJoin() {
         startTransition(async () => {
             const res = await joinDjPost(guildId, post.id, {
                 classe: classe || null,
@@ -191,6 +320,21 @@ export function DjPostDetailModal({
                 toast.error(res.error);
             }
         });
+    }
+
+    function handleJoin() {
+        if (isPending) return;
+        const completed = completedByProfile.get(currentProfileId ?? "") ?? new Set<string>();
+        const owned = findOwnedWantedAchievements(
+            achievementTargets,
+            completed,
+            isMulti ? targets : null
+        );
+        if (owned.names.length > 0) {
+            setJoinWarning(owned.names);
+            return;
+        }
+        submitJoin();
     }
 
     /** Quitter **un** groupe précis — jamais « la première participation » du post. */
@@ -575,8 +719,12 @@ export function DjPostDetailModal({
                                                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                                                     <span className="text-caption font-semibold text-foreground">{displayName(post.profile)}</span>
                                                     <span className="text-caption text-muted-foreground">créateur</span>
+                                                    <FitPill profileId={post.profileId} target={targetForDungeon(s.index)} variant="compact" />
                                                     {s.accepted.map((p) => (
-                                                        <PseudoChip key={p.id} pseudo={displayName(p.profile)} classe={p.classe} className="text-caption font-semibold text-foreground" />
+                                                        <span key={p.id} className="inline-flex flex-wrap items-center gap-1.5">
+                                                            <PseudoChip pseudo={displayName(p.profile)} classe={p.classe} className="text-caption font-semibold text-foreground" />
+                                                            <FitPill profileId={p.profile.id} target={targetForDungeon(s.index)} variant="compact" />
+                                                        </span>
                                                     ))}
                                                     {s.accepted.length === 0 && (
                                                         <span className="text-caption text-muted-foreground italic">personne d&apos;autre pour l&apos;instant</span>
@@ -817,14 +965,17 @@ export function DjPostDetailModal({
                                         {post.profile.user.image && <img loading="lazy" decoding="async" src={post.profile.user.image} alt="" className="w-full h-full object-cover" />}
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                        <PseudoChip
-                                            pseudo={displayName(post.profile)}
-                                            classe={post.profile.classe}
-                                            className="text-sm font-bold text-foreground"
-                                        />
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <PseudoChip
+                                                pseudo={displayName(post.profile)}
+                                                classe={post.profile.classe}
+                                                className="text-sm font-bold text-foreground"
+                                            />
+                                        </div>
                                         <span className="text-caption text-muted-foreground font-semibold flex items-center mt-0.5">
                                             <DofusUiIcon name="leader" size={12} className="mr-1" /> Créateur du groupe
                                         </span>
+                                        <FitPill profileId={post.profileId} target={singleTarget} />
                                     </div>
                                 </div>
 
@@ -856,6 +1007,7 @@ export function DjPostDetailModal({
                                                     Inscrit {format(new Date(p.createdAt), "d MMM à HH:mm", { locale: fr })}
                                                 </p>
                                                 {p.message && <p className="text-caption text-muted-foreground italic truncate mt-0.5 leading-tight">&ldquo;{p.message}&rdquo;</p>}
+                                                {!isMulti && <FitPill profileId={p.profile.id} target={singleTarget} />}
                                             </div>
                                         </div>
                                         <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
@@ -920,6 +1072,7 @@ export function DjPostDetailModal({
                                                             En attente depuis {format(new Date(p.createdAt), "d MMM à HH:mm", { locale: fr })}
                                                         </p>
                                                         {p.message && <p className="text-caption text-muted-foreground italic truncate mt-0.5 leading-tight">&ldquo;{p.message}&rdquo;</p>}
+                                                        {!isMulti && <FitPill profileId={p.profile.id} target={singleTarget} />}
                                                     </div>
                                                 </div>
                                                 <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
@@ -998,6 +1151,42 @@ export function DjPostDetailModal({
                                                 ? <>Les donjons visés sont <strong>complets</strong>. Tu rejoindras leur file d&apos;attente — si une place se libère, le créateur pourra t&apos;accepter.</>
                                                 : <>Le groupe est <strong>complet</strong>. Tu peux rejoindre la file d&apos;attente — si une place se libère, le créateur pourra t&apos;accepter.</>}
                                         </p>
+                                    </div>
+                                )}
+                                {joinWarning && joinWarning.length > 0 && (
+                                    <div
+                                        role="alert"
+                                        className="rounded-lg border border-warning/30 bg-warning/10 p-3.5 space-y-2.5"
+                                    >
+                                        <p className="text-xs text-foreground leading-relaxed">
+                                            Tu as déjà validé{" "}
+                                            <strong>{joinWarning.join(", ")}</strong> sur ce groupe.
+                                            Tu veux quand même postuler ? Tu viendras peut-être juste pour aider.
+                                        </p>
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                onClick={() => {
+                                                    setJoinWarning(null);
+                                                    submitJoin();
+                                                }}
+                                                disabled={isPending}
+                                                className="min-h-11"
+                                            >
+                                                Confirmer ma candidature
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() => setJoinWarning(null)}
+                                                disabled={isPending}
+                                                className="min-h-11"
+                                            >
+                                                Annuler
+                                            </Button>
+                                        </div>
                                     </div>
                                 )}
                                 <div className="bg-surface/50 rounded-lg p-4 border border-border/70 grid grid-cols-1 gap-4">

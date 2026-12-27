@@ -157,8 +157,8 @@ describe("fiche publique et onglet interne — même source, même rendu", () =>
         expect(readSource("src/lib/monster-fiche.ts")).toContain("`/bestiaire/${slug}`");
     });
 
-    it("le module Succès expose l'onglet « Monstres » (interne)", () => {
-        const client = readSource("src/components/succes/SuccesClient.tsx");
+    it("le module Encyclopédie expose l'onglet « Monstres » (interne)", () => {
+        const client = readSource("src/components/encyclopedie/EncyclopedieClient.tsx");
         expect(client).toContain('id: "monstres"');
         expect(client).toContain("SuccesMonstresTab");
         const tab = readSource("src/components/succes/SuccesMonstresTab.tsx");

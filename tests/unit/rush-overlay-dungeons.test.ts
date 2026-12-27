@@ -60,7 +60,7 @@ describe("RushOverlayDungeonCard — la bonne page selon la surface", () => {
 
   it("overlay du guide INTERNE ⇒ fiche boss du module (deep-link succès)", () => {
     const out = html([dj("Kankreblath")], "guild-1");
-    expect(out).toContain('href="/dashboard/guild-1/succes?dungeon=kankreblath&amp;view=boss"');
+    expect(out).toContain('href="/dashboard/guild-1/encyclopedie?onglet=boss&amp;dungeon=kankreblath"');
     expect(out).not.toContain('href="/boss/');
     expect(out).toContain("Ouvrir la fiche boss de Kankreblath");
   });

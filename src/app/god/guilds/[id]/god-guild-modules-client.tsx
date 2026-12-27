@@ -12,6 +12,7 @@ import { GodCard, GodSectionHeader, GodBadge } from "../../ui";
 const ORDER: ModuleKey[] = [
     "missions", "songes", "ocre", "ladder", "donjons", "quests", "worldmap",
     "resources", "services", "marche", "calendar", "polls", "minigames", "succes",
+    "encyclopedie", "defis",
     "gallery", "roster", "profile", "presentation", "docs",
     "availability", "logs", "reactionRoles", "tickets", "commandes",
     "ladderSync", "manualLadderSync", "scheduledPolls",
@@ -37,6 +38,8 @@ const MODULE_ASSETS: Partial<Record<ModuleKey, string>> = {
     scheduledPolls: "/assets/nav/chat.png",
     minigames: "/assets/nav/dice.png",
     succes: "/assets/nav/success.png",
+    encyclopedie: "/assets/dofus/modules/encyclopedia_2x.png",
+    defis: "/assets/dofus/icons/challenges.png",
     gallery: "/assets/nav/panoplie.png",
     roster: "/assets/nav/genealogy.png",
     profile: "/assets/dofus/modules/character.png",

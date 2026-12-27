@@ -11,8 +11,10 @@ import {
     MapPin,
     Pencil,
     Plus,
+    ShieldCheck,
     Swords,
     Trash2,
+    Trophy,
     Users,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -66,12 +68,15 @@ export function SuccesDefiTab({
     const [defis, setDefis] = useState<SerializedGuildDefi[]>([]);
     const [completedIds, setCompletedIds] = useState<Set<string>>(new Set());
     const [progress, setProgress] = useState<DefiProgressEntry[]>([]);
+    const [defiBadges, setDefiBadges] = useState<{ profileId: string; name: string; imageUrl: string }[]>([]);
     const [members, setMembers] = useState<GuildMemberRef[]>([]);
     const [loading, setLoading] = useState(true);
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [editorOpen, setEditorOpen] = useState(false);
     const [editingDefi, setEditingDefi] = useState<SerializedGuildDefi | null>(null);
     const [deletingId, setDeletingId] = useState<string | null>(null);
+    const [originFilter, setOriginFilter] = useState<"all" | "official" | "custom">("all");
+    const [showPalmares, setShowPalmares] = useState(false);
 
     const load = useCallback(async () => {
         const res = await getUserDefisData(guildId);
@@ -80,6 +85,7 @@ export function SuccesDefiTab({
             setDefis(data.defis);
             setCompletedIds(new Set(data.completedDefiIds));
             setProgress(data.progress);
+            setDefiBadges(data.defiBadges || []);
             setMembers(data.members || []);
             setSelectedId((current) => {
                 if (current && data.defis.some((d) => d.id === current)) return current;
@@ -101,6 +107,7 @@ export function SuccesDefiTab({
                     setDefis(data.defis);
                     setCompletedIds(new Set(data.completedDefiIds));
                     setProgress(data.progress);
+                    setDefiBadges(data.defiBadges || []);
                     setMembers(data.members || []);
                     setSelectedId((current) => {
                         if (current && data.defis.some((d) => d.id === current)) return current;
@@ -173,22 +180,115 @@ export function SuccesDefiTab({
     const completedProfileIds = new Set(completedMembers.map((p) => p.profileId));
     const pendingMembers = members.filter((m) => !completedProfileIds.has(m.id));
 
+    const officialCount = defis.filter((d) => d.isOfficial).length;
+    const customCount = defis.length - officialCount;
+    const visibleDefis = defis.filter((defi) => {
+        if (originFilter === "official") return defi.isOfficial;
+        if (originFilter === "custom") return !defi.isOfficial;
+        return true;
+    });
+    const palmares = members
+        .map((member) => {
+            const rows = progress.filter((p) => p.profileId === member.id);
+            return {
+                ...member,
+                count: new Set(rows.map((row) => row.defiId)).size,
+                lastAt: rows
+                    .map((row) => row.completedAt)
+                    .filter((value): value is string => Boolean(value))
+                    .sort()
+                    .at(-1) ?? null,
+            };
+        })
+        .filter((entry) => entry.count > 0)
+        .sort((a, b) => b.count - a.count || a.pseudo.localeCompare(b.pseudo, "fr"));
+    const ficheDungeon = selectedCriteria.dungeons[0]?.dungeonId ?? null;
+
     return (
         <div className="space-y-5" data-tour="succes-defi">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h2 className="text-lg font-semibold text-foreground">Défis PvM de la guilde</h2>
+            <div className="da-defis-toolbar flex flex-wrap items-center justify-between gap-3 p-4">
+                <div className="min-w-0">
+                    <h2 className="text-lg font-bold text-foreground">Défis de Guilde PvM</h2>
                     <p className="text-xs text-muted-foreground">
-                        {defis.length} défi{defis.length > 1 ? "s" : ""} — critères, progression et entraide.
+                        {defis.length} défi{defis.length > 1 ? "s" : ""} · {officialCount} officiel
+                        {officialCount > 1 ? "s" : ""} / perpétuel{officialCount > 1 ? "s" : ""} ·{" "}
+                        {customCount} personnalisé{customCount > 1 ? "s" : ""}
                     </p>
                 </div>
-                {canManage && (
-                    <Button type="button" size="sm" onClick={openCreate}>
-                        <Plus className="mr-1.5 h-4 w-4" />
-                        Nouveau défi
-                    </Button>
-                )}
+                <div className="flex flex-wrap items-center gap-2">
+                    <button
+                        type="button"
+                        onClick={() => setShowPalmares((value) => !value)}
+                        aria-pressed={showPalmares}
+                        className={cn(
+                            "inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-xs font-semibold transition-colors",
+                            showPalmares
+                                ? "border-warning/60 bg-warning/10 text-foreground"
+                                : "border-border bg-background/60 text-muted-foreground hover:bg-elevated hover:text-foreground"
+                        )}
+                    >
+                        <Trophy className="h-4 w-4" aria-hidden="true" />
+                        Palmarès
+                    </button>
+                    {canManage && (
+                        <Button type="button" size="sm" onClick={openCreate} className="min-h-11">
+                            <Plus className="mr-1.5 h-4 w-4" />
+                            Nouveau défi
+                        </Button>
+                    )}
+                </div>
             </div>
+
+            {showPalmares && (
+                <section className="da-defis-palmares rounded-lg border border-border bg-background/60 p-4">
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                        <p className="text-sm font-bold text-foreground">Palmarès des défis</p>
+                        <span className="text-xs text-muted-foreground">
+                            {palmares.length} membre{palmares.length > 1 ? "s" : ""} classé{palmares.length > 1 ? "s" : ""}
+                        </span>
+                    </div>
+                    {palmares.length === 0 ? (
+                        <p className="py-4 text-center text-xs text-muted-foreground">
+                            Aucun défi validé pour l&apos;instant — sois le premier à ouvrir le tableau !
+                        </p>
+                    ) : (
+                        <ol className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                            {palmares.slice(0, 24).map((entry, index) => (
+                                <li
+                                    key={entry.id}
+                                    className="flex min-w-0 items-center gap-2.5 rounded-lg border border-border bg-surface/60 px-3 py-2"
+                                >
+                                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border bg-background font-mono text-xs font-bold text-foreground">
+                                        {index + 1}
+                                    </span>
+                                    <span className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground">
+                                        {entry.pseudo}
+                                    </span>
+                                    {defiBadges
+                                        .filter((badge) => badge.profileId === entry.id)
+                                        .slice(0, 2)
+                                        .map((badge) => (
+                                            <img
+                                                key={`${entry.id}-${badge.name}`}
+                                                src={badge.imageUrl}
+                                                alt={badge.name}
+                                                title={badge.name}
+                                                className="h-5 w-5 shrink-0 object-contain"
+                                                loading="lazy"
+                                                onError={(event) => {
+                                                    event.currentTarget.style.display = "none";
+                                                }}
+                                            />
+                                        ))}
+                                    <span className="shrink-0 rounded-md border border-warning/40 bg-warning/10 px-2 py-0.5 text-[11px] font-bold text-foreground">
+                                        {entry.count} défi{entry.count > 1 ? "s" : ""}
+                                    </span>
+                                </li>
+                            ))}
+                        </ol>
+                    )}
+                </section>
+            )}
 
             {loading ? (
                 <p className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
@@ -216,9 +316,34 @@ export function SuccesDefiTab({
                 </div>
             ) : (
                 <>
+                    <div className="da-defis-filters flex flex-wrap items-center gap-1.5">
+                        {(
+                            [
+                                { id: "all", label: `Tous (${defis.length})` },
+                                { id: "official", label: `Officiels & perpétuels (${officialCount})` },
+                                { id: "custom", label: `Défis de la guilde (${customCount})` },
+                            ] as const
+                        ).map((filter) => (
+                            <button
+                                key={filter.id}
+                                type="button"
+                                aria-pressed={originFilter === filter.id}
+                                onClick={() => setOriginFilter(filter.id)}
+                                className={cn(
+                                    "min-h-11 rounded-lg border px-3 text-xs font-semibold transition-colors",
+                                    originFilter === filter.id
+                                        ? "border-warning/60 bg-warning/10 text-foreground"
+                                        : "border-border bg-background/60 text-muted-foreground hover:bg-elevated hover:text-foreground"
+                                )}
+                            >
+                                {filter.label}
+                            </button>
+                        ))}
+                    </div>
+
                     {/* Liste directe : tous les défis visibles sans recherche ni filtre préalable. */}
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                        {defis.map((defi) => {
+                        {visibleDefis.map((defi) => {
                             const done = completedIds.has(defi.id);
                             const badges = describeDefiCriteria(defi.criteria);
                             const active = defi.id === selectedId;
@@ -257,12 +382,25 @@ export function SuccesDefiTab({
                                             )}
                                         </div>
                                         <div className="min-w-0 flex-1 space-y-1">
-                                            <p className="truncate text-sm font-semibold text-foreground">
-                                                {defi.name}
-                                            </p>
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                <p className="truncate text-sm font-semibold text-foreground">
+                                                    {defi.name}
+                                                </p>
+                                                <span
+                                                    className={cn(
+                                                        "shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-bold",
+                                                        defi.isOfficial
+                                                            ? "border-warning/50 bg-warning/10 text-foreground"
+                                                            : "border-border bg-background text-muted-foreground"
+                                                    )}
+                                                >
+                                                    {defi.isOfficial ? "Officiel" : "Guilde"}
+                                                </span>
+                                            </div>
                                             <p className="truncate text-xs text-muted-foreground">
                                                 {defi.zone || "Zone libre"}
                                                 {defi.level ? ` · Niv. ${defi.level}` : ""}
+                                                {defi.isPermanent ? " · Permanent" : " · Événement"}
                                             </p>
                                             {badges.length > 0 && (
                                                 <div className="flex flex-wrap gap-1">
@@ -309,13 +447,13 @@ export function SuccesDefiTab({
 
                     {/* Détail du défi sélectionné */}
                     {selected && (
-                        <div className="space-y-5 rounded-xl border border-border bg-surface/90 p-4 sm:p-6">
+                        <div className="da-defis-detail space-y-5 rounded-lg border border-border bg-surface/90 p-4 sm:p-6">
                             {selected.imageUrl && (
-                                <div className="relative h-40 w-full overflow-hidden rounded-xl border border-border bg-background sm:h-56">
+                                <div className="da-defis-visual mx-auto flex aspect-[16/9] w-full max-w-3xl items-center justify-center overflow-hidden rounded-lg border border-border bg-background p-3">
                                     <img
                                         src={selected.imageUrl}
                                         alt={selected.name}
-                                        className="h-full w-full object-cover"
+                                        className="h-full w-full object-contain"
                                         onError={(e) => {
                                             e.currentTarget.style.display = "none";
                                         }}
@@ -325,8 +463,21 @@ export function SuccesDefiTab({
 
                             <div className="flex flex-wrap items-start justify-between gap-3">
                                 <div className="min-w-0 flex-1">
-                                    <h3 className="flex flex-wrap items-center gap-2 text-xl font-semibold text-foreground">
+                                    <h3 className="flex flex-wrap items-center gap-2 text-xl font-bold text-foreground">
                                         {selected.name}
+                                        <span
+                                            className={cn(
+                                                "rounded-md border px-2 py-0.5 text-[11px] font-bold",
+                                                selected.isOfficial
+                                                    ? "border-warning/50 bg-warning/10 text-foreground"
+                                                    : "border-border bg-background text-muted-foreground"
+                                            )}
+                                        >
+                                            {selected.isOfficial ? "Officiel" : "Défi de la guilde"}
+                                        </span>
+                                        <span className="rounded-md border border-border bg-background px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
+                                            {selected.isPermanent ? "Permanent" : "Événement"}
+                                        </span>
                                         {completedIds.has(selected.id) && (
                                             <CheckCircle2 className="h-5 w-5 text-success" />
                                         )}
@@ -372,22 +523,57 @@ export function SuccesDefiTab({
                                 )}
                             </div>
 
-                            {canEdit && (
+                            {/* Barre d'action compacte (remplace le bouton pleine largeur) */}
+                            <div className="da-defis-actionbar flex flex-wrap items-center gap-2 rounded-lg border border-border bg-background/60 p-2">
+                                {canEdit && (
+                                    <button
+                                        type="button"
+                                        onClick={() => handleToggle(selected.id)}
+                                        aria-pressed={completedIds.has(selected.id)}
+                                        className={cn(
+                                            "inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-xs font-semibold transition-colors",
+                                            completedIds.has(selected.id)
+                                                ? "border-[var(--da-ok)] bg-[color-mix(in_srgb,var(--da-ok)_14%,transparent)] text-foreground"
+                                                : "border-border-strong bg-elevated text-foreground hover:bg-surface"
+                                        )}
+                                    >
+                                        {completedIds.has(selected.id) ? (
+                                            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                                        ) : (
+                                            <Circle className="h-4 w-4" aria-hidden="true" />
+                                        )}
+                                        {completedIds.has(selected.id)
+                                            ? "Défi validé — décocher"
+                                            : "Je l'ai fait"}
+                                    </button>
+                                )}
+                                {canEdit && (
+                                    <Link
+                                        href={`/dashboard/${guildId}/donjons-et-quetes?defiId=${encodeURIComponent(selected.id)}`}
+                                        className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border-strong bg-elevated px-3 text-xs font-semibold text-foreground transition-colors hover:bg-surface"
+                                    >
+                                        <Swords className="h-4 w-4" aria-hidden="true" />
+                                        Organiser une sortie
+                                    </Link>
+                                )}
+                                {ficheDungeon && (
+                                    <Link
+                                        href={`/dashboard/${guildId}/encyclopedie?onglet=boss&dungeon=${encodeURIComponent(ficheDungeon)}`}
+                                        className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-background/60 px-3 text-xs font-semibold text-foreground hover:bg-elevated"
+                                    >
+                                        <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                                        Voir la fiche du boss
+                                    </Link>
+                                )}
                                 <button
                                     type="button"
-                                    onClick={() => handleToggle(selected.id)}
-                                    className={cn(
-                                        "w-full rounded-xl py-3 text-sm font-semibold transition-colors",
-                                        completedIds.has(selected.id)
-                                            ? "border border-success/40 bg-surface text-success hover:bg-success/5"
-                                            : "bg-warning text-warning-foreground hover:bg-warning/90",
-                                    )}
+                                    onClick={() => setShowPalmares(true)}
+                                    className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-background/60 px-3 text-xs font-semibold text-foreground hover:bg-elevated"
                                 >
-                                    {completedIds.has(selected.id)
-                                        ? "Défi validé — décocher"
-                                        : "Cocher « je l'ai fait »"}
+                                    <Trophy className="h-4 w-4" aria-hidden="true" />
+                                    Palmarès
                                 </button>
-                            )}
+                            </div>
 
                             {selected.description && (
                                 <p className="text-sm leading-relaxed text-muted-foreground">
@@ -639,13 +825,10 @@ export function SuccesDefiTab({
                                     <span className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
                                         <Users className="h-4 w-4 text-warning" /> Entraide de Guilde
                                     </span>
-                                    <Link
-                                        href={`/dashboard/${guildId}/donjons-et-quetes`}
-                                        className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-elevated px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface"
-                                    >
-                                        <Swords className="h-3.5 w-3.5" />
-                                        Organiser une sortie
-                                    </Link>
+                                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                                        <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                                        {completedMembers.length} validé{completedMembers.length > 1 ? "s" : ""} · {pendingMembers.length} à faire
+                                    </span>
                                 </div>
 
                                 <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">

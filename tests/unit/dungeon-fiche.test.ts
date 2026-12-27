@@ -5,13 +5,13 @@ import { dungeonFicheHref } from "@/lib/dungeon-fiche";
 describe("dungeon-fiche — destination fiche donjon (lot 2a)", () => {
     it("interne : fiche boss du module via deep-link succes", () => {
         expect(dungeonFicheHref("guild-1", { id: "kankreblath" })).toBe(
-            "/dashboard/guild-1/succes?dungeon=kankreblath&view=boss",
+            "/dashboard/guild-1/encyclopedie?onglet=boss&dungeon=kankreblath",
         );
     });
 
     it("prefere le slug public a l'id quand les deux existent", () => {
         expect(dungeonFicheHref("guild-1", { id: "123", slug: "kankreblath" })).toBe(
-            "/dashboard/guild-1/succes?dungeon=kankreblath&view=boss",
+            "/dashboard/guild-1/encyclopedie?onglet=boss&dungeon=kankreblath",
         );
     });
 

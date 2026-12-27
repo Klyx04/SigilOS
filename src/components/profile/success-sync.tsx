@@ -531,7 +531,7 @@ export function SuccessSync({
                         variant="outline"
                         className="flex-1 h-11 border-border bg-surface hover:bg-elevated text-foreground font-bold"
                     >
-                        <Link href={`/dashboard/${guildId}/succes?view=guilde`}>
+                        <Link href={`/dashboard/${guildId}/succes?mode=guilde`}>
                             <Trophy className="w-4 h-4 text-warning" />
                             <span>Succès Communs</span>
                         </Link>

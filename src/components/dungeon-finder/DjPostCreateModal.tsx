@@ -112,6 +112,7 @@ interface DjPostCreateModalProps {
     guildId: string;
     isOpen: boolean;
     initialDungeonId?: string;
+    initialDefiId?: string;
     initialQuestName?: string;
     isDiscordConfigured?: boolean;
     onClose: () => void;
@@ -136,7 +137,7 @@ function QuestSourceChip({ isLocal }: { isLocal?: boolean }) {
     );
 }
 
-export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQuestName, isDiscordConfigured, onClose, onCreated }: DjPostCreateModalProps) {
+export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialDefiId, initialQuestName, isDiscordConfigured, onClose, onCreated }: DjPostCreateModalProps) {
     // Top-Level Mode
     const [step, setStep] = useState(1);
     const [mode, setMode] = useState<"DONJON" | "QUETE" | "DEFI" | "TITAN">("DONJON");
@@ -229,7 +230,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
     useEffect(() => {
         if (isOpen) {
             setStep(1);
-            setMode(initialQuestName ? "QUETE" : "DONJON");
+            setMode(initialDefiId ? "DEFI" : initialQuestName ? "QUETE" : "DONJON");
             setDungeonSearch("");
             setSelectedDungeon(null);
             setSelectedAchievements([]);
@@ -257,7 +258,7 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
             setMultiDungeons(null);
             setIsMultiOpen(false);
         }
-    }, [isOpen, isDiscordConfigured, initialQuestName]);
+    }, [isOpen, isDiscordConfigured, initialQuestName, initialDefiId]);
 
     // Fetch Discord Roles and auto-fill whitelisted ping roles
     useEffect(() => {
@@ -321,6 +322,18 @@ export function DjPostCreateModal({ guildId, isOpen, initialDungeonId, initialQu
             }
         }
     }, [isOpen, initialDungeonId, dungeons]);
+
+    // Deep link depuis /defis : « Organiser une sortie » pré-remplit le défi.
+    useEffect(() => {
+        if (isOpen && initialDefiId && defis.length > 0) {
+            const found = defis.find((defi) => defi.id === initialDefiId);
+            if (found) {
+                setMode("DEFI");
+                setSelectedDefi(found);
+                setStep(2);
+            }
+        }
+    }, [isOpen, initialDefiId, defis]);
 
     // Fetch Dungeons on open
     useEffect(() => {

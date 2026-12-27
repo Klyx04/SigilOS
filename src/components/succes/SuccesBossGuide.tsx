@@ -314,7 +314,7 @@ export function SuccesBossGuide({
     const selectedMulti = selected ? multiConfigOf(selected) : null;
     const isSelectedMulti = !!selectedMulti;
     const selectedFocus = selected ? focusOf(selected) : "";
-    // Deep-link : l'overlay Rush ou un lien peut arriver sur `?dungeon={id}&view=boss`.
+    // Deep-link : l'overlay Rush ou un lien peut arriver sur `?onglet=boss&dungeon={id}` dans l'Encyclopédie.
     // On lit le paramètre pour ouvrir directement la fiche du bon boss (sinon on reste
     // sur la liste de toutes les fiches).
     const searchParams = useSearchParams();
@@ -328,8 +328,9 @@ export function SuccesBossGuide({
     const [detailTab, setDetailTab] = useState<"sorts" | "sim" | "strategy" | "grades" | "loot" | "family" | "quests" | "achievements">("sorts");
     // Détail des sorts : chaque sort est replié par défaut (les mécaniques clés — le passif —
     // suffisent d'un coup d'œil). L'état est remis à zéro à chaque changement de fiche.
-    // Deep-link `?onglet=quetes` (redirect de l'ancienne vue globale `?view=quetes`).
-    const questTabRequested = searchParams.get("onglet") === "quetes";
+    // Deep-link `?onglet=quetes` (ancien) ou `?ongletDetail=quetes` (route Encyclopédie).
+    const questTabRequested =
+        searchParams.get("onglet") === "quetes" || searchParams.get("ongletDetail") === "quetes";
     const [linkedQuestsByDungeon, setLinkedQuestsByDungeon] = useState<Record<string, LinkedQuestsData>>({});
     // Maps du donjon (salles réelles) récupérées chez Dofensive pour le boss courant.
     const [dungeonMapsByBoss, setDungeonMapsByBoss] = useState<Record<string, DofensiveDungeonInfo | null>>({});

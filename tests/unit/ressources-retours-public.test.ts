@@ -111,8 +111,8 @@ describe("Liens, créateurs seedés et bestiaire public", () => {
     it("le bestiaire public plafonne les espèces par famille et le dropdown s'ouvre vers le haut", () => {
         const bestiary = codeOnly("src/app/bestiaire/_components/bestiary-hub-client.tsx");
         expect(bestiary).toContain("const FAMILY_MONSTERS_PREVIEW = 8;");
-        expect(bestiary).toContain("family.monsters.slice(0, FAMILY_MONSTERS_PREVIEW)");
-        expect(bestiary).not.toContain("nonIndexableSeen <= 12");
+        expect(bestiary).toContain("cappedFamilyMonsters.slice(0, FAMILY_MONSTERS_PREVIEW)");
+        expect(bestiary).toContain("nonIndexableSeen <= 12");
         expect(bestiary).toContain("const FAMILIES_PER_PAGE = 12;");
         const dropdown = codeOnly("src/components/ui/filter-dropdown.tsx");
         expect(dropdown).toContain("openUp ? \"bottom-full mb-2\" : \"top-full mt-2\"");

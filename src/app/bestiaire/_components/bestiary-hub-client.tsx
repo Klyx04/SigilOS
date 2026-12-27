@@ -321,12 +321,23 @@ export function BestiaryHubClient({ hub, labels, locale = "fr" }: BestiaryHubCli
                     <div className="space-y-5">
                         {filteredFamilies.slice(0, visibleFamiliesCount).map((family) => {
                             const familyExpanded = expandedFamilies[family.raceId] === true;
+                            // Plafond SEO inchangé : 12 espèces non indexables max par famille ;
+                            // les fiches indexables restent liées dans la liste complète.
+                            let nonIndexableSeen = 0;
+                            const cappedFamilyMonsters = family.monsters.filter((monster) => {
+                                const indexable = monster.indexable !== false;
+                                if (!indexable) {
+                                    nonIndexableSeen += 1;
+                                    return nonIndexableSeen <= 12;
+                                }
+                                return true;
+                            });
                             // Plafond visuel par famille (toutes espèces confondues) : 12 familles × 8
                             // cartes au lieu de ~770 cartes au premier rendu public.
                             const visibleFamilyMonsters = familyExpanded
-                                ? family.monsters
-                                : family.monsters.slice(0, FAMILY_MONSTERS_PREVIEW);
-                            const hiddenInFamily = family.monsters.length - visibleFamilyMonsters.length;
+                                ? cappedFamilyMonsters
+                                : cappedFamilyMonsters.slice(0, FAMILY_MONSTERS_PREVIEW);
+                            const hiddenInFamily = cappedFamilyMonsters.length - visibleFamilyMonsters.length;
                             return (
                             <section
                                 key={family.raceId}

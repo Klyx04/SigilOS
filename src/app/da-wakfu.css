@@ -7044,7 +7044,7 @@ html.light [data-da="wakfu"].da-succes-header .da-title, html.light [data-da="wa
   border-radius: 7px 4px 7px 4px;
 }
 
-Ressources Dofus — DA Gouache (6 onglets + fiche objet) ─────────────── */
+/* ── Ressources Dofus — DA Gouache (6 onglets + fiche objet) ─────────────── */
 [data-da="wakfu"].da-ressources-header {
   position: relative;
   isolation: isolate;

@@ -18,18 +18,26 @@ export type RulesChaptersResult = {
     chapters: RulesChapter[];
 };
 
+const NAMED_ENTITIES: Record<string, string> = {
+    nbsp: " ",
+    amp: "&",
+    lt: "<",
+    gt: ">",
+    quot: '"',
+    apos: "'",
+};
+
+/** Décodage en **une seule passe** (aucun double-décodage possible de `&amp;lt;`). */
 function decodeBasicEntities(input: string): string {
-    return input
-        .replace(/&nbsp;/gi, " ")
-        .replace(/&amp;/gi, "&")
-        .replace(/&lt;/gi, "<")
-        .replace(/&gt;/gi, ">")
-        .replace(/&quot;/gi, '"')
-        .replace(/&#39;|&apos;/gi, "'")
-        .replace(/&#(\d+);/g, (_, code: string) => {
-            const n = Number(code);
-            return Number.isFinite(n) && n > 0 && n < 0x110000 ? String.fromCodePoint(n) : "";
-        });
+    return input.replace(/&(#[xX][0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g, (match, entity: string) => {
+        if (entity.startsWith("#")) {
+            const hex = entity[1] === "x" || entity[1] === "X";
+            const code = Number.parseInt(entity.slice(hex ? 2 : 1), hex ? 16 : 10);
+            return Number.isFinite(code) && code > 0 && code < 0x110000 ? String.fromCodePoint(code) : match;
+        }
+        const named = NAMED_ENTITIES[entity.toLowerCase()];
+        return named ?? match;
+    });
 }
 
 function plainText(html: string): string {

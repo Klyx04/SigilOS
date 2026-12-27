@@ -99,6 +99,11 @@ describe("guilde — règles pures (règlement & manifeste)", () => {
         expect(flat.introHtml).toContain("Tout est dit.");
     });
 
+    it("décode les entités HTML en une seule passe (pas de double-décodage)", () => {
+        const decoded = splitRulesIntoChapters("<h2>A &amp;lt; B &amp; C &#39;ok&#39;</h2>");
+        expect(decoded.chapters[0].title).toBe("A &lt; B & C 'ok'");
+    });
+
     it("met en forme le manifeste en paragraphes et puces lisibles", () => {
         const blocks = parseManifesto("La guilde est née en 2024.\n\n- Missions\n- Raids\n\nBon jeu !");
         expect(blocks.map((b) => b.kind)).toEqual(["paragraph", "list", "paragraph"]);

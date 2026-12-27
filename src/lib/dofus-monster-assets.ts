@@ -31,6 +31,20 @@ export function monsterEntityIdFromProxyImageUrl(raw: string | null | undefined)
   return match ? match[1] : null;
 }
 
+/**
+ * Référence d'icône de succès/challenge servie par le proxy interne
+ * (`/api/assets-dofus/achievements/<iconId>` ou `/challenges/<iconId>`) — utilisée par le
+ * siphon nocturne pour remplir le cache `<iconId>.webp` (sinon placeholders en mode strict).
+ */
+export function assetIconRefFromInternalUrl(
+  raw: string | null | undefined
+): { type: "achievements" | "challenges"; id: string } | null {
+  const value = String(raw ?? "").trim();
+  const match = value.match(/\/api\/assets-dofus\/(achievements|challenges)\/(\d{1,12})(?:\?.*)?$/i);
+  if (!match) return null;
+  return { type: match[1].toLowerCase() as "achievements" | "challenges", id: match[2] };
+}
+
 /** Nom de fichier **de l'espace apparence** — celui que lit le proxy pour `?sprite=1`. */
 export function spriteAssetFileName(gfxId: string | number): string {
   return `${String(gfxId).trim()}.sprite.webp`;

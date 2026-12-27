@@ -11,6 +11,7 @@ import { getBestiaireCatalog } from "@/server/actions/game-data-actions";
 import { listSiphonedNormalMonsterSlugs } from "@/server/game/normal-monster-scope";
 import { PublicBossCatalogClient } from "./_components/PublicBossCatalogClient";
 import { PublicBestiaryDirectory } from "@/components/public/PublicBestiaryDirectory";
+import { GameDataVersionBadge } from "@/components/shared/game-data-version-badge";
 import { BossOverlayButton } from "@/components/boss-overlay/boss-overlay-button";
 import { getUserContext } from "@/server/actions/user-actions";
 import { getServerI18n } from "@/lib/i18n/server";
@@ -83,6 +84,7 @@ export default async function PublicBossCatalogPage() {
           </Link>
 
           <div className="flex items-center gap-2">
+            <GameDataVersionBadge locale={locale} />
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-border text-muted-foreground text-xs font-medium">
               {t.bossPage.freeBadge}
             </span>

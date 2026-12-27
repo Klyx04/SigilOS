@@ -6,6 +6,7 @@ import { UnifiedModuleHeader } from "@/components/layout/unified-module-header";
 import AccessDenied from "@/components/access-denied";
 import { EncyclopedieClient } from "@/components/encyclopedie/EncyclopedieClient";
 import { SuccesHeaderActions } from "@/components/succes/SuccesHeaderActions";
+import { GameDataVersionBadge } from "@/components/shared/game-data-version-badge";
 import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 export const metadata = {
@@ -36,7 +37,12 @@ export default async function EncyclopediePage({
                 description="Toutes les fiches de jeu au même endroit : boss, avis de recherche, anomalies, titans, raids et monstres."
                 imageSrc="/assets/dofus/modules/encyclopedia_2x.png"
                 backHref={`/dashboard/${guildId}`}
-                actions={<SuccesHeaderActions guildId={guildId} />}
+                actions={
+                    <>
+                        <GameDataVersionBadge />
+                        <SuccesHeaderActions guildId={guildId} />
+                    </>
+                }
                 gouache
                 sceneSrc="/assets/landing/dofusdex-sanctuaire.webp"
                 className="da-encyclo-header"

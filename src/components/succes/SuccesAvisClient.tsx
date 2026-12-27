@@ -49,6 +49,7 @@ import {
   type DungeonGuildSummary,
 } from "@/server/actions/succes-social-actions";
 import { DungeonAchievementIcon } from "@/components/succes/achievement-icon";
+import { resolveMonsterDisplayImageUrl } from "@/lib/dofus-image-url";
 import { SuccesMemberDrawer } from "@/components/succes/SuccesMemberDrawer";
 import { SuccesAvisTracker } from "@/components/succes/SuccesAvisTracker";
 import { CompareGroupModal } from "@/components/succes/CompareGroupModal";
@@ -747,39 +748,50 @@ export function SuccesAvisClient({
           </button>
         </div>
 
-        {tab !== "avis" && (
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setCompareOpen(true)}
-              disabled={!canViewGuildSucces}
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border-strong bg-elevated px-3 text-xs font-semibold text-foreground transition-colors hover:bg-surface disabled:opacity-50"
-            >
-              <Users className="h-4 w-4" aria-hidden="true" />
-              Comparer un groupe
-            </button>
-            {canViewGuildSucces && (
-              <div className="da-succes-mode inline-flex rounded-lg border border-border bg-background/60 p-1" role="group" aria-label="Mode d'affichage">
-                {(["moi", "guilde"] as const).map((item) => (
-                  <button
-                    key={item}
-                    type="button"
-                    aria-pressed={mode === item}
-                    onClick={() => updateParam("mode", item === "moi" ? null : "guilde")}
-                    className={cn(
-                      "min-h-11 rounded-md px-3 text-xs font-bold transition-colors",
-                      mode === item
-                        ? "bg-warning/15 text-foreground"
-                        : "text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    {item === "moi" ? "Moi" : "Guilde"}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+        {/* Sélecteur de personnage UNIQUE, visible sur les 3 onglets (Donjons, Raids, Avis). */}
+        <div className="flex flex-wrap items-center gap-2" data-tour="succes-character">
+          <SuccesCharacterSelect
+            characters={characters}
+            value={characterSlot}
+            onValueChange={setCharacterSlot}
+            ariaLabel="Personnage actif"
+            triggerClassName="w-[11rem] shrink-0 font-bold"
+          />
+          {tab !== "avis" && (
+            <>
+              <button
+                type="button"
+                onClick={() => setCompareOpen(true)}
+                disabled={!canViewGuildSucces}
+                title="Comparer un groupe"
+                aria-label="Comparer un groupe"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-border bg-background/60 text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
+              >
+                <Users className="h-4 w-4" aria-hidden="true" />
+              </button>
+              {canViewGuildSucces && (
+                <div className="da-succes-mode inline-flex rounded-lg border border-border bg-background/60 p-1" role="group" aria-label="Mode d'affichage">
+                  {(["moi", "guilde"] as const).map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      aria-pressed={mode === item}
+                      onClick={() => updateParam("mode", item === "moi" ? null : "guilde")}
+                      className={cn(
+                        "min-h-9 rounded-md px-3 text-xs font-bold transition-colors",
+                        mode === item
+                          ? "bg-warning/15 text-foreground"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      {item === "moi" ? "Moi" : "Guilde"}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </div>
       </div>
 
       {tab === "avis" ? (
@@ -788,6 +800,9 @@ export function SuccesAvisClient({
           canEdit={canEditOwnSucces}
           canViewGuild={canViewGuildSucces}
           canViewEncyclopedie={canViewEncyclopedie}
+          characters={characters}
+          characterSlot={characterSlot}
+          onCharacterSlotChange={setCharacterSlot}
         />
       ) : loading ? (
         <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
@@ -819,14 +834,6 @@ export function SuccesAvisClient({
                 </div>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2 sm:border-l sm:border-border sm:pl-3">
-              <SuccesCharacterSelect
-                characters={characters}
-                value={characterSlot}
-                onValueChange={setCharacterSlot}
-                triggerClassName="w-[10.5rem] shrink-0 font-bold"
-              />
-            </div>
           </div>
 
           {/* Filtres */}
@@ -852,27 +859,32 @@ export function SuccesAvisClient({
               )}
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
-              <div className="flex rounded-lg border border-border bg-background/60 p-0.5">
-                {(["all", "todo", "done"] as StatusFilter[]).map((item) => (
-                  <button
-                    key={item}
-                    type="button"
-                    aria-pressed={status === item}
-                    onClick={() => {
-                      setStatus(item);
-                      updateParam("status", item === "all" ? null : item);
-                    }}
-                    className={cn(
-                      "min-h-11 rounded-md px-3 text-xs font-bold transition-colors",
-                      status === item
-                        ? "bg-elevated text-foreground"
-                        : "text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    {item === "all" ? "Tous" : item === "todo" ? "À faire" : "Finis"}
-                  </button>
-                ))}
-              </div>
+              <Select
+                value={status}
+                onValueChange={(value) => {
+                  const next = value as StatusFilter;
+                  setStatus(next);
+                  updateParam("status", next === "all" ? null : next);
+                }}
+              >
+                <SelectTrigger
+                  aria-label="Filtrer par statut"
+                  className="h-11 w-[8.5rem] rounded-lg border-border bg-background text-xs font-bold text-foreground"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="border-border bg-surface">
+                  <SelectItem value="all" className="text-xs font-bold">
+                    Tous
+                  </SelectItem>
+                  <SelectItem value="todo" className="text-xs font-bold">
+                    À faire
+                  </SelectItem>
+                  <SelectItem value="done" className="text-xs font-bold">
+                    Finis
+                  </SelectItem>
+                </SelectContent>
+              </Select>
               <Select value={levelBracketId} onValueChange={setLevelBracketId}>
                 <SelectTrigger
                   aria-label="Filtrer par tranche de niveau"
@@ -957,7 +969,7 @@ export function SuccesAvisClient({
                           {dungeon.imageUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
-                              src={dungeon.imageUrl}
+                              src={resolveMonsterDisplayImageUrl(dungeon.imageUrl, null) ?? undefined}
                               alt=""
                               className="h-full w-full object-cover"
                               loading="lazy"
@@ -1018,7 +1030,7 @@ export function SuccesAvisClient({
                         {selectedDungeon.imageUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
-                            src={selectedDungeon.imageUrl}
+                            src={resolveMonsterDisplayImageUrl(selectedDungeon.imageUrl, null) ?? undefined}
                             alt={selectedDungeon.name}
                             className="h-full w-full object-cover"
                             onError={(event) => {

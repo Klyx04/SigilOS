@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { ArrowLeft, AlertTriangle } from "lucide-react";
 import { PublicHeader } from "@/components/layout/public-header";
+import { GameDataVersionBadge } from "@/components/shared/game-data-version-badge";
 import { GalacticFooter } from "@/components/layout/galactic-footer";
 import { JsonLd } from "@/components/shared/json-ld";
 import { auth } from "@/auth";
@@ -22,6 +23,7 @@ import { bossSovereigntyKey } from "@/lib/boss-sovereignty";
 import { readLocalDungeonCatalogue } from "@/lib/dungeon-monsters-siphon";
 import { resolveDungeonBossPair } from "@/lib/dungeon-boss-pair";
 import { getMultiBossConfig } from "@/lib/dungeon-multi-boss";
+import { resolveMonsterDisplayImageUrl } from "@/lib/dofus-image-url";
 
 export const revalidate = 3600;
 
@@ -82,6 +84,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const dungeonLabel = dungeon ? dungeon.name : bounty ? bounty.zoneName || (locale === "en" ? "Wanted Bounty" : "Avis de recherche") : titan!.zone || "Titan";
   const level = dungeon ? dungeon.level : bounty ? bounty.level : titan!.level;
   const imageUrl = dungeon ? dungeon.imageUrl : bounty ? bounty.imageUrl : titan!.imageUrl;
+  // Les nouveaux boss portent une URL DofusDB (`img/monsters/<gfx>.png`) : on publie l'URL
+  // interne absolue du proxy SigilOS (jamais un lien externe potentiellement 404 dans OG/JSON-LD).
+  const resolvedImage = resolveMonsterDisplayImageUrl(imageUrl, null);
+  const publicImageUrl = resolvedImage
+    ? /^https?:\/\//i.test(resolvedImage)
+      ? resolvedImage
+      : `${getAppBaseUrl()}${resolvedImage}`
+    : null;
   /** Segment canonique (slug prioritaire, repli identifiant) : canonical + Open Graph. */
   const canonicalSegment = dungeon?.slug || titan?.slug || bounty?.slug || key;
   const canonicalUrl = `${getAppBaseUrl()}/boss/${canonicalSegment}`;
@@ -115,7 +125,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
           ? `Spells, ranges, resistances and hunt zone for ${bossName}. Free, no account required.`
           : `Sorts, portées, résistances et zone de traque de ${bossName}. Gratuit et sans compte requis.`,
         url: canonicalUrl,
-        images: imageUrl ? [{ url: imageUrl }] : [],
+        images: publicImageUrl ? [{ url: publicImageUrl }] : [],
       },
     };
   }
@@ -144,7 +154,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         ? `Spells, ranges, resistances and room monsters for ${bossName}. Free, no account required.`
         : `Sorts, portées, résistances et compo de salle pour ${bossName}. Gratuit et sans compte requis.`,
       url: canonicalUrl,
-      images: imageUrl ? [{ url: imageUrl }] : [],
+      images: publicImageUrl ? [{ url: publicImageUrl }] : [],
     },
   };
 }
@@ -313,7 +323,13 @@ export default async function PublicBossDetailPage({ params }: PageProps) {
   // `level`/`imageUrl` ne sont pris que là où ils existent (le payload d'avis de recherche
   // ne les expose pas) : le JSON-LD s'adapte, il ne fabrique rien.
   const sheetLevel = dungeon?.level ?? titan?.level ?? null;
-  const sheetImage = dungeon?.imageUrl ?? titan?.imageUrl ?? null;
+  const sheetImageRaw = dungeon?.imageUrl ?? titan?.imageUrl ?? null;
+  const sheetImageResolved = resolveMonsterDisplayImageUrl(sheetImageRaw, null);
+  const sheetImage = sheetImageResolved
+    ? /^https?:\/\//i.test(sheetImageResolved)
+      ? sheetImageResolved
+      : `${getAppBaseUrl()}${sheetImageResolved}`
+    : null;
   /**
    * Résumé « machine » de la fiche, pour le JSON-LD : volontairement **court et factuel** —
    * la description SERP longue vit dans `generateMetadata` (elle vise le clic humain).
@@ -371,7 +387,7 @@ export default async function PublicBossDetailPage({ params }: PageProps) {
             <ArrowLeft className="w-3.5 h-3.5" />
             {locale === "en" ? "All bosses & dungeons" : "Tous les boss & donjons"}
           </Link>
-
+          <GameDataVersionBadge locale={locale} />
         </div>
 
         {/* Lot 6 — **repli explicite** : aucune donnée locale ⇒ on le dit (jamais un réseau déguisé). */}

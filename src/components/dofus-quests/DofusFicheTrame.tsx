@@ -306,15 +306,53 @@ export function DofusFicheTrame({
         [focusEntry, openAncestors],
     );
 
-    // Lien profond d'une fiche boss (`?entry=<id>`) : déplie les ancêtres et met la quête en évidence
-    // une seule fois, après le premier rendu (le temps que les cartes soient montées).
+    // Lien profond d'une fiche boss (`?entry=<id>`) : déplie les ancêtres et met la quête en
+    // évidence. 🐛 Mesure 27/12/2026 : l'ancien effet dépendait de `entryById`/`focusEntryWithUnfilter`
+    // (recréés à chaque rendu) et son cleanup annulait le timer de 80 ms dès le premier re-rendu
+    // (reset des statuts au montage) ⇒ l'ancre ne faisait rien. On fige les fonctions dans des
+    // refs et on réessaie jusqu'à ce que le DOM de la carte ciblée existe vraiment.
+    const focusEntryByIdRef = useRef(entryById);
+    const openAncestorsRef = useRef(openAncestors);
+    const focusEntryRef = useRef(focusEntry);
+    // Synchronisation des refs APRÈS le rendu (jamais pendant) : l'effet de focus ci-dessous
+    // lit toujours la dernière version des callbacks sans relancer son timer à chaque rendu.
+    useEffect(() => {
+        focusEntryByIdRef.current = entryById;
+        openAncestorsRef.current = openAncestors;
+        focusEntryRef.current = focusEntry;
+    });
     const initialFocusDone = useRef(false);
     useEffect(() => {
-        if (!focusEntryId || initialFocusDone.current || !entryById.has(focusEntryId)) return;
-        initialFocusDone.current = true;
-        const timer = window.setTimeout(() => focusEntryWithUnfilter(focusEntryId), 80);
-        return () => window.clearTimeout(timer);
-    }, [focusEntryId, entryById, focusEntryWithUnfilter]);
+        if (!focusEntryId || initialFocusDone.current) return;
+        let cancelled = false;
+        let attempts = 0;
+        let timer: ReturnType<typeof setTimeout> | null = null;
+        const tryDomFocus = () => {
+            if (cancelled) return;
+            if (focusEntryRef.current(focusEntryId)) return;
+            setSearchQuery("");
+            setHideDone(false);
+            if (attempts++ < 50) timer = setTimeout(tryDomFocus, 80);
+        };
+        const start = () => {
+            if (cancelled) return;
+            if (!focusEntryByIdRef.current.has(focusEntryId)) {
+                if (attempts++ < 50) timer = setTimeout(start, 100);
+                return;
+            }
+            initialFocusDone.current = true;
+            attempts = 0;
+            openAncestorsRef.current(focusEntryId);
+            // Laisse React déplier les blocs ancêtres et peindre les cartes avant le scroll.
+            timer = setTimeout(tryDomFocus, 80);
+        };
+        start();
+        return () => {
+            cancelled = true;
+            if (timer) clearTimeout(timer);
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [focusEntryId]);
 
     const showReturnToast = useCallback(
         (origin: TreeEntry) => {

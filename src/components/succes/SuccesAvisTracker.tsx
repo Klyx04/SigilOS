@@ -42,11 +42,18 @@ export function SuccesAvisTracker({
   canEdit,
   canViewGuild,
   canViewEncyclopedie,
+  characters: controlledCharacters,
+  characterSlot: controlledCharacterSlot,
+  onCharacterSlotChange,
 }: {
   guildId: string;
   canEdit: boolean;
   canViewGuild: boolean;
   canViewEncyclopedie: boolean;
+  /** Sélecteur de personnage partagé avec le parent (même perso entre Donjons/Raids/Avis). */
+  characters?: SuccesCharacter[];
+  characterSlot?: string;
+  onCharacterSlotChange?: (slot: string) => void;
 }) {
   const [catalog, setCatalog] = useState<BestiaireEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -54,6 +61,10 @@ export function SuccesAvisTracker({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [characters, setCharacters] = useState<SuccesCharacter[]>([]);
   const [characterSlot, setCharacterSlot] = useState("PRINCIPAL");
+  const isCharacterControlled = controlledCharacters !== undefined;
+  const activeCharacters = isCharacterControlled ? controlledCharacters : characters;
+  const activeSlot = controlledCharacterSlot ?? characterSlot;
+  const setActiveSlot = onCharacterSlotChange ?? setCharacterSlot;
   const [checkedBounties, setCheckedBounties] = useState<Set<string>>(new Set());
   const [pendingBounty, setPendingBounty] = useState(false);
   const [summary, setSummary] = useState<BountySummary | null>(null);
@@ -83,6 +94,7 @@ export function SuccesAvisTracker({
   }, []);
 
   useEffect(() => {
+    if (controlledCharacters !== undefined) return;
     let cancelled = false;
     getMySuccesCharacters(guildId)
       .then((res) => {
@@ -98,11 +110,11 @@ export function SuccesAvisTracker({
     return () => {
       cancelled = true;
     };
-  }, [guildId]);
+  }, [guildId, controlledCharacters]);
 
   useEffect(() => {
     let cancelled = false;
-    getUserBountyCompletions(guildId, characterSlot)
+    getUserBountyCompletions(guildId, activeSlot)
       .then((res) => {
         if (!cancelled && res.success && res.bountyIds) {
           setCheckedBounties(new Set(res.bountyIds));
@@ -112,7 +124,7 @@ export function SuccesAvisTracker({
     return () => {
       cancelled = true;
     };
-  }, [guildId, characterSlot]);
+  }, [guildId, activeSlot]);
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -195,7 +207,7 @@ export function SuccesAvisTracker({
       else next.add(selectedId);
       return next;
     });
-    const res = await toggleUserBounty({ guildId, bountyId: selectedId, characterSlot });
+    const res = await toggleUserBounty({ guildId, bountyId: selectedId, characterSlot: activeSlot });
     setPendingBounty(false);
     if (!res.success) {
       setCheckedBounties((current) => {
@@ -215,7 +227,7 @@ export function SuccesAvisTracker({
   async function toggleSeek() {
     if (!selectedId || !canEdit || seekPending) return;
     setSeekPending(true);
-    const res = await toggleBountySeek(guildId, selectedId, characterSlot);
+    const res = await toggleBountySeek(guildId, selectedId, activeSlot);
     setSeekPending(false);
     if (!res.success) {
       toast.error(res.error || "Impossible d'enregistrer la recherche.");
@@ -255,11 +267,16 @@ export function SuccesAvisTracker({
             className="h-11 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
         </div>
-        <SuccesCharacterSelect
-          characters={characters}
-          value={characterSlot}
-          onValueChange={setCharacterSlot}
-        />
+        {/* Le sélecteur global (au-dessus des onglets) pilote déjà le personnage quand le parent
+            le contrôle : on n'en affiche pas un second ici. */}
+        {!isCharacterControlled && (
+          <SuccesCharacterSelect
+            characters={activeCharacters}
+            value={activeSlot}
+            onValueChange={setActiveSlot}
+            ariaLabel="Changer de personnage"
+          />
+        )}
         <div className="max-h-[60vh] space-y-1.5 overflow-y-auto pr-1">
           {loading ? (
             <p className="flex justify-center py-8">

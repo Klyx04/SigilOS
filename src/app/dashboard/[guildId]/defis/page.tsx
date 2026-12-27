@@ -6,6 +6,7 @@ import { UnifiedModuleHeader } from "@/components/layout/unified-module-header";
 import AccessDenied from "@/components/access-denied";
 import { SuccesDefiTab } from "@/components/succes/SuccesDefiTab";
 import { SuccesHeaderActions } from "@/components/succes/SuccesHeaderActions";
+import { GameDataVersionBadge } from "@/components/shared/game-data-version-badge";
 import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 export const metadata = {
@@ -36,7 +37,12 @@ export default async function DefisPage({
                 description="Les défis PvM officiels et les challenges créés par le staff — coche tes réussites et monte un groupe."
                 imageSrc="/assets/dofus/icons/challenges.png"
                 backHref={`/dashboard/${guildId}`}
-                actions={<SuccesHeaderActions guildId={guildId} />}
+                actions={
+                    <>
+                        <GameDataVersionBadge />
+                        <SuccesHeaderActions guildId={guildId} />
+                    </>
+                }
                 gouache
                 sceneSrc="/assets/landing/communaute-camp.webp"
                 className="da-defis-header"

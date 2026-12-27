@@ -49,6 +49,12 @@ describe("dofusQuestHref — la page Dofus, jamais un segment inventé", () => {
         expect(dofusQuestTargetHref("g1", null, "entry-42")).toBe(
             dofusQuestHref("g1", null)
         );
+        expect(dofusQuestTargetHref("g1", "du-cauchemar", "entry-42", 1614)).toBe(
+            "/dashboard/g1/quetes-dofus/du-cauchemar?entry=entry-42&qid=1614"
+        );
+        expect(dofusQuestTargetHref("g1", "du-cauchemar", "entry-42", null)).toBe(
+            "/dashboard/g1/quetes-dofus/du-cauchemar?entry=entry-42"
+        );
     });
 });
 

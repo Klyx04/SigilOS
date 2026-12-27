@@ -8,6 +8,7 @@ import type { BestiaryHubResponse } from "@/server/actions/game-data-actions";
 import { monsterSpriteUrl } from "@/lib/monster-fiche";
 import { cn } from "@/lib/utils";
 import { FilterDropdown } from "@/components/ui/filter-dropdown";
+import { MonsterFamilyFilter } from "@/components/succes/MonsterFamilyFilter";
 import {
     ALL_LEVELS_ID,
     BOSS_LEVEL_BRACKETS,
@@ -92,10 +93,11 @@ export function BestiaryHubClient({ hub, labels, locale = "fr" }: BestiaryHubCli
     const fr = locale !== "en";
     const router = useRouter();
     const [searchQuery, setSearchQuery] = useState("");
-    const [selectedSuperRace, setSelectedSuperRace] = useState<string>("ALL");
+    const [monsterFamilyId, setMonsterFamilyId] = useState<number | null>(null);
     const [selectedLevelId, setSelectedLevelId] = useState<string>(ALL_LEVELS_ID);
     const [visibleFamiliesCount, setVisibleFamiliesCount] = useState(FAMILIES_PER_PAGE);
     const [visibleMonstersCount, setVisibleMonstersCount] = useState(MONSTERS_PER_PAGE);
+    const [expandedFamilies, setExpandedFamilies] = useState<Record<number, boolean>>({});
     const levelBracket = useMemo(() => findLevelBracket(selectedLevelId), [selectedLevelId]);
     const levelOptions = useMemo(
         () => [
@@ -109,15 +111,6 @@ export function BestiaryHubClient({ hub, labels, locale = "fr" }: BestiaryHubCli
         [fr]
     );
 
-    // Collect super races
-    const superRaces = useMemo(() => {
-        const set = new Set<string>();
-        for (const f of hub.families) {
-            if (f.superRaceName) set.add(f.superRaceName);
-        }
-        return Array.from(set).sort((a, b) => a.localeCompare(b));
-    }, [hub.families]);
-
     const cleanQuery = searchQuery.trim().toLowerCase();
 
     // Filtered data
@@ -129,8 +122,8 @@ export function BestiaryHubClient({ hub, labels, locale = "fr" }: BestiaryHubCli
                     matchesLevelBracket(monster.level, levelBracket)
                 ),
             })).filter((family) => family.monsters.length > 0);
-            if (selectedSuperRace !== "ALL") {
-                families = families.filter(f => f.superRaceName === selectedSuperRace);
+            if (monsterFamilyId !== null) {
+                families = families.filter((family) => family.raceId === monsterFamilyId);
             }
             return { filteredFamilies: families, matchedMonsters: [] };
         }
@@ -149,7 +142,7 @@ export function BestiaryHubClient({ hub, labels, locale = "fr" }: BestiaryHubCli
         const matchingFamilies: typeof hub.families = [];
 
         for (const family of hub.families) {
-            if (selectedSuperRace !== "ALL" && family.superRaceName !== selectedSuperRace) {
+            if (monsterFamilyId !== null && family.raceId !== monsterFamilyId) {
                 continue;
             }
 
@@ -177,7 +170,7 @@ export function BestiaryHubClient({ hub, labels, locale = "fr" }: BestiaryHubCli
         }
 
         return { filteredFamilies: matchingFamilies, matchedMonsters: matches };
-    }, [hub.families, cleanQuery, selectedSuperRace, labels.otherFamily, levelBracket]);
+    }, [hub.families, cleanQuery, monsterFamilyId, labels.otherFamily, levelBracket]);
 
     const isSearching = cleanQuery.length > 0;
 
@@ -211,7 +204,16 @@ export function BestiaryHubClient({ hub, labels, locale = "fr" }: BestiaryHubCli
                         )}
                     </div>
 
-                    {/* Filtre niveau (même échelle que /boss et le dashboard interne) */}
+                    {/* Filtres alignés sur l'interne : famille (dropdown groupé) + niveau */}
+                    <MonsterFamilyFilter
+                        value={monsterFamilyId}
+                        onChange={(value) => {
+                            setMonsterFamilyId(value);
+                            setVisibleFamiliesCount(FAMILIES_PER_PAGE);
+                            setVisibleMonstersCount(MONSTERS_PER_PAGE);
+                        }}
+                        locale={fr ? "fr" : "en"}
+                    />
                     <FilterDropdown
                         value={selectedLevelId}
                         onChange={(value) => {
@@ -232,45 +234,6 @@ export function BestiaryHubClient({ hub, labels, locale = "fr" }: BestiaryHubCli
                         )}
                     </div>
                 </div>
-
-                {/* Category Pills */}
-                {superRaces.length > 0 && (
-                    <div className="flex items-center gap-1.5 overflow-x-auto pt-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setSelectedSuperRace("ALL");
-                                setVisibleFamiliesCount(FAMILIES_PER_PAGE);
-                            }}
-                            className={cn(
-                                "px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer shrink-0 border",
-                                selectedSuperRace === "ALL"
-                                    ? "bg-foreground text-background border-foreground font-semibold"
-                                    : "bg-background/60 text-muted-foreground border-border hover:text-foreground hover:bg-surface"
-                            )}
-                        >
-                            Toutes
-                        </button>
-                        {superRaces.map((sr) => (
-                            <button
-                                key={sr}
-                                type="button"
-                                onClick={() => {
-                                    setSelectedSuperRace(sr);
-                                    setVisibleFamiliesCount(FAMILIES_PER_PAGE);
-                                }}
-                                className={cn(
-                                    "px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer shrink-0 border",
-                                    selectedSuperRace === sr
-                                        ? "bg-foreground text-background border-foreground font-semibold"
-                                        : "bg-background/60 text-muted-foreground border-border hover:text-foreground hover:bg-surface"
-                                )}
-                            >
-                                {sr}
-                            </button>
-                        ))}
-                    </div>
-                )}
             </div>
 
             {/* Content: Search flat view vs Families grouped view */}
@@ -356,7 +319,16 @@ export function BestiaryHubClient({ hub, labels, locale = "fr" }: BestiaryHubCli
                 /* Grouped Families View */
                 filteredFamilies.length > 0 ? (
                     <div className="space-y-5">
-                        {filteredFamilies.slice(0, visibleFamiliesCount).map((family) => (
+                        {filteredFamilies.slice(0, visibleFamiliesCount).map((family) => {
+                            const familyExpanded = expandedFamilies[family.raceId] === true;
+                            let nonIndexableSeen = 0;
+                            const visibleFamilyMonsters = family.monsters.filter((monster) => {
+                                if (monster.indexable !== false || familyExpanded) return true;
+                                nonIndexableSeen += 1;
+                                return nonIndexableSeen <= 12;
+                            });
+                            const hiddenInFamily = family.monsters.length - visibleFamilyMonsters.length;
+                            return (
                             <section
                                 key={family.raceId}
                                 className="rounded-xl border border-border bg-surface/30 p-4 sm:p-5 space-y-3"
@@ -380,7 +352,7 @@ export function BestiaryHubClient({ hub, labels, locale = "fr" }: BestiaryHubCli
                                 </div>
 
                                 <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
-                                    {family.monsters.map((monster) => {
+                                    {visibleFamilyMonsters.map((monster) => {
                                         const sprite = monsterSpriteUrl(monster.monsterId);
                                         const cardClass = "flex items-center gap-2 rounded-lg border border-border/80 bg-background/50 hover:bg-surface hover:border-border-strong p-2 transition-colors group";
                                         const content = (
@@ -425,8 +397,27 @@ export function BestiaryHubClient({ hub, labels, locale = "fr" }: BestiaryHubCli
                                         );
                                     })}
                                 </ul>
+                                {hiddenInFamily > 0 && (
+                                    <div className="pt-1 text-center">
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setExpandedFamilies((prev) => ({
+                                                    ...prev,
+                                                    [family.raceId]: true,
+                                                }))
+                                            }
+                                            className="inline-flex min-h-11 items-center rounded-lg border border-border bg-background/60 px-3.5 text-xs font-semibold text-foreground transition-colors hover:border-border-strong hover:bg-surface"
+                                        >
+                                            {fr
+                                                ? `Afficher les ${hiddenInFamily} autres espèces`
+                                                : `Show ${hiddenInFamily} more species`}
+                                        </button>
+                                    </div>
+                                )}
                             </section>
-                        ))}
+                            );
+                        })}
 
                         {visibleFamiliesCount < filteredFamilies.length && (
                             <div className="text-center pt-2 pb-6">

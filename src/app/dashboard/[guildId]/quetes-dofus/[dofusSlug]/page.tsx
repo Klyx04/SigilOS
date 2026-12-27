@@ -33,7 +33,10 @@ export default async function DofusDetailPage({ params, searchParams }: Props) {
     const sp = await searchParams;
     const character = (sp?.character as string) || "PRINCIPAL";
     const rawEntry = typeof sp?.entry === "string" ? sp.entry.trim() : "";
-    const focusEntryId = rawEntry && rawEntry.length <= 128 ? rawEntry : null;
+    const idFromParam = rawEntry && rawEntry.length <= 128 ? rawEntry : null;
+    const rawQid = typeof sp?.qid === "string" ? sp.qid.trim() : "";
+    const questDbIdFromParam =
+        rawQid && /^\d{1,9}$/.test(rawQid) && Number(rawQid) > 0 ? Number(rawQid) : null;
 
     const user = await getUserContext(guildId);
     if (!user.canViewQuests) return <AccessDenied />;
@@ -55,6 +58,23 @@ export default async function DofusDetailPage({ params, searchParams }: Props) {
         chains: chains as any,
         externalPrereqEntries: externalPrereqEntries as any,
     });
+    // Résolution du lien profond (`?entry=<id>&qid=<dofusdbId>`) vers l'entrée RÉELLEMENT
+    // rendue dans la trame officielle : une quête liée depuis une fiche boss peut venir d'une
+    // ancienne chaîne (id local différent) → on retombe sur son id client `dofusdbId`.
+    const renderedEntries = [
+        ...ficheChains.flatMap((chain) => chain.entries),
+        ...externalFicheEntries,
+    ];
+    const resolvedFocusEntry = idFromParam
+        ? renderedEntries.find((entry) => entry.id === idFromParam) ??
+          (questDbIdFromParam !== null
+              ? renderedEntries.find((entry) => entry.questDbId === questDbIdFromParam)
+              : undefined) ??
+          renderedEntries.find((entry) => entry.id === `dofus-entry-${idFromParam}`)
+        : questDbIdFromParam !== null
+          ? renderedEntries.find((entry) => entry.questDbId === questDbIdFromParam)
+          : undefined;
+    const focusEntryId = resolvedFocusEntry?.id ?? idFromParam;
     const imageSrc = (() => {
         const resolved = resolveDofusImageUrl(dofus.slug, dofus.imageUrl, dofus.nameShort);
         return resolved ? resolved.replace(/^\/public/, "") : null;

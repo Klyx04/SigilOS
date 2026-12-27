@@ -367,6 +367,26 @@ describe("GET /api/assets-dofus/monsters/[id] — apparence locale sans réseau 
     });
 });
 
+describe("GET /api/assets-dofus/monsters/{gfx}?sprite=1 — visuel client 2x au dépôt", () => {
+    it("sprite absent du cache mais asset réel du dépôt ⇒ 200 webp sans réseau ni Redis", async () => {
+        const fetchMock = vi.fn();
+        vi.stubGlobal("fetch", fetchMock);
+        mockExistsSync.mockImplementation(
+            (p: any) => typeof p === "string" && p.includes("assets") && p.endsWith("2647.webp"),
+        );
+        mockReadFileSync.mockReturnValue(Buffer.alloc(64, 1));
+
+        const res = await GET(
+            req("http://localhost/api/assets-dofus/monsters/2647?url=" + encodeURIComponent("https://api.dofusdb.fr/img/monsters/2647.png") + "&sprite=1"),
+            ctx("monsters", "2647"),
+        );
+
+        expect(res.status).toBe(200);
+        expect(res.headers.get("content-type")).toBe("image/webp");
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+});
+
 describe("GET /api/assets-dofus/monsters/{gfx}?sprite=1 — espace d'APPARENCE (gfxId ≠ id de monstre)", () => {
     /**
      * 🐛 Mesure du 12/10/2026 (constat user « certains archi leur image ne correspond pas », carte du

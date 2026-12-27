@@ -182,6 +182,33 @@ export async function GET(
             }
         }
 
+        // 1b. Espace d'APPARENCE (`sprite=1`) : si le sprite n'est pas encore dans le cache
+        // disque, servir le visuel 2x **réel du client** versionné au dépôt
+        // (`/assets/dofus/monsters/<gfx>.webp|png`). Zéro réseau, zéro Redis : corrige
+        // immédiatement les nouveaux boss même quand le cron de siphon n'est pas encore passé.
+        if (spriteNamespace && assetType === 'monsters' && isNumericId) {
+            const repoCandidates = [
+                { file: path.join(process.cwd(), 'public', 'assets', 'dofus', 'monsters', `${safeId}.webp`), contentType: 'image/webp' },
+                { file: path.join(process.cwd(), 'public', 'assets', 'dofus', 'monsters', `${safeId}.png`), contentType: 'image/png' },
+            ];
+            for (const candidate of repoCandidates) {
+                if (!fs.existsSync(candidate.file)) continue;
+                try {
+                    const buffer = fs.readFileSync(candidate.file);
+                    if (buffer.length > 50) {
+                        return new NextResponse(buffer, {
+                            headers: {
+                                'Content-Type': candidate.contentType,
+                                'Cache-Control': 'public, max-age=31536000, immutable',
+                            },
+                        });
+                    }
+                } catch {
+                    // candidat illisible → suivant
+                }
+            }
+        }
+
         // 1a. Apparence locale d'un MONSTRE par **id d'entité** (zéro réseau, zéro Redis) :
         // `{id}.webp` manque, mais le bestiaire client connaît son `gfxId` → le sprite siphonné
         // (`<gfx>.sprite.webp`) ou le visuel 2x du dépôt (`/assets/dofus/monsters/<gfx>.webp|png`)

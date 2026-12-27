@@ -9,6 +9,7 @@ import { recordCronExecution } from "@/lib/cron-telemetry";
 import { ASSET_DIRS, ensureAssetDirsExist } from "@/lib/dofus-asset-siphon";
 import {
     MIN_SPRITE_BYTES,
+    assetIconRefFromInternalUrl,
     gfxIdFromDofusDbImageUrl,
     monsterEntityIdFromProxyImageUrl,
     planMissingSpriteWork,
@@ -67,6 +68,15 @@ export async function GET(req: NextRequest) {
         remaining: 0,
         failures: [] as string[],
         sources: { archimonstre: 0, dungeons: 0, monsters: 0, titans: 0 },
+        icons: {
+            total: 0,
+            alreadyThere: 0,
+            planned: 0,
+            siphoned: 0,
+            failed: 0,
+            remaining: 0,
+            failures: [] as string[],
+        },
     };
 
     try {
@@ -155,14 +165,70 @@ export async function GET(req: NextRequest) {
         report.remaining = plan.remaining;
         const slice = plan.slice;
 
+        // ── Icônes de succès / challenges : même cache disque, même règle idempotente.
+        // En mode `images=client`, un succès dont l'icône n'est pas dans le cache rend un
+        // placeholder (succès « grisés »). On récolte les URLs internes utilisées en base
+        // (`Challenge.iconUrl`, `DungeonAchievement.imageUrl`) et on télécharge les manquantes.
+        // Le plan est calculé AVANT le retour dry-run pour que `remaining` soit exact.
+        type IconRef = { type: "achievements" | "challenges"; id: string };
+        let iconPlan: { slice: IconRef[]; alreadyThere: number; remaining: number } = {
+            slice: [],
+            alreadyThere: 0,
+            remaining: 0,
+        };
+        try {
+            const [challenges, achievements] = await Promise.all([
+                db.challenge.findMany({
+                    where: { iconUrl: { startsWith: "/api/assets-dofus/" } },
+                    select: { iconUrl: true },
+                }),
+                db.dungeonAchievement.findMany({
+                    where: { imageUrl: { startsWith: "/api/assets-dofus/" } },
+                    select: { imageUrl: true },
+                }),
+            ]);
+            const iconRefs = new Map<string, IconRef>();
+            for (const row of [...challenges, ...achievements]) {
+                const ref = assetIconRefFromInternalUrl(
+                    (row as { iconUrl?: string | null; imageUrl?: string | null }).iconUrl ??
+                        (row as { imageUrl?: string | null }).imageUrl ??
+                        null
+                );
+                if (ref) iconRefs.set(`${ref.type}/${ref.id}`, ref);
+            }
+            const allIcons = [...iconRefs.values()];
+            report.icons.total = allIcons.length;
+            const iconCached = (ref: IconRef) => {
+                const file = path.join(ASSET_DIRS[ref.type], `${ref.id}.webp`);
+                try {
+                    return fs.existsSync(file) && fs.statSync(file).size >= MIN_SPRITE_BYTES;
+                } catch {
+                    return false;
+                }
+            };
+            iconPlan = planMissingSpriteWork(allIcons, iconCached, 0, limit);
+            report.icons.alreadyThere = iconPlan.alreadyThere;
+            report.icons.remaining = iconPlan.remaining;
+        } catch (error) {
+            report.icons.failed++;
+            if (report.icons.failures.length < 20) {
+                report.icons.failures.push(`collecte : ${String(error)}`);
+            }
+        }
+        // `remaining` global (monstres + icônes) : la boucle de maintenance continue tant
+        // qu'il reste quelque chose à remplir dans l'un ou l'autre.
+        report.remaining += report.icons.remaining;
+
         if (!apply) {
             report.siphoned = slice.length;
+            report.icons.planned = iconPlan.slice.length;
             logger.info("[siphon-monster-assets] dry-run", {
                 total: report.total,
                 toSiphon: report.siphoned,
                 alreadyThere: report.alreadyThere,
                 remaining: report.remaining,
                 sources: report.sources,
+                icons: report.icons,
             });
             return NextResponse.json(report);
         }
@@ -204,6 +270,48 @@ export async function GET(req: NextRequest) {
 
         await Promise.all(Array.from({ length: CONCURRENCY }, worker));
 
+        // Téléchargement des icônes manquantes (plan calculé plus haut, avant le dry-run).
+        if (iconPlan.slice.length > 0) {
+            let iconCursor = 0;
+            const iconWorker = async () => {
+                while (iconCursor < iconPlan.slice.length) {
+                    const ref = iconPlan.slice[iconCursor++];
+                    const file = path.join(ASSET_DIRS[ref.type], `${ref.id}.webp`);
+                    try {
+                        const res = await fetch(`https://api.dofusdb.fr/img/${ref.type}/${ref.id}.png`, {
+                            headers: { "User-Agent": "SigilOS/1.0 (+https://sigilos.fr)" },
+                            redirect: "error",
+                            signal: AbortSignal.timeout(15_000),
+                        });
+                        if (!res.ok) {
+                            report.icons.failed++;
+                            if (report.icons.failures.length < 20) {
+                                report.icons.failures.push(`${ref.type}/${ref.id} : HTTP ${res.status}`);
+                            }
+                            continue;
+                        }
+                        const raw = Buffer.from(await res.arrayBuffer());
+                        if (raw.length === 0 || raw.length > MAX_IMAGE_BYTES) {
+                            report.icons.failed++;
+                            if (report.icons.failures.length < 20) {
+                                report.icons.failures.push(`${ref.type}/${ref.id} : taille ${raw.length}`);
+                            }
+                            continue;
+                        }
+                        const webp = await sharp(raw).webp({ quality: 80, effort: 2 }).toBuffer();
+                        fs.writeFileSync(file, webp);
+                        report.icons.siphoned++;
+                    } catch (error) {
+                        report.icons.failed++;
+                        if (report.icons.failures.length < 20) {
+                            report.icons.failures.push(`${ref.type}/${ref.id} : ${String(error)}`);
+                        }
+                    }
+                }
+            };
+            await Promise.all(Array.from({ length: CONCURRENCY }, iconWorker));
+        }
+
         logger.info("[siphon-monster-assets] passe terminée", {
             apply,
             total: report.total,
@@ -229,6 +337,7 @@ export async function GET(req: NextRequest) {
                 failed: report.failed,
                 remaining: report.remaining,
                 sources: report.sources,
+                icons: report.icons,
             },
         });
 

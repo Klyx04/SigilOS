@@ -67,6 +67,7 @@ export async function getUnifiedActiveGroups(guildId: string): Promise<{ success
             },
             include: {
                 dungeon: { select: { name: true, level: true, imageUrl: true } },
+                titan: { select: { name: true, level: true, imageUrl: true } },
                 profile: { select: { discordNickname: true, pseudoDofus: true, user: { select: { image: true } } } },
                 participants: { where: { status: "ACCEPTED" }, select: { id: true } },
             },
@@ -111,13 +112,13 @@ export async function getUnifiedActiveGroups(guildId: string): Promise<{ success
                 id: p.id,
                 type: isDungeon ? "DUNGEON" : "QUEST",
                 title,
-                level: p.dungeon?.level || "?",
+                level: p.dungeon?.level ?? p.titan?.level ?? "?",
                 authorName: author,
                 authorImage: p.profile?.user?.image || null,
                 participantsCount: (p.participants?.length || 0) + 1,
                 maxMembers: p.maxMembers,
                 createdAt: p.createdAt,
-                imageUrl: p.dungeon?.imageUrl || null,
+                imageUrl: p.dungeon?.imageUrl || p.titan?.imageUrl || null,
                 status: p.status,
                 canRename: canRenameDjGroup({
                     actorProfileId: user.profileId ?? null,
@@ -212,6 +213,17 @@ export async function renameDjGroup(
         await redis.del(`guild:groups:${guildId}`).catch(() => {});
         revalidatePath(`/dashboard/${guildId}`);
         revalidatePath(`/dashboard/${guildId}/donjons-et-quetes`);
+
+        // Le nouveau nom doit aussi suivre sur Discord : embed (titre du donjon / chapeau)
+        // et nom du sujet forum. Best-effort : un échec Discord ne défait pas le renommage.
+        try {
+            const { updateDjDiscordEmbed } = await import("@/server/actions/dungeon-finder-actions");
+            await updateDjDiscordEmbed(guildId, post.id);
+        } catch (discordError) {
+            logger.warn("[renameDjGroup] synchronisation Discord impossible (non bloquant)", {
+                error: String(discordError),
+            });
+        }
 
         return { success: true, title: parsed.data.title };
     } catch (error) {

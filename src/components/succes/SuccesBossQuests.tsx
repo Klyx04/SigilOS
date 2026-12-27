@@ -38,6 +38,7 @@ export interface BossLinkedQuest {
     dofusSlug?: string | null;
     dofusImageUrl: string | null;
     dofusSuccessName?: string | null;
+    dofusdbId?: number | null;
     level?: number | null;
     npcName?: string | null;
     objectives?: string[];
@@ -196,7 +197,7 @@ export function SuccesBossQuests({ guildId, data, bossName }: { guildId: string;
                             const dot = done ? "bg-success" : progress ? "bg-warning" : "bg-muted-foreground/40";
                             const label = done ? "Validée" : progress ? "En cours" : "À faire";
                             const questHref = q.dofusSlug
-                                ? dofusQuestTargetHref(guildId, q.dofusSlug, q.id)
+                                ? dofusQuestTargetHref(guildId, q.dofusSlug, q.id, q.dofusdbId ?? null)
                                 : null;
                             return (
                                 <div key={q.id} className="p-4 rounded-xl bg-background/70 border border-border/80 flex flex-col justify-between gap-3">

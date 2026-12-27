@@ -380,7 +380,11 @@ if [ -n "$CRON_SECRET" ] && [ -n "$APP_URL" ]; then
             ASSETS_OK=0
             break
         fi
-        if grep -q '"remaining":0' /tmp/siphon-monster-assets-response.json 2>/dev/null; then
+        # La réponse contient DEUX clés `remaining` (racine + `icons.remaining`) : on ne
+        # s'arrête que si TOUTES valent 0 (un simple grep '"remaining":0' s'arrêtait dès que
+        # les icônes étaient finies, même avec un backlog de monstres restant).
+        if grep -q '"remaining":' /tmp/siphon-monster-assets-response.json 2>/dev/null \
+            && ! grep -o '"remaining":[0-9]*' /tmp/siphon-monster-assets-response.json | grep -qv ':0'; then
             break
         fi
     done

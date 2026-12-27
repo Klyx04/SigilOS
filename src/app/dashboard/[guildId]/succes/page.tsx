@@ -6,6 +6,7 @@ import { UnifiedModuleHeader } from "@/components/layout/unified-module-header";
 import AccessDenied from "@/components/access-denied";
 import { SuccesAvisClient } from "@/components/succes/SuccesAvisClient";
 import { SuccesHeaderActions } from "@/components/succes/SuccesHeaderActions";
+import { GameDataVersionBadge } from "@/components/shared/game-data-version-badge";
 import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 export const metadata = {
@@ -84,7 +85,12 @@ export default async function SuccesPage({
                 description="Ta progression donjon par donjon, la recherche active de partenaires et les avis de recherche — sans mur de pseudos."
                 imageSrc="/assets/dofus/icons/success.png"
                 backHref={`/dashboard/${guildId}`}
-                actions={<SuccesHeaderActions guildId={guildId} />}
+                actions={
+                    <>
+                        <GameDataVersionBadge />
+                        <SuccesHeaderActions guildId={guildId} />
+                    </>
+                }
                 gouache
                 sceneSrc="/assets/landing/overlays-donjon.webp"
                 className="da-succes-header"

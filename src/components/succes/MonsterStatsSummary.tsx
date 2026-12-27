@@ -158,12 +158,10 @@ function formatValue(value: number | null | undefined, numberLocale: string): st
 /** Une caractéristique avancée : picto Dofus + libellé + valeur (« — » si absente). */
 function StatCell({ icon, label, value }: { icon: string; label: string; value: number | null }) {
     return (
-        <div className="flex min-w-0 flex-col items-center">
-            <span className="flex items-center gap-1 font-sans text-[10px] uppercase text-muted-foreground">
-                <img src={icon} alt="" className="h-3.5 w-3.5 shrink-0 object-contain" />
-                <span className="truncate">{label}</span>
-            </span>
-            <span className="mt-0.5 font-semibold tabular-nums text-foreground">{value ?? "—"}</span>
+        <div className="flex min-w-0 items-center gap-1.5">
+            <img src={icon} alt="" className="h-3.5 w-3.5 shrink-0 object-contain" />
+            <span className="font-sans text-[11px] text-muted-foreground">{label}</span>
+            <span className="font-mono text-[11px] font-semibold tabular-nums text-foreground">{value ?? "—"}</span>
         </div>
     );
 }
@@ -227,18 +225,17 @@ export function MonsterStatsSummary({
     ] as const;
 
     return (
-        <div className="space-y-3">
-            {/* PV / PA / PM — valeur plus compacte sous 640 px : « 100 000 » ne déborde pas. */}
-            <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+        <div className="max-w-3xl space-y-2">
+            <div className="grid max-w-md grid-cols-3 gap-2">
                 {cards.map(({ id, title, short, icon, value }) => (
                     <div
                         key={id}
-                        className="min-w-0 rounded-lg border border-border bg-surface/60 px-2 py-2 sm:px-3.5"
+                        className="min-w-0 rounded-lg border border-border bg-surface/60 px-2 py-1.5 sm:px-2.5"
                         title={title}
                     >
-                        <span className="flex items-baseline gap-1.5">
+                        <span className="flex items-baseline gap-1">
                             <img src={icon} alt="" className="h-4 w-4 shrink-0 self-center object-contain" />
-                            <span className="font-mono text-sm font-semibold tabular-nums text-foreground sm:text-xl md:text-2xl">
+                            <span className="font-mono text-sm font-semibold tabular-nums text-foreground sm:text-lg">
                                 {formatValue(value, numberLocale)}
                             </span>
                             <span className="hidden font-mono text-[11px] text-muted-foreground sm:inline">
@@ -249,18 +246,18 @@ export function MonsterStatsSummary({
                 ))}
             </div>
 
-            <div className="rounded-lg border border-border bg-surface/60 px-3.5 py-2.5">
-                <span className="block text-[11px] uppercase tracking-wide text-muted-foreground">
-                    {labels.resistance}
-                </span>
-                <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <div className="rounded-lg border border-border bg-surface/60 px-3 py-2">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                    <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                        {labels.resistance}
+                    </span>
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                         {resistRows.map(({ key, label, icon, value }) => (
-                            <span key={key} className="inline-flex items-center gap-1.5" title={`${label} %`}>
-                                <img src={icon} alt="" className="h-4 w-4 object-contain" />
+                            <span key={key} className="inline-flex items-center gap-1" title={`${label} %`}>
+                                <img src={icon} alt="" className="h-3.5 w-3.5 object-contain" />
                                 <span
                                     className={cn(
-                                        "font-mono text-[13px] tabular-nums",
+                                        "font-mono text-[12px] tabular-nums",
                                         typeof value === "number" && value < 0
                                             ? "text-danger"
                                             : "text-foreground/90",
@@ -276,7 +273,7 @@ export function MonsterStatsSummary({
                     </div>
 
                     {list.length > 1 && onGradeChange && (
-                        <div className="flex items-center gap-2">
+                        <div className="ml-auto flex items-center gap-1.5">
                             <div className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-background/70 p-0.5">
                                 <span className="px-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                                     {labels.rank}
@@ -317,8 +314,8 @@ export function MonsterStatsSummary({
             </div>
 
             {hasCombat && (
-                <div className="space-y-2 rounded-lg border border-border bg-surface/40 p-2.5 font-mono text-[11px]">
-                    <div className="grid grid-cols-4 gap-2">
+                <div className="space-y-1.5 rounded-lg border border-border bg-surface/40 px-3 py-2 font-mono text-[11px]">
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
                         <StatCell icon={STAT_ICONS.tackle} label={labels.tackle} value={combat.tackle} />
                         <StatCell icon={STAT_ICONS.evade} label={labels.evade} value={combat.evade} />
                         <StatCell icon={STAT_ICONS.apDodge} label={labels.apDodge} value={combat.apDodge} />
@@ -326,7 +323,7 @@ export function MonsterStatsSummary({
                     </div>
 
                     {hasSecondary && (
-                        <div className="grid grid-cols-4 gap-2 border-t border-border pt-1.5">
+                        <div className="flex w-full flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-border pt-1.5">
                             {combat.apRemoval !== null && (
                                 <StatCell
                                     icon={STAT_ICONS.apRemoval}
@@ -351,11 +348,9 @@ export function MonsterStatsSummary({
                     )}
 
                     {initiative !== null && initiative > 0 && (
-                        <div className="flex items-center justify-between border-t border-border px-1 pt-1.5 text-[11px]">
-                            <span className="flex items-center gap-1.5 font-sans text-muted-foreground">
-                                <img src={STAT_ICONS.initiative} alt="" className="h-3.5 w-3.5 object-contain" />
-                                {labels.initiative}
-                            </span>
+                        <div className="flex w-full items-center gap-1.5 border-t border-border pt-1.5 text-[11px]">
+                            <img src={STAT_ICONS.initiative} alt="" className="h-3.5 w-3.5 object-contain" />
+                            <span className="font-sans text-muted-foreground">{labels.initiative}</span>
                             <span className="font-semibold tabular-nums text-foreground">
                                 {initiative.toLocaleString(numberLocale)}
                             </span>

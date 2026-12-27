@@ -198,6 +198,30 @@ export const KNOWN_CRON_TASKS: Record<string, { name: string; schedule: string; 
 
 const REDIS_PREFIX = "cron:telemetry:";
 const TTL_SECONDS = 7 * 24 * 60 * 60; // 7 jours
+
+/**
+ * Redis peut être momentanément fermé (arrêt/redéploiement du conteneur) quand un
+ * cron écrit sa télémétrie. La télémétrie est explicitement non fatale : ce cas
+ * connu reste visible en `warn` sans déclencher une alerte Sentry `error`.
+ */
+function isRedisClosedError(err: unknown): boolean {
+    const message = err instanceof Error ? err.message : String(err ?? "");
+    const code = typeof err === "object" && err !== null ? String((err as { code?: unknown }).code ?? "") : "";
+    return (
+        /connection is closed/i.test(message) ||
+        /connection is closed/i.test(code) ||
+        code === "ECONNRESET" ||
+        code === "ECONNREFUSED"
+    );
+}
+
+function logTelemetryFailure(context: string, payload: Record<string, unknown>, err: unknown): void {
+    if (isRedisClosedError(err)) {
+        logger.warn(`${context} (Redis momentanément fermé, non-fatal)`, payload);
+        return;
+    }
+    logger.error(context, payload);
+}
 /** Nombre d'exécutions conservées **par tâche** (le journal God en affiche autant). */
 export const CRON_HISTORY_LIMIT = 10;
 /** Rétention de l'historique Redis, en jours — dite explicitement dans la console God. */
@@ -284,7 +308,7 @@ export async function recordCronExecution(
 
         return true;
     } catch (err) {
-        logger.error("[CronTelemetry] Failed to record cron execution:", { cronId, error: err });
+        logTelemetryFailure("[CronTelemetry] Failed to record cron execution:", { cronId, error: err }, err);
         return false;
     }
 }
@@ -313,7 +337,7 @@ export async function recordCronRefusal(cronId: string): Promise<boolean> {
                 "Refusé (401) : en-tête « x-cron-secret » absent ou invalide — vérifier la ligne de crontab (secret réel + URL de CET environnement) puis relancer.",
         });
     } catch (err) {
-        logger.error("[CronTelemetry] Failed to record cron refusal:", { cronId, error: err });
+        logTelemetryFailure("[CronTelemetry] Failed to record cron refusal:", { cronId, error: err }, err);
         return false;
     }
 }
@@ -356,7 +380,7 @@ export async function getAllCronStatuses(): Promise<CronExecutionRecord[]> {
             };
         });
     } catch (err) {
-        logger.error("[CronTelemetry] Failed to get all cron statuses:", { error: err });
+        logTelemetryFailure("[CronTelemetry] Failed to get all cron statuses:", { error: err }, err);
         return Object.entries(KNOWN_CRON_TASKS).map(([id, meta]) => ({
             id,
             name: meta.name,
@@ -387,7 +411,7 @@ export async function getCronHistory(cronId: string): Promise<CronExecutionRecor
             })
             .filter((r): r is CronExecutionRecord => r !== null);
     } catch (err) {
-        logger.error("[CronTelemetry] Failed to get cron history:", { cronId, error: err });
+        logTelemetryFailure("[CronTelemetry] Failed to get cron history:", { cronId, error: err }, err);
         return [];
     }
 }
@@ -425,7 +449,7 @@ export async function getAllCronHistories(): Promise<{ ok: boolean; sources: Cro
         );
         return { ok: true, sources };
     } catch (err) {
-        logger.error("[CronTelemetry] Failed to read cron histories:", { error: err });
+        logTelemetryFailure("[CronTelemetry] Failed to read cron histories:", { error: err }, err);
         return { ok: false, sources: [] };
     }
 }

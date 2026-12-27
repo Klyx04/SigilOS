@@ -77,9 +77,12 @@ describe("Fiche boss — repli des sorts pour la simulation", () => {
         expect(grid).not.toContain("2xl:w-96");
     });
 
-    it("le détail des avis s'empile avant 2xl (responsive de l'onglet)", () => {
+    it("l'onglet Avis utilise une grille de cartes pleine largeur puis une fiche (plus de liste latérale 320 px)", () => {
         const tab = readFileSync("src/components/succes/SuccesAvisTab.tsx", "utf8");
-        expect(tab).toContain("2xl:grid-cols-[320px_1fr]");
+        expect(tab).toContain("grid-cols-2");
+        expect(tab).toContain("lg:grid-cols-4");
+        expect(tab).toContain("BountyFicheView");
+        expect(tab).not.toContain("2xl:grid-cols-[320px_1fr]");
     });
 
     it("la fiche hôte ne double pas la carte du simulateur", () => {

@@ -51,6 +51,17 @@ describe("resolveDungeonBossPair — identité d'un donjon", () => {
         ).toEqual({ focus: "Missiz Frizz", partner: null, isDoubleBoss: false });
     });
 
+    it("alias Harebourg et Frizz quand les champs Dofensive sont vides", () => {
+        expect(
+            resolveDungeonBossPair({
+                name: "Harebourg et Frizz",
+                bossName: "Harebourg et Frizz",
+                dofensiveMonsterName: null,
+                dofensiveDungeonName: null,
+            })
+        ).toEqual({ focus: "Comte Harebourg", partner: "Missiz Frizz", isDoubleBoss: true });
+    });
+
     it("③ sans nom de donjon Dofensive, il n'y a pas de second boss", () => {
         const pair = resolveDungeonBossPair({
             name: "Comte et Nileza",

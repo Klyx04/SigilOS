@@ -2,9 +2,31 @@
 
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
+import { loadClientMonsterCatalog } from "@/lib/monster-catalog";
 import { getUserContext, type ActionResponse } from "./user-actions";
 import { revalidatePath } from "next/cache";
 import { evaluateBadgeTriggersForProfile } from "@/server/badge-triggers";
+
+const norm = (value: string): string =>
+    value
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]/g, "");
+
+/**
+ * Replis éditoriaux quand la ligne `Titan` n'a pas encore son `dofusdbId` ou son
+ * `questName` (sources : guide DofusPourLesNoobs / DofusDB). Les monstres et
+ * sorts restent lus dans le catalogue client (`MonsterStat`).
+ */
+const TITAN_FALLBACK_QUESTS: Record<string, { questName: string; guideUrl?: string }> = {
+    gargandyas: {
+        questName: "Destructeur de mondes",
+        guideUrl: "https://www.dofuspourlesnoobs.com/temple-de-gargandyas.html",
+    },
+    zuhulgardiendelasource: { questName: "Le nouveau gardien" },
+    zuhullegardien: { questName: "Le nouveau gardien" },
+};
 
 // ============================================================================
 // Module « Titan » — progression « je l'ai vaincu » côté membre.
@@ -36,13 +58,46 @@ export async function getUserTitansData(guildId: string): Promise<ActionResponse
 
         const profileIds = guildProfiles.map((p) => p.id);
 
-        const [titans, progress] = await Promise.all([
+        const [titansRaw, progress] = await Promise.all([
             db.titan.findMany({ orderBy: { name: "asc" } }),
             db.userTitanProgress.findMany({
                 where: { profileId: { in: profileIds } },
                 select: { titanId: true, profileId: true, completedAt: true },
             }),
         ]);
+
+        // Résout les homonymes (ex. Gargandyas 8062 vs son invocation 8069) via
+        // la race « Titans » (324) du catalogue client ; le monstre 8062 porte
+        // les 7 sorts réels du titan, l'invocation n'en a aucun.
+        let catalog: Awaited<ReturnType<typeof loadClientMonsterCatalog>> = [];
+        if (titansRaw.some((t) => !t.dofusdbId)) {
+            catalog = await loadClientMonsterCatalog().catch(() => []);
+        }
+        const titans = titansRaw.map((titan) => {
+            const key = norm(titan.name);
+            let dofusdbId = titan.dofusdbId ?? null;
+            if (!dofusdbId) {
+                const candidates = catalog.filter((row) => {
+                    const candidateKey = norm(row.name);
+                    return (
+                        candidateKey === key ||
+                        (candidateKey.length >= 4 && (key.includes(candidateKey) || candidateKey.includes(key)))
+                    );
+                });
+                const titanRow =
+                    candidates.find((row) => row.raceId === 324 || norm(row.raceName ?? "") === "titans") ??
+                    candidates[0];
+                dofusdbId = titanRow?.monsterId ?? null;
+            }
+            const fallback = TITAN_FALLBACK_QUESTS[key];
+            return {
+                ...titan,
+                dofusdbId,
+                questName: titan.questName ?? fallback?.questName ?? null,
+                questUrl: titan.questUrl ?? fallback?.guideUrl ?? null,
+                dofuspourlesnoobsUrl: titan.dofuspourlesnoobsUrl ?? fallback?.guideUrl ?? null,
+            };
+        });
 
         const profileMap = new Map(guildProfiles.map((p) => [p.id, p]));
 

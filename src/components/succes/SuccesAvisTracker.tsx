@@ -26,10 +26,10 @@ import {
   getBountyMembers,
   toggleBountySeek,
 } from "@/server/actions/succes-social-actions";
-import { MonsterImage } from "@/components/succes/BountyFicheView";
+import { BountyFicheView, MonsterImage } from "@/components/succes/BountyFicheView";
+import { getBountyFiche, type BountyFichePayload } from "@/server/actions/bounty-actions";
 import { SuccesMemberDrawer } from "@/components/succes/SuccesMemberDrawer";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
+import { SuccesCharacterSelect } from "@/components/succes/succes-character-select";
 
 type BountySummary = Awaited<ReturnType<typeof getBountyGuildSummary>> extends {
   data?: infer T;
@@ -61,6 +61,8 @@ export function SuccesAvisTracker({
   const [seeking, setSeeking] = useState(false);
   const [seekPending, setSeekPending] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [fiche, setFiche] = useState<BountyFichePayload | null>(null);
+  const [loadingFiche, setLoadingFiche] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -153,10 +155,34 @@ export function SuccesAvisTracker({
     if (!selectedId) {
       setSummary(null);
       setSeeking(false);
+      setFiche(null);
       return;
     }
     refreshSummary(selectedId);
   }, [selectedId, refreshSummary]);
+
+  // Fiche locale complète de l'avis sélectionné (sorts, butin, prime, simulation).
+  useEffect(() => {
+    if (!selectedId) {
+      setFiche(null);
+      return;
+    }
+    let cancelled = false;
+    setLoadingFiche(true);
+    getBountyFiche(selectedId)
+      .then((res) => {
+        if (!cancelled) setFiche(res.success && res.data ? res.data : null);
+      })
+      .catch(() => {
+        if (!cancelled) setFiche(null);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingFiche(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedId]);
 
   async function toggleBounty() {
     if (!selectedId || !canEdit || pendingBounty) return;
@@ -188,7 +214,7 @@ export function SuccesAvisTracker({
   async function toggleSeek() {
     if (!selectedId || !canEdit || seekPending) return;
     setSeekPending(true);
-    const res = await toggleBountySeek(guildId, selectedId);
+    const res = await toggleBountySeek(guildId, selectedId, characterSlot);
     setSeekPending(false);
     if (!res.success) {
       toast.error(res.error || "Impossible d'enregistrer la recherche.");
@@ -228,24 +254,11 @@ export function SuccesAvisTracker({
             className="h-11 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
         </div>
-        {characters.length > 1 ? (
-          <Select value={characterSlot} onValueChange={setCharacterSlot}>
-            <SelectTrigger
-              aria-label="Choisir le personnage"
-              className="h-11 w-full rounded-lg border-border bg-background text-xs font-semibold text-foreground"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent {...DA_DASHBOARD_SCOPE} className="da-portal border-border bg-surface">
-              {characters.map((character) => (
-                <SelectItem key={character.slot} value={character.slot} className="text-xs">
-                  {character.name}
-                  {character.isMain ? " (principal)" : ""}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        ) : null}
+        <SuccesCharacterSelect
+          characters={characters}
+          value={characterSlot}
+          onValueChange={setCharacterSlot}
+        />
         <div className="max-h-[60vh] space-y-1.5 overflow-y-auto pr-1">
           {loading ? (
             <p className="flex justify-center py-8">
@@ -403,9 +416,19 @@ export function SuccesAvisTracker({
 
             <p className="text-sm text-muted-foreground">
               Coche l&apos;avis pour ton personnage, active « Je cherche » pour te faire remonter
-              auprès des membres motivés pendant 30 jours, ou ouvre la fiche pour les sorts, le
-              butin et la zone de traque.
+              auprès des membres motivés pendant 30 jours, ou consulte la fiche ci-dessous pour les
+              sorts, le butin et la zone de traque.
             </p>
+
+            <div className="pt-1">
+              <BountyFicheView
+                fiche={fiche}
+                guildId={guildId}
+                loading={loadingFiche}
+                fallbackImageUrl={selected.imageUrl}
+                showOverlayAction
+              />
+            </div>
           </div>
         )}
       </section>

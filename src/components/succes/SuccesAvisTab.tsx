@@ -1,21 +1,13 @@
 "use client";
 
 /**
- * Onglet « Fiches Avis de recherche » — module Succès.
- *
- * Même exigence que les onglets Fiches Boss / Anomalies / Titans : **une seule source
- * de vérité** par donnée. Ici, tout vient du **siphon** (`Bounty` + `MonsterStat`) via
- * `getBountyFiche` (lecture **locale**) : sorts, paliers, butin, zone de traque, prime,
- * critères de chasse et carte de simulation. Aucune saisie à la main, aucun appel
- * DofusDB/Dofensive à l'ouverture d'une fiche.
- *
- * ⚠️ Le **rendu** d'une fiche vit dans `BountyFicheView` — partagé avec la carte du
- * monde (fiche de zone, onglet « Avis de recherche ») : l'avis se lit donc exactement
- * pareil dans le module et sur la carte, et une correction ne se fait qu'une fois.
+ * Onglet « Avis de recherche » de l'Encyclopédie — même lecture que l'onglet Boss :
+ * recherche + tranches de niveau + grille de cartes, puis fiche pleine largeur au clic.
+ * La fiche vient de `BountyFicheView` (rendu partagé avec la carte du monde).
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { CheckCircle2, Circle, Loader2, Search } from "lucide-react";
+import { CheckCircle2, ChevronLeft, Circle, Loader2, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { getBestiaireCatalog, type BestiaireEntry } from "@/server/actions/game-data-actions";
@@ -26,13 +18,24 @@ import {
     toggleUserBounty,
 } from "@/server/actions/dungeon-achievement-actions";
 import { BountyFicheView, MonsterImage } from "@/components/succes/BountyFicheView";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { SuccesCharacterSelect } from "@/components/succes/succes-character-select";
 import type { SuccesCharacter } from "@/lib/succes-characters";
+import {
+    ALL_LEVELS_ID,
+    BOSS_LEVEL_BRACKETS,
+    findLevelBracket,
+    levelBracketLabel,
+    matchesLevelBracket,
+} from "@/lib/level-brackets";
 
 export function SuccesAvisTab({ guildId }: { guildId: string }) {
+    const searchParams = useSearchParams();
+    const dungeonParam = searchParams.get("dungeon");
     const [catalog, setCatalog] = useState<BestiaireEntry[]>([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState("");
+    const [levelBracketId, setLevelBracketId] = useState<string>(ALL_LEVELS_ID);
+    const levelBracket = findLevelBracket(levelBracketId);
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [fiche, setFiche] = useState<BountyFichePayload | null>(null);
     const [loadingFiche, setLoadingFiche] = useState(false);
@@ -40,9 +43,7 @@ export function SuccesAvisTab({ guildId }: { guildId: string }) {
     const [characterSlot, setCharacterSlot] = useState("PRINCIPAL");
     const [checkedBounties, setCheckedBounties] = useState<Set<string>>(() => new Set());
     const [pendingBounty, setPendingBounty] = useState(false);
-    // Lien profond `?dungeon=<slug>` : « ouvre la fiche de CE monstre » (carte du monde
-    // → onglet Familles → fiche du monstre).
-    const dungeonParam = useSearchParams().get("dungeon");
+    const deepLinkHandledRef = useRef(false);
 
     // Personnages sélectionnables : principal + mules déclarées.
     useEffect(() => {
@@ -79,54 +80,55 @@ export function SuccesAvisTab({ guildId }: { guildId: string }) {
         };
     }, [guildId, characterSlot]);
 
-    // 1. Catalogue des avis — **uniquement** les lignes siphonnées (`isBountyMonster`).
+    // Catalogue des avis — uniquement les lignes siphonnées (`isBountyMonster`).
     useEffect(() => {
         let cancelled = false;
         getBestiaireCatalog()
             .then((res) => {
                 if (cancelled) return;
                 if (res.success && Array.isArray(res.data)) {
-                    setCatalog(res.data.filter((e) => e.type === "bounty"));
+                    setCatalog(res.data.filter((entry) => entry.type === "bounty"));
                 }
             })
             .catch(() => {})
             .finally(() => {
                 if (!cancelled) setLoading(false);
             });
-        return () => { cancelled = true; };
+        return () => {
+            cancelled = true;
+        };
     }, []);
+
+    // Lien profond `?dungeon=<slug|id>` : ouvre directement la fiche demandée.
+    useEffect(() => {
+        if (deepLinkHandledRef.current || loading || catalog.length === 0 || !dungeonParam) return;
+        deepLinkHandledRef.current = true;
+        const requested = dungeonParam.trim().toLowerCase();
+        const match = catalog.find(
+            (entry) =>
+                (entry.slug ?? "").toLowerCase() === requested ||
+                entry.id.toLowerCase() === requested ||
+                (entry.dofusdbId != null && String(entry.dofusdbId) === requested)
+        );
+        if (match) setSelectedId(match.id);
+    }, [loading, catalog, dungeonParam]);
 
     const filtered = useMemo(() => {
         const q = search.trim().toLowerCase();
-        const list = q
-            ? catalog.filter((e) => e.bossName.toLowerCase().includes(q) || e.name.toLowerCase().includes(q))
-            : catalog;
-        return [...list].sort((a, b) => (a.level ?? 0) - (b.level ?? 0) || a.bossName.localeCompare(b.bossName, "fr"));
-    }, [catalog, search]);
-
-    // Jamais d'écran vide à l'arrivée : le premier avis (trié par niveau) est ouvert
-    // d'office — sauf si un lien profond valide impose une fiche précise.
-    const autoSelectedRef = useRef(false);
-    useEffect(() => {
-        if (autoSelectedRef.current || loading || catalog.length === 0) return;
-        autoSelectedRef.current = true;
-        const requested = (dungeonParam ?? "").trim().toLowerCase();
-        if (requested) {
-            const match = catalog.find(
-                (e) => (e.slug ?? "").toLowerCase() === requested || e.id.toLowerCase() === requested
+        const list = catalog.filter((entry) => {
+            if (!matchesLevelBracket(entry.level ?? 0, levelBracket)) return false;
+            if (!q) return true;
+            return (
+                entry.bossName.toLowerCase().includes(q) ||
+                entry.name.toLowerCase().includes(q)
             );
-            if (match) {
-                setSelectedId(match.id);
-                return;
-            }
-        }
-        const first = [...catalog].sort(
+        });
+        return [...list].sort(
             (a, b) => (a.level ?? 0) - (b.level ?? 0) || a.bossName.localeCompare(b.bossName, "fr")
-        )[0];
-        if (first) setSelectedId(first.id);
-    }, [loading, catalog, dungeonParam]);
+        );
+    }, [catalog, search, levelBracket]);
 
-    // 2. Fiche locale de l'avis sélectionné (aucun appel sortant).
+    // Fiche locale de l'avis sélectionné (aucun appel sortant).
     useEffect(() => {
         if (!selectedId) {
             setFiche(null);
@@ -144,12 +146,13 @@ export function SuccesAvisTab({ guildId }: { guildId: string }) {
             .finally(() => {
                 if (!cancelled) setLoadingFiche(false);
             });
-        return () => { cancelled = true; };
+        return () => {
+            cancelled = true;
+        };
     }, [selectedId]);
 
-    const selected = filtered.find((e) => e.id === selectedId) ?? catalog.find((e) => e.id === selectedId) ?? null;
+    const selected = catalog.find((entry) => entry.id === selectedId) ?? null;
 
-    /** Coche / décoche l'avis ouvert pour le personnage sélectionné (optimiste + rollback). */
     const toggleSelectedBounty = async () => {
         if (!selectedId || pendingBounty) return;
         const wasChecked = checkedBounties.has(selectedId);
@@ -160,14 +163,8 @@ export function SuccesAvisTab({ guildId }: { guildId: string }) {
             else next.add(selectedId);
             return next;
         });
-
-        const result = await toggleUserBounty({
-            guildId,
-            bountyId: selectedId,
-            characterSlot,
-        });
+        const result = await toggleUserBounty({ guildId, bountyId: selectedId, characterSlot });
         setPendingBounty(false);
-
         if (!result.success) {
             setCheckedBounties((current) => {
                 const next = new Set(current);
@@ -181,114 +178,160 @@ export function SuccesAvisTab({ guildId }: { guildId: string }) {
         toast.success(result.done ? "Avis marqué comme fait." : "Avis décoché.");
     };
 
-
-    return (
-        <div className="grid gap-4 2xl:grid-cols-[320px_1fr]">
-            {/* ── LISTE ─────────────────────────────────────────────────────────── */}
-            <div className="rounded-2xl border border-border bg-surface/70 p-3 space-y-3">
-                <div className="flex items-center justify-between">
-                    <p className="text-[11px] font-black uppercase tracking-wide text-muted-foreground">
-                        Avis de recherche
-                    </p>
-                    <span className="font-mono text-[11px] text-muted-foreground">{filtered.length}</span>
-                </div>
-                <div className="relative">
-                    <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-                    <input
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Rechercher un avis ou une zone…"
-                        className="w-full rounded-lg border border-border bg-background/60 py-1.5 pl-8 pr-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    />
-                </div>
-                {characters.length > 1 ? (
-                    <Select value={characterSlot} onValueChange={setCharacterSlot}>
-                        <SelectTrigger
-                            aria-label="Choisir le personnage"
-                            className="h-8 w-full rounded-lg border-border bg-background/60 text-xs font-semibold text-foreground"
-                        >
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent className="bg-surface border-border">
-                            {characters.map((character) => (
-                                <SelectItem key={character.slot} value={character.slot} className="text-xs">
-                                    {character.name}
-                                    {character.isMain ? " (principal)" : ""}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                ) : null}
-                <div className="max-h-[60vh] space-y-1 overflow-y-auto pr-0.5">
-                    {loading ? (
-                        <div className="flex justify-center py-8">
-                            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-                        </div>
-                    ) : filtered.length === 0 ? (
-                        <p className="py-8 text-center text-xs text-muted-foreground">
-                            Aucun avis de recherche en base — lancez le siphon (God → Données de jeu).
-                        </p>
-                    ) : (
-                        filtered.map((e) => (
-                            <button
-                                key={e.id}
-                                type="button"
-                                onClick={() => setSelectedId(e.id)}
-                                className={cn(
-                                    "flex w-full items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left transition-colors",
-                                    selectedId === e.id
-                                        ? "border-border-strong bg-elevated/90"
-                                        : "border-transparent bg-elevated/40 hover:bg-elevated/70"
-                                )}
-                            >
-                                <MonsterImage
-                                    src={e.imageUrl}
-                                    monsterId={e.dofusdbId ?? undefined}
-                                    className="h-9 w-9 shrink-0 rounded-lg object-contain"
-                                />
-                                <span className="min-w-0 flex-1">
-                                    <span className="block truncate text-xs font-semibold text-foreground">{e.bossName}</span>
-                                    <span className="block truncate text-[10px] text-muted-foreground">{e.name}</span>
-                                </span>
-                                {e.level > 0 && <span className="font-mono text-[10px] text-muted-foreground">niv. {e.level}</span>}
-                            </button>
-                        ))
-                    )}
-                </div>
+    if (loading) {
+        return (
+            <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
+                <Loader2 className="mb-4 h-8 w-8 animate-spin" aria-hidden="true" />
+                <p className="font-medium">Chargement des avis de recherche…</p>
             </div>
+        );
+    }
 
-            {/* ── FICHE (rendu partagé avec la carte du monde) ──────────────────── */}
-            <div className="min-w-0">
-                {selectedId ? (
-                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+    if (selected) {
+        return (
+            <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <button
+                        type="button"
+                        onClick={() => setSelectedId(null)}
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-background/60 px-3 text-xs font-semibold text-foreground hover:bg-elevated"
+                    >
+                        <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                        Retour aux avis
+                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <SuccesCharacterSelect
+                            characters={characters}
+                            value={characterSlot}
+                            onValueChange={setCharacterSlot}
+                            triggerClassName="w-[10.5rem]"
+                        />
                         <button
                             type="button"
-                            aria-pressed={checkedBounties.has(selectedId)}
+                            aria-pressed={checkedBounties.has(selected.id)}
                             onClick={toggleSelectedBounty}
                             disabled={pendingBounty}
                             className={cn(
-                                "inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
-                                checkedBounties.has(selectedId)
+                                "inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors disabled:opacity-60",
+                                checkedBounties.has(selected.id)
                                     ? "border-border-strong bg-elevated text-foreground"
-                                    : "border-border bg-surface text-muted-foreground hover:bg-elevated hover:text-foreground"
+                                    : "border-border bg-background/60 text-muted-foreground hover:bg-elevated hover:text-foreground"
                             )}
                         >
-                            {checkedBounties.has(selectedId) ? (
-                                <CheckCircle2 className="size-3.5" aria-hidden="true" />
+                            {checkedBounties.has(selected.id) ? (
+                                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                             ) : (
-                                <Circle className="size-3.5" aria-hidden="true" />
+                                <Circle className="h-4 w-4" aria-hidden="true" />
                             )}
-                            {checkedBounties.has(selectedId) ? "Avis fait" : "Marquer fait"}
+                            {checkedBounties.has(selected.id) ? "Avis fait" : "Marquer fait"}
                         </button>
                     </div>
-                ) : null}
+                </div>
                 <BountyFicheView
                     fiche={fiche}
                     guildId={guildId}
                     loading={loadingFiche}
-                    fallbackImageUrl={selected?.imageUrl ?? null}
+                    fallbackImageUrl={selected.imageUrl}
                 />
             </div>
+        );
+    }
+
+    return (
+        <div className="space-y-4">
+            <div className="flex flex-col gap-3 md:flex-row md:items-center">
+                <div className="relative flex-1">
+                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <input
+                        value={search}
+                        onChange={(event) => setSearch(event.target.value)}
+                        placeholder="Rechercher un avis ou une zone…"
+                        aria-label="Rechercher un avis de recherche"
+                        className="h-11 w-full rounded-xl border border-border bg-surface pl-9 pr-9 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    />
+                    {search && (
+                        <button
+                            type="button"
+                            onClick={() => setSearch("")}
+                            aria-label="Effacer la recherche"
+                            className="absolute right-2.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
+                        >
+                            <X className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                    )}
+                </div>
+                <SuccesCharacterSelect
+                    characters={characters}
+                    value={characterSlot}
+                    onValueChange={setCharacterSlot}
+                    triggerClassName="w-[10.5rem] shrink-0"
+                />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+                    Niveau
+                </span>
+                {BOSS_LEVEL_BRACKETS.map((bracket) => {
+                    const active = levelBracketId === bracket.id;
+                    return (
+                        <button
+                            key={bracket.id}
+                            type="button"
+                            onClick={() => setLevelBracketId(bracket.id)}
+                            aria-pressed={active}
+                            className={cn(
+                                "rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors",
+                                active
+                                    ? "border-border-strong bg-elevated text-foreground"
+                                    : "border-border text-muted-foreground hover:border-border-strong hover:text-foreground"
+                            )}
+                        >
+                            {levelBracketLabel(bracket)}
+                        </button>
+                    );
+                })}
+                <span className="ml-auto text-xs font-semibold text-muted-foreground">
+                    {filtered.length} avis
+                </span>
+            </div>
+
+            {filtered.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-border bg-background/40 py-16 text-center text-sm text-muted-foreground">
+                    Aucun avis de recherche ne correspond à cette recherche.
+                </div>
+            ) : (
+                <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+                    {filtered.map((entry) => (
+                        <button
+                            key={entry.id}
+                            type="button"
+                            onClick={() => setSelectedId(entry.id)}
+                            className="flex flex-col overflow-hidden rounded-xl border border-border bg-surface/70 text-left transition-colors hover:border-border-strong hover:bg-elevated/80"
+                        >
+                            <div className="relative flex h-24 items-center justify-center overflow-hidden bg-background p-2">
+                                <MonsterImage
+                                    src={entry.imageUrl}
+                                    monsterId={entry.dofusdbId ?? undefined}
+                                    alt={entry.bossName}
+                                    className="max-h-full max-w-full object-contain"
+                                />
+                                <span className="absolute left-1.5 top-1.5 rounded-md border border-border bg-background/85 px-1.5 py-0.5 text-[11px] font-bold text-foreground">
+                                    LVL {entry.level}
+                                </span>
+                            </div>
+                            <div className="border-t border-border p-3">
+                                <p className="truncate text-sm font-bold text-foreground">
+                                    {entry.bossName}
+                                </p>
+                                <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                                    {entry.name}
+                                </p>
+                            </div>
+                        </button>
+                    ))}
+                </div>
+            )}
         </div>
     );
 }

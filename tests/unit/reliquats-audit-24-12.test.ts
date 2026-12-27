@@ -98,6 +98,16 @@ describe("preset « Pilote de guilde »", () => {
         expect(ui).toContain("pilotRoleOptions = roles.filter(r => r.id !== guildId)");
         expect(ui).toContain("pilotRoleId === guildId");
     });
+
+    it("un gestionnaire RBAC délégué (system:rbac) peut charger l'annuaire de la matrice", () => {
+        const actions = codeOnly("src/server/actions/user-actions.ts");
+        const start = actions.indexOf("export async function getGuildMembers(");
+        expect(start).toBeGreaterThan(-1);
+        const rest = actions.slice(start);
+        const body = rest.slice(0, rest.indexOf("export async function", 1));
+        expect(body).toContain("user.canManageRBAC");
+        expect(body).toContain('throw new Error("Forbidden: Admin access required")');
+    });
 });
 
 describe("suppressions atomiques et RGPD", () => {

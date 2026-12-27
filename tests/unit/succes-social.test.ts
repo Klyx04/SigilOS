@@ -32,16 +32,25 @@ describe("Je cherche — TTL 30 jours", () => {
   });
 });
 
-describe("Comparer un groupe — succès manquants en commun", () => {
+describe("Comparer un groupe — succès manquants pour le groupe (union)", () => {
   const achievements = [{ id: "a1" }, { id: "a2" }, { id: "a3" }, { id: "a4" }];
 
-  it("garde un succès seulement s'il manque à TOUS les membres sélectionnés", () => {
+  it("garde un succès dès qu'il manque à AU MOINS UN des membres sélectionnés", () => {
     const result = computeCommonMissingAchievements(
       achievements,
       { p1: ["a1"], p2: ["a2"], p3: ["a1", "a3"] },
       ["p1", "p2", "p3"]
     );
-    expect(result.map((a) => a.id)).toEqual(["a4"]);
+    expect(result.map((a) => a.id)).toEqual(["a1", "a2", "a3", "a4"]);
+  });
+
+  it("écarte un succès seulement quand TOUS les membres sélectionnés l'ont validé", () => {
+    const result = computeCommonMissingAchievements(
+      [{ id: "a1" }, { id: "a2" }],
+      { p1: ["a1"], p2: ["a1"] },
+      ["p1", "p2"]
+    );
+    expect(result.map((a) => a.id)).toEqual(["a2"]);
   });
 
   it("sans membre sélectionné, la réponse est vide (jamais « tout manquant »)", () => {
@@ -54,7 +63,7 @@ describe("Comparer un groupe — succès manquants en commun", () => {
       { p1: ["a1"] },
       ["p1", "p1", "p2"]
     );
-    expect(result.map((a) => a.id)).toEqual(["a2"]);
+    expect(result.map((a) => a.id)).toEqual(["a1", "a2"]);
   });
 });
 
@@ -99,6 +108,10 @@ describe("Actions serveur — gardes, bornes et isolation", () => {
     expect(seek).toContain("rateLimit(");
     expect(seek).toContain("where: { id: achievementId, dungeonId }");
     expect(seek).toContain("computeSeekExpiry()");
+    expect(seek).toContain("characterSlot");
+    expect(seek).toContain("resolveProfileCharacterSlot(");
+    expect(seek).toContain("Personnage inconnu.");
+    expect(seek).toContain("where: { profileId: user.profileId, achievementId: achievement.id, characterSlot }");
     expect(seek).toContain("Succès déjà validé.");
 
     const bounty = ACTIONS.slice(
@@ -121,6 +134,8 @@ describe("Actions serveur — gardes, bornes et isolation", () => {
     expect(compare).toContain("rateLimit(");
     expect(compare).toContain("where: { id: { in: profileIds }, guildId: internalGuildId, status: \"ACTIVE\" }");
     expect(compare).toContain("computeCommonMissingAchievements(");
+    expect(compare).toContain("missingMembers:");
+    expect(compare).toContain("!completedByProfile[profile.id]?.has(achievement.id)");
     expect(ACTIONS).toContain("take: 5000");
     expect(ACTIONS).toContain("take: 50_000");
   });

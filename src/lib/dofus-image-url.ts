@@ -382,6 +382,38 @@ function parseAnkamaCdnImageUrl(rawUrl: string): { type: DofusAssetType; id: str
  *      `/uploads/…`, `/assets/…`) ⇒ conservé ; tout autre chemin ou hôte ⇒ **repli canonique**
  *      (la sortie de cette fonction est posée dans le DOM : elle ne doit jamais être arbitraire).
  */
+/**
+ * Image d'affichage d'un monstre : conserve les chemins locaux/proxy, convertit
+ * une URL DofusDB en espace apparence (`sprite=1`, car le nombre d'une URL
+ * `img/monsters/{n}` est un `gfxId`, jamais l'id de l'entité) et ne retombe
+ * sur l'id d'entité que s'il est explicitement fourni.
+ */
+export function resolveMonsterDisplayImageUrl(
+    raw: string | null | undefined,
+    monsterId?: number | string | null,
+): string | null {
+    const value = String(raw ?? "").trim();
+    if (
+        value.startsWith("/game-data/") ||
+        value.startsWith("/assets/") ||
+        value.startsWith("/api/assets-dofus/")
+    ) {
+        return value;
+    }
+    if (value && /^https?:\/\//i.test(value)) {
+        const internal = internalDofusDbImageUrl(value);
+        if (internal) return internal;
+    }
+    if (value.startsWith("/uploads/")) {
+        const normalized = normalizeDofusAssetStoredUrl("monsters", value, monsterId);
+        if (normalized) return normalized;
+    }
+    if (monsterId != null && String(monsterId).trim() !== "") {
+        return resolveDofusAssetImageUrl("monsters", monsterId);
+    }
+    return value || null;
+}
+
 export function normalizeDofusAssetStoredUrl(
     type: DofusAssetType,
     raw: string | null | undefined,

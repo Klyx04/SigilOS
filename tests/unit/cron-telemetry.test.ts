@@ -1,5 +1,6 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { recordCronExecution, getAllCronStatuses, KNOWN_CRON_TASKS } from "@/lib/cron-telemetry";
+import { redis } from "@/lib/redis";
 
 // Mock Redis
 const memoryStore = new Map<string, string>();
@@ -37,6 +38,26 @@ describe("Cron Telemetry Engine", () => {
         memoryStore.clear();
         memoryLists.clear();
         vi.clearAllMocks();
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it("Redis fermé pendant l'écriture : télémétrie non fatale en warn, jamais en error", async () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        const error = vi.spyOn(console, "error").mockImplementation(() => {});
+        vi.mocked(redis.set).mockRejectedValueOnce(new Error("Connection is closed."));
+
+        const success = await recordCronExecution("publish_scheduled_polls", {
+            success: true,
+            durationMs: 12,
+            summary: "ok",
+        });
+
+        expect(success).toBe(false);
+        expect(error).not.toHaveBeenCalled();
+        expect(warn).toHaveBeenCalled();
     });
 
     it("should record a successful cron execution", async () => {

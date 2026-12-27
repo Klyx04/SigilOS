@@ -6,6 +6,7 @@ import Link from "next/link";
 import {
   CheckCheck,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   Circle,
   ExternalLink,
@@ -21,6 +22,7 @@ import {
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import type { SuccesCharacter } from "@/lib/succes-characters";
+import { DOFUS_CLASSES, resolveDofusClassId } from "@/lib/dofus-assets";
 import {
   ALL_SUCCES_LEVELS_ID,
   SUCCES_LEVEL_BRACKETS,
@@ -33,6 +35,7 @@ import {
   getDungeonsWithAchievements,
 } from "@/server/actions/game-data-actions";
 import {
+  getDungeonDirectory,
   getUserDungeonProgress,
   toggleAchievementCompleted,
   toggleDungeonAchievements,
@@ -50,6 +53,7 @@ import { SuccesMemberDrawer } from "@/components/succes/SuccesMemberDrawer";
 import { SuccesAvisTracker } from "@/components/succes/SuccesAvisTracker";
 import { CompareGroupModal } from "@/components/succes/CompareGroupModal";
 import { GameIcon } from "@/components/shared/game-icon";
+import { SuccesCharacterSelect, SuccesClassIcon } from "@/components/succes/succes-character-select";
 import {
   Select,
   SelectContent,
@@ -88,6 +92,111 @@ interface ProgressEntry {
   source: string;
   characterSlot?: string;
   completedAt: string | null;
+}
+
+interface DirectoryMember {
+  id: string;
+  name: string;
+  imageUrl: string | null;
+  classe: string | null;
+}
+
+interface DirectoryAchievement {
+  achievementId: string;
+  achievementName: string;
+  description?: string | null;
+  iconUrl?: string | null;
+  points: number;
+  hasCompleted: DirectoryMember[];
+  missing: DirectoryMember[];
+}
+
+const MEMBER_PAGE_SIZE = 24;
+
+function normalizeMemberSearch(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
+function DirectoryMemberRow({ member }: { member: DirectoryMember }) {
+  return (
+    <div className="flex min-w-0 items-center gap-2 py-1">
+      <span className="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-background">
+        {member.imageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={member.imageUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
+        ) : (
+          <Users className="h-3 w-3 text-muted-foreground/60" aria-hidden="true" />
+        )}
+      </span>
+      <span className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground">
+        {member.name}
+      </span>
+      <SuccesClassIcon classe={member.classe} className="h-4 w-4" />
+    </div>
+  );
+}
+
+function DirectoryMemberColumn({
+  title,
+  members,
+  page,
+  onPage,
+  emptyLabel,
+}: {
+  title: string;
+  members: DirectoryMember[];
+  page: number;
+  onPage: (page: number) => void;
+  emptyLabel: string;
+}) {
+  const pageCount = Math.max(1, Math.ceil(members.length / MEMBER_PAGE_SIZE));
+  const safePage = Math.min(Math.max(1, page), pageCount);
+  const start = (safePage - 1) * MEMBER_PAGE_SIZE;
+  const visible = members.slice(start, start + MEMBER_PAGE_SIZE);
+  return (
+    <div className="min-w-0">
+      <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+        {title} · {members.length}
+      </p>
+      {members.length === 0 ? (
+        <p className="py-2 text-xs text-muted-foreground">{emptyLabel}</p>
+      ) : (
+        <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+          {visible.map((member) => (
+            <DirectoryMemberRow key={member.id} member={member} />
+          ))}
+        </div>
+      )}
+      {pageCount > 1 && (
+        <div className="mt-2 flex items-center gap-2">
+          <button
+            type="button"
+            disabled={safePage <= 1}
+            onClick={() => onPage(safePage - 1)}
+            aria-label="Page précédente"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-border bg-surface text-xs font-bold text-muted-foreground hover:text-foreground disabled:opacity-40"
+          >
+            ‹
+          </button>
+          <span className="text-[11px] font-bold tabular-nums text-muted-foreground">
+            {start + 1}–{start + visible.length} sur {members.length}
+          </span>
+          <button
+            type="button"
+            disabled={safePage >= pageCount}
+            onClick={() => onPage(safePage + 1)}
+            aria-label="Page suivante"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-border bg-surface text-xs font-bold text-muted-foreground hover:text-foreground disabled:opacity-40"
+          >
+            ›
+          </button>
+        </div>
+      )}
+    </div>
+  );
 }
 
 type StatusFilter = "all" | "todo" | "done";
@@ -135,6 +244,14 @@ export function SuccesAvisClient({
   const [compareOpen, setCompareOpen] = useState(false);
   const [drawerAchievement, setDrawerAchievement] = useState<Achievement | null>(null);
   const [seekPendingId, setSeekPendingId] = useState<string | null>(null);
+  const [directory, setDirectory] = useState<DirectoryAchievement[]>([]);
+  const [directoryLoading, setDirectoryLoading] = useState(false);
+  const [expandedAchievementId, setExpandedAchievementId] = useState<string | null>(null);
+  const [memberQuery, setMemberQuery] = useState("");
+  const [classFilter, setClassFilter] = useState("all");
+  const [memberStatus, setMemberStatus] = useState<"all" | "missing" | "completed">("all");
+  const [missingPage, setMissingPage] = useState(1);
+  const [completedPage, setCompletedPage] = useState(1);
   const toastFired = useRef(false);
   const autoSelectedRef = useRef(false);
 
@@ -276,6 +393,69 @@ export function SuccesAvisClient({
 
   const mySeekingIds = useMemo(() => new Set(summary?.mySeekingIds ?? []), [summary]);
 
+  // Annuaire de guilde : qui a / qui n'a pas, par succès (vue « Guilde »).
+  useEffect(() => {
+    if (mode !== "guilde" || !selectedDungeon || !canViewGuildSucces) {
+      setDirectory([]);
+      return;
+    }
+    let cancelled = false;
+    setDirectoryLoading(true);
+    getDungeonDirectory(guildId, selectedDungeon.id)
+      .then((res) => {
+        if (cancelled) return;
+        if (res.success && Array.isArray(res.data)) {
+          setDirectory(res.data as DirectoryAchievement[]);
+          setExpandedAchievementId((current) => {
+            if (current && res.data!.some((entry: DirectoryAchievement) => entry.achievementId === current)) {
+              return current;
+            }
+            return (
+              res.data!.find((entry: DirectoryAchievement) => entry.missing.length > 0)?.achievementId ??
+              res.data![0]?.achievementId ??
+              null
+            );
+          });
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setDirectoryLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [guildId, mode, selectedDungeon?.id, canViewGuildSucces]);
+
+  useEffect(() => {
+    setMissingPage(1);
+    setCompletedPage(1);
+  }, [expandedAchievementId, memberQuery, classFilter, memberStatus]);
+
+  const expandedDirectoryEntry = useMemo(
+    () => directory.find((entry) => entry.achievementId === expandedAchievementId) ?? null,
+    [directory, expandedAchievementId]
+  );
+
+  const filteredDirectoryMembers = useMemo(() => {
+    if (!expandedDirectoryEntry) {
+      return { missing: [] as DirectoryMember[], hasCompleted: [] as DirectoryMember[] };
+    }
+    const term = normalizeMemberSearch(memberQuery.trim());
+    const matches = (member: DirectoryMember) => {
+      if (classFilter !== "all" && resolveDofusClassId(member.classe) !== classFilter) return false;
+      if (!term) return true;
+      return (
+        normalizeMemberSearch(member.name).includes(term) ||
+        normalizeMemberSearch(member.classe ?? "").includes(term)
+      );
+    };
+    return {
+      missing: expandedDirectoryEntry.missing.filter(matches),
+      hasCompleted: expandedDirectoryEntry.hasCompleted.filter(matches),
+    };
+  }, [expandedDirectoryEntry, memberQuery, classFilter]);
+
   const toggleOne = useCallback(
     (achievementId: string) => {
       if (!canEditOwnSucces || !selectedDungeon) return;
@@ -369,7 +549,7 @@ export function SuccesAvisClient({
   async function handleToggleSeek(achievementId: string) {
     if (!selectedDungeon || seekPendingId) return;
     setSeekPendingId(achievementId);
-    const res = await toggleAchievementSeek(guildId, selectedDungeon.id, achievementId);
+    const res = await toggleAchievementSeek(guildId, selectedDungeon.id, achievementId, characterSlot);
     setSeekPendingId(null);
     if (!res.success) {
       toast.error(res.error || "Impossible d'enregistrer la recherche.");
@@ -569,24 +749,12 @@ export function SuccesAvisClient({
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2 sm:border-l sm:border-border sm:pl-3">
-              {characters.length > 1 ? (
-                <Select value={characterSlot} onValueChange={setCharacterSlot}>
-                  <SelectTrigger
-                    aria-label="Choisir le personnage"
-                    className="h-11 w-[10.5rem] shrink-0 rounded-lg border-border bg-background text-xs font-bold text-foreground"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="border-border bg-surface">
-                    {characters.map((character) => (
-                      <SelectItem key={character.slot} value={character.slot} className="text-xs font-bold">
-                        {character.name}
-                        {character.isMain ? " (principal)" : ""}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              ) : null}
+              <SuccesCharacterSelect
+                characters={characters}
+                value={characterSlot}
+                onValueChange={setCharacterSlot}
+                triggerClassName="w-[10.5rem] shrink-0 font-bold"
+              />
               <div className="rounded-lg border border-border bg-background/60 px-3 py-1.5 text-center">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                   Donjons
@@ -831,7 +999,7 @@ export function SuccesAvisClient({
                           {selectedDungeon.achievements.filter((a) => completedIds.has(a.id)).length}/
                           {selectedDungeon.achievements.length}
                         </p>
-                        {canEditOwnSucces && selectedDungeon.achievements.length > 0 && (
+                        {mode === "moi" && canEditOwnSucces && selectedDungeon.achievements.length > 0 && (
                           <button
                             type="button"
                             onClick={() => toggleAll(!selectedAllDone)}
@@ -868,7 +1036,210 @@ export function SuccesAvisClient({
                   </div>
 
                   <div className="space-y-2.5 p-4 sm:p-5">
-                    {selectedDungeon.achievements.length === 0 ? (
+                    {mode === "guilde" && canViewGuildSucces ? (
+                      directoryLoading && directory.length === 0 ? (
+                        <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
+                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                          Chargement de l&apos;annuaire de guilde…
+                        </div>
+                      ) : directory.length === 0 ? (
+                        <p className="py-10 text-center text-sm text-muted-foreground">
+                          Aucun succès à répartir pour ce donjon.
+                        </p>
+                      ) : (
+                        <div className="space-y-2.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+                              Annuaire de guilde · qui a / qui n&apos;a pas
+                            </p>
+                            <span className="text-xs text-muted-foreground">
+                              {directory.length} succès
+                            </span>
+                          </div>
+                          {directory.map((entry) => {
+                            const total = entry.missing.length + entry.hasCompleted.length;
+                            const doneCount = entry.hasCompleted.length;
+                            const pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+                            const open = expandedAchievementId === entry.achievementId;
+                            const guildStats = summaryByAchievement.get(entry.achievementId);
+                            return (
+                              <div
+                                key={entry.achievementId}
+                                className="rounded-lg border border-border bg-background/30"
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setExpandedAchievementId(open ? null : entry.achievementId)
+                                  }
+                                  aria-expanded={open}
+                                  className={cn(
+                                    "flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left transition-colors",
+                                    open ? "bg-surface/70" : "hover:bg-surface/40"
+                                  )}
+                                >
+                                  <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-background p-1">
+                                    {entry.iconUrl ? (
+                                      // eslint-disable-next-line @next/next/no-img-element
+                                      <img
+                                        src={entry.iconUrl}
+                                        alt=""
+                                        className="h-full w-full object-contain"
+                                        loading="lazy"
+                                        onError={(event) => {
+                                          event.currentTarget.style.display = "none";
+                                        }}
+                                      />
+                                    ) : (
+                                      <Trophy className="h-4 w-4 text-muted-foreground/50" aria-hidden="true" />
+                                    )}
+                                  </span>
+                                  <div className="min-w-0 flex-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <p className="text-sm font-bold text-foreground">
+                                        {entry.achievementName}
+                                      </p>
+                                      {guildStats && guildStats.activeSeekerCount > 0 && (
+                                        <span className="rounded-md border border-border bg-background/60 px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                                          {guildStats.activeSeekerCount} en recherche
+                                        </span>
+                                      )}
+                                    </div>
+                                    {entry.description && (
+                                      <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
+                                        {entry.description}
+                                      </p>
+                                    )}
+                                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                                      <div className="h-1.5 w-20 overflow-hidden rounded-full border border-border bg-background">
+                                        <div
+                                          className="h-full rounded-full bg-warning transition-all"
+                                          style={{ width: `${pct}%` }}
+                                        />
+                                      </div>
+                                      <span className="text-[11px] font-semibold text-muted-foreground">
+                                        {doneCount} validés · {entry.missing.length} manquent · {pct} %
+                                      </span>
+                                    </div>
+                                  </div>
+                                  <ChevronDown
+                                    className={cn(
+                                      "h-4 w-4 shrink-0 text-muted-foreground/60 transition-transform",
+                                      open && "rotate-180"
+                                    )}
+                                    aria-hidden="true"
+                                  />
+                                </button>
+                                {open && (
+                                  <div className="space-y-3 border-t border-border p-3">
+                                    <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_13rem]">
+                                      <div className="relative">
+                                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/60" />
+                                        <input
+                                          value={memberQuery}
+                                          onChange={(event) => setMemberQuery(event.target.value)}
+                                          placeholder="Rechercher un pseudo ou une classe…"
+                                          aria-label="Rechercher un membre"
+                                          className="h-11 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        />
+                                      </div>
+                                      <Select value={classFilter} onValueChange={setClassFilter}>
+                                        <SelectTrigger
+                                          aria-label="Filtrer par classe"
+                                          className="h-11 w-full rounded-lg border-border bg-background text-xs font-semibold text-foreground"
+                                        >
+                                          <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent className="border-border bg-surface">
+                                          <SelectItem value="all" className="text-xs">
+                                            Toutes classes
+                                          </SelectItem>
+                                          {DOFUS_CLASSES.map((classe) => (
+                                            <SelectItem key={classe.id} value={classe.id} className="text-xs">
+                                              <span className="flex items-center gap-2">
+                                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                <img
+                                                  src={classe.icon}
+                                                  alt=""
+                                                  className="h-4 w-4 object-contain"
+                                                />
+                                                {classe.name}
+                                              </span>
+                                            </SelectItem>
+                                          ))}
+                                        </SelectContent>
+                                      </Select>
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      {(
+                                        [
+                                          { id: "all", label: "Tous" },
+                                          { id: "missing", label: "Cherchent encore" },
+                                          { id: "completed", label: "Déjà validé" },
+                                        ] as const
+                                      ).map((item) => (
+                                        <button
+                                          key={item.id}
+                                          type="button"
+                                          aria-pressed={memberStatus === item.id}
+                                          onClick={() => setMemberStatus(item.id)}
+                                          className={cn(
+                                            "min-h-11 rounded-lg border px-3 text-xs font-semibold transition-colors",
+                                            memberStatus === item.id
+                                              ? "border-border-strong bg-elevated text-foreground"
+                                              : "border-border bg-surface/60 text-muted-foreground hover:bg-elevated hover:text-foreground"
+                                          )}
+                                        >
+                                          {item.label}
+                                        </button>
+                                      ))}
+                                      <span className="text-[11px] font-semibold text-muted-foreground sm:ml-auto">
+                                        {filteredDirectoryMembers.missing.length} cherchent encore ·{" "}
+                                        {filteredDirectoryMembers.hasCompleted.length} déjà validé
+                                      </span>
+                                    </div>
+                                    {memberStatus === "missing" ? (
+                                      <DirectoryMemberColumn
+                                        title="Cherchent encore"
+                                        members={filteredDirectoryMembers.missing}
+                                        page={missingPage}
+                                        onPage={setMissingPage}
+                                        emptyLabel="Toute la guilde a validé ce succès !"
+                                      />
+                                    ) : memberStatus === "completed" ? (
+                                      <DirectoryMemberColumn
+                                        title="Déjà validé"
+                                        members={filteredDirectoryMembers.hasCompleted}
+                                        page={completedPage}
+                                        onPage={setCompletedPage}
+                                        emptyLabel="Personne ne l'a encore validé."
+                                      />
+                                    ) : (
+                                      <div className="grid gap-4 sm:grid-cols-2">
+                                        <DirectoryMemberColumn
+                                          title="Cherchent encore"
+                                          members={filteredDirectoryMembers.missing}
+                                          page={missingPage}
+                                          onPage={setMissingPage}
+                                          emptyLabel="Toute la guilde a validé ce succès !"
+                                        />
+                                        <DirectoryMemberColumn
+                                          title="Déjà validé"
+                                          members={filteredDirectoryMembers.hasCompleted}
+                                          page={completedPage}
+                                          onPage={setCompletedPage}
+                                          emptyLabel="Personne ne l'a encore validé."
+                                        />
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )
+                    ) : selectedDungeon.achievements.length === 0 ? (
                       <p className="py-8 text-center text-sm text-muted-foreground">
                         Ce donjon n&apos;a pas de succès rattaché.
                       </p>

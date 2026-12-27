@@ -5,6 +5,11 @@ import Link from "next/link";
 import { BookOpen, CheckCircle2, Clock, ExternalLink, Flame, MapPin, Swords, User, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { dofusQuestHref } from "@/lib/dofus-quest-link";
+import { SuccesClassIcon } from "./succes-character-select";
+
+const QUEST_ICON_SRC = "/assets/dofus/icons/quest.png";
+const QUEST_ICON_FALLBACK = "/assets/dofus/icons/btnIcon_quest.png";
+const QUEST_ICON_FINAL = "/assets/dofus/icons/quests.png";
 
 interface QuestMember {
     profileId: string;
@@ -107,14 +112,19 @@ export function SuccesBossQuests({ guildId, data, bossName }: { guildId: string;
                                 {/* Image du Dofus si on l'a, sinon la **vraie** icône de quête du client
                                     (`btnIcon_quest.png`), puis `quests.png` — plus de trophée « succès ». */}
                                 <img
-                                    src={group.dofusImageUrl || "/assets/dofus/icons/btnIcon_quest.png"}
+                                    src={group.dofusImageUrl || QUEST_ICON_SRC}
                                     alt=""
                                     className="w-full h-full object-contain"
                                     onError={(e) => {
                                         const img = e.currentTarget;
                                         if (!img.dataset.fallback) {
                                             img.dataset.fallback = "1";
-                                            img.src = "/assets/dofus/icons/quests.png";
+                                            img.src = QUEST_ICON_FALLBACK;
+                                            return;
+                                        }
+                                        if (img.dataset.fallback === "1") {
+                                            img.dataset.fallback = "2";
+                                            img.src = QUEST_ICON_FINAL;
                                             return;
                                         }
                                         img.style.display = "none";
@@ -160,7 +170,20 @@ export function SuccesBossQuests({ guildId, data, bossName }: { guildId: string;
                                         <div className="flex items-start justify-between gap-3">
                                             <div className="flex items-start gap-2.5 min-w-0">
                                                 <div className="w-8 h-8 rounded-lg bg-surface border border-border flex items-center justify-center p-1.5 shrink-0">
-                                                    <img src="/assets/dofus/icons/btnIcon_quest.png" alt="" className="w-full h-full object-contain" onError={(e) => { e.currentTarget.src = "/assets/dofus/icons/quests.png"; }} />
+                                                    <img
+                                                        src={QUEST_ICON_SRC}
+                                                        alt=""
+                                                        className="w-full h-full object-contain"
+                                                        onError={(e) => {
+                                                            const img = e.currentTarget;
+                                                            if (!img.dataset.fallback) {
+                                                                img.dataset.fallback = "1";
+                                                                img.src = QUEST_ICON_FALLBACK;
+                                                                return;
+                                                            }
+                                                            img.src = QUEST_ICON_FINAL;
+                                                        }}
+                                                    />
                                                 </div>
                                                 <div className="min-w-0">
                                                     <h5 className="text-sm font-bold text-foreground leading-snug">{q.name}</h5>
@@ -220,19 +243,45 @@ export function SuccesBossQuests({ guildId, data, bossName }: { guildId: string;
                                             <div className="h-full bg-success rounded-full transition-all duration-300" style={{ width: `${Math.min(100, Math.round((q.guildCompleted / Math.max(1, q.memberCount)) * 100))}%` }} />
                                         </div>
                                         {showing && (
-                                            <div className="p-2.5 rounded-lg bg-surface border border-border text-xs">
+                                            <div className="rounded-lg border border-border bg-surface p-2.5 text-xs">
                                                 {q.members && q.members.length > 0 ? (
-                                                    <div className="flex flex-wrap gap-1.5">
+                                                    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                                                         {q.members.map((m) => (
-                                                            <span key={m.profileId} className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-border bg-surface text-[11px] font-bold text-foreground">
-                                                                <span aria-hidden className={cn("w-1.5 h-1.5 rounded-full", m.status === "COMPLETED" ? "bg-success" : "bg-warning")} />
-                                                                <span>{m.pseudo}</span>
-                                                                {m.dofusClass && <span className="text-[9px] opacity-70 font-normal">({m.dofusClass})</span>}
-                                                            </span>
+                                                            <div
+                                                                key={m.profileId}
+                                                                className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-background/60 px-2 py-1.5"
+                                                            >
+                                                                <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-background">
+                                                                    {m.avatarUrl ? (
+                                                                        // eslint-disable-next-line @next/next/no-img-element
+                                                                        <img
+                                                                            src={m.avatarUrl}
+                                                                            alt=""
+                                                                            className="h-full w-full object-cover"
+                                                                            loading="lazy"
+                                                                        />
+                                                                    ) : (
+                                                                        <User className="h-3 w-3 text-muted-foreground/60" aria-hidden="true" />
+                                                                    )}
+                                                                </span>
+                                                                <span className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground">
+                                                                    {m.pseudo}
+                                                                </span>
+                                                                <span
+                                                                    aria-hidden
+                                                                    className={cn(
+                                                                        "h-1.5 w-1.5 shrink-0 rounded-full",
+                                                                        m.status === "COMPLETED" ? "bg-success" : "bg-warning"
+                                                                    )}
+                                                                />
+                                                                <SuccesClassIcon classe={m.dofusClass} className="h-4 w-4" />
+                                                            </div>
                                                         ))}
                                                     </div>
                                                 ) : (
-                                                    <p className="text-[11px] text-muted-foreground italic">Aucun membre n'a encore validé ou débuté cette quête.</p>
+                                                    <p className="py-1 text-center text-[11px] text-muted-foreground">
+                                                        Aucun membre n&apos;a encore validé ou débuté cette quête.
+                                                    </p>
                                                 )}
                                             </div>
                                         )}

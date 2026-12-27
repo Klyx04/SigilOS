@@ -11,7 +11,7 @@ import {
     MapPin,
     Pencil,
     Plus,
-    ShieldCheck,
+    Search,
     Swords,
     Trash2,
     Trophy,
@@ -32,6 +32,7 @@ import {
     type SerializedGuildDefi,
 } from "@/server/actions/defi-actions";
 import { DefiEditorModal } from "./DefiEditorModal";
+import { SuccesClassIcon } from "./succes-character-select";
 
 interface DefiProgressEntry {
     defiId: string;
@@ -56,6 +57,36 @@ function formatPeriod(defi: SerializedGuildDefi): string {
     return `${start} → ${end}`;
 }
 
+/** Succès ciblés d'un donjon : plafonnés à 8 chips, le reste se déplie (fin du mur de badges). */
+function AchievementChips({ achievements }: { achievements: { id: string; name: string }[] }) {
+    const [expanded, setExpanded] = useState(false);
+    if (achievements.length === 0) return null;
+    const limit = 8;
+    const visible = expanded ? achievements : achievements.slice(0, limit);
+    return (
+        <div className="mt-1 flex flex-wrap gap-1">
+            {visible.map((achievement) => (
+                <span
+                    key={achievement.id}
+                    className="rounded-md border border-border bg-surface px-1.5 py-0.5 text-[11px] text-muted-foreground"
+                >
+                    {achievement.name}
+                </span>
+            ))}
+            {achievements.length > limit && (
+                <button
+                    type="button"
+                    onClick={() => setExpanded((value) => !value)}
+                    aria-expanded={expanded}
+                    className="rounded-md border border-border bg-background px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground transition-colors hover:text-foreground"
+                >
+                    {expanded ? "Réduire" : `+${achievements.length - limit} autres`}
+                </button>
+            )}
+        </div>
+    );
+}
+
 export function SuccesDefiTab({
     guildId,
     canEdit,
@@ -77,6 +108,9 @@ export function SuccesDefiTab({
     const [deletingId, setDeletingId] = useState<string | null>(null);
     const [originFilter, setOriginFilter] = useState<"all" | "official" | "custom">("all");
     const [showPalmares, setShowPalmares] = useState(false);
+    const [showMembers, setShowMembers] = useState(false);
+    const [memberSearch, setMemberSearch] = useState("");
+    const [memberPage, setMemberPage] = useState(1);
 
     const load = useCallback(async () => {
         const res = await getUserDefisData(guildId);
@@ -179,6 +213,28 @@ export function SuccesDefiTab({
         : [];
     const completedProfileIds = new Set(completedMembers.map((p) => p.profileId));
     const pendingMembers = members.filter((m) => !completedProfileIds.has(m.id));
+    const completedPct = members.length > 0
+        ? Math.round((completedMembers.length / members.length) * 100)
+        : 0;
+
+    useEffect(() => {
+        setMemberPage(1);
+        setMemberSearch("");
+        setShowMembers(false);
+    }, [selected?.id]);
+
+    const filteredMembers = useMemo(() => {
+        const q = memberSearch.trim().toLowerCase();
+        if (!q) return members;
+        return members.filter((member) => {
+            const pseudo = (member.pseudo || "").toLowerCase();
+            const classe = (member.dofusClass || "").toLowerCase();
+            return pseudo.includes(q) || classe.includes(q);
+        });
+    }, [members, memberSearch]);
+    const memberPageCount = Math.max(1, Math.ceil(filteredMembers.length / 24));
+    const safeMemberPage = Math.min(memberPage, memberPageCount);
+    const visibleMembers = filteredMembers.slice((safeMemberPage - 1) * 24, safeMemberPage * 24);
 
     const officialCount = defis.filter((d) => d.isOfficial).length;
     const customCount = defis.length - officialCount;
@@ -449,11 +505,11 @@ export function SuccesDefiTab({
                     {selected && (
                         <div className="da-defis-detail space-y-5 rounded-lg border border-border bg-surface/90 p-4 sm:p-6">
                             {selected.imageUrl && (
-                                <div className="da-defis-visual mx-auto flex aspect-[16/9] w-full max-w-3xl items-center justify-center overflow-hidden rounded-lg border border-border bg-background p-3">
+                                <div className="da-defis-visual flex max-h-44 w-full max-w-sm items-center justify-center overflow-hidden rounded-lg border border-border bg-background p-2">
                                     <img
                                         src={selected.imageUrl}
                                         alt={selected.name}
-                                        className="h-full w-full object-contain"
+                                        className="max-h-40 w-full object-contain"
                                         onError={(e) => {
                                             e.currentTarget.style.display = "none";
                                         }}
@@ -594,18 +650,7 @@ export function SuccesDefiTab({
                                                         <p className="text-sm font-medium text-foreground">
                                                             {dungeon.dungeonName}
                                                         </p>
-                                                        {dungeon.achievements.length > 0 && (
-                                                            <div className="mt-1 flex flex-wrap gap-1">
-                                                                {dungeon.achievements.map((achievement) => (
-                                                                    <span
-                                                                        key={achievement.id}
-                                                                        className="rounded-md border border-border bg-surface px-1.5 py-0.5 text-[11px] text-muted-foreground"
-                                                                    >
-                                                                        {achievement.name}
-                                                                    </span>
-                                                                ))}
-                                                            </div>
-                                                        )}
+                                                        <AchievementChips achievements={dungeon.achievements} />
                                                     </li>
                                                 ))}
                                             </ul>
@@ -819,78 +864,125 @@ export function SuccesDefiTab({
                                 </div>
                             )}
 
-                            {/* Entraide & Annuaire Guilde */}
-                            <div className="space-y-3 rounded-xl border border-border bg-surface/60 p-4">
+                            {/* Entraide de guilde : synthèse + annuaire repliable */}
+                            <section className="space-y-3 rounded-xl border border-border bg-background/60 p-4">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <span className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-                                        <Users className="h-4 w-4 text-warning" /> Entraide de Guilde
-                                    </span>
-                                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-                                        <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                                        {completedMembers.length} validé{completedMembers.length > 1 ? "s" : ""} · {pendingMembers.length} à faire
+                                    <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                                        <Users className="h-4 w-4" aria-hidden="true" /> Entraide de guilde
+                                    </p>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowMembers((value) => !value)}
+                                        aria-expanded={showMembers}
+                                        className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-xs font-semibold text-foreground transition-colors hover:bg-elevated"
+                                    >
+                                        <Users className="h-4 w-4" aria-hidden="true" />
+                                        {showMembers ? "Masquer les membres" : "Voir les membres"}
+                                        <span className="font-normal text-muted-foreground">
+                                            {completedMembers.length} validé{completedMembers.length > 1 ? "s" : ""} ·{" "}
+                                            {pendingMembers.length} à faire
+                                        </span>
+                                    </button>
+                                </div>
+                                <div className="flex items-center gap-3">
+                                    <div className="h-2 flex-1 overflow-hidden rounded-lg border border-border bg-background">
+                                        <div
+                                            className="h-full bg-warning transition-all"
+                                            style={{ width: `${completedPct}%` }}
+                                        />
+                                    </div>
+                                    <span className="shrink-0 text-xs font-bold tabular-nums text-foreground">
+                                        {completedPct}%
                                     </span>
                                 </div>
-
-                                <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
-                                    <div className="space-y-2 rounded-lg border border-border bg-background/60 p-3">
-                                        <span className="flex items-center gap-1.5 text-xs font-semibold text-success">
-                                            <CheckCircle2 className="h-3.5 w-3.5" /> Ont réussi (
-                                            {completedMembers.length})
-                                        </span>
-                                        {completedMembers.length === 0 ? (
-                                            <p className="text-[11px] italic text-muted-foreground">
-                                                Aucun membre pour l&apos;instant
+                                {showMembers && (
+                                    <div className="space-y-3 border-t border-border pt-3">
+                                        <div className="relative">
+                                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                                            <input
+                                                value={memberSearch}
+                                                onChange={(event) => {
+                                                    setMemberSearch(event.target.value);
+                                                    setMemberPage(1);
+                                                }}
+                                                placeholder="Rechercher un membre…"
+                                                aria-label="Rechercher un membre"
+                                                className="h-11 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                            />
+                                        </div>
+                                        {visibleMembers.length === 0 ? (
+                                            <p className="py-4 text-center text-xs text-muted-foreground">
+                                                Aucun membre ne correspond à cette recherche.
                                             </p>
                                         ) : (
-                                            <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto pr-1">
-                                                {completedMembers.map((member, i) => (
-                                                    <span
-                                                        key={`${member.profileId}-${i}`}
-                                                        className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2 py-0.5 text-[11px] font-medium text-foreground"
-                                                        title={
-                                                            member.dofusClass
-                                                                ? `${member.pseudo} (${member.dofusClass})`
-                                                                : member.pseudo
-                                                        }
-                                                    >
-                                                        <span className="h-1.5 w-1.5 rounded-full bg-success" />
-                                                        {member.pseudo}
-                                                    </span>
-                                                ))}
+                                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                                                {visibleMembers.map((member) => {
+                                                    const done = completedProfileIds.has(member.id);
+                                                    return (
+                                                        <div
+                                                            key={member.id}
+                                                            className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-surface/60 px-2.5 py-2"
+                                                        >
+                                                            <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-background">
+                                                                {member.image ? (
+                                                                    // eslint-disable-next-line @next/next/no-img-element
+                                                                    <img
+                                                                        src={member.image}
+                                                                        alt=""
+                                                                        className="h-full w-full object-cover"
+                                                                        loading="lazy"
+                                                                    />
+                                                                ) : (
+                                                                    <Users className="h-3.5 w-3.5 text-muted-foreground/60" aria-hidden="true" />
+                                                                )}
+                                                            </span>
+                                                            <span className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground">
+                                                                {member.pseudo}
+                                                            </span>
+                                                            <span
+                                                                title={done ? "Défi validé" : "À faire"}
+                                                                className={cn(
+                                                                    "shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold",
+                                                                    done
+                                                                        ? "border-success/40 bg-success/10 text-success"
+                                                                        : "border-border bg-background text-muted-foreground"
+                                                                )}
+                                                            >
+                                                                {done ? "Validé" : "À faire"}
+                                                            </span>
+                                                            <SuccesClassIcon classe={member.dofusClass} className="h-4 w-4" />
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        )}
+                                        {memberPageCount > 1 && (
+                                            <div className="flex items-center justify-between gap-2">
+                                                <button
+                                                    type="button"
+                                                    disabled={safeMemberPage <= 1}
+                                                    onClick={() => setMemberPage((page) => Math.max(1, page - 1))}
+                                                    className="min-h-11 rounded-lg border border-border px-3 text-xs font-semibold text-muted-foreground hover:bg-elevated hover:text-foreground disabled:opacity-40"
+                                                >
+                                                    Précédent
+                                                </button>
+                                                <span className="text-xs tabular-nums text-muted-foreground">
+                                                    {safeMemberPage}/{memberPageCount} · {filteredMembers.length} membre
+                                                    {filteredMembers.length > 1 ? "s" : ""}
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    disabled={safeMemberPage >= memberPageCount}
+                                                    onClick={() => setMemberPage((page) => Math.min(memberPageCount, page + 1))}
+                                                    className="min-h-11 rounded-lg border border-border px-3 text-xs font-semibold text-muted-foreground hover:bg-elevated hover:text-foreground disabled:opacity-40"
+                                                >
+                                                    Suivant
+                                                </button>
                                             </div>
                                         )}
                                     </div>
-
-                                    <div className="space-y-2 rounded-lg border border-border bg-background/60 p-3">
-                                        <span className="flex items-center gap-1.5 text-xs font-semibold text-warning">
-                                            <Circle className="h-3.5 w-3.5" /> En recherche (
-                                            {pendingMembers.length})
-                                        </span>
-                                        {pendingMembers.length === 0 ? (
-                                            <p className="text-[11px] italic text-muted-foreground">
-                                                Tous les membres l&apos;ont validé !
-                                            </p>
-                                        ) : (
-                                            <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto pr-1">
-                                                {pendingMembers.map((member) => (
-                                                    <span
-                                                        key={member.id}
-                                                        className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2 py-0.5 text-[11px] font-medium text-foreground"
-                                                        title={
-                                                            member.dofusClass
-                                                                ? `${member.pseudo} (${member.dofusClass})`
-                                                                : member.pseudo
-                                                        }
-                                                    >
-                                                        <span className="h-1.5 w-1.5 rounded-full bg-warning" />
-                                                        {member.pseudo}
-                                                    </span>
-                                                ))}
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
+                                )}
+                            </section>
                         </div>
                     )}
                 </>

@@ -23,7 +23,9 @@ import {
     Target,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { cleanDofusText } from "@/lib/dofus-spells";
+import { cleanDofusText, isRenderableDofusEffectLine, normalizeSpellEffectDetails } from "@/lib/dofus-spells";
+import { formatDofusEffectLine, SpellDamageSummaryChips } from "@/lib/dofus-effects-formatter";
+import { resolveMonsterDisplayImageUrl, resolveSpellIconUrl } from "@/lib/dofus-image-url";
 import type { BountyFichePayload } from "@/server/actions/bounty-actions";
 import { SuccesBossEncyclo } from "@/components/succes/SuccesBossEncyclo";
 import { SpellRangeGrid } from "@/components/succes/SpellRangeGrid";
@@ -35,11 +37,11 @@ import { buildBossFicheTabs, type BossFicheTabId } from "@/lib/boss-fiche-tabs";
 /** Icône de monstre via le proxy d'assets (jamais de 404 : placeholder interne sinon). */
 export function MonsterImage({ src, alt = "", className = "", monsterId }: { src?: string | null; alt?: string; className?: string; monsterId?: number | string }) {
     const target = monsterId;
-    const initialSrc = target ? `/api/assets-dofus/monsters/${target}${src ? `?url=${encodeURIComponent(src)}` : ""}` : src || null;
+    const initialSrc = resolveMonsterDisplayImageUrl(src, target);
     const [currentSrc, setCurrentSrc] = useState<string | null>(initialSrc);
     const [failed, setFailed] = useState(false);
     useEffect(() => {
-        setCurrentSrc(target ? `/api/assets-dofus/monsters/${target}${src ? `?url=${encodeURIComponent(src)}` : ""}` : src || null);
+        setCurrentSrc(resolveMonsterDisplayImageUrl(src, target));
         setFailed(false);
     }, [src, target]);
     if (!currentSrc || failed) {
@@ -146,9 +148,9 @@ export function BountyFicheView({
                         <button
                             type="button"
                             onClick={() => openBossOverlay({ monsterName: (fiche as any).dungeon.bossName, dungeonName: (fiche as any).dungeon.name })}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-foreground/90 px-3 py-2 text-[11px] font-semibold text-background transition-colors hover:bg-foreground"
+                            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-background/60 px-3 py-2 text-[11px] font-semibold text-foreground transition-colors hover:bg-elevated"
                         >
-                            <Sparkles className="h-3.5 w-3.5" /> Overlay
+                            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> Overlay
                         </button>
                     )}
                     <Link
@@ -230,25 +232,112 @@ export function BountyFicheView({
                             Aucun sort référencé pour cet avis (certains, comme « Ronce », n&apos;en lancent aucun).
                         </p>
                     ) : (
-                        spells.map((s: any) => (
-                            <div key={s.id} className="rounded-xl border border-border bg-background/40 p-3">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <span className="text-xs font-semibold text-foreground">{s.name}</span>
-                                    {s.apCost !== undefined && (
-                                        <span className="font-mono text-[10px] text-muted-foreground">{s.apCost} PA</span>
-                                    )}
-                                    {s.range !== undefined && (
-                                        <span className="font-mono text-[10px] text-muted-foreground">
-                                            {s.minRange && s.minRange !== s.range ? `${s.minRange}-${s.range}` : s.range} PO
-                                        </span>
-                                    )}
-                                    {s.castTestLos === false && <span className="text-[10px] text-emerald-400/80">sans LdV</span>}
-                                </div>
-                                {s.description && (
-                                    <p className="mt-1 whitespace-pre-line text-[11px] italic text-muted-foreground">{cleanDofusText(s.description)}</p>
-                                )}
-                            </div>
-                        ))
+                        <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+                            {spells.map((s: any, index: number) => {
+                                const details = normalizeSpellEffectDetails(s);
+                                const criticals = (Array.isArray(s.unityCriticalEffects) && s.unityCriticalEffects.length > 0
+                                    ? s.unityCriticalEffects
+                                    : Array.isArray(s.criticalEffects)
+                                      ? s.criticalEffects
+                                      : []
+                                )
+                                    .map((line: unknown) => cleanDofusText(String(line ?? "")))
+                                    .filter((line: string) => isRenderableDofusEffectLine(line));
+                                const iconSrc =
+                                    resolveSpellIconUrl(s.unityIconId) ||
+                                    (typeof s.imageUrl === "string" && s.imageUrl.trim() ? s.imageUrl : null);
+                                return (
+                                    <div
+                                        key={s.id ?? index}
+                                        className="flex flex-col gap-2 rounded-xl border border-border bg-background/40 p-3"
+                                    >
+                                        <div className="flex items-start gap-2.5">
+                                            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-surface p-0.5">
+                                                {iconSrc ? (
+                                                    // eslint-disable-next-line @next/next/no-img-element
+                                                    <img
+                                                        src={iconSrc}
+                                                        alt=""
+                                                        className="h-full w-full object-contain"
+                                                        loading="lazy"
+                                                        onError={(event) => {
+                                                            event.currentTarget.style.display = "none";
+                                                        }}
+                                                    />
+                                                ) : (
+                                                    <Sparkles className="h-4 w-4 text-muted-foreground/50" aria-hidden="true" />
+                                                )}
+                                            </div>
+                                            <div className="min-w-0 flex-1">
+                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                    <span className="text-sm font-bold text-foreground">{s.name}</span>
+                                                    {s.grade !== undefined && s.grade !== null && (
+                                                        <span className="rounded border border-border bg-background px-1 py-px font-mono text-[10px] text-muted-foreground">
+                                                            Niv. {s.grade}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <div className="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-[10px] text-muted-foreground">
+                                                    <span className="inline-flex items-center gap-0.5">
+                                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                        <img src="/assets/dofus/stats/pa.png" alt="PA" className="h-3 w-3 object-contain" />
+                                                        {s.apCost ?? 0}
+                                                    </span>
+                                                    <span className="inline-flex items-center gap-0.5">
+                                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                        <img src="/assets/dofus/stats/po.png" alt="PO" className="h-3 w-3 object-contain" />
+                                                        {s.minRange === s.range
+                                                            ? `${s.range ?? 0}`
+                                                            : `${s.minRange ?? 0}-${s.range ?? 0}`}
+                                                    </span>
+                                                    {s.castTestLos === false && <span>sans LdV</span>}
+                                                    <SpellDamageSummaryChips effectDetails={details} />
+                                                </div>
+                                            </div>
+                                        </div>
+                                        {(s.unityDescription || s.description) && (
+                                            <p className="whitespace-pre-line text-[11px] leading-relaxed text-muted-foreground">
+                                                {cleanDofusText(s.unityDescription || s.description)}
+                                            </p>
+                                        )}
+                                        {details.length > 0 && (
+                                            <ul className="space-y-0.5">
+                                                {details.map((detail: any, detailIndex: number) => (
+                                                    <li
+                                                        key={detailIndex}
+                                                        className="flex items-start gap-1.5 text-[11px] leading-relaxed text-muted-foreground"
+                                                    >
+                                                        <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-border" />
+                                                        <span>
+                                                            {formatDofusEffectLine(detail.label)}
+                                                            {detail.duration ? (
+                                                                <span className="ml-1 font-mono text-[10px] opacity-70">
+                                                                    ({detail.duration})
+                                                                </span>
+                                                            ) : null}
+                                                        </span>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        )}
+                                        {criticals.length > 0 && (
+                                            <div className="border-t border-border/60 pt-1.5">
+                                                <span className="block text-[10px] font-semibold uppercase tracking-wide text-warning">
+                                                    Effets critiques
+                                                </span>
+                                                <ul className="mt-0.5 space-y-0.5">
+                                                    {criticals.slice(0, 4).map((line: string, criticalIndex: number) => (
+                                                        <li key={criticalIndex} className="text-[11px] text-muted-foreground">
+                                                            {formatDofusEffectLine(line)}
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </div>
                     )}
                 </div>
             )}

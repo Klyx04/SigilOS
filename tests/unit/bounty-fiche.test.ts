@@ -21,6 +21,7 @@ import {
     buildBountyBestiaireEntry,
     buildBountyPublicDungeon,
     buildBountyPublicMeta,
+    mergeBountyCuratedFields,
     type BountyRowInput,
 } from "@/lib/bounty-fiche";
 import { BOUNTY_MAP_EMPTY_LABEL } from "@/lib/bounty";
@@ -119,6 +120,56 @@ describe("bounty-fiche — entête publique d'un avis", () => {
         expect(buildBountyPublicMeta({ ...PREDAGOB, raceName: "n'importe quoi" }, null).raceName).toBe("Avis de recherche");
         expect(buildBountyPublicMeta({ ...PREDAGOB, raceId: null, raceName: "Avis de recherche de Frigost" }, null).raceName).toBe("Avis de recherche de Frigost");
         expect(buildBountyPublicMeta({ ...PREDAGOB, raceId: null, raceName: null }, null).raceName).toBe("Avis de recherche");
+    });
+});
+
+describe("bounty-fiche — curation historique fusionnée à la lecture", () => {
+    const LEGACY = {
+        rewards: [{ type: "Aliton", amount: 12 }, { type: "Doplon", amount: 500 }],
+        doplons: 500,
+        rewardType: "Aliton",
+        milice: "Légion de la Glace",
+        mechanics: "<p>Traquer dans la zone</p>",
+        position: "-12,34",
+        dpnlUrl: "https://www.dofuspourlesnoobs.com/avis.html",
+    };
+    const EMPTY_SIPHONED: BountyRowInput = {
+        ...PREDAGOB,
+        rewards: [],
+        doplons: 0,
+        rewardType: "Doplon",
+        milice: null,
+        mechanics: null,
+        position: null,
+        dpnlUrl: null,
+    };
+
+    it("complète une ligne siphonnée vide avec primes, milice, position et mécaniques", () => {
+        const merged = mergeBountyCuratedFields(EMPTY_SIPHONED, LEGACY);
+        expect(merged.rewards).toEqual(LEGACY.rewards);
+        expect(merged.doplons).toBe(500);
+        expect(merged.rewardType).toBe("Aliton");
+        expect(merged.milice).toBe("Légion de la Glace");
+        expect(merged.mechanics).toBe("<p>Traquer dans la zone</p>");
+        expect(merged.position).toBe("-12,34");
+        expect(merged.dpnlUrl).toBe(LEGACY.dpnlUrl);
+    });
+
+    it("n'écrase jamais une curation déjà présente sur la ligne siphonnée", () => {
+        const curated: BountyRowInput = {
+            ...EMPTY_SIPHONED,
+            rewards: [{ type: "Aviton", amount: 1900 }],
+            doplons: 1900,
+            rewardType: "Aviton",
+            mechanics: "<p>Stratégie récente</p>",
+        };
+        const merged = mergeBountyCuratedFields(curated, LEGACY);
+        expect(merged).toBe(curated);
+        expect(merged.rewards).toEqual([{ type: "Aviton", amount: 1900 }]);
+    });
+
+    it("sans curation historique, la ligne reste intacte", () => {
+        expect(mergeBountyCuratedFields(EMPTY_SIPHONED, null)).toBe(EMPTY_SIPHONED);
     });
 });
 

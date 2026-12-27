@@ -6858,6 +6858,189 @@ html.light [data-da="wakfu"].da-succes-header .da-title, html.light [data-da="wa
   border-color: var(--da-line);
 }
 
+/* ── Annuaire de guilde — cartes iso et filtres Gouache ──────────────────── */
+[data-da="wakfu"].da-annuaire-header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-bottom: 4px;
+  padding: 18px 20px 15px;
+  border: 2px solid var(--da-outline);
+  border-radius: 12px 6px 12px 6px;
+  background: var(--da-bg);
+  box-shadow: 0 4px 0 var(--da-outline), 0 0 0 1px color-mix(in srgb, var(--da-acc2) 35%, transparent);
+}
+[data-da="wakfu"].da-annuaire-header .da-module-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom,
+      color-mix(in srgb, var(--da-bg) 26%, transparent) 0,
+      color-mix(in srgb, var(--da-bg) 72%, transparent) 58%,
+      var(--da-bg) 97%),
+    linear-gradient(90deg, color-mix(in srgb, var(--da-bg) 55%, transparent), transparent 62%);
+}
+html.light [data-da="wakfu"].da-annuaire-header .da-module-scene::after {
+  background:
+    linear-gradient(to bottom,
+      color-mix(in srgb, var(--da-bg) 62%, transparent) 0,
+      color-mix(in srgb, var(--da-bg) 86%, transparent) 58%,
+      var(--da-bg) 98%),
+    linear-gradient(90deg, color-mix(in srgb, var(--da-bg) 68%, transparent), transparent 62%);
+}
+[data-da="wakfu"].da-annuaire-header .da-module-icon {
+  width: 52px;
+  height: 52px;
+  border: 2px solid var(--da-outline);
+  border-radius: 12px 5px 12px 5px;
+  background: var(--da-field);
+  box-shadow: 0 3px 0 var(--da-outline);
+}
+[data-da="wakfu"].da-annuaire-header .da-title {
+  font-size: clamp(2.1rem, 5vw, 3.6rem);
+  text-shadow: 0 2px 0 var(--da-outline);
+}
+html.light [data-da="wakfu"].da-annuaire-header .da-title { text-shadow: none; }
+[data-da="wakfu"].da-annuaire-header p {
+  max-width: 62ch;
+  border-left-color: var(--da-acc2);
+  color: var(--da-muted);
+}
+.da-annuaire-title {
+  margin: 0;
+  font-family: var(--da-font-title);
+  font-size: clamp(1.3rem, 2.4vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--da-ink);
+}
+.da-annuaire-toolbar {
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 36%, transparent);
+}
+.da-annuaire-link {
+  color: var(--da-acc-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.da-annuaire-link:hover { text-decoration: underline; text-underline-offset: 2px; }
+.da-annuaire-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-family: var(--da-font-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: 0 2px 0 var(--da-outline);
+  transition: border-color .15s, background-color .15s;
+}
+.da-annuaire-btn:hover { border-color: var(--da-acc2); background: var(--da-panel); }
+.da-member-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr));
+  align-items: stretch;
+}
+.da-member-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 38%, transparent);
+  transition: border-color .15s, transform .1s;
+}
+.da-member-card:hover { border-color: var(--da-acc2); }
+.da-member-card-away { border-color: color-mix(in srgb, var(--da-acc2) 55%, var(--da-line)); }
+.da-member-role-line { width: 100%; height: 3px; flex: none; }
+.da-member-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 90px;
+  padding: 12px 12px 8px;
+  overflow: hidden;
+}
+.da-member-jobs {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 4px;
+  min-height: 74px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--da-line);
+  overflow: hidden;
+}
+.da-member-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 6px;
+  border: 1px solid var(--da-line);
+  border-radius: 5px 3px 5px 3px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-family: var(--da-font-text);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.da-member-chip-more { color: var(--da-acc-ink); }
+.da-member-status {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  min-height: 66px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--da-line);
+  overflow: hidden;
+}
+.da-member-status-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border: 1px solid var(--da-line);
+  border-radius: 5px 3px 5px 3px;
+  background: var(--da-field);
+  font-family: var(--da-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+}
+.da-member-foot {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-height: 62px;
+  margin-top: auto;
+  padding: 8px 12px;
+  border-top: 1px solid var(--da-line);
+  overflow: hidden;
+}
+[data-da="wakfu"].da-annuaire-page .rounded-xl,
+[data-da="wakfu"].da-annuaire-page .rounded-lg {
+  border-radius: 8px 4px 8px 4px;
+}
+
+
 /* ── Hub « La Guilde » — Gouache (présentation, bienvenue, règlement) ────── */
 [data-da="wakfu"].da-guilde-header {
   position: relative;

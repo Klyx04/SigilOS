@@ -3,20 +3,24 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { UserProfile, User } from "@prisma/client";
-import { Card, CardContent } from "@/components/ui/card";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Image from "next/image";
-import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Palmtree, ShieldCheck, Copy } from "lucide-react";
 import { toast } from "sonner";
-import { getClass, DOFUS_JOBS } from "@/lib/dofus-assets";
+import { getClass, DOFUS_JOBS, getAlignment, getOrder } from "@/lib/dofus-assets";
 import { getDisplayName } from "@/lib/display-name";
 import { metierIds } from "@/lib/metiers";
 import { ClassIcon } from "@/components/shared/class-icon";
+import { GameIcon } from "@/components/shared/game-icon";
 import { cn } from "@/lib/utils";
+import {
+    isMemberOnline,
+    isMemberOnTrial,
+    isMemberOnVacation,
+    isMemberUpcomingVacation,
+} from "@/lib/directory-filters";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
-import { getAlignment, getOrder } from "@/lib/dofus-assets";
 import {
     Tooltip,
     TooltipContent,
@@ -39,18 +43,12 @@ interface ExtendedProfile extends UserProfile {
 interface MemberCardProps {
     profile: ExtendedProfile;
     guildId: string;
-    /**
-     * Mode **lecture seule** (fiche membre consultée en lecture) : la carte n'est plus un lien vers
-     * `/dashboard/<guildId>/members/<pseudo>`, qui mènerait un anonyme à un mur de connexion.
-     * Défaut `false` : les usages existants (dashboard, administration) sont inchangés.
-     */
+    /** Mode lecture seule (fiche membre consultée en lecture) : la carte n'est plus un lien. */
     readOnly?: boolean;
+    /** Horloge partagée par l'annuaire (ms) pour rester cohérent avec les filtres de statut. */
+    nowMs?: number;
 }
 
-/**
- * Enveloppe de la carte : lien vers la fiche du membre (usage normal) ou simple fragment
- * (mode `readOnly`). Extraite pour ne pas déplacer les ~270 lignes de JSX de la carte.
- */
 function MemberCardShell({
     readOnly,
     href,
@@ -65,8 +63,7 @@ function MemberCardShell({
 }
 
 /**
- * Emblèmes de faction — **assets Dofus réels** (`/ordres/*`), les mêmes que la fiche publique et
- * les modales. Aucun glyphe générique : ce qui n'a pas d'asset est dit, pas remplacé par un emoji.
+ * Emblèmes de faction — assets Dofus réels (`/ordres/*`), jamais un glyphe générique.
  */
 const FACTION_EMBLEM: Record<string, string> = {
     neutre: "/ordres/neutre.png",
@@ -74,63 +71,62 @@ const FACTION_EMBLEM: Record<string, string> = {
     brakmarien: "/ordres/brakmar.png",
 };
 
-export function MemberCard({ profile, guildId, readOnly = false }: MemberCardProps) {
-    // Client-only hydration guard: vacation/online states depend on `new Date()`, which
-    // differs between SSR and client hydration. Any member right at a vacation or 2-min
-    // activity boundary would render mismatched text → React #418. Gating behind `mounted`
-    // makes SSR and the first client render identical, then re-renders with the client clock.
+/**
+ * Carte de membre **iso** : quatre zones de hauteur fixe (en-tête, métiers, statut,
+ * pied) pour que toutes les cartes s'alignent, même quand un membre n'a ni métier,
+ * ni mule, ni artisanat. Les vides sont dits en clair, jamais laissés en trou.
+ */
+export function MemberCard({ profile, guildId, readOnly = false, nowMs }: MemberCardProps) {
     const [mounted, setMounted] = useState(false);
     useEffect(() => setMounted(true), []);
+    // Même règle que l'annuaire (`directory-filters`) et même horloge après montage :
+    // SSR et premier rendu client sont identiques (aucun #418), puis se rafraîchissent ensemble.
+    const clock = mounted ? (nowMs && nowMs > 0 ? nowMs : Date.now()) : 0;
 
     const jobs = metierIds(profile.metiers);
     const topJobs = jobs.slice(0, 3);
     const remaining = jobs.length - 3;
 
     const classData = getClass(profile.classe || "");
-
-    const altPseudos = Array.isArray(profile.altPseudos) ? (profile.altPseudos as any[]) : [];
-    const alignedMules = altPseudos.filter((mule: any) => 
-        mule && typeof mule === 'object' && mule.pseudo && mule.alignment && mule.alignment !== "neutre" && mule.alignmentOrder
-    );
-
-
     const displayName = profile.displayName || getDisplayName(profile) || "Voyageur";
 
-    // Role color border
-    const roleColor = profile.roleColor && profile.roleColor > 0
-        ? `#${profile.roleColor.toString(16).padStart(6, "0")}`
-        : undefined;
+    const altPseudos = Array.isArray(profile.altPseudos) ? (profile.altPseudos as any[]) : [];
+    const alignedMules = altPseudos.filter(
+        (mule: any) =>
+            mule && typeof mule === "object" && mule.pseudo && mule.alignment && mule.alignment !== "neutre" && mule.alignmentOrder,
+    );
+    const mulesCount = altPseudos.length;
+    const legendaryCrafts = Array.isArray(profile.legendaryCrafts) ? profile.legendaryCrafts : [];
 
-    // Check if on vacation (client-only — see mounted guard above)
-    const now = new Date();
+    const roleColor =
+        profile.roleColor && profile.roleColor > 0 ? `#${profile.roleColor.toString(16).padStart(6, "0")}` : undefined;
+
     const vacationStart = profile.vacationStart ? new Date(profile.vacationStart) : null;
     const vacationEnd = profile.vacationEnd ? new Date(profile.vacationEnd) : null;
-    const isOnVacation = mounted && vacationStart && vacationStart <= now && (!vacationEnd || vacationEnd >= now);
-    const isUpcoming = mounted && vacationStart && vacationStart > now;
-
-    // Format vacation dates for tooltip (client-only; static otherwise to keep SSR identical)
-    const vacationTooltip = mounted && (isOnVacation || isUpcoming)
-        ? `Absent du ${format(vacationStart!, "d MMM", { locale: fr })}${vacationEnd ? ` au ${format(vacationEnd, "d MMM", { locale: fr })}` : " (indéfini)"}`
-        : "";
-
-    // Check if online (last 2 minutes) — client-only
-    const activeThreshold = 2 * 60 * 1000;
-    const isOnline = mounted && profile.lastActivityAt && (now.getTime() - new Date(profile.lastActivityAt).getTime() < activeThreshold);
+    const isOnVacation = clock > 0 && isMemberOnVacation(profile, clock);
+    const isUpcoming = clock > 0 && isMemberUpcomingVacation(profile, clock);
+    const isOnline = clock > 0 && isMemberOnline(profile, clock);
+    const nowDate = clock > 0 ? new Date(clock) : null;
+    const vacationLabel =
+        nowDate && vacationStart
+            ? `Absent${vacationStart <= nowDate ? " du" : " dès le"} ${format(vacationStart, "d MMM", { locale: fr })}${
+                  vacationEnd ? ` au ${format(vacationEnd, "d MMM", { locale: fr })}` : " (indéfini)"
+              }`
+            : "";
+    const onTrial = clock > 0 && isMemberOnTrial(profile, clock);
 
     const alignmentData = getAlignment(profile.alignment || "");
     const orderData = profile.alignment && profile.alignmentOrder ? getOrder(profile.alignment, profile.alignmentOrder) : null;
 
-    // #60 : copie rapide du pseudo pour /w en jeu
     const handleCopyPseudo = (e: React.MouseEvent) => {
         e.preventDefault();
         e.stopPropagation();
         const pseudo = profile.pseudoDofus || profile.discordNickname || displayName;
         if (!pseudo) return;
-        navigator.clipboard.writeText(`/w ${pseudo}`).then(() => {
-            toast.success(`Pseudo "${pseudo}" copié (commande /w prête)`);
-        }).catch(() => {
-            toast.error("Impossible de copier le pseudo");
-        });
+        navigator.clipboard
+            .writeText(`/w ${pseudo}`)
+            .then(() => toast.success(`Pseudo "${pseudo}" copié (commande /w prête)`))
+            .catch(() => toast.error("Impossible de copier le pseudo"));
     };
 
     return (
@@ -138,285 +134,206 @@ export function MemberCard({ profile, guildId, readOnly = false }: MemberCardPro
             readOnly={readOnly}
             href={`/dashboard/${guildId}/members/${encodeURIComponent(profile.pseudoDofus || profile.id)}`}
         >
-            <Card
+            <article
                 className={cn(
-                    "cv-auto group relative overflow-hidden border rounded-md transition-colors duration-200 bg-surface",
+                    "da-member-card cv-auto group relative flex h-full flex-col overflow-hidden",
                     readOnly ? "cursor-default" : "cursor-pointer",
-                    roleColor ? "" : "border-border hover:border-border-strong",
-                    isOnVacation && "border-border-strong"
+                    isOnVacation && "da-member-card-away",
                 )}
-                style={roleColor ? { borderColor: `${roleColor}40` } : undefined}
+                style={roleColor ? { borderColor: `${roleColor}55` } : undefined}
             >
-                {/* Top accent banner */}
-                <div 
-                    className="absolute top-0 left-0 w-full h-1"
-                    style={roleColor ? { backgroundColor: roleColor } : { backgroundColor: "var(--muted)" }}
+                <div
+                    className="da-member-role-line"
+                    style={{ backgroundColor: roleColor || "var(--da-acc2, var(--border-strong))" }}
+                    aria-hidden="true"
                 />
 
-                <CardContent className="p-6 flex flex-col items-center gap-4 relative z-10">
-                    {/* Vacation Badges */}
-                    {isOnVacation && (
-                        <div className="absolute top-3 right-3 z-20">
-                            <TooltipProvider>
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <Badge variant="outline" className="bg-surface border-border-strong text-info gap-1.5 cursor-help">
-                                            <Palmtree className="w-3.5 h-3.5" />
-                                            <span className="text-caption font-semibold uppercase tracking-wide hidden sm:inline">En vacances</span>
-                                        </Badge>
-                                    </TooltipTrigger>
-                                    <TooltipContent side="bottom" className="bg-surface border-border-strong text-info">
-                                        <p className="font-bold">{vacationTooltip}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            </TooltipProvider>
-                        </div>
-                    )}
-                    {isUpcoming && (
-                        <div className="absolute top-3 right-3 z-20">
-                            <TooltipProvider>
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <Badge variant="outline" className="bg-surface border-border-strong text-warning gap-1.5 cursor-help">
-                                            <Palmtree className="w-3.5 h-3.5" />
-                                            <span className="text-caption font-semibold uppercase tracking-wide hidden sm:inline">Bientôt</span>
-                                        </Badge>
-                                    </TooltipTrigger>
-                                    <TooltipContent side="bottom" className="bg-surface border-border-strong text-warning">
-                                        <p className="font-bold">{vacationTooltip}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            </TooltipProvider>
-                        </div>
-                    )}
-
-                    {/* Avatar Container */}
-                    <div className="relative group/avatar mt-2">
-                        <Avatar
-                            className="w-24 h-24 transition-colors duration-200 ring-2 ring-offset-4 ring-offset-background"
-                            style={{ "--ringColor": roleColor || "var(--border)" } as React.CSSProperties}
-                        >
+                {/* ── 1. En-tête : avatar, pseudo, classe, copie /w ───────────── */}
+                <header className="da-member-head">
+                    <div className="relative shrink-0">
+                        <Avatar className="h-16 w-16 rounded-lg border border-border-strong">
                             <AvatarImage src={profile.user.image || ""} className="object-cover" />
-                            <AvatarFallback className="text-2xl font-black bg-surface text-muted-foreground">
+                            <AvatarFallback className="rounded-lg bg-surface text-lg font-semibold text-muted-foreground">
                                 {displayName.slice(0, 2).toUpperCase()}
                             </AvatarFallback>
                         </Avatar>
-                        
-                        {/* Online Status Indicator */}
                         <TooltipProvider>
                             <Tooltip>
                                 <TooltipTrigger asChild>
-                                    <div className={cn(
-                                        "absolute bottom-1 right-1 w-5 h-5 rounded-full border-[3px] border-border transition-all duration-300",
-                                        isOnline ? "bg-success " : "bg-muted"
-                                    )} />
+                                    <span
+                                        className={cn(
+                                            "absolute -bottom-1 -right-1 h-4 w-4 rounded-full border-2 border-surface",
+                                            isOnline ? "bg-success" : "bg-muted",
+                                        )}
+                                        aria-label={isOnline ? "En ligne" : "Hors ligne"}
+                                    />
                                 </TooltipTrigger>
-                                <TooltipContent side="right" className="bg-surface border-border text-xs font-bold uppercase tracking-widest">
+                                <TooltipContent side="right" className="text-caption font-semibold">
                                     {isOnline ? "En ligne récemment" : "Hors ligne"}
                                 </TooltipContent>
                             </Tooltip>
                         </TooltipProvider>
-
-                        {/* Alignment/Order Badge */}
                         {profile.alignment && (
-                            <div className="absolute -top-1.5 -left-1.5 z-20">
-                                <TooltipProvider>
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <div className={cn(
-                                                "w-11 h-11 rounded-md border bg-surface flex items-center justify-center overflow-hidden",
-                                                profile.alignment === "bontarien" ? "border-info/40" : 
-                                                profile.alignment === "brakmarien" ? "border-danger/40" : 
-                                                "border-border-strong"
-                                            )}>
-                                                {orderData ? (
-                                                    <Image src={orderData.icon} alt={orderData.name} width={36} height={36} className="object-contain w-full h-full p-1" />
-                                                ) : (
-                                                    <Image
-                                                        src={FACTION_EMBLEM[profile.alignment] ?? FACTION_EMBLEM.neutre}
-                                                        alt={alignmentData?.name ?? "Alignement"}
-                                                        width={32}
-                                                        height={32}
-                                                        className="object-contain w-full h-full p-1"
-                                                    />
-                                                )}
-                                            </div>
-                                        </TooltipTrigger>
-                                        <TooltipContent side="left" className="bg-surface border-border text-caption font-black uppercase tracking-widest">
-                                            <p>{alignmentData?.name}{orderData ? ` - ${orderData.name}` : ""}</p>
-                                        </TooltipContent>
-                                    </Tooltip>
-                                </TooltipProvider>
-                            </div>
+                            <TooltipProvider>
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <span className="absolute -left-1.5 -top-1.5 flex h-7 w-7 items-center justify-center overflow-hidden rounded-md border border-border-strong bg-surface">
+                                            {orderData ? (
+                                                <Image src={orderData.icon} alt={orderData.name} width={24} height={24} className="h-full w-full object-contain p-0.5" unoptimized />
+                                            ) : (
+                                                <Image
+                                                    src={FACTION_EMBLEM[profile.alignment] ?? FACTION_EMBLEM.neutre}
+                                                    alt={alignmentData?.name ?? "Alignement"}
+                                                    width={24}
+                                                    height={24}
+                                                    className="h-full w-full object-contain p-0.5"
+                                                    unoptimized
+                                                />
+                                            )}
+                                        </span>
+                                    </TooltipTrigger>
+                                    <TooltipContent side="right" className="text-caption font-semibold">
+                                        {alignmentData?.name}
+                                        {orderData ? ` — ${orderData.name}` : ""}
+                                    </TooltipContent>
+                                </Tooltip>
+                            </TooltipProvider>
                         )}
                     </div>
 
-                    {/* Name & Role */}
-                    <div className="text-center space-y-2 w-full mt-2">
-                        <div className="flex items-center justify-center gap-2 w-full min-w-0">
-                            <h3 className="font-bold text-lg text-foreground truncate min-w-0">
+                    <div className="min-w-0 flex-1">
+                        <div className="flex min-w-0 items-center gap-1.5">
+                            <h3 className="min-w-0 flex-1 truncate text-base font-semibold text-foreground" title={displayName}>
                                 {displayName}
                             </h3>
                             <button
                                 type="button"
                                 onClick={handleCopyPseudo}
-                                className="flex items-center gap-1.5 px-2 py-1 rounded-md border border-border text-accent hover:border-accent/60 transition-colors shrink-0"
-                                title={`Copier le pseudo pour /w ${profile.pseudoDofus || profile.discordNickname || displayName}`}
+                                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground"
+                                title={`Copier /w ${profile.pseudoDofus || profile.discordNickname || displayName}`}
                                 aria-label="Copier le pseudo"
                             >
-                                <Copy className="w-3 h-3" />
-                                <span className="text-caption font-semibold hidden sm:inline">Copier</span>
+                                <Copy className="h-3.5 w-3.5" />
                             </button>
-                            {profile.isAdmin && (
-                                <TooltipProvider>
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <ShieldCheck className="w-4 h-4 text-warning shrink-0" />
-                                        </TooltipTrigger>
-                                        <TooltipContent side="top" className="bg-surface border-border text-warning text-caption font-semibold">
-                                            Administration SigilOS
-                                        </TooltipContent>
-                                    </Tooltip>
-                                </TooltipProvider>
-                            )}
-                            {profile.legendaryCrafts && profile.legendaryCrafts.length > 0 && (
-                                <TooltipProvider>
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Image
-                                                src="/assets/dofus/game-icons/recipe.png"
-                                                alt=""
-                                                aria-hidden="true"
-                                                width={16}
-                                                height={16}
-                                                className="w-4 h-4 object-contain opacity-80 shrink-0"
-                                            />
-                                        </TooltipTrigger>
-                                        <TooltipContent side="top" className="bg-surface border-border text-caption font-semibold">
-                                            Artisan Légendaire Spécialisé
-                                        </TooltipContent>
-                                    </Tooltip>
-                                </TooltipProvider>
-                            )}
                         </div>
-                            
-
-                        
-                        <div className="flex items-center justify-center gap-1.5 pt-1">
-                            {classData && <ClassIcon classId={classData.id} size={18} className="opacity-80" />}
-                            <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
+                        <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5">
+                            {classData && <ClassIcon classId={classData.id} size={16} className="opacity-90" />}
+                            <span className="truncate text-xs font-medium text-muted-foreground">
                                 {classData?.name || profile.classe || "Aventurier"}
-                            </p>
+                            </span>
+                            {profile.roleName && profile.roleName !== "Membre" && (
+                                <span className="truncate text-caption text-muted-foreground">· {profile.roleName}</span>
+                            )}
                         </div>
                     </div>
+                </header>
 
-                    {/* Divider */}
-                    <div className="w-full h-px bg-border my-1" />
-
-                    {/* Jobs */}
-                    <div className={cn(
-                        "flex flex-wrap items-center justify-center gap-2 min-h-[1.5rem]",
-                        isOnVacation && "mb-2"
-                    )}>
-                        {jobs.length > 0 ? (
-                            <>
-                                {topJobs.map(job => {
-                                    const jobData = Object.values(DOFUS_JOBS).flat().find(j => j.id === job);
-                                    return (
-                                        <Badge key={job} variant="secondary" className="bg-surface hover:bg-surface text-caption px-2.5 py-1 border-border font-black uppercase tracking-widest text-foreground transition-colors">
-                                            {jobData?.icon ? (
-                                                jobData.icon.startsWith("/") ? (
-                                                    <Image src={jobData.icon} alt={jobData.name} width={14} height={14} className="w-3.5 h-3.5 mr-1.5 object-contain opacity-80" />
-                                                ) : (
-                                                    <span className="mr-1.5 opacity-80 text-caption">{jobData.icon}</span>
-                                                )
+                {/* ── 2. Métiers : 3 max + « +N », ligne neutre sinon ────────── */}
+                <section className="da-member-jobs" aria-label="Métiers">
+                    {topJobs.length > 0 ? (
+                        <>
+                            {topJobs.map((job) => {
+                                const jobData = Object.values(DOFUS_JOBS).flat().find((j) => j.id === job);
+                                return (
+                                    <span key={job} className="da-member-chip">
+                                        {jobData?.icon ? (
+                                            jobData.icon.startsWith("/") ? (
+                                                <Image src={jobData.icon} alt="" width={14} height={14} className="h-3.5 w-3.5 shrink-0 object-contain" unoptimized />
                                             ) : (
-                                                <Image src="/assets/dofus/game-icons/hammer.png" alt="" aria-hidden="true" width={12} height={12} className="w-3 h-3 object-contain opacity-60 mr-1.5" />
-                                            )}
-                                            {jobData?.name || job}
-                                        </Badge>
-                                    );
-                                })}
-                                {remaining > 0 && (
-                                    <div className="w-6 h-6 rounded-full bg-surface border border-border flex items-center justify-center text-caption font-black text-muted-foreground">
-                                        +{remaining}
-                                    </div>
-                                )}
+                                                <span aria-hidden="true">{jobData.icon}</span>
+                                            )
+                                        ) : (
+                                            <GameIcon src="hammer.png" className="h-3.5 w-3.5 opacity-70" />
+                                        )}
+                                        <span className="truncate">{jobData?.name || job}</span>
+                                    </span>
+                                );
+                            })}
+                            {remaining > 0 && (
+                                <TooltipProvider>
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <span className="da-member-chip da-member-chip-more">+{remaining}</span>
+                                        </TooltipTrigger>
+                                        <TooltipContent side="top" className="text-caption">
+                                            {jobs.length} métiers déclarés
+                                        </TooltipContent>
+                                    </Tooltip>
+                                </TooltipProvider>
+                            )}
+                        </>
+                    ) : (
+                        <span className="text-caption text-muted-foreground">Aucun métier</span>
+                    )}
+                </section>
+
+                {/* ── 3. Statut : présence/vacances + rôle/essai/artisan ─────── */}
+                <section className="da-member-status" aria-label="Statut">
+                    <div className="flex min-w-0 items-center gap-1.5">
+                        {isOnVacation || isUpcoming ? (
+                            <>
+                                <Palmtree className="h-3.5 w-3.5 shrink-0 text-info" aria-hidden="true" />
+                                <span className="truncate text-xs font-semibold text-info" title={vacationLabel}>
+                                    {isOnVacation ? vacationLabel || "En vacances" : "Absence à venir"}
+                                </span>
                             </>
                         ) : (
-                            <span className="text-caption text-muted-foreground uppercase tracking-widest font-bold">Aucun métier</span>
+                            <>
+                                <span
+                                    className={cn("h-1.5 w-1.5 shrink-0 rounded-full", isOnline ? "bg-success" : "bg-muted")}
+                                    aria-hidden="true"
+                                />
+                                <span className="text-xs text-muted-foreground">{isOnline ? "En ligne" : "Hors ligne"}</span>
+                            </>
                         )}
                     </div>
-
-                    {/* Aligned Mules */}
-                    {alignedMules.length > 0 && (
-                        <>
-                            <div className="w-full h-px bg-border my-1" />
-                            <div className="flex flex-col items-center gap-1.5 w-full">
-                                <span className="text-caption font-black text-muted-foreground uppercase tracking-widest">Mules alignées</span>
-                                <div className="flex flex-wrap justify-center gap-1.5">
-                                    {alignedMules.map((mule: any, idx: number) => {
-                                        const mCls = getClass(mule.classe || "cra");
-                                        const mOrder = mule.alignment && mule.alignmentOrder ? getOrder(mule.alignment, mule.alignmentOrder) : null;
-                                        return (
-                                            <TooltipProvider key={mule.id || idx}>
-                                                <Tooltip>
-                                                    <TooltipTrigger asChild>
-                                                        <div className="flex items-center gap-1.5 bg-elevated border border-border rounded-md px-2 py-0.5 max-w-full">
-                                                            {mCls && (
-                                                                <div className="relative w-4.5 h-4.5 shrink-0">
-                                                                    <Image 
-                                                                        src={mCls.icon} 
-                                                                        alt={mCls.name} 
-                                                                        fill 
-                                                                        className="object-contain" 
-                                                                        unoptimized
-                                                                    />
-                                                                </div>
-                                                            )}
-                                                            <span className="text-caption text-foreground font-bold max-w-[70px] truncate">
-                                                                {mule.pseudo}
-                                                            </span>
-                                                            {mOrder && (
-                                                                <div className="relative w-4 h-4 shrink-0 ml-0.5">
-                                                                    <Image 
-                                                                        src={mOrder.icon} 
-                                                                        alt={mOrder.name} 
-                                                                        fill 
-                                                                        className="object-contain" 
-                                                                        unoptimized
-                                                                    />
-                                                                </div>
-                                                            )}
-                                                        </div>
-                                                    </TooltipTrigger>
-                                                    <TooltipContent side="top" className="border-border text-caption font-semibold">
-                                                        <p>{mule.pseudo} (Nv. {mule.level || 200})</p>
-                                                        <p className="text-muted-foreground">{mCls?.name || "Classe inconnue"} - {mOrder?.name || "Sans ordre"}</p>
-                                                    </TooltipContent>
-                                                </Tooltip>
-                                            </TooltipProvider>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-                        </>
-                    )}
-
-                    {/* Absence details footer */}
-                    {isOnVacation && (
-                        <div className="w-full mt-2 pt-3 border-t border-border flex flex-col items-center gap-1.5">
-                            <span className="text-caption text-info font-bold uppercase tracking-widest flex items-center gap-1 bg-surface px-2 py-0.5 rounded-sm border border-border-strong">
-                                <Palmtree className="w-3 h-3" /> Période d'absence
+                    <div className="flex flex-wrap items-center gap-1.5">
+                        {profile.isAdmin && (
+                            <span className="da-member-status-tag text-warning">
+                                <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                                Staff
                             </span>
-                            <span className="text-caption text-foreground font-medium whitespace-nowrap">
-                                {format(vacationStart!, "d MMMM", { locale: fr })}
-                                {vacationEnd ? ` au ${format(vacationEnd, "d MMMM", { locale: fr })}` : " (indéfini)"}
+                        )}
+                        {onTrial && <span className="da-member-status-tag text-info">Essai</span>}
+                        {legendaryCrafts.length > 0 && (
+                            <span className="da-member-status-tag text-foreground">
+                                <GameIcon src="recipe.png" className="h-3 w-3" />
+                                Artisan légendaire
                             </span>
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
+                        )}
+                        {!profile.isAdmin && !onTrial && legendaryCrafts.length === 0 && (
+                            <span className="text-caption text-muted-foreground">Membre</span>
+                        )}
+                    </div>
+                </section>
+
+                {/* ── 4. Pied : mules alignées + artisanat, toujours 2 lignes ── */}
+                <footer className="da-member-foot">
+                    <div className="flex min-w-0 items-center gap-1.5">
+                        <GameIcon src="party.png" className="h-3.5 w-3.5 opacity-70" />
+                        <span className="truncate text-caption text-muted-foreground">
+                            {mulesCount > 0
+                                ? `${mulesCount} mule${mulesCount > 1 ? "s" : ""}`
+                                : "Aucune mule"}
+                            {alignedMules.length > 0 && (
+                                <> · {alignedMules.slice(0, 2).map((mule: any) => mule.pseudo).join(", ")}</>
+                            )}
+                            {alignedMules.length > 2 && <> +{alignedMules.length - 2}</>}
+                        </span>
+                    </div>
+                    <div className="flex min-w-0 items-center gap-1.5">
+                        <GameIcon
+                            src={legendaryCrafts.length > 0 ? "star-filled.png" : "star-empty.png"}
+                            className={cn("h-3.5 w-3.5", legendaryCrafts.length > 0 ? "opacity-90" : "opacity-40")}
+                        />
+                        <span className="truncate text-caption text-muted-foreground">
+                            {legendaryCrafts.length > 0
+                                ? legendaryCrafts.slice(0, 2).map((craft: any) => craft.name).filter(Boolean).join(", ") || "Artisan légendaire"
+                                : "Pas d'artisanat légendaire"}
+                        </span>
+                    </div>
+                </footer>
+            </article>
         </MemberCardShell>
     );
 }

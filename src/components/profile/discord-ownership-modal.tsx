@@ -50,19 +50,19 @@ export function DiscordOwnershipModal({ isOpen, onClose, guildName }: DiscordOwn
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="max-w-md bg-background border-border text-foreground p-0 overflow-hidden rounded-[2rem]">
+            <DialogContent className="max-w-md bg-background border-border text-foreground p-0 overflow-hidden rounded-xl">
                 <div className="relative p-6 space-y-6">
                     {/* Header with Icon */}
                     <DialogHeader className="space-y-4">
                         <div className="flex justify-center">
                             <div className="relative">
-                                <div className="absolute inset-0 bg-danger/20 blur-2xl rounded-full" />
+                                <div className="absolute inset-0 bg-danger/20 rounded-full" />
                                 <div className="relative p-4 bg-danger/10 border border-danger/20 rounded-full">
                                     <ShieldAlert className="w-10 h-10 text-danger animate-pulse" />
                                 </div>
                             </div>
                         </div>
-                        <DialogTitle className="text-2xl font-black text-center uppercase tracking-tight">
+                        <DialogTitle className="text-2xl font-semibold text-center uppercase tracking-tight">
                             Action Bloquée !
                         </DialogTitle>
                         <DialogDescription className="text-muted-foreground text-center text-sm leading-relaxed">
@@ -73,14 +73,14 @@ export function DiscordOwnershipModal({ isOpen, onClose, guildName }: DiscordOwn
 
                     {/* Tutorial Steps */}
                     <div className="space-y-2 py-4">
-                        <h4 className="text-caption font-black uppercase tracking-[0.2em] text-muted-foreground mb-4 px-2">
+                        <h4 className="text-caption font-semibold uppercase tracking-[0.2em] text-muted-foreground mb-4 px-2">
                             Procédure de transfert (Discord)
                         </h4>
 
                         <div className="grid gap-3">
                             {steps.map((step, idx) => (
-                                <div key={idx} className="group relative flex items-start gap-4 p-3 rounded-2xl bg-surface border border-border hover:border-border transition-all hover:bg-surface">
-                                    <div className="flex-shrink-0 flex items-center justify-center w-8 h-8 rounded-full bg-elevated text-caption font-black text-muted-foreground group-hover:text-foreground group-hover:bg-muted transition-colors">
+                                <div key={idx} className="group relative flex items-start gap-4 p-3 rounded-xl bg-surface border border-border hover:border-border transition-all hover:bg-surface">
+                                    <div className="flex-shrink-0 flex items-center justify-center w-8 h-8 rounded-full bg-elevated text-caption font-semibold text-muted-foreground group-hover:text-foreground group-hover:bg-muted transition-colors">
                                         {idx + 1}
                                     </div>
                                     <div className="space-y-0.5">
@@ -104,7 +104,7 @@ export function DiscordOwnershipModal({ isOpen, onClose, guildName }: DiscordOwn
                     <div className="pt-2 flex flex-col gap-3">
                         <Button
                             onClick={onClose}
-                            className="h-12 w-full bg-background text-foreground font-black uppercase tracking-tight hover:bg-surface transition-all rounded-xl active:scale-95"
+                            className="h-12 w-full bg-background text-foreground font-semibold uppercase tracking-tight hover:bg-surface transition-all rounded-xl active:scale-95"
                         >
                             J'ai compris
                         </Button>
@@ -121,7 +121,7 @@ export function DiscordOwnershipModal({ isOpen, onClose, guildName }: DiscordOwn
                 </div>
 
                 {/* Bottom decorative bar */}
-                <div className="h-1.5 bg-gradient-to-r from-danger via-warning to-danger opacity-50" />
+                <div className="h-1.5 opacity-50" />
             </DialogContent>
         </Dialog>
     );

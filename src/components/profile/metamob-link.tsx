@@ -171,7 +171,7 @@ export function MetamobLink({
     };
 
     return (
-        <div className="p-4 bg-surface/60 rounded-xl border border-border transition-colors hover:border-border-strong group">
+        <div className="da-profil-panel p-4 sm:p-5 transition-colors hover:border-accent/60 group">
             <div className="flex items-center justify-between mb-4">
                 <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
                     <div className="relative w-4 h-4 opacity-80">
@@ -285,7 +285,7 @@ export function MetamobLink({
                                     <div className="flex flex-col gap-1">
                                         <div className="flex items-center gap-2">
                                             <span className="font-medium text-foreground">{quest.server.name}</span>
-                                            <Badge variant="secondary" className="text-caption h-5 bg-black/20 border-border">{quest.quest_template.id === 1 ? "Unity" : "Rétro"}</Badge>
+                                            <Badge variant="secondary" className="text-caption h-5 bg-background/40 border-border">{quest.quest_template.id === 1 ? "Unity" : "Rétro"}</Badge>
                                         </div>
                                         <div className="flex items-center gap-2 text-xs text-muted-foreground"><UserCircle className="h-3.5 w-3.5" /><span>{quest.character_name}</span></div>
                                     </div>
@@ -314,7 +314,7 @@ export function MetamobLink({
                 setShowLinkDialog(open);
                 if (!open) { setLinkError(null); setInputPseudo(""); setInputApiKey(""); setForceLink(false); setLinkStep(1); }
             }}>
-                <DialogContent className="sm:max-w-2xl bg-background border-border shadow-2xl p-0 gap-0">
+                <DialogContent className="sm:max-w-2xl bg-background border-border p-0 gap-0">
                     <DialogHeader className="p-8 border-b border-border">
                         <DialogTitle className="text-2xl font-semibold text-foreground flex items-center gap-3"><Link2 className="h-6 w-6 text-warning" />Lier votre compte Metamob</DialogTitle>
                     </DialogHeader>

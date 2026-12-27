@@ -55,7 +55,7 @@ export function ProfileDofusTab({ guildId, profileId, readOnly = false }: Profil
 
     if (loading) {
         return (
-            <div className="p-12 bg-card border border-border flex flex-col items-center justify-center space-y-3 rounded-2xl min-h-[40vh]">
+            <div className="da-profil-panel p-8 sm:p-12 flex flex-col items-center justify-center space-y-3 min-h-[40vh]">
                 <Loader2 className="w-6 h-6 text-muted-foreground animate-spin" />
                 <p className="text-xs font-medium text-muted-foreground">Chargement de la progression Dofus...</p>
             </div>
@@ -69,7 +69,7 @@ export function ProfileDofusTab({ guildId, profileId, readOnly = false }: Profil
     const hasAnyProgress = obtainedCount > 0 || inProgressCount > 0;
 
     return (
-        <div className="p-6 bg-card border border-border rounded-2xl space-y-6 shadow-sm">
+        <div className="da-profil-panel p-4 sm:p-6 space-y-6">
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
                 <div className="flex items-center gap-3">
@@ -90,7 +90,7 @@ export function ProfileDofusTab({ guildId, profileId, readOnly = false }: Profil
                             onClick={() => setSelectedChar("PRINCIPAL")}
                             className={cn(
                                 "px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer",
-                                selectedChar === "PRINCIPAL" ? "bg-background text-foreground shadow-xs border border-border" : "text-muted-foreground hover:text-foreground"
+                                selectedChar === "PRINCIPAL" ? "bg-background text-foreground  border border-border" : "text-muted-foreground hover:text-foreground"
                             )}
                         >
                             Principal ({mainChar?.pseudo || "Main"})
@@ -102,7 +102,7 @@ export function ProfileDofusTab({ guildId, profileId, readOnly = false }: Profil
                                 onClick={() => setSelectedChar(m.pseudo)}
                                 className={cn(
                                     "px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer",
-                                    selectedChar === m.pseudo ? "bg-background text-foreground shadow-xs border border-border" : "text-muted-foreground hover:text-foreground"
+                                    selectedChar === m.pseudo ? "bg-background text-foreground  border border-border" : "text-muted-foreground hover:text-foreground"
                                 )}
                             >
                                 Mule : {m.pseudo}
@@ -114,7 +114,7 @@ export function ProfileDofusTab({ guildId, profileId, readOnly = false }: Profil
 
             {/* Empty State */}
             {!hasAnyProgress ? (
-                <div className="p-8 rounded-xl border border-dashed border-border flex flex-col items-center justify-center text-center space-y-3">
+                <div className="da-profil-subcard p-6 sm:p-8 border-dashed flex flex-col items-center justify-center text-center space-y-3">
                     <div className="w-10 h-10 rounded-xl bg-warning/10 border border-warning/20 flex items-center justify-center">
                         <ShieldAlert className="w-5 h-5 text-warning" />
                     </div>
@@ -139,15 +139,15 @@ export function ProfileDofusTab({ guildId, profileId, readOnly = false }: Profil
                 <div className="space-y-5">
                     {/* Stats summary banner */}
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                        <div className="p-3 bg-surface/50 border border-border rounded-xl text-center">
+                        <div className="p-3 da-profil-panel text-center">
                             <p className="text-xs text-muted-foreground font-medium">Dofus obtenus</p>
                             <p className="text-lg font-bold text-foreground font-mono mt-0.5">{obtainedCount} / {list.length}</p>
                         </div>
-                        <div className="p-3 bg-surface/50 border border-border rounded-xl text-center">
+                        <div className="p-3 da-profil-panel text-center">
                             <p className="text-xs text-muted-foreground font-medium">En cours</p>
                             <p className="text-lg font-bold text-warning font-mono mt-0.5">{inProgressCount}</p>
                         </div>
-                        <div className="p-3 bg-surface/50 border border-border rounded-xl col-span-2 sm:col-span-1 text-center">
+                        <div className="p-3 da-profil-panel col-span-2 sm:col-span-1 text-center">
                             <p className="text-xs text-muted-foreground font-medium">Complétion globale</p>
                             <p className="text-lg font-bold text-success font-mono mt-0.5">
                                 {list.length > 0 ? Math.round((obtainedCount / list.length) * 100) : 0}%

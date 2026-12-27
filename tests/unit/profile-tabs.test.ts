@@ -104,7 +104,10 @@ describe("profil — le regroupement est réellement appliqué", () => {
         // l'absence des treize noms (faux positif garanti) mais **l'appartenance** des valeurs.
         const bento = readFileSync(BENTO, "utf8");
         const values = [...bento.matchAll(/TabsContent value="([a-z]+)"/g)].map((match) => match[1]);
-        expect(values).toHaveLength(SECTIONS.length);
+        // Un seul panneau par groupe depuis la refonte Gouache (plus de doublons de TabsContent),
+        // et chaque groupe de PROFILE_TABS est couvert exactement une fois.
+        expect(values).toHaveLength(PROFILE_TABS.length);
+        expect([...values].sort()).toEqual(PROFILE_TABS.map((tab) => tab.id).sort());
         for (const value of values) {
             expect(isProfileTabId(value), `TabsContent value="${value}" : onglet inconnu`).toBe(true);
         }

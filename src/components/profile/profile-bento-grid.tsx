@@ -1,25 +1,47 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { HeroHeader } from "./hero-header";
 import { ClassDisplay } from "./class-display";
-import { JobsGrid } from "./jobs-grid";
-import { AvailabilityHeatmap } from "./availability-heatmap";
 import { VacationMode } from "./vacation-mode";
 import { MetamobLink } from "./metamob-link";
-import { AltPseudos } from "./alt-pseudos";
-import { BuildsCard } from "./builds-card";
-import { SuccessSync } from "./success-sync";
-import { UserSettings } from "./user-settings";
-import { IntroductionCard } from "./introduction-card";
-import { PresentationCard } from "./presentation-card";
-import { ProfileDofusTab } from "./profile-dofus-tab";
-import { ProfileServicesTab } from "./profile-services-tab";
-import { SkinLibrary } from "./skin-library";
 import { AlignmentSection } from "./alignment-section";
-import { LegendaryCrafting } from "./legendary-crafting";
 import { LegendaryPetToggle } from "./legendary-pet-toggle";
+
+/**
+ * Perf : les onglets lourds (skins, builds, mules, planning, succès, réglages…) sont
+ * chargés à la demande — le premier rendu du profil n'embarque plus ~250 Ko de JS.
+ * Chaque onglet reste monté une seule fois par visite (`visitedTabs`).
+ */
+const TAB_LOADING = () => <div className="da-profil-skeleton h-48" aria-hidden="true" />;
+const JobsGrid = dynamic(() => import("./jobs-grid").then((m) => m.JobsGrid), { ssr: false, loading: TAB_LOADING });
+const AvailabilityHeatmap = dynamic(() => import("./availability-heatmap").then((m) => m.AvailabilityHeatmap), {
+    ssr: false,
+    loading: TAB_LOADING,
+});
+const AltPseudos = dynamic(() => import("./alt-pseudos").then((m) => m.AltPseudos), { ssr: false, loading: TAB_LOADING });
+const BuildsCard = dynamic(() => import("./builds-card").then((m) => m.BuildsCard), { ssr: false, loading: TAB_LOADING });
+const SuccessSync = dynamic(() => import("./success-sync").then((m) => m.SuccessSync), { ssr: false, loading: TAB_LOADING });
+const UserSettings = dynamic(() => import("./user-settings").then((m) => m.UserSettings), { ssr: false, loading: TAB_LOADING });
+const PresentationCard = dynamic(() => import("./presentation-card").then((m) => m.PresentationCard), {
+    ssr: false,
+    loading: TAB_LOADING,
+});
+const ProfileDofusTab = dynamic(() => import("./profile-dofus-tab").then((m) => m.ProfileDofusTab), {
+    ssr: false,
+    loading: TAB_LOADING,
+});
+const ProfileServicesTab = dynamic(() => import("./profile-services-tab").then((m) => m.ProfileServicesTab), {
+    ssr: false,
+    loading: TAB_LOADING,
+});
+const SkinLibrary = dynamic(() => import("./skin-library").then((m) => m.SkinLibrary), { ssr: false, loading: TAB_LOADING });
+const LegendaryCrafting = dynamic(() => import("./legendary-crafting").then((m) => m.LegendaryCrafting), {
+    ssr: false,
+    loading: TAB_LOADING,
+});
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { updateUserProfile, updateAvailability, updateVacationMode, updateForgemagieStatus, updateAltPseudos } from "@/server/actions/profile-actions";
 import type { ContributorTier } from "@/server/actions/profile-actions";
@@ -47,7 +69,7 @@ import {
  * écran. Le verrou `tests/unit/profil-deslop-cliquet.test.ts` interdit le retour d'une classe de
  * palette en dur ici.
  */
-const ACTIVE_TAB_CLASSES = "bg-accent/15 border-accent/30 text-accent shadow-xs";
+const ACTIVE_TAB_CLASSES = "bg-accent/15 border-accent/30 text-accent ";
 const ACTIVE_TAB_ICON_CLASSES = "text-accent";
 
 interface ProfileBentoGridProps {
@@ -166,7 +188,9 @@ export function ProfileBentoGrid({
     initialTab: initialTabProp,
 }: ProfileBentoGridProps) {
     const [localProfile, setLocalProfile] = useState(profile);
+    const [mounted, setMounted] = useState(false);
     const searchParams = useSearchParams();
+    useEffect(() => setMounted(true), []);
 
     /**
      * Le serveur est la **vérité** : si l'identité change côté props (enregistrement, navigation,
@@ -312,12 +336,13 @@ export function ProfileBentoGrid({
         alignment: readOnly && (!localProfile.alignment || localProfile.alignment === "neutre") && !localProfile.alignmentOrder,
     };
 
-    const now = new Date();
+    // Horloge montée côté client uniquement : SSR et premier rendu client identiques (zéro #418).
+    const now = mounted ? new Date() : null;
     const startDate = localProfile.vacationStart ? new Date(localProfile.vacationStart) : null;
     const endDate = localProfile.vacationEnd ? new Date(localProfile.vacationEnd) : null;
 
-    const isUpcoming = Boolean(startDate && startDate > now);
-    const isOnVacation = Boolean(startDate && startDate <= now && (!endDate || endDate >= now));
+    const isUpcoming = Boolean(now && startDate && startDate > now);
+    const isOnVacation = Boolean(now && startDate && startDate <= now && (!endDate || endDate >= now));
 
     // canEdit logic: Édition autorisée uniquement sur son propre profil (readOnly === false).
     const canEdit = !readOnly;
@@ -483,8 +508,8 @@ export function ProfileBentoGrid({
     };
 
     return (
-        <div className="flex flex-col gap-6">
-            {/* Hero Header (Glass) */}
+        <div className="flex flex-col gap-4">
+            {/* En-tête du profil */}
             <div data-tour="profile-header">
                 <HeroHeader
                     avatarUrl={user.image}
@@ -511,7 +536,7 @@ export function ProfileBentoGrid({
             </div>
 
             {/* Sigma 2026 Sleek Glass Navigation Bar */}
-            <Tabs value={activeTab} onValueChange={changeTab} className="w-full space-y-6">
+            <Tabs value={activeTab} onValueChange={changeTab} className="w-full space-y-5">
                 <div className="sticky top-20 z-30 w-full min-w-0 relative">
                     {/* Scroll shadow + arrow — left */}
                     <div className={cn(
@@ -521,7 +546,7 @@ export function ProfileBentoGrid({
                         <button
                             aria-label="Faire défiler vers la gauche"
                             onClick={() => scrollTabs("left")}
-                            className="pointer-events-auto flex items-center justify-center w-7 h-7 rounded-xl bg-surface/90 border border-border/80 shadow-md text-muted-foreground hover:text-foreground hover:bg-elevated transition-all"
+                            className="da-profil-tabs-arrow pointer-events-auto"
                         >
                             <ChevronLeft className="w-4 h-4" />
                         </button>
@@ -529,7 +554,7 @@ export function ProfileBentoGrid({
 
                     <div
                         ref={tabsScrollRef}
-                        className="w-full bg-surface/75 dark:bg-surface/80 backdrop-blur-2xl border border-border/80 p-1.5 rounded-2xl shadow-xl shadow-black/10 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                        className="da-profil-tabs w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                     >
                         <TabsList className="bg-transparent inline-flex flex-row items-center gap-1 h-auto justify-start border-none min-w-max p-0">
                         {(() => {
@@ -575,10 +600,10 @@ export function ProfileBentoGrid({
                                         value={tab.id}
                                         data-tour={`profile-tab-${tab.id}`}
                                         className={cn(
-                                            "relative flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold tracking-wide transition-all border cursor-pointer shrink-0 select-none",
+                                            "da-profil-tab relative flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold tracking-wide transition-colors border cursor-pointer shrink-0 select-none",
                                             isActive
                                                 ? ACTIVE_TAB_CLASSES
-                                                : "bg-transparent border-transparent text-muted-foreground hover:text-foreground hover:bg-surface-hover/80 hover:border-border/40"
+                                                : "bg-transparent border-transparent text-muted-foreground hover:text-foreground hover:bg-elevated"
                                         )}
                                     >
                                         {tab.iconType === 'dofus' ? (
@@ -606,7 +631,7 @@ export function ProfileBentoGrid({
                         <button
                             aria-label="Faire défiler vers la droite"
                             onClick={() => scrollTabs("right")}
-                            className="pointer-events-auto flex items-center justify-center w-7 h-7 rounded-xl bg-surface/90 border border-border/80 shadow-md text-muted-foreground hover:text-foreground hover:bg-elevated transition-all"
+                            className="da-profil-tabs-arrow pointer-events-auto"
                         >
                             <ChevronRight className="w-4 h-4" />
                         </button>
@@ -614,10 +639,10 @@ export function ProfileBentoGrid({
                 </div>
 
                 {/* Main Content Area (Full Width) */}
-                <div className="min-w-0 space-y-8">
-                {/* OVERVIEW TAB */}
-                <TabsContent value="synthese" className="animate-in fade-in duration-300">
-                    <div id="profile-edit-section" className="flex flex-col gap-6">
+                <div className="min-w-0 space-y-6">
+                {/* SYNTHÈSE : identité, ocre, alignement, points de succès */}
+                <TabsContent value="synthese" className="da-profil-tabpanel">
+                    <div id="profile-edit-section" className="flex flex-col gap-4">
                         {/* Classes */}
                         <div data-tour="profile-class">
                             <ClassDisplay
@@ -653,11 +678,31 @@ export function ProfileBentoGrid({
                             />
                         )}
 
+                        {visitedTabs.has("synthese") && (
+                            <SuccessSync
+                                pseudoDofus={localProfile.pseudoDofus}
+                                guildId={guildId}
+                                dofusServerId={dofusServerId}
+                                successPoints={localProfile.successPoints}
+                                lastUpdate={localProfile.lastLadderUpdate}
+                                readOnly={!canEdit}
+                                onTabChange={changeTab}
+                                onSuccess={(points) => {
+                                    setLocalProfile(prev => ({
+                                        ...prev,
+                                        successPoints: points,
+                                        lastLadderUpdate: new Date()
+                                    }));
+                                }}
+                                canSyncLadder={canSyncLadder}
+                                canManualSyncLadder={canManualSyncLadder}
+                            />
+                        )}
                     </div>
                 </TabsContent>
 
-                {/* INTRODUCTION / PRESENTATION TAB */}
-                <TabsContent value="presentation" className="animate-in fade-in duration-300">
+                {/* PRÉSENTATION */}
+                <TabsContent value="presentation" className="da-profil-tabpanel">
                     {visitedTabs.has("presentation") && (
                         <PresentationCard
                             introduction={localProfile.introduction || ""}
@@ -679,8 +724,8 @@ export function ProfileBentoGrid({
                     )}
                 </TabsContent>
 
-                {/* DOFUS PROGRESSION TAB */}
-                <TabsContent value="dofusdex" className="min-h-[60vh] animate-in fade-in duration-300">
+                {/* DOFUSDEX */}
+                <TabsContent value="dofusdex" className="da-profil-tabpanel min-h-[60vh]">
                     {visitedTabs.has("dofusdex") && (
                         <ProfileDofusTab
                             guildId={guildId}
@@ -690,19 +735,8 @@ export function ProfileBentoGrid({
                     )}
                 </TabsContent>
 
-                {/* SERVICES TAB */}
-                <TabsContent value="planning" className="animate-in fade-in duration-300">
-                    {hasServices && visitedTabs.has("planning") && (
-                        <ProfileServicesTab
-                            guildId={guildId}
-                            activeServices={(localProfile as any).activeServices || []}
-                            readOnly={!canEdit}
-                        />
-                    )}
-                </TabsContent>
-
-                {/* COMBAT TAB (Stuffs) */}
-                <TabsContent value="equipement" className="animate-in fade-in duration-300">
+                {/* ÉQUIPEMENT (builds) */}
+                <TabsContent value="equipement" className="da-profil-tabpanel">
                     {visitedTabs.has("equipement") && (
                         <div className="w-full">
                             <BuildsCard
@@ -716,11 +750,11 @@ export function ProfileBentoGrid({
                     )}
                 </TabsContent>
 
-                {/* SKINS TAB */}
-                <TabsContent value="skins" className="animate-in fade-in duration-300">
+                {/* SKINS */}
+                <TabsContent value="skins" className="da-profil-tabpanel">
                     {visitedTabs.has("skins") && (
                         <div className="w-full">
-                            <SkinLibrary 
+                            <SkinLibrary
                                 initialSkins={localProfile.skins || []}
                                 guildId={guildId}
                                 readOnly={!canEdit}
@@ -730,35 +764,71 @@ export function ProfileBentoGrid({
                     )}
                 </TabsContent>
 
-                {/* MULES TAB */}
-                <TabsContent value="personnages" className="animate-in fade-in duration-300">
+                {/* MULES & MÉTIERS */}
+                <TabsContent value="personnages" className="da-profil-tabpanel space-y-8">
                     {visitedTabs.has("personnages") && (
-                        <div className="w-full">
-                            <AltPseudos
-                                altPseudos={localProfile.altPseudos as any || []}
-                                onSave={handleAltPseudosSave}
+                        <>
+                            <div className="w-full">
+                                <AltPseudos
+                                    altPseudos={localProfile.altPseudos as any || []}
+                                    onSave={handleAltPseudosSave}
+                                    readOnly={!canEdit}
+                                    guildId={guildId}
+                                />
+                            </div>
+                            <JobsGrid
+                                jobs={localProfile.metiers || []}
+                                forgemagieStatus={(localProfile.forgemagieStatus as ForgemagieStatusId) || "UNAVAILABLE"}
+                                onSaveJobs={handleJobsSave}
+                                onSaveForgemagieStatus={handleForgemagieStatusSave}
                                 readOnly={!canEdit}
-                                guildId={guildId}
                             />
-                        </div>
+                            <div className="space-y-8">
+                                <LegendaryCrafting
+                                    guildId={guildId}
+                                    profileId={localProfile.id}
+                                    metiers={metierIds(localProfile.metiers)}
+                                    readOnly={!canEdit}
+                                />
+                                {/* #69 — en lecture seule, la « Croquette Légendaire » n'apparaît QUE si
+                                    le joueur l'a activée dans son profil (pas de bloc mort « Service non
+                                    disponible » pour les autres). Côté éditable (profil perso), toujours visible. */}
+                                {(canEdit || localProfile.hasLegendaryPet) && (
+                                    <div className="border-t border-border pt-8">
+                                        <LegendaryPetToggle
+                                            guildId={guildId}
+                                            initialValue={localProfile.hasLegendaryPet ?? false}
+                                            readOnly={!canEdit}
+                                        />
+                                    </div>
+                                )}
+                            </div>
+                        </>
                     )}
                 </TabsContent>
 
-                {/* PLANNING TAB */}
-                <TabsContent value="planning" className="animate-in fade-in duration-300 flex flex-col gap-6">
+                {/* PLANNING & SERVICES */}
+                <TabsContent value="planning" className="da-profil-tabpanel space-y-6">
+                    {hasServices && visitedTabs.has("planning") && (
+                        <ProfileServicesTab
+                            guildId={guildId}
+                            activeServices={(localProfile as any).activeServices || []}
+                            readOnly={!canEdit}
+                        />
+                    )}
                     {/* Fail-closed : le groupe « Planning & services » peut être ouvert pour Services
                         seul, donc la permission se vérifie **dans** le contenu, pas sur l'onglet. */}
                     {canViewPlanning && visitedTabs.has("planning") && (
                         <>
                             {/* #4 — Lien vers l'agenda de guilde depuis le planning perso */}
-                            <div className="flex items-center justify-between gap-4 flex-wrap">
+                            <div className="da-profil-panel flex items-center justify-between gap-4 flex-wrap p-4">
                                 <div className="space-y-0.5">
-                                    <h3 className="text-title font-bold text-foreground">Mon planning perso</h3>
+                                    <h3 className="da-profil-subtitle">Mon planning perso</h3>
                                     <p className="text-caption text-muted-foreground">Vos créneaux de jeu et vos absences, pour la planification des événements.</p>
                                 </div>
                                 <Link
                                     href={`/dashboard/${guildId}/planning`}
-                                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-success/30 bg-success/10 text-success text-sm font-semibold hover:bg-success/20 transition-colors duration-200"
+                                    className="da-profil-btn da-profil-btn-main"
                                 >
                                     <DofusUiIcon name="calendar" size={16} />
                                     Planning de Guilde
@@ -794,74 +864,9 @@ export function ProfileBentoGrid({
                     )}
                 </TabsContent>
 
-                {/* ACHIEVEMENTS TAB */}
-                <TabsContent value="synthese" className="animate-in fade-in duration-300">
-                    {visitedTabs.has("synthese") && (
-                        <SuccessSync
-                            pseudoDofus={localProfile.pseudoDofus}
-                            guildId={guildId}
-                            dofusServerId={dofusServerId}
-                            successPoints={localProfile.successPoints}
-                            lastUpdate={localProfile.lastLadderUpdate}
-                            readOnly={!canEdit}
-                            onTabChange={changeTab}
-                            onSuccess={(points) => {
-                                setLocalProfile(prev => ({
-                                    ...prev,
-                                    successPoints: points,
-                                    lastLadderUpdate: new Date()
-                                }));
-                            }}
-                            canSyncLadder={canSyncLadder}
-                            canManualSyncLadder={canManualSyncLadder}
-                        />
-                    )}
-                </TabsContent>
-
-                 {/* MÉTIERS TAB */}
-                 <TabsContent value="personnages" className="animate-in fade-in duration-300">
-                     {visitedTabs.has("personnages") && (
-                         <JobsGrid
-                             jobs={localProfile.metiers || []}
-                             forgemagieStatus={(localProfile.forgemagieStatus as ForgemagieStatusId) || "UNAVAILABLE"}
-                             onSaveJobs={handleJobsSave}
-                             onSaveForgemagieStatus={handleForgemagieStatusSave}
-                             readOnly={!canEdit}
-                         />
-                     )}
-                 </TabsContent>
-
-                 {/* ARTISANAT TAB */}
-                 <TabsContent value="personnages" className="animate-in fade-in duration-300">
-                     {visitedTabs.has("personnages") && (
-                         <div className="space-y-12">
-                             <LegendaryCrafting 
-                                 guildId={guildId}
-                                 profileId={localProfile.id}
-                                 metiers={metierIds(localProfile.metiers)}
-                                 readOnly={!canEdit}
-                             />
-                             {/* #69 — en lecture seule, la « Croquette Légendaire » n'apparaît QUE si
-                                 le joueur l'a activée dans son profil (pas de bloc mort « Service non
-                                 disponible » pour les autres). Côté éditable (profil perso), toujours visible. */}
-                             {(canEdit || localProfile.hasLegendaryPet) && (
-                                 <div className="border-t border-border pt-8">
-                                     <LegendaryPetToggle
-                                         guildId={guildId}
-                                         initialValue={localProfile.hasLegendaryPet ?? false}
-                                         readOnly={!canEdit}
-                                     />
-                                 </div>
-                             )}
-                         </div>
-                     )}
-                 </TabsContent>
-
-
-
                 {/* SETTINGS TAB */}
                 {canEdit && (
-                    <TabsContent value="reglages" className="animate-in fade-in duration-300">
+                    <TabsContent value="reglages" className="da-profil-tabpanel">
                         {visitedTabs.has("reglages") && (
                             <UserSettings
                                 guildId={guildId}

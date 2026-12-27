@@ -127,7 +127,7 @@ export function ClassDisplay({
     };
 
     return (
-        <div className="p-6 bg-surface/60 rounded-xl border border-border transition-colors hover:border-border-strong group space-y-4">
+        <div className="da-profil-panel p-4 sm:p-6 transition-colors hover:border-accent/60 group space-y-4">
             <Dialog open={isOpen} onOpenChange={setIsOpen}>
                 <div className="flex items-center justify-between border-b border-border pb-4">
                     <div className="flex items-center gap-3">
@@ -313,7 +313,7 @@ export function ClassDisplay({
 
                                             {isSelected && (
                                                 <>
-                                                    <div className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-background flex items-center justify-center "
+                                                    <div className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-background flex items-center justify-center"
                                                         style={{ backgroundColor: c.color }}
                                                     >
                                                         <div className="w-1 h-1 rounded-full bg-background" />

@@ -8444,3 +8444,275 @@ html.light [data-da="wakfu"].da-public .da-public-hero-title { text-shadow: none
 [data-da="wakfu"].da-defis-page :is(input, textarea)::placeholder {
   color: var(--da-muted);
 }
+
+/* ── Profil personnel — DA Gouache (en-tête, onglets, panneaux, cartes) ───── */
+[data-da="wakfu"].da-profil-header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-bottom: 4px;
+  padding: 18px 20px 15px;
+  border: 2px solid var(--da-outline);
+  border-radius: 12px 6px 12px 6px;
+  background: var(--da-bg);
+  box-shadow: 0 4px 0 var(--da-outline), 0 0 0 1px color-mix(in srgb, var(--da-acc2) 35%, transparent);
+}
+[data-da="wakfu"].da-profil-header .da-module-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom,
+      color-mix(in srgb, var(--da-bg) 26%, transparent) 0,
+      color-mix(in srgb, var(--da-bg) 72%, transparent) 58%,
+      var(--da-bg) 97%),
+    linear-gradient(90deg, color-mix(in srgb, var(--da-bg) 55%, transparent), transparent 62%);
+}
+html.light [data-da="wakfu"].da-profil-header .da-module-scene::after {
+  background:
+    linear-gradient(to bottom,
+      color-mix(in srgb, var(--da-bg) 62%, transparent) 0,
+      color-mix(in srgb, var(--da-bg) 86%, transparent) 58%,
+      var(--da-bg) 98%),
+    linear-gradient(90deg, color-mix(in srgb, var(--da-bg) 68%, transparent), transparent 62%);
+}
+[data-da="wakfu"].da-profil-header .da-module-icon {
+  width: 52px;
+  height: 52px;
+  border: 2px solid var(--da-outline);
+  border-radius: 12px 5px 12px 5px;
+  background: var(--da-field);
+  box-shadow: 0 3px 0 var(--da-outline);
+}
+[data-da="wakfu"].da-profil-header .da-title {
+  font-size: clamp(2.1rem, 5vw, 3.6rem);
+  text-shadow: 0 2px 0 var(--da-outline);
+}
+html.light [data-da="wakfu"].da-profil-header .da-title { text-shadow: none; }
+[data-da="wakfu"].da-profil-header p {
+  max-width: 62ch;
+  border-left-color: var(--da-acc2);
+  color: var(--da-muted);
+}
+[data-da="wakfu"] .da-profil-subnav {
+  border: 1.5px solid var(--da-line);
+  border-radius: 9px 5px 9px 5px;
+  background: var(--da-card);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 36%, transparent);
+}
+[data-da="wakfu"] .da-profil-panel {
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 38%, transparent);
+}
+[data-da="wakfu"] .da-profil-subcard {
+  border: 1px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+}
+[data-da="wakfu"] .da-profil-skeleton {
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+  animation: da-profil-pulse 1.4s ease-in-out infinite;
+}
+@keyframes da-profil-pulse { 50% { opacity: .55; } }
+
+/* En-tête du profil : une planche peinte, pas de halo ni de verre */
+[data-da="wakfu"] .da-profil-hero {
+  position: relative;
+  overflow: hidden;
+  border: 2px solid var(--da-outline);
+  border-radius: 12px 6px 12px 6px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--da-outline) 65%, transparent);
+}
+[data-da="wakfu"] .da-profil-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--da-field) 80%, transparent) 0 38%, transparent 72%);
+  pointer-events: none;
+}
+html.light [data-da="wakfu"] .da-profil-hero::before {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--da-field) 74%, transparent) 0 38%, transparent 72%);
+}
+[data-da="wakfu"] .da-profil-hero > * { position: relative; z-index: 1; }
+[data-da="wakfu"] .da-profil-avatar {
+  border: 2px solid var(--da-outline);
+  border-radius: 12px 6px 12px 6px;
+  background: var(--da-field);
+  box-shadow: 0 3px 0 var(--da-outline);
+}
+[data-da="wakfu"] .da-profil-avatar-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 7px 4px 7px 4px;
+  background: var(--da-card);
+  box-shadow: 0 2px 0 var(--da-outline);
+}
+[data-da="wakfu"] .da-profil-name {
+  font-family: var(--da-font-title);
+  font-size: clamp(1.7rem, 4vw, 2.4rem);
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--da-ink);
+}
+[data-da="wakfu"] .da-profil-role-block {
+  margin-left: auto;
+  margin-right: auto;
+}
+@media (min-width: 768px) {
+  [data-da="wakfu"] .da-profil-role-block { margin-left: 0; margin-right: 0; }
+}
+
+/* Navigation par onglets */
+[data-da="wakfu"] .da-profil-tabs {
+  padding: 5px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 38%, transparent);
+}
+[data-da="wakfu"] .da-profil-tab {
+  min-height: 44px;
+  color: var(--da-muted);
+  border: 1.5px solid transparent;
+  border-radius: 7px 4px 7px 4px;
+  font-family: var(--da-font-text);
+}
+[data-da="wakfu"] .da-profil-tab:hover { background: var(--da-field); color: var(--da-ink); }
+[data-da="wakfu"] .da-profil-tab[data-state="active"] {
+  border-color: var(--da-outline);
+  background: var(--da-acc);
+  color: var(--da-on);
+  box-shadow: 0 2px 0 var(--da-outline);
+}
+[data-da="wakfu"] .da-profil-tabs-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 2px 0 var(--da-outline);
+}
+[data-da="wakfu"] .da-profil-tabs-arrow:hover { border-color: var(--da-acc2); }
+[data-da="wakfu"] .da-profil-tabpanel { outline: none; }
+
+/* Boutons, chips, titres, champs du profil */
+[data-da="wakfu"] .da-profil-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-family: var(--da-font-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: 0 2px 0 var(--da-outline);
+  transition: border-color .15s, background-color .15s;
+}
+[data-da="wakfu"] .da-profil-btn:hover { border-color: var(--da-acc2); }
+[data-da="wakfu"] .da-profil-btn-main {
+  background: var(--da-acc);
+  color: var(--da-on);
+}
+[data-da="wakfu"] .da-profil-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 2px 8px;
+  border: 1px solid var(--da-line);
+  border-radius: 6px 4px 6px 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-size: 11px;
+  font-weight: 600;
+}
+[data-da="wakfu"] .da-profil-heading {
+  margin: 0;
+  font-family: var(--da-font-title);
+  font-size: clamp(1.3rem, 2.4vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.08;
+  color: var(--da-ink);
+}
+[data-da="wakfu"] .da-profil-subtitle {
+  margin: 0;
+  font-family: var(--da-font-title);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--da-ink);
+}
+[data-da="wakfu"] .da-profil-iconbox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-acc-ink);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 42%, transparent);
+}
+
+/* Conversion de surface : les jetons produit du module profil deviennent la gouache,
+   sans toucher aux composants qui n'ont pas besoin d'être réécrits ligne à ligne. */
+[data-da="wakfu"] .da-profil-page .bg-surface,
+[data-da="wakfu"] .da-profil-page .bg-card,
+[data-da="wakfu"] .da-profil-page [class*="bg-surface/"] { background-color: var(--da-card); }
+[data-da="wakfu"] .da-profil-page .bg-elevated,
+[data-da="wakfu"] .da-profil-page [class*="bg-elevated/"] { background-color: var(--da-field); }
+[data-da="wakfu"] .da-profil-page .bg-background,
+[data-da="wakfu"] .da-profil-page [class*="bg-background/"] { background-color: var(--da-bg); }
+[data-da="wakfu"] .da-profil-page .border-border,
+[data-da="wakfu"] .da-profil-page [class*="border-border/"] { border-color: var(--da-line); }
+[data-da="wakfu"] .da-profil-page .border-border-strong,
+[data-da="wakfu"] .da-profil-page [class*="border-border-strong/"] { border-color: var(--da-outline); }
+[data-da="wakfu"] .da-profil-page .text-foreground { color: var(--da-ink); }
+[data-da="wakfu"] .da-profil-page .text-muted-foreground { color: var(--da-muted); }
+[data-da="wakfu"] .da-profil-page :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea) {
+  min-height: 44px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-size: 13px;
+}
+[data-da="wakfu"] .da-profil-page :is(input, textarea)::placeholder { color: var(--da-muted); }
+[data-da="wakfu"] .da-profil-page :is(input, select, textarea):focus-visible {
+  outline: none;
+  border-color: var(--da-acc2);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--da-acc2) 35%, transparent);
+}
+[data-da="wakfu"] .da-profil-page .da-profil-panel :is(h1, h2, h3, h4) {
+  font-family: var(--da-font-title);
+  letter-spacing: 0;
+}
+[data-da="wakfu"] .da-profil-page .da-profil-tabpanel {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-da="wakfu"] .da-profil-skeleton { animation: none; }
+}

@@ -168,7 +168,7 @@ export function SuccessSync({
     if (readOnly && !successPoints) return null;
 
     return (
-        <Card className="overflow-hidden border-border bg-black/20 backdrop-blur-md">
+        <Card className="da-profil-panel overflow-hidden">
             <CardHeader className="pb-2">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
@@ -190,12 +190,12 @@ export function SuccessSync({
             <CardContent className="space-y-4">
                 {/* Ladder Sync & Manual OCR Buttons */}
                 {!readOnly && (canSyncLadder || canManualSyncLadder) && (
-                    <div className="pt-2 flex flex-col sm:flex-row gap-3 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                    <div className="pt-2 flex flex-col sm:flex-row gap-3 duration-300">
                         {canSyncLadder && (
                             <Button
                                 onClick={handleLadderSync}
                                 disabled={isSyncing || !pseudoDofus}
-                                className="flex-1 h-12 bg-warning hover:bg-warning/90 text-warning-foreground font-black uppercase tracking-wider transition-all active:scale-95 disabled:opacity-50 group gap-2.5"
+                                className="flex-1 h-12 bg-warning hover:bg-warning/90 text-warning-foreground font-semibold uppercase tracking-wider transition-all active:scale-95 disabled:opacity-50 group gap-2.5"
                             >
                                 {isSyncing ? (
                                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -211,13 +211,13 @@ export function SuccessSync({
                                 <DialogTrigger asChild>
                                     <Button
                                         variant="outline"
-                                        className="flex-1 h-12 border-warning/40 bg-warning/10 text-warning hover:bg-warning/20 hover:text-warning-foreground font-black uppercase tracking-wider gap-2.5"
+                                        className="flex-1 h-12 border-warning/40 bg-warning/10 text-warning hover:bg-warning/20 hover:text-warning-foreground font-semibold uppercase tracking-wider gap-2.5"
                                     >
                                         <Camera className="w-4 h-4 text-warning" />
                                         <span>Capture OCR (Manuel)</span>
                                     </Button>
                                 </DialogTrigger>
-                                <DialogContent onPaste={handlePaste} className="sm:max-w-lg border-border bg-background/95 backdrop-blur-xl">
+                                <DialogContent onPaste={handlePaste} className="sm:max-w-lg border-border bg-background/95">
                                     <DialogHeader>
                                         <DialogTitle className="flex items-center gap-2 text-foreground">
                                             <Camera className="w-5 h-5 text-warning" />
@@ -238,7 +238,7 @@ export function SuccessSync({
                                                     const file = e.dataTransfer.files?.[0];
                                                     if (file) handleFileSelect(file);
                                                 }}
-                                                className="border-2 border-dashed border-border hover:border-warning/50 rounded-2xl p-8 flex flex-col items-center justify-center gap-3 cursor-pointer bg-surface/30 hover:bg-surface/50 transition-colors text-center"
+                                                className="border-2 border-dashed border-border hover:border-warning/50 rounded-xl p-8 flex flex-col items-center justify-center gap-3 cursor-pointer bg-surface/30 hover:bg-surface/50 transition-colors text-center"
                                             >
                                                 <div className="p-3 rounded-full bg-warning/10 text-warning">
                                                     <Upload className="w-6 h-6" />
@@ -259,7 +259,7 @@ export function SuccessSync({
                                                 />
                                             </div>
                                         ) : (
-                                            <div className="relative rounded-xl overflow-hidden border border-border bg-black/40 p-2">
+                                            <div className="relative rounded-xl overflow-hidden border border-border bg-background/40 p-2">
                                                 <img
                                                     src={ocrImage}
                                                     alt="Aperçu capture"
@@ -268,7 +268,7 @@ export function SuccessSync({
                                                 <Button
                                                     size="icon"
                                                     variant="destructive"
-                                                    className="absolute top-4 right-4 h-8 w-8 rounded-full shadow-lg"
+                                                    className="absolute top-4 right-4 h-8 w-8 rounded-full"
                                                     onClick={() => setOcrImage(null)}
                                                 >
                                                     <X className="w-4 h-4" />
@@ -313,7 +313,7 @@ export function SuccessSync({
                 )}
 
                 {lastUpdate && (
-                    <div className="flex items-center justify-between text-sm text-foreground/50 bg-surface p-3 rounded-xl border border-border">
+                    <div className="flex items-center justify-between text-sm text-foreground/50 da-profil-subcard p-3">
                         <span className="font-medium">Dernière synchronisation</span>
                         <span className="font-bold text-foreground/90">
                             {new Date(lastUpdate).toLocaleDateString("fr-FR", {
@@ -329,16 +329,16 @@ export function SuccessSync({
                 {/* Ladder Link Option */}
                 {!readOnly && (
                     <div className="pt-2 border-t border-border space-y-3">
-                        <div className="flex flex-col gap-4 bg-surface p-4 rounded-xl border border-border hover:border-warning/30 transition-colors">
+                        <div className="flex flex-col gap-4 da-profil-panel p-4 transition-colors hover:border-accent/60">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-3">
-                                    <div className="p-2.5 rounded-xl bg-info/20 text-info border border-info/10 shadow-lg shadow-blue-500/5">
+                                    <div className="p-2.5 rounded-xl bg-info/20 text-info border border-info/10">
                                         <ExternalLink className="w-5 h-5" />
                                     </div>
                                     <div className="flex flex-col gap-0.5">
                                         <div className="flex items-center gap-2.5">
                                             <span className="text-base font-bold text-foreground tracking-tight">Lien Ladder Officiel</span>
-                                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-elevated text-caption font-black text-foreground border border-border uppercase tracking-wider">
+                                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-elevated text-caption font-semibold text-foreground border border-border uppercase tracking-wider">
                                                 {getDofusServerImage(serverId) && (
                                                     // eslint-disable-next-line @next/next/no-img-element
                                                     <img
@@ -373,7 +373,7 @@ export function SuccessSync({
                             </div>
 
                             {pseudoDofus && (
-                                <div className="px-3 py-2 bg-black/60 rounded-lg border border-border overflow-hidden transition-all hover:border-border-strong">
+                                <div className="px-3 py-2 bg-background/60 rounded-lg border border-border overflow-hidden transition-all hover:border-border-strong">
                                     <p className="text-caption text-muted-foreground truncate font-mono select-all leading-none">
                                         {ladderUrl}
                                     </p>
@@ -391,7 +391,7 @@ export function SuccessSync({
                                         {!readOnly && (
                                             <button
                                                 onClick={() => onTabChange?.('overview')}
-                                                className="flex items-center gap-1.5 text-caption font-black uppercase tracking-widest text-muted-foreground hover:text-warning transition-all bg-surface hover:bg-warning/10 px-3 py-1.5 rounded-xl border border-border hover:border-warning/30 shadow-lg"
+                                                className="flex items-center gap-1.5 text-caption font-semibold uppercase tracking-widest text-muted-foreground hover:text-warning transition-all bg-surface hover:bg-warning/10 px-3 py-1.5 rounded-xl border border-border hover:border-warning/30"
                                                 title="Modifier l'identité de combat"
                                             >
                                                 <Edit2 className="w-3 h-3" strokeWidth={2.5} />
@@ -417,12 +417,12 @@ export function SuccessSync({
                                             <div className="flex items-center gap-3">
                                                 {/* Class Icon */}
                                                 <div className="relative group/icon">
-                                                    <div className="absolute inset-0 bg-surface blur-md rounded-full scale-0 group-hover/icon:scale-110 transition-transform duration-300" />
+                                                    <div className="absolute inset-0 bg-surface rounded-full scale-0 group-hover/icon:scale-110 transition-transform duration-300" />
                                                     {dofusClass?.icon ? (
                                                         <img 
                                                             src={dofusClass.icon} 
                                                             alt={previewData.className} 
-                                                            className="w-10 h-10 object-contain relative z-10 drop-shadow-[0_0_8px_rgba(0,0,0,0.5)]" 
+                                                            className="w-10 h-10 object-contain relative z-10" 
                                                         />
                                                     ) : (
                                                         <div className="w-10 h-10 rounded-full bg-elevated flex items-center justify-center border border-border relative z-10">
@@ -433,14 +433,14 @@ export function SuccessSync({
 
                                                 <div className="flex flex-col">
                                                     <div className="flex items-center gap-2">
-                                                        <span className="text-sm font-black text-warning">{pseudoDofus}</span>
+                                                        <span className="text-sm font-semibold text-warning">{pseudoDofus}</span>
                                                     </div>
                                                     <span className={cn(
                                                         "text-caption font-medium transition-colors flex items-center gap-1",
                                                         dofusClass ? "text-warning/80" : "text-muted-foreground"
                                                     )}>
                                                         {dofusClass?.name || previewData.className || "Classe Inconnue"} • {previewData.level > 200 ? (
-                                                            <span className="font-bold text-sky-400 drop-shadow-[0_0_8px_rgba(56,189,248,0.4)]">
+                                                            <span className="font-bold text-info">
                                                                 Ω {previewData.level - 200}
                                                             </span>
                                                         ) : (
@@ -473,21 +473,21 @@ export function SuccessSync({
                                             <div className="ml-auto flex items-center gap-6 text-right">
                                                 <div className="flex flex-col items-end">
                                                     <span className="text-caption uppercase font-bold text-muted-foreground leading-none mb-1">Points</span>
-                                                    <span className="text-sm font-black text-warning tabular-nums">{formatGroupedInteger(previewData.points)}</span>
+                                                    <span className="text-sm font-semibold text-warning tabular-nums">{formatGroupedInteger(previewData.points)}</span>
                                                 </div>
                                                 
                                                 <div className="flex gap-3">
                                                     <div className="flex flex-col items-end border-l border-border pl-3">
                                                         <span className="text-caption uppercase font-bold text-muted-foreground leading-none mb-1" title={SUCCESS_RANK_HINT}>{SUCCESS_RANK_LABEL}</span>
-                                                        <span className="text-caption font-black text-foreground/90 tabular-nums" title={SUCCESS_RANK_HINT}>
+                                                        <span className="text-caption font-semibold text-foreground/90 tabular-nums" title={SUCCESS_RANK_HINT}>
                                                             {formatRankOrdinal(previewData.rank)}
                                                         </span>
                                                     </div>
                                                     <div className="flex flex-col items-end border-l border-border pl-3">
                                                         <span className="text-caption uppercase font-bold text-muted-foreground leading-none mb-1" title={INTERNAL_RANK_HINT}>{INTERNAL_RANK_LABEL}</span>
                                                         <span className={cn(
-                                                            "text-sm font-black tabular-nums",
-                                                            previewData.guildRank === 1 ? "text-warning drop-shadow-[0_0_8px_rgba(250,204,21,0.4)]" : "text-foreground/90"
+                                                            "text-sm font-semibold tabular-nums",
+                                                            previewData.guildRank === 1 ? "text-warning" : "text-foreground/90"
                                                         )} title={INTERNAL_RANK_HINT}>
                                                             {formatRankOrdinal(previewData.guildRank)}
                                                         </span>
@@ -512,7 +512,7 @@ export function SuccessSync({
                                 </div>
                                 <Button 
                                     onClick={() => onTabChange?.('overview')}
-                                    className="bg-warning hover:bg-warning text-warning-foreground font-black uppercase text-xs w-full sm:w-auto "
+                                    className="bg-warning hover:bg-warning text-warning-foreground font-semibold uppercase text-xs w-full sm:w-auto"
                                 >
                                     Configurer
                                 </Button>

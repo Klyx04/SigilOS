@@ -5,7 +5,8 @@ import { getUserContext } from "@/server/actions/user-actions";
 import { db } from "@/lib/prisma";
 import { ProfileBentoGrid } from "@/components/profile/profile-bento-grid";
 import { redirect } from "next/navigation";
-import { AuroraBackground } from "@/components/ui/aurora-background";
+import { UserCircle } from "lucide-react";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import type { AvailabilityMap } from "@/lib/dofus-assets";
 import AccessDenied from "@/components/access-denied";
 import { UnifiedModuleHeader } from "@/components/layout/unified-module-header";
@@ -90,16 +91,17 @@ export default async function ProfilePage({ params, searchParams }: {
     const trialChecklist = trialChecklistResult?.success ? (trialChecklistResult.data ?? null) : null;
 
     return (
-        <div className="relative min-h-[calc(100vh-4rem)] pb-12">
-            <AuroraBackground className="absolute inset-0 z-0 opacity-20 pointer-events-none" />
-
-            <div className="relative z-10 max-w-6xl mx-auto space-y-8">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal da-profil-page space-y-6 pb-24">
+            <div className="space-y-6">
                 <UnifiedModuleHeader
                     title="Mon Profil"
-                    description="Gérez votre identité de guilde, votre classe et vos métiers."
-                    imageSrc="/assets/dofus/modules/character.png"
+                    description="Ton identité de guilde, ta classe, tes métiers, tes builds et tes skins."
+                    icon={UserCircle}
                     backHref={`/dashboard/${guildId}`}
                     actions={<ProfileTourReplayButton />}
+                    gouache
+                    sceneSrc="/assets/illustrations/profil/entete-profil.webp"
+                    className="da-profil-header"
                 />
 
                 <ProfileEssaiNav baseHref={`/dashboard/${guildId}/profile`} active={vue === "essai" ? "essai" : "profil"} />

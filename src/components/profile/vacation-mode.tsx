@@ -105,7 +105,7 @@ export function VacationMode({
     };
 
     return (
-        <div className="p-4 bg-black/20 backdrop-blur-md rounded-xl border border-border">
+        <div className="da-profil-panel p-4">
             <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
                     <Palmtree className="w-4 h-4 text-info" />

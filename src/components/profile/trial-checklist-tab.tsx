@@ -44,7 +44,7 @@ export function TrialChecklistTab({
 }) {
     if (!checklist) {
         return (
-            <section className="rounded-xl border border-border bg-surface p-6 text-center">
+            <section className="da-profil-panel p-6 text-center">
                 <h3 className="text-lg font-semibold text-foreground">{title}</h3>
                 <p className="mt-2 text-sm text-muted-foreground">{emptyLabel}</p>
             </section>
@@ -54,7 +54,7 @@ export function TrialChecklistTab({
     const { progress } = checklist;
 
     return (
-        <section className="space-y-4 rounded-xl border border-border bg-surface p-4 sm:p-5">
+        <section className="da-profil-panel space-y-4 p-4 sm:p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</p>

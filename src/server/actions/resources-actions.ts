@@ -78,7 +78,11 @@ const CURATED_CREATORS = [
     { name: "Laniyelle", role: "Créatrice Dofus", youtube: "https://www.youtube.com/@Laniyelle", twitch: "https://www.twitch.tv/laniyelle", handle: "laniyelle", color: "#ec4899" },
     { name: "BarbeDouce", role: "Créateur Dofus", youtube: "https://www.youtube.com/@BarbeDouce-YT", twitch: "https://www.twitch.tv/barbe___douce", handle: "barbe___douce", color: "#10b981" },
     { name: "SAPEUH", role: "Créateur Dofus", youtube: "https://www.youtube.com/@SAPEUH1", twitch: "https://www.twitch.tv/sapeuh", handle: "sapeuh", color: "#8b5cf6" },
-    { name: "Liche", role: "Créateur Dofus", youtube: "https://www.youtube.com/@Liche_fr", twitch: "https://www.twitch.tv/liche", handle: "liche", color: "#ef4444" },
+    { name: "Liche", role: "Créateur Dofus", youtube: "https://www.youtube.com/@Liche_fr", twitch: "https://www.twitch.tv/lichefr", handle: "liche", color: "#ef4444" },
+    { name: "Gryfox", role: "Créateur Dofus · PvP, Forgemagie, PvM", youtube: "https://www.youtube.com/@Gryfox", twitch: "https://www.twitch.tv/gryfoxgaming", handle: "gryfox", color: "#f97316" },
+    { name: "Mooglih", role: "Streamer Dofus · Team & PvM", youtube: null, twitch: "https://www.twitch.tv/mooglihroublard", handle: "mooglihroublard", color: "#0ea5e9" },
+    { name: "ProTeam", role: "Streamer Dofus · Optimisation & Dofus Rétro", youtube: null, twitch: "https://www.twitch.tv/proteamsurtwiitch", handle: "proteamsurtwiitch", color: "#22c55e" },
+    { name: "Volcasaurus", role: "Créateur Dofus · PvM hardcore & défis", youtube: "https://www.youtube.com/@Volcasaurus", twitch: null, handle: "volcasaurus", color: "#a855f7" },
 ] as const;
 
 // ─── Types ────────────────────────────────────────────────────────────────────

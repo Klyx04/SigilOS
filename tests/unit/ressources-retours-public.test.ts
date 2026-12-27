@@ -1,0 +1,122 @@
+/**
+ * Retours module Ressources + public (28/12/2026) :
+ *  - filtres Encyclopédie Gouache (sélecteurs peints, plus de `<select>` natif) ;
+ *  - icônes d'objets servies en statique local + repli, icônes officielles de stats ;
+ *  - fiche objet en pleine largeur façon DofusDB améliorée ;
+ *  - favicons des liens, nouveaux créateurs seedés ;
+ *  - bestiaire public allégé (plafond par famille) et dropdown qui s'ouvre vers le haut.
+ */
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import {
+    STAT_ICON_URLS,
+    statIconForEffect,
+    statIconForLabel,
+    normalizeStatLabel,
+} from "@/lib/dofus-stat-icons";
+
+const read = (path: string) => readFileSync(path, "utf8");
+const codeOnly = (path: string) =>
+    read(path)
+        .replace(/(^|[^:])\/\/[^\n]*/g, "$1")
+        .replace(/\/\*[\s\S]*?\*\//g, "");
+
+describe("icônes de statistiques Dofus", () => {
+    it("associe chaque famille de stats à son pictogramme local", () => {
+        expect(statIconForLabel("Vitalité")).toBe(STAT_ICON_URLS.pv);
+        expect(statIconForLabel("Agilité")).toBe(STAT_ICON_URLS.air);
+        expect(statIconForLabel("Force")).toBe(STAT_ICON_URLS.terre);
+        expect(statIconForLabel("Intelligence")).toBe(STAT_ICON_URLS.feu);
+        expect(statIconForLabel("Chance")).toBe(STAT_ICON_URLS.eau);
+        expect(statIconForLabel("Sagesse")).toBe(STAT_ICON_URLS.sagesse);
+        expect(statIconForLabel("Puissance")).toBe(STAT_ICON_URLS.puissance);
+        expect(statIconForLabel("Prospection")).toBe(STAT_ICON_URLS.pp);
+        expect(statIconForLabel("Portée")).toBe(STAT_ICON_URLS.po);
+        expect(statIconForLabel("PA")).toBe(STAT_ICON_URLS.pa);
+        expect(statIconForLabel("PM")).toBe(STAT_ICON_URLS.pm);
+        expect(statIconForLabel("Invocations")).toBe(STAT_ICON_URLS.invocation);
+        expect(statIconForLabel("Dommages Critiques")).toBe(STAT_ICON_URLS.dmgCritique);
+        expect(statIconForLabel("Résistance Neutre (%)")).toBe(STAT_ICON_URLS.resNeutre);
+        expect(statIconForLabel("Résistance Air (%)")).toBe(STAT_ICON_URLS.resAir);
+        expect(statIconForLabel("Retrait PM")).toBe(STAT_ICON_URLS.retraitPM);
+        expect(statIconForLabel("Vol de vie Air")).toBe(STAT_ICON_URLS.soin);
+        expect(statIconForLabel("Chance critique")).toBe(STAT_ICON_URLS.critique);
+        expect(statIconForLabel("Truc inconnu")).toBeNull();
+    });
+
+    it("gère les effets enrichis et le repli par caractéristique", () => {
+        expect(normalizeStatLabel("Résistance Feu")).toBe("resistance feu");
+        expect(statIconForEffect({ label: "Dommages Feu" })).toBe(STAT_ICON_URLS.feu);
+        expect(statIconForEffect({ characteristic: 11 })).toBe(STAT_ICON_URLS.pv);
+        expect(statIconForEffect({ characteristic: 14 })).toBe(STAT_ICON_URLS.air);
+        expect(statIconForEffect(null)).toBeNull();
+    });
+});
+
+describe("Encyclopédie — filtres Gouache et images rapides", () => {
+    it("le panneau n'utilise plus de <select> natif et passe par EncyclopediaSelect", () => {
+        const panel = codeOnly("src/components/ressources/ItemSearchPanel.tsx");
+        expect(panel).not.toContain("<select");
+        expect(panel).toContain("EncyclopediaSelect");
+        for (const label of ["Type", "Panoplie", "Caractéristique", "Trier par", "Recette uniquement"]) {
+            expect(panel).toContain(label);
+        }
+        const select = codeOnly("src/components/ressources/EncyclopediaSelect.tsx");
+        expect(select).toContain('aria-haspopup="listbox"');
+        expect(select).toContain("Rechercher");
+        expect(select).toContain("onKeyDown");
+        const css = read("src/app/da-wakfu.css");
+        expect(css).toContain(".da-encyclo-select-trigger");
+        expect(css).toContain(".da-encyclo-select-menu");
+    });
+
+    it("les icônes d'objets sont servies en statique local (repli icône Dofus)", () => {
+        const actions = codeOnly("src/server/actions/encyclopedia-actions.ts");
+        expect(actions).toContain("/uploads/assets-dofus/items/${ankamaId}.webp");
+        expect(actions).not.toContain("/api/assets-dofus/items/${ankamaId}");
+        const panel = codeOnly("src/components/ressources/ItemSearchPanel.tsx");
+        expect(panel).toContain("/assets/dofus/game-icons/dofus.png");
+    });
+
+    it("la fiche objet est en pleine largeur avec effets illustrés et sans colonne latérale", () => {
+        const detail = codeOnly("src/components/ressources/EncyclopediaItemDetail.tsx");
+        expect(detail).toContain("statIconForEffect");
+        expect(detail).toContain("da-encyclo-hero");
+        expect(detail).toContain("da-encyclo-effects");
+        expect(detail).toContain("da-encyclo-facts");
+        expect(detail).not.toContain("lg:sticky");
+        expect(detail).not.toContain("lg:grid-cols-[minmax(0,20rem)");
+        expect(detail).not.toContain("Niv. {drop.monsterId}");
+        const css = read("src/app/da-wakfu.css");
+        expect(css).toContain(".da-encyclo-effect");
+        expect(css).toContain(".da-encyclo-facts");
+    });
+});
+
+describe("Liens, créateurs seedés et bestiaire public", () => {
+    it("les liens affichent les favicons (marques locales puis favicon du site)", () => {
+        const links = codeOnly("src/components/ressources/UsefulLinksGrid.tsx");
+        expect(links).toContain("brandIconForUrl");
+        expect(links).toContain("SiteFavicon");
+        expect(links).not.toContain("link.emoji ||");
+    });
+
+    it("la sélection curée de créateurs inclut les nouveaux streamers", () => {
+        const actions = read("src/server/actions/resources-actions.ts");
+        for (const name of ["Gryfox", "Mooglih", "ProTeam", "Volcasaurus"]) {
+            expect(actions, `créateur absent : ${name}`).toContain(`name: "${name}"`);
+        }
+    });
+
+    it("le bestiaire public plafonne les espèces par famille et le dropdown s'ouvre vers le haut", () => {
+        const bestiary = codeOnly("src/app/bestiaire/_components/bestiary-hub-client.tsx");
+        expect(bestiary).toContain("const FAMILY_MONSTERS_PREVIEW = 8;");
+        expect(bestiary).toContain("family.monsters.slice(0, FAMILY_MONSTERS_PREVIEW)");
+        expect(bestiary).not.toContain("nonIndexableSeen <= 12");
+        expect(bestiary).toContain("const FAMILIES_PER_PAGE = 12;");
+        const dropdown = codeOnly("src/components/ui/filter-dropdown.tsx");
+        expect(dropdown).toContain("openUp ? \"bottom-full mb-2\" : \"top-full mt-2\"");
+        const css = read("src/app/da-wakfu.css");
+        expect(css).toContain('[data-da="wakfu"].da-public [role="option"]');
+    });
+});

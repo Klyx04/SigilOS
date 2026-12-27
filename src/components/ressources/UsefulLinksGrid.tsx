@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { ExternalLink, Search } from "lucide-react";
 import { getResourceCategories } from "@/server/actions/resources-actions";
+import { brandIconForUrl } from "@/lib/source-icons";
+import { SiteFavicon } from "@/components/dofus-quests/rush/SiteFavicon";
 
 interface ResourceLink {
     id: string;
@@ -104,7 +106,9 @@ export function UsefulLinksGrid({ guildId }: { guildId: string }) {
                                 <span className="reg-mono text-caption text-muted-foreground">{category.links.length}</span>
                             </div>
                             <ul className="mt-2 max-h-[300px] space-y-1 overflow-y-auto pr-1">
-                                {category.links.map((link) => (
+                                {category.links.map((link) => {
+                                    const brand = brandIconForUrl(link.url);
+                                    return (
                                     <li key={link.id}>
                                         <a
                                             href={link.url}
@@ -113,7 +117,22 @@ export function UsefulLinksGrid({ guildId }: { guildId: string }) {
                                             className="da-link-item group"
                                             title={link.title}
                                         >
-                                            <span className="da-link-icon">{link.emoji || "🔗"}</span>
+                                            <span className="da-link-icon">
+                                                {brand ? (
+                                                    // eslint-disable-next-line @next/next/no-img-element
+                                                    <img
+                                                        src={brand.src}
+                                                        alt=""
+                                                        width={20}
+                                                        height={20}
+                                                        loading="lazy"
+                                                        decoding="async"
+                                                        className="h-5 w-5 object-contain"
+                                                    />
+                                                ) : (
+                                                    <SiteFavicon url={link.url} className="h-5 w-5" />
+                                                )}
+                                            </span>
                                             <span className="min-w-0 flex-1">
                                                 <span className="flex items-center gap-2">
                                                     <span className="truncate text-sm font-semibold text-foreground">{link.title}</span>
@@ -128,7 +147,8 @@ export function UsefulLinksGrid({ guildId }: { guildId: string }) {
                                             <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
                                         </a>
                                     </li>
-                                ))}
+                                    );
+                                })}
                             </ul>
                         </section>
                     ))}

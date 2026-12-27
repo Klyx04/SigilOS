@@ -44,7 +44,20 @@ export function FilterDropdown({
     align?: "left" | "right";
 }) {
     const [open, setOpen] = useState(false);
+    const [openUp, setOpenUp] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
+
+    // Ouvre le panneau vers le haut quand le déclencheur est proche du bas de l'écran
+    // (constat bêta : sur /bestiaire, le menu « Tous les niveaux » passait sous la ligne de flottaison).
+    useEffect(() => {
+        if (!open) return;
+        const rect = ref.current?.getBoundingClientRect();
+        if (!rect) return;
+        const estimatedMenuHeight = Math.min(300, options.length * 36 + 16);
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const spaceAbove = rect.top;
+        setOpenUp(spaceBelow < estimatedMenuHeight && spaceAbove > spaceBelow);
+    }, [open, options.length]);
 
     useEffect(() => {
         if (!open) return;
@@ -100,7 +113,8 @@ export function FilterDropdown({
                     role="listbox"
                     aria-label={ariaLabel}
                     className={cn(
-                        "absolute z-50 mt-2 max-h-72 min-w-full w-max max-w-[280px] overflow-y-auto rounded-xl border border-border-strong bg-elevated p-1 shadow-2xl",
+                        "absolute z-[70] max-h-[min(18rem,55dvh)] w-max min-w-full max-w-[min(18rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-border-strong bg-elevated p-1 shadow-2xl",
+                        openUp ? "bottom-full mb-2" : "top-full mt-2",
                         align === "right" ? "right-0" : "left-0"
                     )}
                 >

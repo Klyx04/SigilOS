@@ -28,8 +28,9 @@ interface BestiaryHubClientProps {
     locale?: string;
 }
 
-const FAMILIES_PER_PAGE = 16;
-const MONSTERS_PER_PAGE = 36;
+const FAMILIES_PER_PAGE = 12;
+const MONSTERS_PER_PAGE = 24;
+const FAMILY_MONSTERS_PREVIEW = 8;
 
 /**
  * Sprite paresseux : l'image n'est demandée au proxy qu'à l'approche du viewport
@@ -320,12 +321,11 @@ export function BestiaryHubClient({ hub, labels, locale = "fr" }: BestiaryHubCli
                     <div className="space-y-5">
                         {filteredFamilies.slice(0, visibleFamiliesCount).map((family) => {
                             const familyExpanded = expandedFamilies[family.raceId] === true;
-                            let nonIndexableSeen = 0;
-                            const visibleFamilyMonsters = family.monsters.filter((monster) => {
-                                if (monster.indexable !== false || familyExpanded) return true;
-                                nonIndexableSeen += 1;
-                                return nonIndexableSeen <= 12;
-                            });
+                            // Plafond visuel par famille (toutes espèces confondues) : 12 familles × 8
+                            // cartes au lieu de ~770 cartes au premier rendu public.
+                            const visibleFamilyMonsters = familyExpanded
+                                ? family.monsters
+                                : family.monsters.slice(0, FAMILY_MONSTERS_PREVIEW);
                             const hiddenInFamily = family.monsters.length - visibleFamilyMonsters.length;
                             return (
                             <section

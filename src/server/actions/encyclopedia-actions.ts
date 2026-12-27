@@ -98,9 +98,16 @@ export type EncyclopediaItemDetail = {
     } | null;
 };
 
+/**
+ * URL locale **statique** de l'icône d'objet (`/uploads/assets-dofus/items/<id>.webp`) :
+ * servie directement par le serveur de fichiers (cache immuable + `?v=`), au lieu de
+ * traverser la route proxy Next pour chaque vignette (lente et placeholder transparent
+ * sur cache-miss en mode `images=client`). Les composants affichent un pictogramme de
+ * repli si le fichier n'est pas encore siphonné.
+ */
 function itemIconUrl(ankamaId: number, updatedAt?: Date | string | null): string {
     const version = updatedAt ? new Date(updatedAt).getTime() : NaN;
-    return `/api/assets-dofus/items/${ankamaId}${Number.isFinite(version) ? `?v=${version}` : ""}`;
+    return `/uploads/assets-dofus/items/${ankamaId}.webp${Number.isFinite(version) ? `?v=${version}` : ""}`;
 }
 
 let facetsCache: { data: EncyclopediaFacets; expiresAt: number } | null = null;

@@ -7625,6 +7625,119 @@ html.light [data-da="wakfu"].da-ressources-header .da-title { text-shadow: none;
 }
 .da-encyclo-select { min-height: 40px; padding: 5px 9px; width: 100%; }
 .da-encyclo-number { min-height: 40px; padding: 5px 8px; width: 50%; min-width: 0; }
+
+/* Sélecteur Gouache (remplace les <select> natifs de l'Encyclopédie) */
+.da-encyclo-select {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+.da-encyclo-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 42px;
+  padding: 6px 10px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-family: var(--da-font-text);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 34%, transparent);
+  transition: border-color .15s, background-color .15s;
+}
+.da-encyclo-select-trigger:hover,
+.da-encyclo-select-trigger[aria-expanded="true"] {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-field) 70%, var(--da-card));
+}
+.da-encyclo-select-trigger:focus-visible {
+  outline: none;
+  border-color: var(--da-acc2);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--da-acc2) 32%, transparent);
+}
+.da-encyclo-select-placeholder { color: var(--da-muted); font-weight: 500; }
+.da-encyclo-select-hint {
+  font-family: var(--da-font-mono);
+  font-size: 10.5px;
+  color: var(--da-muted);
+}
+.da-encyclo-select-menu {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 6px);
+  left: 0;
+  width: max(100%, min(22rem, calc(100vw - 2rem)));
+  max-width: calc(100vw - 2rem);
+  overflow: hidden;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 4px 0 var(--da-outline);
+}
+.da-encyclo-select-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 9px;
+  border-bottom: 1px solid var(--da-line);
+  background: var(--da-field);
+}
+.da-encyclo-select-search {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--da-ink);
+  font-size: 12.5px;
+  outline: none;
+}
+.da-encyclo-select-list {
+  max-height: min(19rem, 55dvh);
+  margin: 0;
+  padding: 5px;
+  overflow-y: auto;
+  list-style: none;
+}
+.da-encyclo-select-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px 3px 6px 3px;
+  background: transparent;
+  color: var(--da-ink);
+  font-family: var(--da-font-text);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+}
+.da-encyclo-select-option:hover,
+.da-encyclo-select-option[data-active="true"] {
+  border-color: var(--da-line);
+  background: var(--da-field);
+}
+.da-encyclo-select-option-selected {
+  border-color: color-mix(in srgb, var(--da-acc2) 52%, var(--da-line));
+  background: color-mix(in srgb, var(--da-acc) 16%, var(--da-card));
+  color: var(--da-ink);
+  font-weight: 700;
+}
+.da-encyclo-select-empty {
+  padding: 10px;
+  color: var(--da-muted);
+  font-size: 12px;
+  text-align: center;
+}
 .da-encyclo-btn {
   display: inline-flex;
   align-items: center;
@@ -7693,6 +7806,68 @@ html.light [data-da="wakfu"].da-ressources-header .da-title { text-shadow: none;
 }
 .da-encyclo-link { color: var(--da-acc-ink); font-weight: 600; }
 .da-encyclo-detail { color: var(--da-ink); }
+.da-encyclo-hero-icon {
+  width: 88px;
+  height: 88px;
+  border-width: 2px;
+  border-color: var(--da-outline);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 45%, transparent);
+}
+.da-encyclo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border: 1px solid color-mix(in srgb, var(--da-acc2) 50%, var(--da-line));
+  border-radius: 5px 3px 5px 3px;
+  background: var(--da-field);
+  color: var(--da-acc-ink);
+  font-family: var(--da-font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.da-encyclo-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: 6px 14px;
+  margin: 0;
+}
+.da-encyclo-facts > div {
+  min-width: 0;
+  padding: 5px 0;
+  border-top: 1px solid var(--da-line);
+}
+.da-encyclo-facts dt {
+  color: var(--da-muted);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: .02em;
+}
+.da-encyclo-facts dd {
+  margin: 2px 0 0;
+  color: var(--da-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.da-encyclo-fact-wide { grid-column: 1 / -1; }
+.da-encyclo-effects {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 2px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.da-encyclo-effect {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 4px;
+  border-bottom: 1px solid color-mix(in srgb, var(--da-line) 60%, transparent);
+}
+.da-encyclo-effect:hover { background: color-mix(in srgb, var(--da-field) 45%, transparent); }
 .da-encyclo-item-title {
   margin: 0;
   font-family: var(--da-font-title);
@@ -8290,7 +8465,22 @@ html.light [data-da="wakfu"].da-public .da-public-hero-title { text-shadow: none
   border: 1.5px solid var(--da-outline);
   border-radius: 10px 6px 10px 6px;
   background: var(--da-card);
+  color: var(--da-ink);
   box-shadow: 0 4px 0 var(--da-outline);
+}
+[data-da="wakfu"].da-public [role="option"] {
+  min-height: 40px;
+  border-radius: 7px 4px 7px 4px;
+  color: var(--da-ink);
+  font-family: var(--da-font-text);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+[data-da="wakfu"].da-public [role="option"]:hover,
+[data-da="wakfu"].da-public [role="option"][aria-selected="true"] {
+  border-color: var(--da-line);
+  background: var(--da-field);
+  color: var(--da-acc-ink);
 }
 [data-da="wakfu"].da-public .da-public-card {
   border: 1.5px solid var(--da-line);

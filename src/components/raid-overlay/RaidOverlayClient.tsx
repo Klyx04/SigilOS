@@ -32,17 +32,8 @@ import { useI18n } from "@/lib/i18n/client";
 import { getClass } from "@/lib/dofus-assets";
 import { parseCoordinates } from "@/lib/rush-guide-utils";
 import { copyToClipboard } from "@/lib/clipboard";
-import {
-  parseInvocationId,
-  resolveInvocationLabel,
-  scaleUnityDamageLine,
-} from "@/lib/monster-spell-levels";
-import {
-  getRaidBestiaryEntry,
-  getMonsterSpellLevels,
-  resolveMonsterNames,
-  type RaidBestiaryEntryView,
-} from "@/server/actions/monster-spell-actions";
+import { getMonsterFicheBySegment } from "@/server/actions/game-data-actions";
+import { MonsterFicheView, type MonsterFichePayload } from "@/components/succes/MonsterFicheView";
 import {
   getRaidLiveSession,
   getRaidCoopState,
@@ -648,49 +639,30 @@ export function RaidOverlayClient({
     },
   ];
 
-  // Lot 5 — modale bestiaire (onglet + boss cliquables des étapes).
+  // Lot D (27/12/2026) — modale bestiaire : MÊME source et MÊME composant que le dashboard et
+  // la fiche publique /bestiaire/<slug> (getMonsterFicheBySegment → MonsterFicheView).
   const [bestiarySlug, setBestiarySlug] = useState<string | null>(null);
-  const [bestiaryEntry, setBestiaryEntry] = useState<RaidBestiaryEntryView | null>(null);
+  const [bestiaryFiche, setBestiaryFiche] = useState<MonsterFichePayload | null>(null);
   const [bestiaryLoading, setBestiaryLoading] = useState(false);
-  const [bestiaryConditions, setBestiaryConditions] = useState<Record<number, string[]>>({});
-  const [bestiarySummons, setBestiarySummons] = useState<Record<number, string>>({});
 
   useEffect(() => {
-    setBestiaryEntry(null);
-    setBestiaryConditions({});
-    setBestiarySummons({});
+    setBestiaryFiche(null);
     if (!bestiarySlug) {
       setBestiaryLoading(false);
       return;
     }
     let cancelled = false;
     setBestiaryLoading(true);
-    getRaidBestiaryEntry(bestiarySlug)
+    getMonsterFicheBySegment(bestiarySlug)
       .then((res) => {
         if (cancelled || !res.success || !res.data) return;
-        setBestiaryEntry(res.data);
-        const entry = res.data;
-        getMonsterSpellLevels(entry.monsterId)
-          .then((lv) => {
-            if (cancelled || !lv.success || !lv.data) return;
-            const conds: Record<number, string[]> = {};
-            for (const s of lv.data.spells) {
-              if (s.conditions.length > 0) conds[s.spellId] = s.conditions;
-            }
-            setBestiaryConditions(conds);
-          })
-          .catch(() => {});
-        const ids = entry.spells
-          .flatMap((s) => s.effects)
-          .map((label) => parseInvocationId(String(label)))
-          .filter((n): n is number => n !== null);
-        if (ids.length > 0) {
-          resolveMonsterNames(ids)
-            .then((rn) => {
-              if (!cancelled && rn.success && rn.data) setBestiarySummons(rn.data);
-            })
-            .catch(() => {});
-        }
+        const data = res.data;
+        setBestiaryFiche({
+          monsterId: data.monsterId,
+          name: data.name,
+          source: data.source,
+          data: data.data,
+        });
       })
       .catch(() => {})
       .finally(() => {
@@ -2430,7 +2402,7 @@ export function RaidOverlayClient({
           >
             <div className="px-3 py-2 bg-elevated/60 border-b border-border flex items-center justify-between gap-2 shrink-0">
               <span className="text-[12px] font-semibold text-foreground truncate">
-                {bestiaryEntry?.name ?? bestiarySlug}
+                {bestiaryFiche?.name ?? bestiarySlug}
               </span>
               <button
                 type="button"
@@ -2442,177 +2414,13 @@ export function RaidOverlayClient({
               </button>
             </div>
             <div className="p-3 overflow-y-auto space-y-3 min-h-0">
-              {bestiaryLoading && !bestiaryEntry ? (
-                <p className="text-[11px] text-muted-foreground text-center py-6">
-                  {isEn ? "Loading sheet…" : "Chargement de la fiche…"}
-                </p>
-              ) : !bestiaryEntry ? (
-                <p className="text-[11px] text-muted-foreground text-center py-6">
-                  {isEn ? "Sheet unavailable." : "Fiche indisponible."}
-                </p>
-              ) : (
-                <>
-                  {/* Fiche d'identité & Stats officielles */}
-                  <div className="p-3 rounded-lg border border-border bg-elevated/50 flex items-center gap-3.5">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={bestiaryEntry.imageUrl}
-                      alt={bestiaryEntry.name}
-                      className="w-16 h-16 object-contain rounded-md border border-border-strong bg-background/70 shrink-0"
-                      loading="lazy"
-                    />
-                    <div className="space-y-1.5 min-w-0">
-                      <div className="flex items-center gap-3 flex-wrap">
-                        {bestiaryEntry.lifePoints !== null && (
-                          <span className="inline-flex items-center gap-1 font-mono font-bold text-danger text-xs">
-                            <img src="/assets/dofus/stats/pv.png" alt="PV" className="w-3.5 h-3.5 object-contain" />
-                            {bestiaryEntry.lifePoints.toLocaleString(isEn ? "en-US" : "fr-FR")}
-                          </span>
-                        )}
-                        {bestiaryEntry.actionPoints !== null && (
-                          <span className="inline-flex items-center gap-1 font-mono font-semibold text-warning text-xs">
-                            <img src="/assets/dofus/stats/pa.png" alt="PA" className="w-3.5 h-3.5 object-contain" />
-                            {bestiaryEntry.actionPoints}
-                          </span>
-                        )}
-                        {bestiaryEntry.movementPoints !== null && (
-                          <span className="inline-flex items-center gap-1 font-mono font-semibold text-success text-xs">
-                            <img src="/assets/dofus/stats/pm.png" alt="PM" className="w-3.5 h-3.5 object-contain" />
-                            {bestiaryEntry.movementPoints}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Résistances officielles Dofus */}
-                      <div className="flex items-center gap-2.5 flex-wrap text-xs font-mono text-foreground/80 pt-0.5">
-                        {bestiaryEntry.resistances.neutral !== null && (
-                          <span className="inline-flex items-center gap-0.5" title="Neutre">
-                            <img src="/assets/dofus/stats/resNeutre.png" alt="Neutre" className="w-3.5 h-3.5 object-contain" />
-                            {bestiaryEntry.resistances.neutral}%
-                          </span>
-                        )}
-                        {bestiaryEntry.resistances.earth !== null && (
-                          <span className="inline-flex items-center gap-0.5" title="Terre">
-                            <img src="/assets/dofus/stats/resTerre.png" alt="Terre" className="w-3.5 h-3.5 object-contain" />
-                            {bestiaryEntry.resistances.earth}%
-                          </span>
-                        )}
-                        {bestiaryEntry.resistances.fire !== null && (
-                          <span className="inline-flex items-center gap-0.5" title="Feu">
-                            <img src="/assets/dofus/stats/resFeu.png" alt="Feu" className="w-3.5 h-3.5 object-contain" />
-                            {bestiaryEntry.resistances.fire}%
-                          </span>
-                        )}
-                        {bestiaryEntry.resistances.water !== null && (
-                          <span className="inline-flex items-center gap-0.5" title="Eau">
-                            <img src="/assets/dofus/stats/resEau.png" alt="Eau" className="w-3.5 h-3.5 object-contain" />
-                            {bestiaryEntry.resistances.water}%
-                          </span>
-                        )}
-                        {bestiaryEntry.resistances.air !== null && (
-                          <span className="inline-flex items-center gap-0.5" title="Air">
-                            <img src="/assets/dofus/stats/resAir.png" alt="Air" className="w-3.5 h-3.5 object-contain" />
-                            {bestiaryEntry.resistances.air}%
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Esquives */}
-                      {(bestiaryEntry.dodgeAp !== null || bestiaryEntry.dodgeMp !== null) && (
-                        <div className="flex items-center gap-3 text-xs font-mono text-muted-foreground">
-                          {bestiaryEntry.dodgeAp !== null && (
-                            <span className="inline-flex items-center gap-1" title="Esquive PA">
-                              <img src="/assets/dofus/stats/esquivePA.png" alt="Esq PA" className="w-3.5 h-3.5 object-contain" />
-                              {bestiaryEntry.dodgeAp}
-                            </span>
-                          )}
-                          {bestiaryEntry.dodgeMp !== null && (
-                            <span className="inline-flex items-center gap-1" title="Esquive PM">
-                              <img src="/assets/dofus/stats/esquivePM.png" alt="Esq PM" className="w-3.5 h-3.5 object-contain" />
-                              {bestiaryEntry.dodgeMp}
-                            </span>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Liste des Sorts avec vrais assets */}
-                  <div className="space-y-2">
-                    {bestiaryEntry.spells.map((spell) => {
-                      const lookup = (id: number): string | null => bestiarySummons[id] ?? null;
-                      return (
-                        <div key={spell.id} className="p-2.5 rounded-lg border border-border bg-elevated/40 text-xs">
-                          <div className="flex items-center justify-between gap-2 flex-wrap">
-                            <div className="flex items-center gap-2 min-w-0">
-                              {spell.iconId ? (
-                                <img
-                                  src={`/api/assets-dofus/spells/${spell.iconId}`}
-                                  alt={spell.name}
-                                  className="w-7 h-7 rounded border border-border bg-background/60 object-contain shrink-0"
-                                  loading="lazy"
-                                />
-                              ) : (
-                                <div className="w-7 h-7 rounded border border-border bg-elevated/60 flex items-center justify-center shrink-0 text-[var(--da-acc-ink)] font-bold text-xs">
-                                  ✦
-                                </div>
-                              )}
-                              <span className="font-bold text-foreground text-xs">{spell.name}</span>
-                            </div>
-
-                            <div className="flex items-center gap-2.5 font-mono text-xs text-foreground/70">
-                              <span className="inline-flex items-center gap-1" title="Coût PA">
-                                <img src="/assets/dofus/stats/pa.png" alt="PA" className="w-3.5 h-3.5 object-contain" />
-                                {spell.apCost}
-                              </span>
-                              <span className="inline-flex items-center gap-1" title="Portée">
-                                <img src="/assets/dofus/stats/po.png" alt="PO" className="w-3.5 h-3.5 object-contain" />
-                                {spell.minRange === spell.range ? spell.range : `${spell.minRange}-${spell.range}`}
-                              </span>
-                            </div>
-                          </div>
-
-                          {(bestiaryConditions[spell.id] ?? []).length > 0 && (
-                            <p className="text-xs text-[var(--da-acc-ink)] mt-1 pl-9">
-                              {(bestiaryConditions[spell.id] ?? []).join(" · ")}
-                            </p>
-                          )}
-                          {spell.effects.length > 0 && (
-                            <ul className="mt-1 space-y-0.5 text-foreground/70 pl-9">
-                              {spell.effects.map((effect, i) => (
-                                <li key={i} className="text-xs leading-relaxed">
-                                  {scaleUnityDamageLine(
-                                    resolveInvocationLabel(String(effect), lookup),
-                                    bestiaryEntry.damageStats
-                                  )}
-                                </li>
-                              ))}
-                            </ul>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {bestiaryEntry.passiveName && (
-                    <p className="text-xs text-muted-foreground">
-                      <span className="font-semibold text-foreground/70">{bestiaryEntry.passiveName}</span>
-                      {" — "}
-                      {isEn ? "start-of-fight passive" : "passif de début de combat"}
-                    </p>
-                  )}
-
-                  <a
-                    href={`/bestiaire/${bestiaryEntry.slug}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-[11px] font-semibold text-[var(--da-acc-ink)] bg-accent/10 hover:bg-accent/20 border border-accent/30 transition-colors"
-                  >
-                    <FileText size={12} />
-                    <span>{isEn ? "Full sheet" : "Fiche complète"}</span>
-                  </a>
-                </>
-              )}
+              <MonsterFicheView
+                fiche={bestiaryFiche}
+                loading={bestiaryLoading}
+                locale={isEn ? "en" : "fr"}
+                className="da-boss-fiche"
+                emptyLabel={isEn ? "Sheet unavailable." : "Fiche indisponible."}
+              />
             </div>
           </div>
         </div>

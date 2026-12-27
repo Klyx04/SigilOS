@@ -1,12 +1,19 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Search, X, Sparkles, ArrowRight, Filter } from "lucide-react";
 import type { BestiaryHubResponse } from "@/server/actions/game-data-actions";
 import { monsterSpriteUrl } from "@/lib/monster-fiche";
 import { cn } from "@/lib/utils";
+import { FilterDropdown } from "@/components/ui/filter-dropdown";
+import {
+    ALL_LEVELS_ID,
+    BOSS_LEVEL_BRACKETS,
+    findLevelBracket,
+    matchesLevelBracket,
+} from "@/lib/level-brackets";
 
 interface BestiaryHubClientProps {
     hub: BestiaryHubResponse;
@@ -18,17 +25,89 @@ interface BestiaryHubClientProps {
         empty: string;
         noResults: string;
     };
+    locale?: string;
 }
 
 const FAMILIES_PER_PAGE = 16;
 const MONSTERS_PER_PAGE = 36;
 
-export function BestiaryHubClient({ hub, labels }: BestiaryHubClientProps) {
+/**
+ * Sprite paresseux : l'image n'est demandée au proxy qu'à l'approche du viewport
+ * (IntersectionObserver + marge 240 px). Les milliers de sprites hors écran du sommaire ne
+ * génèrent plus autant de requêtes au chargement (lot D 27/12/2026, perf publique).
+ */
+function LazySprite({
+    src,
+    alt = "",
+    width,
+    height,
+    className,
+}: {
+    src: string;
+    alt?: string;
+    width: number;
+    height: number;
+    className?: string;
+}) {
+    const ref = useRef<HTMLImageElement | null>(null);
+    const [shouldLoad, setShouldLoad] = useState(false);
+    useEffect(() => {
+        setShouldLoad(false);
+        const el = ref.current;
+        if (!el) return;
+        if (typeof IntersectionObserver === "undefined") {
+            setShouldLoad(true);
+            return;
+        }
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries.some((entry) => entry.isIntersecting)) {
+                    setShouldLoad(true);
+                    observer.disconnect();
+                }
+            },
+            { rootMargin: "240px" }
+        );
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [src]);
+    return (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+            ref={ref}
+            src={shouldLoad ? src : undefined}
+            data-src={src}
+            alt={alt}
+            width={width}
+            height={height}
+            decoding="async"
+            loading="lazy"
+            fetchPriority="low"
+            className={className}
+        />
+    );
+}
+
+export function BestiaryHubClient({ hub, labels, locale = "fr" }: BestiaryHubClientProps) {
+    const fr = locale !== "en";
     const router = useRouter();
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedSuperRace, setSelectedSuperRace] = useState<string>("ALL");
+    const [selectedLevelId, setSelectedLevelId] = useState<string>(ALL_LEVELS_ID);
     const [visibleFamiliesCount, setVisibleFamiliesCount] = useState(FAMILIES_PER_PAGE);
     const [visibleMonstersCount, setVisibleMonstersCount] = useState(MONSTERS_PER_PAGE);
+    const levelBracket = useMemo(() => findLevelBracket(selectedLevelId), [selectedLevelId]);
+    const levelOptions = useMemo(
+        () => [
+            { value: ALL_LEVELS_ID, label: fr ? "Tous les niveaux" : "All levels", icon: null },
+            ...BOSS_LEVEL_BRACKETS.filter((bracket) => bracket.id !== ALL_LEVELS_ID).map((bracket) => ({
+                value: bracket.id,
+                label: fr ? `Niv. ${bracket.min} — ${bracket.max}` : `Lvl ${bracket.min} — ${bracket.max}`,
+                icon: null,
+            })),
+        ],
+        [fr]
+    );
 
     // Collect super races
     const superRaces = useMemo(() => {
@@ -44,7 +123,12 @@ export function BestiaryHubClient({ hub, labels }: BestiaryHubClientProps) {
     // Filtered data
     const { filteredFamilies, matchedMonsters } = useMemo(() => {
         if (!cleanQuery) {
-            let families = hub.families;
+            let families = hub.families.map((family) => ({
+                ...family,
+                monsters: family.monsters.filter((monster) =>
+                    matchesLevelBracket(monster.level, levelBracket)
+                ),
+            })).filter((family) => family.monsters.length > 0);
             if (selectedSuperRace !== "ALL") {
                 families = families.filter(f => f.superRaceName === selectedSuperRace);
             }
@@ -70,8 +154,10 @@ export function BestiaryHubClient({ hub, labels }: BestiaryHubClientProps) {
             }
 
             const familyNameMatch = (family.name || "").toLowerCase().includes(cleanQuery);
-            const monstersMatching = family.monsters.filter(m =>
-                m.name.toLowerCase().includes(cleanQuery) || familyNameMatch
+            const monstersMatching = family.monsters.filter(
+                (m) =>
+                    matchesLevelBracket(m.level, levelBracket) &&
+                    (m.name.toLowerCase().includes(cleanQuery) || familyNameMatch)
             );
 
             if (monstersMatching.length > 0) {
@@ -91,7 +177,7 @@ export function BestiaryHubClient({ hub, labels }: BestiaryHubClientProps) {
         }
 
         return { filteredFamilies: matchingFamilies, matchedMonsters: matches };
-    }, [hub.families, cleanQuery, selectedSuperRace, labels.otherFamily]);
+    }, [hub.families, cleanQuery, selectedSuperRace, labels.otherFamily, levelBracket]);
 
     const isSearching = cleanQuery.length > 0;
 
@@ -124,6 +210,18 @@ export function BestiaryHubClient({ hub, labels }: BestiaryHubClientProps) {
                             </button>
                         )}
                     </div>
+
+                    {/* Filtre niveau (même échelle que /boss et le dashboard interne) */}
+                    <FilterDropdown
+                        value={selectedLevelId}
+                        onChange={(value) => {
+                            setSelectedLevelId(value);
+                            setVisibleFamiliesCount(FAMILIES_PER_PAGE);
+                            setVisibleMonstersCount(MONSTERS_PER_PAGE);
+                        }}
+                        options={levelOptions}
+                        ariaLabel={fr ? "Filtrer par tranche de niveau" : "Filter by level range"}
+                    />
 
                     {/* Result counter */}
                     <div className="flex items-center px-3 py-2 rounded-lg bg-background/50 border border-border text-xs text-muted-foreground shrink-0 font-medium">
@@ -187,13 +285,11 @@ export function BestiaryHubClient({ hub, labels }: BestiaryHubClientProps) {
                                 const content = (
                                     <>
                                         {sprite ? (
-                                            <img
+                                            <LazySprite
                                                 src={sprite}
                                                 alt=""
-                                                width={32}
-                                                height={32}
-                                                decoding="async"
-                                                loading="lazy"
+                                                width={30}
+                                                height={30}
                                                 className="h-8 w-8 shrink-0 object-contain"
                                             />
                                         ) : null}
@@ -290,13 +386,11 @@ export function BestiaryHubClient({ hub, labels }: BestiaryHubClientProps) {
                                         const content = (
                                             <>
                                                 {sprite ? (
-                                                    <img
+                                                    <LazySprite
                                                         src={sprite}
                                                         alt=""
                                                         width={30}
                                                         height={30}
-                                                        decoding="async"
-                                                        loading="lazy"
                                                         className="h-7.5 w-7.5 shrink-0 object-contain"
                                                     />
                                                 ) : null}

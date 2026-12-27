@@ -12,6 +12,7 @@ import { getUserContext } from "@/server/actions/user-actions";
 import { getServerI18n } from "@/lib/i18n/server";
 import { getAppBaseUrl } from "@/lib/utils";
 import { BestiaryHubClient } from "./_components/bestiary-hub-client";
+import { PublicBestiaryDirectory } from "@/components/public/PublicBestiaryDirectory";
 
 /**
  * **Sommaire du bestiaire** (`/bestiaire`) — la page qui *lie* les fiches de monstres.
@@ -158,7 +159,9 @@ export default async function BestiaryHubPage() {
                     </div>
                 </header>
 
-                <BestiaryHubClient hub={hub} labels={labels} />
+                <PublicBestiaryDirectory active="bestiary" locale={locale} />
+
+                <BestiaryHubClient hub={hub} labels={labels} locale={locale} />
 
                 {laterIndexableFamilies.length > 0 && (
                     <section aria-labelledby="bestiaire-index-documente" className="mt-10 border-t border-border pt-6">

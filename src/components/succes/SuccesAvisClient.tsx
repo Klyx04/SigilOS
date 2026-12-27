@@ -246,6 +246,7 @@ export function SuccesAvisClient({
   const [seekPendingId, setSeekPendingId] = useState<string | null>(null);
   const [directory, setDirectory] = useState<DirectoryAchievement[]>([]);
   const [directoryLoading, setDirectoryLoading] = useState(false);
+  const [directoryError, setDirectoryError] = useState<string | null>(null);
   const [expandedAchievementId, setExpandedAchievementId] = useState<string | null>(null);
   const [memberQuery, setMemberQuery] = useState("");
   const [classFilter, setClassFilter] = useState("all");
@@ -397,10 +398,12 @@ export function SuccesAvisClient({
   useEffect(() => {
     if (mode !== "guilde" || !selectedDungeon || !canViewGuildSucces) {
       setDirectory([]);
+      setDirectoryError(null);
       return;
     }
     let cancelled = false;
     setDirectoryLoading(true);
+    setDirectoryError(null);
     getDungeonDirectory(guildId, selectedDungeon.id)
       .then((res) => {
         if (cancelled) return;
@@ -416,9 +419,17 @@ export function SuccesAvisClient({
               null
             );
           });
+        } else {
+          setDirectory([]);
+          setDirectoryError(res.error || "Impossible de charger l'annuaire de guilde.");
         }
       })
-      .catch(() => {})
+      .catch(() => {
+        if (!cancelled) {
+          setDirectory([]);
+          setDirectoryError("Impossible de charger l'annuaire de guilde.");
+        }
+      })
       .finally(() => {
         if (!cancelled) setDirectoryLoading(false);
       });
@@ -1042,6 +1053,8 @@ export function SuccesAvisClient({
                           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                           Chargement de l&apos;annuaire de guilde…
                         </div>
+                      ) : directoryError ? (
+                        <p className="py-10 text-center text-sm text-danger">{directoryError}</p>
                       ) : directory.length === 0 ? (
                         <p className="py-10 text-center text-sm text-muted-foreground">
                           Aucun succès à répartir pour ce donjon.

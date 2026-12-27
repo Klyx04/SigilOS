@@ -181,7 +181,12 @@ export function SuccesBossQuests({ guildId, data, bossName }: { guildId: string;
                                                                 img.src = QUEST_ICON_FALLBACK;
                                                                 return;
                                                             }
-                                                            img.src = QUEST_ICON_FINAL;
+                                                            if (img.dataset.fallback === "1") {
+                                                                img.dataset.fallback = "2";
+                                                                img.src = QUEST_ICON_FINAL;
+                                                                return;
+                                                            }
+                                                            img.style.display = "none";
                                                         }}
                                                     />
                                                 </div>

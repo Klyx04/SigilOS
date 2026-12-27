@@ -25,7 +25,7 @@ import {
 import { cn } from "@/lib/utils";
 import { cleanDofusText, isRenderableDofusEffectLine, normalizeSpellEffectDetails } from "@/lib/dofus-spells";
 import { formatDofusEffectLine, SpellDamageSummaryChips } from "@/lib/dofus-effects-formatter";
-import { resolveMonsterDisplayImageUrl, resolveSpellIconUrl } from "@/lib/dofus-image-url";
+import { isSafeDofusImageSrc, resolveMonsterDisplayImageUrl, resolveSpellIconUrl } from "@/lib/dofus-image-url";
 import type { BountyFichePayload } from "@/server/actions/bounty-actions";
 import { SuccesBossEncyclo } from "@/components/succes/SuccesBossEncyclo";
 import { SpellRangeGrid } from "@/components/succes/SpellRangeGrid";
@@ -245,7 +245,9 @@ export function BountyFicheView({
                                     .filter((line: string) => isRenderableDofusEffectLine(line));
                                 const iconSrc =
                                     resolveSpellIconUrl(s.unityIconId) ||
-                                    (typeof s.imageUrl === "string" && s.imageUrl.trim() ? s.imageUrl : null);
+                                    (typeof s.imageUrl === "string" && isSafeDofusImageSrc(s.imageUrl)
+                                        ? s.imageUrl
+                                        : null);
                                 return (
                                     <div
                                         key={s.id ?? index}

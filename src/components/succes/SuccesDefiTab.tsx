@@ -208,13 +208,14 @@ export function SuccesDefiTab({
         }
     }
 
+    const memberIds = new Set(members.map((member) => member.id));
     const completedMembers = selected
-        ? progress.filter((p) => p.defiId === selected.id)
+        ? progress.filter((p) => p.defiId === selected.id && memberIds.has(p.profileId))
         : [];
     const completedProfileIds = new Set(completedMembers.map((p) => p.profileId));
     const pendingMembers = members.filter((m) => !completedProfileIds.has(m.id));
     const completedPct = members.length > 0
-        ? Math.round((completedMembers.length / members.length) * 100)
+        ? Math.min(100, Math.max(0, Math.round((completedMembers.length / members.length) * 100)))
         : 0;
 
     useEffect(() => {

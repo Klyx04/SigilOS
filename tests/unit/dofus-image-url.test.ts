@@ -290,6 +290,14 @@ describe("resolveMonsterDisplayImageUrl — apparence sprite=1, jamais un id de 
         expect(resolveMonsterDisplayImageUrl(null, 8062)).toBe("/api/assets-dofus/monsters/8062");
         expect(resolveMonsterDisplayImageUrl("", undefined)).toBeNull();
     });
+
+    it("rejette les URL arbitraires (jamais d'hôte externe ni de javascript: dans img src)", () => {
+        expect(resolveMonsterDisplayImageUrl("https://evil.example.com/x.png")).toBeNull();
+        expect(resolveMonsterDisplayImageUrl("javascript:alert(1)")).toBeNull();
+        expect(resolveMonsterDisplayImageUrl("javascript:alert(1)", 8062)).toBe(
+            "/api/assets-dofus/monsters/8062"
+        );
+    });
 });
 
 describe("isSafeDofusImageSrc — rien d'arbitraire ne part dans une URL du DOM", () => {

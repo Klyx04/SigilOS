@@ -77,16 +77,19 @@ export async function getUserTitansData(guildId: string): Promise<ActionResponse
             const key = norm(titan.name);
             let dofusdbId = titan.dofusdbId ?? null;
             if (!dofusdbId) {
-                const candidates = catalog.filter((row) => {
-                    const candidateKey = norm(row.name);
-                    return (
-                        candidateKey === key ||
-                        (candidateKey.length >= 4 && (key.includes(candidateKey) || candidateKey.includes(key)))
-                    );
-                });
+                const exact = catalog.filter((row) => norm(row.name) === key);
+                const fuzzy = exact.length > 0
+                    ? []
+                    : catalog.filter((row) => {
+                          const candidateKey = norm(row.name);
+                          return candidateKey.length >= 4 && (key.includes(candidateKey) || candidateKey.includes(key));
+                      });
+                const pool = exact.length > 0 ? exact : fuzzy;
+                const titanPool = pool.filter(
+                    (row) => row.raceId === 324 || norm(row.raceName ?? "") === "titans"
+                );
                 const titanRow =
-                    candidates.find((row) => row.raceId === 324 || norm(row.raceName ?? "") === "titans") ??
-                    candidates[0];
+                    titanPool.length === 1 ? titanPool[0] : exact.length === 1 ? exact[0] : null;
                 dofusdbId = titanRow?.monsterId ?? null;
             }
             const fallback = TITAN_FALLBACK_QUESTS[key];

@@ -358,35 +358,11 @@ function parseAnkamaCdnImageUrl(rawUrl: string): { type: DofusAssetType; id: str
 }
 
 /**
- * Normalise une URL d'asset **telle qu'elle est stockée** vers la forme que le navigateur doit
- * demander : `/api/assets-dofus/{type}/{id}` (proxy auto-siphon, jamais de 404).
- *
- * 🐛 Mesure beta du 27/09/2026 (page God « Avis de recherche ») : les portraits sont stockés
- * `/uploads/assets-dofus/monsters/N.webp`. Ce chemin n'est **pas** servi par le standalone tant
- * que le WebP n'a pas été siphonné — mesuré : `/uploads/…/4834.webp` → **404**, puis le même
- * fichier via `/api/uploads/…` → **200**, et le chemin brut repasse à 200 **après** un passage
- * par le proxy (c'est le proxy qui l'a téléchargé). Rendu brut, il donnait donc une image KO
- * dans God alors que l'onglet Succès (même avis, via le proxy) l'affichait : deux pages, deux
- * formes d'URL.
- *
- * Cascade (la première règle qui s'applique gagne) :
- *   1. vide ⇒ proxy depuis `id` (ou `null` : l'appelant garde SON repli) ;
- *   2. URL interne du proxy ⇒ conservée (idempotent) ;
- *   3. chemin legacy `/uploads/assets-dofus/{type}/{id}.{ext}` ⇒ proxy depuis l'id du chemin
- *      (**même type** uniquement : on ne sert pas l'asset d'un autre type sous cette route).
- *      Pour un **sort**, la forme `sort_<n>.webp` passe par l'**espace d'icône**
- *      (`resolveSpellIconUrl`) : `n` y est un iconId, pas un id de sort ;
- *   4. URL absolue DofusDB / Ankama CDN ⇒ proxy interne ; autre hôte ⇒ conservée ;
- *   5. nom nu (`4834.webp`) ⇒ proxy depuis ce nom ;
- *   6. chemin local **dans nos dossiers servis** (`/api/assets-dofus/…`, `/game-data/…`,
- *      `/uploads/…`, `/assets/…`) ⇒ conservé ; tout autre chemin ou hôte ⇒ **repli canonique**
- *      (la sortie de cette fonction est posée dans le DOM : elle ne doit jamais être arbitraire).
- */
-/**
  * Image d'affichage d'un monstre : conserve les chemins locaux/proxy, convertit
  * une URL DofusDB en espace apparence (`sprite=1`, car le nombre d'une URL
  * `img/monsters/{n}` est un `gfxId`, jamais l'id de l'entité) et ne retombe
- * sur l'id d'entité que s'il est explicitement fourni.
+ * sur l'id d'entité que s'il est explicitement fourni. Toute valeur non
+ * reconnue est rejetée (`null`) — jamais d'URL arbitraire dans `<img src>`.
  */
 export function resolveMonsterDisplayImageUrl(
     raw: string | null | undefined,
@@ -411,9 +387,34 @@ export function resolveMonsterDisplayImageUrl(
     if (monsterId != null && String(monsterId).trim() !== "") {
         return resolveDofusAssetImageUrl("monsters", monsterId);
     }
-    return value || null;
+    return null;
 }
 
+/**
+ * Normalise une URL d'asset **telle qu'elle est stockée** vers la forme que le navigateur doit
+ * demander : `/api/assets-dofus/{type}/{id}` (proxy auto-siphon, jamais de 404).
+ *
+ * 🐛 Mesure beta du 27/09/2026 (page God « Avis de recherche ») : les portraits sont stockés
+ * `/uploads/assets-dofus/monsters/N.webp`. Ce chemin n'est **pas** servi par le standalone tant
+ * que le WebP n'a pas été siphonné — mesuré : `/uploads/…/4834.webp` → **404**, puis le même
+ * fichier via `/api/uploads/…` → **200**, et le chemin brut repasse à 200 **après** un passage
+ * par le proxy (c'est le proxy qui l'a téléchargé). Rendu brut, il donnait donc une image KO
+ * dans God alors que l'onglet Succès (même avis, via le proxy) l'affichait : deux pages, deux
+ * formes d'URL.
+ *
+ * Cascade (la première règle qui s'applique gagne) :
+ *   1. vide ⇒ proxy depuis `id` (ou `null` : l'appelant garde SON repli) ;
+ *   2. URL interne du proxy ⇒ conservée (idempotent) ;
+ *   3. chemin legacy `/uploads/assets-dofus/{type}/{id}.{ext}` ⇒ proxy depuis l'id du chemin
+ *      (**même type** uniquement : on ne sert pas l'asset d'un autre type sous cette route).
+ *      Pour un **sort**, la forme `sort_<n>.webp` passe par l'**espace d'icône**
+ *      (`resolveSpellIconUrl`) : `n` y est un iconId, pas un id de sort ;
+ *   4. URL absolue DofusDB / Ankama CDN ⇒ proxy interne ; autre hôte ⇒ conservée ;
+ *   5. nom nu (`4834.webp`) ⇒ proxy depuis ce nom ;
+ *   6. chemin local **dans nos dossiers servis** (`/api/assets-dofus/…`, `/game-data/…`,
+ *      `/uploads/…`, `/assets/…`) ⇒ conservé ; tout autre chemin ou hôte ⇒ **repli canonique**
+ *      (la sortie de cette fonction est posée dans le DOM : elle ne doit jamais être arbitraire).
+ */
 export function normalizeDofusAssetStoredUrl(
     type: DofusAssetType,
     raw: string | null | undefined,

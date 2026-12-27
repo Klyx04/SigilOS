@@ -168,6 +168,7 @@ export function SuccesAvisTracker({
       return;
     }
     let cancelled = false;
+    setFiche(null);
     setLoadingFiche(true);
     getBountyFiche(selectedId)
       .then((res) => {

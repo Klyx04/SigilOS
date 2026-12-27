@@ -27,7 +27,7 @@ import {
 import { mergeDofensiveSpells } from "@/lib/dofensive-spells";
 import { cleanDofusText, isRenderableDofusEffectLine, normalizeSpellEffectDetails } from "@/lib/dofus-spells";
 import { formatDofusEffectLine, SpellDamageSummaryChips } from "@/lib/dofus-effects-formatter";
-import { resolveDofusAssetImageUrl, resolveSpellIconUrl } from "@/lib/dofus-image-url";
+import { isSafeDofusImageSrc, resolveMonsterDisplayImageUrl, resolveSpellIconUrl } from "@/lib/dofus-image-url";
 import { SpellRangeGrid } from "@/components/succes/SpellRangeGrid";
 import { MonsterStatsSummary } from "@/components/succes/MonsterStatsSummary";
 import { SuccesBossEncyclo, type EncycloGradeView, type EncycloView } from "@/components/succes/SuccesBossEncyclo";
@@ -64,7 +64,7 @@ interface TitanProgressEntry {
 
 function titanImage(t: Titan, stats?: any): string | null {
     const src = stats?.imageUrl || t.imageUrl;
-    return resolveDofusAssetImageUrl("monsters", t.dofusdbId, src) ?? src ?? null;
+    return resolveMonsterDisplayImageUrl(src, t.dofusdbId);
 }
 
 function TitanImage({
@@ -460,7 +460,8 @@ export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit:
                                             .filter((line: string) => isRenderableDofusEffectLine(line));
                                         const iconSrc =
                                             resolveSpellIconUrl(spell.unityIconId) ||
-                                            (typeof spell.imageUrl === "string" && spell.imageUrl.trim()
+                                            (typeof spell.imageUrl === "string" &&
+                                            isSafeDofusImageSrc(spell.imageUrl)
                                                 ? spell.imageUrl
                                                 : null);
                                         return (

@@ -19,7 +19,7 @@ import {
 } from "@/server/actions/dofensive-actions";
 import { getAnomalyBossBattleMap, getAnomalyBossFamily } from "@/server/actions/anomaly-boss-actions";
 import { cn } from "@/lib/utils";
-import { resolveDofusAssetImageUrl, resolveMonsterDisplayImageUrl, resolveSpellIconUrl } from "@/lib/dofus-image-url";
+import { isSafeDofusImageSrc, resolveMonsterDisplayImageUrl, resolveSpellIconUrl } from "@/lib/dofus-image-url";
 import { toast } from "sonner";
 import { getWorldName } from "@/lib/dofus-assets";
 import { BRAND_ICONS } from "@/lib/source-icons";
@@ -68,13 +68,12 @@ function MonsterImage({
 }) {
     const targetId = monsterId ?? assetId;
     const resolveSrc = () => {
-        if (assetType === "monsters" && targetId != null && String(targetId).trim() !== "") {
-            return resolveDofusAssetImageUrl("monsters", targetId, src) ?? resolveMonsterDisplayImageUrl(src, targetId);
+        if (assetType === "monsters") {
+            return resolveMonsterDisplayImageUrl(src, targetId);
         }
-        if (assetType === "monsters") return resolveMonsterDisplayImageUrl(src);
         return targetId
             ? `/api/assets-dofus/${assetType}/${targetId}${src ? `?url=${encodeURIComponent(src)}` : ''}`
-            : (src || null);
+            : (isSafeDofusImageSrc(src) ? src! : null);
     };
     const initialSrc = resolveSrc();
     const [currentSrc, setCurrentSrc] = useState<string | null>(initialSrc);
@@ -90,7 +89,7 @@ function MonsterImage({
     }, [src, targetId, assetType]);
 
     const handleError = () => {
-        if (!triedRemote && src && currentSrc !== src) {
+        if (!triedRemote && src && currentSrc !== src && isSafeDofusImageSrc(src)) {
             setTriedRemote(true);
             setCurrentSrc(src);
         } else {

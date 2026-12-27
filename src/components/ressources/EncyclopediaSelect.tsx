@@ -46,6 +46,7 @@ export function EncyclopediaSelect({
     className?: string;
 }) {
     const [open, setOpen] = useState(false);
+    const [alignRight, setAlignRight] = useState(false);
     const [query, setQuery] = useState("");
     const [activeIndex, setActiveIndex] = useState(0);
     const rootRef = useRef<HTMLDivElement>(null);
@@ -79,6 +80,8 @@ export function EncyclopediaSelect({
             setActiveIndex(0);
             return;
         }
+        const rect = rootRef.current?.getBoundingClientRect();
+        if (rect) setAlignRight(rect.left + 352 > window.innerWidth - 16);
         const timer = setTimeout(() => searchRef.current?.focus(), 0);
         return () => clearTimeout(timer);
     }, [open]);
@@ -135,7 +138,7 @@ export function EncyclopediaSelect({
             </button>
 
             {open && (
-                <div className="da-encyclo-select-menu">
+                <div className={cn("da-encyclo-select-menu", alignRight && "da-encyclo-select-menu-right")}>
                     {searchable && (
                         <div className="da-encyclo-select-search-wrap">
                             <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />

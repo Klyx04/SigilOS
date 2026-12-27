@@ -7693,6 +7693,7 @@ html.light [data-da="wakfu"].da-ressources-header .da-title { text-shadow: none;
   color: var(--da-ink);
   box-shadow: 0 4px 0 var(--da-outline);
 }
+.da-encyclo-select-menu-right { left: auto; right: 0; }
 .da-encyclo-select-search-wrap {
   display: flex;
   align-items: center;

@@ -223,6 +223,7 @@ export function BestiaryHubClient({ hub, labels, locale = "fr" }: BestiaryHubCli
                         }}
                         options={levelOptions}
                         ariaLabel={fr ? "Filtrer par tranche de niveau" : "Filter by level range"}
+                        align="right"
                     />
 
                     {/* Result counter */}

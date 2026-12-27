@@ -103,6 +103,12 @@ export function isMemberOnline(member: DirectoryMemberLike, nowMs: number): bool
     return last !== null && nowMs - last >= 0 && nowMs - last < ONLINE_THRESHOLD_MS;
 }
 
+/** Absence déclarée mais pas encore commencée. */
+export function isMemberUpcomingVacation(member: DirectoryMemberLike, nowMs: number): boolean {
+    const start = toMs(member.vacationStart);
+    return start !== null && start > nowMs;
+}
+
 export function isMemberOnTrial(member: DirectoryMemberLike, nowMs: number): boolean {
     if (member.trialValidated !== false || !member.trialEndsAt) return false;
     const ends = toMs(member.trialEndsAt);
@@ -116,7 +122,12 @@ export function matchesDirectoryStatus(
 ): boolean {
     switch (status) {
         case "online":
-            return isMemberOnline(member, nowMs);
+            // Aligné sur la carte : une absence en cours ou à venir prime sur « En ligne ».
+            return (
+                isMemberOnline(member, nowMs) &&
+                !isMemberOnVacation(member, nowMs) &&
+                !isMemberUpcomingVacation(member, nowMs)
+            );
         case "vacation":
             return isMemberOnVacation(member, nowMs);
         case "staff":

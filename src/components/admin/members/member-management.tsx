@@ -77,7 +77,8 @@ export default function MemberManagement({
     // page est leur garde, donc **aucune permission ni entrée de menu** à inventer (brief §7-2).
     const visibleTabs = TABS.filter(
         (tab) =>
-            !["anciennete", "essai", "bienvenue"].includes(tab.id) || canManageMembers,
+            (tab.id !== "anciennete" || canManageMembers) &&
+            (tab.id === "essai" || tab.id === "bienvenue" ? canManageMembers : true),
     );
     const [activeTab, setActiveTab] = useState<MembersTab>(() => {
         const requested = initialTab as MembersTab | undefined;

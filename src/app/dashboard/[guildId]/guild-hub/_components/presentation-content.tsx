@@ -244,7 +244,7 @@ export default async function PresentationContent({
                                         className="flex items-center justify-between gap-3 py-2.5"
                                     >
                                         <span className="inline-flex min-w-0 items-center gap-3">
-                                            <StaffAvatar member={member} resolved={staffDirectory[member.pseudo]} />
+                                            <StaffAvatar member={member} resolved={staffDirectory[member.pseudo.trim()]} />
                                             <span className="min-w-0">
                                                 <span className="block truncate text-sm font-semibold text-foreground">
                                                     {member.pseudo}

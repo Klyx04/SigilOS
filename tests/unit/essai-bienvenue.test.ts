@@ -8,13 +8,21 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 
-const { mockDb, mockGetUserContext } = vi.hoisted(() => ({
+const { mockDb, mockGetUserContext, mockRateLimit, mockDiscord, mockSetMemberTrialState } = vi.hoisted(() => ({
+    mockRateLimit: vi.fn(),
+    mockDiscord: {
+        sendChannelMessage: vi.fn(),
+        createForumPost: vi.fn(),
+        fetchGuildRoles: vi.fn(),
+        validateChannelBelongsToGuild: vi.fn(),
+    },
+    mockSetMemberTrialState: vi.fn(),
     mockDb: {
-        guildConfig: { findUnique: vi.fn(), update: vi.fn() },
+        guildConfig: { findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
         trialChecklistTemplate: { findMany: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() },
         trialChecklistTemplateItem: { deleteMany: vi.fn(), createMany: vi.fn() },
-        memberTrialChecklist: { findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn(), update: vi.fn() },
-        memberTrialChecklistItem: { findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
+        memberTrialChecklist: { findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
+        memberTrialChecklistItem: { findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn(), update: vi.fn() },
         dungeon: { findMany: vi.fn() },
         titan: { findMany: vi.fn() },
         userProfile: { findFirst: vi.fn() },
@@ -26,9 +34,15 @@ const { mockDb, mockGetUserContext } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/prisma", () => ({ db: mockDb }));
-vi.mock("@/server/actions/user-actions", () => ({ getUserContext: mockGetUserContext }));
+vi.mock("@/lib/ratelimit", () => ({ rateLimit: mockRateLimit }));
+vi.mock("@/server/actions/user-actions", () => ({
+    getUserContext: mockGetUserContext,
+    invalidateGuildCache: vi.fn().mockResolvedValue(undefined),
+}));
+vi.mock("@/server/discord", () => mockDiscord);
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/auth", () => ({ auth: vi.fn().mockResolvedValue({ user: { id: "user-staff" } }) }));
-vi.mock("@/server/actions/member-lifecycle-actions", () => ({ setMemberTrialState: vi.fn() }));
+vi.mock("@/server/actions/member-lifecycle-actions", () => ({ setMemberTrialState: mockSetMemberTrialState }));
 
 import {
     buildTrialSnapshot,
@@ -39,7 +53,16 @@ import {
     summarizeTrialProgress,
     TRIAL_CRITERION_KINDS,
 } from "@/lib/trial-checklist";
-import { getTrialTemplates, getTrialChecklistForProfile } from "@/server/actions/trial-checklist-actions";
+import {
+    getTrialTemplates,
+    getTrialChecklistForProfile,
+    toggleMemberTrialItem,
+} from "@/server/actions/trial-checklist-actions";
+import {
+    saveWelcomeTemplate,
+    sendWelcomeEmbed,
+    updateWelcomeSettingsAdmin,
+} from "@/server/actions/welcome-actions";
 
 const read = (path: string) => readFileSync(path, "utf8");
 const codeOnly = (path: string) =>
@@ -68,6 +91,12 @@ const MEMBER = {
 beforeEach(() => {
     vi.clearAllMocks();
     mockGetUserContext.mockResolvedValue(STAFF);
+    mockRateLimit.mockResolvedValue({ success: true });
+    mockDiscord.fetchGuildRoles.mockResolvedValue([{ id: "123456789", name: "Staff" }]);
+    mockDiscord.sendChannelMessage.mockResolvedValue("msg-1");
+    mockDiscord.createForumPost.mockResolvedValue({ id: "thread-1" });
+    mockDiscord.validateChannelBelongsToGuild.mockResolvedValue(true);
+    mockSetMemberTrialState.mockResolvedValue({ success: true });
 });
 
 describe("essai — règles pures", () => {
@@ -126,7 +155,20 @@ describe("bienvenue — placeholders et whitelist", () => {
     it("filtre les pings sur la whitelist et construit la ligne de mention", () => {
         expect(filterAllowedPingRoleIds(["r1", "r2", "r3", "r1"], ["r1", "r3"])).toEqual(["r1", "r3"]);
         expect(filterAllowedPingRoleIds(["r2"], [])).toEqual([]);
-        expect(buildWelcomeMentionLine(["r1", "r3"])).toBe("<@&r1> <@&r3>");
+        expect(buildWelcomeMentionLine(["123456789", "pas-un-id", "987654321"])).toBe("<@&123456789> <@&987654321>");
+    });
+
+    it("n'interprète ni les motifs $ ni les placeholders contenus dans un pseudo", () => {
+        const out = fillWelcomeTemplate("{pseudo} chez {guild}", {
+            memberMention: "<@123456789012345678>",
+            memberName: "{guild} $& $$",
+            guild: "STELLIUM",
+            classe: "Iop",
+            niveau: "200",
+            succes: "10",
+            serveur: "Dracorinos",
+        });
+        expect(out).toBe("{guild} $& $$ chez STELLIUM");
     });
 });
 
@@ -174,6 +216,208 @@ describe("essai — actions gardées et persistance", () => {
     });
 });
 
+describe("bienvenue — actions gardées, whitelist et fail-closed", () => {
+    const GUILD_ID = "123456789012345678";
+    const WELCOME_CONFIG = {
+        id: "guild-cuid",
+        name: "STELLIUM",
+        welcomeNotifyChannelId: "111111111111111111",
+        welcomeChannelType: "text",
+        welcomePingRoleIds: ["123456789"],
+        presentationBannerUrl: null,
+        dofusServerName: "Dracorinos",
+        presentationServer: null,
+    };
+    const MEMBER_PROFILE = {
+        pseudoDofus: "Wylan",
+        discordNickname: "Wylan",
+        classe: "iop",
+        dofusLevel: 200,
+        successPoints: 5000,
+        achievementPoints: 0,
+        user: {
+            name: "Wylan",
+            image: "https://cdn/x.png",
+            accounts: [{ providerAccountId: "123456789012345678" }],
+        },
+    };
+
+    beforeEach(() => {
+        mockDb.guildConfig.findUnique.mockResolvedValue(WELCOME_CONFIG);
+        mockDb.userProfile.findFirst.mockResolvedValue(MEMBER_PROFILE);
+        mockDb.guildConfig.updateMany.mockResolvedValue({ count: 1 });
+        mockDb.guildConfig.update.mockResolvedValue({});
+    });
+
+    it("refuse l'envoi à un non-staff avant toute lecture DB", async () => {
+        mockGetUserContext.mockResolvedValue(MEMBER);
+        const res = await sendWelcomeEmbed(GUILD_ID, {});
+        expect(res.success).toBe(false);
+        expect(mockDb.guildConfig.findUnique).not.toHaveBeenCalled();
+        expect(mockDiscord.sendChannelMessage).not.toHaveBeenCalled();
+    });
+
+    it("n'envoie que les rôles whitelistés et remplit les placeholders", async () => {
+        const res = await sendWelcomeEmbed(GUILD_ID, {
+            member: { profileId: "profile-x" },
+            title: "Bienvenue {pseudo}",
+            description: "Salut {member} ({classe} niv. {niveau}, {succes} succès) chez {guild}",
+            roleIds: ["123456789", "999999999"],
+        });
+        expect(res.success).toBe(true);
+        expect(mockDiscord.sendChannelMessage).toHaveBeenCalledTimes(1);
+        const [channelId, , options] = mockDiscord.sendChannelMessage.mock.calls[0] as [
+            string,
+            string,
+            { mentionContent: string; embedTitle: string; embedDescription: string },
+        ];
+        expect(channelId).toBe("111111111111111111");
+        expect(options.mentionContent).toBe("<@&123456789> <@123456789012345678>");
+        expect(options.mentionContent).not.toContain("999999999");
+        expect(options.embedTitle).toBe("Bienvenue Wylan");
+        expect(options.embedDescription).toBe("Salut <@123456789012345678> (Iop niv. 200, 5\u202f000 succès) chez STELLIUM");
+    });
+
+    it("publie dans un forum quand le salon est configuré en forum", async () => {
+        mockDb.guildConfig.findUnique.mockResolvedValue({ ...WELCOME_CONFIG, welcomeChannelType: "forum" });
+        const res = await sendWelcomeEmbed(GUILD_ID, {
+            member: { profileId: "profile-x" },
+            title: "Bienvenue {pseudo}",
+            description: "Salut {member}",
+        });
+        expect(res.success).toBe(true);
+        expect(mockDiscord.createForumPost).toHaveBeenCalledTimes(1);
+        expect(mockDiscord.sendChannelMessage).not.toHaveBeenCalled();
+    });
+
+    it("refuse d'effacer la whitelist si Discord ne fournit pas les rôles (fail-closed)", async () => {
+        mockDiscord.fetchGuildRoles.mockRejectedValue(new Error("Discord down"));
+        const res = await updateWelcomeSettingsAdmin(GUILD_ID, {
+            enabled: true,
+            dashboardEnabled: true,
+            discordEnabled: true,
+            channelId: "111111111111111111",
+            channelType: "text",
+            pingRoleIds: ["123456789"],
+        });
+        expect(res.success).toBe(false);
+        expect(mockDb.guildConfig.update).not.toHaveBeenCalled();
+    });
+
+    it("filtre les rôles sur ceux réellement présents côté Discord", async () => {
+        const res = await updateWelcomeSettingsAdmin(GUILD_ID, {
+            enabled: true,
+            dashboardEnabled: true,
+            discordEnabled: true,
+            channelId: "111111111111111111",
+            channelType: "text",
+            pingRoleIds: ["123456789", "999999999"],
+        });
+        expect(res.success).toBe(true);
+        expect(mockDb.guildConfig.update).toHaveBeenCalledWith(
+            expect.objectContaining({
+                data: expect.objectContaining({ welcomePingRoleIds: ["123456789"] }),
+            }),
+        );
+    });
+
+    it("enregistre le modèle manuel dans son champ dédié sans écraser l'accueil automatique", async () => {
+        const res = await saveWelcomeTemplate(GUILD_ID, { title: "Titre {pseudo}", description: "Description test" });
+        expect(res.success).toBe(true);
+        const call = mockDb.guildConfig.updateMany.mock.calls[0][0] as { data: Record<string, unknown> };
+        expect(call.data.welcomeEmbedDescription).toBe("Description test");
+        expect(call.data.welcomeEmbedTitle).toBe("Titre {pseudo}");
+        expect(call.data).not.toHaveProperty("welcomeDiscordMessageTemplate");
+    });
+});
+
+describe("essai — coche, note et validation automatique", () => {
+    const GUILD_ID = "123456789012345678";
+
+    beforeEach(() => {
+        mockDb.guildConfig.findUnique.mockResolvedValue({ id: "guild-cuid", discordGuildId: GUILD_ID });
+        mockDb.memberTrialChecklist.update.mockResolvedValue({});
+        mockDb.memberTrialChecklist.updateMany.mockResolvedValue({ count: 1 });
+        mockDb.memberTrialChecklistItem.findMany.mockResolvedValue([{ required: true, checked: true }]);
+    });
+
+    it("une note seule ne réécrit pas la preuve de coche et ne relance pas la validation", async () => {
+        const checkedAt = new Date("2026-12-20T10:00:00.000Z");
+        mockDb.memberTrialChecklistItem.findFirst.mockResolvedValue({
+            id: "it1",
+            checklistId: "chk1",
+            checked: true,
+            checklist: {
+                id: "chk1",
+                profileId: "profile-x",
+                discordId: null,
+                autoValidate: true,
+                validatedAt: null,
+                completedAt: checkedAt,
+            },
+        });
+        const res = await toggleMemberTrialItem(GUILD_ID, { itemId: "it1", checked: true, note: "Rien à redire" });
+        expect(res.success).toBe(true);
+        expect(res.data?.autoValidated).toBe(false);
+        const update = mockDb.memberTrialChecklistItem.update.mock.calls[0][0] as { data: Record<string, unknown> };
+        expect(update.data).toEqual({ note: "Rien à redire" });
+        expect(update.data).not.toHaveProperty("checkedAt");
+        expect(update.data).not.toHaveProperty("checkedByName");
+        expect(mockDb.memberTrialChecklist.updateMany).not.toHaveBeenCalled();
+        expect(mockSetMemberTrialState).not.toHaveBeenCalled();
+    });
+
+    it("valide automatiquement une seule fois quand le dernier critère obligatoire est coché", async () => {
+        mockDb.memberTrialChecklistItem.findFirst.mockResolvedValue({
+            id: "it1",
+            checklistId: "chk1",
+            checked: false,
+            checklist: {
+                id: "chk1",
+                profileId: "profile-x",
+                discordId: null,
+                autoValidate: true,
+                validatedAt: null,
+                completedAt: null,
+            },
+        });
+        const res = await toggleMemberTrialItem(GUILD_ID, { itemId: "it1", checked: true });
+        expect(res.success).toBe(true);
+        expect(res.data?.autoValidated).toBe(true);
+        expect(mockDb.memberTrialChecklist.updateMany).toHaveBeenCalledWith({
+            where: { id: "chk1", validatedAt: null, autoValidate: true },
+            data: expect.objectContaining({ validatedAt: expect.any(Date) }),
+        });
+        expect(mockSetMemberTrialState).toHaveBeenCalledWith(
+            GUILD_ID,
+            { profileId: "profile-x" },
+            { validated: true, rolesConfirmed: false },
+        );
+    });
+
+    it("si une autre coche a déjà réservé la validation, ne rappelle pas la validation du membre", async () => {
+        mockDb.memberTrialChecklistItem.findFirst.mockResolvedValue({
+            id: "it1",
+            checklistId: "chk1",
+            checked: false,
+            checklist: {
+                id: "chk1",
+                profileId: "profile-x",
+                discordId: null,
+                autoValidate: true,
+                validatedAt: null,
+                completedAt: null,
+            },
+        });
+        mockDb.memberTrialChecklist.updateMany.mockResolvedValue({ count: 0 });
+        const res = await toggleMemberTrialItem(GUILD_ID, { itemId: "it1", checked: true });
+        expect(res.success).toBe(true);
+        expect(res.data?.autoValidated).toBe(false);
+        expect(res.data?.autoValidateBlocked).toBe("Essai déjà validé");
+        expect(mockSetMemberTrialState).not.toHaveBeenCalled();
+    });
+});
+
 describe("essai & bienvenue — schéma, migration et UI", () => {
     it("le schéma Prisma et la migration additive existent", () => {
         const schema = read("prisma/schema.prisma");
@@ -183,6 +427,7 @@ describe("essai & bienvenue — schéma, migration et UI", () => {
         expect(schema).toContain("model MemberTrialChecklistItem");
         expect(schema).toContain("welcomePingRoleIds");
         expect(schema).toContain("welcomeChannelType");
+        expect(schema).toContain("welcomeEmbedDescription");
         const migration = "prisma/migrations/20271227000000_add_trial_checklist_welcome_embed/migration.sql";
         expect(existsSync(migration)).toBe(true);
         const sql = read(migration);

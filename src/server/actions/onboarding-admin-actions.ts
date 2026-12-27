@@ -7,7 +7,7 @@ import { getUserContext } from "./user-actions";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { ActionResponse } from "./admin-actions";
-import { sendChannelMessage, fetchGuildRoles, validateChannelBelongsToGuild } from "@/server/discord";
+import { sendChannelMessage, createForumPost, fetchGuildRoles, validateChannelBelongsToGuild } from "@/server/discord";
 import { emitGuildActivity } from "./activity-actions";
 import { getDisplayName, getGameDisplayName } from "@/lib/display-name";
 
@@ -299,15 +299,24 @@ export async function sendWelcomeMessage(guildId: string, memberProfileId: strin
             // Combine role ping and user ping for maximum attention
             const pings = [groupPing, discordAccount ? memberMention : ""].filter(Boolean).join(" ");
 
-            await sendChannelMessage(channelId, "", {
-                mentionContent: pings,
-                embedTitle: `✨ Une nouvelle légende rejoint ${guild.name} !`,
+            const embedTitle = `✨ Une nouvelle légende rejoint ${guild.name} !`;
+            const embedOptions = {
+                embedTitle,
                 embedDescription: welcomeDescription,
                 embedColor: 0xf59e0b, // Amber 500
                 embedThumbnail: memberProfile.user.image || undefined,
                 embedImage: (guild as any).presentationBannerUrl || undefined,
                 embedFooter: `Souhaité par ${user.name} • SigilOS`,
-            });
+            };
+            if (guild.welcomeChannelType === "forum") {
+                const threadName = embedTitle.replace(/[*_~`<>@#]/g, "").trim().slice(0, 100) || "Bienvenue";
+                await createForumPost(channelId, threadName, pings, embedOptions);
+            } else {
+                await sendChannelMessage(channelId, "", {
+                    mentionContent: pings,
+                    ...embedOptions,
+                });
+            }
         }
 
         revalidatePath(`/dashboard/${guildId}`);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -35,6 +35,8 @@ interface WelcomeFeedClientProps {
 
 export function WelcomeFeedClient({ initialPosts, reactorNames, currentProfileId, guildId }: WelcomeFeedClientProps) {
     const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+    const [mounted, setMounted] = useState(false);
+    useEffect(() => setMounted(true), []);
 
     const visiblePosts = initialPosts.slice(0, visibleCount);
     const hasMore = visibleCount < initialPosts.length;
@@ -47,10 +49,18 @@ export function WelcomeFeedClient({ initialPosts, reactorNames, currentProfileId
                     <article key={post.id} className="da-guilde-post p-4 sm:p-5">
                         <div className="flex flex-col gap-4 sm:flex-row">
                             <div className="shrink-0">
-                                <Link href={buildProfileHref(guildId, post.profile)} className="inline-flex">
+                                <Link
+                                    href={buildProfileHref(guildId, post.profile)}
+                                    className="inline-flex"
+                                    aria-label={`Profil de ${post.profile.pseudoDofus || post.profile.user.name}`}
+                                >
                                     <span className="relative inline-flex">
                                         <Avatar className="h-11 w-11 rounded-lg border border-border-strong">
-                                            <AvatarImage src={post.profile.user.image || ""} className="object-cover" />
+                                            <AvatarImage
+                                                src={post.profile.user.image || ""}
+                                                alt=""
+                                                className="object-cover"
+                                            />
                                             <AvatarFallback className="rounded-lg bg-surface text-sm font-semibold text-muted-foreground">
                                                 {post.profile.user.name?.slice(0, 2).toUpperCase()}
                                             </AvatarFallback>
@@ -76,7 +86,11 @@ export function WelcomeFeedClient({ initialPosts, reactorNames, currentProfileId
                                         <span className="da-guilde-chip">Nouveauté</span>
                                     </div>
                                     <span className="reg-mono shrink-0 text-caption text-muted-foreground">
-                                        {formatDistanceToNow(new Date(post.createdAt), { addSuffix: true, locale: fr })}
+                                        {mounted
+                                            ? formatDistanceToNow(new Date(post.createdAt), { addSuffix: true, locale: fr })
+                                            : new Date(post.createdAt).toLocaleDateString("fr-FR", {
+                                                  timeZone: "Europe/Paris",
+                                              })}
                                     </span>
                                 </div>
 

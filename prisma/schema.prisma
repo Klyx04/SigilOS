@@ -452,6 +452,8 @@ model GuildConfig {
   welcomePingRoleIds               String[]                @default([])
   /// Titre de l'embed de bienvenue (placeholders `{guild}`, `{member}`, `{classe}`, `{succes}`…).
   welcomeEmbedTitle                String?
+  /// Description du modèle d'embed de bienvenue manuel (ne touche pas l'accueil automatique).
+  welcomeEmbedDescription          String?
   missionWeekXpOverride            Int?
   missionVitrineMode               Boolean                 @default(false)
   kamaNotifyChannelId              String?

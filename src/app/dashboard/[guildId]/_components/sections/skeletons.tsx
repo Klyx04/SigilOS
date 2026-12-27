@@ -26,6 +26,20 @@ export function TodaySkeleton() {
     );
 }
 
+export function KpiSkeleton() {
+    return (
+        <div className="da-dash-panel p-4 sm:p-5" aria-hidden="true">
+            <Skeleton className="h-4 w-40" />
+            <Skeleton className="mt-2 h-6 w-64 max-w-full" />
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                <Skeleton className="h-48 rounded-lg" />
+                <Skeleton className="h-48 rounded-lg" />
+                <Skeleton className="h-48 rounded-lg" />
+            </div>
+        </div>
+    );
+}
+
 export function PrioritySkeleton() {
     return <Skeleton className="h-20 w-full rounded-xl" aria-hidden="true" />;
 }

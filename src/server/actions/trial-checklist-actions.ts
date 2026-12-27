@@ -105,8 +105,24 @@ const templateItemSchema = z.object({
     required: z.boolean().default(true),
     targetId: z.string().trim().max(80).nullable().optional(),
     targetName: z.string().trim().max(160).nullable().optional(),
-    targetImageUrl: z.string().trim().max(500).nullable().optional(),
-    targetMeta: z.unknown().optional(),
+    targetImageUrl: z
+        .string()
+        .trim()
+        .max(500)
+        .refine((value) => value.startsWith("/") || /^https?:\/\//i.test(value), "URL d'image invalide")
+        .nullable()
+        .optional(),
+    targetMeta: z
+        .unknown()
+        .optional()
+        .refine((value) => {
+            if (value === undefined || value === null) return true;
+            try {
+                return JSON.stringify(value).length <= 2000;
+            } catch {
+                return false;
+            }
+        }, "Métadonnées trop volumineuses"),
 });
 
 const templateSchema = z.object({
@@ -349,6 +365,8 @@ export async function deleteTrialTemplate(
     if (!ctx) return { success: false, error: "Accès réservé au staff" };
     const parsed = z.string().trim().min(1).max(64).safeParse(templateId);
     if (!parsed.success) return { success: false, error: "Modèle invalide" };
+    const limit = await rateLimit(`trial-template-delete:${guildId}:${ctx.id ?? "anon"}`, 10, 60_000);
+    if (!limit.success) return { success: false, error: "Trop d'actions — réessaie dans une minute." };
     const guild = await resolveGuild(guildId);
     if (!guild) return { success: false, error: "Guilde introuvable" };
     try {
@@ -575,13 +593,19 @@ export async function toggleMemberTrialItem(
         if (!item) return { success: false, error: "Critère introuvable" };
 
         const now = new Date();
+        const stateChanged = item.checked !== parsed.data.checked;
         await db.memberTrialChecklistItem.update({
             where: { id: item.id },
             data: {
-                checked: parsed.data.checked,
-                checkedAt: parsed.data.checked ? now : null,
-                checkedById: parsed.data.checked ? (ctx.id ?? null) : null,
-                checkedByName: parsed.data.checked ? (ctx.name || "Staff") : null,
+                // Une simple note ne réécrit jamais la preuve de coche (date/auteur de validation).
+                ...(stateChanged
+                    ? {
+                          checked: parsed.data.checked,
+                          checkedAt: parsed.data.checked ? now : null,
+                          checkedById: parsed.data.checked ? (ctx.id ?? null) : null,
+                          checkedByName: parsed.data.checked ? (ctx.name || "Staff") : null,
+                      }
+                    : {}),
                 ...(parsed.data.note !== undefined ? { note: parsed.data.note?.trim() || null } : {}),
             },
         });
@@ -598,23 +622,43 @@ export async function toggleMemberTrialItem(
 
         let autoValidated = false;
         let autoValidateBlocked: string | null = null;
-        if (progress.allRequiredChecked && item.checklist.autoValidate && !item.checklist.validatedAt) {
+        if (
+            stateChanged &&
+            parsed.data.checked &&
+            progress.allRequiredChecked &&
+            item.checklist.autoValidate &&
+            !item.checklist.validatedAt
+        ) {
             const subject = item.checklist.profileId
                 ? { profileId: item.checklist.profileId }
-                : { discordId: item.checklist.discordId ?? "" };
-            if ((subject as { discordId?: string }).discordId !== "") {
-                const result = await setMemberTrialState(guildId, subject, {
-                    validated: true,
-                    rolesConfirmed: false,
+                : item.checklist.discordId
+                  ? { discordId: item.checklist.discordId }
+                  : null;
+            if (!subject) {
+                autoValidateBlocked = "Membre introuvable pour la validation automatique";
+            } else {
+                // Garde d'état atomique : une seule coche concurrente peut déclencher la validation.
+                const claimed = await db.memberTrialChecklist.updateMany({
+                    where: { id: item.checklistId, validatedAt: null, autoValidate: true },
+                    data: { validatedAt: now },
                 });
-                if (result.success) {
-                    autoValidated = true;
-                    await db.memberTrialChecklist.update({
-                        where: { id: item.checklistId },
-                        data: { validatedAt: now },
-                    });
+                if (claimed.count === 0) {
+                    autoValidateBlocked = "Essai déjà validé";
                 } else {
-                    autoValidateBlocked = result.error || "Validation automatique impossible";
+                    const result = await setMemberTrialState(guildId, subject, {
+                        validated: true,
+                        rolesConfirmed: false,
+                    });
+                    if (result.success) {
+                        autoValidated = true;
+                    } else {
+                        // Relâche la réservation pour permettre une nouvelle tentative après correction.
+                        await db.memberTrialChecklist.updateMany({
+                            where: { id: item.checklistId, validatedAt: now },
+                            data: { validatedAt: null },
+                        });
+                        autoValidateBlocked = result.error || "Validation automatique impossible";
+                    }
                 }
             }
         }

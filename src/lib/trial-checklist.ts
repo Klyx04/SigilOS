@@ -121,14 +121,23 @@ export type WelcomeTemplateVars = {
  */
 export function fillWelcomeTemplate(template: string, vars: WelcomeTemplateVars): string {
     const safe = typeof template === "string" ? template : "";
-    const replaced = safe
-        .replace(/\{member\}|\{user\}|\{nickname\}/gi, vars.memberMention)
-        .replace(/\{pseudo\}/gi, vars.memberName)
-        .replace(/\{guild\}/gi, vars.guild)
-        .replace(/\{serveur\}/gi, vars.serveur)
-        .replace(/\{classe\}/gi, vars.classe)
-        .replace(/\{niveau\}/gi, vars.niveau)
-        .replace(/\{succes\}/gi, vars.succes);
+    const values: Record<string, string> = {
+        member: vars.memberMention,
+        user: vars.memberMention,
+        nickname: vars.memberMention,
+        pseudo: vars.memberName,
+        guild: vars.guild,
+        serveur: vars.serveur,
+        classe: vars.classe,
+        niveau: vars.niveau,
+        succes: vars.succes,
+    };
+    // Remplacement en une passe avec fonction : aucune ré-expansion d'un placeholder contenu
+    // dans un pseudo, et aucun motif `$&`/`$'` interprété par String.replace.
+    const replaced = safe.replace(
+        /\{(member|user|nickname|pseudo|guild|serveur|classe|niveau|succes)\}/gi,
+        (_match, key: string) => values[key.toLowerCase()] ?? "",
+    );
     return replaced.slice(0, 3000);
 }
 
@@ -148,7 +157,7 @@ export function filterAllowedPingRoleIds(
 /** Mention textuelle (hors embed) à partir des rôles whitelistés. */
 export function buildWelcomeMentionLine(roleIds: readonly string[]): string {
     return roleIds
-        .filter((id) => typeof id === "string" && id.length > 0)
+        .filter((id) => typeof id === "string" && /^\d{5,25}$/.test(id))
         .map((id) => `<@&${id}>`)
         .join(" ");
 }

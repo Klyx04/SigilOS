@@ -76,8 +76,9 @@ describe("fiche membre — onglet dans la modale", () => {
         expect(src).toContain('role="tab"');
         expect(src).toContain("Activité Discord");
         // R1 (31/10/2026) : un troisième onglet « Présences » s'ajoute — le type reste borné.
-        expect(src).toContain('"fiche" | "discord" | "presences"');
-        expect(src).toContain('useState<"fiche" | "discord" | "presences">("fiche")');
+        // Lot 4 (27/12/2026) : un quatrième onglet « Essai » (checklist) rejoint le type borné.
+        expect(src).toContain('"fiche" | "essai" | "discord" | "presences"');
+        expect(src).toContain('useState<"fiche" | "essai" | "discord" | "presences">("fiche")');
     });
 
     it("panneau monté seulement sur l'onglet (sujet de la fiche transmis)", () => {

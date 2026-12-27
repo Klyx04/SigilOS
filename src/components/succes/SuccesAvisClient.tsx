@@ -568,7 +568,7 @@ export function SuccesAvisClient({
     }
     toast.success(
       res.data?.seeking
-        ? "Recherche active enregistrée pour 30 jours."
+        ? "Recherche active enregistrée (sans expiration)."
         : "Recherche retirée."
     );
     loadSummary(selectedDungeon.id);
@@ -1353,10 +1353,10 @@ export function SuccesAvisClient({
                                         ? "border-warning/60 bg-warning/10 text-foreground"
                                         : "border-dashed border-border-strong bg-background/50 text-muted-foreground hover:bg-elevated hover:text-foreground"
                                     )}
-                                    title="Signaler que tu cherches activement ce succès (30 jours)"
+                                    title="Signaler que tu cherches activement ce succès (sans expiration)"
                                   >
                                     <Radar className="h-3.5 w-3.5" aria-hidden="true" />
-                                    {isSeeking ? "Je cherche (30 j)" : "Je cherche"}
+                                    {isSeeking ? "Je cherche (actif)" : "Je cherche"}
                                   </button>
                                 )}
                                 {canViewGuildSucces && (
@@ -1397,14 +1397,15 @@ export function SuccesAvisClient({
             if (!open) setDrawerAchievement(null);
           }}
           title={`${drawerAchievement.challenge.name} — ${selectedDungeon.name}`}
-          subtitle="Recherche active (30 jours) par défaut, puis non cochés et validés."
-          loadPage={(filter, query, page) =>
+          subtitle="Recherche active par défaut, puis non cochés et validés."
+          loadPage={(filter, query, page, classe) =>
             getAchievementMembers({
               guildId,
               dungeonId: selectedDungeon.id,
               achievementId: drawerAchievement.id,
               filter,
               query,
+              classe,
               page,
             })
           }

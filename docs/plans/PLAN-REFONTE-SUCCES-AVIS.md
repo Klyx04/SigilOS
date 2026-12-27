@@ -8,14 +8,14 @@
 - **3 modules** : `succes` (existant, sidebar **Succès**, titre **Succès & Avis**), `encyclopedie` (nouveau, sidebar Outils), `defis` (nouveau, sidebar Progression).
 - **Backfill** : les guildes avec `succes = true` reçoivent `encyclopedie = true` et `defis = true` (migration additive).
 - **RBAC** : `success:view` pour Succès + voir/cocher Défis ; `challenges:manage` (ou admin) pour éditer les défis ; Encyclopédie ouverte aux membres connectés quand le module est actif (coches perso gardées par `success:view`).
-- **Je cherche** : nouvelle feature, TTL **30 jours**, re-clic prolonge, validation du succès retire la recherche.
+- **Je cherche** : recherche active **sans expiration** (décision du 27/12/2026, remplace le TTL 30 jours : colonne `expiresAt` non nullable conservée avec sentinelle `9999-12-31`, lectures sans filtre TTL, zéro migration ; validation du succès ou re-clic retire la recherche).
 - **Défis** : palmarès simple sur `UserDefiProgress` + badges DEFI existants ; preuves / Hall of Fame complet renvoyés à `PLAN-DEFIS-PVM.md` lots 2-3.
 - **Option posts DJ** : confirmation dashboard si le candidat a déjà validé un succès visé, pastilles sur les participants, champ Discord « Déjà validés ».
 
 ## Lot 1 — Fusion Succès & Avis (livré)
 
 - Migration additive `20270215000000_add_succes_seeks` : `DungeonAchievementSeek`, `BountySeek` (unicité profil/cible, index TTL).
-- Règles pures `src/lib/succes-social.ts` : TTL 30 j, `isSeekActive`, `computeCommonMissingAchievements`, filtre des membres.
+- Règles pures `src/lib/succes-social.ts` : sentinelle sans expiration, `isSeekActive`, `computeCommonMissingAchievements`, filtres des membres (état + classe).
 - Actions `src/server/actions/succes-social-actions.ts` : `toggleAchievementSeek`, `toggleBountySeek`, `getDungeonGuildSummary`, `getAchievementMembers`, `getBountyGuildSummary`, `getBountyMembers`, `getSuccesGuildMembers`, `compareGuildMembersMissingAchievements` (auth, RBAC, Zod, rate-limit, isolation `guildId`).
 - Écrans : `SuccesAvisClient` (onglets Donjons / Avis, bascule Moi | Guilde, liste unique, ligne compacte, toggle Je cherche, tiroir membres lazy, comparateur de groupe), `SuccesAvisTracker`, `SuccesMemberDrawer`, `CompareGroupModal`. Suppression de `SuccesClient`, `SuccesTracker`, `SuccesDirectory`, `SuccesAvisDirectory`.
 - Redirections serveur des anciens `?view=…` dans `/succes/page.tsx`.
@@ -41,6 +41,15 @@
 - Action lecture `getDjPostAchievementFit` (garde `canViewFinder`, rate-limit, isolation guilde).
 - `DjPostDetailModal` : pastilles par participant/créateur, confirmation avant candidature si succès déjà validés (post simple + multi).
 - Embeds Discord (`buildPostEmbed`, `buildMultiPostEmbeds`) : champ « Déjà validés » borné.
+
+## Retours bêta du 27/12/2026 — Lot A (livré)
+
+- **Butin iso DofusDB** : `buildMonsterFromSnapshot` fusionne `drops` + `global_drops` (dédup par `object_id`, première occurrence, champs snake_case, cap 120, `dropsUnavailable` si les deux vides) ⇒ 2 821 monstres récupèrent leur butin (Gargandyas 6 objets, Zuhul 82 lignes, Bouftou 2). Passe E à rejouer en bêta.
+- **Titans** : `SuccesTitanTab` consomme `buildBossFicheTabs({ entity: "titan" })` + onglet **Butin** (grille + modale taux par palier).
+- **Images** : badges locaux des 27 challenges préservés par `siphonChallengeDetails` et préférés au proxy sombre `img/challenges` (succès « grisés ») ; proxy `/api/assets-dofus/monsters/{id}` → fallback `gfxId` (unity-bestiary) vers `<gfx>.sprite.webp` puis assets 2x dépôt ; 6 visuels client 2x extraits (Fardeau 2664, Amertume 2673, Colère 2647, Tiama 2678, Zuhul 2694, Gargandyas 2513) ; cron `siphon-monster-assets` résout aussi les lignes `Monster` Passe E.
+- **Carte Zuhul/Gargandyas** : `client_siphon/adapters/dungeon_maps.py` v3 apparie les cartes de combat jumelles par `(subAreaId, name)` quand la position diffère (`0,0`) ; snapshot 3.8.4.9 repoussé (1 214 salles ; Zuhul 243013122, Gargandyas 237241609).
+- **Fiche boss** : `dofusQuestTargetHref` (`?entry=<id>`), `DofusDetailPage` + `DofusFicheTrame.focusEntryId` déplient et font défiler jusqu'à la quête ; `SuccesBossQuests` ouvre un tiroir compact avec recherche pour « Voir qui l'a ».
+- **Recherche active** : filtre de classe dans `SuccesMemberDrawer` (Zod `classe`, `filterMembersByClass` serveur) ; « Je cherche » **sans expiration** (sentinelle `9999-12-31`, lectures sans filtre TTL, zéro migration).
 
 ## Ops / restes
 

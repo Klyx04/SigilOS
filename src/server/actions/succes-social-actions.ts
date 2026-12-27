@@ -19,6 +19,7 @@ import {
   computeCommonMissingAchievements,
   computeSeekExpiry,
   filterAchievementMembers,
+  filterMembersByClass,
   type SuccesSeekFilter,
 } from "@/lib/succes-social";
 import {
@@ -98,6 +99,7 @@ const MembersSchema = z.object({
   achievementId: z.string().min(1).max(64),
   filter: z.enum(["seeking", "missing", "completed"]).default("seeking"),
   query: z.string().max(60).optional(),
+  classe: z.string().max(40).optional(),
   page: z.number().int().min(1).max(1000).optional(),
 });
 const BountyMembersSchema = z.object({
@@ -105,6 +107,7 @@ const BountyMembersSchema = z.object({
   bountyId: z.string().min(1).max(64),
   filter: z.enum(["seeking", "missing", "completed"]).default("seeking"),
   query: z.string().max(60).optional(),
+  classe: z.string().max(40).optional(),
   page: z.number().int().min(1).max(1000).optional(),
 });
 const CompareSchema = z.object({
@@ -415,7 +418,6 @@ export async function getDungeonGuildSummary(
       };
     }
 
-    const now = new Date();
     const [progress, seeks] = await Promise.all([
       db.userDungeonProgress.findMany({
         where: {
@@ -428,7 +430,6 @@ export async function getDungeonGuildSummary(
       db.dungeonAchievementSeek.findMany({
         where: {
           dungeonAchievementId: { in: achievementIds },
-          expiresAt: { gt: now },
           profile: { guildId: internalGuildId, status: "ACTIVE" },
         },
         select: { dungeonAchievementId: true, profileId: true },
@@ -485,7 +486,7 @@ export async function getAchievementMembers(
 ): Promise<ActionResponse<SuccesMemberPage>> {
   const parsed = MembersSchema.safeParse(raw);
   if (!parsed.success) return { success: false, error: "Données invalides" };
-  const { guildId, dungeonId, achievementId, filter, query, page } = parsed.data;
+  const { guildId, dungeonId, achievementId, filter, query, classe, page } = parsed.data;
 
   const user = await getUserContext(guildId);
   if (!user.canViewGuildSucces) return { success: false, error: "Accès refusé" };
@@ -503,7 +504,6 @@ export async function getAchievementMembers(
     });
     if (!achievement) return { success: false, error: "Succès introuvable pour ce donjon" };
 
-    const now = new Date();
     const [members, progress, seeks] = await Promise.all([
       loadActiveMembers(internalGuildId),
       db.userDungeonProgress.findMany({
@@ -518,7 +518,6 @@ export async function getAchievementMembers(
       db.dungeonAchievementSeek.findMany({
         where: {
           dungeonAchievementId: achievement.id,
-          expiresAt: { gt: now },
           profile: { guildId: internalGuildId, status: "ACTIVE" },
         },
         select: { profileId: true },
@@ -531,10 +530,11 @@ export async function getAchievementMembers(
       completedIds: new Set(progress.map((p) => p.profileId)),
       seekingIds: new Set(seeks.map((s) => s.profileId)),
     });
+    const byClass = filterMembersByClass(filtered, classe);
     const term = normalizeQuery(query);
     const searched = term
-      ? filtered.filter((member) => member.name.toLowerCase().includes(term))
-      : filtered;
+      ? byClass.filter((member) => member.name.toLowerCase().includes(term))
+      : byClass;
     return { success: true, data: paginate(searched, page) };
   } catch (error) {
     logger.error("[getAchievementMembers] Erreur", { error });
@@ -583,7 +583,6 @@ export async function getBountyGuildSummary(
       db.bountySeek.findMany({
         where: {
           bountyId,
-          expiresAt: { gt: new Date() },
           profile: { guildId: internalGuildId, status: "ACTIVE" },
         },
         select: { profileId: true },
@@ -621,7 +620,7 @@ export async function getBountyMembers(
 ): Promise<ActionResponse<SuccesMemberPage>> {
   const parsed = BountyMembersSchema.safeParse(raw);
   if (!parsed.success) return { success: false, error: "Données invalides" };
-  const { guildId, bountyId, filter, query, page } = parsed.data;
+  const { guildId, bountyId, filter, query, classe, page } = parsed.data;
 
   const user = await getUserContext(guildId);
   if (!user.canViewGuildSucces) return { success: false, error: "Accès refusé" };
@@ -653,7 +652,6 @@ export async function getBountyMembers(
       db.bountySeek.findMany({
         where: {
           bountyId: bounty.id,
-          expiresAt: { gt: new Date() },
           profile: { guildId: internalGuildId, status: "ACTIVE" },
         },
         select: { profileId: true },
@@ -666,10 +664,11 @@ export async function getBountyMembers(
       completedIds: new Set(progress.map((p) => p.userId)),
       seekingIds: new Set(seeks.map((s) => s.profileId)),
     });
+    const byClass = filterMembersByClass(filtered, classe);
     const term = normalizeQuery(query);
     const searched = term
-      ? filtered.filter((member) => member.name.toLowerCase().includes(term))
-      : filtered;
+      ? byClass.filter((member) => member.name.toLowerCase().includes(term))
+      : byClass;
     return { success: true, data: paginate(searched, page) };
   } catch (error) {
     logger.error("[getBountyMembers] Erreur", { error });

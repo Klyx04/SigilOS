@@ -5,30 +5,49 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
 import {
-  SEEK_TTL_DAYS,
+  SEEK_INDEFINITE_EXPIRY_ISO,
   computeSeekExpiry,
   isSeekActive,
   computeCommonMissingAchievements,
   filterAchievementMembers,
+  filterMembersByClass,
 } from "@/lib/succes-social";
 
 const read = (path: string) => readFileSync(path, "utf8");
 
-describe("Je cherche — TTL 30 jours", () => {
-  it("expire exactement 30 jours après l'activation", () => {
+describe("Je cherche — recherche sans expiration (décision 27/12/2026)", () => {
+  it("stocke une sentinelle lointaine : aucune migration de schéma nécessaire", () => {
     const now = new Date("2026-12-27T12:00:00Z");
     const expiry = computeSeekExpiry(now);
-    expect(SEEK_TTL_DAYS).toBe(30);
-    expect(expiry.getTime() - now.getTime()).toBe(30 * 24 * 60 * 60 * 1000);
+    expect(SEEK_INDEFINITE_EXPIRY_ISO).toBe("9999-12-31T23:59:59.999Z");
+    expect(expiry.toISOString()).toBe(SEEK_INDEFINITE_EXPIRY_ISO);
   });
 
-  it("une recherche expirée n'est plus active (date invalide ou nulle = inactive)", () => {
+  it("toute recherche valide reste active, y compris les anciennes lignes à 30 jours", () => {
     const now = new Date("2026-12-27T12:00:00Z");
     expect(isSeekActive(new Date(now.getTime() + 1000), now)).toBe(true);
-    expect(isSeekActive(new Date(now.getTime() - 1000), now)).toBe(false);
-    expect(isSeekActive(now, now)).toBe(false);
+    expect(isSeekActive(new Date(now.getTime() - 1000), now)).toBe(true);
     expect(isSeekActive(null, now)).toBe(false);
     expect(isSeekActive("pas-une-date", now)).toBe(false);
+  });
+});
+
+describe("Tiroir membres — filtre par classe", () => {
+  const members = [
+    { id: "p1", classe: "Iop" },
+    { id: "p2", classe: "cra" },
+    { id: "p3", classe: null },
+  ];
+
+  it("sans classe demandée, rend toute la liste", () => {
+    expect(filterMembersByClass(members, null).map((m) => m.id)).toEqual(["p1", "p2", "p3"]);
+    expect(filterMembersByClass(members, "  ").map((m) => m.id)).toEqual(["p1", "p2", "p3"]);
+  });
+
+  it("filtre sans tenir compte de la casse et ignore les membres sans classe", () => {
+    expect(filterMembersByClass(members, "IOP").map((m) => m.id)).toEqual(["p1"]);
+    expect(filterMembersByClass(members, "cra").map((m) => m.id)).toEqual(["p2"]);
+    expect(filterMembersByClass(members, "Ecaflip")).toEqual([]);
   });
 });
 
@@ -138,6 +157,12 @@ describe("Actions serveur — gardes, bornes et isolation", () => {
     expect(compare).toContain("!completedByProfile[profile.id]?.has(achievement.id)");
     expect(ACTIONS).toContain("take: 5000");
     expect(ACTIONS).toContain("take: 50_000");
+  });
+
+  it("les lectures « Je cherche » ne dépendent plus du TTL et les tiroirs filtrent par classe", () => {
+    expect(ACTIONS).not.toMatch(/expiresAt:\s*\{\s*gt:/);
+    expect(ACTIONS).toContain("classe: z.string().max(40).optional()");
+    expect(ACTIONS).toContain("filterMembersByClass(");
   });
 
   it("les résumés compacts ne renvoient jamais toute la liste des membres", () => {

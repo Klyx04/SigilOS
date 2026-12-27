@@ -71,12 +71,15 @@ export function DofusFicheTrame({
     chains,
     externalEntries = [],
     obtainedDofusSlugs = {},
+    focusEntryId = null,
 }: {
     guildId: string;
     character: string;
     chains: DofusFicheChain[];
     externalEntries?: DofusFicheEntry[];
     obtainedDofusSlugs?: Record<string, boolean>;
+    /** Entrée ciblée par un lien profond (`?entry=<id>` depuis une fiche boss). */
+    focusEntryId?: string | null;
 }) {
     const [statuses, setStatuses] = useState<Map<string, DofusFicheStatus>>(() => {
         const map = new Map<string, DofusFicheStatus>();
@@ -302,6 +305,16 @@ export function DofusFicheTrame({
         },
         [focusEntry, openAncestors],
     );
+
+    // Lien profond d'une fiche boss (`?entry=<id>`) : déplie les ancêtres et met la quête en évidence
+    // une seule fois, après le premier rendu (le temps que les cartes soient montées).
+    const initialFocusDone = useRef(false);
+    useEffect(() => {
+        if (!focusEntryId || initialFocusDone.current || !entryById.has(focusEntryId)) return;
+        initialFocusDone.current = true;
+        const timer = window.setTimeout(() => focusEntryWithUnfilter(focusEntryId), 80);
+        return () => window.clearTimeout(timer);
+    }, [focusEntryId, entryById, focusEntryWithUnfilter]);
 
     const showReturnToast = useCallback(
         (origin: TreeEntry) => {

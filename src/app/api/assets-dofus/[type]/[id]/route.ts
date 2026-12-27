@@ -5,7 +5,8 @@ import path from 'path';
 import sharp from 'sharp';
 import { ASSET_DIRS, ensureAssetDirsExist } from '@/lib/dofus-asset-siphon';
 import { safeFetch } from '@/lib/safe-fetch';
-import { isRemoteSpriteFetchEnabled } from '@/lib/dofus-monster-assets';
+import { isRemoteSpriteFetchEnabled, spriteAssetFileName } from '@/lib/dofus-monster-assets';
+import { getUnityMonster } from '@/lib/unity-bestiary';
 import { isLegacyWriterDormant } from '@/lib/game-data-source-mode';
 import { logger } from '@/lib/logger';
 import { rateLimit } from '@/lib/ratelimit';
@@ -178,6 +179,41 @@ export async function GET(
                 }
             } catch {
                 // Re-téléchargement si corrompu
+            }
+        }
+
+        // 1a. Apparence locale d'un MONSTRE par **id d'entité** (zéro réseau, zéro Redis) :
+        // `{id}.webp` manque, mais le bestiaire client connaît son `gfxId` → le sprite siphonné
+        // (`<gfx>.sprite.webp`) ou le visuel 2x du dépôt (`/assets/dofus/monsters/<gfx>.webp|png`)
+        // prennent le relais. Indispensable en mode `images=client` pour les nouveaux boss 3.8.
+        if (assetType === 'monsters' && isNumericId && !spriteNamespace) {
+            const unityMonster = getUnityMonster(safeId);
+            const gfxId =
+                unityMonster && Number.isFinite(unityMonster.gfxId) && unityMonster.gfxId > 0
+                    ? String(unityMonster.gfxId)
+                    : null;
+            if (gfxId) {
+                const candidates = [
+                    { file: path.join(ASSET_DIRS.monsters, spriteAssetFileName(gfxId)), contentType: 'image/webp' },
+                    { file: path.join(process.cwd(), 'public', 'assets', 'dofus', 'monsters', `${gfxId}.webp`), contentType: 'image/webp' },
+                    { file: path.join(process.cwd(), 'public', 'assets', 'dofus', 'monsters', `${gfxId}.png`), contentType: 'image/png' },
+                ];
+                for (const candidate of candidates) {
+                    if (!fs.existsSync(candidate.file)) continue;
+                    try {
+                        const buffer = fs.readFileSync(candidate.file);
+                        if (buffer.length > 50) {
+                            return new NextResponse(buffer, {
+                                headers: {
+                                    'Content-Type': candidate.contentType,
+                                    'Cache-Control': 'public, max-age=31536000, immutable',
+                                },
+                            });
+                        }
+                    } catch {
+                        // candidat illisible → suivant
+                    }
+                }
             }
         }
 

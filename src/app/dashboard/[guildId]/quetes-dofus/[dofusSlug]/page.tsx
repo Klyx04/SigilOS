@@ -30,7 +30,10 @@ export default async function DofusDetailPage({ params, searchParams }: Props) {
     if (!session?.user) redirect("/");
 
     const { guildId, dofusSlug } = await params;
-    const character = ((await searchParams)?.character as string) || "PRINCIPAL";
+    const sp = await searchParams;
+    const character = (sp?.character as string) || "PRINCIPAL";
+    const rawEntry = typeof sp?.entry === "string" ? sp.entry.trim() : "";
+    const focusEntryId = rawEntry && rawEntry.length <= 128 ? rawEntry : null;
 
     const user = await getUserContext(guildId);
     if (!user.canViewQuests) return <AccessDenied />;
@@ -222,12 +225,13 @@ export default async function DofusDetailPage({ params, searchParams }: Props) {
                     )}
 
                     <DofusFicheTrame
-                        key={character}
+                        key={`${character}:${focusEntryId ?? ""}`}
                         guildId={guildId}
                         character={character}
                         chains={ficheChains}
                         externalEntries={externalFicheEntries}
                         obtainedDofusSlugs={result.data.obtainedDofusSlugs ?? {}}
+                        focusEntryId={focusEntryId}
                     />
                 </div>
             </div>

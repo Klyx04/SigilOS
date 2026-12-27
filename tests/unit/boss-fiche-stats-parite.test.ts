@@ -80,13 +80,16 @@ describe("bloc de stats partagé — câblage des trois surfaces", () => {
         });
     }
 
-    it("la fiche Titan ne parle plus de « Butin » et n'utilise plus les pictos module-succes", () => {
+    it("la fiche Titan n'utilise plus les pictos module-succes et son « Butin » est le vrai onglet de drops", () => {
         const code = read(TITAN_TAB);
         expect(code).not.toContain("/assets/module-succes/");
-        // « Butin 4..8 » : le sélecteur prétendait choisir une tranche de butin, c'est un rang.
+        // « Butin 4..8 » : l'ancien sélecteur prétendait choisir une tranche de butin, c'est un rang.
         expect(code).not.toMatch(/Butin \$\{4 \+ idx\}/);
         expect(code).not.toMatch(/Butin \{4 \+ idx\}/);
-        expect(code).not.toContain("Butin");
+        // Lot A 27/12/2026 : l'onglet Butin est désormais un vrai onglet partagé (drops du titan).
+        expect(code).toContain("buildBossFicheTabs");
+        expect(code).toContain("stats?.drops");
+        expect(code).toContain("Aucun butin renseigné pour ce titan.");
     });
 
     it("l'overlay n'est pas refondu mais garde les mêmes assets (décision du 30/10/2026)", () => {

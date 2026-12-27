@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Loader2, Search, Users } from "lucide-react";
 import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
-import { getClass } from "@/lib/dofus-assets";
+import { DOFUS_CLASSES, getClass } from "@/lib/dofus-assets";
 import { cn } from "@/lib/utils";
 import { SEEK_FILTER_LABELS, type SuccesSeekFilter } from "@/lib/succes-social";
 import type { ActionResponse } from "@/server/actions/user-actions";
@@ -15,6 +15,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@/components/ui/select";
 
 const FILTERS: SuccesSeekFilter[] = ["seeking", "missing", "completed"];
 
@@ -32,11 +38,13 @@ export function SuccesMemberDrawer({
   loadPage: (
     filter: SuccesSeekFilter,
     query: string,
-    page: number
+    page: number,
+    classe?: string
   ) => Promise<ActionResponse<SuccesMemberPage>>;
 }) {
   const [filter, setFilter] = useState<SuccesSeekFilter>("seeking");
   const [query, setQuery] = useState("");
+  const [classe, setClasse] = useState("all");
   const [page, setPage] = useState(1);
   const [data, setData] = useState<SuccesMemberPage | null>(null);
   const [loading, setLoading] = useState(false);
@@ -46,6 +54,7 @@ export function SuccesMemberDrawer({
     if (!open) return;
     setFilter("seeking");
     setQuery("");
+    setClasse("all");
     setPage(1);
   }, [open, title]);
 
@@ -55,7 +64,7 @@ export function SuccesMemberDrawer({
     setLoading(true);
     setError(null);
     const timer = setTimeout(() => {
-      loadPage(filter, query, page)
+      loadPage(filter, query, page, classe === "all" ? undefined : classe)
         .then((res) => {
           if (cancelled) return;
           if (!res.success || !res.data) {
@@ -82,7 +91,7 @@ export function SuccesMemberDrawer({
     // loadPage est recréé par le parent : on ne le met pas en dépendance pour
     // éviter une boucle de requêtes, il capture les mêmes paramètres (guild/dungeon/achievement).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, filter, query, page, title]);
+  }, [open, filter, query, classe, page, title]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -121,18 +130,52 @@ export function SuccesMemberDrawer({
               </button>
             ))}
           </div>
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="relative min-w-0 flex-1">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <input
+                value={query}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setPage(1);
+                }}
+                placeholder="Rechercher un pseudo…"
+                aria-label="Rechercher un membre"
+                className="h-11 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+            </div>
+            <Select
+              value={classe}
+              onValueChange={(value) => {
+                setClasse(value);
                 setPage(1);
               }}
-              placeholder="Rechercher un pseudo…"
-              aria-label="Rechercher un membre"
-              className="h-11 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
+            >
+              <SelectTrigger
+                aria-label="Filtrer par classe"
+                className="h-11 w-full shrink-0 rounded-lg border-border bg-background text-xs font-semibold text-foreground sm:w-[11rem]"
+              >
+                <span className="truncate">
+                  {classe === "all"
+                    ? "Toutes les classes"
+                    : DOFUS_CLASSES.find((item) => item.id === classe)?.name ?? "Toutes les classes"}
+                </span>
+              </SelectTrigger>
+              <SelectContent {...DA_DASHBOARD_SCOPE} className="da-portal border-border bg-surface">
+                <SelectItem value="all" className="text-xs">
+                  Toutes les classes
+                </SelectItem>
+                {DOFUS_CLASSES.map((item) => (
+                  <SelectItem key={item.id} value={item.id} className="text-xs">
+                    <span className="flex items-center gap-2">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={item.icon} alt="" className="h-4 w-4 object-contain" loading="lazy" />
+                      {item.name}
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           {error ? (

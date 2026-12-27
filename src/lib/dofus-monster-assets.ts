@@ -20,6 +20,17 @@ export function gfxIdFromDofusDbImageUrl(raw: string | null | undefined): string
   return match ? match[1] : null;
 }
 
+/**
+ * Id d'**entité** d'une URL proxy interne (`/api/assets-dofus/monsters/{id}`) — utilisé par le
+ * siphon hors ligne pour retrouver le `gfxId` d'une ligne `Monster` issue de la Passe E
+ * (son `imageUrl` est désormais interne, pas une URL DofusDB `img/monsters/<gfx>.png`).
+ */
+export function monsterEntityIdFromProxyImageUrl(raw: string | null | undefined): string | null {
+  const value = String(raw ?? "").trim();
+  const match = value.match(/\/api\/assets-dofus\/monsters\/(\d{1,12})(?:\?.*)?$/i);
+  return match ? match[1] : null;
+}
+
 /** Nom de fichier **de l'espace apparence** — celui que lit le proxy pour `?sprite=1`. */
 export function spriteAssetFileName(gfxId: string | number): string {
   return `${String(gfxId).trim()}.sprite.webp`;

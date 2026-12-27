@@ -797,8 +797,10 @@ function buildMonsterDrop(raw: unknown): ReconcileMonsterDrop | null {
         : Array.isArray(drop.percentDropsForGrades)
           ? drop.percentDropsForGrades
           : [];
-    const minRate = toInt(drop.min_drop_percentage ?? drop.minPercentDrop) ?? 0;
-    const maxRate = toInt(drop.max_drop_percentage ?? drop.maxPercentDrop) ?? 0;
+    const minRate =
+        toInt(drop.min_drop_percentage ?? drop.minPercentDrop ?? drop.min_percent_drop) ?? 0;
+    const maxRate =
+        toInt(drop.max_drop_percentage ?? drop.maxPercentDrop ?? drop.max_percent_drop) ?? 0;
     const fallback = minRate > 0 ? minRate : maxRate > 0 ? maxRate : null;
     const gradePercents: number[] = [];
     for (let index = 0; index < 5; index += 1) {
@@ -1088,6 +1090,17 @@ export function buildMonsterFromSnapshot(
     const drops: ReconcileMonsterDrop[] = [];
     for (const rawDrop of Array.isArray(record.drops) ? record.drops : []) {
         if (drops.length >= RECONCILE_MAX_MONSTER_DROPS) break;
+        const drop = buildMonsterDrop(rawDrop);
+        if (drop) drops.push(drop);
+    }
+    // Iso DofusDB : les drops globaux (`global_drops`) suivent les drops spécifiques, dédupliqués
+    // par `object_id` en gardant la PREMIÈRE occurrence (Gargandyas 9 → 6, Zuhul 61 + 21 = 82).
+    const seenGlobalDropIds = new Set<number>();
+    for (const rawDrop of Array.isArray(record.global_drops) ? record.global_drops : []) {
+        if (drops.length >= RECONCILE_MAX_MONSTER_DROPS) break;
+        const objectId = toInt(toRecord(rawDrop).object_id ?? toRecord(rawDrop).objectId);
+        if (objectId === null || objectId <= 0 || seenGlobalDropIds.has(objectId)) continue;
+        seenGlobalDropIds.add(objectId);
         const drop = buildMonsterDrop(rawDrop);
         if (drop) drops.push(drop);
     }

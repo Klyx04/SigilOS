@@ -122,11 +122,23 @@ export function challengeNameKey(value: unknown): string {
  * le texte générique »).
  */
 export { isPlaceholderChallengeDescription, PLACEHOLDER_CHALLENGE_DESCRIPTION } from "@/lib/challenge-description";
-/** Déjà conforme ? (vraie description **et** icône déjà servie par le proxy) : idempotent. */
+/**
+ * Icône locale **curatée** d'un challenge (`public/game-data/achievements/*.png` — les badges
+ * orange des 27 challenges historiques). Mesure du 27/12/2026 : les icônes DofusDB
+ * (`img/challenges/{iconId}.png`) sont des glyphes sombres sur fond transparent ; la passe de
+ * siphon les avait écrites en base à la place des badges locaux ⇒ succès « grisés » (Prudent,
+ * Blitzkrieg, Duo…). L'icône locale est l'autorité : on ne l'écrase jamais.
+ */
+export function isLocalChallengeIconUrl(iconUrl: string | null | undefined): boolean {
+    return typeof iconUrl === "string" && iconUrl.startsWith("/game-data/achievements/");
+}
+
+/** Déjà conforme ? (vraie description **et** icône locale ou déjà servie par le proxy) : idempotent. */
 export function isChallengeDetailComplete(row: ChallengeRow): boolean {
     const text = (row.description ?? "").trim();
     const hasRealDescription = text.length > 0 && !isPlaceholderChallengeDescription(text);
-    return hasRealDescription && !!row.iconUrl?.startsWith("/api/assets-dofus/");
+    const hasIcon = !!row.iconUrl?.startsWith("/api/assets-dofus/") || isLocalChallengeIconUrl(row.iconUrl);
+    return hasRealDescription && hasIcon;
 }
 
 /** Construit la charge utile depuis un objet DofusDB (pure : aucune IO, aucun texte inventé). */
@@ -212,11 +224,15 @@ export async function siphonChallengeDetails(options: {
                 continue;
             }
             report.updated++;
+            // Préserve un badge local curaté : seule la description (+ conditions) est complétée.
+            const data: ChallengeDetailPatch = isLocalChallengeIconUrl(row.iconUrl)
+                ? { ...patch, iconUrl: row.iconUrl as string }
+                : patch;
             if (apply) {
-                await db.challenge.update({ where: { id: row.id }, data: patch });
+                await db.challenge.update({ where: { id: row.id }, data });
                 report.written++;
             }
-            onProgress?.(`${apply ? "écrit" : "à écrire"} « ${row.name} » → ${patch.iconUrl}`);
+            onProgress?.(`${apply ? "écrit" : "à écrire"} « ${row.name} » → ${data.iconUrl}`);
         } catch (error) {
             if (isLocalThrottleDeferred(error)) {
                 report.deferred = true;

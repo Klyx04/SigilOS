@@ -13,6 +13,12 @@ import { metierIds } from "@/lib/metiers";
 import { ClassIcon } from "@/components/shared/class-icon";
 import { GameIcon } from "@/components/shared/game-icon";
 import { cn } from "@/lib/utils";
+import {
+    isMemberOnline,
+    isMemberOnTrial,
+    isMemberOnVacation,
+    isMemberUpcomingVacation,
+} from "@/lib/directory-filters";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import {
@@ -39,6 +45,8 @@ interface MemberCardProps {
     guildId: string;
     /** Mode lecture seule (fiche membre consultée en lecture) : la carte n'est plus un lien. */
     readOnly?: boolean;
+    /** Horloge partagée par l'annuaire (ms) pour rester cohérent avec les filtres de statut. */
+    nowMs?: number;
 }
 
 function MemberCardShell({
@@ -68,9 +76,12 @@ const FACTION_EMBLEM: Record<string, string> = {
  * pied) pour que toutes les cartes s'alignent, même quand un membre n'a ni métier,
  * ni mule, ni artisanat. Les vides sont dits en clair, jamais laissés en trou.
  */
-export function MemberCard({ profile, guildId, readOnly = false }: MemberCardProps) {
+export function MemberCard({ profile, guildId, readOnly = false, nowMs }: MemberCardProps) {
     const [mounted, setMounted] = useState(false);
     useEffect(() => setMounted(true), []);
+    // Même règle que l'annuaire (`directory-filters`) et même horloge après montage :
+    // SSR et premier rendu client sont identiques (aucun #418), puis se rafraîchissent ensemble.
+    const clock = mounted ? (nowMs && nowMs > 0 ? nowMs : Date.now()) : 0;
 
     const jobs = metierIds(profile.metiers);
     const topJobs = jobs.slice(0, 3);
@@ -90,21 +101,19 @@ export function MemberCard({ profile, guildId, readOnly = false }: MemberCardPro
     const roleColor =
         profile.roleColor && profile.roleColor > 0 ? `#${profile.roleColor.toString(16).padStart(6, "0")}` : undefined;
 
-    const now = new Date();
     const vacationStart = profile.vacationStart ? new Date(profile.vacationStart) : null;
     const vacationEnd = profile.vacationEnd ? new Date(profile.vacationEnd) : null;
-    const isOnVacation = Boolean(mounted && vacationStart && vacationStart <= now && (!vacationEnd || vacationEnd >= now));
-    const isUpcoming = Boolean(mounted && vacationStart && vacationStart > now);
-    const isOnline = Boolean(
-        mounted && profile.lastActivityAt && now.getTime() - new Date(profile.lastActivityAt).getTime() < 2 * 60 * 1000,
-    );
+    const isOnVacation = clock > 0 && isMemberOnVacation(profile, clock);
+    const isUpcoming = clock > 0 && isMemberUpcomingVacation(profile, clock);
+    const isOnline = clock > 0 && isMemberOnline(profile, clock);
+    const nowDate = clock > 0 ? new Date(clock) : null;
     const vacationLabel =
-        mounted && vacationStart
-            ? `Absent${vacationStart <= now ? " du" : " dès le"} ${format(vacationStart, "d MMM", { locale: fr })}${
+        nowDate && vacationStart
+            ? `Absent${vacationStart <= nowDate ? " du" : " dès le"} ${format(vacationStart, "d MMM", { locale: fr })}${
                   vacationEnd ? ` au ${format(vacationEnd, "d MMM", { locale: fr })}` : " (indéfini)"
               }`
             : "";
-    const onTrial = Boolean(profile.trialValidated === false && profile.trialEndsAt && new Date(profile.trialEndsAt) >= now);
+    const onTrial = clock > 0 && isMemberOnTrial(profile, clock);
 
     const alignmentData = getAlignment(profile.alignment || "");
     const orderData = profile.alignment && profile.alignmentOrder ? getOrder(profile.alignment, profile.alignmentOrder) : null;
@@ -212,7 +221,7 @@ export function MemberCard({ profile, guildId, readOnly = false }: MemberCardPro
                             <span className="truncate text-xs font-medium text-muted-foreground">
                                 {classData?.name || profile.classe || "Aventurier"}
                             </span>
-                            {profile.roleName && (
+                            {profile.roleName && profile.roleName !== "Membre" && (
                                 <span className="truncate text-caption text-muted-foreground">· {profile.roleName}</span>
                             )}
                         </div>

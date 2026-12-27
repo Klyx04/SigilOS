@@ -76,9 +76,15 @@ interface MemberDirectoryProps {
 
 export function MemberDirectory({ initialMembers, legendaryItems, guildId, readOnly = false }: MemberDirectoryProps) {
     const [members] = useState(initialMembers);
-    // Horloge fixée après montage (SSR déterministe pour le filtre « En ligne »).
+    // Horloge partagée avec les cartes : 0 au SSR (déterministe), puis rafraîchie chaque minute
+    // pour que filtres et statuts des cartes ne divergent pas dans le temps.
     const [nowMs, setNowMs] = useState(0);
-    useEffect(() => setNowMs(Date.now()), []);
+    useEffect(() => {
+        const tick = () => setNowMs(Date.now());
+        tick();
+        const timer = window.setInterval(tick, 60_000);
+        return () => window.clearInterval(timer);
+    }, []);
 
     const [search, setSearch] = useState("");
     const [selectedClass, setSelectedClass] = useState<string | null>(null);
@@ -222,7 +228,7 @@ export function MemberDirectory({ initialMembers, legendaryItems, guildId, readO
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             aria-label="Rechercher un membre"
-                            className="h-11 w-full rounded-md border border-border bg-surface pl-10 pr-9 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus-visible:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-strong"
+                            className="h-11 w-full rounded-md border border-border bg-surface pl-10 pr-9 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus-visible:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-strong [&::-webkit-search-cancel-button]:appearance-none"
                         />
                         {search && (
                             <button
@@ -603,7 +609,7 @@ export function MemberDirectory({ initialMembers, legendaryItems, guildId, readO
                                     onClick={() => setStatusFilter(option.id)}
                                     aria-pressed={active}
                                     className={cn(
-                                        "inline-flex h-9 items-center gap-1.5 rounded-md border px-2.5 text-caption font-semibold transition-colors",
+                                        "inline-flex h-11 items-center gap-1.5 rounded-md border px-2.5 text-caption font-semibold transition-colors",
                                         active
                                             ? "border-border-strong bg-elevated text-foreground"
                                             : "border-border bg-surface text-muted-foreground hover:border-border-strong hover:text-foreground",
@@ -621,7 +627,7 @@ export function MemberDirectory({ initialMembers, legendaryItems, guildId, readO
                             value={sort}
                             onChange={(e) => setSort(e.target.value as DirectorySort)}
                             aria-label="Trier les membres"
-                            className="h-9 rounded-md border border-border bg-surface px-2.5 text-xs font-medium text-foreground focus-visible:border-border-strong focus-visible:outline-none"
+                            className="h-11 rounded-md border border-border bg-surface px-2.5 text-xs font-medium text-foreground focus-visible:border-border-strong focus-visible:outline-none"
                         >
                             {SORT_OPTIONS.map((option) => (
                                 <option key={option.id} value={option.id}>
@@ -651,7 +657,13 @@ export function MemberDirectory({ initialMembers, legendaryItems, guildId, readO
                 <>
                     <div className="da-member-grid">
                         {visibleMembers.map((member) => (
-                            <MemberCard key={member.id} profile={member} guildId={guildId} readOnly={readOnly} />
+                            <MemberCard
+                                key={member.id}
+                                profile={member}
+                                guildId={guildId}
+                                readOnly={readOnly}
+                                nowMs={nowMs}
+                            />
                         ))}
                     </div>
                     {hasMore && (

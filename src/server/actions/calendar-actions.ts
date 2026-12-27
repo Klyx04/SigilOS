@@ -21,6 +21,7 @@ import { canCreateCalendarEventType, canEditCalendarEvent } from "@/lib/calendar
 import { isCalendarChannelMissingError } from "@/lib/calendar-publish-error";
 import { getInternalGuildId } from "@/server/guild-id";
 import { deriveDashboardCalendar } from "@/lib/dashboard-calendar";
+import { enrichEventsWithIllustrations } from "@/server/event-dungeon-image";
 import {
     deleteEventDiscordMessage,
     deleteReminderMessageRefs,
@@ -307,7 +308,8 @@ export async function getCalendarEvents(guildId: string, start: Date, end: Date)
             };
         });
 
-        return { success: true, events: patchedEvents };
+        const enrichedEvents = await enrichEventsWithIllustrations(patchedEvents);
+        return { success: true, events: enrichedEvents };
     } catch (error) {
         logger.error("[Calendar] getEvents Error:", error);
         return { success: false, error: "Erreur serveur", events: [] };
@@ -667,7 +669,8 @@ export async function getDashboardCalendar(guildId: string) {
             take: 50,
         });
 
-        const { weekEvents, activeRaid, focusEvent } = deriveDashboardCalendar(events, now);
+        const enrichedEvents = await enrichEventsWithIllustrations(events);
+        const { weekEvents, activeRaid, focusEvent } = deriveDashboardCalendar(enrichedEvents, now);
         return { success: true as const, events: weekEvents, activeRaid, focusEvent };
     } catch (error) {
         logger.error("[Calendar] getDashboardCalendar Error:", error);

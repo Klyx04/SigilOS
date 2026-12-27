@@ -21,6 +21,7 @@ import { getActivePresence } from "@/server/actions/presence-actions";
 import { getUnifiedActiveGroups } from "@/server/actions/unified-groups-actions";
 import { getUnifiedGuildActivity } from "@/server/actions/unified-activity-actions";
 import { getMyOcreProgress } from "@/server/actions/ocre-actions";
+import { getDashboardKpis } from "@/server/actions/dashboard-kpi-actions";
 
 type DashboardCalendar = Awaited<ReturnType<typeof getDashboardCalendar>>;
 
@@ -62,5 +63,11 @@ export const loadDashboardActivity = cache((guildId: string) =>
 export const loadDashboardOcreProgress = cache((guildId: string) =>
     withSpan("dashboard.page.getMyOcreProgress", "function", () => getMyOcreProgress(guildId)).catch(
         () => ({ success: false as const, data: undefined }),
+    ),
+);
+
+export const loadDashboardKpis = cache((guildId: string) =>
+    withSpan("dashboard.page.getDashboardKpis", "function", () => getDashboardKpis(guildId)).catch(
+        () => ({ success: false as const, error: "Statistiques indisponibles" }),
     ),
 );

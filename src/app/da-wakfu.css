@@ -6858,6 +6858,591 @@ html.light [data-da="wakfu"].da-succes-header .da-title, html.light [data-da="wa
   border-color: var(--da-line);
 }
 
+/* ── Dashboard — KPI staff, hero et panneaux Gouache ─────────────────────── */
+.da-dash-hero {
+  background: var(--da-card);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 42%, transparent);
+}
+.da-dash-hero-scene {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(46%, 480px);
+  opacity: .55;
+  pointer-events: none;
+}
+.da-dash-hero-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--da-card) 0%, transparent 55%);
+}
+@media (max-width: 720px) {
+  .da-dash-hero-scene { width: 100%; opacity: .22; }
+  .da-dash-hero-scene::after { background: color-mix(in srgb, var(--da-card) 72%, transparent); }
+}
+.da-dashboard-page .da-dash-panel,
+.da-dash-panel {
+  border-color: var(--da-line);
+  background: var(--da-card);
+  color: var(--da-ink);
+}
+.da-dashboard-page .da-dash-panel {
+  border-width: 1.5px;
+  border-radius: 10px 5px 10px 5px;
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 38%, transparent);
+}
+.da-dash-kpi-board { border: 1.5px solid var(--da-line); }
+.da-dash-section-title {
+  margin: 0;
+  font-family: var(--da-font-title);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--da-ink);
+}
+.da-dash-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 2px 9px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 5px 7px 4px 6px;
+  background: var(--da-field);
+  color: var(--da-acc-ink);
+  font-family: var(--da-font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.da-dash-alert {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 7px 4px 7px 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color .15s, background-color .15s;
+}
+.da-dash-alert:hover { border-color: var(--da-acc2); background: var(--da-panel); }
+.da-dash-alert[data-tone="warn"] {
+  border-color: color-mix(in srgb, var(--da-warn) 50%, var(--da-line));
+  color: var(--da-warn);
+}
+.da-dash-alert[data-tone="info"] {
+  border-color: color-mix(in srgb, var(--da-acc2) 50%, var(--da-line));
+  color: var(--da-acc-ink);
+}
+.da-dash-kpi-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
+}
+.da-dash-kpi-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 12px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: color-mix(in srgb, var(--da-field) 40%, var(--da-card));
+  color: var(--da-ink);
+}
+.da-dash-kpi-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--da-acc-ink);
+  font-family: var(--da-font-title);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+.da-dash-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  margin: 10px 0 0;
+}
+.da-dash-stats-single { grid-template-columns: 1fr; }
+.da-dash-stat { min-width: 0; }
+.da-dash-stat dd { margin: 1px 0 0; }
+.da-dash-bar {
+  display: block;
+  flex: 1;
+  height: 7px;
+  overflow: hidden;
+  border: 1.5px solid var(--da-line);
+  border-radius: 4px;
+  background: var(--da-field);
+}
+.da-dash-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--da-acc);
+}
+.da-dash-class-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.da-dash-chart {
+  width: 100%;
+  height: 96px;
+  margin-top: 6px;
+  overflow: visible;
+}
+.da-dash-chart-axis { stroke: var(--da-line); stroke-width: 1; }
+.da-dash-chart-join { fill: var(--da-acc); }
+.da-dash-chart-leave { fill: var(--da-warn); }
+.da-dash-chart-label {
+  fill: var(--da-muted);
+  font-family: var(--da-font-mono);
+  font-size: 9px;
+}
+.da-dash-next-event {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 9px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 7px 4px 7px 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-size: 12px;
+  text-decoration: none;
+}
+.da-dash-next-event:hover { border-color: var(--da-acc2); }
+.da-dash-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  overflow: hidden;
+  border: 1.5px solid var(--da-line);
+  border-radius: 6px 3px 6px 3px;
+  background: var(--da-field);
+  color: var(--da-acc-ink);
+  font-family: var(--da-font-mono);
+  font-size: 10px;
+  font-weight: 700;
+}
+.da-dashboard-page .rounded-xl {
+  border-radius: 10px 5px 10px 5px;
+}
+.da-dashboard-page .rounded-lg {
+  border-radius: 7px 4px 7px 4px;
+}
+
+/* ── Annuaire de guilde — cartes iso et filtres Gouache ──────────────────── */
+[data-da="wakfu"].da-annuaire-header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-bottom: 4px;
+  padding: 18px 20px 15px;
+  border: 2px solid var(--da-outline);
+  border-radius: 12px 6px 12px 6px;
+  background: var(--da-bg);
+  box-shadow: 0 4px 0 var(--da-outline), 0 0 0 1px color-mix(in srgb, var(--da-acc2) 35%, transparent);
+}
+[data-da="wakfu"].da-annuaire-header .da-module-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom,
+      color-mix(in srgb, var(--da-bg) 26%, transparent) 0,
+      color-mix(in srgb, var(--da-bg) 72%, transparent) 58%,
+      var(--da-bg) 97%),
+    linear-gradient(90deg, color-mix(in srgb, var(--da-bg) 55%, transparent), transparent 62%);
+}
+html.light [data-da="wakfu"].da-annuaire-header .da-module-scene::after {
+  background:
+    linear-gradient(to bottom,
+      color-mix(in srgb, var(--da-bg) 62%, transparent) 0,
+      color-mix(in srgb, var(--da-bg) 86%, transparent) 58%,
+      var(--da-bg) 98%),
+    linear-gradient(90deg, color-mix(in srgb, var(--da-bg) 68%, transparent), transparent 62%);
+}
+[data-da="wakfu"].da-annuaire-header .da-module-icon {
+  width: 52px;
+  height: 52px;
+  border: 2px solid var(--da-outline);
+  border-radius: 12px 5px 12px 5px;
+  background: var(--da-field);
+  box-shadow: 0 3px 0 var(--da-outline);
+}
+[data-da="wakfu"].da-annuaire-header .da-title {
+  font-size: clamp(2.1rem, 5vw, 3.6rem);
+  text-shadow: 0 2px 0 var(--da-outline);
+}
+html.light [data-da="wakfu"].da-annuaire-header .da-title { text-shadow: none; }
+[data-da="wakfu"].da-annuaire-header p {
+  max-width: 62ch;
+  border-left-color: var(--da-acc2);
+  color: var(--da-muted);
+}
+[data-da="wakfu"] .da-annuaire-title {
+  margin: 0;
+  font-family: var(--da-font-title);
+  font-size: clamp(1.3rem, 2.4vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--da-ink);
+}
+[data-da="wakfu"] .da-annuaire-toolbar {
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 36%, transparent);
+}
+[data-da="wakfu"] .da-annuaire-link {
+  color: var(--da-acc-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+[data-da="wakfu"] .da-annuaire-link:hover { text-decoration: underline; text-underline-offset: 2px; }
+[data-da="wakfu"] .da-annuaire-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-family: var(--da-font-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: 0 2px 0 var(--da-outline);
+  transition: border-color .15s, background-color .15s;
+}
+[data-da="wakfu"] .da-annuaire-btn:hover { border-color: var(--da-acc2); background: var(--da-panel); }
+[data-da="wakfu"] .da-member-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr));
+  align-items: stretch;
+}
+[data-da="wakfu"] .da-member-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 38%, transparent);
+  transition: border-color .15s, transform .1s;
+}
+[data-da="wakfu"] .da-member-card:hover { border-color: var(--da-acc2); }
+[data-da="wakfu"] .da-member-card-away { border-color: color-mix(in srgb, var(--da-acc2) 55%, var(--da-line)); }
+[data-da="wakfu"] .da-member-role-line { width: 100%; height: 3px; flex: none; }
+[data-da="wakfu"] .da-member-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 92px;
+  padding: 12px 12px 8px;
+  overflow: hidden;
+}
+[data-da="wakfu"] .da-member-jobs {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 4px;
+  height: 68px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--da-line);
+  overflow: hidden;
+}
+[data-da="wakfu"] .da-member-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 6px;
+  border: 1px solid var(--da-line);
+  border-radius: 5px 3px 5px 3px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-family: var(--da-font-text);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-da="wakfu"] .da-member-chip-more { color: var(--da-acc-ink); }
+[data-da="wakfu"] .da-member-status {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  height: 78px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--da-line);
+  overflow: hidden;
+}
+[data-da="wakfu"] .da-member-status-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border: 1px solid var(--da-line);
+  border-radius: 5px 3px 5px 3px;
+  background: var(--da-field);
+  font-family: var(--da-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+}
+[data-da="wakfu"] .da-member-foot {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  height: 64px;
+  margin-top: auto;
+  padding: 8px 12px;
+  border-top: 1px solid var(--da-line);
+  overflow: hidden;
+}
+[data-da="wakfu"] .da-member-status > div:last-child { flex-wrap: nowrap; overflow: hidden; }
+[data-da="wakfu"].da-annuaire-page .rounded-xl,
+[data-da="wakfu"].da-annuaire-page .rounded-lg {
+  border-radius: 8px 4px 8px 4px;
+}
+
+/* ── Hub « La Guilde » — Gouache (présentation, bienvenue, règlement) ────── */
+[data-da="wakfu"].da-guilde-header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-bottom: 4px;
+  padding: 18px 20px 15px;
+  border: 2px solid var(--da-outline);
+  border-radius: 12px 6px 12px 6px;
+  background: var(--da-bg);
+  box-shadow: 0 4px 0 var(--da-outline), 0 0 0 1px color-mix(in srgb, var(--da-acc2) 35%, transparent);
+}
+[data-da="wakfu"].da-guilde-header .da-module-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom,
+      color-mix(in srgb, var(--da-bg) 26%, transparent) 0,
+      color-mix(in srgb, var(--da-bg) 72%, transparent) 58%,
+      var(--da-bg) 97%),
+    linear-gradient(90deg, color-mix(in srgb, var(--da-bg) 55%, transparent), transparent 62%);
+}
+html.light [data-da="wakfu"].da-guilde-header .da-module-scene::after {
+  background:
+    linear-gradient(to bottom,
+      color-mix(in srgb, var(--da-bg) 62%, transparent) 0,
+      color-mix(in srgb, var(--da-bg) 86%, transparent) 58%,
+      var(--da-bg) 98%),
+    linear-gradient(90deg, color-mix(in srgb, var(--da-bg) 68%, transparent), transparent 62%);
+}
+[data-da="wakfu"].da-guilde-header .da-module-icon {
+  width: 52px;
+  height: 52px;
+  border: 2px solid var(--da-outline);
+  border-radius: 12px 5px 12px 5px;
+  background: var(--da-field);
+  box-shadow: 0 3px 0 var(--da-outline);
+}
+[data-da="wakfu"].da-guilde-header .da-title {
+  font-size: clamp(2.1rem, 5vw, 3.6rem);
+  text-shadow: 0 2px 0 var(--da-outline);
+}
+html.light [data-da="wakfu"].da-guilde-header .da-title { text-shadow: none; }
+[data-da="wakfu"].da-guilde-header p {
+  max-width: 62ch;
+  border-left-color: var(--da-acc2);
+  color: var(--da-muted);
+}
+.da-guilde-tabs {
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 40%, transparent);
+}
+.da-guilde-tab {
+  min-height: 40px;
+  border: 1.5px solid transparent;
+  border-radius: 7px 4px 7px 4px;
+  color: var(--da-muted);
+  font-family: var(--da-font-text);
+  font-weight: 600;
+  font-size: 13px;
+}
+.da-guilde-tab:hover {
+  background: var(--da-field);
+  color: var(--da-ink);
+}
+.da-guilde-tab[aria-current="page"] {
+  border-color: var(--da-outline);
+  background: var(--da-acc);
+  color: var(--da-on);
+  box-shadow: 0 2px 0 var(--da-outline);
+}
+.da-guilde-panel {
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 38%, transparent);
+}
+.da-guilde-heading {
+  margin: 0;
+  font-family: var(--da-font-title);
+  font-size: clamp(1.35rem, 2.6vw, 1.9rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: .015em;
+  color: var(--da-ink);
+}
+.da-guilde-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  padding: 2px 8px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 5px 7px 4px 6px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-family: var(--da-font-mono);
+  font-size: 10px;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+.da-guilde-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-family: var(--da-font-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color .15s, background-color .15s;
+}
+.da-guilde-btn:hover { border-color: var(--da-acc2); background: var(--da-panel); }
+.da-guilde-btn-main {
+  background: var(--da-acc);
+  color: var(--da-on);
+  box-shadow: 0 2px 0 var(--da-outline);
+}
+.da-guilde-btn-main:hover { background: color-mix(in srgb, var(--da-acc) 88%, var(--da-plank)); }
+.da-guilde-link {
+  color: var(--da-acc-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.da-guilde-link:hover { color: var(--da-ink); text-decoration: underline; text-underline-offset: 2px; }
+.da-guilde-banner {
+  overflow: hidden;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-field);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 42%, transparent);
+}
+.da-guilde-step {
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: color-mix(in srgb, var(--da-field) 55%, var(--da-card));
+}
+.da-guilde-step-done {
+  border-color: color-mix(in srgb, var(--da-ok) 42%, var(--da-line));
+  background: color-mix(in srgb, var(--da-ok) 8%, var(--da-card));
+}
+.da-guilde-post {
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 35%, transparent);
+}
+.da-guilde-post-seal {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 50%;
+  background: var(--da-amber);
+  color: var(--da-plank-ink);
+}
+.da-guilde-quote {
+  border: 1.5px solid var(--da-line);
+  border-left: 3px solid var(--da-acc2);
+  border-radius: 6px 3px 6px 3px;
+  background: color-mix(in srgb, var(--da-field) 62%, var(--da-card));
+}
+.da-guilde-toc-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 5px 8px;
+  border: 1.5px solid transparent;
+  border-radius: 6px 3px 6px 3px;
+  color: var(--da-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.da-guilde-toc-link:hover {
+  border-color: var(--da-line);
+  background: var(--da-field);
+  color: var(--da-acc-ink);
+}
+.da-guilde-chapter h2 { scroll-margin-top: 6rem; }
+.da-guilde-manifesto {
+  border-left: 2px solid var(--da-acc2);
+  padding-left: 1rem;
+  color: var(--da-ink);
+  font-size: .9375rem;
+  line-height: 1.7;
+}
+.da-guilde-manifesto p + p { margin-top: .65rem; }
+.da-guilde-manifesto-list {
+  margin: .55rem 0;
+  padding-left: 1.1rem;
+  list-style: disc;
+}
+.da-guilde-manifesto-list li + li { margin-top: .3rem; }
+[data-da="wakfu"].da-guilde-page .rounded-2xl,
+[data-da="wakfu"].da-guilde-page .rounded-xl {
+  border-radius: 10px 5px 10px 5px;
+}
+
+
 /* ── 7. Encyclopédie publique (/boss, /bestiaire, fiches) — Gouache Wakfu ──────── */
 [data-da="wakfu"].da-public .da-public-hero {
   position: relative;

@@ -36,8 +36,10 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from "@/components/ui/tooltip";
+import Image from "next/image";
 import { DofusUiIcon } from "@/components/shared/dofus-ui-icon";
 import { CALENDAR_EVENT_THEME_TYPES, calendarEventTheme } from "@/lib/calendar-event-theme";
+import { eventThumbnailUrl } from "@/lib/calendar-event-visual";
 import { cn } from "@/lib/utils";
 
 // ============================================
@@ -81,6 +83,8 @@ interface CalendarEvent {
     startDate: Date | string;
     endDate: Date | string;
     maxParticipants?: number | null;
+    metadata?: unknown;
+    illustrationUrl?: string | null;
     _count?: { participants: number };
 }
 
@@ -277,11 +281,20 @@ export function CalendarGrid({
                                                                 )} />
 
                                                                 <div className={cn(
-                                                                    "h-7 w-7 rounded-lg flex items-center justify-center shrink-0 border border-border",
+                                                                    "h-7 w-7 rounded-lg flex items-center justify-center shrink-0 border border-border overflow-hidden",
                                                                     isCompleted ? "bg-success/10" : config.bg
                                                                 )}>
                                                                     {isCompleted ? (
                                                                         <CheckCircle2 className="h-3.5 w-3.5 text-success/80" />
+                                                                    ) : event.illustrationUrl ? (
+                                                                        <Image
+                                                                            src={eventThumbnailUrl(event)}
+                                                                            alt=""
+                                                                            width={28}
+                                                                            height={28}
+                                                                            className="h-7 w-7 object-cover"
+                                                                            unoptimized
+                                                                        />
                                                                     ) : event.type === "KRALAMOURE" ? (
                                                                         // eslint-disable-next-line @next/next/no-img-element
                                                                         <img src="/assets/calendar/kralamoure-head.png" alt="Kralamoure" className="w-5 h-5 object-contain" />

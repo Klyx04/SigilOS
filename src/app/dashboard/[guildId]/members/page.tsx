@@ -4,10 +4,10 @@ import { getGuildMembers } from "@/server/actions/profile-actions";
 import { getUserContext } from "@/server/actions/user-actions";
 import { MemberDirectory } from "@/components/directory/member-directory";
 import { redirect } from "next/navigation";
-import { Users } from "lucide-react";
 import AccessDenied from "@/components/access-denied";
 import { UnifiedModuleHeader } from "@/components/layout/unified-module-header";
 import { ModuleTourReplayButton } from "@/components/tour/module-tour-replay-button";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 export default async function MembersPage({ params }: { params: Promise<{ guildId: string }> }) {
     const session = await auth();
@@ -31,20 +31,23 @@ export default async function MembersPage({ params }: { params: Promise<{ guildI
 
     const [response, legendaryItems] = await Promise.all([
         getGuildMembers(guildId),
-        db.legendaryItem.findMany({ orderBy: { name: "asc" } })
+        db.legendaryItem.findMany({ orderBy: { name: "asc" } }),
     ]);
 
     if (!response.success) {
         return (
             <div className="p-8 text-center text-danger">
-                <p>Impossible de charger l'annuaire.</p>
+                <p>Impossible de charger l&apos;annuaire.</p>
                 <p className="text-sm opacity-75">{response.error}</p>
             </div>
         );
     }
 
     return (
-        <div className="max-w-7xl mx-auto space-y-8 pb-12">
+        <div
+            {...DA_DASHBOARD_SCOPE}
+            className="da-portal da-annuaire-page mx-auto max-w-7xl space-y-6 pb-12"
+        >
             <div data-tour="annuaire-header">
                 <UnifiedModuleHeader
                     title="Annuaire de Guilde"
@@ -52,14 +55,17 @@ export default async function MembersPage({ params }: { params: Promise<{ guildI
                     imageSrc="/assets/ui/icons/members.png"
                     backHref={`/dashboard/${guildId}`}
                     actions={<ModuleTourReplayButton phase="annuaire" />}
+                    gouache
+                    sceneSrc="/assets/illustrations/annuaire/entete-annuaire.webp"
+                    className="da-annuaire-header"
                 />
             </div>
 
             <div data-tour="annuaire-board">
-                <MemberDirectory 
-                    initialMembers={JSON.parse(JSON.stringify(response.data || []))} 
+                <MemberDirectory
+                    initialMembers={JSON.parse(JSON.stringify(response.data || []))}
                     legendaryItems={JSON.parse(JSON.stringify(legendaryItems))}
-                    guildId={guildId} 
+                    guildId={guildId}
                 />
             </div>
         </div>

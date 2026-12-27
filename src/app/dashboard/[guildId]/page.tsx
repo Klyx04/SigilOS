@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import Image from "next/image";
 import { getISOWeek, getYear } from "date-fns";
 
 import { getUserContext } from "@/server/actions/user-actions";
@@ -15,6 +16,7 @@ import { PrioritySection } from "./_components/sections/priority-section";
 import { AgendaSection } from "./_components/sections/agenda-section";
 import { GroupsSection } from "./_components/sections/groups-section";
 import { ActivitySection } from "./_components/sections/activity-section";
+import { KpiSection } from "./_components/sections/kpi-section";
 import {
     HeaderContextSkeleton,
     StatsSkeleton,
@@ -23,7 +25,9 @@ import {
     AgendaSkeleton,
     GroupsSkeleton,
     ActivitySkeleton,
+    KpiSkeleton,
 } from "./_components/sections/skeletons";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 import { AccessDenied } from "@/components/layout/access-denied";
 import { SignOutButton } from "@/components/auth/sign-out-button";
@@ -92,9 +96,13 @@ export default async function DashboardPage({
         !hasFilledAvailability(profileAvail);
 
     const todayLine = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+    const canViewStaffKpis = !!(user.isAdmin || user.canManageMembers || user.canViewAuditLogs);
 
     return (
-        <div className="relative w-full min-h-full pb-20">
+        <div
+            {...DA_DASHBOARD_SCOPE}
+            className="da-portal da-dashboard-page relative w-full min-h-full pb-20"
+        >
             {/* Modals — séquence première arrivée : le wizard personnage passe
                 TOUJOURS en premier (profil incomplet). La bienvenue n'apparaît
                 qu'en finale, profil complet, sinon les deux modales bloquantes
@@ -127,17 +135,29 @@ export default async function DashboardPage({
                     isAdmin={user.isAdmin}
                 />
 
-                <header className="flex items-end justify-between gap-6">
-                    <div>
-                        <p className="text-xs font-medium text-muted-foreground capitalize">{todayLine}</p>
-                        <h1 className="text-[26px] md:text-[28px] font-bold tracking-tight text-foreground">
-                            {user.guildName || "Tableau de bord"}
-                        </h1>
-                        <Suspense fallback={<HeaderContextSkeleton />}>
-                            <ContextLine guildId={guildId} />
-                        </Suspense>
+                <header className="da-dash-hero relative overflow-hidden rounded-[10px] border border-border bg-card px-4 py-4 sm:px-6 sm:py-5">
+                    <div className="da-dash-hero-scene" aria-hidden="true">
+                        <Image
+                            src="/assets/illustrations/dashboard/entete-tableau-de-bord.webp"
+                            alt=""
+                            fill
+                            sizes="(min-width: 1024px) 1100px, 100vw"
+                            className="object-cover"
+                            priority
+                        />
                     </div>
-                    <DashboardAdminTourButton isAdmin={user.isAdmin} />
+                    <div className="relative z-10 flex flex-wrap items-end justify-between gap-4 sm:gap-6">
+                        <div className="min-w-0">
+                            <p className="text-xs font-medium text-muted-foreground capitalize">{todayLine}</p>
+                            <h1 className="da-title mt-1 text-[clamp(1.75rem,4vw,2.5rem)]">
+                                {user.guildName || "Tableau de bord"}
+                            </h1>
+                            <Suspense fallback={<HeaderContextSkeleton />}>
+                                <ContextLine guildId={guildId} />
+                            </Suspense>
+                        </div>
+                        <DashboardAdminTourButton isAdmin={user.isAdmin} />
+                    </div>
                 </header>
 
                 {/* ── 1. BANDEAU HAUT : STATS + AUJOURD'HUI ─────────────── */}
@@ -157,6 +177,13 @@ export default async function DashboardPage({
                         </Suspense>
                     </div>
                 </div>
+
+                {/* ── 1 bis. TABLEAU DE BORD KPI (STAFF UNIQUEMENT) ─────── */}
+                {canViewStaffKpis && (
+                    <Suspense fallback={<KpiSkeleton />}>
+                        <KpiSection guildId={guildId} />
+                    </Suspense>
+                )}
 
                 {/* ── 2/3. RAID HERO OU INTELLIGENCE FOCUS ─────────────── */}
                 <Suspense fallback={<PrioritySkeleton />}>

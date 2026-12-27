@@ -826,18 +826,6 @@ export function SuccesAvisClient({
                 onValueChange={setCharacterSlot}
                 triggerClassName="w-[10.5rem] shrink-0 font-bold"
               />
-              <div className="rounded-lg border border-border bg-background/60 px-3 py-1.5 text-center">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                  {tab === "raids" ? "Raids" : anomalyOnly ? "Anomalies" : "Donjons"}
-                </p>
-                <p className="text-sm font-bold tabular-nums text-foreground">
-                  {tab === "raids"
-                    ? raids.length
-                    : anomalyOnly
-                      ? dungeons.filter((d) => d.isAnomalyBoss).length
-                      : dungeons.filter((d) => !d.isAnomalyBoss && !d.isRaidBoss).length}
-                </p>
-              </div>
             </div>
           </div>
 
@@ -900,7 +888,7 @@ export function SuccesAvisClient({
                   ))}
                 </SelectContent>
               </Select>
-              {canEditOwnSucces && (
+              {canEditOwnSucces && levelBracketId !== ALL_SUCCES_LEVELS_ID && (
                 <button
                   type="button"
                   disabled={bracketLoading}
@@ -1424,7 +1412,13 @@ export function SuccesAvisClient({
                               </div>
                               <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                                 {canViewGuildSucces && (
-                                  <span className="da-succes-chip inline-flex min-h-8 items-center rounded-md border border-border bg-background/60 px-2.5 text-[11px] font-medium text-muted-foreground">
+                                  <button
+                                    type="button"
+                                    onClick={() => setDrawerAchievement(achievement)}
+                                    title="Voir les membres de la guilde concernés par ce succès"
+                                    className="da-succes-chip inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-background/60 px-2.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
+                                  >
+                                    <Users className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                                     {summaryLoading && !guildStats ? (
                                       <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
                                     ) : guildStats ? (
@@ -1432,16 +1426,17 @@ export function SuccesAvisClient({
                                         <strong className="font-semibold text-foreground">
                                           {guildStats.completedCount}
                                         </strong>
-                                        &nbsp;validés ·&nbsp;
+                                        /{guildStats.completedCount + guildStats.missingCount}
+                                        &nbsp;·&nbsp;
                                         <strong className="font-semibold text-foreground">
-                                          {guildStats.missingCount}
+                                          {guildStats.activeSeekerCount}
                                         </strong>
-                                        &nbsp;restants
+                                        &nbsp;en recherche
                                       </>
                                     ) : (
-                                      "—"
+                                      "Membres"
                                     )}
-                                  </span>
+                                  </button>
                                 )}
                                 {canEditOwnSucces && !isDone && (
                                   <button
@@ -1459,18 +1454,6 @@ export function SuccesAvisClient({
                                   >
                                     <Radar className="h-3.5 w-3.5" aria-hidden="true" />
                                     {isSeeking ? "Je cherche (actif)" : "Je cherche"}
-                                  </button>
-                                )}
-                                {canViewGuildSucces && (
-                                  <button
-                                    type="button"
-                                    onClick={() => setDrawerAchievement(achievement)}
-                                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-background/60 px-2.5 text-xs font-semibold text-foreground hover:bg-elevated"
-                                  >
-                                    <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                                    {guildStats
-                                      ? `${guildStats.activeSeekerCount} en recherche`
-                                      : "Voir les membres"}
                                   </button>
                                 )}
                               </div>

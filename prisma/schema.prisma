@@ -446,6 +446,14 @@ model GuildConfig {
   missionValidationNotifyRoleId    String?
   welcomeBadgeName                 String                  @default("Nouveau")
   welcomeDiscordMessageTemplate    String?
+  /// Salon texte (`text`) ou forum (`forum`) configuré pour les embeds de bienvenue.
+  welcomeChannelType               String                  @default("text")
+  /// Rôles autorisés à être mentionnés dans l'embed de bienvenue (whitelist fail-closed).
+  welcomePingRoleIds               String[]                @default([])
+  /// Titre de l'embed de bienvenue (placeholders `{guild}`, `{member}`, `{classe}`, `{succes}`…).
+  welcomeEmbedTitle                String?
+  /// Description du modèle d'embed de bienvenue manuel (ne touche pas l'accueil automatique).
+  welcomeEmbedDescription          String?
   missionWeekXpOverride            Int?
   missionVitrineMode               Boolean                 @default(false)
   kamaNotifyChannelId              String?
@@ -509,6 +517,8 @@ model GuildConfig {
   sigilRoles                       SigilRole[]
   profiles                         UserProfile[]
   memberRegistryEntries            MemberRegistryEntry[]
+  trialChecklistTemplates          TrialChecklistTemplate[]
+  memberTrialChecklists            MemberTrialChecklist[]
   /// Lot 7 — activité Discord de **tous** les membres (y compris sans profil dashboard).
   discordMemberActivities          DiscordMemberActivity[]
   seniorityRoleAnnouncements       SeniorityRoleAnnouncement[]
@@ -3057,6 +3067,86 @@ model MemberWelcome {
   profile   UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
 
   @@index([guildId, createdAt])
+}
+
+/// Modèle de critères de validation de la période d'essai (par guilde).
+/// Chaque membre reçoit une **copie** (snapshot) à l'assignation : modifier le modèle
+/// ne mute jamais les essais en cours.
+model TrialChecklistTemplate {
+  id           String                    @id @default(cuid())
+  guildId      String
+  name         String
+  description  String?
+  isDefault    Boolean                   @default(false)
+  autoValidate Boolean                   @default(false)
+  createdById  String?
+  createdAt    DateTime                  @default(now())
+  updatedAt    DateTime                  @updatedAt
+  guild        GuildConfig               @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  items        TrialChecklistTemplateItem[]
+  checklists   MemberTrialChecklist[]
+
+  @@index([guildId, isDefault])
+}
+
+model TrialChecklistTemplateItem {
+  id             String                 @id @default(cuid())
+  templateId     String
+  order          Int                    @default(0)
+  kind           String
+  label          String
+  description    String?
+  required       Boolean                @default(true)
+  targetId       String?
+  targetName     String?
+  targetImageUrl String?
+  targetMeta     Json?
+  template       TrialChecklistTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@index([templateId, order])
+}
+
+/// Copie d'un modèle d'essai affectée à un membre (profil dashboard ou membre Discord).
+model MemberTrialChecklist {
+  id            String                  @id @default(cuid())
+  guildId       String
+  profileId     String?
+  discordId     String?
+  templateId    String?
+  templateName  String?
+  autoValidate  Boolean                 @default(false)
+  assignedAt    DateTime                @default(now())
+  assignedById  String?
+  completedAt   DateTime?
+  validatedAt   DateTime?
+  guild         GuildConfig             @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  template      TrialChecklistTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  items         MemberTrialChecklistItem[]
+
+  @@index([guildId, profileId])
+  @@index([guildId, discordId])
+}
+
+model MemberTrialChecklistItem {
+  id               String               @id @default(cuid())
+  checklistId      String
+  order            Int                  @default(0)
+  kind             String
+  label            String
+  description      String?
+  required         Boolean              @default(true)
+  targetId         String?
+  targetName       String?
+  targetImageUrl   String?
+  targetMeta       Json?
+  checked          Boolean              @default(false)
+  checkedAt        DateTime?
+  checkedById      String?
+  checkedByName    String?
+  note             String?
+  checklist        MemberTrialChecklist @relation(fields: [checklistId], references: [id], onDelete: Cascade)
+
+  @@index([checklistId, order])
 }
 
 model KamaDonation {

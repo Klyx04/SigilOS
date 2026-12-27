@@ -168,12 +168,12 @@ export async function getWelcomeComposerData(guildId: string): Promise<{
                 welcomeNotifyChannelId: true,
                 welcomeChannelType: true,
                 welcomeEmbedTitle: true,
-                welcomeDiscordMessageTemplate: true,
+                welcomeEmbedDescription: true,
                 welcomePingRoleIds: true,
             },
         });
         if (!guild) return { success: false, error: "Guilde introuvable" };
-        const roles = await fetchGuildRoles(guildId, { excludeManaged: true }).catch(() => []);
+        const roles = await fetchGuildRoles(guildId, { excludeManaged: true });
         const roleNameById = new Map(roles.map((role) => [role.id, role.name]));
         const pingRoleIds = (guild.welcomePingRoleIds ?? []).filter((id) => roleNameById.has(id));
         return {
@@ -183,7 +183,7 @@ export async function getWelcomeComposerData(guildId: string): Promise<{
                 channelId: guild.welcomeNotifyChannelId,
                 channelType: guild.welcomeChannelType === "forum" ? "forum" : "text",
                 title: guild.welcomeEmbedTitle || DEFAULT_WELCOME_TITLE,
-                description: guild.welcomeDiscordMessageTemplate || DEFAULT_WELCOME_DESCRIPTION,
+                description: guild.welcomeEmbedDescription || DEFAULT_WELCOME_DESCRIPTION,
                 pingRoleIds,
                 availablePingRoles: pingRoleIds.map((id) => ({ id, name: roleNameById.get(id) || "Rôle" })),
                 defaultTitle: DEFAULT_WELCOME_TITLE,
@@ -216,7 +216,8 @@ export async function saveWelcomeTemplate(
             where: { discordGuildId: guildId },
             data: {
                 welcomeEmbedTitle: parsed.data.title,
-                welcomeDiscordMessageTemplate: parsed.data.description,
+                // Champ dédié : l'accueil automatique garde son `welcomeDiscordMessageTemplate` intact.
+                welcomeEmbedDescription: parsed.data.description,
             },
         });
         if (updated.count === 0) return { success: false, error: "Guilde introuvable" };
@@ -363,7 +364,7 @@ export async function getWelcomeSettingsAdmin(guildId: string): Promise<{
             },
         });
         if (!guild) return { success: false, error: "Guilde introuvable" };
-        const roles = await fetchGuildRoles(guildId, { excludeManaged: true }).catch(() => []);
+        const roles = await fetchGuildRoles(guildId, { excludeManaged: true });
         return {
             success: true,
             data: {
@@ -407,7 +408,14 @@ export async function updateWelcomeSettingsAdmin(
             const validChannel = await validateChannelBelongsToGuild(parsed.data.channelId, guildId);
             if (!validChannel) return { success: false, error: "Ce salon n'appartient pas à ce serveur Discord." };
         }
-        const roles = await fetchGuildRoles(guildId, { excludeManaged: true }).catch(() => []);
+        // Fail-closed : si Discord ne répond pas, on refuse l'écriture au lieu d'effacer la whitelist.
+        let roles: Awaited<ReturnType<typeof fetchGuildRoles>>;
+        try {
+            roles = await fetchGuildRoles(guildId, { excludeManaged: true });
+        } catch (error) {
+            logger.warn("[updateWelcomeSettingsAdmin] rôles Discord indisponibles", { error: String(error) });
+            return { success: false, error: "Rôles Discord indisponibles — réessaie dans un instant." };
+        }
         const roleIds = new Set(roles.map((role) => role.id));
         const pingRoleIds = parsed.data.pingRoleIds.filter((id) => roleIds.has(id)).slice(0, 10);
 

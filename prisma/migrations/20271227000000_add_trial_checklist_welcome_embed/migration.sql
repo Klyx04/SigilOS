@@ -1,6 +1,7 @@
 -- AlterTable
 ALTER TABLE "GuildConfig" ADD COLUMN     "welcomeChannelType" TEXT NOT NULL DEFAULT 'text',
 ADD COLUMN     "welcomeEmbedTitle" TEXT,
+ADD COLUMN     "welcomeEmbedDescription" TEXT,
 ADD COLUMN     "welcomePingRoleIds" TEXT[] DEFAULT ARRAY[]::TEXT[];
 
 -- CreateTable

@@ -1,0 +1,361 @@
+import Link from "next/link";
+import {
+    Activity,
+    AlertTriangle,
+    BarChart3,
+    CalendarDays,
+    Crown,
+    MessageSquare,
+    TrendingDown,
+    TrendingUp,
+    Trophy,
+    Users,
+} from "lucide-react";
+import type { DashboardKpis } from "@/server/actions/dashboard-kpi-actions";
+import type { DashboardMonthlyGrowth, DashboardWeeklyActivity } from "@/lib/dashboard-kpi";
+
+function formatInt(value: number): string {
+    return value.toLocaleString("fr-FR");
+}
+
+function formatEventDate(iso: string): string {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return "—";
+    return date.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/Paris" });
+}
+
+function formatTime(iso: string): string {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return "—";
+    return date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
+}
+
+/** Graphique SVG léger : barres arrivées (accent) / départs (avertissement) sur 6 mois. */
+function GrowthChart({ data }: { data: DashboardMonthlyGrowth[] }) {
+    const max = Math.max(1, ...data.flatMap((d) => [d.joins, d.leaves]));
+    const width = 270;
+    const height = 108;
+    const baseline = 78;
+    const top = 10;
+    const groupWidth = width / Math.max(1, data.length);
+    const barWidth = Math.min(11, groupWidth / 4.2);
+
+    return (
+        <svg
+            viewBox={`0 0 ${width} ${height}`}
+            role="img"
+            aria-label="Arrivées et départs des six derniers mois"
+            className="da-dash-chart"
+            preserveAspectRatio="none"
+        >
+            <line x1="0" y1={baseline} x2={width} y2={baseline} className="da-dash-chart-axis" />
+            {data.map((month, index) => {
+                const cx = index * groupWidth + groupWidth / 2;
+                const joinHeight = Math.max(2, ((baseline - top) * month.joins) / max);
+                const leaveHeight = Math.max(2, ((baseline - top) * month.leaves) / max);
+                return (
+                    <g key={month.key}>
+                        <rect
+                            x={cx - barWidth - 1.5}
+                            y={baseline - joinHeight}
+                            width={barWidth}
+                            height={joinHeight}
+                            rx={2}
+                            className="da-dash-chart-join"
+                        >
+                            <title>{`${month.label} : ${month.joins} arrivée(s)`}</title>
+                        </rect>
+                        <rect
+                            x={cx + 1.5}
+                            y={baseline - leaveHeight}
+                            width={barWidth}
+                            height={leaveHeight}
+                            rx={2}
+                            className="da-dash-chart-leave"
+                        >
+                            <title>{`${month.label} : ${month.leaves} départ(s)`}</title>
+                        </rect>
+                        <text x={cx} y={baseline + 15} textAnchor="middle" className="da-dash-chart-label">
+                            {month.label}
+                        </text>
+                    </g>
+                );
+            })}
+        </svg>
+    );
+}
+
+/** Graphique SVG léger : activité des 7 derniers jours. */
+function WeeklyChart({ data }: { data: DashboardWeeklyActivity[] }) {
+    const max = Math.max(1, ...data.map((d) => d.count));
+    const width = 270;
+    const height = 96;
+    const baseline = 70;
+    const top = 8;
+    const groupWidth = width / Math.max(1, data.length);
+    const barWidth = Math.min(20, groupWidth - 8);
+
+    return (
+        <svg
+            viewBox={`0 0 ${width} ${height}`}
+            role="img"
+            aria-label="Activité de guilde des sept derniers jours"
+            className="da-dash-chart"
+            preserveAspectRatio="none"
+        >
+            <line x1="0" y1={baseline} x2={width} y2={baseline} className="da-dash-chart-axis" />
+            {data.map((day, index) => {
+                const cx = index * groupWidth + groupWidth / 2;
+                const barHeight = day.count > 0 ? Math.max(3, ((baseline - top) * day.count) / max) : 0;
+                return (
+                    <g key={day.key}>
+                        {barHeight > 0 && (
+                            <rect
+                                x={cx - barWidth / 2}
+                                y={baseline - barHeight}
+                                width={barWidth}
+                                height={barHeight}
+                                rx={2}
+                                className="da-dash-chart-join"
+                            >
+                                <title>{`${day.label} : ${day.count} action(s)`}</title>
+                            </rect>
+                        )}
+                        <text x={cx} y={baseline + 15} textAnchor="middle" className="da-dash-chart-label">
+                            {day.label}
+                        </text>
+                    </g>
+                );
+            })}
+        </svg>
+    );
+}
+
+function KpiStat({ label, value, hint }: { label: string; value: string; hint?: string }) {
+    return (
+        <div className="da-dash-stat">
+            <dt className="text-caption text-muted-foreground">{label}</dt>
+            <dd className="da-mono text-lg font-semibold text-foreground">{value}</dd>
+            {hint && <p className="text-caption text-muted-foreground">{hint}</p>}
+        </div>
+    );
+}
+
+export function DashboardKpiBoard({ guildId, data }: { guildId: string; data: DashboardKpis }) {
+    const { members, progression, activity, records } = data;
+    const monthDelta = members.joinsMonth - members.leavesMonth;
+    const alerts = [
+        members.trialsExpired > 0
+            ? { href: `/dashboard/${guildId}/admin/members`, label: `${members.trialsExpired} essai${members.trialsExpired > 1 ? "s" : ""} échu${members.trialsExpired > 1 ? "s" : ""} à trancher`, tone: "warn" as const }
+            : null,
+        activity.pollsActive > 0
+            ? { href: `/dashboard/${guildId}/sondages`, label: `${activity.pollsActive} sondage${activity.pollsActive > 1 ? "s" : ""} ouvert${activity.pollsActive > 1 ? "s" : ""}`, tone: "info" as const }
+            : null,
+        members.onVacation > 0
+            ? { href: `/dashboard/${guildId}/admin/absence`, label: `${members.onVacation} membre${members.onVacation > 1 ? "s" : ""} en vacances`, tone: "info" as const }
+            : null,
+    ].filter((item): item is NonNullable<typeof item> => item !== null);
+
+    return (
+        <div className="da-dash-panel da-dash-kpi-board p-4 sm:p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                    <p className="reg-eyebrow flex items-center gap-2">
+                        <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
+                        Tableau de bord KPI
+                    </p>
+                    <h2 className="da-dash-section-title mt-1">Pilotage de la guilde</h2>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                        Vue staff — données agrégées, mises à jour à {formatTime(data.generatedAt)}.
+                    </p>
+                </div>
+                <span className="da-dash-chip">Staff</span>
+            </div>
+
+            {alerts.length > 0 && (
+                <ul className="mt-3 flex flex-wrap gap-2" aria-label="Alertes staff">
+                    {alerts.map((alert) => (
+                        <li key={alert.href + alert.label}>
+                            <Link
+                                href={alert.href}
+                                className="da-dash-alert"
+                                data-tone={alert.tone}
+                            >
+                                <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                {alert.label}
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
+            )}
+
+            <div className="da-dash-kpi-grid mt-4">
+                {/* Membres & présence */}
+                <article className="da-dash-kpi-card" data-tone="members">
+                    <header className="da-dash-kpi-head">
+                        <Users className="h-4 w-4" aria-hidden="true" />
+                        <h3>Membres &amp; présence</h3>
+                    </header>
+                    <dl className="da-dash-stats">
+                        <KpiStat label="Actifs" value={formatInt(members.active)} />
+                        <KpiStat label="Rétention" value={`${members.retentionRate} %`} />
+                        <KpiStat
+                            label="Ce mois"
+                            value={`${monthDelta >= 0 ? "+" : ""}${monthDelta}`}
+                            hint={`${members.joinsMonth} arrivée(s) · ${members.leavesMonth} départ(s)`}
+                        />
+                        <KpiStat label="En vacances" value={formatInt(members.onVacation)} />
+                        <KpiStat
+                            label="Essais"
+                            value={formatInt(members.trialsRunning)}
+                            hint={members.trialsExpired > 0 ? `${members.trialsExpired} échu(s)` : "en cours"}
+                        />
+                    </dl>
+                    <div className="mt-3 flex items-center gap-2 text-caption text-muted-foreground">
+                        {monthDelta > 0 ? (
+                            <TrendingUp className="h-3.5 w-3.5 text-success" aria-hidden="true" />
+                        ) : monthDelta < 0 ? (
+                            <TrendingDown className="h-3.5 w-3.5 text-danger" aria-hidden="true" />
+                        ) : null}
+                        <span>Croissance sur 6 mois</span>
+                    </div>
+                    <GrowthChart data={members.growth} />
+                </article>
+
+                {/* Progression guilde */}
+                <article className="da-dash-kpi-card" data-tone="progression">
+                    <header className="da-dash-kpi-head">
+                        <Trophy className="h-4 w-4" aria-hidden="true" />
+                        <h3>Progression guilde</h3>
+                    </header>
+                    <dl className="da-dash-stats">
+                        <KpiStat label="Avancement Dofus" value={`${progression.dofusCompletionRate} %`} hint="moyenne guilde" />
+                        <KpiStat label="Succès validés ce mois" value={formatInt(progression.successesMonth)} />
+                    </dl>
+                    <div className="mt-3 space-y-2">
+                        <p className="text-caption text-muted-foreground">Répartition des classes ({formatInt(progression.classes.total)} actifs)</p>
+                        {progression.classes.entries.length > 0 ? (
+                            progression.classes.entries.map((row) => (
+                                <div key={row.classe} className="da-dash-class-row">
+                                    <span className="w-20 shrink-0 truncate text-xs font-medium text-foreground" title={row.classe}>
+                                        {row.classe}
+                                    </span>
+                                    <span className="da-dash-bar" aria-hidden="true">
+                                        <span style={{ width: `${Math.max(4, row.share)}%` }} />
+                                    </span>
+                                    <span className="da-mono w-12 shrink-0 text-right text-caption text-muted-foreground">
+                                        {row.count} · {row.share} %
+                                    </span>
+                                </div>
+                            ))
+                        ) : (
+                            <p className="text-xs text-muted-foreground">Aucune classe renseignée.</p>
+                        )}
+                    </div>
+                </article>
+
+                {/* Agenda & groupes */}
+                <article className="da-dash-kpi-card" data-tone="agenda">
+                    <header className="da-dash-kpi-head">
+                        <CalendarDays className="h-4 w-4" aria-hidden="true" />
+                        <h3>Agenda &amp; groupes</h3>
+                    </header>
+                    <dl className="da-dash-stats">
+                        <KpiStat label="Sorties à venir" value={formatInt(activity.upcomingEvents)} />
+                        <KpiStat label="Groupes actifs" value={formatInt(activity.activeGroups)} />
+                        <KpiStat label="Remplissage groupes" value={`${activity.groupFillRate} %`} />
+                        <KpiStat label="Sondages ouverts" value={formatInt(activity.pollsActive)} />
+                    </dl>
+                    <div className="mt-3 space-y-1.5">
+                        <p className="text-caption text-muted-foreground">Prochain rendez-vous</p>
+                        {activity.nextEvent ? (
+                            <Link
+                                href={`/dashboard/${guildId}/calendar`}
+                                className="da-dash-next-event"
+                            >
+                                <span className="min-w-0 truncate font-semibold">{activity.nextEvent.title}</span>
+                                <span className="shrink-0 text-caption text-muted-foreground">
+                                    {formatEventDate(activity.nextEvent.startDate)}
+                                </span>
+                            </Link>
+                        ) : (
+                            <p className="text-xs text-muted-foreground">Aucune sortie programmée.</p>
+                        )}
+                    </div>
+                </article>
+
+                {/* Activité & engagement */}
+                <article className="da-dash-kpi-card" data-tone="activity">
+                    <header className="da-dash-kpi-head">
+                        <Activity className="h-4 w-4" aria-hidden="true" />
+                        <h3>Activité &amp; engagement</h3>
+                    </header>
+                    <dl className="da-dash-stats">
+                        <KpiStat label="Messages Discord" value={formatInt(activity.discordMessagesTotal)} />
+                        <KpiStat label="Vocal cumulé" value={activity.discordVoiceHours} />
+                        <KpiStat label="Actifs Discord 7 j" value={formatInt(activity.discordActive7d)} />
+                        <KpiStat label="Actions guilde 7 j" value={formatInt(activity.guildActivity7d)} />
+                    </dl>
+                    <div className="mt-3 flex items-center gap-2 text-caption text-muted-foreground">
+                        <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Activité guilde (7 derniers jours)</span>
+                    </div>
+                    <WeeklyChart data={activity.weeklyActivity} />
+                </article>
+
+                {/* Records & arrivées */}
+                <article className="da-dash-kpi-card" data-tone="records">
+                    <header className="da-dash-kpi-head">
+                        <Crown className="h-4 w-4" aria-hidden="true" />
+                        <h3>Records &amp; arrivées</h3>
+                    </header>
+                    <dl className="da-dash-stats da-dash-stats-single">
+                        <KpiStat
+                            label="Plus d'XP"
+                            value={records.topXp ? records.topXp.name : data.vitrineMode ? "Masqué" : "—"}
+                            hint={
+                                records.topXp
+                                    ? `${formatInt(records.topXp.value)} XP`
+                                    : data.vitrineMode
+                                      ? "Mode vitrine actif"
+                                      : undefined
+                            }
+                        />
+                        <KpiStat
+                            label="Doyen de la guilde"
+                            value={records.oldest ? records.oldest.name : "—"}
+                            hint={records.oldest ? `${formatInt(records.oldest.days)} jours` : undefined}
+                        />
+                    </dl>
+                    <div className="mt-3">
+                        <p className="text-caption text-muted-foreground">Derniers membres arrivés</p>
+                        <ul className="mt-1.5 space-y-1.5">
+                            {records.recentMembers.length > 0 ? (
+                                records.recentMembers.map((member) => (
+                                    <li key={member.name + member.joinedAt} className="flex items-center justify-between gap-2 text-xs">
+                                        <span className="inline-flex min-w-0 items-center gap-2">
+                                            <span className="da-dash-avatar" aria-hidden="true">
+                                                {member.image ? (
+                                                    // eslint-disable-next-line @next/next/no-img-element
+                                                    <img src={member.image} alt="" className="h-full w-full object-cover" />
+                                                ) : (
+                                                    member.name.slice(0, 1).toUpperCase()
+                                                )}
+                                            </span>
+                                            <span className="truncate font-medium text-foreground">{member.name}</span>
+                                        </span>
+                                        <time className="shrink-0 text-caption text-muted-foreground" dateTime={member.joinedAt}>
+                                            {formatEventDate(member.joinedAt)}
+                                        </time>
+                                    </li>
+                                ))
+                            ) : (
+                                <li className="text-xs text-muted-foreground">Aucun membre récent.</li>
+                            )}
+                        </ul>
+                    </div>
+                </article>
+            </div>
+        </div>
+    );
+}

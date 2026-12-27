@@ -13,7 +13,7 @@ export function EchoDuSigil({ data }: { data: FocusCardData }) {
     const progress = Math.max(0, Math.min(100, Math.round(data.priority)));
 
     return (
-        <div className="rounded-xl border border-border/80 bg-card/90 backdrop-blur-sm px-4 py-3.5 shadow-sm hover:border-border-strong transition-colors">
+        <div className="da-dash-panel rounded-xl border border-border/80 bg-card px-4 py-3.5 hover:border-border-strong transition-colors">
             <div className="flex items-center gap-4 flex-wrap">
                 {data.asset && (
                     <div className="relative h-11 w-11 rounded-xl border border-border/60 bg-surface/80 p-1 flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(16,185,129,0.08)]">

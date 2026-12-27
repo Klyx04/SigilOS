@@ -63,7 +63,7 @@ export function splitRulesIntoChapters(html: string | null | undefined): RulesCh
         return { introHtml: source.trim(), chapters: [] };
     }
 
-    const used = new Map<string, number>();
+    const usedIds = new Set<string>();
     const chapters: RulesChapter[] = [];
     const introHtml = source.slice(0, matches[0].index ?? 0).trim();
 
@@ -75,9 +75,13 @@ export function splitRulesIntoChapters(html: string | null | undefined): RulesCh
         const inner = match[1] ?? "";
         const title = plainText(inner) || `Chapitre ${i + 1}`;
         const base = slugifyRuleHeading(title);
-        const seen = used.get(base) ?? 0;
-        used.set(base, seen + 1);
-        const id = seen === 0 ? base : `${base}-${seen + 1}`;
+        let id = base;
+        let suffix = 2;
+        while (usedIds.has(id)) {
+            id = `${base}-${suffix}`;
+            suffix += 1;
+        }
+        usedIds.add(id);
         const body = source.slice(endOfHeading, nextStart).trim();
         chapters.push({
             id,

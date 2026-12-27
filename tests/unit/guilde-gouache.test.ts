@@ -23,7 +23,7 @@ vi.mock("@/server/actions/user-actions", () => ({ getUserContext: mockGetUserCon
 
 import { parseManifesto, splitRulesIntoChapters, slugifyRuleHeading } from "@/lib/presentation-display";
 import { normalizeStaffName, resolveStaffDirectory } from "@/lib/guild-staff";
-import { getGuildHubOverview } from "@/server/actions/guild-hub-actions";
+import { getGuildHubOverview, resolveGuildStaffDirectory } from "@/server/actions/guild-hub-actions";
 
 const read = (path: string) => readFileSync(path, "utf8");
 const codeOnly = (path: string) =>
@@ -63,6 +63,7 @@ beforeEach(() => {
     });
     mockDb.userProfile.findMany.mockResolvedValue([
         {
+            id: "profile-1",
             pseudoDofus: "Wylan",
             discordNickname: "Wylan",
             classe: "Iop",
@@ -90,6 +91,9 @@ describe("guilde — règles pures (règlement & manifeste)", () => {
         expect(slugifyRuleHeading("Éthique & respect !")).toBe("ethique-respect");
         const doubled = splitRulesIntoChapters("<h2>Règles</h2><p>a</p><h2>Règles</h2><p>b</p>");
         expect(doubled.chapters.map((c) => c.id)).toEqual(["regles", "regles-2"]);
+        const tripled = splitRulesIntoChapters("<h2>Règles</h2><h2>Règles</h2><h2>Règles 2</h2>");
+        expect(new Set(tripled.chapters.map((c) => c.id)).size).toBe(3);
+        expect(tripled.chapters.map((c) => c.id)).toEqual(["regles", "regles-2", "regles-2-2"]);
         const flat = splitRulesIntoChapters("<p>Tout est dit.</p>");
         expect(flat.chapters).toHaveLength(0);
         expect(flat.introHtml).toContain("Tout est dit.");
@@ -136,6 +140,40 @@ describe("guilde — Bienvenue & Règlement Gouache", () => {
         expect(res.success).toBe(false);
         expect(mockDb.guildConfig.findUnique).not.toHaveBeenCalled();
         expect(mockDb.userProfile.findFirst).not.toHaveBeenCalled();
+    });
+
+    it("refuse l'aperçu Bienvenue sans canViewWelcome (même avec canViewPresentation)", async () => {
+        mockGetUserContext.mockResolvedValue({
+            isAuthenticated: true,
+            isMember: true,
+            id: "user-1",
+            canViewWelcome: false,
+            canViewPresentation: true,
+        });
+        const res = await getGuildHubOverview("123456789012345678");
+        expect(res.success).toBe(false);
+        expect(mockDb.guildConfig.findUnique).not.toHaveBeenCalled();
+    });
+
+    it("réserve l'annuaire d'avatars de l'état-major à canViewPresentation", async () => {
+        mockGetUserContext.mockResolvedValue({
+            isAuthenticated: true,
+            isMember: true,
+            canViewPresentation: false,
+            canViewWelcome: true,
+        });
+        const denied = await resolveGuildStaffDirectory("123456789012345678", ["Wylan"]);
+        expect(denied).toEqual({ success: false, directory: {} });
+        expect(mockDb.userProfile.findMany).not.toHaveBeenCalled();
+
+        mockGetUserContext.mockResolvedValue({
+            isAuthenticated: true,
+            isMember: true,
+            canViewPresentation: true,
+        });
+        const allowed = await resolveGuildStaffDirectory("123456789012345678", [" Wylan "]);
+        expect(allowed.success).toBe(true);
+        expect(allowed.directory.Wylan).toMatchObject({ name: "Wylan" });
     });
 
     it("renvoie les derniers arrivants et les étapes d'onboarding du membre", async () => {

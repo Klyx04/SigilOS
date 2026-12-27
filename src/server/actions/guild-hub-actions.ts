@@ -28,12 +28,15 @@ export type GuildHubOverview = {
     };
     onboarding: GuildHubOnboardingStep[];
     recentMembers: {
+        id: string;
         displayName: string;
         classe: string | null;
         joinedAt: string;
         image: string | null;
     }[];
 };
+
+const guildIdSchema = z.string().trim().min(1).max(80);
 
 function displayNameOf(member: {
     pseudoDofus?: string | null;
@@ -52,18 +55,22 @@ export async function getGuildHubOverview(guildId: string): Promise<{
     error?: string;
     data?: GuildHubOverview;
 }> {
+    if (!guildIdSchema.safeParse(guildId).success) {
+        return { success: false, error: "Requête invalide" };
+    }
     const ctx = await getUserContext(guildId);
     if (!ctx.isAuthenticated || !ctx.isMember) {
         return { success: false, error: "Non autorisé" };
     }
-    if (!ctx.canViewWelcome && !ctx.canViewPresentation && !ctx.isSuperAdmin) {
+    // L'aperçu Bienvenue (derniers arrivants) suit la garde de l'onglet : canViewWelcome.
+    if (!ctx.canViewWelcome && !ctx.isSuperAdmin) {
         return { success: false, error: "Accès refusé" };
     }
 
     try {
         const guild = await db.guildConfig.findUnique({
             where: { discordGuildId: guildId },
-            select: { id: true, discordGuildId: true, name: true, presentationDiscord: true },
+            select: { id: true, name: true, presentationDiscord: true },
         });
         if (!guild) return { success: false, error: "Guilde introuvable" };
 
@@ -75,7 +82,6 @@ export async function getGuildHubOverview(guildId: string): Promise<{
                           pseudoDofus: true,
                           classe: true,
                           introduction: true,
-                          objectifs: true,
                           availability: true,
                           preferredActivities: true,
                           hasSeenWelcome: true,
@@ -87,6 +93,7 @@ export async function getGuildHubOverview(guildId: string): Promise<{
                 orderBy: { createdAt: "desc" },
                 take: 6,
                 select: {
+                    id: true,
                     pseudoDofus: true,
                     discordNickname: true,
                     classe: true,
@@ -165,6 +172,7 @@ export async function getGuildHubOverview(guildId: string): Promise<{
                 },
                 onboarding,
                 recentMembers: recent.map((member) => ({
+                    id: member.id,
                     displayName: displayNameOf(member),
                     classe: member.classe ?? null,
                     joinedAt: new Date(member.createdAt).toISOString(),
@@ -178,7 +186,17 @@ export async function getGuildHubOverview(guildId: string): Promise<{
     }
 }
 
-const staffNamesSchema = z.array(z.string().trim().min(1).max(80)).max(30);
+const staffNamesSchema = z.array(z.string().min(1).max(80)).max(30);
+
+/** Nettoie l'état-major sans faire échouer tout l'annuaire sur une entrée hors borne. */
+function normalizeStaffNamesInput(raw: unknown): string[] {
+    if (!Array.isArray(raw)) return [];
+    return raw
+        .filter((name): name is string => typeof name === "string")
+        .map((name) => name.trim().slice(0, 80))
+        .filter(Boolean)
+        .slice(0, 30);
+}
 
 /**
  * Résout les avatars Discord de l'état-major (pseudos texte → roster dashboard).
@@ -189,11 +207,14 @@ export async function resolveGuildStaffDirectory(
     guildId: string,
     staffNames: string[],
 ): Promise<{ success: boolean; directory: Record<string, ResolvedStaffMember> }> {
+    if (!guildIdSchema.safeParse(guildId).success) {
+        return { success: false, directory: {} };
+    }
     const ctx = await getUserContext(guildId);
     if (!ctx.isAuthenticated || !ctx.isMember || !ctx.canViewPresentation) {
         return { success: false, directory: {} };
     }
-    const parsed = staffNamesSchema.safeParse(staffNames);
+    const parsed = staffNamesSchema.safeParse(normalizeStaffNamesInput(staffNames));
     if (!parsed.success) return { success: false, directory: {} };
 
     try {

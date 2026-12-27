@@ -51,7 +51,7 @@ export function GuildHubTabs({
     return (
         <nav
             aria-label="Sections de la guilde"
-            className="flex flex-wrap items-center gap-1.5 rounded-lg border border-border-strong bg-surface p-1.5"
+            className="da-guilde-tabs flex flex-wrap items-center gap-1.5 rounded-lg border border-border-strong bg-surface p-1.5"
         >
             {entries.map((entry) => {
                 const isActive = initialTab === entry.id;
@@ -63,7 +63,7 @@ export function GuildHubTabs({
                         onClick={() => setTab(entry.id)}
                         aria-current={isActive ? "page" : undefined}
                         className={cn(
-                            "inline-flex items-center gap-2 rounded-md px-3 py-2 text-xs font-medium outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-border-strong",
+                            "da-guilde-tab inline-flex items-center gap-2 rounded-md px-3 py-2 text-xs font-medium outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-border-strong",
                             isActive
                                 ? "bg-accent-soft text-accent"
                                 : "text-muted-foreground hover:bg-elevated hover:text-foreground"

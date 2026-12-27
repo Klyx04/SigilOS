@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { getDisplayName } from "@/lib/display-name";
-import { resolveEventImagePath } from "@/lib/calendar-event-images";
+import { eventThumbnailUrl } from "@/lib/calendar-event-visual";
 
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -207,7 +207,7 @@ export function EventCard({
             {/* Top Image Background */}
             <div className="absolute top-0 left-0 right-0 h-32 overflow-hidden opacity-40">
                 <Image
-                    src={resolveEventImagePath(event.type, event.metadata)}
+                    src={eventThumbnailUrl({ illustrationUrl: event.illustrationUrl, type: event.type, metadata: event.metadata })}
                     alt=""
                     fill
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"

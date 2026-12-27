@@ -144,15 +144,15 @@ function buildDjThreadTitle(post: any, placesTag: string): string {
     if (mode === "TITAN") {
         typeLabel = "Titan";
         emoji = "👑";
-        contentName = post?.titanName || post?.titan?.name || "";
+        contentName = post?.questName || post?.titanName || post?.titan?.name || "";
     } else if (mode === "DEFI") {
         typeLabel = "Défi";
         emoji = "⚡";
-        contentName = post?.defiName || post?.defi?.name || "";
+        contentName = post?.questName || post?.defiName || post?.defi?.name || "";
     } else if (mode === "DONJON") {
         typeLabel = "Donjon";
         emoji = "⚔️";
-        contentName = post?.dungeon?.name || getMultiDungeons(post?.dungeonsJson)?.[0]?.name || "";
+        contentName = post?.questName || post?.dungeon?.name || getMultiDungeons(post?.dungeonsJson)?.[0]?.name || "";
     }
 
     const name = String(contentName || typeLabel).trim().substring(0, 65);
@@ -618,11 +618,11 @@ async function sendDiscordNotification(
             // Nom de repli, réutilisé par les fallbacks ci-dessous si les données du post sont vides.
             let contentName = "";
             if (postMode === "TITAN") {
-                contentName = post?.titanName || post?.titan?.name || "";
+                contentName = post?.questName || post?.titanName || post?.titan?.name || "";
             } else if (postMode === "DEFI") {
-                contentName = post?.defiName || post?.defi?.name || "";
+                contentName = post?.questName || post?.defiName || post?.defi?.name || "";
             } else if (postMode === "DONJON") {
-                contentName = post?.dungeon?.name || getMultiDungeons(post?.dungeonsJson)?.[0]?.name || "";
+                contentName = post?.questName || post?.dungeon?.name || getMultiDungeons(post?.dungeonsJson)?.[0]?.name || "";
             } else {
                 contentName = post?.questName || "";
             }
@@ -839,6 +839,7 @@ async function buildMultiChapeauEmbed(post: any, authorName: string): Promise<an
     return {
         title: `${emo("dofus_dungeon")} SORTIE MULTI-DONJON — ${entries.length} donjons`,
         description: [
+            ...(post.questName ? [`**${post.questName}**`, ""] : []),
             ...(standByLine ? [standByLine, ""] : []),
             `Organisée par **${authorName}**`,
             "",
@@ -1691,19 +1692,23 @@ async function buildPostEmbed(post: any, authorName: string, guildId: string, ac
     if (isDungeon && post.dungeon) {
         fields.push({ 
             name: `${emo("dofus_dungeon")} Donjon`, 
-            value: `**${post.dungeon.name}**\n*Niveau ${post.dungeon.level}*`,
+            value: post.questName
+                ? `**${post.questName}**\n*${post.dungeon.name} · Niveau ${post.dungeon.level}*`
+                : `**${post.dungeon.name}**\n*Niveau ${post.dungeon.level}*`,
             inline: true 
         });
     } else if (post.mode === "DEFI") {
+        const defiLabel = post.defiName || post.defi?.name || "Inconnu";
         fields.push({ 
             name: `${emo("dofus_challenge")} Défi`, 
-            value: `**${post.defiName || "Inconnu"}**`,
+            value: post.questName ? `**${post.questName}**\n*${defiLabel}*` : `**${defiLabel}**`,
             inline: true 
         });
     } else if (post.mode === "TITAN") {
+        const titanLabel = post.titanName || post.titan?.name || "Inconnu";
         fields.push({ 
             name: `${emo("dofus_titan")} Titan`, 
-            value: `**${post.titanName || "Inconnu"}**`,
+            value: post.questName ? `**${post.questName}**\n*${titanLabel}*` : `**${titanLabel}**`,
             inline: true 
         });
     } else if (!isDungeon) {

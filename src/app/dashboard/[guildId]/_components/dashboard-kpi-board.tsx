@@ -5,6 +5,8 @@ import {
     BarChart3,
     CalendarDays,
     Crown,
+    Headphones,
+    HeartHandshake,
     MessageSquare,
     TrendingDown,
     TrendingUp,
@@ -12,7 +14,8 @@ import {
     Users,
 } from "lucide-react";
 import type { DashboardKpis } from "@/server/actions/dashboard-kpi-actions";
-import type { DashboardMonthlyGrowth, DashboardWeeklyActivity } from "@/lib/dashboard-kpi";
+import { formatVoiceHours, type DashboardMonthlyGrowth, type DashboardWeeklyActivity } from "@/lib/dashboard-kpi";
+import { VacationMembersDialog } from "./vacation-members-dialog";
 
 function formatInt(value: number): string {
     return value.toLocaleString("fr-FR");
@@ -28,6 +31,16 @@ function formatTime(iso: string): string {
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) return "—";
     return date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
+}
+
+function formatSeniority(days: number): string {
+    if (!Number.isFinite(days) || days <= 0) return "0 j";
+    if (days >= 365) {
+        const years = days / 365;
+        return `${years.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} an${years >= 2 ? "s" : ""}`;
+    }
+    if (days >= 30) return `${Math.round(days / 30)} mois`;
+    return `${Math.round(days)} j`;
 }
 
 /** Graphique SVG léger : barres arrivées (accent) / départs (avertissement) sur 6 mois. */
@@ -151,9 +164,6 @@ export function DashboardKpiBoard({ guildId, data }: { guildId: string; data: Da
         activity.pollsActive > 0
             ? { href: `/dashboard/${guildId}/sondages`, label: `${activity.pollsActive} sondage${activity.pollsActive > 1 ? "s" : ""} ouvert${activity.pollsActive > 1 ? "s" : ""}`, tone: "info" as const }
             : null,
-        members.onVacation > 0
-            ? { href: `/dashboard/${guildId}/admin/absence`, label: `${members.onVacation} membre${members.onVacation > 1 ? "s" : ""} en vacances`, tone: "info" as const }
-            : null,
     ].filter((item): item is NonNullable<typeof item> => item !== null);
 
     return (
@@ -172,8 +182,13 @@ export function DashboardKpiBoard({ guildId, data }: { guildId: string; data: Da
                 <span className="da-dash-chip">Staff</span>
             </div>
 
-            {alerts.length > 0 && (
+            {(alerts.length > 0 || members.onVacation > 0) && (
                 <ul className="mt-3 flex flex-wrap gap-2" aria-label="Alertes staff">
+                    {members.onVacation > 0 && (
+                        <li>
+                            <VacationMembersDialog guildId={guildId} members={members.vacations} />
+                        </li>
+                    )}
                     {alerts.map((alert) => (
                         <li key={alert.href + alert.label}>
                             <Link
@@ -304,7 +319,7 @@ export function DashboardKpiBoard({ guildId, data }: { guildId: string; data: Da
                 </article>
 
                 {/* Records & arrivées */}
-                <article className="da-dash-kpi-card" data-tone="records">
+                <article className="da-dash-kpi-card da-dash-kpi-card-records" data-tone="records">
                     <header className="da-dash-kpi-head">
                         <Crown className="h-4 w-4" aria-hidden="true" />
                         <h3>Records &amp; arrivées</h3>
@@ -329,7 +344,7 @@ export function DashboardKpiBoard({ guildId, data }: { guildId: string; data: Da
                     </dl>
                     <div className="mt-3">
                         <p className="text-caption text-muted-foreground">Derniers membres arrivés</p>
-                        <ul className="mt-1.5 space-y-1.5">
+                        <ul className="da-dash-recents mt-1.5 space-y-1.5">
                             {records.recentMembers.length > 0 ? (
                                 records.recentMembers.map((member) => (
                                     <li key={member.name + member.joinedAt} className="flex items-center justify-between gap-2 text-xs">
@@ -353,6 +368,77 @@ export function DashboardKpiBoard({ guildId, data }: { guildId: string; data: Da
                                 <li className="text-xs text-muted-foreground">Aucun membre récent.</li>
                             )}
                         </ul>
+                    </div>
+                </article>
+
+                {/* Assiduité Discord */}
+                <article className="da-dash-kpi-card" data-tone="discord">
+                    <header className="da-dash-kpi-head">
+                        <Headphones className="h-4 w-4" aria-hidden="true" />
+                        <h3>Assiduité Discord</h3>
+                    </header>
+                    <dl className="da-dash-stats">
+                        <KpiStat
+                            label="Présence 7 j"
+                            value={`${activity.discordPresenceRate} %`}
+                            hint={`${formatInt(activity.discordActive7d)} actif(s) sur ${formatInt(members.active)}`}
+                        />
+                        <KpiStat
+                            label="Messages / actif"
+                            value={formatInt(activity.discordMessagesPerActive)}
+                            hint="cumulés"
+                        />
+                        <KpiStat label="Actifs messages 7 j" value={formatInt(activity.discordActiveMessages7d)} />
+                        <KpiStat label="Actifs vocal 7 j" value={formatInt(activity.discordActiveVoice7d)} />
+                        <KpiStat
+                            label="Vocal / actif"
+                            value={formatVoiceHours(activity.discordVoiceSecondsPerActive)}
+                            hint="cumulé"
+                        />
+                    </dl>
+                    <div className="mt-3">
+                        <div className="flex items-center justify-between gap-2 text-caption text-muted-foreground">
+                            <span>Présence Discord sur 7 jours</span>
+                            <span className="da-mono text-foreground">{activity.discordPresenceRate} %</span>
+                        </div>
+                        <span className="da-dash-bar mt-1.5" aria-hidden="true">
+                            <span style={{ width: `${Math.max(3, activity.discordPresenceRate)}%` }} />
+                        </span>
+                    </div>
+                </article>
+
+                {/* Ancienneté & fidélité */}
+                <article className="da-dash-kpi-card" data-tone="loyalty">
+                    <header className="da-dash-kpi-head">
+                        <HeartHandshake className="h-4 w-4" aria-hidden="true" />
+                        <h3>Ancienneté &amp; fidélité</h3>
+                    </header>
+                    <dl className="da-dash-stats">
+                        <KpiStat
+                            label="Ancienneté moyenne"
+                            value={formatSeniority(members.avgSeniorityDays)}
+                            hint={`${formatInt(members.avgSeniorityDays)} jours`}
+                        />
+                        <KpiStat
+                            label="Membres ≥ 1 an"
+                            value={`${members.membersOverYearShare} %`}
+                            hint={`${formatInt(members.membersOverYear)} membre(s)`}
+                        />
+                        <KpiStat label="Arrivées 6 mois" value={formatInt(members.joins6m)} />
+                        <KpiStat
+                            label="Solde 6 mois"
+                            value={`${members.net6m >= 0 ? "+" : ""}${members.net6m}`}
+                            hint={`${formatInt(members.joins6m)} arrivée(s) · ${formatInt(members.leaves6m)} départ(s)`}
+                        />
+                    </dl>
+                    <div className="mt-3">
+                        <div className="flex items-center justify-between gap-2 text-caption text-muted-foreground">
+                            <span>Fidélité (membres depuis ≥ 1 an)</span>
+                            <span className="da-mono text-foreground">{members.membersOverYearShare} %</span>
+                        </div>
+                        <span className="da-dash-bar mt-1.5" aria-hidden="true">
+                            <span style={{ width: `${Math.max(3, members.membersOverYearShare)}%` }} />
+                        </span>
                     </div>
                 </article>
             </div>

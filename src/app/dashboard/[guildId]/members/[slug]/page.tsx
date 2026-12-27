@@ -12,16 +12,22 @@ import { fr } from "date-fns/locale";
 import { Palmtree } from "lucide-react";
 import { SolicitAction } from "@/components/profile/solicit-action";
 import { getDisplayName } from "@/lib/display-name";
+import { ProfileEssaiNav } from "@/components/profile/profile-essai-nav";
+import { TrialChecklistTab } from "@/components/profile/trial-checklist-tab";
+import { getTrialChecklistForProfile } from "@/server/actions/trial-checklist-actions";
 
 export default async function MemberProfilePage({
     params,
+    searchParams,
 }: {
     params: Promise<{ guildId: string; slug: string }>;
+    searchParams: Promise<{ vue?: string }>;
 }) {
     const session = await auth();
     if (!session?.user) redirect("/");
 
     const { guildId, slug } = await params;
+    const { vue } = await searchParams;
 
     const [profileResult, guildData, viewerContext] = await Promise.all([
         getMemberProfileBySlug(guildId, slug),
@@ -70,6 +76,8 @@ export default async function MemberProfilePage({
     const isOnVacation = !!(vacationStart && vacationStart <= now && (!vacationEnd || vacationEnd >= now));
 
     const isOnline = !!(profile.lastActivityAt && (now.getTime() - new Date(profile.lastActivityAt).getTime() < 2 * 60 * 1000));
+    const trialChecklistResult = vue === "essai" ? await getTrialChecklistForProfile(guildId, profile.id).catch(() => null) : null;
+    const trialChecklist = trialChecklistResult?.success ? (trialChecklistResult.data ?? null) : null;
 
     return (
         <div className="p-6 space-y-6">
@@ -125,6 +133,14 @@ export default async function MemberProfilePage({
                 )}
             </div>
 
+            <ProfileEssaiNav
+                baseHref={`/dashboard/${guildId}/members/${encodeURIComponent(slug)}`}
+                active={vue === "essai" ? "essai" : "profil"}
+            />
+
+            {vue === "essai" ? (
+                <TrialChecklistTab checklist={trialChecklist} title="Parcours d'essai" />
+            ) : (
             <ProfileBentoGrid
                 profile={{
                     id: profile.id,
@@ -183,8 +199,9 @@ export default async function MemberProfilePage({
                     missionVitrineMode: !!viewerContext.missionVitrineMode,
                 }}
             />
+            )}
 
-            {viewerContext.canViewOcre && (
+            {viewerContext.canViewOcre && vue !== "essai" && (
                 <ArchiMatchingWidget
                     guildId={guildId}
                     profileId={profile.id}

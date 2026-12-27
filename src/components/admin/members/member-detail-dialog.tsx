@@ -94,6 +94,7 @@ import { MemberDiscordActivity } from "./member-discord-activity";
 import { MemberRaidPresence } from "./member-raid-presence";
 import { RecruiterPicker } from "./recruiter-picker";
 import { MemberMulesEditor } from "./member-mules-editor";
+import { MemberTrialChecklistPanel } from "./member-trial-checklist-panel";
 
 /** Action de suppression branchée par le parent (guilde ou God) — le dialogue ignore la portée. */
 export type DeleteRowAction = (
@@ -260,7 +261,7 @@ export function MemberDetailDialog({
     /** Relecture impossible **après** une écriture réussie : l'écran le dit, il ne ment pas. */
     const [rereadError, setRereadError] = useState<string | null>(null);
     /** Onglet de la fiche : la fiche registre, ou l'activité Discord mesurée. */
-    const [detailTab, setDetailTab] = useState<"fiche" | "discord" | "presences">("fiche");
+    const [detailTab, setDetailTab] = useState<"fiche" | "essai" | "discord" | "presences">("fiche");
 
     /** Exclusion active (tombstone) de la personne affichée — `null` = aucune, ou pas le droit de la lire. */
     const [activeExclusion, setActiveExclusion] = useState<{
@@ -788,6 +789,7 @@ export function MemberDetailDialog({
                         {(
                             [
                                 { id: "fiche" as const, label: "Fiche" },
+                                ...(canManageMembers ? [{ id: "essai" as const, label: "Essai" }] : []),
                                 { id: "discord" as const, label: "Activité Discord" },
                                 { id: "presences" as const, label: "Présences" },
                             ]
@@ -810,7 +812,14 @@ export function MemberDetailDialog({
                         ))}
                     </div>
 
-                    {detailTab === "discord" ? (
+                    {detailTab === "essai" ? (
+                        <MemberTrialChecklistPanel
+                            guildId={guildId}
+                            subject={subject}
+                            displayName={current.displayName}
+                            canManageMembers={canManageMembers}
+                        />
+                    ) : detailTab === "discord" ? (
                         <MemberDiscordActivity guildId={guildId} subject={subject} displayName={current.displayName} />
                     ) : detailTab === "presences" ? (
                         <MemberRaidPresence guildId={guildId} memberUserId={current.userId} />

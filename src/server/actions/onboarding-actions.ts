@@ -291,7 +291,7 @@ export async function sendWelcomeNotifications(guildConfig: any, profileId: stri
 
     // 3. Discord Welcome Ping
     if (guildConfig.welcomeDiscordEnabled && guildConfig.welcomeNotifyChannelId) {
-        const { sendChannelMessage } = await import("@/server/discord");
+        const { sendChannelMessage, createForumPost } = await import("@/server/discord");
 
         const rawTemplate = guildConfig.welcomeDiscordMessageTemplate || guildConfig.welcomeMessageTemplate || "🎉 Bienvenue à {member} !";
         const template = stripHtml(rawTemplate);
@@ -317,14 +317,22 @@ export async function sendWelcomeNotifications(guildConfig: any, profileId: stri
         const pings = [mentionContent, memberMention].filter(Boolean).join(" ");
 
         try {
-            await sendChannelMessage(guildConfig.welcomeNotifyChannelId, "", {
-                mentionContent: pings,
+            const embedOptions = {
                 embedTitle: `🌟 NOUVELLE ARRIVÉE !`,
                 embedDescription: content,
                 embedColor: 0xf59e0b, // Amber 500
                 embedThumbnail: profile?.user?.image || `${getAppBaseUrl()}/assets/ui/logo-v2.png`,
                 embedFooter: "SigilOS Onboarding System"
-            });
+            };
+            if (guildConfig.welcomeChannelType === "forum") {
+                const threadName = `Bienvenue ${displayName}`.replace(/[*_~`<>@#]/g, "").trim().slice(0, 100) || "Bienvenue";
+                await createForumPost(guildConfig.welcomeNotifyChannelId, threadName, pings, embedOptions);
+            } else {
+                await sendChannelMessage(guildConfig.welcomeNotifyChannelId, "", {
+                    mentionContent: pings,
+                    ...embedOptions,
+                });
+            }
         } catch (e) {
             logger.error("[Welcome] Failed to send Discord welcome message", e);
         }

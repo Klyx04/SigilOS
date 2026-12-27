@@ -10,16 +10,19 @@ import type { AvailabilityMap } from "@/lib/dofus-assets";
 import AccessDenied from "@/components/access-denied";
 import { UnifiedModuleHeader } from "@/components/layout/unified-module-header";
 import { ProfileTourReplayButton } from "@/components/profile/profile-tour-replay-button";
+import { ProfileEssaiNav } from "@/components/profile/profile-essai-nav";
+import { TrialChecklistTab } from "@/components/profile/trial-checklist-tab";
+import { getMyTrialChecklist } from "@/server/actions/trial-checklist-actions";
 
 export default async function ProfilePage({ params, searchParams }: {
     params: Promise<{ guildId: string }>;
-    searchParams: Promise<{ tab?: string }>;
+    searchParams: Promise<{ tab?: string; vue?: string }>;
 }) {
     const session = await auth();
     if (!session?.user) redirect("/");
 
     const { guildId } = await params;
-    const { tab: initialTab } = await searchParams;
+    const { tab: initialTab, vue } = await searchParams;
 
     // Fetch all data in parallel to avoid waterfalls
     const [userContext, profileResponse, statsResponse, guildConfig] = await Promise.all([
@@ -83,6 +86,9 @@ export default async function ProfilePage({ params, searchParams }: {
             }
         };
 
+    const trialChecklistResult = vue === "essai" ? await getMyTrialChecklist(guildId).catch(() => null) : null;
+    const trialChecklist = trialChecklistResult?.success ? (trialChecklistResult.data ?? null) : null;
+
     return (
         <div className="relative min-h-[calc(100vh-4rem)] pb-12">
             <AuroraBackground className="absolute inset-0 z-0 opacity-20 pointer-events-none" />
@@ -96,6 +102,14 @@ export default async function ProfilePage({ params, searchParams }: {
                     actions={<ProfileTourReplayButton />}
                 />
 
+                <ProfileEssaiNav baseHref={`/dashboard/${guildId}/profile`} active={vue === "essai" ? "essai" : "profil"} />
+
+                {vue === "essai" ? (
+                    <TrialChecklistTab
+                        checklist={trialChecklist}
+                        emptyLabel="Aucune checklist d'essai n'est encore affectée à ton profil. Le staff peut t'en attribuer une."
+                    />
+                ) : (
                 <ProfileBentoGrid
                     initialTab={initialTab}
                     profile={{
@@ -161,6 +175,7 @@ export default async function ProfilePage({ params, searchParams }: {
                     hasAbsenceChannel={!!guildConfig?.absenceChannelId}
                     canViewPlanning={!!userContext.canViewAvailability}
                 />
+                )}
             </div>
         </div>
     );

@@ -51,6 +51,24 @@
 - **Fiche boss** : `dofusQuestTargetHref` (`?entry=<id>`), `DofusDetailPage` + `DofusFicheTrame.focusEntryId` déplient et font défiler jusqu'à la quête ; `SuccesBossQuests` ouvre un tiroir compact avec recherche pour « Voir qui l'a ».
 - **Recherche active** : filtre de classe dans `SuccesMemberDrawer` (Zod `classe`, `filterMembersByClass` serveur) ; « Je cherche » **sans expiration** (sentinelle `9999-12-31`, lectures sans filtre TTL, zéro migration).
 
+## Retours bêta du 27/12/2026 — Lot B (livré)
+
+- **Onglet Raids dans Succès & Avis** : catalogue pur `src/lib/raid-achievements.ts` dérivé du client (catégorie Raid 208) — 2 raids (Sanctuaire des Jardins éternels, Gouffre du Gigalodon), **8 succès simples cochables**, **19 monstres objectifs**.
+- **Persistance sans migration** : `src/server/raid-achievements.ts` matérialise de façon idempotente 2 `Dungeon` (`isRaidBoss = true`, ids `raid-*`), 8 `Challenge` et 8 `DungeonAchievement` (ids déterministes `raid-ach-9043`…) ; `getRaidAchievements` (auth + `canViewSucces`) les lit, `toggleAchievementCompleted`/`toggleDungeonAchievements` valident la cible de raid et garantissent les lignes avant écriture.
+- **Donjons** : `getDungeonsWithAchievements` exclut les lignes synthétiques Raids ; `SuccesAvisClient` filtre sur la donnée (`Donjons` = ni anomalie ni raid ; `Anomalies` = `isAnomalyBoss` ; `Raids` = `isRaidBoss` + `?onglet=raids`) et affiche les monstres associés sous chaque succès (`RaidMobChips`).
+
+## Retours bêta du 27/12/2026 — Lot C (livré)
+
+- **Simulateur tactique V2** (`SpellRangeGrid`, dashboard + overlay `compact`) : la peinture obstacle/trou bloque désormais la portée partout (y compris grille libre) et la grille libre rend réellement les obstacles peints (prismes) et les trous (puits) — fin du « ça marche à moitié ».
+- **Rendu** : palette sable/pierre V2 alignée avec la légende, tranche de dalle isométrique sur la carte réelle, puits de trou, curseur `crosshair` en mode peinture (`data-paint-mode`).
+- **Plein écran** : bouton « Réduire » plus dupliqué dans la barre du plateau ; le rail latéral affiche un résumé du sort/plateau (AP/PO/zone/LdV) au lieu d'un grand vide quand la prévisu et la légende sont repliées.
+
+## Retours bêta du 27/12/2026 — Lot D (livré)
+
+- **Public regroupé** : `PublicBestiaryDirectory` (bloc unique Boss & Donjons / Bestiaire / Carte du monde, tokens sémantiques) monté sur `/boss` et `/bestiaire` ; filtres alignés sur l'interne (tranche de niveau ajoutée au bestiaire via `BOSS_LEVEL_BRACKETS`).
+- **Perf publique** : `/boss` ne monte que 36 cartes à la fois (`VISIBLE_CARDS_BATCH`, bouton « Afficher plus ») ; `/bestiaire` charge les sprites à l'approche du viewport (`LazySprite` + `IntersectionObserver`, `fetchPriority="low"`) en gardant les liens SEO.
+- **Overlay de raid** : la modale bestiaire utilise la même source et la même UI que le dashboard/public (`getMonsterFicheBySegment` → `MonsterFicheView`) ; l'ancienne vue compacte `getRaidBestiaryEntry` n'est plus branchée dans l'UI.
+
 ## Ops / restes
 
 - Appliquer les migrations en bêta puis prod (`20270215000000_add_succes_seeks`, `20270216000000_add_encyclopedie_defis_modules`).

@@ -15,6 +15,7 @@ import {
   Radar,
   RotateCcw,
   Search,
+  Swords,
   Trophy,
   Users,
   X,
@@ -52,6 +53,8 @@ import { DungeonAchievementIcon } from "@/components/succes/achievement-icon";
 import { SuccesMemberDrawer } from "@/components/succes/SuccesMemberDrawer";
 import { SuccesAvisTracker } from "@/components/succes/SuccesAvisTracker";
 import { CompareGroupModal } from "@/components/succes/CompareGroupModal";
+import { getRaidAchievements } from "@/server/actions/raid-achievement-actions";
+import { raidMobsForAchievementId, type RaidMobObjective } from "@/lib/raid-achievements";
 import { GameIcon } from "@/components/shared/game-icon";
 import { SuccesCharacterSelect, SuccesClassIcon } from "@/components/succes/succes-character-select";
 import {
@@ -68,6 +71,8 @@ interface Achievement {
   description?: string | null;
   imageUrl?: string | null;
   challenge: { id: string; name: string; iconUrl?: string | null };
+  /** Monstres objectifs d'un succès de raid (catégorie Raid 208). */
+  mobs?: RaidMobObjective[] | null;
 }
 
 interface Dungeon {
@@ -79,6 +84,8 @@ interface Dungeon {
   imageUrl?: string | null;
   isOcreQuest?: boolean;
   isAnomalyBoss?: boolean | null;
+  isRaidBoss?: boolean | null;
+  raidId?: string | null;
   anomalyFamily?: string | null;
   dpnlUrl?: string | null;
   dofuspourlesnoobsUrl?: string | null;
@@ -118,6 +125,32 @@ function normalizeMemberSearch(value: string): string {
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
+}
+
+function RaidMobChips({ mobs }: { mobs?: RaidMobObjective[] | null }) {
+  if (!mobs || mobs.length === 0) return null;
+  return (
+    <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Monstres associés">
+      {mobs.map((mob) => (
+        <li
+          key={mob.id}
+          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background/60 px-2 py-0.5 text-[11px] font-semibold text-muted-foreground"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={`/api/assets-dofus/monsters/${mob.id}`}
+            alt=""
+            className="h-4 w-4 shrink-0 object-contain"
+            loading="lazy"
+            onError={(event) => {
+              event.currentTarget.style.display = "none";
+            }}
+          />
+          {mob.name}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 function DirectoryMemberRow({ member }: { member: DirectoryMember }) {
@@ -201,7 +234,7 @@ function DirectoryMemberColumn({
 
 type StatusFilter = "all" | "todo" | "done";
 type Mode = "moi" | "guilde";
-type MainTab = "donjons" | "avis";
+type MainTab = "donjons" | "raids" | "avis";
 
 export function SuccesAvisClient({
   guildId,
@@ -218,12 +251,13 @@ export function SuccesAvisClient({
   const searchParams = useSearchParams();
 
   const rawTab = searchParams.get("onglet");
-  const tab: MainTab = rawTab === "avis" ? "avis" : "donjons";
+  const tab: MainTab = rawTab === "avis" ? "avis" : rawTab === "raids" ? "raids" : "donjons";
   const rawMode = searchParams.get("mode");
   const mode: Mode = rawMode === "guilde" && canViewGuildSucces ? "guilde" : "moi";
   const selectedDungeonId = searchParams.get("dungeon");
 
   const [dungeons, setDungeons] = useState<Dungeon[]>([]);
+  const [raids, setRaids] = useState<Dungeon[]>([]);
   const [completedIds, setCompletedIds] = useState<Set<string>>(new Set());
   const [progressEntries, setProgressEntries] = useState<ProgressEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -254,7 +288,6 @@ export function SuccesAvisClient({
   const [missingPage, setMissingPage] = useState(1);
   const [completedPage, setCompletedPage] = useState(1);
   const toastFired = useRef(false);
-  const autoSelectedRef = useRef(false);
 
   const updateParams = useCallback(
     (patch: Record<string, string | null>) => {
@@ -292,14 +325,17 @@ export function SuccesAvisClient({
     };
   }, [guildId]);
 
-  // Catalogue des donjons : chargé une seule fois (ne dépend pas du personnage).
+  // Catalogues donjons + raids : chargés une seule fois (ne dépendent pas du personnage).
   useEffect(() => {
     let cancelled = false;
-    getDungeonsWithAchievements()
-      .then((res) => {
+    Promise.all([getDungeonsWithAchievements(), getRaidAchievements(guildId)])
+      .then(([res, raidRes]) => {
         if (cancelled) return;
         if (res.success && res.data) {
           setDungeons((res.data as Dungeon[]).slice().sort((a, b) => a.level - b.level));
+        }
+        if (raidRes.success && raidRes.data) {
+          setRaids(raidRes.data as Dungeon[]);
         }
       })
       .catch(() => {})
@@ -309,7 +345,7 @@ export function SuccesAvisClient({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [guildId]);
 
   // Progression personnelle : rechargée seulement au changement de personnage.
   useEffect(() => {
@@ -348,17 +384,20 @@ export function SuccesAvisClient({
     toastFired.current = true;
   }, [progressEntries]);
 
-  const selectedDungeon = dungeons.find((d) => d.id === selectedDungeonId) ?? null;
+  const activeDungeons = useMemo(
+    () => (tab === "raids" ? raids : dungeons),
+    [tab, raids, dungeons]
+  );
+  const selectedDungeon = activeDungeons.find((d) => d.id === selectedDungeonId) ?? null;
 
   useEffect(() => {
-    if (autoSelectedRef.current || loading || dungeons.length === 0 || selectedDungeonId) return;
+    if (loading || activeDungeons.length === 0) return;
+    if (selectedDungeonId && activeDungeons.some((d) => d.id === selectedDungeonId)) return;
     const firstTodo =
-      dungeons.find((d) => d.achievements.some((a) => !completedIds.has(a.id))) || dungeons[0];
-    if (firstTodo) {
-      autoSelectedRef.current = true;
-      updateParam("dungeon", firstTodo.id);
-    }
-  }, [loading, dungeons, selectedDungeonId, completedIds, updateParam]);
+      activeDungeons.find((d) => d.achievements.some((a) => !completedIds.has(a.id))) ||
+      activeDungeons[0];
+    if (firstTodo) updateParam("dungeon", firstTodo.id);
+  }, [loading, activeDungeons, selectedDungeonId, completedIds, updateParam]);
 
   const loadSummary = useCallback(
     async (dungeonId: string) => {
@@ -575,8 +614,8 @@ export function SuccesAvisClient({
   }
 
   const bracketDungeons = useMemo(
-    () => dungeons.filter((d) => matchesSuccesLevelBracket(d.level, levelBracket)),
-    [dungeons, levelBracket]
+    () => activeDungeons.filter((d) => matchesSuccesLevelBracket(d.level, levelBracket)),
+    [activeDungeons, levelBracket]
   );
   const bracketAllDone = useMemo(
     () =>
@@ -585,23 +624,35 @@ export function SuccesAvisClient({
     [bracketDungeons, completedIds]
   );
 
+  const progressDungeons = useMemo(() => [...dungeons, ...raids], [dungeons, raids]);
   const doneCount = useMemo(
-    () => dungeons.reduce((acc, d) => acc + d.achievements.filter((a) => completedIds.has(a.id)).length, 0),
-    [dungeons, completedIds]
+    () =>
+      progressDungeons.reduce(
+        (acc, d) => acc + d.achievements.filter((a) => completedIds.has(a.id)).length,
+        0
+      ),
+    [progressDungeons, completedIds]
   );
   const totalCount = useMemo(
-    () => dungeons.reduce((acc, d) => acc + d.achievements.length, 0),
-    [dungeons]
+    () => progressDungeons.reduce((acc, d) => acc + d.achievements.length, 0),
+    [progressDungeons]
   );
   const progressPct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
 
   const filteredDungeons = useMemo(() => {
     const term = search.toLowerCase();
-    return dungeons.filter((d) => {
+    return activeDungeons.filter((d) => {
       const matchSearch =
         d.name.toLowerCase().includes(term) || d.bossName.toLowerCase().includes(term);
       const matchLevel = matchesSuccesLevelBracket(d.level, levelBracket);
-      const matchKind = !anomalyOnly || !!d.isAnomalyBoss;
+      // Onglet Donjons = donjons classiques uniquement (ni anomalies, ni raids) ;
+      // Anomalies = `isAnomalyBoss` ; Raids = `isRaidBoss` (données, aucun nom en dur).
+      const matchKind =
+        tab === "raids"
+          ? !!d.isRaidBoss
+          : anomalyOnly
+            ? !!d.isAnomalyBoss
+            : !d.isAnomalyBoss && !d.isRaidBoss;
       if (!matchSearch || !matchLevel || !matchKind) return false;
       const done = d.achievements.filter((a) => completedIds.has(a.id)).length;
       if (d.achievements.length === 0) return true;
@@ -609,7 +660,7 @@ export function SuccesAvisClient({
       if (status === "todo") return done < d.achievements.length;
       return true;
     });
-  }, [dungeons, search, status, levelBracket, anomalyOnly, completedIds]);
+  }, [activeDungeons, search, status, levelBracket, anomalyOnly, tab, completedIds]);
 
   const selectedAllDone = useMemo(
     () =>
@@ -620,11 +671,13 @@ export function SuccesAvisClient({
   );
 
   const ficheHref = selectedDungeon
-    ? canViewEncyclopedie
-      ? `/dashboard/${guildId}/encyclopedie?onglet=boss&dungeon=${encodeURIComponent(
-          selectedDungeon.slug ?? selectedDungeon.id
-        )}`
-      : `/boss/${encodeURIComponent(selectedDungeon.slug ?? selectedDungeon.id)}`
+    ? selectedDungeon.isRaidBoss
+      ? `/dashboard/${guildId}/encyclopedie?onglet=raids`
+      : canViewEncyclopedie
+        ? `/dashboard/${guildId}/encyclopedie?onglet=boss&dungeon=${encodeURIComponent(
+            selectedDungeon.slug ?? selectedDungeon.id
+          )}`
+        : `/boss/${encodeURIComponent(selectedDungeon.slug ?? selectedDungeon.id)}`
     : null;
 
   return (
@@ -673,6 +726,25 @@ export function SuccesAvisClient({
           <button
             type="button"
             role="tab"
+            aria-selected={tab === "raids"}
+            onClick={() => {
+              setAnomalyOnly(false);
+              updateParams({ onglet: "raids", anomaly: null });
+            }}
+            title="Succès des raids (Sanctuaire, Gigalodon) et monstres associés"
+            className={cn(
+              "inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-xs font-bold transition-colors",
+              tab === "raids"
+                ? "bg-elevated text-foreground"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <Swords className="h-4 w-4" aria-hidden="true" />
+            Raids
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={tab === "avis"}
             onClick={() => updateParams({ onglet: "avis", anomaly: null })}
             className={cn(
@@ -687,7 +759,7 @@ export function SuccesAvisClient({
           </button>
         </div>
 
-        {tab === "donjons" && (
+        {tab !== "avis" && (
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -768,9 +840,15 @@ export function SuccesAvisClient({
               />
               <div className="rounded-lg border border-border bg-background/60 px-3 py-1.5 text-center">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                  Donjons
+                  {tab === "raids" ? "Raids" : anomalyOnly ? "Anomalies" : "Donjons"}
                 </p>
-                <p className="text-sm font-bold tabular-nums text-foreground">{dungeons.length}</p>
+                <p className="text-sm font-bold tabular-nums text-foreground">
+                  {tab === "raids"
+                    ? raids.length
+                    : anomalyOnly
+                      ? dungeons.filter((d) => d.isAnomalyBoss).length
+                      : dungeons.filter((d) => !d.isAnomalyBoss && !d.isRaidBoss).length}
+                </p>
               </div>
             </div>
           </div>
@@ -980,7 +1058,9 @@ export function SuccesAvisClient({
                           {selectedDungeon.name}
                         </h2>
                         <p className="mt-0.5 text-xs text-muted-foreground">
-                          Boss : {selectedDungeon.bossName} · Niv. {selectedDungeon.level}
+                          {selectedDungeon.isRaidBoss
+                            ? `Raids · Niv. ${selectedDungeon.level}`
+                            : `Boss : ${selectedDungeon.bossName} · Niv. ${selectedDungeon.level}`}
                           {summary ? ` · ${summary.totalMembers} membres actifs` : ""}
                         </p>
                       </div>
@@ -994,12 +1074,14 @@ export function SuccesAvisClient({
                             Voir la fiche du boss
                           </Link>
                         )}
-                        <Link
-                          href={`/dashboard/${guildId}/donjons-et-quetes?dungeonId=${encodeURIComponent(selectedDungeon.id)}`}
-                          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border-strong bg-elevated px-3 text-xs font-medium text-foreground transition-colors hover:bg-surface"
-                        >
-                          <GameIcon src="crossed-swords.png" className="h-4 w-4" /> Chercher un groupe
-                        </Link>
+                        {!selectedDungeon.isRaidBoss && (
+                          <Link
+                            href={`/dashboard/${guildId}/donjons-et-quetes?dungeonId=${encodeURIComponent(selectedDungeon.id)}`}
+                            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border-strong bg-elevated px-3 text-xs font-medium text-foreground transition-colors hover:bg-surface"
+                          >
+                            <GameIcon src="crossed-swords.png" className="h-4 w-4" /> Chercher un groupe
+                          </Link>
+                        )}
                       </div>
                     </div>
 
@@ -1123,6 +1205,7 @@ export function SuccesAvisClient({
                                         {entry.description}
                                       </p>
                                     )}
+                                    <RaidMobChips mobs={raidMobsForAchievementId(entry.achievementId)} />
                                     <div className="mt-1 flex flex-wrap items-center gap-2">
                                       <div className="h-1.5 w-20 overflow-hidden rounded-full border border-border bg-background">
                                         <div
@@ -1318,6 +1401,7 @@ export function SuccesAvisClient({
                                       {achievement.description || "Mécanique du succès dans la fiche."}
                                     </p>
                                   )}
+                                  <RaidMobChips mobs={achievement.mobs} />
                                 </div>
                               </div>
                               <div className="flex flex-wrap items-center gap-2 sm:justify-end">

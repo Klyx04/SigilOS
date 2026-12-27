@@ -13,6 +13,7 @@ import { buildBountyBestiaireEntry, mergeBountyCuratedFields, type BountyRowInpu
 import { resolveSubAreaCenter } from "@/lib/zone-minimap";
 import { internalDofusDbImageUrl, normalizeChallengeIconUrl, normalizeDofusAssetStoredUrl } from "@/lib/dofus-image-url";
 import { visibleDungeonAchievements } from "@/lib/dungeon-no-achievement";
+import { isSyntheticRaidDungeonId } from "@/lib/raid-achievements";
 import { sanitizeHtml } from "@/lib/security";
 import { dofusDbFetch } from "@/lib/dofusdb-limiter";
 import { diffFields, recordGameDataChanges } from "@/lib/game-data-changelog";
@@ -311,7 +312,12 @@ export async function getDungeonsWithAchievements(): Promise<ActionResponse<any[
             // lignes `Dungeon` historiques : on les retire des surfaces donjon (Boss, DJ, Défis).
             db.titan.findMany({ select: { name: true, mapName: true } }),
         ]);
-        const rawDungeons = filterOutTitanArenaDungeons(dungeons, titans);
+        // Les lignes de jeu synthétiques de l'onglet Raids (`isRaidBoss`, ids `raid-*`) vivent
+        // dans le module Succès & Avis et ne doivent pas apparaître dans les listes donjons
+        // (DJ, Défis, check-links, sync-monster-stats…).
+        const rawDungeons = filterOutTitanArenaDungeons(dungeons, titans).filter(
+            (dungeon) => !isSyntheticRaidDungeonId(dungeon.id)
+        );
         // « Donjon validé » n'est rendu **que** s'il est le seul succès du donjon (25/10/2026) :
         // les doubles boss n'ont rien d'autre à cocher. Partout ailleurs, il reste écarté (11/10).
         const data = rawDungeons.map((dungeon) => ({

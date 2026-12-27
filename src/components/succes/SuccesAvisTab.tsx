@@ -18,6 +18,7 @@ import {
     toggleUserBounty,
 } from "@/server/actions/dungeon-achievement-actions";
 import { BountyFicheView, MonsterImage } from "@/components/succes/BountyFicheView";
+import { useEncyclopedieEmbed } from "@/components/succes/encyclopedie-embed";
 import { SuccesCharacterSelect } from "@/components/succes/succes-character-select";
 import type { SuccesCharacter } from "@/lib/succes-characters";
 import {
@@ -28,9 +29,18 @@ import {
     matchesLevelBracket,
 } from "@/lib/level-brackets";
 
-export function SuccesAvisTab({ guildId }: { guildId: string }) {
+export function SuccesAvisTab({
+    guildId,
+    initialDungeon = null,
+}: {
+    guildId: string;
+    /** Cible initiale (overlay PiP / deep-link) : slug, id ou nom de l'avis. */
+    initialDungeon?: string | null;
+}) {
+    const embed = useEncyclopedieEmbed();
+    const readOnly = embed.publicMode;
     const searchParams = useSearchParams();
-    const dungeonParam = searchParams.get("dungeon");
+    const dungeonParam = initialDungeon ?? searchParams.get("dungeon");
     const [catalog, setCatalog] = useState<BestiaireEntry[]>([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState("");
@@ -108,7 +118,11 @@ export function SuccesAvisTab({ guildId }: { guildId: string }) {
             (entry) =>
                 (entry.slug ?? "").toLowerCase() === requested ||
                 entry.id.toLowerCase() === requested ||
-                (entry.dofusdbId != null && String(entry.dofusdbId) === requested)
+                (entry.dofusdbId != null && String(entry.dofusdbId) === requested) ||
+                entry.bossName.toLowerCase() === requested ||
+                entry.name.toLowerCase() === requested ||
+                entry.bossName.toLowerCase().includes(requested) ||
+                entry.name.toLowerCase().includes(requested)
         );
         if (match) setSelectedId(match.id);
     }, [loading, catalog, dungeonParam]);
@@ -200,31 +214,35 @@ export function SuccesAvisTab({ guildId }: { guildId: string }) {
                         Retour aux avis
                     </button>
                     <div className="flex flex-wrap items-center gap-2">
-                        <SuccesCharacterSelect
-                            characters={characters}
-                            value={characterSlot}
-                            onValueChange={setCharacterSlot}
-                            triggerClassName="w-[10.5rem]"
-                        />
-                        <button
-                            type="button"
-                            aria-pressed={checkedBounties.has(selected.id)}
-                            onClick={toggleSelectedBounty}
-                            disabled={pendingBounty}
-                            className={cn(
-                                "inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors disabled:opacity-60",
-                                checkedBounties.has(selected.id)
-                                    ? "border-border-strong bg-elevated text-foreground"
-                                    : "border-border bg-background/60 text-muted-foreground hover:bg-elevated hover:text-foreground"
-                            )}
-                        >
-                            {checkedBounties.has(selected.id) ? (
-                                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                            ) : (
-                                <Circle className="h-4 w-4" aria-hidden="true" />
-                            )}
-                            {checkedBounties.has(selected.id) ? "Avis fait" : "Marquer fait"}
-                        </button>
+                        {!readOnly && (
+                            <>
+                                <SuccesCharacterSelect
+                                    characters={characters}
+                                    value={characterSlot}
+                                    onValueChange={setCharacterSlot}
+                                    triggerClassName="w-[10.5rem]"
+                                />
+                                <button
+                                    type="button"
+                                    aria-pressed={checkedBounties.has(selected.id)}
+                                    onClick={toggleSelectedBounty}
+                                    disabled={pendingBounty}
+                                    className={cn(
+                                        "inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors disabled:opacity-60",
+                                        checkedBounties.has(selected.id)
+                                            ? "border-border-strong bg-elevated text-foreground"
+                                            : "border-border bg-background/60 text-muted-foreground hover:bg-elevated hover:text-foreground"
+                                    )}
+                                >
+                                    {checkedBounties.has(selected.id) ? (
+                                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                                    ) : (
+                                        <Circle className="h-4 w-4" aria-hidden="true" />
+                                    )}
+                                    {checkedBounties.has(selected.id) ? "Avis fait" : "Marquer fait"}
+                                </button>
+                            </>
+                        )}
                     </div>
                 </div>
                 <BountyFicheView
@@ -232,6 +250,7 @@ export function SuccesAvisTab({ guildId }: { guildId: string }) {
                     guildId={guildId}
                     loading={loadingFiche}
                     fallbackImageUrl={selected.imageUrl}
+                    showOverlayAction={!embed.embedded}
                 />
             </div>
         );
@@ -260,12 +279,14 @@ export function SuccesAvisTab({ guildId }: { guildId: string }) {
                         </button>
                     )}
                 </div>
-                <SuccesCharacterSelect
-                    characters={characters}
-                    value={characterSlot}
-                    onValueChange={setCharacterSlot}
-                    triggerClassName="w-[10.5rem] shrink-0"
-                />
+                {!readOnly && (
+                    <SuccesCharacterSelect
+                        characters={characters}
+                        value={characterSlot}
+                        onValueChange={setCharacterSlot}
+                        triggerClassName="w-[10.5rem] shrink-0"
+                    />
+                )}
             </div>
 
             <div className="flex flex-wrap items-center gap-2">

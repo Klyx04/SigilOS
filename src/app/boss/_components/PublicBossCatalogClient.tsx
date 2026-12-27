@@ -154,9 +154,9 @@ export function PublicBossCatalogClient({ bosses }: PublicBossCatalogClientProps
   );
 
   return (
-    <div className="space-y-5">
+    <div className="da-boss-catalog space-y-5">
       {/* ── BARRE DE FILTRES ── */}
-      <div className="relative z-30 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 p-3 rounded-xl bg-surface/60 border border-border">
+      <div className="da-public-filterbar relative z-30 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 p-3 rounded-xl bg-surface/60 border border-border">
         {/* Recherche */}
         <div className="relative flex-1">
           <Search className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -166,7 +166,7 @@ export function PublicBossCatalogClient({ bosses }: PublicBossCatalogClientProps
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t.bossPage.searchPlaceholder}
             aria-label={t.bossPage.searchPlaceholder}
-            className="w-full h-10 pl-10 pr-4 rounded-lg bg-background/60 border border-border text-foreground text-xs placeholder:text-muted-foreground focus:outline-none focus:border-warning/50 transition-colors"
+            className="da-public-input w-full h-10 pl-10 pr-4 rounded-lg bg-background/60 border border-border text-foreground text-xs placeholder:text-muted-foreground focus:outline-none focus:border-warning/50 transition-colors"
           />
         </div>
 
@@ -218,12 +218,12 @@ export function PublicBossCatalogClient({ bosses }: PublicBossCatalogClientProps
 
       {/* ── CARTES ── */}
       {(selectedType === "monstre" || selectedType === "all") && loadingMonsters && filteredBosses.length === 0 ? (
-        <div className="p-8 text-center rounded-xl border border-border bg-surface/30 text-muted-foreground text-xs">
+        <div className="da-public-empty p-8 text-center rounded-xl border border-border bg-surface/30 text-muted-foreground text-xs">
           <Loader2 className="mx-auto mb-2 h-5 w-5 animate-spin" />
           {locale === "en" ? "Loading monsters…" : "Chargement des monstres…"}
         </div>
       ) : filteredBosses.length === 0 ? (
-        <div className="p-8 text-center rounded-xl border border-border bg-surface/30 text-muted-foreground text-xs">
+        <div className="da-public-empty p-8 text-center rounded-xl border border-border bg-surface/30 text-muted-foreground text-xs">
           {t.bossPage.noResults}
         </div>
       ) : (
@@ -242,7 +242,7 @@ export function PublicBossCatalogClient({ bosses }: PublicBossCatalogClientProps
               <Link
                 key={boss.id}
                 href={href}
-                className="group rounded-lg border border-border bg-surface/30 hover:bg-surface/60 hover:border-warning/40 transition-colors p-3.5 flex flex-col gap-3"
+                className="da-public-card group rounded-lg border border-border bg-surface/30 hover:bg-surface/60 hover:border-warning/40 transition-colors p-3.5 flex flex-col gap-3"
               >
                 <div className="flex items-start gap-3">
                   <div className="w-11 h-11 rounded-md bg-background/70 border border-border flex items-center justify-center overflow-hidden shrink-0">
@@ -316,7 +316,7 @@ export function PublicBossCatalogClient({ bosses }: PublicBossCatalogClientProps
             <button
               type="button"
               onClick={() => setVisibleCount((count) => count + VISIBLE_CARDS_BATCH)}
-              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border bg-surface px-4 text-xs font-semibold text-foreground transition-colors hover:border-border-strong hover:bg-elevated"
+              className="da-btn da-public-more inline-flex min-h-11 items-center justify-center rounded-lg border border-border bg-surface px-4 text-xs font-semibold text-foreground transition-colors hover:border-border-strong hover:bg-elevated"
             >
               {locale === "en"
                 ? `Show more (${filteredBosses.length - visibleCount} remaining)`

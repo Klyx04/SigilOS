@@ -177,7 +177,10 @@ describe("Landing Gouache Wakfu — barre publique simplifiée", () => {
         expect(code).toContain("t.nav.tools");
         expect(code).toContain("t.nav.guides");
         expect(code).toContain("t.nav.guilds");
-        expect(code).toContain("t.tools.bestiaireTitle");
+        // Une seule entrée publique « Encyclopédie » (Boss & Donjons + Bestiaire réunis).
+        expect(code).toContain("t.tools.encyclopedieTitle");
+        expect(code).not.toContain("t.tools.bestiaireTitle");
+        expect(code).not.toContain('href: "/bestiaire"');
     });
 
     it("la page passe la surface Wakfu au header pour thémer les portails", () => {

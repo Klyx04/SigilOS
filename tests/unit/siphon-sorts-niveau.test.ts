@@ -88,11 +88,17 @@ describe("icône de sort — le chemin DISQUE n'est jamais rendu (espace d'icôn
     // Le proxy, lui, sert la même icône en **200** ⇒ l'`src` initial doit passer par le proxy.
     const COMPOSANTS = [
         "src/app/boss/[dungeonId]/_components/PublicBossDetailClient.tsx",
-        "src/components/boss-overlay/BossOverlayClient.tsx",
+        "src/components/succes/MonsterFicheView.tsx",
         "src/components/succes/SuccesBossGuide.tsx",
         "src/components/succes/SpellRangeGrid.tsx",
         "src/components/boss/BossMechanicsView.tsx",
     ];
+
+    it("l'overlay de l'Encyclopédie délègue les sorts à la fiche partagée", () => {
+        const overlay = codeOf("src/components/boss-overlay/BossOverlayClient.tsx");
+        expect(overlay).toContain("SuccesBossGuide");
+        expect(overlay).not.toContain("uploads/assets-dofus/spells/sort_");
+    });
 
     it("le proxy sert l'espace d'icône `sort_<iconId>` (le nom du fichier disque) et l'auto-répare", () => {
         expect(PROXY).toMatch(/const spellIconMatch = assetType === 'spells' \? \/\^sort_\(\\d\{1,12\}\)\$\/i\.exec\(safeId\) : null;/);

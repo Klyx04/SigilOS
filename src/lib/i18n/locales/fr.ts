@@ -53,6 +53,8 @@ export const fr = {
     tools: {
         rushTitle: "Rush Sylvestre",
         rushHint: "Étape courante, /travel, reprise",
+        encyclopedieTitle: "Encyclopédie",
+        encyclopedieHint: "Boss, donjons, avis, titans & bestiaire",
         bossTitle: "Fiches boss & donjons",
         bossHint: "Sorts, portées, résistances",
         bestiaireTitle: "Bestiaire",
@@ -171,6 +173,9 @@ export const fr = {
             rushTitle: "Rush Sylvestre",
             rushGain: "HUD de quête, reprise instantanée et coordonnées /travel copiables",
             rushCta: "Lancer le guide",
+            encyclopedieTitle: "Encyclopédie",
+            encyclopedieGain: "Fiches boss & donjons, avis de recherche, titans, raids et bestiaire complet par famille",
+            encyclopedieCta: "Ouvrir l'encyclopédie",
             bossTitle: "Encyclopédie Boss",
             bossGain: "Faiblesses, sorts critiques, délocks et stratégies donjon",
             bossCta: "Consulter un boss",

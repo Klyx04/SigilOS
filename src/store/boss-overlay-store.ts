@@ -6,6 +6,8 @@ export interface BossOverlayPayload {
   guildId: string;
   monsterName?: string;
   dungeonName?: string;
+  /** Onglet Encyclopédie ouvert à l'ouverture (iso onglets internes). */
+  tab?: "boss" | "avis" | "anomalies" | "titans" | "raids" | "monstres";
   /**
    * Vrai si la fenêtre est une vraie Document PiP (toujours-au-dessus).
    * Faux si on est tombé sur la popup `about:blank` de secours (navigateur sans

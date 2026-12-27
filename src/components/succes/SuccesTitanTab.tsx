@@ -16,7 +16,8 @@ import { getUserTitansData, setTitanCompleted } from "@/server/actions/titan-act
 import { isTitanToggleApplied } from "@/lib/titan-toggle";
 import { BRAND_ICONS } from "@/lib/source-icons";
 import { SourceLinkIcon } from "@/components/ui/source-link-icon";
-import { getMonsterStats, getDungeonMonsters } from "@/server/actions/game-data-actions";
+import { getMonsterStats, getDungeonMonsters, getBestiaireCatalog } from "@/server/actions/game-data-actions";
+import { useEncyclopedieEmbed } from "./encyclopedie-embed";
 import { getLinkedQuests } from "@/server/actions/dofus-quest-actions";
 import { SuccesBossQuests, type BossLinkedQuestsData } from "./SuccesBossQuests";
 import {
@@ -100,7 +101,17 @@ function TitanImage({
     );
 }
 
-export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit: boolean }) {
+export function SuccesTitanTab({
+    guildId,
+    canEdit,
+    initialTitan = null,
+}: {
+    guildId: string;
+    canEdit: boolean;
+    /** Cible initiale (overlay PiP / deep-link) : slug, id ou nom du Titan. */
+    initialTitan?: string | null;
+}) {
+    const embed = useEncyclopedieEmbed();
     const [titans, setTitans] = useState<Titan[]>([]);
     const [completedIds, setCompletedIds] = useState<Set<string>>(new Set());
     const [pendingTitanId, setPendingTitanId] = useState<string | null>(null);
@@ -113,7 +124,7 @@ export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit:
     const [loadingStats, setLoadingStats] = useState(false);
     const [activeGradeIndex, setActiveGradeIndex] = useState<number | null>(null);
     const searchParams = useSearchParams();
-    const titanParam = searchParams.get("titan");
+    const titanParam = initialTitan ?? searchParams.get("titan");
     const [detailTab, setDetailTab] = useState<BossFicheTabId>("sorts");
     const [selectedDrop, setSelectedDrop] = useState<{
         objectId: number;
@@ -133,23 +144,59 @@ export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit:
 
     useEffect(() => {
         let cancelled = false;
-        getUserTitansData(guildId)
-            .then((res) => {
+        const loadFromCatalog = async () => {
+            // Overlay public (sans guilde) : les Titans viennent du catalogue public, comme
+            // l'onglet Boss/Avis — jamais un écran vide ni un toast « Accès refusé ».
+            try {
+                const res = await getBestiaireCatalog();
+                if (cancelled || !res.success || !Array.isArray(res.data)) return;
+                const titansFromCatalog: Titan[] = res.data
+                    .filter((entry) => entry.type === "titan")
+                    .map((entry) => ({
+                        id: entry.id,
+                        name: entry.bossName || entry.name,
+                        slug: entry.slug ?? entry.id,
+                        zone: entry.name,
+                        level: entry.level ?? null,
+                        imageUrl: entry.imageUrl ?? null,
+                        dofusdbId: entry.dofusdbId ?? null,
+                        seasons: [],
+                    }));
+                setTitans(titansFromCatalog);
+                setCompletedIds(new Set());
+                setProgress([]);
+            } catch {
+                // fail-soft : la liste reste vide, aucun bruit
+            }
+        };
+        const run = async () => {
+            if (embed.publicMode) {
+                await loadFromCatalog();
+                return;
+            }
+            try {
+                const res = await getUserTitansData(guildId);
                 if (cancelled) return;
                 if (res.success && res.data) {
                     setTitans(res.data.titans);
                     setCompletedIds(new Set(res.data.completedTitanIds));
                     setProgress(res.data.progress);
+                } else if (embed.embedded) {
+                    await loadFromCatalog();
                 } else {
                     toast.error(res.error || "Erreur");
                 }
-            })
-            .catch(() => toast.error("Impossible de charger les titans"))
-            .finally(() => !cancelled && setLoading(false));
+            } catch {
+                if (!cancelled && !embed.embedded) toast.error("Impossible de charger les titans");
+            }
+        };
+        run().finally(() => {
+            if (!cancelled) setLoading(false);
+        });
         return () => {
             cancelled = true;
         };
-    }, [guildId]);
+    }, [guildId, embed.publicMode, embed.embedded]);
 
     const filtered = useMemo(() => {
         let list = titans;

@@ -75,9 +75,12 @@ describe("Encyclopédie — module dédié (sidebar Outils)", () => {
   });
 
   it("six onglets de fiches, chacun branché sur sa source", () => {
+    // Source unique des onglets (partagée avec l'overlay Encyclopédie).
+    const TABS = readSource("src/lib/encyclopedie-tabs.ts");
     for (const id of ["boss", "avis", "anomalies", "titans", "raids", "monstres"]) {
-      expect(CLIENT).toContain(`id: "${id}"`);
+      expect(TABS).toContain(`id: "${id}"`);
     }
+    expect(CLIENT).toContain("EncyclopedieTabBar");
     expect(CLIENT).toContain("SuccesBossGuide");
     expect(CLIENT).toContain("SuccesTitanTab");
     expect(CLIENT).toContain("SuccesMonstresTab");

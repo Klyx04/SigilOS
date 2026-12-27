@@ -32,7 +32,11 @@ export function useBossOverlay(guildId: string) {
   const isOpen = win !== null && !win.closed;
 
   const openBossOverlay = useCallback(
-    async (opts?: { monsterName?: string; dungeonName?: string }) => {
+    async (opts?: {
+      monsterName?: string;
+      dungeonName?: string;
+      tab?: "boss" | "avis" | "anomalies" | "titans" | "raids" | "monstres";
+    }) => {
       // Si la fenêtre est déjà ouverte, on met juste à jour la cible
       if (win && !win.closed) {
         if (opts?.monsterName) setMonster(opts.monsterName, opts.dungeonName);
@@ -78,6 +82,7 @@ export function useBossOverlay(guildId: string) {
         guildId,
         monsterName: opts?.monsterName,
         dungeonName: opts?.dungeonName,
+        tab: opts?.tab,
         pinned,
       });
     },

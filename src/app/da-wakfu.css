@@ -6857,3 +6857,316 @@ html.light [data-da="wakfu"].da-succes-header .da-title, html.light [data-da="wa
 [data-da="wakfu"] .da-succes-page .border-border {
   border-color: var(--da-line);
 }
+
+/* ── 7. Encyclopédie publique (/boss, /bestiaire, fiches) — Gouache Wakfu ──────── */
+[data-da="wakfu"].da-public .da-public-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  min-height: clamp(190px, 24vw, 260px);
+  margin-bottom: 1.5rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  overflow: hidden;
+  border: 2px solid var(--da-outline);
+  border-radius: 12px 6px 12px 6px;
+  background: var(--da-bg);
+  box-shadow: 0 4px 0 var(--da-outline), 0 0 0 1px color-mix(in srgb, var(--da-acc2) 35%, transparent);
+}
+[data-da="wakfu"].da-public .da-public-hero-scene {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+}
+[data-da="wakfu"].da-public .da-public-hero-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, color-mix(in srgb, var(--da-bg) 20%, transparent) 0, var(--da-bg) 96%),
+    linear-gradient(90deg, color-mix(in srgb, var(--da-bg) 94%, transparent) 0%, color-mix(in srgb, var(--da-bg) 82%, transparent) 54%, color-mix(in srgb, var(--da-bg) 42%, transparent) 100%);
+}
+[data-da="wakfu"].da-public .da-public-hero-content {
+  position: relative;
+  min-width: 0;
+  max-width: 64ch;
+}
+[data-da="wakfu"].da-public .da-public-hero-title {
+  margin: .35rem 0 .5rem;
+  color: var(--da-ink);
+  font-family: var(--da-font-title);
+  font-size: clamp(2rem, 4.4vw, 3.4rem);
+  font-weight: 700;
+  line-height: .94;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  text-shadow: 0 2px 0 var(--da-outline);
+}
+html.light [data-da="wakfu"].da-public .da-public-hero-title { text-shadow: none; }
+[data-da="wakfu"].da-public .da-public-hero-desc {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--da-ink);
+  font-size: .92rem;
+  line-height: 1.55;
+}
+[data-da="wakfu"].da-public .da-public-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 7px 3px 7px 3px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 50%, transparent);
+}
+[data-da="wakfu"].da-public .da-public-back:hover {
+  border-color: var(--da-acc2);
+  color: var(--da-ink);
+}
+[data-da="wakfu"] .da-version-badge {
+  border: 1.5px solid var(--da-line);
+  border-radius: 6px 3px 6px 3px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  font-family: var(--da-font-mono);
+  box-shadow: 0 1.5px 0 color-mix(in srgb, var(--da-outline) 45%, transparent);
+}
+[data-da="wakfu"] .da-overlay-open-btn {
+  min-height: 44px;
+  color: var(--da-ink);
+  font-family: var(--da-font-title);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .035em;
+  text-transform: uppercase;
+}
+[data-da="wakfu"] .da-overlay-open-btn::before {
+  border: 1.8px solid var(--da-outline);
+  border-radius: 8px 3px 8px 3px;
+  background-color: var(--da-panel);
+  background-image: repeating-linear-gradient(0deg, color-mix(in srgb, var(--da-outline) 12%, transparent) 0 1px, transparent 1px 5px);
+  box-shadow: 0 2px 0 var(--da-outline), inset 0 1px 0 color-mix(in srgb, var(--da-plank) 22%, transparent);
+}
+[data-da="wakfu"] .da-overlay-open-btn:hover::before { background-color: color-mix(in srgb, var(--da-acc) 24%, var(--da-panel)); }
+[data-da="wakfu"] .da-overlay-open-btn[data-open="true"] { color: var(--da-on); }
+[data-da="wakfu"] .da-overlay-open-btn[data-open="true"]::before { background-color: var(--da-acc); }
+[data-da="wakfu"].da-public .da-public-tabs {
+  border: 1.5px solid var(--da-outline);
+  border-radius: 11px 6px 11px 6px;
+  background: var(--da-panel);
+  box-shadow: 0 3px 0 var(--da-outline), 0 0 0 1px color-mix(in srgb, var(--da-acc2) 28%, transparent);
+}
+[data-da="wakfu"].da-public .da-public-tab {
+  min-height: 44px;
+  border: 1.5px solid transparent;
+  border-radius: 8px 4px 8px 4px;
+  background: transparent;
+  color: var(--da-muted);
+}
+[data-da="wakfu"].da-public .da-public-tab:hover {
+  border-color: var(--da-line);
+  background: var(--da-field);
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-public .da-public-tab[aria-current="page"] {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc2) 16%, var(--da-card));
+  color: var(--da-ink);
+  box-shadow: 0 2px 0 var(--da-outline);
+}
+[data-da="wakfu"].da-public .da-public-tab > span:first-child {
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+}
+[data-da="wakfu"].da-public .da-public-filterbar {
+  border: 1.5px solid var(--da-outline);
+  border-radius: 11px 6px 11px 6px;
+  background: var(--da-panel);
+  box-shadow: 0 4px 0 var(--da-outline), 0 0 0 1px color-mix(in srgb, var(--da-acc2) 26%, transparent);
+}
+[data-da="wakfu"].da-public .da-public-input {
+  min-height: 44px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 5px 8px 5px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-size: 13px;
+}
+[data-da="wakfu"].da-public .da-public-input::placeholder { color: var(--da-muted); }
+[data-da="wakfu"].da-public .da-public-input:focus {
+  border-color: var(--da-acc);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--da-acc) 25%, transparent);
+  outline: none;
+}
+[data-da="wakfu"].da-public button[aria-haspopup="listbox"] {
+  min-height: 44px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-public [role="listbox"] {
+  border: 1.5px solid var(--da-outline);
+  border-radius: 10px 6px 10px 6px;
+  background: var(--da-card);
+  box-shadow: 0 4px 0 var(--da-outline);
+}
+[data-da="wakfu"].da-public .da-public-card {
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 6px 10px 6px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow:
+    0 3px 0 color-mix(in srgb, var(--da-outline) 55%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--da-acc2) 20%, transparent);
+  transition: border-color .15s, background-color .15s, transform .15s;
+}
+[data-da="wakfu"].da-public .da-public-card:hover {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-field) 35%, var(--da-card));
+  transform: translateY(-1px);
+}
+[data-da="wakfu"].da-public .da-public-card h3 {
+  font-family: var(--da-font-title);
+  font-size: 1.05rem;
+  line-height: 1.05;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+[data-da="wakfu"].da-public .da-public-panel {
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 6px 10px 6px;
+  background: color-mix(in srgb, var(--da-field) 55%, var(--da-card));
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 45%, transparent);
+}
+[data-da="wakfu"].da-public .da-public-panel h2 {
+  font-family: var(--da-font-title);
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+[data-da="wakfu"].da-public .da-public-empty {
+  border: 1.5px dashed var(--da-line);
+  border-radius: 10px 6px 10px 6px;
+  background: color-mix(in srgb, var(--da-panel) 45%, transparent);
+}
+[data-da="wakfu"].da-public .da-public-more {
+  color: var(--da-ink);
+  font-family: var(--da-font-text);
+}
+[data-da="wakfu"].da-public .da-public-more::before {
+  border: 1.8px solid var(--da-outline);
+  border-radius: 8px 3px 8px 3px;
+  background-color: var(--da-panel);
+  box-shadow: 0 2px 0 var(--da-outline);
+}
+[data-da="wakfu"].da-public .da-public-more:hover::before {
+  background-color: color-mix(in srgb, var(--da-acc) 22%, var(--da-panel));
+}
+
+/* ── 8. Overlay Encyclopédie (PiP) — mêmes onglets que la page interne ─────────── */
+[data-da="wakfu"].da-overlay-encyclo {
+  height: 100dvh;
+  max-height: 100dvh;
+  background: var(--da-bg);
+  color: var(--da-ink);
+  font-family: var(--da-font-text);
+}
+.da-overlay-encyclo .da-chrome {
+  border-bottom: 1.5px solid var(--da-outline);
+  background: var(--da-panel);
+  color: var(--da-ink);
+}
+.da-overlay-encyclo .da-overlay-tabs {
+  position: static;
+  gap: 4px;
+  padding: 4px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 6px 10px 6px;
+  background: var(--da-card);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 45%, transparent);
+}
+.da-overlay-encyclo .da-overlay-tabs button {
+  min-height: 34px;
+  padding: 4px 7px;
+  border-radius: 6px 3px 6px 3px;
+  gap: 4px;
+  font-size: 10px;
+  line-height: 1.1;
+}
+.da-overlay-encyclo .da-overlay-tabs button[aria-selected="true"] {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc2) 20%, var(--da-card));
+  color: var(--da-ink);
+}
+.da-overlay-encyclo .da-overlay-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--da-line) transparent;
+}
+.da-overlay-encyclo .da-encyclo-panel {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.da-overlay-encyclo .da-encyclo-client {
+  font-size: 11px;
+}
+.da-overlay-encyclo .da-encyclo-client .da-succes-panel,
+.da-overlay-encyclo .da-encyclo-client .rounded-2xl {
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 6px 10px 6px;
+  background: var(--da-card);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 45%, transparent);
+}
+.da-overlay-encyclo .da-encyclo-client .font-black { font-weight: 700; }
+.da-overlay-encyclo .da-encyclo-client .grid { gap: 10px; }
+
+/* ── 9. Simulateur (SpellRangeGrid) — habillage Gouache ─────────────────────────── */
+[data-da="wakfu"] .da-sim { color: var(--da-ink); }
+[data-da="wakfu"] .da-sim.da-sim-frame {
+  border: 1.5px solid var(--da-outline);
+  border-radius: 12px 6px 12px 6px;
+  background: var(--da-card);
+  box-shadow: 0 3px 0 var(--da-outline), 0 0 0 1px color-mix(in srgb, var(--da-acc2) 28%, transparent);
+}
+[data-da="wakfu"] .da-sim .bg-surface {
+  background-color: color-mix(in srgb, var(--da-field) 55%, var(--da-card));
+}
+[data-da="wakfu"] .da-sim .border-border { border-color: var(--da-line); }
+[data-da="wakfu"] .da-sim :is(.rounded-2xl, .rounded-xl) { border-radius: 10px 5px 10px 5px; }
+[data-da="wakfu"] .da-sim :is(button, select) { border-radius: 7px 4px 7px 4px; }
+[data-da="wakfu"] .da-sim button.bg-surface,
+[data-da="wakfu"] .da-sim button[class*="bg-surface"] {
+  border: 1.5px solid var(--da-line);
+  background: var(--da-field);
+  color: var(--da-ink);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 45%, transparent);
+}
+[data-da="wakfu"] .da-sim button[class*="bg-surface"]:hover {
+  border-color: var(--da-acc2);
+}
+
+/* ── 10. Contrôles internes Encyclopédie / Succès / Défis — même matière ─────────── */
+[data-da="wakfu"].da-encyclo-page .da-encyclo-tabs button,
+[data-da="wakfu"].da-succes-page .da-succes-tabs button,
+[data-da="wakfu"].da-succes-page .da-succes-mode button {
+  border-radius: 8px 4px 8px 4px;
+}
+[data-da="wakfu"].da-encyclo-page .da-encyclo-client :is(input:not([type="checkbox"], [type="radio"]), textarea),
+[data-da="wakfu"].da-succes-page :is(input:not([type="checkbox"], [type="radio"]), textarea),
+[data-da="wakfu"].da-defis-page :is(input:not([type="checkbox"], [type="radio"]), textarea) {
+  min-height: 44px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 5px 8px 5px;
+  background: var(--da-field);
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-encyclo-page .da-encyclo-client :is(input, textarea)::placeholder,
+[data-da="wakfu"].da-succes-page :is(input, textarea)::placeholder,
+[data-da="wakfu"].da-defis-page :is(input, textarea)::placeholder {
+  color: var(--da-muted);
+}

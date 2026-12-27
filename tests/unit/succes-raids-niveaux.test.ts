@@ -74,11 +74,12 @@ describe("tranches de niveau — une seule échelle pour tout le projet", () => 
 
 describe("onglet « Raids » — filtre sur la DONNÉE, jamais sur une liste de noms", () => {
     it("l'onglet est déclaré, routé, et les fiches passent par `scope`", () => {
-        expect(CLIENT).toMatch(/type EncyclopedieTab = "boss" \| "avis" \| "anomalies" \| "titans" \| "raids" \| "monstres";/);
-        expect(CLIENT).toMatch(/\{ id: "raids", label: "Raids"/);
+        const TABS = read("src/lib/encyclopedie-tabs.ts");
+        expect(TABS).toMatch(/export type EncyclopedieTab = "boss" \| "avis" \| "anomalies" \| "titans" \| "raids" \| "monstres";/);
+        expect(TABS).toMatch(/id: "raids",\s*label: "Raids"/);
         expect(CLIENT).toMatch(/active === "raids"/);
         expect(CLIENT).toMatch(
-            /active === "raids" && <SuccesBossGuide guildId=\{guildId\} scope="raid" \/>/
+            /active === "raids" &&\s*<SuccesBossGuide[\s\S]*?scope="raid"/
         );
         expect(CLIENT).toMatch(/scope="anomalie"/);
         // Le booléen `anomalyOnly` n'existe plus dans l'Encyclopédie : le périmètre typé suffit.
@@ -87,9 +88,10 @@ describe("onglet « Raids » — filtre sur la DONNÉE, jamais sur une liste de 
 
     it("l'onglet « Monstres » de l'Encyclopédie route vers la fiche de monstre partagée", () => {
         // 🎯 Demande user (11/10/2026) : « pas de fiche monstres normaux ni interne/ni publique ».
-        expect(CLIENT).toMatch(/\{ id: "monstres", label: "Monstres"/);
+        const TABS = read("src/lib/encyclopedie-tabs.ts");
+        expect(TABS).toMatch(/id: "monstres",\s*label: "Monstres"/);
         expect(CLIENT).toMatch(/active === "monstres"/);
-        expect(CLIENT).toMatch(/active === "monstres" && <SuccesMonstresTab \/>/);
+        expect(CLIENT).toMatch(/active === "monstres" &&\s*<SuccesMonstresTab \/>/);
     });
 
     it("le périmètre raid lit `isRaidBoss` — un raid publié demain entre sans code", () => {

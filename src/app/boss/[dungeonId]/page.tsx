@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { ArrowLeft, AlertTriangle } from "lucide-react";
 import { PublicHeader } from "@/components/layout/public-header";
+import { DaWakfuFilters } from "@/components/da/DaWakfuFilters";
 import { GameDataVersionBadge } from "@/components/shared/game-data-version-badge";
 import { GalacticFooter } from "@/components/layout/galactic-footer";
 import { JsonLd } from "@/components/shared/json-ld";
@@ -372,8 +373,13 @@ export default async function PublicBossDetailPage({ params }: PageProps) {
   ];
 
   return (
-    <div className="registre relative min-h-screen w-full flex flex-col bg-background font-sans selection:bg-success/30 landing-theme text-foreground">
-      <PublicHeader user={session?.user} activePage="boss" isMember={userContext.isMember} />
+    <div
+      data-da="wakfu"
+      data-block="emeraude"
+      className="da-public da-grain da-boss-page registre relative min-h-screen w-full flex flex-col bg-background font-sans selection:bg-success/30 landing-theme text-foreground"
+    >
+      <DaWakfuFilters />
+      <PublicHeader user={session?.user} activePage="boss" isMember={userContext.isMember} surface="wakfu" />
 
       <JsonLd id="json-ld-boss-detail" nonce={nonce} data={jsonLdData} />
 
@@ -382,7 +388,7 @@ export default async function PublicBossDetailPage({ params }: PageProps) {
         <div className="mb-6 flex items-center justify-between">
           <Link
             href="/boss"
-            className="inline-flex items-center gap-2 text-xs font-bold text-zinc-400 hover:text-zinc-100 transition-colors bg-surface/60 border border-border px-3.5 py-1.5 rounded-full backdrop-blur-md"
+            className="da-public-back inline-flex items-center gap-2 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors bg-surface/60 border border-border px-3.5 py-1.5"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             {locale === "en" ? "All bosses & dungeons" : "Tous les boss & donjons"}

@@ -144,7 +144,7 @@ describe("simulation tactique — vraie modale plein écran + fenêtre de jeu Pi
         expect(GRID).toMatch(/const \[fullscreen, setFullscreen\] = useState<boolean>\(defaultFullscreen\);/);
         expect(GRID).toMatch(/<Dialog\r?\n\s*open\r?\n\s*onOpenChange=\{\(next\) => \{/);
         expect(GRID).toMatch(
-            /className="flex h-\[97dvh\] w-\[99vw\] max-w-none flex-col gap-0 overflow-hidden rounded-xl p-0 shadow-2xl"/
+            /className="[^"]*flex h-\[97dvh\] w-\[99vw\] max-w-none flex-col gap-0 overflow-hidden rounded-xl p-0 shadow-2xl[^"]*"/
         );
         expect(GRID).toMatch(/showCloseButton=\{false\}/);
         expect(GRID).toMatch(/<DialogTitle/);

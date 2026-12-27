@@ -74,18 +74,11 @@ const TOOLS = [
         icon: "/module-dofus/Dofus_Sylvestre.png",
     },
     {
-        id: "boss",
-        label: "Fiches boss & donjons",
-        hint: "Sorts, portées, résistances",
+        id: "encyclopedie",
+        label: "Encyclopédie",
+        hint: "Boss, donjons, avis, titans & bestiaire",
         href: "/boss",
-        icon: "/assets/worldmap/dungeon-boss.png",
-    },
-    {
-        id: "bestiaire",
-        label: "Bestiaire",
-        hint: "Toutes les créatures du jeu, par famille",
-        href: "/bestiaire",
-        icon: "/assets/dofus/icons/archimonster.png",
+        icon: "/assets/dofus/modules/encyclopedia_2x.png",
     },
     {
         id: "almanax",
@@ -120,6 +113,8 @@ const NAV_ITEMS = [
 /** Un `activePage` désigne soit un lien de nav, soit un outil, soit l'annuaire. */
 function resolveActive(activePage?: string): string | null {
     if (!activePage) return null;
+    // Anciens identifiants `boss` / `bestiaire` conservés pour les appels existants.
+    if (activePage === "boss" || activePage === "bestiaire") return "outils";
     if (TOOLS.some((tool) => tool.id === activePage)) return "outils";
     if (activePage === "annuaire" || activePage === "guilds") return "guildes";
     if (NAV_ITEMS.some((item) => item.id === activePage)) return activePage;
@@ -206,18 +201,11 @@ export function PublicHeader({
             icon: "/module-dofus/Dofus_Sylvestre.png",
         },
         {
-            id: "boss",
-            label: t.tools.bossTitle,
-            hint: t.tools.bossHint,
+            id: "encyclopedie",
+            label: t.tools.encyclopedieTitle,
+            hint: t.tools.encyclopedieHint,
             href: "/boss",
-            icon: "/assets/worldmap/dungeon-boss.png",
-        },
-        {
-            id: "bestiaire",
-            label: t.tools.bestiaireTitle,
-            hint: t.tools.bestiaireHint,
-            href: "/bestiaire",
-            icon: "/assets/dofus/icons/archimonster.png",
+            icon: "/assets/dofus/modules/encyclopedia_2x.png",
         },
         {
             id: "almanax",

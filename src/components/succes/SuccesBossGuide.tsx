@@ -77,25 +77,17 @@ function MonsterImage({
     };
     const initialSrc = resolveSrc();
     const [currentSrc, setCurrentSrc] = useState<string | null>(initialSrc);
-    const [triedRemote, setTriedRemote] = useState(false);
     const [failed, setFailed] = useState(false);
 
     useEffect(() => {
         const newSrc = resolveSrc();
         setCurrentSrc(newSrc);
-        setTriedRemote(false);
         setFailed(false);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [src, targetId, assetType]);
 
-    const handleError = () => {
-        if (!triedRemote && src && currentSrc !== src && isSafeDofusImageSrc(src)) {
-            setTriedRemote(true);
-            setCurrentSrc(src);
-        } else {
-            setFailed(true);
-        }
-    };
+    // Aucun repli distant brut (CSP/souveraineté) : le proxy interne est la seule source.
+    const handleError = () => setFailed(true);
 
     if (!currentSrc || failed) {
         return (
@@ -112,6 +104,11 @@ function MonsterImage({
             className={className}
             loading="lazy"
             onError={handleError}
+            // Le proxy renvoie un PNG transparent 1×1 quand le sprite n'est pas encore
+            // siphonné (statut 200) : on le traite comme un échec pour afficher le repli.
+            onLoad={(event) => {
+                if (event.currentTarget.naturalWidth <= 1 && !failed) setFailed(true);
+            }}
         />
     );
 }
@@ -254,15 +251,15 @@ export type BossGuideScope = "boss" | "anomalie" | "raid";
  * Un seul point de vérité par périmètre : **la donnée** (`isAnomalyBoss` / `isRaidBoss`), jamais
  * une liste de noms. Un raid publié demain apparaît donc dans l'onglet « Raids » sans toucher au
  * code — c'est la condition demandée pour que ce soit « propre dans le futur ».
- * Le périmètre « boss » garde exactement la règle d'avant : tout ce qui n'est **pas** un gardien
- * d'anomalie (les boss de raid y sont donc toujours, l'onglet « Raids » en est le sous-ensemble).
+ * Les périmètres sont étanches : « boss » = donjons classiques (ni anomalie, ni raid, ni arène de
+ * Titan — ces arènes sont retirées en amont par `getDungeonsWithAchievements`).
  */
 const SCOPE_RULES: Record<
     BossGuideScope,
     { match: (d: any) => boolean; noun: string; listed: string; search: string; empty: string }
 > = {
     boss: {
-        match: (d) => !d.isAnomalyBoss,
+        match: (d) => !d.isAnomalyBoss && !d.isRaidBoss,
         noun: "boss",
         listed: "boss répertoriés",
         search: "Rechercher un boss ou un donjon…",

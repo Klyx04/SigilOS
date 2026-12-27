@@ -21,6 +21,13 @@ export const defiWriteSchema = z.object({
                 name: z.string().trim().min(1).max(150),
                 dofusdbId: z.number().int().positive().nullable().optional(),
                 imageUrl: z.string().trim().max(500).nullable().optional(),
+                /** Donjon d'origine dans l'Encyclopédie (lien fiche boss) — optionnel, id borné. */
+                dungeonId: z
+                    .string()
+                    .trim()
+                    .regex(/^[a-z0-9_-]{1,64}$/i, "Identifiant de donjon invalide")
+                    .nullable()
+                    .optional(),
             }),
         )
         .max(10)

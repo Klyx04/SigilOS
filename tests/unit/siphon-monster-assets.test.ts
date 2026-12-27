@@ -13,6 +13,7 @@ import {
     MIN_SPRITE_BYTES,
     gfxIdFromDofusDbImageUrl,
     isRemoteSpriteFetchEnabled,
+    planMissingSpriteWork,
     spriteAssetFileName,
     spriteAssetUrl,
 } from "@/lib/dofus-monster-assets";
@@ -72,6 +73,45 @@ describe("route cron de siphon — contrat", () => {
         // cache doit contenir tout ce que l'app affiche : archis, boss **et** monstres.
         expect(src).toContain("where: { imageUrl: { not: null } }");
         expect(src).not.toContain('type: { in: ["archimonstre", "boss"] }');
+    });
+
+    it("couvre aussi les nouveaux donjons 3.8, Titans et monstres hors Archimonstre", () => {
+        // Mesure bêta : Gargandyas (Temple de Gargandyas) et Déni de la Juge (Ordalie des
+        // Justes) n'étaient pas dans Archimonstre → sprite absent → carte vide.
+        expect(src).toContain("db.dungeon.findMany");
+        expect(src).toContain("db.monster.findMany");
+        expect(src).toContain("db.titan.findMany");
+        expect(src).toContain("bossName || row.name");
+        expect(src).toContain('recordCronExecution("siphon_monster_assets"');
+        // Les donjons/Titans passent avant les ~4 900 archis legacy.
+        expect(src.indexOf("...dungeons.map")).toBeLessThan(src.indexOf("...archis"));
+    });
+
+    it("est branché au tooling automatique (maintenance quotidienne + télémétrie)", () => {
+        const maintenance = readFileSync(
+            path.join(process.cwd(), "scripts/maintenance.sh"),
+            "utf8"
+        );
+        expect(maintenance).toContain("/api/cron/siphon-monster-assets?apply=1&limit=100");
+        expect(maintenance).toContain('grep -q \'"remaining":0\'');
+        expect(readFileSync(path.join(process.cwd(), "src/lib/cron-telemetry.ts"), "utf8"))
+            .toContain("siphon_monster_assets");
+        expect(src).toContain("planMissingSpriteWork");
+    });
+
+    it("traite les manquants AVANT le découpage (les nouveaux donjons ne sont jamais noyés)", () => {
+        // 140 entrées déjà en cache puis 10 nouvelles : le slice de 100 doit prendre les 10 nouvelles.
+        const entries = Array.from({ length: 150 }, (_, index) => `gfx-${index}`);
+        const cached = new Set(entries.slice(0, 140));
+        const plan = planMissingSpriteWork(entries, (entry) => cached.has(entry), 0, 100);
+        expect(plan.alreadyThere).toBe(140);
+        expect(plan.pending).toHaveLength(10);
+        expect(plan.slice).toEqual(entries.slice(140));
+        expect(plan.remaining).toBe(0);
+        // Si plus de `limit` manquants : on traite les 100 premiers manquants et `remaining` suit.
+        const more = planMissingSpriteWork(entries, () => false, 0, 100);
+        expect(more.slice).toHaveLength(100);
+        expect(more.remaining).toBe(50);
     });
 });
 

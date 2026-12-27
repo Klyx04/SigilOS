@@ -22,9 +22,8 @@ import { cn } from "@/lib/utils";
  *   ② si l'image ne charge pas (`onError`) ou s'il n'y a rien à charger, on rend le **glyphe de
  *      repli** (Trophy) — **même taille** que l'image, donc aucun décalage de mise en page.
  *
- * ⚠️ Ne passer ici que la valeur **stockée** (`iconUrl` brut) : une URL déjà résolue par
- * `getAchievementIconUrl` (ex. `/api/assets-dofus/challenges/977`) serait re-résolue et perdue
- * (la règle ne reconnaît que `/game-data/…` et les URLs DofusDB).
+ * ⚠️ Passer la valeur **stockée** (`iconUrl` brut) ou une URL proxy canonique
+ * (`/api/assets-dofus/challenges/977`, désormais préservée par `getAchievementIconUrl`).
  */
 export function AchievementIcon({
     iconUrl,

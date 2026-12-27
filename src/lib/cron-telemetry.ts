@@ -92,6 +92,11 @@ export const KNOWN_CRON_TASKS: Record<string, { name: string; schedule: string; 
         schedule: "Quotidien 03h45",
         logFile: "sync-monster-stats.log",
     },
+    siphon_monster_assets: {
+        name: "Siphon Visuels Monstres",
+        schedule: "Quotidien 04h05 (dans maintenance)",
+        logFile: "siphon-monster-assets.log",
+    },
     loan_reminders: {
         name: "Rappels Prêts Coffre",
         schedule: "Quotidien 12h00",

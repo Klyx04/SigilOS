@@ -42,6 +42,44 @@ export function spriteAssetUrl(gfxId: string | number): string {
  */
 export const MIN_SPRITE_BYTES = 500;
 
+export interface SpriteWorkPlan<T> {
+  /** Entrées sans fichier valide, dans l'ordre d'origine (les nouveautés ne sont jamais noyées). */
+  pending: T[];
+  /** Tranche à traiter pour ce passage (`offset`/`limit` appliqués aux seuls manquants). */
+  slice: T[];
+  /** Entrées déjà en cache. */
+  alreadyThere: number;
+  /** Manquants restants après cette tranche. */
+  remaining: number;
+}
+
+/**
+ * Planifie le siphon des sprites **sur les seuls manquants**.
+ *
+ * 🐛 Mesure du 27/12/2026 : le `slice` était appliqué à la liste complète (~4 900 archis
+ * puis les nouveaux donjons/Titans) ; avec `offset=0` et `limit=100`, les 100 premières
+ * entrées déjà en cache étaient rejouées chaque nuit et les nouveaux contenus
+ * (Gargandyas, Déni de la Juge…) n'étaient **jamais** atteints. Filtrer les manquants
+ * avant de découper garantit qu'une passe les traite en priorité, même sans boucle.
+ */
+export function planMissingSpriteWork<T>(
+  entries: readonly T[],
+  isCached: (entry: T) => boolean,
+  offset = 0,
+  limit = 100,
+): SpriteWorkPlan<T> {
+  const pending = entries.filter((entry) => !isCached(entry));
+  const safeLimit = Math.min(200, Math.max(1, Number.isFinite(limit) ? Math.trunc(limit) : 100));
+  const safeOffset = Math.max(0, Number.isFinite(offset) ? Math.trunc(offset) : 0);
+  const slice = pending.slice(safeOffset, safeOffset + safeLimit);
+  return {
+    pending,
+    slice,
+    alreadyThere: entries.length - pending.length,
+    remaining: Math.max(0, pending.length - (safeOffset + slice.length)),
+  };
+}
+
 /**
  * Interrupteur du **mode hybride** (rang 61, lot S2).
  *

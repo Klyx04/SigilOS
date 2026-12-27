@@ -55,6 +55,7 @@ import {
 import { BOUNTY_RACE_IDS, pickAdoptableBounty } from "@/lib/bounty";
 import { slugifyBossName } from "@/lib/boss-slug";
 import { excludedNormalMonsterKeys, listSiphonedNormalMonsterSlugs } from "@/server/game/normal-monster-scope";
+import { filterOutTitanArenaDungeons } from "@/lib/titan-arena";
 
 
 const normStr = (s: string | null | undefined): string =>
@@ -299,13 +300,19 @@ export async function searchZonesDetected(query: string = ""): Promise<ActionRes
 
 export async function getDungeonsWithAchievements(): Promise<ActionResponse<any[]>> {
     try {
-        const dungeons = await db.dungeon.findMany({
-            include: { achievements: { include: { challenge: true } } },
-            orderBy: { level: 'asc' }
-        });
+        const [dungeons, titans] = await Promise.all([
+            db.dungeon.findMany({
+                include: { achievements: { include: { challenge: true } } },
+                orderBy: { level: 'asc' }
+            }),
+            // Les arènes de Titans (ex. Temple de Gargandyas, Pinacle du Temple) sont des
+            // lignes `Dungeon` historiques : on les retire des surfaces donjon (Boss, DJ, Défis).
+            db.titan.findMany({ select: { name: true, mapName: true } }),
+        ]);
+        const rawDungeons = filterOutTitanArenaDungeons(dungeons, titans);
         // « Donjon validé » n'est rendu **que** s'il est le seul succès du donjon (25/10/2026) :
         // les doubles boss n'ont rien d'autre à cocher. Partout ailleurs, il reste écarté (11/10).
-        const data = dungeons.map((dungeon) => ({
+        const data = rawDungeons.map((dungeon) => ({
             ...dungeon,
             achievements: visibleDungeonAchievements(dungeon.achievements ?? [])
                 // Icône de défi servie sous sa forme **canonique** (proxy interne) : sans ça les modales

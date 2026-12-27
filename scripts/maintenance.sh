@@ -367,6 +367,33 @@ else
     echo "⚠️  Sondages programmés ignoré : CRON_SECRET ou APP_URL manquant"
 fi
 
+# 6e. Siphon des visuels de monstres (nouveaux donjons / Titans / monstres)
+# Remplit le cache d'apparence `<gfx>.sprite.webp` : sans lui, un boss 3.8 sans
+# entrée Archimonstre reste sans image (proxy strict, réseau coupé).
+if [ -n "$CRON_SECRET" ] && [ -n "$APP_URL" ]; then
+    ASSETS_OK=1
+    for ASSETS_PASS in 1 2 3 4 5; do
+        ASSETS_RESPONSE=$(curl -s -m 315 -o /tmp/siphon-monster-assets-response.json -w "%{http_code}" \
+            -H "x-cron-secret: $CRON_SECRET" \
+            "$APP_URL/api/cron/siphon-monster-assets?apply=1&limit=100")
+        if [ "$ASSETS_RESPONSE" -ne 200 ]; then
+            ASSETS_OK=0
+            break
+        fi
+        if grep -q '"remaining":0' /tmp/siphon-monster-assets-response.json 2>/dev/null; then
+            break
+        fi
+    done
+    rm -f /tmp/siphon-monster-assets-response.json
+    if [ "$ASSETS_OK" -eq 1 ]; then
+        echo "✅ Visuels de monstres synchronisés (nouveaux contenus)"
+    else
+        echo "⚠️  Visuels de monstres : HTTP $ASSETS_RESPONSE (non bloquant)"
+    fi
+else
+    echo "⚠️  Visuels de monstres ignoré : CRON_SECRET ou APP_URL manquant"
+fi
+
 # 7. Nettoyage cache proxy-image (images externes / Imgur / DofusDB)
 # Supprime les fichiers de plus de 90 jours (TTL identique à la logique Node)
 echo "🖼️  Nettoyage cache proxy-image..."

@@ -12,6 +12,47 @@ import { z } from "zod";
 export const DEFI_TARGET_TYPES = ["DUNGEON", "MULTI_DUNGEON", "MONSTER", "FREE"] as const;
 export type DefiTargetType = (typeof DEFI_TARGET_TYPES)[number];
 
+/** Ambiance visuelle d'une taille de groupe (badges/couleurs — jamais une règle métier). */
+export type DefiGroupSizeTone = "solo" | "duo" | "small" | "group" | "raid";
+
+export const DEFI_GROUP_SIZE_TONE_LABELS: Record<DefiGroupSizeTone, string> = {
+    solo: "Solo",
+    duo: "Duo",
+    small: "Petit groupe",
+    group: "Groupe",
+    raid: "Raid",
+};
+
+/** Tons par plage : (1,1) solo, (2,2) duo, max ≤ 4 petit groupe, max ≤ 6 groupe, 7-8 raid. */
+export function defiGroupSizeTone(min: number, max: number): DefiGroupSizeTone {
+    const safeMax = Math.min(8, Math.max(1, Number.isFinite(max) ? Math.trunc(max) : 8));
+    const safeMin = Math.min(safeMax, Math.max(1, Number.isFinite(min) ? Math.trunc(min) : 1));
+    if (safeMin === 1 && safeMax === 1) return "solo";
+    if (safeMin === 2 && safeMax === 2) return "duo";
+    if (safeMax <= 4) return "small";
+    if (safeMax <= 6) return "group";
+    return "raid";
+}
+
+/** Normalisation accent/casse pour rapprocher un nom de boss ou de donjon. */
+export function normalizeDefiText(value: string): string {
+    return value
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
+}
+
+/** Libellé court et lisible de la plage de groupe. */
+export function defiGroupSizeLabel(min: number, max: number): string {
+    const safeMax = Math.min(8, Math.max(1, Number.isFinite(max) ? Math.trunc(max) : 8));
+    const safeMin = Math.min(safeMax, Math.max(1, Number.isFinite(min) ? Math.trunc(min) : 1));
+    if (safeMin === safeMax) {
+        return `${safeMin} joueur${safeMin > 1 ? "s" : ""}`;
+    }
+    return `${safeMin} à ${safeMax} joueurs`;
+}
+
 export const DEFI_TARGET_TYPE_LABELS: Record<DefiTargetType, string> = {
     DUNGEON: "Donjon",
     MULTI_DUNGEON: "Plusieurs donjons",

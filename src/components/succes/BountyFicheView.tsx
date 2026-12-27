@@ -51,7 +51,18 @@ export function MonsterImage({ src, alt = "", className = "", monsterId }: { src
             </span>
         );
     }
-    return <img src={currentSrc} alt={alt} className={className} loading="lazy" onError={() => setFailed(true)} />;
+    return (
+        <img
+            src={currentSrc}
+            alt={alt}
+            className={className}
+            loading="lazy"
+            onError={() => setFailed(true)}
+            onLoad={(event) => {
+                if (event.currentTarget.naturalWidth <= 1 && !failed) setFailed(true);
+            }}
+        />
+    );
 }
 
 

@@ -2,12 +2,16 @@ import { describe, expect, it } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
 import {
     DEFI_DEFAULT_IMAGE,
+    DEFI_GROUP_SIZE_TONE_LABELS,
     DEFI_TARGET_TYPES,
+    defiGroupSizeLabel,
+    defiGroupSizeTone,
     describeDefiCriteria,
     defiCriteriaSchema,
     parseDefiCriteria,
     safeParseDefiCriteria,
 } from "@/lib/defi-criteria";
+import { getAchievementIconUrl } from "@/lib/achievement-icon";
 import { DEFI_PRESETS, applyDefiPreset } from "@/lib/defi-presets";
 import { defiWriteSchema, normalizeDefiWindow } from "@/lib/defi-form";
 
@@ -79,6 +83,26 @@ describe("critères PvM — schéma borné (source unique client/serveur)", () =
             items: [{ id: 1, name: "Dofus Émeraude", quantity: 2 }],
         });
         expect(safeParseDefiCriteria(valid)).toEqual(valid);
+    });
+
+    it("donne un ton visuel et un libellé à chaque taille de groupe (différenciation badges)", () => {
+        expect(defiGroupSizeTone(1, 1)).toBe("solo");
+        expect(defiGroupSizeTone(2, 2)).toBe("duo");
+        expect(defiGroupSizeTone(3, 4)).toBe("small");
+        expect(defiGroupSizeTone(5, 6)).toBe("group");
+        expect(defiGroupSizeTone(7, 8)).toBe("raid");
+        expect(defiGroupSizeLabel(1, 8)).toBe("1 à 8 joueurs");
+        expect(defiGroupSizeLabel(4, 4)).toBe("4 joueurs");
+        expect(Object.keys(DEFI_GROUP_SIZE_TONE_LABELS)).toHaveLength(5);
+    });
+
+    it("préserve une icône de succès déjà résolue vers le proxy interne", () => {
+        expect(getAchievementIconUrl("sans-mort", "/api/assets-dofus/challenges/977")).toBe(
+            "/api/assets-dofus/challenges/977",
+        );
+        expect(getAchievementIconUrl("sans-mort", "https://api.dofusdb.fr/img/challenges/977.png")).toContain(
+            "/api/assets-dofus/challenges/977",
+        );
     });
 
     it("décrit les critères en badges courts pour les cartes et l'onglet Défi", () => {
@@ -192,6 +216,26 @@ describe("formulaire d'écriture d'un défi de guilde", () => {
             criteria: {},
         });
         expect(permanentPayload.success).toBe(true);
+        const withBossDungeon = defiWriteSchema.safeParse({
+            name: "Défi boss",
+            bosses: [{ name: "Missiz Frizz", dungeonId: "d1", imageUrl: "/game-data/dungeons/x.webp" }],
+        });
+        expect(withBossDungeon.success).toBe(true);
+        if (withBossDungeon.success) {
+            expect(withBossDungeon.data.bosses[0].dungeonId).toBe("d1");
+        }
+        expect(
+            defiWriteSchema.safeParse({ name: "Défi", bosses: [{ name: "Boss", dungeonId: "x".repeat(65) }] })
+                .success,
+        ).toBe(false);
+        expect(
+            defiWriteSchema.safeParse({ name: "Défi", bosses: [{ name: "Boss", dungeonId: "../evil" }] })
+                .success,
+        ).toBe(false);
+        expect(
+            defiWriteSchema.safeParse({ name: "Défi", bosses: [{ name: "Boss", dungeonId: "" }] })
+                .success,
+        ).toBe(false);
     });
 
     it("normalise la fenêtre : permanent ignore les dates, borné exige début/fin ordonnés", () => {
@@ -235,6 +279,7 @@ describe("Défis PvM — isolation tenant, RBAC et source unique", () => {
         expect(ACTIONS).toContain('"DEFI_CREATED", defi.id');
         expect(ACTIONS).toContain('"DEFI_UPDATED", defiId');
         expect(ACTIONS).toContain('"DEFI_DELETED", defiId');
+        expect(ACTIONS).toContain("sanitizeBossRefs");
     });
 
     it("le picker DJ autorise les lecteurs Défis ou Finder, toujours cloisonné à la guilde", () => {
@@ -307,6 +352,26 @@ describe("Défis PvM — isolation tenant, RBAC et source unique", () => {
         ]) {
             expect(EDITOR, fragment).toContain(fragment);
         }
+    });
+
+    it("l'éditeur rend les visuels des boss/succès, l'Encyclopédie et un champ libre pour le boss", () => {
+        expect(EDITOR).toContain("AchievementIcon");
+        expect(EDITOR).toContain("MonsterImage");
+        expect(EDITOR).toContain("bossSuggestions");
+        expect(EDITOR).toContain("nom libre");
+        expect(EDITOR).toContain("Encyclopédie");
+        expect(EDITOR).toContain("encyclopedie?onglet=boss&dungeon=");
+        expect(EDITOR).toContain("dungeonId: suggestion.dungeonId");
+    });
+
+    it("le détail des défis charge les visuels/icônes du catalogue et colore les tailles de groupe", () => {
+        expect(TAB).toContain("getDungeonsWithAchievements");
+        expect(TAB).toContain("AchievementIcon");
+        expect(TAB).toContain("MonsterImage");
+        expect(TAB).toContain("defiGroupSizeTone");
+        expect(TAB).toContain("GROUP_SIZE_TONE_CLASS");
+        expect(TAB).toContain("BRAND_ICONS.dofuspourlesnoobs");
+        expect(TAB).toContain("encyclopedie?onglet=boss&dungeon=");
     });
 
     it("le mode Défi du DJ liste directement les défis de la guilde (sans saisie obligatoire)", () => {

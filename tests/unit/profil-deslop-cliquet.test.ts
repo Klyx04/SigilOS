@@ -68,11 +68,13 @@ const BUDGET: Record<string, Record<Counter, number>> = {
     // P2 : 50 classes de palette (9 familles pour 12 onglets) → 0, une seule teinte d'accent.
     "src/components/profile/profile-bento-grid.tsx": { palette: 0, slop: 1, rayon: 1 },
     "src/components/profile/profile-dofus-tab.tsx": { palette: 0, slop: 0, rayon: 2 },
+    "src/components/profile/profile-essai-nav.tsx": { palette: 0, slop: 0, rayon: 0 },
     "src/components/profile/profile-services-tab.tsx": { palette: 0, slop: 8, rayon: 5 },
     "src/components/profile/profile-tour-replay-button.tsx": { palette: 0, slop: 0, rayon: 0 },
     "src/components/profile/skin-library.tsx": { palette: 0, slop: 9, rayon: 8 },
     "src/components/profile/solicit-action.tsx": { palette: 0, slop: 0, rayon: 0 },
     "src/components/profile/success-sync.tsx": { palette: 2, slop: 11, rayon: 1 },
+    "src/components/profile/trial-checklist-tab.tsx": { palette: 0, slop: 0, rayon: 0 },
     "src/components/profile/user-request-modal.tsx": { palette: 0, slop: 1, rayon: 1 },
     "src/components/profile/user-settings.tsx": { palette: 0, slop: 2, rayon: 9 },
     "src/components/profile/vacation-mode.tsx": { palette: 0, slop: 1, rayon: 0 },

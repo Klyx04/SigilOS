@@ -218,11 +218,7 @@ export default async function AdminMembersPage({ params, searchParams }: AdminMe
                         currentUserDiscordId={ctx.discordId ?? ""}
                         ownerId={guildConfig?.ownerId ?? null}
                         initialTab={
-                            tab === "anciennete" || tab === "essai" || tab === "bienvenue"
-                                ? tab
-                                : tab === "registre"
-                                  ? "registre"
-                                  : undefined
+                            tab === "anciennete" ? "anciennete" : tab === "essai" || tab === "bienvenue" ? tab : tab === "registre" ? "registre" : undefined
                         }
                     />
                 </div>

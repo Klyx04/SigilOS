@@ -31,18 +31,18 @@ const TIME_SLOT_HOURS: Record<TimeSlot, string> = {
 };
 
 const TIME_SLOT_ICONS: Record<TimeSlot, React.ReactNode> = {
-    matin: <Sunrise className="w-4 h-4 text-amber-400" />,
+    matin: <Sunrise className="w-4 h-4 text-accent" />,
     midi: <Sun className="w-4 h-4 text-warning" />,
-    soir: <Sunset className="w-4 h-4 text-violet-400" />,
+    soir: <Sunset className="w-4 h-4 text-info" />,
     nuit: <Moon className="w-4 h-4 text-info" />
 };
 
 const TIME_SLOT_COLORS: Record<TimeSlot, { bg: string; border: string; glow: string; text: string }> = {
     matin: {
-        bg: "bg-amber-400/20",
-        border: "border-amber-400/50",
+        bg: "bg-accent/20",
+        border: "border-accent/50",
         glow: "",
-        text: "text-amber-400",
+        text: "text-accent",
     },
     midi: {
         bg: "bg-warning/20",
@@ -51,10 +51,10 @@ const TIME_SLOT_COLORS: Record<TimeSlot, { bg: string; border: string; glow: str
         text: "text-warning",
     },
     soir: {
-        bg: "bg-violet-500/20",
-        border: "border-violet-500/50",
+        bg: "bg-info/20",
+        border: "border-info/50",
         glow: "",
-        text: "text-violet-400",
+        text: "text-info",
     },
     nuit: {
         bg: "bg-info/20",
@@ -219,7 +219,7 @@ export function AvailabilityHeatmap({
     };
 
     return (
-        <div className="p-6 bg-black/20 backdrop-blur-md rounded-2xl border border-border h-full flex flex-col relative overflow-hidden">
+        <div className="da-profil-panel p-4 sm:p-6 h-full flex flex-col relative overflow-hidden">
 
             {/* Header Controls */}
             <div className="flex flex-col sm:flex-row items-center justify-between mb-6 gap-4">
@@ -256,7 +256,7 @@ export function AvailabilityHeatmap({
             {/* Heatmap Grid */}
             <div className="flex-1 overflow-x-auto min-h-[220px] flex items-center justify-center">
                 <div className="relative">
-                    <table className="w-full border-separate border-spacing-1.5 ">
+                    <table className="w-full border-separate border-spacing-1.5">
                         <thead>
                             <tr>
                                 <th className="w-24"></th>
@@ -289,7 +289,7 @@ export function AvailabilityHeatmap({
 
                                             {/* Vacation Indicator Badge */}
                                             {isVacationDay && (
-                                                <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-info/90 text-caption text-info-foreground font-bold px-1.5 py-0.5 rounded-full z-10 flex items-center gap-1 shadow-lg">
+                                                <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-info/90 text-caption text-info-foreground font-bold px-1.5 py-0.5 rounded-full z-10 flex items-center gap-1">
                                                     <Plane className="w-2.5 h-2.5" />
                                                 </div>
                                             )}
@@ -335,7 +335,7 @@ export function AvailabilityHeatmap({
                                                             "w-14 h-11 rounded-lg transition-all duration-200 border transform relative overflow-hidden",
                                                             // Normal State (Active Future)
                                                             !isVacationDay && !isPastDay && isActive
-                                                                ? cn(colors.bg, colors.border, "shadow-sm")
+                                                                ? cn(colors.bg, colors.border, "")
                                                                 : "bg-surface border-border",
 
                                                             // Hover States (Active Future)
@@ -356,10 +356,10 @@ export function AvailabilityHeatmap({
                                                             isActive && !isVacationDay ? "opacity-100" : "opacity-0"
                                                         )}>
                                                             <div className={cn(
-                                                                "w-2.5 h-2.5 rounded-full shadow-sm",
+                                                                "w-2.5 h-2.5 rounded-full ",
                                                                 slot === "matin" && "bg-warning",
                                                                 slot === "midi" && "bg-warning",
-                                                                slot === "soir" && "bg-violet-400",
+                                                                slot === "soir" && "bg-info",
                                                                 slot === "nuit" && "bg-info"
                                                             )} />
                                                         </div>
@@ -367,7 +367,7 @@ export function AvailabilityHeatmap({
                                                         {/* Vacation Strikethrough (Brighter Red) */}
                                                         {isVacationDay && (
                                                             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                                                                <div className="w-[140%] h-[2px] bg-danger/60 rotate-45 transform " />
+                                                                <div className="w-[140%] h-[2px] bg-danger/60 rotate-45 transform" />
                                                             </div>
                                                         )}
                                                     </button>
@@ -384,9 +384,9 @@ export function AvailabilityHeatmap({
 
             {/* Minimal Legend with Hours */}
             <div className="flex flex-wrap items-center justify-center gap-4 mt-6 pt-4 border-t border-border text-caption text-muted-foreground">
-                <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-amber-400" /> <Sunrise className="w-3.5 h-3.5 text-amber-400" /> <span>Matin (06h - 12h)</span></div>
+                <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-accent" /> <Sunrise className="w-3.5 h-3.5 text-accent" /> <span>Matin (06h - 12h)</span></div>
                 <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-warning" /> <Sun className="w-3.5 h-3.5 text-warning" /> <span>Après-midi (12h - 18h)</span></div>
-                <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-violet-400" /> <Sunset className="w-3.5 h-3.5 text-violet-400" /> <span>Soirée (18h - 00h)</span></div>
+                <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-info" /> <Sunset className="w-3.5 h-3.5 text-info" /> <span>Soirée (18h - 00h)</span></div>
                 <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-info" /> <Moon className="w-3.5 h-3.5 text-info" /> <span>Nuit (00h - 06h)</span></div>
                 <div className="flex items-center gap-1.5 ml-2 text-info"><Plane className="w-3.5 h-3.5" /> <span>Absent (Congés)</span></div>
             </div>

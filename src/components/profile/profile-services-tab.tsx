@@ -46,20 +46,20 @@ export function ProfileServicesTab({ guildId, activeServices = [], readOnly = fa
     };
 
     return (
-        <Card className="p-6 bg-background/60 border border-border rounded-3xl space-y-6 backdrop-blur-md shadow-2xl">
+        <Card className="da-profil-panel p-4 sm:p-6 space-y-6">
             {/* Header */}
             <div className="flex items-center justify-between border-b border-border pb-4">
                 <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-warning/10 border border-warning/20 flex items-center justify-center">
+                    <div className="w-10 h-10 rounded-xl bg-warning/10 border border-warning/20 flex items-center justify-center">
                         <Wrench className="w-5 h-5 text-warning" />
                     </div>
                     <div>
-                        <h3 className="text-base font-black text-foreground uppercase tracking-wider">Services Proposés</h3>
+                        <h3 className="text-base font-semibold text-foreground uppercase tracking-wider">Services Proposés</h3>
                         <p className="text-caption text-muted-foreground uppercase tracking-widest font-bold">Listings actifs sur la plateforme</p>
                     </div>
                 </div>
 
-                <Button asChild variant="ghost" size="sm" className="text-xs font-black uppercase tracking-wider text-warning hover:text-warning bg-warning/10 hover:bg-warning/20 border border-warning/20 rounded-xl">
+                <Button asChild variant="ghost" size="sm" className="text-xs font-semibold uppercase tracking-wider text-warning hover:text-warning bg-warning/10 hover:bg-warning/20 border border-warning/20 rounded-xl">
                     <Link href={`/dashboard/${guildId}/services`}>
                         Voir le module Services <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
                     </Link>
@@ -68,12 +68,12 @@ export function ProfileServicesTab({ guildId, activeServices = [], readOnly = fa
 
             {/* Empty State */}
             {!hasServices ? (
-                <div className="p-10 rounded-2xl bg-black/40 border border-border flex flex-col items-center justify-center text-center space-y-4">
-                    <div className="w-14 h-14 rounded-2xl bg-warning/10 border border-warning/20 flex items-center justify-center">
+                <div className="p-10 rounded-xl bg-background/40 border border-border flex flex-col items-center justify-center text-center space-y-4">
+                    <div className="w-14 h-14 rounded-xl bg-warning/10 border border-warning/20 flex items-center justify-center">
                         <Wrench className="w-7 h-7 text-warning" />
                     </div>
                     <div className="space-y-1 max-w-sm">
-                        <h4 className="text-sm font-black text-foreground uppercase tracking-wider">Aucun service proposé actuellement</h4>
+                        <h4 className="text-sm font-semibold text-foreground uppercase tracking-wider">Aucun service proposé actuellement</h4>
                         <p className="text-xs text-muted-foreground">
                             {readOnly
                                 ? "Ce membre n'a aucune annonce de service active sur le marché de guilde."
@@ -82,7 +82,7 @@ export function ProfileServicesTab({ guildId, activeServices = [], readOnly = fa
                     </div>
 
                     {!readOnly && (
-                        <Button asChild variant="sigil" className="mt-2 text-xs font-black uppercase tracking-wider h-10 px-5">
+                        <Button asChild variant="sigil" className="mt-2 text-xs font-semibold uppercase tracking-wider h-10 px-5">
                             <Link href={`/dashboard/${guildId}/services`}>
                                 Proposer un service <Sparkles className="w-3.5 h-3.5 ml-2" />
                             </Link>
@@ -96,11 +96,11 @@ export function ProfileServicesTab({ guildId, activeServices = [], readOnly = fa
                         return (
                             <div
                                 key={service.id}
-                                className="p-5 rounded-2xl bg-black/40 border border-border hover:border-warning/40 transition-all space-y-3 relative group"
+                                className="p-5 rounded-xl bg-background/40 border border-border hover:border-warning/40 transition-all space-y-3 relative group"
                             >
                                 <div className="flex items-start gap-3">
                                     {/* Miniature du service (icône item / image donjon / icône métier) */}
-                                    <div className="relative h-12 w-12 rounded-xl shrink-0 overflow-hidden border border-border bg-surface flex items-center justify-center shadow-inner">
+                                    <div className="relative h-12 w-12 rounded-xl shrink-0 overflow-hidden border border-border bg-surface flex items-center justify-center">
                                         {service.imageUrl ? (
                                             <Image
                                                 src={service.imageUrl}
@@ -123,16 +123,16 @@ export function ProfileServicesTab({ guildId, activeServices = [], readOnly = fa
                                     </div>
 
                                     <div className="flex-1 min-w-0">
-                                        <span className="inline-flex items-center gap-1 text-caption font-black uppercase tracking-wider text-warning bg-warning/10 px-2.5 py-1 rounded-full border border-warning/20 mb-1.5">
+                                        <span className="inline-flex items-center gap-1 text-caption font-semibold uppercase tracking-wider text-warning bg-warning/10 px-2.5 py-1 rounded-full border border-warning/20 mb-1.5">
                                             <Tag className="w-3 h-3" /> {service.category}
                                         </span>
-                                        <h4 className="text-sm font-black text-foreground group-hover:text-warning transition-colors leading-tight">
+                                        <h4 className="text-sm font-semibold text-foreground group-hover:text-warning transition-colors leading-tight">
                                             {service.title}
                                         </h4>
                                     </div>
 
                                     {service.price !== null && service.price !== "" && (
-                                        <span className="flex items-center gap-1 text-xs font-black text-warning bg-warning/10 px-2.5 py-1 rounded-xl border border-warning/20 shrink-0 font-mono">
+                                        <span className="flex items-center gap-1 text-xs font-semibold text-warning bg-warning/10 px-2.5 py-1 rounded-xl border border-warning/20 shrink-0 font-mono">
                                             <Coins className="w-3.5 h-3.5" />
                                             {Number(service.price).toLocaleString("fr-FR")} K
                                         </span>

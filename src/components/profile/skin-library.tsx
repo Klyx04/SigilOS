@@ -262,9 +262,9 @@ export function SkinLibrary({ initialSkins, guildId, readOnly = false, profileId
     };
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-4">
             {/* Header Card */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-surface/40 backdrop-blur-md p-5 sm:p-6 rounded-2xl border border-border">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-surface/40 p-5 sm:p-6 rounded-xl border border-border">
                 <div className="flex items-center gap-3.5">
                     <div className="w-11 h-11 rounded-xl bg-accent/10 border border-accent/25 flex items-center justify-center text-accent shrink-0">
                         <Sparkles className="w-5 h-5" />
@@ -283,7 +283,7 @@ export function SkinLibrary({ initialSkins, guildId, readOnly = false, profileId
                                         Guide
                                     </Button>
                                 </PopoverTrigger>
-                                <PopoverContent className="w-80 bg-background/95 backdrop-blur-xl border-border p-4 rounded-xl shadow-xl space-y-4">
+                                <PopoverContent className="w-80 bg-background/95 border-border p-4 rounded-xl space-y-4">
                                     <div className="space-y-1">
                                         <h4 className="text-xs font-bold text-foreground flex items-center gap-1.5 uppercase tracking-wider">
                                             <Sparkles className="w-3.5 h-3.5 text-accent" />
@@ -347,13 +347,13 @@ export function SkinLibrary({ initialSkins, guildId, readOnly = false, profileId
                     <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
                         <DialogTrigger asChild>
                             <Button 
-                                className="rounded-xl gap-2 font-medium bg-accent text-accent-foreground hover:bg-accent/90 border border-accent/80 shadow-xs h-10 px-4 transition-all"
+                                className="rounded-xl gap-2 font-medium bg-accent text-accent-foreground hover:bg-accent/90 border border-accent/80 h-10 px-4 transition-all"
                             >
                                 <Plus className="w-4 h-4" />
                                 Importer un Skin
                             </Button>
                         </DialogTrigger>
-                        <DialogContent className="bg-background border-border text-foreground sm:max-w-md rounded-2xl">
+                        <DialogContent className="bg-background border-border text-foreground sm:max-w-md rounded-xl">
                             <DialogHeader>
                                 <DialogTitle className="text-base font-bold">Importer un nouveau skin</DialogTitle>
                                 <DialogDescription className="text-xs text-muted-foreground">
@@ -374,9 +374,9 @@ export function SkinLibrary({ initialSkins, guildId, readOnly = false, profileId
 
                                 {/* Preview Area */}
                                 {(isPreviewLoading || previewData) && (
-                                    <div className="bg-surface/50 border border-border rounded-xl p-3">
+                                    <div className="da-profil-panel p-3">
                                         <div className="flex items-center gap-3">
-                                            <div className="w-14 h-14 bg-black/40 rounded-lg relative flex items-center justify-center border border-border overflow-hidden shrink-0">
+                                            <div className="w-14 h-14 bg-background/40 rounded-lg relative flex items-center justify-center border border-border overflow-hidden shrink-0">
                                                 {isPreviewLoading ? (
                                                     <Loader2 className="w-5 h-5 text-accent animate-spin" />
                                                 ) : previewData?.thumbnailUrl ? (
@@ -413,7 +413,7 @@ export function SkinLibrary({ initialSkins, guildId, readOnly = false, profileId
                                     </div>
                                 )}
 
-                                <div className="bg-surface/40 border border-border rounded-xl p-3 flex gap-2.5 items-start">
+                                <div className="da-profil-subcard p-3 flex gap-2.5 items-start">
                                     <Info className="w-4 h-4 text-accent shrink-0 mt-0.5" />
                                     <p className="text-xs text-muted-foreground leading-relaxed">
                                         SigilOS extrait automatiquement la miniature, les couleurs et les équipements associés.
@@ -483,8 +483,8 @@ export function SkinLibrary({ initialSkins, guildId, readOnly = false, profileId
 
             {/* Empty State */}
             {skins.length === 0 && (
-                <div className="flex flex-col items-center justify-center p-12 sm:p-16 bg-surface/20 rounded-2xl border border-dashed border-border text-center">
-                    <div className="p-4 bg-surface/60 rounded-2xl border border-border mb-3.5 text-muted-foreground">
+                <div className="flex flex-col items-center justify-center p-12 sm:p-16 bg-surface/20 rounded-xl border border-dashed border-border text-center">
+                    <div className="p-4 bg-surface/60 rounded-xl border border-border mb-3.5 text-muted-foreground">
                         <LayoutGrid className="w-8 h-8" />
                     </div>
                     <h4 className="text-sm font-bold text-foreground mb-1">Votre garde-robe est vide</h4>
@@ -524,10 +524,10 @@ export function SkinLibrary({ initialSkins, guildId, readOnly = false, profileId
                 {filteredSkins.map((skin) => (
                     <div 
                         key={skin.id}
-                        className="group relative bg-surface/40 hover:bg-surface/70 rounded-2xl border border-border hover:border-accent/40 overflow-hidden transition-all duration-300 shadow-xs flex flex-col"
+                        className="group relative bg-surface/40 hover:bg-surface/70 rounded-xl border border-border hover:border-accent/40 overflow-hidden transition-all duration-300 flex flex-col"
                     >
                         {/* Thumbnail Container */}
-                        <div className="aspect-[4/5] relative bg-black/30 flex items-center justify-center overflow-hidden">
+                        <div className="aspect-[4/5] relative bg-background/40 flex items-center justify-center overflow-hidden">
                             {skin.thumbnailUrl ? (
                                 <NextImage 
                                     src={skin.thumbnailUrl} 
@@ -556,7 +556,7 @@ export function SkinLibrary({ initialSkins, guildId, readOnly = false, profileId
                                     const isMale = !skinGender || ["M", "Homme", "♂", "Mâle", "Male"].includes(skinGender);
 
                                     return (
-                                        <div className="flex items-center gap-2 bg-background/85 backdrop-blur-md px-2.5 py-1 rounded-lg border border-border shadow-xs">
+                                        <div className="flex items-center gap-2 bg-background/85 px-2.5 py-1 rounded-lg border border-border">
                                             {classData && (
                                                 <div className="w-4 h-4 relative shrink-0">
                                                     <NextImage src={classData.icon} alt={classData.name} fill sizes="16px" className="object-contain" />
@@ -587,7 +587,7 @@ export function SkinLibrary({ initialSkins, guildId, readOnly = false, profileId
                                     if (res.success) toast.success("Partagé sur Discord !");
                                     else toast.error(res.error || "Erreur lors du partage");
                                 }}
-                                className="absolute top-3 right-3 z-10 w-8 h-8 rounded-lg bg-[#5865F2]/15 hover:bg-[#5865F2]/25 border border-[#5865F2]/30 text-[#5865F2] flex items-center justify-center transition-colors shadow-xs"
+                                className="absolute top-3 right-3 z-10 w-8 h-8 rounded-lg bg-[#5865F2]/15 hover:bg-[#5865F2]/25 border border-[#5865F2]/30 text-[#5865F2] flex items-center justify-center transition-colors"
                                 title="Partager sur Discord"
                             >
                                 <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">
@@ -596,12 +596,12 @@ export function SkinLibrary({ initialSkins, guildId, readOnly = false, profileId
                             </button>
 
                             {/* Quick View Button on Hover */}
-                            <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center p-4">
+                            <div className="absolute inset-0 bg-background/40 -[2px] opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center p-4">
                                 <Button
                                     variant="secondary"
                                     size="sm"
                                     onClick={() => setSelectedSkin(skin)}
-                                    className="bg-background/90 hover:bg-background text-foreground border border-border rounded-xl px-4 py-2 text-xs font-semibold shadow-lg backdrop-blur-md flex items-center gap-1.5"
+                                    className="bg-background/90 hover:bg-background text-foreground border border-border rounded-xl px-4 py-2 text-xs font-semibold flex items-center gap-1.5"
                                 >
                                     <Eye className="w-4 h-4 text-accent" />
                                     Voir les détails
@@ -692,13 +692,13 @@ export function SkinLibrary({ initialSkins, guildId, readOnly = false, profileId
 
             {/* View Modal */}
             <Dialog open={!!selectedSkin} onOpenChange={(open) => !open && setSelectedSkin(null)}>
-                <DialogContent className="bg-background/95 backdrop-blur-2xl border-border text-foreground sm:max-w-xl w-[95vw] max-h-[90vh] p-0 rounded-2xl overflow-hidden shadow-2xl flex flex-col">
+                <DialogContent className="bg-background/95 border-border text-foreground sm:max-w-xl w-[95vw] max-h-[90vh] p-0 rounded-xl overflow-hidden flex flex-col">
                     <DialogTitle className="sr-only">Détails du Skin</DialogTitle>
                     <DialogDescription className="sr-only">Aperçu et métadonnées du skin sélectionné.</DialogDescription>
                     {selectedSkin && (
                         <div className="flex flex-col h-full max-h-[90vh]">
                             {/* Visual Header */}
-                            <div className="relative aspect-video bg-black/40 flex items-center justify-center shrink-0 border-b border-border">
+                            <div className="relative aspect-video bg-background/40 flex items-center justify-center shrink-0 border-b border-border">
                                 {selectedSkin.thumbnailUrl ? (
                                     <NextImage 
                                         src={selectedSkin.thumbnailUrl} 
@@ -712,13 +712,13 @@ export function SkinLibrary({ initialSkins, guildId, readOnly = false, profileId
                                 )}
                                 
                                 <div className="absolute top-3 left-3 flex flex-col gap-1.5">
-                                    <div className="bg-background/80 backdrop-blur-md px-2.5 py-1 rounded-lg border border-border w-fit">
+                                    <div className="bg-background/80 px-2.5 py-1 rounded-lg border border-border w-fit">
                                         <span className="text-[11px] font-semibold text-accent uppercase tracking-wider">
                                             {selectedSkin.provider}
                                         </span>
                                     </div>
                                     {selectedSkin.metadata?.author && (
-                                        <div className="bg-background/80 backdrop-blur-md px-2.5 py-0.5 rounded-lg border border-border w-fit">
+                                        <div className="bg-background/80 px-2.5 py-0.5 rounded-lg border border-border w-fit">
                                             <span className="text-[10px] text-muted-foreground">
                                                 Auteur : <span className="font-semibold text-foreground">{selectedSkin.metadata.author}</span>
                                             </span>
@@ -780,7 +780,7 @@ export function SkinLibrary({ initialSkins, guildId, readOnly = false, profileId
                                                 >
                                                     <div className="flex items-center gap-2.5 min-w-0">
                                                         <div 
-                                                            className="w-6 h-6 rounded-lg border border-border shrink-0 shadow-xs"
+                                                            className="w-6 h-6 rounded-lg border border-border shrink-0"
                                                             style={{ backgroundColor: hex as string }}
                                                         />
                                                         <div className="min-w-0">
@@ -803,8 +803,8 @@ export function SkinLibrary({ initialSkins, guildId, readOnly = false, profileId
                                         </h3>
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                             {selectedSkin.equipment.map((item, idx: number) => (
-                                                <div key={idx} className="bg-surface/50 border border-border rounded-xl p-2.5 flex items-center gap-2.5">
-                                                    <div className="w-8 h-8 bg-black/40 rounded-lg flex items-center justify-center p-1 border border-border shrink-0">
+                                                <div key={idx} className="da-profil-panel p-2.5 flex items-center gap-2.5">
+                                                    <div className="w-8 h-8 bg-background/40 rounded-lg flex items-center justify-center p-1 border border-border shrink-0">
                                                         {item.icon ? (
                                                             <NextImage src={item.icon} alt={item.name} width={28} height={28} unoptimized />
                                                         ) : (
@@ -823,7 +823,7 @@ export function SkinLibrary({ initialSkins, guildId, readOnly = false, profileId
                             </div>
 
                             {/* Footer Actions */}
-                            <div className="p-4 bg-surface/80 backdrop-blur-md border-t border-border flex flex-wrap items-center justify-between gap-2 shrink-0">
+                            <div className="p-4 bg-surface/80 border-t border-border flex flex-wrap items-center justify-between gap-2 shrink-0">
                                 <div className="flex items-center gap-2">
                                     <Button 
                                         asChild
@@ -882,7 +882,7 @@ export function SkinLibrary({ initialSkins, guildId, readOnly = false, profileId
 
             {/* Delete Confirmation Modal */}
             <Dialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
-                <DialogContent className="bg-background border-border text-foreground sm:max-w-md p-6 rounded-2xl">
+                <DialogContent className="bg-background border-border text-foreground sm:max-w-md p-6 rounded-xl">
                     <DialogHeader>
                         <div className="w-10 h-10 bg-danger/10 text-danger rounded-xl flex items-center justify-center border border-danger/20 mb-2">
                             <Trash2 className="w-5 h-5" />
@@ -915,7 +915,7 @@ export function SkinLibrary({ initialSkins, guildId, readOnly = false, profileId
 
             {/* Edit Name Modal */}
             <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-                <DialogContent className="bg-background border-border text-foreground sm:max-w-md rounded-2xl">
+                <DialogContent className="bg-background border-border text-foreground sm:max-w-md rounded-xl">
                     <DialogHeader>
                         <DialogTitle className="text-base font-bold">Modifier votre skin</DialogTitle>
                         <DialogDescription className="text-xs text-muted-foreground">

@@ -171,7 +171,7 @@ export function AddBuildModal({ guildId, links, onSave, targetUserId, trigger }:
             <DialogContent className="bg-surface border-border/70 text-foreground sm:max-w-lg p-0 gap-0 overflow-hidden">
                 {/* Header */}
                 <DialogHeader className="p-6 pb-4 border-b border-border">
-                    <DialogTitle className="text-lg font-black uppercase tracking-tight">
+                    <DialogTitle className="text-lg font-semibold uppercase tracking-tight">
                         Importer un Build
                     </DialogTitle>
 
@@ -180,7 +180,7 @@ export function AddBuildModal({ guildId, links, onSave, targetUserId, trigger }:
                         {STEPS.map((s, i) => (
                             <div key={i} className="flex items-center gap-1.5 flex-1">
                                 <div className={cn(
-                                    "flex items-center justify-center w-6 h-6 rounded-full text-caption font-black transition-all duration-300 border shrink-0",
+                                    "flex items-center justify-center w-6 h-6 rounded-full text-caption font-semibold transition-all duration-300 border shrink-0",
                                     i < step
                                         ? "bg-success border-success text-success-foreground "
                                         : i === step
@@ -211,9 +211,9 @@ export function AddBuildModal({ guildId, links, onSave, targetUserId, trigger }:
 
                     {/* ── Step 0: Nom ───────────────────────────────────── */}
                     {step === 0 && (
-                        <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-right-4 duration-300 flex-1">
+                        <div className="flex flex-col gap-4 duration-300 flex-1">
                             <div>
-                                <Label htmlFor="build-name" className="text-xs font-black uppercase tracking-widest text-foreground mb-2 block">
+                                <Label htmlFor="build-name" className="text-xs font-semibold uppercase tracking-widest text-foreground mb-2 block">
                                     Nom du build <span className="text-muted-foreground font-normal">(max 30 caractères)</span>
                                 </Label>
                                 <Input
@@ -236,7 +236,7 @@ export function AddBuildModal({ guildId, links, onSave, targetUserId, trigger }:
                                 </div>
                             </div>
 
-                            <div className="mt-auto p-4 bg-surface/50 rounded-2xl border border-border text-xs text-muted-foreground leading-relaxed">
+                            <div className="mt-auto p-4 bg-surface/50 rounded-xl border border-border text-xs text-muted-foreground leading-relaxed">
                                 <span className="text-muted-foreground font-bold">Conseil :</span> Donne un nom court et descriptif comme{" "}
                                 <span className="text-foreground font-bold">Cra Eau PvM</span> ou{" "}
                                 <span className="text-foreground font-bold">Iop Terre Songes</span> pour que les autres membres s'y retrouvent facilement.
@@ -246,9 +246,9 @@ export function AddBuildModal({ guildId, links, onSave, targetUserId, trigger }:
 
                     {/* ── Step 1: Lien stuff ─────────────────────────────── */}
                     {step === 1 && (
-                        <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-right-4 duration-300 flex-1">
-                            <div className="animate-in fade-in slide-in-from-top-2 duration-200">
-                                <Label htmlFor="build-url" className="text-xs font-black uppercase tracking-widest text-foreground mb-2 block">
+                        <div className="flex flex-col gap-5 duration-300 flex-1">
+                            <div className="duration-200">
+                                <Label htmlFor="build-url" className="text-xs font-semibold uppercase tracking-widest text-foreground mb-2 block">
                                     Lien de partage DofusBook
                                 </Label>
                                 <div className="relative">
@@ -271,7 +271,7 @@ export function AddBuildModal({ guildId, links, onSave, targetUserId, trigger }:
                                         )}>
                                             {urlIsValid
                                                 ? <Check className="w-3 h-3 text-foreground" />
-                                                : <span className="text-foreground text-xs font-black">!</span>
+                                                : <span className="text-foreground text-xs font-semibold">!</span>
                                             }
                                         </div>
                                     )}
@@ -292,9 +292,9 @@ export function AddBuildModal({ guildId, links, onSave, targetUserId, trigger }:
 
                     {/* ── Step 2: Tags ──────────────────────────────────── */}
                     {step === 2 && (
-                        <div className="flex flex-col gap-3 animate-in fade-in slide-in-from-right-4 duration-300 flex-1">
+                        <div className="flex flex-col gap-3 duration-300 flex-1">
                             <div className="flex items-center justify-between">
-                                <Label className="text-xs font-black uppercase tracking-widest text-foreground">
+                                <Label className="text-xs font-semibold uppercase tracking-widest text-foreground">
                                     Tags <span className="text-muted-foreground font-normal">(optionnel, max 3)</span>
                                 </Label>
                                 {tags.length > 0 && (
@@ -337,7 +337,7 @@ export function AddBuildModal({ guildId, links, onSave, targetUserId, trigger }:
 
                                     return (
                                         <div key={cat.name}>
-                                            <h4 className="text-caption font-black uppercase tracking-[0.2em] text-foreground mb-2">{cat.name}</h4>
+                                            <h4 className="text-caption font-semibold uppercase tracking-[0.2em] text-foreground mb-2">{cat.name}</h4>
                                             <div className="flex flex-wrap gap-1.5">
                                                 {filteredIds.map(tagId => {
                                                     const tag = DO_TAGS.find(t => t.id === tagId)!;
@@ -359,7 +359,7 @@ export function AddBuildModal({ guildId, links, onSave, targetUserId, trigger }:
                                                             className={cn(
                                                                 "px-2.5 py-1 text-caption rounded-lg transition-all border font-semibold select-none flex items-center gap-1.5",
                                                                 isSelected
-                                                                    ? `${tag.className} shadow-md opacity-100 ring-2 ring-success/40 shadow-emerald-500/10`
+                                                                    ? `${tag.className}  opacity-100 ring-2 ring-success/40 `
                                                                     : isDisabled
                                                                         ? "bg-transparent border-border text-muted-foreground opacity-30 cursor-not-allowed"
                                                                         : `${tag.className} opacity-75 saturate-75 hover:opacity-100 hover:saturate-100`
@@ -401,9 +401,9 @@ export function AddBuildModal({ guildId, links, onSave, targetUserId, trigger }:
 
                     {/* ── Step 3: Classe ────────────────────────────────── */}
                     {step === 3 && (
-                        <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-right-4 duration-300 flex-1">
+                        <div className="flex flex-col gap-4 duration-300 flex-1">
                             <div>
-                                <Label className="text-xs font-black uppercase tracking-widest text-foreground mb-1 block">
+                                <Label className="text-xs font-semibold uppercase tracking-widest text-foreground mb-1 block">
                                     Classe du personnage <span className="text-muted-foreground font-normal">(recommandé)</span>
                                 </Label>
                                 <p className="text-caption text-muted-foreground mb-3">
@@ -448,7 +448,7 @@ export function AddBuildModal({ guildId, links, onSave, targetUserId, trigger }:
                                                 <div className={cn(
                                                     "relative w-8 h-8 transition-all duration-300 z-10",
                                                     isSelected
-                                                        ? "scale-110 drop-shadow-[0_0_8px_rgba(16,185,129,0.4)] opacity-100"
+                                                        ? "scale-110 opacity-100"
                                                         : "opacity-70 group-hover:opacity-100 group-"
                                                 )}>
                                                     <NextImage
@@ -467,7 +467,7 @@ export function AddBuildModal({ guildId, links, onSave, targetUserId, trigger }:
                                 {/* Class name tooltip */}
                                 <div className="flex items-center justify-center h-8 mt-2">
                                     {(hoveredClassId || classId) ? (
-                                        <span className="text-xs font-bold px-3 py-1.5 bg-surface rounded-full text-foreground tracking-wide shadow-inner animate-in fade-in zoom-in duration-150">
+                                        <span className="text-xs font-bold px-3 py-1.5 bg-surface rounded-full text-foreground tracking-wide duration-150">
                                             {DOFUS_CLASSES.find(c => c.id === (hoveredClassId || classId))?.name}
                                         </span>
                                     ) : (

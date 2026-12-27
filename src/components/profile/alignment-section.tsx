@@ -61,7 +61,7 @@ export function AlignmentSection({
     };
 
     return (
-        <div className="p-4 bg-surface/60 rounded-xl border border-border transition-colors hover:border-border-strong group">
+        <div className="da-profil-panel p-4 sm:p-5 transition-colors hover:border-accent/60 group">
             <Dialog open={isOpen} onOpenChange={setIsOpen}>
                 <div className="flex items-center justify-between mb-4">
                     <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
@@ -85,7 +85,7 @@ export function AlignmentSection({
                 <div className="relative">
                     <div className="flex items-center gap-4">
                         <div className={cn(
-                            "relative flex items-center justify-center w-16 h-16 rounded-xl border shadow-lg shrink-0 overflow-hidden",
+                            "relative flex items-center justify-center w-16 h-16 rounded-xl border  shrink-0 overflow-hidden",
                             alignment === "bontarien" ? "border-info/30 bg-info/10" : 
                             alignment === "brakmarien" ? "border-danger/30 bg-danger/10" : 
                             "border-border bg-background"
@@ -141,7 +141,7 @@ export function AlignmentSection({
                     </div>
                 </div>
 
-                <DialogContent className="max-w-4xl w-[95vw] h-[90vh] flex flex-col p-0 gap-0 bg-background border-border rounded-xl overflow-hidden shadow-2xl">
+                <DialogContent className="max-w-4xl w-[95vw] h-[90vh] flex flex-col p-0 gap-0 bg-background border-border rounded-xl overflow-hidden">
                     <DialogHeader className="p-8 pb-4 border-b border-border shrink-0">
                         <DialogTitle className="text-2xl font-semibold tracking-tight">Alignement & Ordres</DialogTitle>
                         <DialogDescription className="text-base text-muted-foreground">Choisissez votre camp et votre spécialisation.</DialogDescription>
@@ -169,7 +169,7 @@ export function AlignmentSection({
                                         )}
                                     >
                                         <div className={cn(
-                                            "relative w-16 h-16 rounded-full flex items-center justify-center border shadow-2xl transition-transform duration-300 group- overflow-hidden",
+                                            "relative w-16 h-16 rounded-full flex items-center justify-center border  transition-transform duration-300 group- overflow-hidden",
                                             align.id === "bontarien" ? "bg-info/20 border-info/30" :
                                             align.id === "brakmarien" ? "bg-danger/20 border-danger/30" :
                                             "bg-elevated border-border"
@@ -189,7 +189,7 @@ export function AlignmentSection({
                                         </span>
 
                                         {selectedAlignment === align.id && (
-                                            <div className="absolute top-3 right-3 w-6 h-6 rounded-full bg-info flex items-center justify-center ">
+                                            <div className="absolute top-3 right-3 w-6 h-6 rounded-full bg-info flex items-center justify-center">
                                                 <Check className="w-4 h-4 text-foreground" />
                                             </div>
                                         )}
@@ -219,7 +219,7 @@ export function AlignmentSection({
                                                             : "border-border bg-surface/40 hover:bg-surface/60 hover:border-border"
                                                     )}
                                                 >
-                                                    <div className="relative w-20 h-20 bg-background border border-border rounded-xl overflow-hidden shadow-2xl transition-transform duration-300 group-">
+                                                    <div className="relative w-20 h-20 bg-background border border-border rounded-xl overflow-hidden transition-transform duration-300 group-">
                                                         <Image 
                                                             src={order.icon} 
                                                             alt={order.name} 
@@ -237,7 +237,7 @@ export function AlignmentSection({
                                                     </div>
 
                                                     {isSelected && (
-                                                        <div className="absolute top-3 right-3 w-6 h-6 rounded-full bg-warning flex items-center justify-center ">
+                                                        <div className="absolute top-3 right-3 w-6 h-6 rounded-full bg-warning flex items-center justify-center">
                                                             <Check className="w-4 h-4 text-foreground" />
                                                         </div>
                                                     )}

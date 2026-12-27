@@ -43,7 +43,7 @@ export function SolicitAction({
                     "font-semibold text-xs h-9 px-4 gap-2 rounded-xl transition-all duration-150 cursor-pointer inline-flex items-center active:scale-[0.98]",
                     variant === "outline"
                         ? "bg-surface/90 hover:bg-elevated border border-border hover:border-accent/40 text-foreground"
-                        : "bg-accent text-accent-foreground hover:bg-accent/90 border border-accent/80 shadow-xs hover:shadow-sm",
+                        : "bg-accent text-accent-foreground hover:bg-accent/90 border border-accent/80  hover:",
                     className
                 )}
             >

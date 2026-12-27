@@ -65,7 +65,7 @@ export function ArchiMatchingWidget({
     }
 
     return (
-        <Card className="border-primary/30 bg-gradient-to-br from-primary/5 to-transparent">
+        <Card className="border-primary/30">
             <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-base">
                     <Gift className="h-5 w-5 text-primary" />
@@ -91,7 +91,7 @@ export function ArchiMatchingWidget({
                                         className="flex items-center gap-2 p-2 rounded-lg bg-card/50 border border-border/50"
                                     >
                                         {match.imageUrl && (
-                                            <div className="relative w-8 h-8 shrink-0 rounded overflow-hidden bg-black/20">
+                                            <div className="relative w-8 h-8 shrink-0 rounded overflow-hidden bg-background/40">
                                                 <Image
                                                     src={match.imageUrl}
                                                     alt={match.nom}

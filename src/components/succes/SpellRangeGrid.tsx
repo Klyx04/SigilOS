@@ -5,6 +5,8 @@ import { selectableRoomMonsters } from "@/lib/simulation-room-monsters";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Eye, EyeOff, Grid, HelpCircle, Loader2, Map as MapIcon, Maximize2, Minimize2, Move, RotateCcw, SlidersHorizontal, Sparkles, Swords, Users, X, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { usePipPortalDocument } from "@/components/shared/pip-portal";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useI18n } from "@/lib/i18n/client";
 import { getDofensiveMap, type DofensiveMapData, type DofensiveMapLite } from "@/server/actions/dofensive-actions";
@@ -400,20 +402,22 @@ export function SpellRangeGrid({
     // second menu recopié ici.
     const [isMapMenuOpen, setIsMapMenuOpen] = useState(false);
     const mapMenuRef = useRef<HTMLDivElement>(null);
+    const pipDocument = usePipPortalDocument();
 
     useEffect(() => {
+        if (!pipDocument) return;
         const handleClickOutside = (e: MouseEvent | TouchEvent) => {
             if (mapMenuRef.current && !mapMenuRef.current.contains(e.target as Node)) {
                 setIsMapMenuOpen(false);
             }
         };
-        document.addEventListener("mousedown", handleClickOutside);
-        document.addEventListener("touchstart", handleClickOutside);
+        pipDocument.addEventListener("mousedown", handleClickOutside);
+        pipDocument.addEventListener("touchstart", handleClickOutside);
         return () => {
-            document.removeEventListener("mousedown", handleClickOutside);
-            document.removeEventListener("touchstart", handleClickOutside);
+            pipDocument.removeEventListener("mousedown", handleClickOutside);
+            pipDocument.removeEventListener("touchstart", handleClickOutside);
         };
-    }, []);
+    }, [pipDocument]);
 
     // Index du placement actif (1..N) et Butin (4..8)
     const [placementIndex, setPlacementIndex] = useState<number>(1);
@@ -1784,7 +1788,7 @@ export function SpellRangeGrid({
     // quand le 404 précède l'hydratation (mesure du 11/10/2026 : icônes KO sur la fiche publique).
     const activeSpellIconSrc = resolveSpellIconUrl(currentSpell?.unityIconId);
     const simSurface = (
-        <div className={cn(compact ? "flex flex-col h-full space-y-1.5 p-0 bg-transparent border-0 shadow-none min-h-0" : cn("@container space-y-3", !embedded && "rounded-2xl bg-surface border border-border p-4 sm:p-5 shadow-xs"), fullscreen && "h-full min-h-0 flex flex-col space-y-0 rounded-none border-0 bg-transparent p-0 sm:p-0 shadow-none")}>
+        <div className={cn("da-sim", compact ? "flex flex-col h-full space-y-1.5 p-0 bg-transparent border-0 shadow-none min-h-0" : cn("@container space-y-3", !embedded && "da-sim-frame rounded-2xl bg-surface border border-border p-4 sm:p-5 shadow-xs"), fullscreen && "h-full min-h-0 flex flex-col space-y-0 rounded-none border-0 bg-transparent p-0 sm:p-0 shadow-none")}>
             {/* 🎨 Mode peinture ACTIF : bandeau hors du panneau « Options » — le panneau peut être
                 replié, le mode ne doit jamais rester actif sans signe visible (un clic peindrait
                 au lieu de viser). Un seul clic pour en sortir. */}
@@ -3674,7 +3678,8 @@ export function SpellRangeGrid({
             }}
         >
             <DialogContent
-                className="flex h-[97dvh] w-[99vw] max-w-none flex-col gap-0 overflow-hidden rounded-xl p-0 shadow-2xl"
+                {...DA_DASHBOARD_SCOPE}
+                className="da-portal da-sim-dialog flex h-[97dvh] w-[99vw] max-w-none flex-col gap-0 overflow-hidden rounded-xl p-0 shadow-2xl"
                 showCloseButton={false}
                 // Échap annule d'abord ce qui est en cours (pose d'un allié/ennemi, cible
                 // sélectionnée) ; il ne referme la modale que s'il n'y a rien à annuler.

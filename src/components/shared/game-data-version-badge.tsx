@@ -25,7 +25,7 @@ export async function GameDataVersionBadge({
         <span
             title={formatGameDataVersionTitle(info, l)}
             className={cn(
-                "inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border bg-surface/60 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground",
+                "da-version-badge inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border bg-surface/60 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground",
                 className
             )}
         >

@@ -158,18 +158,27 @@ describe("fiche publique et onglet interne — même source, même rendu", () =>
     });
 
     it("le module Encyclopédie expose l'onglet « Monstres » (interne)", () => {
+        const tabs = readSource("src/lib/encyclopedie-tabs.ts");
+        expect(tabs).toContain('id: "monstres"');
         const client = readSource("src/components/encyclopedie/EncyclopedieClient.tsx");
-        expect(client).toContain('id: "monstres"');
+        expect(client).toContain("EncyclopedieTabBar");
         expect(client).toContain("SuccesMonstresTab");
         const tab = readSource("src/components/succes/SuccesMonstresTab.tsx");
         expect(tab).toContain("searchNormalMonsters");
         expect(tab).toContain("MonsterFicheView");
     });
 
-    it("l'overlay Bestiaire cherche dans le bestiaire complet, côté serveur", () => {
+    it("l'overlay Bestiaire est iso Encyclopédie : mêmes onglets et mêmes composants partagés", () => {
         const overlay = readSource("src/components/boss-overlay/BossOverlayClient.tsx");
-        expect(overlay).toContain("searchNormalMonsters(search, 40)");
-        expect(overlay).toContain("pool = monsterResults");
+        expect(overlay).toContain("EncyclopedieTabBar");
+        expect(overlay).toContain("SuccesMonstresTab");
+        expect(overlay).toContain("SuccesBossGuide");
+        expect(overlay).toContain("SuccesAvisTab");
+        expect(overlay).toContain("SuccesTitanTab");
+        // Le bestiaire complet (5 205 monstres, recherche serveur) vit dans SuccesMonstresTab.
+        const tab = readSource("src/components/succes/SuccesMonstresTab.tsx");
+        expect(tab).toContain("searchNormalMonsters(search, 60, familyId)");
+        expect(overlay).not.toContain("pool = monsterResults");
     });
 
     it("le catalogue public `/boss` expose le filtre « Monstres » (externe)", () => {

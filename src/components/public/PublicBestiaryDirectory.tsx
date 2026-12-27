@@ -39,7 +39,7 @@ export function PublicBestiaryDirectory({
     return (
         <nav
             aria-label={fr ? "Encyclopédie publique" : "Public encyclopedia"}
-            className="mb-6 grid grid-cols-1 gap-1.5 rounded-xl border border-border bg-surface/40 p-1.5 sm:grid-cols-3"
+            className="da-public-tabs mb-6 grid grid-cols-1 gap-1.5 rounded-xl border border-border bg-surface/40 p-1.5 sm:grid-cols-3"
         >
             {items.map(({ id, href, label, description, iconSrc }) => {
                 const isActive = id === active;
@@ -49,7 +49,7 @@ export function PublicBestiaryDirectory({
                         href={href}
                         aria-current={isActive ? "page" : undefined}
                         className={cn(
-                            "flex min-w-0 items-center gap-3 rounded-lg border px-3.5 py-3 transition-colors",
+                            "da-public-tab flex min-w-0 items-center gap-3 rounded-lg border px-3.5 py-3 transition-colors",
                             isActive
                                 ? "border-warning/50 bg-warning/10 text-foreground"
                                 : "border-transparent bg-background/40 text-muted-foreground hover:border-border hover:bg-surface hover:text-foreground"
@@ -77,7 +77,7 @@ export function PublicBestiaryDirectory({
             })}
             <Link
                 href="/carte-du-monde"
-                className="flex min-w-0 items-center gap-3 rounded-lg border border-transparent bg-background/40 px-3.5 py-3 text-muted-foreground transition-colors hover:border-border hover:bg-surface hover:text-foreground"
+                className="da-public-tab flex min-w-0 items-center gap-3 rounded-lg border border-transparent bg-background/40 px-3.5 py-3 text-muted-foreground transition-colors hover:border-border hover:bg-surface hover:text-foreground"
             >
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-background/60">
                     {/* eslint-disable-next-line @next/next/no-img-element */}

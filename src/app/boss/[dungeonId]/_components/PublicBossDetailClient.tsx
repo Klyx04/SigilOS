@@ -555,6 +555,7 @@ export function PublicBossDetailClient({
           <BossOverlayButton
             monsterName={activeMonsterName ?? (isMultiBoss ? effectiveBossName : bossName)}
             dungeonName={dungeon.name}
+            tab={isTitan ? "titans" : isBounty ? "avis" : isAnomalyBoss ? "anomalies" : isRaid ? "raids" : "boss"}
           />
         </div>
 

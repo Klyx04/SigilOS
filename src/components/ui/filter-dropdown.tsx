@@ -48,17 +48,19 @@ export function FilterDropdown({
 
     useEffect(() => {
         if (!open) return;
+        // Document du composant (page hôte OU document PiP de l'overlay).
+        const doc = ref.current?.ownerDocument ?? document;
         const onDown = (e: MouseEvent) => {
             if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
         };
         const onKey = (e: KeyboardEvent) => {
             if (e.key === "Escape") setOpen(false);
         };
-        document.addEventListener("mousedown", onDown);
-        document.addEventListener("keydown", onKey);
+        doc.addEventListener("mousedown", onDown);
+        doc.addEventListener("keydown", onKey);
         return () => {
-            document.removeEventListener("mousedown", onDown);
-            document.removeEventListener("keydown", onKey);
+            doc.removeEventListener("mousedown", onDown);
+            doc.removeEventListener("keydown", onKey);
         };
     }, [open]);
 

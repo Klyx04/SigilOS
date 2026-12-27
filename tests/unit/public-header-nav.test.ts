@@ -43,7 +43,10 @@ describe("Barre publique — les entrées sont directes et illustrées", () => {
         const code = read(HEADER);
         expect(code).toContain("<summary");
         expect(code).toContain("[&::-webkit-details-marker]:hidden");
-        expect(code).toContain("t.tools.bestiaireTitle");
+        // Entrée unique « Encyclopédie » (plus deux onglets Boss + Bestiaire côte à côte).
+        expect(code).toContain("t.tools.encyclopedieTitle");
+        expect(code).not.toContain("t.tools.bestiaireTitle");
+        expect(code).not.toContain('href: "/bestiaire"');
     });
 
     it("« Visiteurs » n'apparaît que pour un compte connecté", () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Brain, ChevronDown, ChevronUp, Compass, Crown, ExternalLink, MapPin, PictureInPicture2, ScrollText, Search, Shield, Swords, Target, Users, X, Zap, Gem, Check, ArrowRight } from "lucide-react";
@@ -11,6 +11,8 @@ import { SuccesBossQuests, type BossLinkedQuestsData } from "./SuccesBossQuests"
 import { SuccesBossEncyclo, type EncycloGradeView, type EncycloView } from "./SuccesBossEncyclo";
 import { MonsterStatsSummary } from "./MonsterStatsSummary";
 import { mergeDofensiveSpells } from "@/lib/dofensive-spells";
+import { useEncyclopedieEmbed } from "./encyclopedie-embed";
+import { findEncyclopedieTarget, resolveInitialActiveMonster } from "@/lib/encyclopedie-match";
 import { deriveDofensiveMonsterName } from "@/lib/dofensive-boss";
 import {
     getBossDofensiveSpells,
@@ -285,13 +287,26 @@ export function SuccesBossGuide({
     guildId,
     scope = "boss",
     canEdit = false,
+    initialDungeon = null,
+    initialMonsterName = null,
 }: {
     guildId: string;
     scope?: BossGuideScope;
     /** Droit de cocher ses propres succès (`canEditOwnSucces`), fail-closed par défaut. */
     canEdit?: boolean;
+    /** Cible initiale (overlay PiP / deep-link) : id, slug, nom de donjon ou de boss. */
+    initialDungeon?: string | null;
+    /** Boss précis d'un donjon multi-boss à sélectionner à l'ouverture. */
+    initialMonsterName?: string | null;
 }) {
     const { openBossOverlay, isOpen: isOverlayOpen } = useBossOverlay(guildId);
+    const embed = useEncyclopedieEmbed();
+    const scrollRootRef = embed.scrollRootRef;
+    const scrollTop = useCallback(() => {
+        const scroller = scrollRootRef?.current;
+        if (scroller) scroller.scrollTo({ top: 0, behavior: "smooth" });
+        else window.scrollTo({ top: 0, behavior: "smooth" });
+    }, [scrollRootRef]);
     const scopeRule = SCOPE_RULES[scope];
     const [dungeons, setDungeons] = useState<BossDungeon[]>([]);
     /** Tranche de niveau active — même échelle que le catalogue public (`@/lib/level-brackets`). */
@@ -322,8 +337,11 @@ export function SuccesBossGuide({
     // On lit le paramètre pour ouvrir directement la fiche du bon boss (sinon on reste
     // sur la liste de toutes les fiches).
     const searchParams = useSearchParams();
-    const dungeonParam = searchParams.get("dungeon");
+    // En PiP embarquée, les paramètres d'URL de la page hôte ne doivent jamais fuiter.
+    const dungeonParam = initialDungeon ?? (embed.embedded ? null : searchParams.get("dungeon"));
     const deepLinkHandledRef = useRef(false);
+    /** Cible multi-boss à réappliquer après le reset de sélection (sinon écrasée). */
+    const pendingInitialMonsterRef = useRef<{ dungeonId: string; name: string } | null>(null);
     const [selectedDrop, setSelectedDrop] = useState<any>(null);
     const [selectedSpellId, setSelectedSpellId] = useState<number | undefined>(undefined);
     const [familyByDungeon, setFamilyByDungeon] = useState<Record<string, DungeonFamily>>({});
@@ -334,7 +352,8 @@ export function SuccesBossGuide({
     // suffisent d'un coup d'œil). L'état est remis à zéro à chaque changement de fiche.
     // Deep-link `?onglet=quetes` (ancien) ou `?ongletDetail=quetes` (route Encyclopédie).
     const questTabRequested =
-        searchParams.get("onglet") === "quetes" || searchParams.get("ongletDetail") === "quetes";
+        !embed.embedded &&
+        (searchParams.get("onglet") === "quetes" || searchParams.get("ongletDetail") === "quetes");
     const [linkedQuestsByDungeon, setLinkedQuestsByDungeon] = useState<Record<string, LinkedQuestsData>>({});
     // Maps du donjon (salles réelles) récupérées chez Dofensive pour le boss courant.
     const [dungeonMapsByBoss, setDungeonMapsByBoss] = useState<Record<string, DofensiveDungeonInfo | null>>({});
@@ -351,7 +370,7 @@ export function SuccesBossGuide({
     // La fiche publique garde le composant en lecture seule (`scope` ≠ "boss" ⇒ aucune coche).
     const achievementDungeonId = selected?.id ?? null;
     useEffect(() => {
-        if (!achievementDungeonId || scope !== "boss") {
+        if (!canEdit || embed.embedded || !achievementDungeonId || scope !== "boss") {
             setDoneAchievements([]);
             return;
         }
@@ -364,7 +383,8 @@ export function SuccesBossGuide({
         return () => {
             cancelled = true;
         };
-    }, [achievementDungeonId, guildId, scope]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [achievementDungeonId, guildId, scope, canEdit]);
 
     const handleToggleAchievement = async (achievementId: string) => {
         if (!achievementDungeonId || pendingAchievement) return;
@@ -487,13 +507,15 @@ export function SuccesBossGuide({
     useEffect(() => {
         if (!dungeonParam || dungeons.length === 0) return;
         if (deepLinkHandledRef.current) return;
-        const match = dungeons.find((d) => d.id === dungeonParam || d.slug === dungeonParam || (d.dofusdbId != null && String(d.dofusdbId) === dungeonParam));
+        const match = findEncyclopedieTarget(dungeons, dungeonParam, initialMonsterName);
         if (!match) return;
         deepLinkHandledRef.current = true;
+        const initialMonster = resolveInitialActiveMonster(initialMonsterName, match.bossName);
+        pendingInitialMonsterRef.current = initialMonster ? { dungeonId: match.id, name: initialMonster } : null;
         setSelected(match);
         setSelectedSpellId(undefined);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-    }, [dungeonParam, dungeons]);
+        scrollTop();
+    }, [dungeonParam, dungeons, initialMonsterName, scrollTop]);
 
     // 3. Charger les stats du monstre sélectionné à la demande (lazy-load avec mise en cache)
     useEffect(() => {
@@ -529,7 +551,14 @@ export function SuccesBossGuide({
             setActiveMonsterName(null);
             return;
         }
-        setActiveMonsterName(null);
+        // Cible multi-boss initiale : consommée UNE fois, après le reset de sélection.
+        const pendingMonster = pendingInitialMonsterRef.current;
+        if (pendingMonster && pendingMonster.dungeonId === d.id) {
+            pendingInitialMonsterRef.current = null;
+            setActiveMonsterName(pendingMonster.name);
+        } else {
+            setActiveMonsterName(null);
+        }
         setActiveGradeIndex(null);
         // `?onglet=quetes` (redirect `?view=quetes`) ouvre directement les quêtes — boss classiques uniquement.
         // L'id d'onglet interne est `quests` (source unique `buildBossFicheTabs`) ; le paramètre
@@ -551,7 +580,7 @@ export function SuccesBossGuide({
             });
         }
 
-        if (!linkedQuestsByDungeon[d.id]) {
+        if (!embed.publicMode && !linkedQuestsByDungeon[d.id]) {
             getLinkedQuests(guildId, d.name, d.bossName, d.dofusdbId ?? null).then((res) => {
                 if (res.success && res.data) {
                     setLinkedQuestsByDungeon((prev) => ({ ...prev, [d.id]: res.data as LinkedQuestsData }));
@@ -744,7 +773,7 @@ export function SuccesBossGuide({
                                     }
                                     setSelected(d);
                                     setSelectedSpellId(undefined);
-                                    window.scrollTo({ top: 0, behavior: "smooth" });
+                                    scrollTop();
                                 }}
                                 className={cn(
                                     "flex flex-col rounded-2xl border overflow-hidden transition-colors text-left group",
@@ -806,31 +835,43 @@ export function SuccesBossGuide({
                         return (
                             <div className="space-y-4">
                                 <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+                                    <a
+                                        href={`/boss/${selected.slug ?? selected.id}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-surface text-foreground text-xs font-bold hover:bg-elevated hover:border-border-strong transition-colors"
+                                    >
+                                        <ExternalLink className="w-3.5 h-3.5" />
+                                        Fiche publique
+                                    </a>
                                     {dpnlUrl && (
                                         <a href={dpnlUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-surface text-foreground text-xs font-bold hover:bg-elevated hover:border-border-strong transition-colors">
                                             <img src={BRAND_ICONS.dofuspourlesnoobs.src} alt="" className="w-3.5 h-3.5 object-contain" loading="lazy" />
                                             DPLN
                                         </a>
                                     )}
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            openBossOverlay({
-                                                monsterName: activeMonsterName ?? selectedFocus,
-                                                dungeonName: selected.name,
-                                            });
-                                        }}
-                                        title="Ouvrir la fiche dans l'Encyclopédie Overlay"
-                                        className={cn(
-                                            "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors",
-                                            isOverlayOpen
-                                                ? "border-border-strong bg-white/[0.08] text-foreground hover:bg-white/[0.12]"
-                                                : "border border-border text-muted-foreground hover:border-border-strong hover:text-foreground"
-                                        )}
-                                    >
-                                        <PictureInPicture2 className="w-3.5 h-3.5" />
-                                        {isOverlayOpen ? "Encyclopédie ouverte" : "Encyclopédie Overlay"}
-                                    </button>
+                                    {!embed.embedded && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                openBossOverlay({
+                                                    monsterName: activeMonsterName ?? selectedFocus,
+                                                    dungeonName: selected.name,
+                                                    tab: scope === "anomalie" ? "anomalies" : scope === "raid" ? "raids" : "boss",
+                                                });
+                                            }}
+                                            title="Ouvrir la fiche dans l'Encyclopédie Overlay"
+                                            className={cn(
+                                                "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors",
+                                                isOverlayOpen
+                                                    ? "border-border-strong bg-white/[0.08] text-foreground hover:bg-white/[0.12]"
+                                                    : "border border-border text-muted-foreground hover:border-border-strong hover:text-foreground"
+                                            )}
+                                        >
+                                            <PictureInPicture2 className="w-3.5 h-3.5" />
+                                            {isOverlayOpen ? "Encyclopédie ouverte" : "Encyclopédie Overlay"}
+                                        </button>
+                                    )}
                                     <button
                                         type="button"
                                         onClick={() => {

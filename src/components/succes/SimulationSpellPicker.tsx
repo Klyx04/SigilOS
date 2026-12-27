@@ -89,17 +89,18 @@ export function SimulationSpellPicker({
     // rester ouvert pendant qu'on manipule la carte.
     useEffect(() => {
         if (!open) return;
+        const doc = rootRef.current?.ownerDocument ?? document;
         const onPointerDown = (e: MouseEvent) => {
             if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
         };
         const onKeyDown = (e: KeyboardEvent) => {
             if (e.key === "Escape") setOpen(false);
         };
-        document.addEventListener("mousedown", onPointerDown);
-        document.addEventListener("keydown", onKeyDown);
+        doc.addEventListener("mousedown", onPointerDown);
+        doc.addEventListener("keydown", onKeyDown);
         return () => {
-            document.removeEventListener("mousedown", onPointerDown);
-            document.removeEventListener("keydown", onKeyDown);
+            doc.removeEventListener("mousedown", onPointerDown);
+            doc.removeEventListener("keydown", onKeyDown);
         };
     }, [open]);
 

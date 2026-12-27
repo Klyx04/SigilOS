@@ -6,6 +6,7 @@ import { XIcon } from "lucide-react"
 import { motion, useDragControls } from "framer-motion"
 
 import { cn } from "@/lib/utils"
+import { usePipPortalContainer } from "@/components/shared/pip-portal"
 
 function Dialog({
   ...props
@@ -72,9 +73,10 @@ function DialogContent({
   overlayClassName?: string
 }) {
   const dragControls = useDragControls()
+  const pipContainer = usePipPortalContainer()
 
   return (
-    <DialogPortal data-slot="dialog-portal" container={portalContainer}>
+    <DialogPortal data-slot="dialog-portal" container={portalContainer ?? pipContainer}>
       <DialogOverlay className={overlayClassName} />
       <DialogPrimitive.Content
         data-slot="dialog-content"

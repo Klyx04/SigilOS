@@ -13,6 +13,8 @@ import { getServerI18n } from "@/lib/i18n/server";
 import { getAppBaseUrl } from "@/lib/utils";
 import { BestiaryHubClient } from "./_components/bestiary-hub-client";
 import { PublicBestiaryDirectory } from "@/components/public/PublicBestiaryDirectory";
+import { PublicEncyclopedieHero } from "@/components/public/PublicEncyclopedieHero";
+import { DaWakfuFilters } from "@/components/da/DaWakfuFilters";
 import { GameDataVersionBadge } from "@/components/shared/game-data-version-badge";
 
 /**
@@ -111,8 +113,13 @@ export default async function BestiaryHubPage() {
     };
 
     return (
-        <div className="registre relative min-h-screen w-full flex flex-col bg-background font-sans selection:bg-warning/30 landing-theme text-foreground">
-            <PublicHeader user={session?.user} activePage="boss" isMember={userContext.isMember} />
+        <div
+            data-da="wakfu"
+            data-block="emeraude"
+            className="da-public da-grain da-bestiaire-page registre relative min-h-screen w-full flex flex-col bg-background font-sans selection:bg-warning/30 landing-theme text-foreground"
+        >
+            <DaWakfuFilters />
+            <PublicHeader user={session?.user} activePage="boss" isMember={userContext.isMember} surface="wakfu" />
 
             <JsonLd id="json-ld-bestiaire-sommaire" nonce={nonce} data={jsonLdData} />
 
@@ -120,7 +127,7 @@ export default async function BestiaryHubPage() {
                 <div className="mb-6 flex items-center justify-between gap-3">
                     <Link
                         href="/boss"
-                        className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors bg-surface/50 border border-border px-3.5 py-1.5 rounded-lg"
+                        className="da-public-back inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors bg-surface/50 border border-border px-3.5 py-1.5"
                     >
                         <ArrowLeft className="w-3.5 h-3.5" />
                         {t.bossPage.breadcrumbBoss}
@@ -129,7 +136,7 @@ export default async function BestiaryHubPage() {
                         <GameDataVersionBadge locale={locale} />
                         <Link
                             href="/boss"
-                            className="inline-flex items-center gap-2 text-xs font-semibold text-foreground bg-surface/50 border border-border hover:border-border-strong px-3.5 py-1.5 rounded-lg transition-colors"
+                            className="da-btn inline-flex items-center gap-2 text-xs font-semibold text-foreground bg-surface/50 border border-border hover:border-border-strong px-3.5 py-1.5 transition-colors"
                         >
                             <Search className="w-3.5 h-3.5" />
                             {t.bossPage.bestiaryHub.cta}
@@ -137,31 +144,25 @@ export default async function BestiaryHubPage() {
                     </div>
                 </div>
 
-                <header className="rounded-xl border border-border bg-surface/40 p-5 sm:p-7 mb-6">
-                    <div className="space-y-2 max-w-2xl">
-                        <p className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
-                            {t.bossPage.bestiaryHub.eyebrow}
+                <PublicEncyclopedieHero
+                    eyebrow={t.bossPage.bestiaryHub.eyebrow}
+                    title={t.bossPage.bestiaryHub.title}
+                    description={t.bossPage.bestiaryHub.subtitle}
+                    sceneSrc="/assets/landing/guides-carte.webp"
+                >
+                    {hub.listed > 0 ? (
+                        <p className="text-xs font-semibold text-foreground/90">
+                            {t.bossPage.bestiaryHub.listed
+                                .replace("{listed}", String(hub.listed))
+                                .replace("{total}", String(hub.bestiarySize))}
+                            {hub.documented > 0 ? (
+                                <span className="ml-2 font-normal text-muted-foreground">
+                                    {t.bossPage.bestiaryHub.documented.replace("{count}", String(hub.documented))}
+                                </span>
+                            ) : null}
                         </p>
-                        <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
-                            {t.bossPage.bestiaryHub.title}
-                        </h1>
-                        <p className="text-sm text-muted-foreground leading-relaxed">
-                            {t.bossPage.bestiaryHub.subtitle}
-                        </p>
-                        {hub.listed > 0 ? (
-                            <p className="text-xs font-semibold text-foreground/90">
-                                {t.bossPage.bestiaryHub.listed
-                                    .replace("{listed}", String(hub.listed))
-                                    .replace("{total}", String(hub.bestiarySize))}
-                                {hub.documented > 0 ? (
-                                    <span className="ml-2 font-normal text-muted-foreground">
-                                        {t.bossPage.bestiaryHub.documented.replace("{count}", String(hub.documented))}
-                                    </span>
-                                ) : null}
-                            </p>
-                        ) : null}
-                    </div>
-                </header>
+                    ) : null}
+                </PublicEncyclopedieHero>
 
                 <PublicBestiaryDirectory active="bestiary" locale={locale} />
 

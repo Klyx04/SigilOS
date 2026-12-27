@@ -34,7 +34,7 @@ import {
     paginateEncyclopediaItems,
     sortEncyclopediaItems,
 } from "@/lib/ressources/encyclopedia-search";
-import { searchEncyclopediaItems } from "@/server/actions/encyclopedia-actions";
+import { getEncyclopediaItemDetail, searchEncyclopediaItems } from "@/server/actions/encyclopedia-actions";
 
 const read = (path: string) => readFileSync(path, "utf8");
 const codeOnly = (path: string) =>
@@ -134,6 +134,24 @@ describe("encyclopédie — action locale gardée", () => {
         expect(mockDb.gameItem.findMany).not.toHaveBeenCalled();
     });
 
+    it("rejette les filtres hors bornes au lieu de les clamper silencieusement", async () => {
+        const res = await searchEncyclopediaItems("123456789012345678", { pageSize: 999 });
+        expect(res.success).toBe(false);
+        expect(res.error).toBe("Filtres invalides");
+        expect(mockDb.gameItem.findMany).not.toHaveBeenCalled();
+
+        const unknownField = await searchEncyclopediaItems("123456789012345678", { page: 1, hack: true });
+        expect(unknownField.success).toBe(false);
+        expect(mockDb.gameItem.findMany).not.toHaveBeenCalled();
+    });
+
+    it("la fiche objet refuse un membre sans canViewResources avant toute lecture", async () => {
+        mockGetUserContext.mockResolvedValue({ ...MEMBER, canViewResources: false });
+        const res = await getEncyclopediaItemDetail("123456789012345678", 12345);
+        expect(res.success).toBe(false);
+        expect(mockDb.gameItem.findUnique).not.toHaveBeenCalled();
+    });
+
     it("ne dépend d'aucun provider externe dans l'action", () => {
         const source = codeOnly("src/server/actions/encyclopedia-actions.ts");
         expect(source).not.toContain("api.dofusdb.fr");
@@ -141,6 +159,23 @@ describe("encyclopédie — action locale gardée", () => {
         expect(source).not.toContain("fetch(");
         expect(source).toContain("getUserContext(guildId)");
         expect(source).toContain("canViewResources");
+        expect(source).toContain('orderBy: { ankamaId: "asc" }');
+        expect(source).toContain('orderBy: { monsterId: "asc" }');
+        expect(source).toContain("searchInputSchema");
+    });
+
+    it("les seeds God de la sélection sont additifs et gardés super-admin", () => {
+        const source = codeOnly("src/server/actions/resources-actions.ts");
+        const start = source.indexOf("export async function seedCuratedResourceLinks");
+        const end = source.indexOf("export async function upsertResourceCategory");
+        expect(start).toBeGreaterThan(-1);
+        expect(end).toBeGreaterThan(start);
+        const seeds = source.slice(start, end);
+        expect(seeds).toContain("requireResourcesManage(guildId)");
+        expect(seeds).not.toMatch(/\.delete(Many)?\(/);
+        expect(seeds).not.toMatch(/\.update(Many)?\(/);
+        expect(seeds).toContain("db.resourceLink.create(");
+        expect(seeds).toContain("db.contentCreator.create(");
     });
 });
 
@@ -188,6 +223,16 @@ describe("ressources — Gouache, recherche locale et détail objet", () => {
             for (const pattern of forbidden) {
                 expect(source, `${file} : ${pattern}`).not.toContain(pattern);
             }
+        }
+    });
+
+    it("la fiche objet n'affiche pas l'identifiant du monstre comme niveau et le CSS Gouache est présent", () => {
+        const detail = codeOnly("src/components/ressources/EncyclopediaItemDetail.tsx");
+        expect(detail).not.toContain("Niv. {drop.monsterId}");
+        expect(detail).not.toContain("EncyclopediaItemBackLink");
+        const css = read("src/app/da-wakfu.css");
+        for (const cls of ["da-ressources-header", "da-encyclo-panel", "da-alm-panel", "da-news-featured", "da-creator-card", "da-link-item", "da-guide-card"]) {
+            expect(css, `CSS absent : ${cls}`).toContain(cls);
         }
     });
 

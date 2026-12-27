@@ -115,7 +115,10 @@ describe("market/image — câblage du versioning (gardes de source)", () => {
             read("src/components/ressources/ItemSearchPanel.tsx")
         );
         expect(panel).toContain("iconVersionOf(item.updatedAt)");
-        expect(panel).toContain("iconVersionOf(selectedItem.updatedAt)");
+        expect(panel).toContain("withItemImageVersion(item.iconUrl");
+        const detail = codeOnly(read("src/components/ressources/EncyclopediaItemDetail.tsx"));
+        expect(detail).toContain("iconVersionOf(detail.updatedAt)");
+        expect(detail).toContain("withItemImageVersion(detail.iconUrl");
         const discord = codeOnly(read("src/server/market/discord.ts"));
         expect(discord).toContain("iconVersionOf(listing.updatedAt)");
         expect(discord).toContain("withItemImageVersion(");

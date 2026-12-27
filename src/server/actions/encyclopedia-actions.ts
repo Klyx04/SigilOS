@@ -147,7 +147,30 @@ async function loadFacets(): Promise<EncyclopediaFacets> {
     }
 }
 
-const searchInputSchema = z.record(z.string(), z.unknown()).optional();
+const boundedNumericInput = (min: number, max: number) =>
+    z
+        .union([z.number(), z.string().regex(/^-?\d+$/)])
+        .transform((value) => Number(value))
+        .refine((value) => Number.isInteger(value) && value >= min && value <= max, "Valeur hors borne")
+        .nullable()
+        .optional();
+
+const searchInputSchema = z
+    .object({
+        q: z.string().max(200).optional(),
+        category: z.enum(["all", "equipment", "resources", "consumables", "cosmetics"]).optional(),
+        typeName: z.string().max(80).nullable().optional(),
+        levelMin: boundedNumericInput(1, 200),
+        levelMax: boundedNumericInput(1, 200),
+        itemSetId: boundedNumericInput(1, 100_000),
+        characteristicId: boundedNumericInput(1, 200),
+        hasRecipeOnly: z.boolean().optional(),
+        weightMax: boundedNumericInput(0, 10_000),
+        sort: z.enum(["level-desc", "level-asc", "name-asc", "weight-desc", "price-desc", "recent"]).optional(),
+        page: boundedNumericInput(1, 100_000),
+        pageSize: boundedNumericInput(12, 48),
+    })
+    .strict();
 
 /** Recherche locale des objets (zéro appel réseau) — filtres complets + facettes. */
 export async function searchEncyclopediaItems(
@@ -159,15 +182,18 @@ export async function searchEncyclopediaItems(
         return { success: false, error: "Accès refusé" };
     }
     const parsedInput = searchInputSchema.safeParse(rawInput ?? {});
+    if (!parsedInput.success) {
+        return { success: false, error: "Filtres invalides" };
+    }
     const filters: EncyclopediaFilters = normalizeEncyclopediaFilters(
-        parsedInput.success ? (parsedInput.data as Record<string, unknown>) : {},
+        parsedInput.data as Record<string, unknown>,
     );
 
     try {
         const where: Record<string, unknown> = {
             isDeprecated: false,
             ...(filters.category !== "all" ? { category: filters.category } : {}),
-            ...(filters.q.length >= 2 ? { name: { contains: filters.q, mode: "insensitive" } } : {}),
+            ...(filters.q.length > 0 ? { name: { contains: filters.q, mode: "insensitive" } } : {}),
             ...(filters.typeName ? { typeName: filters.typeName } : {}),
             ...(filters.itemSetId !== null ? { itemSetId: filters.itemSetId } : {}),
             ...(filters.hasRecipeOnly ? { hasRecipe: true } : {}),
@@ -216,6 +242,33 @@ export async function searchEncyclopediaItems(
             }
         })();
 
+        const mapSummary = (item: {
+            ankamaId: number;
+            name: string;
+            level: number;
+            typeName: string;
+            category: string;
+            itemSetId: number | null;
+            itemSetName: string | null;
+            realWeight: number | null;
+            priceNpc: number | null;
+            hasRecipe: boolean;
+            updatedAt: Date | string | null;
+        }): EncyclopediaItemSummary => ({
+            ankamaId: item.ankamaId,
+            name: item.name,
+            level: item.level,
+            typeName: item.typeName,
+            category: item.category,
+            itemSetId: item.itemSetId ?? null,
+            itemSetName: item.itemSetName ?? null,
+            realWeight: item.realWeight ?? null,
+            priceNpc: item.priceNpc ?? null,
+            hasRecipe: item.hasRecipe,
+            updatedAt: item.updatedAt ? new Date(item.updatedAt).toISOString() : null,
+            iconUrl: itemIconUrl(item.ankamaId, item.updatedAt),
+        });
+
         let items: EncyclopediaItemSummary[];
         let total: number;
         let page = filters.page;
@@ -243,46 +296,28 @@ export async function searchEncyclopediaItems(
                 filters.sort,
             );
             const paged = paginateEncyclopediaItems(sorted, page, pageSize);
-            items = paged.items.map((item) => ({
-                ...item,
-                updatedAt: item.updatedAt ? new Date(item.updatedAt).toISOString() : null,
-                iconUrl: itemIconUrl(item.ankamaId, item.updatedAt),
-            }));
+            // `nativeEffects` n'est utile qu'au filtrage : jamais sérialisé dans le résumé.
+            items = paged.items.map(mapSummary);
             total = paged.total;
             page = paged.page;
             pageSize = paged.pageSize;
             totalPages = paged.totalPages;
         } else {
-            const skip = (filters.page - 1) * filters.pageSize;
-            const [count, rows] = await Promise.all([
-                db.gameItem.count({ where: where as never }),
-                db.gameItem.findMany({
-                    where: where as never,
-                    select,
-                    orderBy: orderBy as never,
-                    skip,
-                    take: filters.pageSize,
-                }),
-            ]);
-            const paged = paginateEncyclopediaItems(new Array(count).fill(0), filters.page, filters.pageSize);
-            page = paged.page;
-            pageSize = paged.pageSize;
-            totalPages = paged.totalPages;
+            const count = await db.gameItem.count({ where: where as never });
+            const pagedCount = paginateEncyclopediaItems(new Array(count).fill(0), filters.page, filters.pageSize);
+            page = pagedCount.page;
+            pageSize = pagedCount.pageSize;
+            totalPages = pagedCount.totalPages;
             total = count;
-            items = rows.map((item) => ({
-                ankamaId: item.ankamaId,
-                name: item.name,
-                level: item.level,
-                typeName: item.typeName,
-                category: item.category,
-                itemSetId: item.itemSetId ?? null,
-                itemSetName: item.itemSetName ?? null,
-                realWeight: item.realWeight ?? null,
-                priceNpc: item.priceNpc ?? null,
-                hasRecipe: item.hasRecipe,
-                updatedAt: item.updatedAt ? new Date(item.updatedAt).toISOString() : null,
-                iconUrl: itemIconUrl(item.ankamaId, item.updatedAt),
-            }));
+            const skip = (page - 1) * pageSize;
+            const rows = await db.gameItem.findMany({
+                where: where as never,
+                select,
+                orderBy: orderBy as never,
+                skip,
+                take: pageSize,
+            });
+            items = rows.map(mapSummary);
         }
 
         const facets = await loadFacets();
@@ -300,14 +335,25 @@ export async function searchEncyclopediaItems(
 
 type UsageIndexEntry = EncyclopediaItemUsage;
 let usageIndexCache: { map: Map<number, UsageIndexEntry[]>; expiresAt: number } | null = null;
+let usageIndexInFlight: Promise<Map<number, UsageIndexEntry[]>> | null = null;
 
 async function getItemUsageIndex(): Promise<Map<number, UsageIndexEntry[]>> {
+    if (usageIndexCache && usageIndexCache.expiresAt > Date.now()) return usageIndexCache.map;
+    if (usageIndexInFlight) return usageIndexInFlight;
+    usageIndexInFlight = buildItemUsageIndex().finally(() => {
+        usageIndexInFlight = null;
+    });
+    return usageIndexInFlight;
+}
+
+async function buildItemUsageIndex(): Promise<Map<number, UsageIndexEntry[]>> {
     if (usageIndexCache && usageIndexCache.expiresAt > Date.now()) return usageIndexCache.map;
     const map = new Map<number, UsageIndexEntry[]>();
     try {
         const recipes = await db.gameItem.findMany({
             where: { hasRecipe: true, isDeprecated: false },
             select: { ankamaId: true, name: true, level: true, iconUrl: true, recipe: true, updatedAt: true },
+            orderBy: { ankamaId: "asc" },
             take: 6000,
         });
         for (const row of recipes) {
@@ -341,13 +387,24 @@ async function getItemUsageIndex(): Promise<Map<number, UsageIndexEntry[]>> {
 }
 
 let dropIndexCache: { map: Map<number, EncyclopediaItemDrop[]>; expiresAt: number } | null = null;
+let dropIndexInFlight: Promise<Map<number, EncyclopediaItemDrop[]>> | null = null;
 
 async function getItemDropIndex(): Promise<Map<number, EncyclopediaItemDrop[]>> {
+    if (dropIndexCache && dropIndexCache.expiresAt > Date.now()) return dropIndexCache.map;
+    if (dropIndexInFlight) return dropIndexInFlight;
+    dropIndexInFlight = buildItemDropIndex().finally(() => {
+        dropIndexInFlight = null;
+    });
+    return dropIndexInFlight;
+}
+
+async function buildItemDropIndex(): Promise<Map<number, EncyclopediaItemDrop[]>> {
     if (dropIndexCache && dropIndexCache.expiresAt > Date.now()) return dropIndexCache.map;
     const map = new Map<number, EncyclopediaItemDrop[]>();
     try {
         const rows = await db.monsterStat.findMany({
             select: { monsterId: true, monsterName: true, dungeonName: true, stats: true },
+            orderBy: { monsterId: "asc" },
             take: 6000,
         });
         for (const row of rows) {

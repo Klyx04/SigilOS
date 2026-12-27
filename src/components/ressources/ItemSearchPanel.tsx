@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Loader2, RotateCcw, Search } from "lucide-react";
 import { GameIcon } from "@/components/shared/game-icon";
 import { cn } from "@/lib/utils";
+import { iconVersionOf, withItemImageVersion } from "@/lib/market/item-image";
 import {
     ENCYCLOPEDIA_CATEGORY_LABELS,
     type EncyclopediaCategory,
@@ -31,6 +32,7 @@ const EMPTY_FACETS: EncyclopediaFacets = { types: [], itemSets: [], characterist
 
 export function ItemSearchPanel({ guildId }: { guildId?: string }) {
     const [q, setQ] = useState("");
+    const [debouncedQ, setDebouncedQ] = useState("");
     const [category, setCategory] = useState<EncyclopediaCategory>("all");
     const [typeName, setTypeName] = useState("");
     const [levelMin, setLevelMin] = useState("");
@@ -45,10 +47,16 @@ export function ItemSearchPanel({ guildId }: { guildId?: string }) {
     const [facets, setFacets] = useState<EncyclopediaFacets>(EMPTY_FACETS);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const requestRef = useRef(0);
+
+    useEffect(() => {
+        const timer = setTimeout(() => setDebouncedQ(q), 250);
+        return () => clearTimeout(timer);
+    }, [q]);
 
     const filters = useMemo(
         () => ({
-            q,
+            q: debouncedQ,
             category,
             typeName: typeName || null,
             levelMin: levelMin || null,
@@ -60,7 +68,7 @@ export function ItemSearchPanel({ guildId }: { guildId?: string }) {
             sort,
             page,
         }),
-        [q, category, typeName, levelMin, levelMax, itemSetId, characteristicId, hasRecipeOnly, weightMax, sort, page],
+        [debouncedQ, category, typeName, levelMin, levelMax, itemSetId, characteristicId, hasRecipeOnly, weightMax, sort, page],
     );
 
     const load = useCallback(async () => {
@@ -69,10 +77,13 @@ export function ItemSearchPanel({ guildId }: { guildId?: string }) {
             setError("Guilde introuvable");
             return;
         }
+        const requestId = ++requestRef.current;
         setLoading(true);
         setError(null);
         try {
             const res = await searchEncyclopediaItems(guildId, filters);
+            // Course de réponses : seule la requête la plus récente peut écrire le résultat.
+            if (requestId !== requestRef.current) return;
             if (!res.success || !res.data) {
                 setError(res.error || "Recherche indisponible");
                 return;
@@ -80,18 +91,15 @@ export function ItemSearchPanel({ guildId }: { guildId?: string }) {
             setResult(res.data);
             setFacets(res.data.facets);
         } catch {
-            setError("Recherche indisponible");
+            if (requestId === requestRef.current) setError("Recherche indisponible");
         } finally {
-            setLoading(false);
+            if (requestId === requestRef.current) setLoading(false);
         }
     }, [guildId, filters]);
 
     useEffect(() => {
-        const timer = setTimeout(() => {
-            void load();
-        }, q ? 250 : 0);
-        return () => clearTimeout(timer);
-    }, [load, q]);
+        void load();
+    }, [load]);
 
     function resetFilters() {
         setQ("");
@@ -353,7 +361,7 @@ export function ItemSearchPanel({ guildId }: { guildId?: string }) {
                             <span className="da-encyclo-card-icon">
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
-                                    src={item.iconUrl}
+                                    src={withItemImageVersion(item.iconUrl, iconVersionOf(item.updatedAt)) ?? item.iconUrl}
                                     alt=""
                                     loading="lazy"
                                     className="h-11 w-11 object-contain"

@@ -89,7 +89,7 @@ export function NewsGrid({
     const [query, setQuery] = useState("");
     const [userCtx, setUserCtx] = useState<UserContext | null>(null);
     const [sending, setSending] = useState<string | null>(null);
-    const [previewItem, setPreviewItem] = useState<NewsItem | null>(null);
+    const [previewItem, setPreviewItem] = useState<{ item: NewsItem; feedLabel: string } | null>(null);
     const [targetChannelName, setTargetChannelName] = useState("annonces");
 
     const params = useParams();
@@ -126,7 +126,7 @@ export function NewsGrid({
         void fetchNews(activeFeed);
     }, [activeFeed, fetchNews]);
 
-    async function sendItem(item: NewsItem) {
+    async function sendItem(item: NewsItem, feedLabel: string) {
         if (!discordGuildId) return;
         setSending(item.link);
         setPreviewItem(null);
@@ -137,7 +137,7 @@ export function NewsGrid({
                 imageUrl: item.imageUrl,
                 description: item.description,
                 pubDate: item.pubDate,
-                category: currentFeed.label,
+                category: feedLabel,
             });
             if (res.success) toast.success("Envoyé sur Discord !");
             else toast.error(`Échec de l'envoi : ${res.error || "erreur inconnue"}`);
@@ -148,7 +148,9 @@ export function NewsGrid({
         }
     }
 
-    const canShare = Boolean(userCtx?.isAdmin && (userCtx.newsBroadcastEnabled || userCtx.isSuperAdmin));
+    const canShare =
+        Boolean(userCtx?.isAdmin && (userCtx.newsBroadcastEnabled || userCtx.isSuperAdmin)) &&
+        activeFeed !== "changelog";
     const needle = query.trim().toLowerCase();
     const filtered = needle
         ? items.filter((item) => `${item.title} ${item.description}`.toLowerCase().includes(needle))
@@ -268,7 +270,7 @@ export function NewsGrid({
                                             onClick={(event) => {
                                                 event.preventDefault();
                                                 event.stopPropagation();
-                                                setPreviewItem(featured);
+                                                setPreviewItem({ item: featured, feedLabel: currentFeed.label });
                                             }}
                                             disabled={sending === featured.link}
                                             className="da-news-share absolute right-2 top-2"
@@ -321,7 +323,7 @@ export function NewsGrid({
                                         onClick={(event) => {
                                             event.preventDefault();
                                             event.stopPropagation();
-                                            setPreviewItem(item);
+                                            setPreviewItem({ item, feedLabel: currentFeed.label });
                                         }}
                                         disabled={sending === item.link}
                                         className="da-news-share"
@@ -352,9 +354,9 @@ export function NewsGrid({
                         </p>
                         {previewItem && (
                             <div className="da-news-preview p-3">
-                                {previewItem.category && <span className="da-news-chip">{previewItem.category}</span>}
-                                <p className="mt-1.5 text-sm font-semibold text-foreground">{previewItem.title}</p>
-                                <p className="mt-1 line-clamp-3 text-xs text-muted-foreground">{previewItem.description}</p>
+                                <span className="da-news-chip">{previewItem.feedLabel}</span>
+                                <p className="mt-1.5 text-sm font-semibold text-foreground">{previewItem.item.title}</p>
+                                <p className="mt-1 line-clamp-3 text-xs text-muted-foreground">{previewItem.item.description}</p>
                             </div>
                         )}
                     </div>
@@ -364,7 +366,7 @@ export function NewsGrid({
                         </button>
                         <button
                             type="button"
-                            onClick={() => previewItem && void sendItem(previewItem)}
+                            onClick={() => previewItem && void sendItem(previewItem.item, previewItem.feedLabel)}
                             disabled={!previewItem || sending !== null}
                             className="da-news-send h-10"
                         >

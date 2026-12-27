@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, ExternalLink, Hammer, Package, ScrollText, Swords, Users } from "lucide-react";
+import { ArrowLeft, Check, Hammer, Package, ScrollText, Swords, Users } from "lucide-react";
 import { GameIcon } from "@/components/shared/game-icon";
 import { cn } from "@/lib/utils";
+import { iconVersionOf, withItemImageVersion } from "@/lib/market/item-image";
 import { formatDropPercent } from "@/lib/ressources/encyclopedia-search";
 import type { EncyclopediaItemDetail } from "@/server/actions/encyclopedia-actions";
 
@@ -40,7 +41,7 @@ export function EncyclopediaItemDetail({
                     <span className="da-encyclo-card-icon h-16 w-16 shrink-0">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                            src={detail.iconUrl}
+                            src={withItemImageVersion(detail.iconUrl, iconVersionOf(detail.updatedAt)) ?? detail.iconUrl}
                             alt=""
                             className="h-14 w-14 object-contain"
                             onError={(event) => {
@@ -182,7 +183,7 @@ export function EncyclopediaItemDetail({
                                         <div className="min-w-0 flex-1">
                                             <p className="truncate text-sm font-semibold text-foreground">{drop.monsterName}</p>
                                             <p className="truncate text-caption text-muted-foreground">
-                                                {drop.dungeonName || "Monde"} · Niv. {drop.monsterId}
+                                                {drop.dungeonName || "Monde"}
                                             </p>
                                         </div>
                                         <span className="reg-mono shrink-0 text-right text-xs font-semibold text-success">
@@ -362,11 +363,4 @@ export function EncyclopediaItemDetail({
     );
 }
 
-export function EncyclopediaItemBackLink({ guildId }: { guildId: string }) {
-    return (
-        <Link href={`/dashboard/${guildId}/ressources?tab=encyclopedia`} className="da-ressources-back inline-flex items-center gap-1.5 text-xs">
-            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-            Encyclopédie
-        </Link>
-    );
-}
+

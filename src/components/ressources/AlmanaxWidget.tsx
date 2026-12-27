@@ -14,7 +14,9 @@ const MONTHS_FULL = [
 const MONTHS_SHORT = ["Jan.", "Fév.", "Mar.", "Avr.", "Mai", "Jun.", "Jul.", "Aoû.", "Sep.", "Oct.", "Nov.", "Déc."];
 
 function parseUTCDate(dateStr: string) {
-    return new Date(`${dateStr}T12:00:00Z`);
+    const date = new Date(`${dateStr}T12:00:00Z`);
+    if (Number.isNaN(date.getTime())) return new Date();
+    return date;
 }
 
 function formatKamas(k: number): string {
@@ -101,7 +103,11 @@ export function AlmanaxWidget({ items }: { items: AlmanaxItem[] }) {
         );
     }
 
-    const selected = safeItems[selectedIdx] ?? safeItems[0];
+    // Le jour mis en avant suit toujours le filtre/recherche courant.
+    const selectedVisibleIndex = visibleIndexes.some((entry) => entry.index === selectedIdx)
+        ? selectedIdx
+        : (visibleIndexes[0]?.index ?? 0);
+    const selected = safeItems[selectedVisibleIndex] ?? safeItems[0];
     const selectedDate = parseUTCDate(selected.date);
     const tone = bonusTone(selected.bonus.type?.name ?? "");
     const iconSmall = selected.tribute.item.image_urls?.icon ?? selected.tribute.item.image_urls?.sd;
@@ -168,7 +174,11 @@ export function AlmanaxWidget({ items }: { items: AlmanaxItem[] }) {
                             <div className="flex shrink-0 items-start gap-4 sm:flex-col sm:gap-1">
                                 <div>
                                     <p className="da-alm-kicker">
-                                        {selectedIdx === 0 ? "Aujourd'hui" : selectedIdx === 1 ? "Demain" : `J+${selectedIdx}`}
+                                        {selectedVisibleIndex === 0
+                                            ? "Aujourd'hui"
+                                            : selectedVisibleIndex === 1
+                                              ? "Demain"
+                                              : `J+${selectedVisibleIndex}`}
                                     </p>
                                     <div className="da-alm-day">{selectedDate.getUTCDate()}</div>
                                     <p className="text-xs text-muted-foreground">
@@ -217,7 +227,7 @@ export function AlmanaxWidget({ items }: { items: AlmanaxItem[] }) {
                         {safeItems.slice(0, 30).map((item, index) => {
                             const d = parseUTCDate(item.date);
                             const matched = visibleIndexes.some((entry) => entry.index === index);
-                            const isSelected = index === selectedIdx;
+                            const isSelected = index === selectedVisibleIndex;
                             return (
                                 <button
                                     key={item.date}

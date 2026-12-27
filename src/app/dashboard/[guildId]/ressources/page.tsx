@@ -117,7 +117,7 @@ export default async function RessourcesPage({ params, searchParams }: Props) {
                 }
                 newsSection={
                     <section data-tour="ressources-news" className="space-y-5">
-                        <SectionHeader icon={BookOpen} label="Actualités des mondes" hint="Ankama, patch notes et Dofuspourlesnoobs — cache serveur 15 minutes." />
+                        <SectionHeader icon={BookOpen} label="Actualités des mondes" hint="Ankama, patch notes et Dofuspourlesnoobs - flux mis en cache côté serveur (30 min à 1 h)." />
                         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-start">
                             <NewsGrid defaultFeed="news" title="Actualités Ankama" maxItems={6} showKralamoure={false} />
                             <NewsGrid defaultFeed="dpln" title="Dofuspourlesnoobs (DPLN)" maxItems={6} showKralamoure={false} />

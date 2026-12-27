@@ -15,6 +15,8 @@ import { InGameGuildPanel } from "./in-game-guild-panel";
 import { MemberMulesSummary } from "./member-mules-summary";
 import { MemberRosterList } from "./member-roster-list";
 import { SeniorityRolesPanel } from "./seniority-roles-panel";
+import { TrialTemplateManager } from "./trial-template-manager";
+import { WelcomeEmbedComposer } from "./welcome-embed-composer";
 
 interface MemberManagementProps {
     guildId: string;
@@ -48,6 +50,8 @@ const TABS = [
     { id: "membres", label: "Membres", icon: "party.png" },
     { id: "mules", label: "Guilde et mules", icon: "guilde-et-mules.png" },
     { id: "anciennete", label: "Rôles d'ancienneté", icon: "/assets/dofus/modules/ladder.png" },
+    { id: "essai", label: "Modèles d'essai", icon: "parchment.png" },
+    { id: "bienvenue", label: "Bienvenue", icon: "gift.png" },
     { id: "blacklist", label: "Blacklist", icon: "circle-warning.png" },
 ] as const;
 
@@ -71,15 +75,15 @@ export default function MemberManagement({
 }: MemberManagementProps) {
     // L'onglet « Rôles d'ancienneté » n'existe que pour ceux qui gèrent déjà les membres : la
     // page est leur garde, donc **aucune permission ni entrée de menu** à inventer (brief §7-2).
-    const visibleTabs = TABS.filter((tab) => tab.id !== "anciennete" || canManageMembers);
-    const allowedInitialTabs: MembersTab[] = ["membres", "mules", "blacklist"];
-    const [activeTab, setActiveTab] = useState<MembersTab>(
-        canManageMembers && initialTab === "anciennete"
-            ? "anciennete"
-            : initialTab && (allowedInitialTabs as string[]).includes(initialTab)
-              ? (initialTab as MembersTab)
-              : "membres",
+    const visibleTabs = TABS.filter(
+        (tab) =>
+            !["anciennete", "essai", "bienvenue"].includes(tab.id) || canManageMembers,
     );
+    const [activeTab, setActiveTab] = useState<MembersTab>(() => {
+        const requested = initialTab as MembersTab | undefined;
+        if (requested && visibleTabs.some((tab) => tab.id === requested)) return requested;
+        return "membres";
+    });
 
     const fillPercent =
         stats.maxMembers > 0 ? Math.min(100, Math.round((stats.active / stats.maxMembers) * 100)) : 0;
@@ -189,6 +193,18 @@ export default function MemberManagement({
             <TabsContent value="anciennete">
                 <SeniorityRolesPanel guildId={guildId} />
             </TabsContent>
+
+            {canManageMembers && (
+                <TabsContent value="essai" className="space-y-4">
+                    <TrialTemplateManager guildId={guildId} />
+                </TabsContent>
+            )}
+
+            {canManageMembers && (
+                <TabsContent value="bienvenue" className="space-y-4">
+                    <WelcomeEmbedComposer guildId={guildId} rows={rows} />
+                </TabsContent>
+            )}
 
             <TabsContent value="blacklist">
                 <MemberBlacklist guildId={guildId} />

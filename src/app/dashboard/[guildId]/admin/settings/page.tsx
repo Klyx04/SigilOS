@@ -31,6 +31,7 @@ import { BlacklistSettingsClient } from "../_components/blacklist-settings-clien
 import { RelanceSettingsClient } from "../_components/relance-settings-client";
 import { TrialEndSettingsClient } from "../_components/trial-end-settings-client";
 import { GallerySettingsClient } from "../_components/gallery-settings-client";
+import { WelcomeSettingsClient } from "../_components/welcome-settings-client";
 import { DirectorySettingsClient } from "../_components/directory-settings-client";
 import { ServicesSettingsClient } from "../_components/services-settings-client";
 import { MarketSettingsClient } from "../_components/market-settings-client";
@@ -77,6 +78,7 @@ function buildNavGroups(): SettingsGroup[] {
             title: "Notifications & Canaux",
             items: [
                 { id: "annonces", label: "Annonces Plateforme", icon: Megaphone, description: "Infos & Maintenances", accent: "emerald", module: null, dofusAsset: "/assets/dofus/modules/bot_command.png" },
+                { id: "bienvenue", label: "Bienvenue", icon: Megaphone, description: "Embed, salon & rôles de bienvenue", accent: "emerald", module: null, dofusAsset: "/assets/dofus/game-icons/gift.png" },
                 { id: "absences", label: "Absences & Relances", icon: Bell, description: "Départs vacances & relances", accent: "emerald", module: null, dofusAsset: "/assets/dofus/modules/hourglass.png" },
                 { id: "sondages", label: "Sondages", icon: BarChart3, description: "Sondages Discord", accent: "emerald", module: "polls", dofusAsset: "/assets/dofus/modules/dice.png" },
                 { id: "blacklist", label: "Blacklist Sync", icon: ShieldAlert, description: "Synchro Discord Blacklist", accent: "emerald", module: null, dofusAsset: "/assets/dofus/modules/starShield.png" },
@@ -300,6 +302,7 @@ export default async function FeatureSettingsPage({
                     ) : (
                         <>
                             {resolvedTab === "annonces" && <SystemSettingsClient guildId={guildId} />}
+                            {resolvedTab === "bienvenue" && <WelcomeSettingsClient guildId={guildId} />}
                             {resolvedTab === "absences" && (
                                 <div className="space-y-8">
                                     <AbsenceSettingsClient guildId={guildId} />

@@ -25,6 +25,7 @@ import {
     POST_DATE_POLL_HORIZON_DAYS,
     POST_DATE_POLL_MAX_OPTIONS,
     POST_DATE_POLL_MIN_OPTIONS,
+    buildPollMentionContent,
     canToggleMultipleVotes,
     canVoteOnPostDatePoll,
     computeAppliedPostDates,
@@ -32,6 +33,7 @@ import {
     isCalendarParticipantEligible,
     isDjParticipantEligible,
     normalizeDatePollOptions,
+    resolveAvailablePollTargets,
     resolvePostPollExpiry,
     type PostPollSourceType,
 } from "@/lib/polls/post-date-poll";
@@ -239,6 +241,7 @@ export async function createPostDatePollRecord(input: {
     label?: string | null;
     options: unknown;
     allowMultipleVotes?: boolean;
+    mentionParticipants?: boolean;
     durationHours?: number | null;
     now?: Date;
 }): Promise<{ ok: true; pollId: string } | { ok: false; error: string }> {
@@ -252,19 +255,51 @@ export async function createPostDatePollRecord(input: {
             : input.sourceType === "DJ_POST"
               ? { djPostId: input.sourceId }
               : { dreamRunId: input.sourceId };
+    const targetDungeonIndex =
+        input.sourceType === "DJ_POST" && input.dungeonIndex !== undefined && input.dungeonIndex !== null
+            ? input.dungeonIndex
+            : null;
 
     try {
+        // Relance à la volée : clôture les sondages expirés de la même cible avant d'en créer un nouveau.
+        const stalePolls = await (db as any).postDatePoll.findMany({
+            where: {
+                guildId: input.guildId,
+                ...sourceFields,
+                dungeonIndex: targetDungeonIndex,
+                status: "ACTIVE",
+                expiresAt: { lte: now },
+            },
+            select: { id: true },
+        });
+        for (const stale of stalePolls as Array<{ id: string }>) {
+            await closePostDatePollInternal(stale.id, "CLOSED").catch(() => null);
+        }
+
+        // Un seul sondage actif à la fois par cible (garde serveur, même en cas de course).
+        const activePoll = await (db as any).postDatePoll.findFirst({
+            where: {
+                guildId: input.guildId,
+                ...sourceFields,
+                dungeonIndex: targetDungeonIndex,
+                status: "ACTIVE",
+                expiresAt: { gt: now },
+            },
+            select: { id: true },
+        });
+        if (activePoll) {
+            return { ok: false, error: "Un sondage de dates est déjà en cours pour ce post." };
+        }
+
         const created = await (db as any).postDatePoll.create({
             data: {
                 guildId: input.guildId,
                 creatorProfileId: input.creatorProfileId,
                 ...sourceFields,
-                dungeonIndex:
-                    input.sourceType === "DJ_POST" && input.dungeonIndex !== undefined
-                        ? input.dungeonIndex
-                        : null,
+                dungeonIndex: targetDungeonIndex,
                 label: input.label ? String(input.label).trim().slice(0, 120) || null : null,
                 allowMultipleVotes: Boolean(input.allowMultipleVotes),
+                mentionParticipants: Boolean(input.mentionParticipants),
                 status: "ACTIVE",
                 expiresAt,
                 options: {
@@ -343,6 +378,7 @@ export function buildPostDatePollEmbed(input: {
     }
     metadata.push(poll.allowMultipleVotes ? "✅ **Votes multiples** — Autorisés" : "👆 **Vote unique** — Un seul choix");
     metadata.push("🎯 **Vote réservé aux inscrits**");
+    if (poll.mentionParticipants) metadata.push("🔔 **Inscrits mentionnés**");
 
     if (!active) {
         metadata.push(poll.status === "CANCELLED" ? "🚫 **Sondage annulé**" : "🔒 **Sondage clôturé**");
@@ -518,6 +554,9 @@ export async function publishPostDatePollToDiscord(
             }
         }
 
+        const mentionContent = poll.mentionParticipants
+            ? await resolvePollMentionContent(poll, source)
+            : null;
         const messageId = await sendChannelMessage(targetChannelId, "", {
             embedTitle: embed.embedTitle,
             embedColor: embed.embedColor,
@@ -525,6 +564,7 @@ export async function publishPostDatePollToDiscord(
             embedFooter: embed.embedFooter,
             embedAuthor: embed.embedAuthor,
             components: embed.components,
+            ...(mentionContent ? { mentionContent } : {}),
             storeMessageIdKey: postDatePollMessageKey(poll.id),
             storeMessageIdTTL: 30 * 24 * 3600,
         });
@@ -538,6 +578,55 @@ export async function publishPostDatePollToDiscord(
     } catch (error) {
         logger.error("[PostDatePoll] publication Discord en échec", { error: String(error) });
         return "failed";
+    }
+}
+
+/**
+ * Résout les snowflakes Discord des inscrits au post pour les mentionner à la
+ * publication du sondage. Inscrits uniquement (pas la file d'attente) :
+ *  · calendrier/raid : REGISTERED + CONFIRMED ;
+ *  · DJ/Quêtes : ACCEPTED (filtré par donjon pour un post multi) ;
+ *  · Songes : membres de la run.
+ */
+async function resolvePollMentionContent(poll: any, source: PostDatePollSourceContext): Promise<string | null> {
+    try {
+        let userIds: string[] = [];
+        if (source.type === "CALENDAR_EVENT") {
+            const rows = await (db as any).eventParticipant.findMany({
+                where: { eventId: source.id, status: { in: ["REGISTERED", "CONFIRMED"] } },
+                select: { userId: true },
+            });
+            userIds = rows.map((row: any) => String(row.userId));
+        } else if (source.type === "DJ_POST") {
+            const dungeonIndex = poll.dungeonIndex ?? null;
+            const rows = await (db as any).djSearchParticipant.findMany({
+                where: {
+                    postId: source.id,
+                    status: "ACCEPTED",
+                    ...(dungeonIndex != null
+                        ? { OR: [{ dungeonIndex }, { dungeonIndex: null }] }
+                        : {}),
+                },
+                select: { userId: true },
+            });
+            userIds = rows.map((row: any) => String(row.userId));
+        } else {
+            const rows = await (db as any).dreamRunMember.findMany({
+                where: { runId: source.id },
+                select: { userId: true },
+            });
+            userIds = rows.map((row: any) => String(row.userId));
+        }
+        const uniqueUserIds = [...new Set(userIds.filter(Boolean))];
+        if (uniqueUserIds.length === 0) return null;
+        const accounts = await (db as any).account.findMany({
+            where: { userId: { in: uniqueUserIds }, provider: "discord" },
+            select: { providerAccountId: true },
+        });
+        return buildPollMentionContent(accounts.map((account: any) => account.providerAccountId));
+    } catch (error) {
+        logger.warn("[PostDatePoll] résolution des mentions en échec", { error: String(error) });
+        return null;
     }
 }
 
@@ -766,13 +855,19 @@ export async function getPostDatePollSourceState(
     discordGuildId: string,
     actor: PostDatePollActor,
 ): Promise<PostDatePollSourceState> {
+    // Seuls les sondages ACTIFS non expirés bloquent leur cible : un sondage clos,
+    // annulé ou expiré peut être relancé immédiatement par le lead.
     const existing = await (db as any).postDatePoll.findMany({
         where: { guildId: internalGuildId, ...sourceFilter(sourceType, sourceId) },
-        select: { dungeonIndex: true },
+        select: { dungeonIndex: true, status: true, expiresAt: true },
     });
-    const existingDungeons = new Set<number | null>(
-        existing.map((row: any) => (row.dungeonIndex === null || row.dungeonIndex === undefined ? null : row.dungeonIndex)),
-    );
+    const now = new Date();
+    const isTargetAvailable = (dungeonIndex: number | null) =>
+        resolveAvailablePollTargets(
+            [{ dungeonIndex }],
+            existing as Array<{ dungeonIndex?: number | null; status: string; expiresAt: Date | string }>,
+            now,
+        ).length > 0;
 
     if (sourceType === "CALENDAR_EVENT") {
         const event = await db.guildEvent.findFirst({
@@ -792,7 +887,7 @@ export async function getPostDatePollSourceState(
                     ? actor.canManageRaid || actor.canManageCalendar
                     : actor.canManageCalendar),
         );
-        const targets = existing.length === 0 ? [{ dungeonIndex: null, label: null }] : [];
+        const targets = isTargetAvailable(null) ? [{ dungeonIndex: null, label: null }] : [];
         return { exists: true, canManage, sourceOpen, targets };
     }
 
@@ -818,10 +913,10 @@ export async function getPostDatePollSourceState(
         if (multi.length > 0) {
             multi.forEach((entry: any, index: number) => {
                 if (isDjDungeonClosed(entry)) return;
-                if (existingDungeons.has(index)) return;
+                if (!isTargetAvailable(index)) return;
                 targets.push({ dungeonIndex: index, label: entry.name ?? null });
             });
-        } else if (!existingDungeons.has(null)) {
+        } else if (isTargetAvailable(null)) {
             targets = [{ dungeonIndex: null, label: post.dungeon?.name ?? null }];
         }
         return { exists: true, canManage, sourceOpen, targets };
@@ -834,7 +929,7 @@ export async function getPostDatePollSourceState(
     if (!run) return { exists: false };
     const sourceOpen = run.status === "RECRUITING" || run.status === "IN_PROGRESS";
     const canManage = Boolean(actor.isAdmin || run.leaderId === actor.userId || actor.canManageSonges);
-    const targets = existing.length === 0 ? [{ dungeonIndex: null, label: null }] : [];
+    const targets = isTargetAvailable(null) ? [{ dungeonIndex: null, label: null }] : [];
     return { exists: true, canManage, sourceOpen, targets };
 }
 

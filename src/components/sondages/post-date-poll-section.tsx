@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarClock, Check, Loader2, Pencil, Plus, Trash2, Trophy, X } from "lucide-react";
+import { CalendarClock, Check, Loader2, Pencil, Plus, RefreshCw, Trash2, Trophy, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,6 +38,7 @@ type PollData = {
         dungeonIndex: number | null;
         label: string | null;
         allowMultipleVotes: boolean;
+        mentionParticipants: boolean;
         status: string;
         expiresAt: string;
         closedAt: string | null;
@@ -98,6 +99,8 @@ export function PostDatePollSection({
     const [createOpen, setCreateOpen] = useState(false);
     const [createDraft, setCreateDraft] = useState<DatePollDraft>(() => createEmptyDatePollDraft());
     const [createTarget, setCreateTarget] = useState<string>("__mono");
+    /** Origine du formulaire ouvert : nouveau sondage ou relance d'un sondage clos. */
+    const [createMode, setCreateMode] = useState<"new" | "relaunch">("new");
 
     const load = useCallback(async () => {
         try {
@@ -198,10 +201,55 @@ export function PostDatePollSection({
     const openCreate = () => {
         const draft = createEmptyDatePollDraft();
         draft.enabled = true;
+        setCreateMode("new");
         setCreateDraft(draft);
         const first = data.availableTargets[0];
         setCreateTarget(first?.dungeonIndex == null ? "__mono" : String(first.dungeonIndex));
         setCreateOpen(true);
+    };
+
+    /**
+     * Relance à la volée : rouvre le formulaire sur la même cible que le sondage
+     * clos/expiré, en réutilisant ses créneaux futurs (sinon deux champs vides).
+     */
+    const openRelaunch = (poll: NonNullable<PollData["polls"]>[number]) => {
+        const targetKey = poll.dungeonIndex == null ? "__mono" : String(poll.dungeonIndex);
+        const target = data.availableTargets.find(
+            (t) => (t.dungeonIndex == null ? "__mono" : String(t.dungeonIndex)) === targetKey,
+        );
+        if (!target) {
+            toast.error("Un sondage est déjà en cours pour ce donjon.");
+            return;
+        }
+        const draft = createEmptyDatePollDraft();
+        draft.enabled = true;
+        draft.allowMultipleVotes = poll.allowMultipleVotes;
+        draft.mentionParticipants = poll.mentionParticipants;
+        const minFuture = Date.now() + 5 * 60_000;
+        const reusable = poll.options
+            .filter((option) => new Date(option.startsAt).getTime() > minFuture)
+            .slice(0, POST_DATE_POLL_MAX_OPTIONS)
+            .map((option) => ({
+                startsAt: toLocalDateTimeInput(new Date(option.startsAt)),
+                label: option.label || "",
+            }));
+        while (reusable.length < POST_DATE_POLL_MIN_OPTIONS) {
+            reusable.push({ startsAt: "", label: "" });
+        }
+        draft.options = reusable;
+        setCreateMode("relaunch");
+        setCreateDraft(draft);
+        setCreateTarget(targetKey);
+        setCreateOpen(true);
+    };
+
+    /** Un sondage clos/annulé/expiré peut être relancé si sa cible est libre. */
+    const canRelaunch = (poll: NonNullable<PollData["polls"]>[number]) => {
+        if (!data.canManage || !data.sourceOpen) return false;
+        const key = poll.dungeonIndex == null ? "__mono" : String(poll.dungeonIndex);
+        return data.availableTargets.some(
+            (target) => (target.dungeonIndex == null ? "__mono" : String(target.dungeonIndex)) === key,
+        );
     };
 
     const handleCreate = async () => {
@@ -232,8 +280,13 @@ export function PostDatePollSection({
                 datePoll: built.value,
             });
             if (result.success) {
-                toast.success("Sondage de dates ajouté au post.");
+                toast.success(
+                    createMode === "relaunch"
+                        ? "Nouveau sondage de dates publié."
+                        : "Sondage de dates ajouté au post.",
+                );
                 setCreateOpen(false);
+                setCreateMode("new");
                 setCreateDraft(createEmptyDatePollDraft());
                 await load();
             } else {
@@ -329,8 +382,12 @@ export function PostDatePollSection({
                                 idPrefix={`add-datepoll-${sourceId}`}
                                 value={createDraft}
                                 onChange={setCreateDraft}
-                                title="Nouveau sondage de dates"
-                                description="Le sondage sera publié dans le fil Discord du post s'il est déjà publié."
+                                title={createMode === "relaunch" ? "Relancer le sondage de dates" : "Nouveau sondage de dates"}
+                                description={
+                                    createMode === "relaunch"
+                                        ? "Les créneaux futurs du sondage précédent sont repris (modifiables). Publie un nouveau message Discord."
+                                        : "Le sondage sera publié dans le fil Discord du post s'il est déjà publié."
+                                }
                             />
                             <div className="flex flex-wrap justify-end gap-2">
                                 <Button
@@ -339,6 +396,7 @@ export function PostDatePollSection({
                                     className="min-h-11"
                                     onClick={() => {
                                         setCreateOpen(false);
+                                        setCreateMode("new");
                                         setCreateDraft(createEmptyDatePollDraft());
                                     }}
                                     disabled={busyKey !== null}
@@ -412,31 +470,50 @@ export function PostDatePollSection({
                                     {poll.allowMultipleVotes ? "Votes multiples" : "Vote unique"}
                                     {" · "}
                                     Réservé aux inscrits
+                                    {poll.mentionParticipants ? " · Inscrits mentionnés" : ""}
                                 </p>
                             </div>
-                            {data.canManage && poll.status === "ACTIVE" && !editing && (
+                            {!editing && (
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        className="min-h-11"
-                                        onClick={() => openEdit(poll)}
-                                        disabled={busyKey !== null}
-                                    >
-                                        <Pencil className="mr-1 h-4 w-4" />
-                                        Modifier
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        className="min-h-11"
-                                        onClick={() => void handleClose(poll.id)}
-                                        disabled={busyKey !== null}
-                                    >
-                                        Clôturer
-                                    </Button>
+                                    {data.canManage && poll.status === "ACTIVE" && (
+                                        <>
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                className="min-h-11"
+                                                onClick={() => openEdit(poll)}
+                                                disabled={busyKey !== null}
+                                            >
+                                                <Pencil className="mr-1 h-4 w-4" />
+                                                Modifier
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                className="min-h-11"
+                                                onClick={() => void handleClose(poll.id)}
+                                                disabled={busyKey !== null}
+                                            >
+                                                Clôturer
+                                            </Button>
+                                        </>
+                                    )}
+                                    {!active && canRelaunch(poll) && (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            className="min-h-11"
+                                            onClick={() => openRelaunch(poll)}
+                                            disabled={busyKey !== null}
+                                            title="Créer un nouveau sondage sur les mêmes inscrits"
+                                        >
+                                            <RefreshCw className="mr-1 h-4 w-4" />
+                                            Relancer
+                                        </Button>
+                                    )}
                                 </div>
                             )}
                         </div>

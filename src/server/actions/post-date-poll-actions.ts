@@ -111,6 +111,7 @@ export async function getPostDatePollsForSource(
             dungeonIndex: number | null;
             label: string | null;
             allowMultipleVotes: boolean;
+            mentionParticipants: boolean;
             status: string;
             expiresAt: string;
             closedAt: string | null;
@@ -245,6 +246,7 @@ export async function getPostDatePollsForSource(
                 dungeonIndex: row.dungeonIndex ?? null,
                 label: row.label ?? null,
                 allowMultipleVotes: Boolean(row.allowMultipleVotes),
+                mentionParticipants: Boolean(row.mentionParticipants),
                 status: row.status,
                 expiresAt: new Date(row.expiresAt).toISOString(),
                 closedAt: row.closedAt ? new Date(row.closedAt).toISOString() : null,
@@ -374,8 +376,8 @@ export async function createPostDatePollAction(
             success: false,
             error:
                 sourceType === "DJ_POST" && state.targets.length > 0
-                    ? "Choisis un donjon sans sondage pour ce post."
-                    : "Un sondage de dates existe déjà pour ce post.",
+                    ? "Choisis un donjon sans sondage actif pour ce post."
+                    : "Un sondage de dates est déjà en cours pour ce post.",
         };
     }
 
@@ -388,6 +390,7 @@ export async function createPostDatePollAction(
         label: target.label,
         options: datePoll.options,
         allowMultipleVotes: datePoll.allowMultipleVotes,
+        mentionParticipants: datePoll.mentionParticipants,
         durationHours: datePoll.durationHours,
     });
     if (!created.ok) return { success: false, error: created.error };
@@ -404,6 +407,7 @@ export async function createPostDatePollAction(
             sourceId,
             dungeonIndex: target.dungeonIndex,
             optionsCount: datePoll.options.length,
+            mentionParticipants: datePoll.mentionParticipants,
             addedAfterCreation: true,
         },
     });

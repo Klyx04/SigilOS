@@ -8,6 +8,7 @@
  */
 
 import { DURATION_PRESETS, MAX_DURATION_HOURS, resolveDurationHours } from "./scheduling";
+import { isDiscordSnowflake } from "@/lib/discord-ids";
 
 export const POST_DATE_POLL_MIN_OPTIONS = 2;
 export const POST_DATE_POLL_MAX_OPTIONS = 6;
@@ -18,6 +19,8 @@ export const POST_DATE_POLL_DEFAULT_DURATION_HOURS = 48;
 export const POST_DATE_POLL_DURATION_PRESETS = DURATION_PRESETS;
 export const POST_DATE_POLL_VOTE_RATE = { max: 30, windowMs: 60_000 } as const;
 export const POST_DATE_POLL_EDIT_RATE = { max: 10, windowMs: 60_000 } as const;
+/** Plafond de mentions utilisateurs dans un message Discord (limite contenu 2000 caractères). */
+export const POST_DATE_POLL_MENTION_MAX_USERS = 80;
 
 /** Type de post portant un sondage de dates (miroir des FK du modèle). */
 export type PostPollSourceType = "CALENDAR_EVENT" | "DJ_POST" | "DREAM_RUN";
@@ -225,4 +228,69 @@ export function canRemovePollOption(optionId: string, votesByOption: Record<stri
 /** Solo ↔ multiple figé dès le premier vote (évite de casser des bulletins déjà exprimés). */
 export function canToggleMultipleVotes(hasVotes: boolean): boolean {
     return !hasVotes;
+}
+
+/**
+ * Un sondage est « actif » (bloque un nouveau sondage sur la même cible) seulement
+ * s'il est ACTIVE et non expiré. Un sondage expiré mais pas encore passé par le cron
+ * de clôture est traité comme clos : le lead peut donc le relancer à la volée.
+ */
+export function isPostDatePollActive(
+    poll: { status: string; expiresAt: Date | string },
+    now: Date = new Date(),
+): boolean {
+    if (poll.status !== "ACTIVE") return false;
+    const expires = poll.expiresAt instanceof Date ? poll.expiresAt : new Date(poll.expiresAt);
+    if (Number.isNaN(expires.getTime())) return false;
+    return expires.getTime() > now.getTime();
+}
+
+/** Un sondage clos, annulé ou expiré peut être relancé par une nouvelle création. */
+export function isPostDatePollRelaunchable(
+    poll: { status: string; expiresAt: Date | string },
+    now: Date = new Date(),
+): boolean {
+    return !isPostDatePollActive(poll, now);
+}
+
+/**
+ * Cibles (donjons) encore disponibles pour créer un sondage : une cible reste
+ * disponible dès qu'aucun sondage ACTIF non expiré n'y tourne déjà.
+ */
+export function resolveAvailablePollTargets<T extends { dungeonIndex: number | null | undefined }>(
+    candidates: readonly T[],
+    existingPolls: ReadonlyArray<{ dungeonIndex?: number | null; status: string; expiresAt: Date | string }>,
+    now: Date = new Date(),
+): T[] {
+    const activeKeys = new Set<number | null>();
+    for (const poll of existingPolls) {
+        if (!isPostDatePollActive(poll, now)) continue;
+        activeKeys.add(poll.dungeonIndex == null ? null : Number(poll.dungeonIndex));
+    }
+    return candidates.filter((candidate) => {
+        const key = candidate.dungeonIndex == null ? null : Number(candidate.dungeonIndex);
+        return !activeKeys.has(key);
+    });
+}
+
+/**
+ * Contenu de mention Discord (`<@id> <@id> …`) pour prévenir tous les inscrits
+ * à la publication d'un sondage. Dédupliqué, snowflakes uniquement, borné pour
+ * rester sous la limite de contenu Discord.
+ */
+export function buildPollMentionContent(
+    discordUserIds: readonly (string | null | undefined)[],
+    maxUsers: number = POST_DATE_POLL_MENTION_MAX_USERS,
+): string | null {
+    const ids: string[] = [];
+    const seen = new Set<string>();
+    for (const raw of discordUserIds) {
+        const id = typeof raw === "string" ? raw.trim() : "";
+        if (!id || seen.has(id) || !isDiscordSnowflake(id)) continue;
+        seen.add(id);
+        ids.push(id);
+        if (ids.length >= maxUsers) break;
+    }
+    if (ids.length === 0) return null;
+    return ids.map((id) => `<@${id}>`).join(" ");
 }

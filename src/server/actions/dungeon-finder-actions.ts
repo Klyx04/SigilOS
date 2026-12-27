@@ -19,6 +19,8 @@ import { getDiscordApiCode, getDiscordApiStatus } from "@/lib/discord-api-errors
 import { DOFUS_CLASSES } from "@/lib/dofus-assets";
 import { getMultiDungeons, achievementLines, embedCoverUrl, formatDiscordDateStamp, mergeMultiDungeonTargetDates, mergeMultiDungeonRequiredClasses, getDjDungeonStats, getMultiMessageIds, withMultiMessageIds, getDjCreatorClass, withDjCreatorClass, isDjDungeonClosed, withDjDungeonsClosed, openDjDungeonIndexes, resolveDjJoinCapacity } from "@/lib/dungeon-finder-utils";
 import { visibleDungeonAchievements } from "@/lib/dungeon-no-achievement";
+import { findRaidAchievementById, isSyntheticRaidDungeonId } from "@/lib/raid-achievements";
+import { ensureRaidCatalogRows } from "@/server/raid-achievements";
 import {
     extractDjPostAchievementTargets,
     formatOwnerLinesForEmbed,
@@ -4700,6 +4702,15 @@ export async function toggleAchievementCompleted(
     const slot = await resolveTrackerCharacterSlot(user.profileId, characterSlot);
     if (!slot) return { success: false, error: "Personnage inconnu." };
 
+    if (isSyntheticRaidDungeonId(dungeonId)) {
+        const raidAchievement = findRaidAchievementById(achievementId);
+        if (!raidAchievement || raidAchievement.raid.dungeonId !== dungeonId) {
+            return { success: false, error: "Succès de raid inconnu." };
+        }
+        // Les lignes de jeu Raids sont matérialisées à la demande (aucune migration).
+        await ensureRaidCatalogRows();
+    }
+
     try {
         const existing = await (db as any).userDungeonProgress.findUnique({
             where: {
@@ -4753,6 +4764,9 @@ export async function toggleDungeonAchievements(
     if (!slot) return { success: false, error: "Personnage inconnu." };
 
     try {
+        if (isSyntheticRaidDungeonId(dungeonId)) {
+            await ensureRaidCatalogRows();
+        }
         // 1. Autorité = catalogue game-data : les succès du donjon.
         const achievements = await (db as any).dungeonAchievement.findMany({
             where: { dungeonId },

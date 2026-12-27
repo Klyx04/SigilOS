@@ -1,11 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
-import { Calendar, Check, Loader2, Plus, Search, Trash2, X } from "lucide-react";
+import Link from "next/link";
+import { BookOpen, Calendar, Check, Info, Loader2, Plus, Search, SlidersHorizontal, Target, Trash2, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { AchievementIcon } from "@/components/ui/achievement-icon";
+import { MonsterImage } from "@/components/succes/BountyFicheView";
 import {
     Dialog,
     DialogContent,
@@ -17,17 +20,22 @@ import { cn } from "@/lib/utils";
 import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { DOFUS_CLASSES } from "@/lib/dofus-assets";
 import {
+    DEFI_GROUP_SIZE_TONE_LABELS,
     DEFI_ICON_ASSETS,
     DEFI_TARGET_TYPES,
     DEFI_TARGET_TYPE_LABELS,
     DEFI_TURNS_SCOPES,
     DEFI_TURNS_SCOPE_LABELS,
     EMPTY_DEFI_CRITERIA,
+    defiGroupSizeLabel,
+    defiGroupSizeTone,
+    normalizeDefiText,
     safeParseDefiCriteria,
     type DefiCriteria,
     type DefiTargetType,
     type DefiTurnsScope,
 } from "@/lib/defi-criteria";
+import { GROUP_SIZE_TONE_CLASS } from "@/components/succes/defi-tone";
 import { DEFI_PRESETS, applyDefiPreset, type DefiPreset } from "@/lib/defi-presets";
 import { defiWriteSchema, type DefiWriteInput } from "@/lib/defi-form";
 import {
@@ -39,7 +47,13 @@ import {
 } from "@/server/actions/defi-actions";
 import { getDungeonsWithAchievements } from "@/server/actions/game-data-actions";
 
-type BossRef = { name: string; dofusdbId?: number | null; imageUrl?: string | null };
+type BossRef = {
+    name: string;
+    dofusdbId?: number | null;
+    imageUrl?: string | null;
+    /** Donjon d'origine (lien vers la fiche boss de l'Encyclopédie). */
+    dungeonId?: string | null;
+};
 
 type DungeonOption = {
     id: string;
@@ -47,7 +61,14 @@ type DungeonOption = {
     bossName: string;
     level: number;
     imageUrl?: string | null;
-    achievements: { id: string; name: string }[];
+    achievements: { id: string; name: string; iconUrl?: string | null; slug?: string | null }[];
+};
+
+type BossSuggestion = {
+    name: string;
+    dungeonId: string;
+    dungeonName: string;
+    imageUrl: string | null;
 };
 
 type DefiFormState = {
@@ -76,11 +97,11 @@ type MonsterOption = { value: string; label: string; subLabel?: string; imageUrl
 
 type EditorTab = "identity" | "targets" | "constraints" | "guidance";
 
-const TABS: { id: EditorTab; label: string }[] = [
-    { id: "identity", label: "Informations" },
-    { id: "targets", label: "Cibles & succès" },
-    { id: "constraints", label: "Contraintes" },
-    { id: "guidance", label: "Équipement & consignes" },
+const TABS: { id: EditorTab; label: string; icon: typeof Info }[] = [
+    { id: "identity", label: "Informations", icon: Info },
+    { id: "targets", label: "Cibles & succès", icon: Target },
+    { id: "constraints", label: "Contraintes", icon: SlidersHorizontal },
+    { id: "guidance", label: "Équipement & consignes", icon: BookOpen },
 ];
 
 function toDateTimeLocal(v: string | null | undefined): string {
@@ -193,6 +214,8 @@ export function DefiEditorModal({
                             .map((achievement: any) => ({
                                 id: achievement.id,
                                 name: achievement?.challenge?.name || achievement?.name || "Succès",
+                                iconUrl: achievement?.challenge?.iconUrl ?? achievement?.imageUrl ?? null,
+                                slug: achievement?.challenge?.slug ?? null,
                             }))
                             .slice(0, 40),
                     })),
@@ -455,16 +478,61 @@ export function DefiEditorModal({
         }));
     }
 
-    function addBoss() {
-        const clean = bossInput.trim();
+    function addBossRef(boss: BossRef) {
+        const clean = boss.name.trim();
         if (!clean) return;
         setForm((prev) => {
-            if (prev.bosses.some((boss) => boss.name.toLowerCase() === clean.toLowerCase())) return prev;
+            if (prev.bosses.some((existing) => normalizeDefiText(existing.name) === normalizeDefiText(clean))) return prev;
             if (prev.bosses.length >= 10) return prev;
-            return { ...prev, bosses: [...prev.bosses, { name: clean }] };
+            return { ...prev, bosses: [...prev.bosses, { ...boss, name: clean }] };
         });
         setBossInput("");
     }
+
+    function addBoss() {
+        const clean = bossInput.trim();
+        if (!clean) return;
+        // Nom libre : enrichi automatiquement s'il correspond à un boss de l'Encyclopédie.
+        const match = bossSuggestions.find(
+            (suggestion) => normalizeDefiText(suggestion.name) === normalizeDefiText(clean)
+        );
+        addBossRef(
+            match
+                ? { name: match.name, imageUrl: match.imageUrl, dungeonId: match.dungeonId }
+                : { name: clean }
+        );
+    }
+
+    const bossSuggestions: BossSuggestion[] = (() => {
+        const byName = new Map<string, BossSuggestion>();
+        // Les doublons « (Aventure) » partagent le même boss : on garde le donjon de plus haut niveau.
+        const ordered = [...dungeons].sort((a, b) => (b.level ?? 0) - (a.level ?? 0));
+        for (const dungeon of ordered) {
+            const name = dungeon.bossName?.trim();
+            if (!name) continue;
+            const key = normalizeDefiText(name);
+            if (byName.has(key)) continue;
+            byName.set(key, {
+                name,
+                dungeonId: dungeon.id,
+                dungeonName: dungeon.name,
+                imageUrl: dungeon.imageUrl ?? null,
+            });
+        }
+        return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name, "fr"));
+    })();
+
+    const filteredBossSuggestions = (() => {
+        const q = normalizeDefiText(bossInput);
+        if (!q) return bossSuggestions.slice(0, 8);
+        return bossSuggestions
+            .filter(
+                (suggestion) =>
+                    normalizeDefiText(suggestion.name).includes(q) ||
+                    normalizeDefiText(suggestion.dungeonName).includes(q)
+            )
+            .slice(0, 12);
+    })();
 
     const filteredDungeons = useMemo(() => {
         const q = dungeonQuery.trim().toLowerCase();
@@ -543,12 +611,13 @@ export function DefiEditorModal({
                             aria-pressed={activeTab === tab.id}
                             onClick={() => setActiveTab(tab.id)}
                             className={cn(
-                                "min-h-11 rounded-lg border px-3 text-xs font-semibold transition-colors",
+                                "inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors",
                                 activeTab === tab.id
                                     ? "border-border-strong bg-elevated text-foreground"
                                     : "border-transparent text-muted-foreground hover:bg-elevated hover:text-foreground"
                             )}
                         >
+                            <tab.icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                             {tab.label}
                         </button>
                     ))}
@@ -761,7 +830,7 @@ export function DefiEditorModal({
                                             Chargement des donjons…
                                         </p>
                                     ) : (
-                                        <div className="max-h-36 overflow-y-auto rounded-lg border border-border bg-background p-1">
+                                        <div className="max-h-48 overflow-y-auto rounded-lg border border-border bg-background p-1">
                                             {filteredDungeons.length === 0 ? (
                                                 <p className="p-2 text-xs text-muted-foreground">Aucun donjon trouvé.</p>
                                             ) : (
@@ -775,26 +844,26 @@ export function DefiEditorModal({
                                                             type="button"
                                                             onClick={() => toggleDungeon(dungeon)}
                                                             className={cn(
-                                                                "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors",
+                                                                "flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-xs transition-colors",
                                                                 selected
                                                                     ? "bg-warning/10 text-foreground"
                                                                     : "text-foreground hover:bg-elevated"
                                                             )}
                                                         >
-                                                            {dungeon.imageUrl ? (
-                                                                // eslint-disable-next-line @next/next/no-img-element
-                                                                <img
+                                                            <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-background/70 p-0.5">
+                                                                <MonsterImage
                                                                     src={dungeon.imageUrl}
                                                                     alt=""
-                                                                    className="h-6 w-6 shrink-0 object-contain"
-                                                                    loading="lazy"
+                                                                    className="h-full w-full object-contain"
                                                                 />
-                                                            ) : null}
-                                                            <span className="min-w-0 flex-1 truncate font-medium">
-                                                                {dungeon.name}
                                                             </span>
-                                                            <span className="shrink-0 text-muted-foreground">
-                                                                Niv. {dungeon.level}
+                                                            <span className="min-w-0 flex-1">
+                                                                <span className="block truncate font-medium">
+                                                                    {dungeon.name}
+                                                                </span>
+                                                                <span className="block truncate text-[10px] text-muted-foreground">
+                                                                    {dungeon.bossName} · Niv. {dungeon.level}
+                                                                </span>
                                                             </span>
                                                             {selected ? (
                                                                 <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -811,38 +880,69 @@ export function DefiEditorModal({
                                         <div className="space-y-2">
                                             {form.criteria.dungeons.map((target) => {
                                                 const option = dungeons.find((d) => d.id === target.dungeonId);
+                                                const encyclopediaHref = target.dungeonId
+                                                    ? `/dashboard/${guildId}/encyclopedie?onglet=boss&dungeon=${encodeURIComponent(target.dungeonId)}`
+                                                    : null;
                                                 return (
                                                     <div
                                                         key={target.dungeonId ?? target.dungeonName}
                                                         className="rounded-lg border border-border bg-background p-3"
                                                     >
-                                                        <div className="flex items-center justify-between gap-2">
-                                                            <p className="text-sm font-semibold text-foreground">
-                                                                {target.dungeonName}
-                                                            </p>
-                                                            <button
-                                                                type="button"
-                                                                aria-label={`Retirer ${target.dungeonName}`}
-                                                                onClick={() =>
-                                                                    setForm((prev) => ({
-                                                                        ...prev,
-                                                                        criteria: {
-                                                                            ...prev.criteria,
-                                                                            dungeons: prev.criteria.dungeons.filter(
-                                                                                (d) =>
-                                                                                    d.dungeonId !== target.dungeonId ||
-                                                                                    d.dungeonName !== target.dungeonName
-                                                                            ),
-                                                                        },
-                                                                    }))
-                                                                }
-                                                                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-muted-foreground hover:text-danger"
-                                                            >
-                                                                <X className="h-4 w-4" aria-hidden="true" />
-                                                            </button>
+                                                        <div className="flex items-start gap-3">
+                                                            <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-surface/40 p-1">
+                                                                <MonsterImage
+                                                                    src={option?.imageUrl}
+                                                                    alt={option?.bossName ?? target.dungeonName}
+                                                                    className="h-full w-full object-contain"
+                                                                />
+                                                            </div>
+                                                            <div className="min-w-0 flex-1">
+                                                                <div className="flex items-start justify-between gap-2">
+                                                                    <div className="min-w-0">
+                                                                        <p className="truncate text-sm font-semibold text-foreground">
+                                                                            {target.dungeonName}
+                                                                        </p>
+                                                                        {option && (
+                                                                            <p className="truncate text-[11px] text-muted-foreground">
+                                                                                {option.bossName} · Niv. {option.level}
+                                                                            </p>
+                                                                        )}
+                                                                    </div>
+                                                                    <button
+                                                                        type="button"
+                                                                        aria-label={`Retirer ${target.dungeonName}`}
+                                                                        onClick={() =>
+                                                                            setForm((prev) => ({
+                                                                                ...prev,
+                                                                                criteria: {
+                                                                                    ...prev.criteria,
+                                                                                    dungeons: prev.criteria.dungeons.filter(
+                                                                                        (d) =>
+                                                                                            d.dungeonId !== target.dungeonId ||
+                                                                                            d.dungeonName !== target.dungeonName
+                                                                                    ),
+                                                                                },
+                                                                            }))
+                                                                        }
+                                                                        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-muted-foreground hover:text-danger"
+                                                                    >
+                                                                        <X className="h-4 w-4" aria-hidden="true" />
+                                                                    </button>
+                                                                </div>
+                                                                {encyclopediaHref && (
+                                                                    <Link
+                                                                        href={encyclopediaHref}
+                                                                        target="_blank"
+                                                                        className="mt-1 inline-flex min-h-8 items-center gap-1.5 rounded-md border border-border bg-surface/60 px-2 py-1 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
+                                                                    >
+                                                                        <BookOpen className="h-3 w-3" aria-hidden="true" />
+                                                                        Encyclopédie
+                                                                    </Link>
+                                                                )}
+                                                            </div>
                                                         </div>
                                                         {option && option.achievements.length > 0 && (
-                                                            <div className="mt-1 flex max-h-28 flex-wrap gap-1.5 overflow-y-auto pr-1">
+                                                            <div className="mt-2 flex max-h-28 flex-wrap gap-1.5 overflow-y-auto pr-1">
                                                                 {option.achievements.map((achievement) => {
                                                                     const checked = target.achievements.some(
                                                                         (a) => a.id === achievement.id
@@ -858,12 +958,17 @@ export function DefiEditorModal({
                                                                                 )
                                                                             }
                                                                             className={cn(
-                                                                                "rounded-md border px-2 py-1 text-[11px] font-medium transition-colors",
+                                                                                "inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors",
                                                                                 checked
                                                                                     ? "border-success/40 bg-success/10 text-success"
                                                                                     : "border-border text-muted-foreground hover:text-foreground"
                                                                             )}
                                                                         >
+                                                                            <AchievementIcon
+                                                                                iconUrl={achievement.iconUrl ?? null}
+                                                                                slug={achievement.slug ?? null}
+                                                                                size={16}
+                                                                            />
                                                                             {achievement.name}
                                                                         </button>
                                                                     );
@@ -943,8 +1048,13 @@ export function DefiEditorModal({
                                     )}
                                 </section>
 
-                                <section className="space-y-2 rounded-xl border border-border bg-surface/50 p-4">
-                                    <FieldLabel>Boss du défi (optionnel)</FieldLabel>
+                                <section className="space-y-3 rounded-xl border border-border bg-surface/50 p-4">
+                                    <div>
+                                        <FieldLabel>Boss du défi (optionnel)</FieldLabel>
+                                        <p className="mt-0.5 text-[11px] text-muted-foreground">
+                                            Choisis un boss de l&apos;Encyclopédie (image + fiche) ou saisis un nom libre.
+                                        </p>
+                                    </div>
                                     <div className="flex gap-2">
                                         <input
                                             value={bossInput}
@@ -955,36 +1065,103 @@ export function DefiEditorModal({
                                                     addBoss();
                                                 }
                                             }}
-                                            placeholder="Nom du boss…"
+                                            placeholder="Rechercher un boss ou saisir un nom libre…"
                                             className={INPUT_CLASS}
                                         />
-                                        <Button type="button" variant="outline" size="sm" onClick={addBoss} className="min-h-10">
+                                        <Button type="button" variant="outline" size="sm" onClick={addBoss} className="min-h-10 shrink-0">
                                             <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Ajouter
                                         </Button>
                                     </div>
-                                    {form.bosses.length > 0 && (
-                                        <div className="flex flex-wrap gap-1.5">
-                                            {form.bosses.map((boss, index) => (
-                                                <span
-                                                    key={`${boss.name}-${index}`}
-                                                    className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs text-foreground"
-                                                >
-                                                    {boss.name}
+                                    {bossSuggestions.length > 0 && (
+                                        <div className="max-h-48 overflow-y-auto rounded-lg border border-border bg-background p-1">
+                                            {filteredBossSuggestions.length === 0 ? (
+                                                <p className="p-2 text-xs text-muted-foreground">
+                                                    Aucun boss de l&apos;Encyclopédie ne correspond — « Ajouter » crée un nom libre.
+                                                </p>
+                                            ) : (
+                                                filteredBossSuggestions.map((suggestion) => (
                                                     <button
+                                                        key={`${suggestion.dungeonId}-${suggestion.name}`}
                                                         type="button"
-                                                        aria-label={`Retirer ${boss.name}`}
                                                         onClick={() =>
-                                                            setForm({
-                                                                ...form,
-                                                                bosses: form.bosses.filter((_, i) => i !== index),
+                                                            addBossRef({
+                                                                name: suggestion.name,
+                                                                imageUrl: suggestion.imageUrl,
+                                                                dungeonId: suggestion.dungeonId,
                                                             })
                                                         }
-                                                        className="text-muted-foreground hover:text-danger"
+                                                        className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-xs text-foreground hover:bg-elevated"
                                                     >
-                                                        <X className="h-3 w-3" aria-hidden="true" />
+                                                        <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-surface/50 p-0.5">
+                                                            <MonsterImage
+                                                                src={suggestion.imageUrl}
+                                                                alt=""
+                                                                className="h-full w-full object-contain"
+                                                            />
+                                                        </span>
+                                                        <span className="min-w-0 flex-1">
+                                                            <span className="block truncate font-medium">{suggestion.name}</span>
+                                                            <span className="block truncate text-[10px] text-muted-foreground">
+                                                                {suggestion.dungeonName}
+                                                            </span>
+                                                        </span>
+                                                        <Plus className="h-3.5 w-3.5 shrink-0 opacity-50" aria-hidden="true" />
                                                     </button>
-                                                </span>
-                                            ))}
+                                                ))
+                                            )}
+                                        </div>
+                                    )}
+                                    {form.bosses.length > 0 && (
+                                        <div className="flex flex-wrap gap-1.5">
+                                            {form.bosses.map((boss, index) => {
+                                                const fallback = bossSuggestions.find(
+                                                    (suggestion) =>
+                                                        normalizeDefiText(suggestion.name) === normalizeDefiText(boss.name)
+                                                );
+                                                const dungeon = boss.dungeonId
+                                                    ? dungeons.find((d) => d.id === boss.dungeonId)
+                                                    : undefined;
+                                                const encyclopediaDungeonId = boss.dungeonId ?? fallback?.dungeonId ?? null;
+                                                const bossImage =
+                                                    boss.imageUrl ?? dungeon?.imageUrl ?? fallback?.imageUrl ?? null;
+                                                return (
+                                                    <span
+                                                        key={`${boss.name}-${index}`}
+                                                        className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-md border border-border bg-background px-2 py-1 text-xs text-foreground"
+                                                    >
+                                                        <MonsterImage
+                                                            src={bossImage}
+                                                            alt=""
+                                                            className="h-5 w-5 shrink-0 object-contain"
+                                                        />
+                                                        <span className="min-w-0 break-words">{boss.name}</span>
+                                                        {encyclopediaDungeonId && (
+                                                            <Link
+                                                                href={`/dashboard/${guildId}/encyclopedie?onglet=boss&dungeon=${encodeURIComponent(encyclopediaDungeonId)}`}
+                                                                target="_blank"
+                                                                title="Voir la fiche du boss dans l'Encyclopédie"
+                                                                className="inline-flex shrink-0 items-center gap-1 rounded border border-border bg-surface/60 px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground hover:text-warning"
+                                                            >
+                                                                <BookOpen className="h-3 w-3" aria-hidden="true" />
+                                                                Encyclopédie
+                                                            </Link>
+                                                        )}
+                                                        <button
+                                                            type="button"
+                                                            aria-label={`Retirer ${boss.name}`}
+                                                            onClick={() =>
+                                                                setForm({
+                                                                    ...form,
+                                                                    bosses: form.bosses.filter((_, i) => i !== index),
+                                                                })
+                                                            }
+                                                            className="text-muted-foreground hover:text-danger"
+                                                        >
+                                                            <X className="h-3 w-3" aria-hidden="true" />
+                                                        </button>
+                                                    </span>
+                                                );
+                                            })}
                                         </div>
                                     )}
                                 </section>
@@ -1025,6 +1202,31 @@ export function DefiEditorModal({
                                                     aria-label="Taille maximum du groupe"
                                                 />
                                             </div>
+                                            {(() => {
+                                                const tone = defiGroupSizeTone(
+                                                    form.criteria.groupSizeMin,
+                                                    form.criteria.groupSizeMax
+                                                );
+                                                return (
+                                                    <span className="inline-flex items-center gap-1.5">
+                                                        <span
+                                                            className={cn(
+                                                                "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold",
+                                                                GROUP_SIZE_TONE_CLASS[tone]
+                                                            )}
+                                                        >
+                                                            <Users className="h-3 w-3" aria-hidden="true" />
+                                                            {defiGroupSizeLabel(
+                                                                form.criteria.groupSizeMin,
+                                                                form.criteria.groupSizeMax
+                                                            )}
+                                                        </span>
+                                                        <span className="text-[11px] text-muted-foreground">
+                                                            {DEFI_GROUP_SIZE_TONE_LABELS[tone]}
+                                                        </span>
+                                                    </span>
+                                                );
+                                            })()}
                                         </div>
                                         <label className="space-y-1.5">
                                             <FieldLabel>Cap de niveau (1 à 200)</FieldLabel>

@@ -3,16 +3,23 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+    Ban,
+    BookOpen,
     Calendar,
     CheckCircle2,
     Circle,
+    Crown,
     ExternalLink,
     Loader2,
     MapPin,
+    Package,
     Pencil,
     Plus,
     Search,
+    Shield,
     Swords,
+    Target,
+    Timer,
     Trash2,
     Trophy,
     Users,
@@ -20,11 +27,20 @@ import {
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { AchievementIcon } from "@/components/ui/achievement-icon";
+import { MonsterImage } from "@/components/succes/BountyFicheView";
+import { BRAND_ICONS } from "@/lib/source-icons";
+import { getDungeonsWithAchievements } from "@/server/actions/game-data-actions";
 import {
+    DEFI_GROUP_SIZE_TONE_LABELS,
     DEFI_TURNS_SCOPE_LABELS,
+    defiGroupSizeLabel,
+    defiGroupSizeTone,
     describeDefiCriteria,
+    normalizeDefiText,
     safeParseDefiCriteria,
 } from "@/lib/defi-criteria";
+import { GROUP_SIZE_TONE_CLASS, badgeToneClass } from "@/components/succes/defi-tone";
 import {
     deleteGuildDefi,
     getUserDefisData,
@@ -57,8 +73,22 @@ function formatPeriod(defi: SerializedGuildDefi): string {
     return `${start} → ${end}`;
 }
 
+type DefiCatalogAchievement = { id: string; name: string; iconUrl?: string | null; slug?: string | null };
+type DefiCatalogDungeon = {
+    id: string;
+    name: string;
+    bossName: string;
+    level: number;
+    imageUrl?: string | null;
+    achievements: DefiCatalogAchievement[];
+};
+
 /** Succès ciblés d'un donjon : plafonnés à 8 chips, le reste se déplie (fin du mur de badges). */
-function AchievementChips({ achievements }: { achievements: { id: string; name: string }[] }) {
+function AchievementChips({
+    achievements,
+}: {
+    achievements: { id: string; name: string; iconUrl?: string | null; slug?: string | null }[];
+}) {
     const [expanded, setExpanded] = useState(false);
     if (achievements.length === 0) return null;
     const limit = 8;
@@ -68,9 +98,14 @@ function AchievementChips({ achievements }: { achievements: { id: string; name: 
             {visible.map((achievement) => (
                 <span
                     key={achievement.id}
-                    className="rounded-md border border-border bg-surface px-1.5 py-0.5 text-[11px] text-muted-foreground"
+                    className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-md border border-success/30 bg-success/5 px-1.5 py-0.5 text-left text-[11px] font-medium text-foreground"
                 >
-                    {achievement.name}
+                    <AchievementIcon
+                        iconUrl={achievement.iconUrl ?? null}
+                        slug={achievement.slug ?? null}
+                        size={16}
+                    />
+                    <span className="min-w-0 break-words">{achievement.name}</span>
                 </span>
             ))}
             {achievements.length > limit && (
@@ -101,6 +136,7 @@ export function SuccesDefiTab({
     const [progress, setProgress] = useState<DefiProgressEntry[]>([]);
     const [defiBadges, setDefiBadges] = useState<{ profileId: string; name: string; imageUrl: string }[]>([]);
     const [members, setMembers] = useState<GuildMemberRef[]>([]);
+    const [dungeonCatalog, setDungeonCatalog] = useState<Record<string, DefiCatalogDungeon>>({});
     const [loading, setLoading] = useState(true);
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [editorOpen, setEditorOpen] = useState(false);
@@ -162,11 +198,52 @@ export function SuccesDefiTab({
         };
     }, [guildId]);
 
+    // Catalogue des donjons (images des boss + icônes des succès pour les cibles des défis).
+    useEffect(() => {
+        let cancelled = false;
+        getDungeonsWithAchievements()
+            .then((res) => {
+                if (cancelled || !res.success || !Array.isArray(res.data)) return;
+                const map: Record<string, DefiCatalogDungeon> = {};
+                for (const dungeon of res.data as any[]) {
+                    if (!dungeon?.id) continue;
+                    map[dungeon.id] = {
+                        id: dungeon.id,
+                        name: dungeon.name ?? "",
+                        bossName: dungeon.bossName ?? "",
+                        level: Number(dungeon.level) || 0,
+                        imageUrl: dungeon.imageUrl ?? null,
+                        achievements: (Array.isArray(dungeon.achievements) ? dungeon.achievements : []).map(
+                            (achievement: any) => ({
+                                id: achievement.id,
+                                name: achievement?.challenge?.name || achievement?.name || "Succès",
+                                iconUrl: achievement?.challenge?.iconUrl ?? achievement?.imageUrl ?? null,
+                                slug: achievement?.challenge?.slug ?? null,
+                            })
+                        ),
+                    };
+                }
+                setDungeonCatalog(map);
+            })
+            .catch(() => {});
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
     const selected = defis.find((d) => d.id === selectedId) ?? null;
     const selectedCriteria = useMemo(
         () => safeParseDefiCriteria(selected?.criteria),
         [selected?.criteria],
     );
+    const catalogByBossName = useMemo(() => {
+        const map = new Map<string, DefiCatalogDungeon>();
+        for (const dungeon of Object.values(dungeonCatalog)) {
+            const key = normalizeDefiText(dungeon.bossName);
+            if (key && !map.has(key)) map.set(key, dungeon);
+        }
+        return map;
+    }, [dungeonCatalog]);
 
     async function handleToggle(id: string) {
         if (!canEdit) return;
@@ -264,13 +341,21 @@ export function SuccesDefiTab({
     return (
         <div className="space-y-5" data-tour="succes-defi">
             <div className="da-defis-toolbar flex flex-wrap items-center justify-between gap-3 p-4">
-                <div className="min-w-0">
-                    <h2 className="text-lg font-bold text-foreground">Défis de Guilde PvM</h2>
-                    <p className="text-xs text-muted-foreground">
-                        {defis.length} défi{defis.length > 1 ? "s" : ""} · {officialCount} officiel
-                        {officialCount > 1 ? "s" : ""} / perpétuel{officialCount > 1 ? "s" : ""} ·{" "}
-                        {customCount} personnalisé{customCount > 1 ? "s" : ""}
-                    </p>
+                <div className="flex min-w-0 items-center gap-2.5">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                        src="/assets/dofus/icons/challenges.png"
+                        alt=""
+                        className="h-7 w-7 shrink-0 object-contain"
+                    />
+                    <div className="min-w-0">
+                        <h2 className="text-lg font-bold text-foreground">Défis de Guilde PvM</h2>
+                        <p className="text-xs text-muted-foreground">
+                            {defis.length} défi{defis.length > 1 ? "s" : ""} · {officialCount} officiel
+                            {officialCount > 1 ? "s" : ""} / perpétuel{officialCount > 1 ? "s" : ""} ·{" "}
+                            {customCount} personnalisé{customCount > 1 ? "s" : ""}
+                        </p>
+                    </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                     <button
@@ -376,9 +461,9 @@ export function SuccesDefiTab({
                     <div className="da-defis-filters flex flex-wrap items-center gap-1.5">
                         {(
                             [
-                                { id: "all", label: `Tous (${defis.length})` },
-                                { id: "official", label: `Officiels & perpétuels (${officialCount})` },
-                                { id: "custom", label: `Défis de la guilde (${customCount})` },
+                                { id: "all", label: `Tous (${defis.length})`, icon: Target },
+                                { id: "official", label: `Officiels & perpétuels (${officialCount})`, icon: Crown },
+                                { id: "custom", label: `Défis de la guilde (${customCount})`, icon: Users },
                             ] as const
                         ).map((filter) => (
                             <button
@@ -387,12 +472,13 @@ export function SuccesDefiTab({
                                 aria-pressed={originFilter === filter.id}
                                 onClick={() => setOriginFilter(filter.id)}
                                 className={cn(
-                                    "min-h-11 rounded-lg border px-3 text-xs font-semibold transition-colors",
+                                    "inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors",
                                     originFilter === filter.id
                                         ? "border-warning/60 bg-warning/10 text-foreground"
                                         : "border-border bg-background/60 text-muted-foreground hover:bg-elevated hover:text-foreground"
                                 )}
                             >
+                                <filter.icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                                 {filter.label}
                             </button>
                         ))}
@@ -403,6 +489,8 @@ export function SuccesDefiTab({
                         {visibleDefis.map((defi) => {
                             const done = completedIds.has(defi.id);
                             const badges = describeDefiCriteria(defi.criteria);
+                            const criteria = safeParseDefiCriteria(defi.criteria);
+                            const groupTone = defiGroupSizeTone(criteria.groupSizeMin, criteria.groupSizeMax);
                             const active = defi.id === selectedId;
                             return (
                                 <div
@@ -445,12 +533,17 @@ export function SuccesDefiTab({
                                                 </p>
                                                 <span
                                                     className={cn(
-                                                        "shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-bold",
+                                                        "inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-bold",
                                                         defi.isOfficial
                                                             ? "border-warning/50 bg-warning/10 text-foreground"
                                                             : "border-border bg-background text-muted-foreground"
                                                     )}
                                                 >
+                                                    {defi.isOfficial ? (
+                                                        <Crown className="h-3 w-3 text-warning" aria-hidden="true" />
+                                                    ) : (
+                                                        <Users className="h-3 w-3" aria-hidden="true" />
+                                                    )}
                                                     {defi.isOfficial ? "Officiel" : "Guilde"}
                                                 </span>
                                             </div>
@@ -464,7 +557,10 @@ export function SuccesDefiTab({
                                                     {badges.slice(0, 3).map((badge) => (
                                                         <span
                                                             key={badge}
-                                                            className="max-w-full truncate rounded-md border border-border bg-background px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground"
+                                                            className={cn(
+                                                                "max-w-full truncate rounded-md border px-1.5 py-0.5 text-[10px] font-medium",
+                                                                badgeToneClass(badge, groupTone)
+                                                            )}
                                                         >
                                                             {badge}
                                                         </span>
@@ -507,13 +603,10 @@ export function SuccesDefiTab({
                         <div className="da-defis-detail space-y-5 rounded-lg border border-border bg-surface/90 p-4 sm:p-6">
                             {selected.imageUrl && (
                                 <div className="da-defis-visual flex max-h-44 w-full max-w-sm items-center justify-center overflow-hidden rounded-lg border border-border bg-background p-2">
-                                    <img
+                                    <MonsterImage
                                         src={selected.imageUrl}
                                         alt={selected.name}
                                         className="max-h-40 w-full object-contain"
-                                        onError={(e) => {
-                                            e.currentTarget.style.display = "none";
-                                        }}
                                     />
                                 </div>
                             )}
@@ -524,15 +617,21 @@ export function SuccesDefiTab({
                                         {selected.name}
                                         <span
                                             className={cn(
-                                                "rounded-md border px-2 py-0.5 text-[11px] font-bold",
+                                                "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-bold",
                                                 selected.isOfficial
                                                     ? "border-warning/50 bg-warning/10 text-foreground"
                                                     : "border-border bg-background text-muted-foreground"
                                             )}
                                         >
+                                            {selected.isOfficial ? (
+                                                <Crown className="h-3.5 w-3.5 text-warning" aria-hidden="true" />
+                                            ) : (
+                                                <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                                            )}
                                             {selected.isOfficial ? "Officiel" : "Défi de la guilde"}
                                         </span>
-                                        <span className="rounded-md border border-border bg-background px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
+                                        <span className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
+                                            <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                                             {selected.isPermanent ? "Permanent" : "Événement"}
                                         </span>
                                         {completedIds.has(selected.id) && (
@@ -618,8 +717,8 @@ export function SuccesDefiTab({
                                         href={`/dashboard/${guildId}/encyclopedie?onglet=boss&dungeon=${encodeURIComponent(ficheDungeon)}`}
                                         className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-background/60 px-3 text-xs font-semibold text-foreground hover:bg-elevated"
                                     >
-                                        <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                                        Voir la fiche du boss
+                                        <BookOpen className="h-4 w-4" aria-hidden="true" />
+                                        Encyclopédie — fiche boss
                                     </Link>
                                 )}
                                 <button
@@ -642,18 +741,69 @@ export function SuccesDefiTab({
                             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                                 {(selectedCriteria.dungeons.length > 0 ||
                                     selectedCriteria.monsters.length > 0) && (
-                                    <section className="space-y-2 rounded-xl border border-border bg-background/60 p-4">
-                                        <p className="text-xs font-semibold text-muted-foreground">Cibles</p>
+                                    <section className="space-y-3 rounded-xl border border-border bg-background/60 p-4">
+                                        <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                                            <Target className="h-4 w-4 text-warning" aria-hidden="true" /> Cibles
+                                        </p>
                                         {selectedCriteria.dungeons.length > 0 && (
-                                            <ul className="space-y-2">
-                                                {selectedCriteria.dungeons.map((dungeon) => (
-                                                    <li key={dungeon.dungeonId ?? dungeon.dungeonName}>
-                                                        <p className="text-sm font-medium text-foreground">
-                                                            {dungeon.dungeonName}
-                                                        </p>
-                                                        <AchievementChips achievements={dungeon.achievements} />
-                                                    </li>
-                                                ))}
+                                            <ul className="space-y-3">
+                                                {selectedCriteria.dungeons.map((dungeon) => {
+                                                    const option = dungeon.dungeonId
+                                                        ? dungeonCatalog[dungeon.dungeonId]
+                                                        : undefined;
+                                                    const catalogAchievements = new Map(
+                                                        (option?.achievements ?? []).map((entry) => [entry.id, entry])
+                                                    );
+                                                    const achievementsWithIcons = dungeon.achievements.map((achievement) => {
+                                                        const catalogAchievement = catalogAchievements.get(achievement.id);
+                                                        return {
+                                                            ...achievement,
+                                                            iconUrl: catalogAchievement?.iconUrl ?? null,
+                                                            slug: catalogAchievement?.slug ?? null,
+                                                        };
+                                                    });
+                                                    const encyclopediaHref = dungeon.dungeonId
+                                                        ? `/dashboard/${guildId}/encyclopedie?onglet=boss&dungeon=${encodeURIComponent(dungeon.dungeonId)}`
+                                                        : null;
+                                                    return (
+                                                        <li
+                                                            key={dungeon.dungeonId ?? dungeon.dungeonName}
+                                                            className="flex items-start gap-3 rounded-lg border border-border/70 bg-surface/40 p-2.5"
+                                                        >
+                                                            <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-background/70 p-1">
+                                                                <MonsterImage
+                                                                    src={option?.imageUrl}
+                                                                    alt={option?.bossName ?? dungeon.dungeonName}
+                                                                    className="h-full w-full object-contain"
+                                                                />
+                                                            </div>
+                                                            <div className="min-w-0 flex-1">
+                                                                <div className="flex flex-wrap items-start justify-between gap-2">
+                                                                    <div className="min-w-0">
+                                                                        <p className="text-sm font-medium text-foreground">
+                                                                            {dungeon.dungeonName}
+                                                                        </p>
+                                                                        {option && (
+                                                                            <p className="text-[11px] text-muted-foreground">
+                                                                                {option.bossName} · Niv. {option.level}
+                                                                            </p>
+                                                                        )}
+                                                                    </div>
+                                                                    {encyclopediaHref && (
+                                                                        <Link
+                                                                            href={encyclopediaHref}
+                                                                            className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-border bg-background/60 px-2 py-1 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
+                                                                        >
+                                                                            <BookOpen className="h-3 w-3" aria-hidden="true" />
+                                                                            Encyclopédie
+                                                                        </Link>
+                                                                    )}
+                                                                </div>
+                                                                <AchievementChips achievements={achievementsWithIcons} />
+                                                            </div>
+                                                        </li>
+                                                    );
+                                                })}
                                             </ul>
                                         )}
                                         {selectedCriteria.monsters.length > 0 && (
@@ -663,13 +813,11 @@ export function SuccesDefiTab({
                                                         key={monster.name}
                                                         className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2 py-0.5 text-xs text-foreground"
                                                     >
-                                                        {monster.imageUrl ? (
-                                                            <img
-                                                                src={monster.imageUrl}
-                                                                alt=""
-                                                                className="h-4 w-4 object-contain"
-                                                            />
-                                                        ) : null}
+                                                        <MonsterImage
+                                                            src={monster.imageUrl}
+                                                            alt=""
+                                                            className="h-5 w-5 object-contain"
+                                                        />
                                                         {monster.name}
                                                     </span>
                                                 ))}
@@ -679,14 +827,38 @@ export function SuccesDefiTab({
                                 )}
 
                                 <section className="space-y-3 rounded-xl border border-border bg-background/60 p-4">
-                                    <p className="text-xs font-semibold text-muted-foreground">Contraintes</p>
+                                    <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                                        <Shield className="h-4 w-4 text-warning" aria-hidden="true" /> Contraintes
+                                    </p>
                                     <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
                                         <div>
                                             <dt className="text-muted-foreground">Taille du groupe (butin)</dt>
                                             <dd className="font-medium text-foreground">
-                                                {selectedCriteria.groupSizeMin === selectedCriteria.groupSizeMax
-                                                    ? `${selectedCriteria.groupSizeMin} joueur${selectedCriteria.groupSizeMin > 1 ? "s" : ""}`
-                                                    : `${selectedCriteria.groupSizeMin} à ${selectedCriteria.groupSizeMax} joueurs`}
+                                                {(() => {
+                                                    const tone = defiGroupSizeTone(
+                                                        selectedCriteria.groupSizeMin,
+                                                        selectedCriteria.groupSizeMax
+                                                    );
+                                                    return (
+                                                        <span className="inline-flex flex-wrap items-center gap-1.5">
+                                                            <span
+                                                                className={cn(
+                                                                    "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-semibold",
+                                                                    GROUP_SIZE_TONE_CLASS[tone]
+                                                                )}
+                                                            >
+                                                                <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                                                                {defiGroupSizeLabel(
+                                                                    selectedCriteria.groupSizeMin,
+                                                                    selectedCriteria.groupSizeMax
+                                                                )}
+                                                            </span>
+                                                            <span className="text-[11px] text-muted-foreground">
+                                                                {DEFI_GROUP_SIZE_TONE_LABELS[tone]}
+                                                            </span>
+                                                        </span>
+                                                    );
+                                                })()}
                                             </dd>
                                         </div>
                                         {selectedCriteria.maxLevel !== null && (
@@ -700,7 +872,8 @@ export function SuccesDefiTab({
                                         {selectedCriteria.maxTurns !== null && (
                                             <div>
                                                 <dt className="text-muted-foreground">Tours maximum</dt>
-                                                <dd className="font-medium text-foreground">
+                                                <dd className="inline-flex items-center gap-1.5 font-medium text-warning">
+                                                    <Timer className="h-3.5 w-3.5" aria-hidden="true" />
                                                     {selectedCriteria.maxTurns} tour
                                                     {selectedCriteria.maxTurns > 1 ? "s" : ""} ·{" "}
                                                     {DEFI_TURNS_SCOPE_LABELS[selectedCriteria.turnsScope]}
@@ -710,13 +883,16 @@ export function SuccesDefiTab({
                                         {selectedCriteria.monoClass && (
                                             <div>
                                                 <dt className="text-muted-foreground">Classe</dt>
-                                                <dd className="font-medium text-foreground">Mono-classe</dd>
+                                                <dd className="inline-flex items-center gap-1.5 font-medium text-info">
+                                                    <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                                                    Mono-classe
+                                                </dd>
                                             </div>
                                         )}
                                         {selectedCriteria.requiredClasses.length > 0 && (
                                             <div>
                                                 <dt className="text-muted-foreground">Classes requises</dt>
-                                                <dd className="font-medium text-foreground">
+                                                <dd className="font-medium text-success">
                                                     {selectedCriteria.requiredClasses.join(", ")}
                                                 </dd>
                                             </div>
@@ -724,7 +900,8 @@ export function SuccesDefiTab({
                                         {selectedCriteria.forbiddenClasses.length > 0 && (
                                             <div>
                                                 <dt className="text-muted-foreground">Classes interdites</dt>
-                                                <dd className="font-medium text-foreground">
+                                                <dd className="inline-flex items-center gap-1 font-medium text-danger">
+                                                    <Ban className="h-3.5 w-3.5" aria-hidden="true" />
                                                     {selectedCriteria.forbiddenClasses.join(", ")}
                                                 </dd>
                                             </div>
@@ -744,7 +921,8 @@ export function SuccesDefiTab({
 
                                 {selectedCriteria.items.length > 0 && (
                                     <section className="space-y-2 rounded-xl border border-border bg-background/60 p-4">
-                                        <p className="text-xs font-semibold text-muted-foreground">
+                                        <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                                            <Package className="h-4 w-4 text-warning" aria-hidden="true" />
                                             Items / panoplies
                                         </p>
                                         <div className="flex flex-wrap gap-1.5">
@@ -768,7 +946,8 @@ export function SuccesDefiTab({
                                     selectedCriteria.notes ||
                                     selectedCriteria.recommendedClasses.length > 0) && (
                                     <section className="space-y-3 rounded-xl border border-border bg-background/60 p-4">
-                                        <p className="text-xs font-semibold text-muted-foreground">
+                                        <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                                            <BookOpen className="h-4 w-4 text-warning" aria-hidden="true" />
                                             Consignes & conseils
                                         </p>
                                         {selectedCriteria.conditionsText && (
@@ -827,27 +1006,46 @@ export function SuccesDefiTab({
 
                             {Array.isArray(selected.bossNames) && (selected.bossNames as any[]).length > 0 && (
                                 <div className="space-y-2">
-                                    <p className="text-xs font-semibold text-muted-foreground">Boss du défi</p>
+                                    <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                                        <Crown className="h-4 w-4 text-warning" aria-hidden="true" /> Boss du défi
+                                    </p>
                                     <div className="flex flex-wrap gap-2">
-                                        {(selected.bossNames as { name: string; imageUrl?: string | null }[]).map(
-                                            (boss, i) => (
+                                        {(
+                                            selected.bossNames as {
+                                                name: string;
+                                                imageUrl?: string | null;
+                                                dungeonId?: string | null;
+                                            }[]
+                                        ).map((boss, i) => {
+                                            const catalogDungeon =
+                                                (boss.dungeonId ? dungeonCatalog[boss.dungeonId] : undefined) ??
+                                                catalogByBossName.get(normalizeDefiText(boss.name));
+                                            const encyclopediaDungeonId = boss.dungeonId ?? catalogDungeon?.id ?? null;
+                                            const bossImage = boss.imageUrl ?? catalogDungeon?.imageUrl ?? null;
+                                            return (
                                                 <span
                                                     key={`${boss.name}-${i}`}
-                                                    className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 text-sm font-medium text-foreground"
+                                                    className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 text-sm font-medium text-foreground"
                                                 >
-                                                    {boss.imageUrl ? (
-                                                        <img
-                                                            src={boss.imageUrl}
-                                                            alt=""
-                                                            className="h-5 w-5 object-contain"
-                                                        />
-                                                    ) : (
-                                                        <Swords className="h-4 w-4 text-warning" />
+                                                    <MonsterImage
+                                                        src={bossImage}
+                                                        alt=""
+                                                        className="h-6 w-6 shrink-0 object-contain"
+                                                    />
+                                                    <span className="min-w-0 break-words">{boss.name}</span>
+                                                    {encyclopediaDungeonId && (
+                                                        <Link
+                                                            href={`/dashboard/${guildId}/encyclopedie?onglet=boss&dungeon=${encodeURIComponent(encyclopediaDungeonId)}`}
+                                                            title="Voir la fiche du boss dans l'Encyclopédie"
+                                                            className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-md border border-border bg-background/60 px-2 text-[11px] font-semibold text-muted-foreground transition-colors hover:text-warning"
+                                                        >
+                                                            <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                                                            Encyclopédie
+                                                        </Link>
                                                     )}
-                                                    {boss.name}
                                                 </span>
-                                            ),
-                                        )}
+                                            );
+                                        })}
                                     </div>
                                 </div>
                             )}
@@ -860,7 +1058,14 @@ export function SuccesDefiTab({
                                         rel="noopener noreferrer"
                                         className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-elevated"
                                     >
-                                        <ExternalLink className="h-3.5 w-3.5" /> DofusPourLesNoobs
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img
+                                            src={BRAND_ICONS.dofuspourlesnoobs.src}
+                                            alt=""
+                                            className="h-3.5 w-3.5 object-contain"
+                                        />
+                                        DofusPourLesNoobs
+                                        <ExternalLink className="h-3 w-3 opacity-60" aria-hidden="true" />
                                     </a>
                                 </div>
                             )}

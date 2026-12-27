@@ -82,6 +82,12 @@ function systemAchievementIcon(slug: string | null | undefined): string | null {
  */
 export function getAchievementIconUrl(slug: string | null | undefined, apiIconUrl?: string | null): string | null {
     // ① Icône DofusDB réelle (URL absolue ou déjà interne) → proxy interne, jamais un hotlink.
+    if (
+        typeof apiIconUrl === "string" &&
+        /^\/api\/assets-dofus\/(?:challenges|achievements)\/[a-z0-9_-]+$/i.test(apiIconUrl)
+    ) {
+        return apiIconUrl;
+    }
     const proxied = internalDofusDbImageUrl(apiIconUrl);
     if (proxied) return proxied;
     // ② Pseudo-succès système : icône officielle Dofus, prioritaire (jamais de fichier inventé,

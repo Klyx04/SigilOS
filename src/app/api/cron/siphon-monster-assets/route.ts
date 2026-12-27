@@ -5,10 +5,12 @@ import sharp from "sharp";
 import { verifyCronSecret } from "@/lib/cron-auth";
 import { db } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
+import { recordCronExecution } from "@/lib/cron-telemetry";
 import { ASSET_DIRS, ensureAssetDirsExist } from "@/lib/dofus-asset-siphon";
 import {
     MIN_SPRITE_BYTES,
     gfxIdFromDofusDbImageUrl,
+    planMissingSpriteWork,
     spriteAssetFileName,
 } from "@/lib/dofus-monster-assets";
 
@@ -45,6 +47,7 @@ export async function GET(req: NextRequest) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    const startedAt = Date.now();
     const apply = req.nextUrl.searchParams.get("apply") === "1";
     const rawLimit = Number(req.nextUrl.searchParams.get("limit") ?? DEFAULT_LIMIT);
     const limit = Number.isFinite(rawLimit)
@@ -61,18 +64,54 @@ export async function GET(req: NextRequest) {
         failed: 0,
         remaining: 0,
         failures: [] as string[],
+        sources: { archimonstre: 0, dungeons: 0, monsters: 0, titans: 0 },
     };
 
     try {
-        const rows = await db.archimonstre.findMany({
-            // **Tous** les types : la table porte les archis, les boss ET les monstres du
-            // bestiaire. Le lot S1 ne couvrait que `archimonstre|boss` (la quête Ocre) ; pour
-            // pouvoir couper le téléchargement dans le proxy sans multiplier les pictos, il faut
-            // que **tout** ce que l'app affiche soit déjà dans le cache.
-            where: { imageUrl: { not: null } },
-            select: { name: true, imageUrl: true },
-            orderBy: { name: "asc" },
-        });
+        const [archis, dungeons, monsters, titans] = await Promise.all([
+            db.archimonstre.findMany({
+                // **Tous** les types : la table porte les archis, les boss ET les monstres du
+                // bestiaire. Le lot S1 ne couvrait que `archimonstre|boss` (la quête Ocre) ; pour
+                // pouvoir couper le téléchargement dans le proxy sans multiplier les pictos, il faut
+                // que **tout** ce que l'app affiche soit déjà dans le cache.
+                where: { imageUrl: { not: null } },
+                select: { name: true, imageUrl: true },
+                orderBy: { name: "asc" },
+            }),
+            // Nouveaux donjons 3.8 (ex. Temple de Gargandyas, Ordalie des Justes, Échos
+            // Hiératiques) : leurs boss n'existent pas encore dans `Archimonstre` mais leur
+            // `Dungeon.imageUrl` porte le gfxId DofusDB du boss.
+            db.dungeon.findMany({
+                where: { imageUrl: { not: null } },
+                select: { name: true, bossName: true, imageUrl: true },
+                orderBy: { name: "asc" },
+            }),
+            db.monster.findMany({
+                where: { imageUrl: { not: null } },
+                select: { name: true, imageUrl: true },
+                orderBy: { name: "asc" },
+            }),
+            db.titan.findMany({
+                where: { imageUrl: { not: null } },
+                select: { name: true, imageUrl: true },
+                orderBy: { name: "asc" },
+            }),
+        ]);
+        report.sources = {
+            archimonstre: archis.length,
+            dungeons: dungeons.length,
+            monsters: monsters.length,
+            titans: titans.length,
+        };
+        // Nouveaux contenus d'abord (donjons 3.8, Titans, puis bestiaire), legacy Archimonstre
+        // ensuite : à égalité de `gfx`, le premier libellé gagne et les manquants récents
+        // passent dans les toutes premières tranches.
+        const rows = [
+            ...dungeons.map((row) => ({ name: row.bossName || row.name, imageUrl: row.imageUrl })),
+            ...titans,
+            ...monsters,
+            ...archis,
+        ];
 
         // `gfxId` dédupliqué : deux noms peuvent partager une apparence.
         const byGfx = new Map<string, string>();
@@ -82,10 +121,6 @@ export async function GET(req: NextRequest) {
         }
         const all = [...byGfx.entries()];
         report.total = all.length;
-
-        const slice = all.slice(offset, offset + limit);
-        report.remaining = Math.max(0, all.length - (offset + slice.length));
-
 
         ensureAssetDirsExist();
         const dir = ASSET_DIRS.monsters;
@@ -99,22 +134,35 @@ export async function GET(req: NextRequest) {
             }
         };
 
+        // Les manquants passent AVANT le découpage : un nouveau donjon/Titan (ajouté après
+        // ~4 900 archis) est traité dès la passe courante, jamais noyé par le cache.
+        const plan = planMissingSpriteWork(
+            all,
+            ([gfx]) => isCached(path.join(dir, spriteAssetFileName(gfx))),
+            offset,
+            limit,
+        );
+        report.alreadyThere = plan.alreadyThere;
+        report.remaining = plan.remaining;
+        const slice = plan.slice;
+
+        if (!apply) {
+            report.siphoned = slice.length;
+            logger.info("[siphon-monster-assets] dry-run", {
+                total: report.total,
+                toSiphon: report.siphoned,
+                alreadyThere: report.alreadyThere,
+                remaining: report.remaining,
+                sources: report.sources,
+            });
+            return NextResponse.json(report);
+        }
+
         let cursor = 0;
         const worker = async () => {
             while (cursor < slice.length) {
                 const [gfx, name] = slice[cursor++];
                 const file = path.join(dir, spriteAssetFileName(gfx));
-
-                if (!apply) {
-                    if (isCached(file)) report.alreadyThere++;
-                    else report.siphoned++;
-                    continue;
-                }
-
-                if (isCached(file)) {
-                    report.alreadyThere++;
-                    continue;
-                }
 
                 try {
                     const res = await fetch(`https://api.dofusdb.fr/img/monsters/${gfx}.png`, {
@@ -154,11 +202,35 @@ export async function GET(req: NextRequest) {
             alreadyThere: report.alreadyThere,
             failed: report.failed,
             remaining: report.remaining,
+            sources: report.sources,
+        });
+
+        const complete = report.failed === 0 && report.remaining === 0;
+        await recordCronExecution("siphon_monster_assets", {
+            success: complete,
+            durationMs: Date.now() - startedAt,
+            summary: apply
+                ? `${report.siphoned} visuel(s) siphonné(s), ${report.alreadyThere} déjà là, ${report.failed} échec(s), ${report.remaining} restant(s)`
+                : `Dry-run : ${report.siphoned} à siphonner, ${report.alreadyThere} déjà là, ${report.remaining} restant(s)`,
+            details: {
+                apply,
+                total: report.total,
+                siphoned: report.siphoned,
+                alreadyThere: report.alreadyThere,
+                failed: report.failed,
+                remaining: report.remaining,
+                sources: report.sources,
+            },
         });
 
         return NextResponse.json(report);
     } catch (error) {
         logger.error("[siphon-monster-assets] échec", { error: String(error) });
+        await recordCronExecution("siphon_monster_assets", {
+            success: false,
+            durationMs: Date.now() - startedAt,
+            summary: `Erreur : ${error instanceof Error ? error.message : String(error)}`,
+        });
         return NextResponse.json({ error: "Siphon impossible" }, { status: 500 });
     }
 }

@@ -424,6 +424,31 @@ function criteriaFromParsed(parsed: DefiWriteValues): DefiCriteria {
     return defiCriteriaSchema.parse(parsed.criteria ?? {});
 }
 
+/**
+ * Ne conserve un `dungeonId` de boss que s'il désigne un donjon réel (lien Encyclopédie) ;
+ * sinon `null` — le nom libre reste intact, jamais de pointeur inventé.
+ */
+async function sanitizeBossRefs(bosses: DefiWriteValues["bosses"]): Promise<DefiWriteValues["bosses"]> {
+    const requested = [...new Set(
+        bosses.map((boss) => boss.dungeonId).filter((id): id is string => Boolean(id)),
+    )];
+    if (requested.length === 0) return bosses;
+    let validIds = new Set<string>();
+    try {
+        const rows = await db.dungeon.findMany({
+            where: { id: { in: requested } },
+            select: { id: true },
+        });
+        validIds = new Set(rows.map((row) => row.id));
+    } catch {
+        validIds = new Set();
+    }
+    return bosses.map((boss) => ({
+        ...boss,
+        dungeonId: boss.dungeonId && validIds.has(boss.dungeonId) ? boss.dungeonId : null,
+    }));
+}
+
 /** Crée un défi PvM dans la guilde. */
 export async function createGuildDefi(
     guildId: string,
@@ -440,6 +465,7 @@ export async function createGuildDefi(
         const window = normalizeDefiWindow(parsed);
         if (window.error) return { success: false, error: window.error };
         const slug = await resolveUniqueSlug(parsed.name);
+        const bosses = await sanitizeBossRefs(parsed.bosses);
         const defi = await db.defi.create({
             data: {
                 guildId: guard.internalGuildId,
@@ -454,7 +480,7 @@ export async function createGuildDefi(
                 dofensiveUrl: parsed.dofensiveUrl || null,
                 dpnlUrl: parsed.dpnlUrl || null,
                 dofuspourlesnoobsUrl: parsed.dofuspourlesnoobsUrl || null,
-                bossNames: parsed.bosses.length > 0 ? parsed.bosses : [],
+                bossNames: bosses.length > 0 ? bosses : [],
                 isPermanent: parsed.isPermanent ?? true,
                 isOfficial: false,
                 startDate: window.startDate,
@@ -500,6 +526,7 @@ export async function updateGuildDefi(
         const window = normalizeDefiWindow(parsed);
         if (window.error) return { success: false, error: window.error };
         const slug = parsed.name === existing.name ? existing.slug : await resolveUniqueSlug(parsed.name, defiId);
+        const bosses = await sanitizeBossRefs(parsed.bosses);
 
         const updated = await db.defi.updateMany({
             where: { id: defiId, guildId: guard.internalGuildId },
@@ -515,7 +542,7 @@ export async function updateGuildDefi(
                 dofensiveUrl: parsed.dofensiveUrl || null,
                 dpnlUrl: parsed.dpnlUrl || null,
                 dofuspourlesnoobsUrl: parsed.dofuspourlesnoobsUrl || null,
-                bossNames: parsed.bosses.length > 0 ? parsed.bosses : [],
+                bossNames: bosses.length > 0 ? bosses : [],
                 isPermanent: parsed.isPermanent ?? true,
                 startDate: window.startDate,
                 endDate: window.endDate,

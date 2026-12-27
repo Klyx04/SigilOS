@@ -5,7 +5,6 @@ import { useSearchParams } from "next/navigation";
 import {
     CheckCircle2,
     Circle,
-    ExternalLink,
     Loader2,
     MapPin,
     Search,
@@ -16,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { getUserTitansData, setTitanCompleted } from "@/server/actions/titan-actions";
 import { isTitanToggleApplied } from "@/lib/titan-toggle";
 import { BRAND_ICONS } from "@/lib/source-icons";
+import { SourceLinkIcon } from "@/components/ui/source-link-icon";
 import { getMonsterStats, getDungeonMonsters } from "@/server/actions/game-data-actions";
 import { getLinkedQuests } from "@/server/actions/dofus-quest-actions";
 import { SuccesBossQuests, type BossLinkedQuestsData } from "./SuccesBossQuests";
@@ -87,7 +87,16 @@ function TitanImage({
     }
     return (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt={alt} className={className} loading="lazy" onError={() => setFailed(true)} />
+        <img
+            src={src}
+            alt={alt}
+            className={className}
+            loading="lazy"
+            onError={() => setFailed(true)}
+            onLoad={(event) => {
+                if (event.currentTarget.naturalWidth <= 1 && !failed) setFailed(true);
+            }}
+        />
     );
 }
 
@@ -670,8 +679,8 @@ export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit:
                                             rel="noopener noreferrer"
                                             className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-background/60 px-3 text-xs font-semibold text-foreground hover:bg-elevated"
                                         >
+                                            <SourceLinkIcon url={selected.questUrl} />
                                             Guide de la quête
-                                            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                                         </a>
                                     ) : null}
                                     {selected.dofuspourlesnoobsUrl &&
@@ -682,8 +691,8 @@ export function SuccesTitanTab({ guildId, canEdit }: { guildId: string; canEdit:
                                             rel="noopener noreferrer"
                                             className="mt-2 ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-background/60 px-3 text-xs font-semibold text-foreground hover:bg-elevated"
                                         >
+                                            <SourceLinkIcon url={selected.dofuspourlesnoobsUrl} />
                                             Guide DofusPourLesNoobs
-                                            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                                         </a>
                                     ) : null}
                                 </div>

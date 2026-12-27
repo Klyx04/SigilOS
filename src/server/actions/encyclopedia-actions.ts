@@ -16,6 +16,7 @@ import {
     matchesEncyclopediaCharacteristic,
     type EncyclopediaFilters,
 } from "@/lib/ressources/encyclopedia-search";
+import { resolveLocalItemIconUrl } from "@/lib/ressources/item-icon-url";
 
 export type EncyclopediaItemSummary = {
     ankamaId: number;
@@ -99,15 +100,12 @@ export type EncyclopediaItemDetail = {
 };
 
 /**
- * URL locale **statique** de l'icône d'objet (`/uploads/assets-dofus/items/<id>.webp`) :
- * servie directement par le serveur de fichiers (cache immuable + `?v=`), au lieu de
- * traverser la route proxy Next pour chaque vignette (lente et placeholder transparent
- * sur cache-miss en mode `images=client`). Les composants affichent un pictogramme de
- * repli si le fichier n'est pas encore siphonné.
+ * URL locale de l'icône d'objet : WebP statique si le fichier est présent dans le volume
+ * (`?v=`), sinon pictogramme local de repli — **jamais d'URL vers un fichier absent**
+ * (zéro 404 dans la console réseau), ni de passage par la route proxy lente.
  */
 function itemIconUrl(ankamaId: number, updatedAt?: Date | string | null): string {
-    const version = updatedAt ? new Date(updatedAt).getTime() : NaN;
-    return `/uploads/assets-dofus/items/${ankamaId}.webp${Number.isFinite(version) ? `?v=${version}` : ""}`;
+    return resolveLocalItemIconUrl(ankamaId, updatedAt);
 }
 
 let facetsCache: { data: EncyclopediaFacets; expiresAt: number } | null = null;

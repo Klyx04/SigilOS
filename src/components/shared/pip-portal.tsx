@@ -27,8 +27,9 @@ export function usePipPortalContainer(): HTMLElement | null {
     return useContext(PipPortalContext);
 }
 
-/** Document propriétaire du portail PiP (ou `document` hors PiP) — pour les écouteurs globaux. */
-export function usePipPortalDocument(): Document {
+/** Document propriétaire du portail PiP (ou `document` hors PiP, `null` en SSR) — écouteurs globaux. */
+export function usePipPortalDocument(): Document | null {
     const container = usePipPortalContainer();
-    return container?.ownerDocument ?? (typeof document !== "undefined" ? document : (undefined as unknown as Document));
+    if (container?.ownerDocument) return container.ownerDocument;
+    return typeof document !== "undefined" ? document : null;
 }

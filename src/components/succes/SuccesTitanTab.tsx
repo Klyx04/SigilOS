@@ -124,7 +124,7 @@ export function SuccesTitanTab({
     const [loadingStats, setLoadingStats] = useState(false);
     const [activeGradeIndex, setActiveGradeIndex] = useState<number | null>(null);
     const searchParams = useSearchParams();
-    const titanParam = initialTitan ?? searchParams.get("titan");
+    const titanParam = initialTitan ?? (embed.embedded ? null : searchParams.get("titan"));
     const [detailTab, setDetailTab] = useState<BossFicheTabId>("sorts");
     const [selectedDrop, setSelectedDrop] = useState<{
         objectId: number;
@@ -266,7 +266,7 @@ export function SuccesTitanTab({
 
     // Quêtes liées (même source que les fiches boss).
     useEffect(() => {
-        if (!selected) {
+        if (!selected || embed.publicMode) {
             setLinkedQuests(null);
             return;
         }
@@ -281,7 +281,7 @@ export function SuccesTitanTab({
         return () => {
             cancelled = true;
         };
-    }, [selected, guildId]);
+    }, [selected, guildId, embed.publicMode]);
 
     // Cartes et monstres de salle.
     useEffect(() => {

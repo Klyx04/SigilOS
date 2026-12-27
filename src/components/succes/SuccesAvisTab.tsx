@@ -19,6 +19,7 @@ import {
 } from "@/server/actions/dungeon-achievement-actions";
 import { BountyFicheView, MonsterImage } from "@/components/succes/BountyFicheView";
 import { useEncyclopedieEmbed } from "@/components/succes/encyclopedie-embed";
+import { findEncyclopedieTarget } from "@/lib/encyclopedie-match";
 import { SuccesCharacterSelect } from "@/components/succes/succes-character-select";
 import type { SuccesCharacter } from "@/lib/succes-characters";
 import {
@@ -38,9 +39,10 @@ export function SuccesAvisTab({
     initialDungeon?: string | null;
 }) {
     const embed = useEncyclopedieEmbed();
-    const readOnly = embed.publicMode;
+    // L'overlay est une référence en lecture seule ; la page interne reste éditable.
+    const readOnly = embed.publicMode || embed.embedded;
     const searchParams = useSearchParams();
-    const dungeonParam = initialDungeon ?? searchParams.get("dungeon");
+    const dungeonParam = initialDungeon ?? (embed.embedded ? null : searchParams.get("dungeon"));
     const [catalog, setCatalog] = useState<BestiaireEntry[]>([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState("");
@@ -57,6 +59,7 @@ export function SuccesAvisTab({
 
     // Personnages sélectionnables : principal + mules déclarées.
     useEffect(() => {
+        if (readOnly) return;
         let cancelled = false;
         getMySuccesCharacters(guildId)
             .then((res) => {
@@ -74,10 +77,11 @@ export function SuccesAvisTab({
         return () => {
             cancelled = true;
         };
-    }, [guildId]);
+    }, [guildId, readOnly]);
 
     // Coches d'avis du personnage sélectionné.
     useEffect(() => {
+        if (readOnly) return;
         let cancelled = false;
         getUserBountyCompletions(guildId, characterSlot)
             .then((res) => {
@@ -88,7 +92,7 @@ export function SuccesAvisTab({
         return () => {
             cancelled = true;
         };
-    }, [guildId, characterSlot]);
+    }, [guildId, characterSlot, readOnly]);
 
     // Catalogue des avis — uniquement les lignes siphonnées (`isBountyMonster`).
     useEffect(() => {
@@ -113,17 +117,7 @@ export function SuccesAvisTab({
     useEffect(() => {
         if (deepLinkHandledRef.current || loading || catalog.length === 0 || !dungeonParam) return;
         deepLinkHandledRef.current = true;
-        const requested = dungeonParam.trim().toLowerCase();
-        const match = catalog.find(
-            (entry) =>
-                (entry.slug ?? "").toLowerCase() === requested ||
-                entry.id.toLowerCase() === requested ||
-                (entry.dofusdbId != null && String(entry.dofusdbId) === requested) ||
-                entry.bossName.toLowerCase() === requested ||
-                entry.name.toLowerCase() === requested ||
-                entry.bossName.toLowerCase().includes(requested) ||
-                entry.name.toLowerCase().includes(requested)
-        );
+        const match = findEncyclopedieTarget(catalog, dungeonParam);
         if (match) setSelectedId(match.id);
     }, [loading, catalog, dungeonParam]);
 

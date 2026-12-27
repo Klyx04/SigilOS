@@ -7700,15 +7700,13 @@ html.light [data-da="wakfu"].da-public .da-public-hero-title { text-shadow: none
 .da-overlay-encyclo .da-encyclo-client {
   font-size: 11px;
 }
-.da-overlay-encyclo .da-encyclo-client .da-succes-panel,
-.da-overlay-encyclo .da-encyclo-client .rounded-2xl {
+.da-overlay-encyclo .da-encyclo-client .da-succes-panel {
   border: 1.5px solid var(--da-line);
   border-radius: 10px 6px 10px 6px;
   background: var(--da-card);
   box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 45%, transparent);
 }
 .da-overlay-encyclo .da-encyclo-client .font-black { font-weight: 700; }
-.da-overlay-encyclo .da-encyclo-client .grid { gap: 10px; }
 
 /* ── 9. Simulateur (SpellRangeGrid) — habillage Gouache ─────────────────────────── */
 [data-da="wakfu"] .da-sim { color: var(--da-ink); }
@@ -7722,7 +7720,6 @@ html.light [data-da="wakfu"].da-public .da-public-hero-title { text-shadow: none
   background-color: color-mix(in srgb, var(--da-field) 55%, var(--da-card));
 }
 [data-da="wakfu"] .da-sim .border-border { border-color: var(--da-line); }
-[data-da="wakfu"] .da-sim :is(.rounded-2xl, .rounded-xl) { border-radius: 10px 5px 10px 5px; }
 [data-da="wakfu"] .da-sim :is(button, select) { border-radius: 7px 4px 7px 4px; }
 [data-da="wakfu"] .da-sim button.bg-surface,
 [data-da="wakfu"] .da-sim button[class*="bg-surface"] {

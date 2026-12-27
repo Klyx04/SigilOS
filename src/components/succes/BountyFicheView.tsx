@@ -158,7 +158,7 @@ export function BountyFicheView({
                     {showOverlayAction && (
                         <button
                             type="button"
-                            onClick={() => openBossOverlay({ monsterName: (fiche as any).dungeon.bossName, dungeonName: (fiche as any).dungeon.name })}
+                            onClick={() => openBossOverlay({ monsterName: (fiche as any).dungeon.bossName, dungeonName: (fiche as any).dungeon.name, tab: "avis" })}
                             className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-background/60 px-3 py-2 text-[11px] font-semibold text-foreground transition-colors hover:bg-elevated"
                         >
                             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> Overlay

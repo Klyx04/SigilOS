@@ -66,7 +66,12 @@ describe("simulation — monstres posables dans la salle (boss compris)", () => 
         const code = readFileSync("src/components/succes/SuccesBossGuide.tsx", "utf8");
         expect(code).toContain("getMultiBossConfig");
         expect(code).not.toMatch(/if \(m\.isBoss \|\| m\.name === selected\?\.bossName\)/);
-        expect(code).toContain("setActiveMonsterName(m.name)");
+        // Le boss secondaire sélectionné remplace bien le focus ; seul le focus courant se
+        // désélectionne (jamais un filtre `isBoss` qui rendrait Sylargh inatteignable).
+        expect(code).toMatch(
+            /if \(m\.name === \(activeMonsterName \?\? focusOf\(d\)\)\) \{\s*setActiveMonsterName\(null\);/
+        );
+        expect(code).toMatch(/setActiveMonsterName\(m\.name\);/);
         expect(code).not.toMatch(/if \(m\.isBoss \|\|/);
     });
 });

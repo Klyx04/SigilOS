@@ -24,8 +24,12 @@ interface BossOverlayState {
   open: (win: Window, payload: BossOverlayPayload) => void;
   /** Ferme la fenêtre et vide l'état (bouton « fermer » de l'overlay). */
   close: () => void;
-  /** Met à jour la cible active directement depuis l'overlay ou la page. */
-  setMonster: (monsterName: string, dungeonName?: string) => void;
+  /** Met à jour la cible et/ou l'onglet actif directement depuis la page hôte. */
+  setMonster: (
+    monsterName?: string,
+    dungeonName?: string,
+    tab?: BossOverlayPayload["tab"]
+  ) => void;
   /** La fenêtre a disparu (fermée par l'utilisateur / pagehide) : on vide l'état. */
   onWindowGone: () => void;
 }
@@ -43,10 +47,17 @@ export const useBossOverlayStore = create<BossOverlayState>()((set, get) => ({
     }
     set({ win: null, payload: null });
   },
-  setMonster: (monsterName, dungeonName) => {
+  setMonster: (monsterName, dungeonName, tab) => {
     const current = get().payload;
     if (current) {
-      set({ payload: { ...current, monsterName, dungeonName } });
+      set({
+        payload: {
+          ...current,
+          ...(monsterName !== undefined ? { monsterName } : {}),
+          ...(dungeonName !== undefined ? { dungeonName } : {}),
+          ...(tab !== undefined ? { tab } : {}),
+        },
+      });
     }
   },
   onWindowGone: () => set({ win: null, payload: null }),

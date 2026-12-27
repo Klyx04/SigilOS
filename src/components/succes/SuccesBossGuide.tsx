@@ -12,6 +12,7 @@ import { SuccesBossEncyclo, type EncycloGradeView, type EncycloView } from "./Su
 import { MonsterStatsSummary } from "./MonsterStatsSummary";
 import { mergeDofensiveSpells } from "@/lib/dofensive-spells";
 import { useEncyclopedieEmbed } from "./encyclopedie-embed";
+import { findEncyclopedieTarget, resolveInitialActiveMonster } from "@/lib/encyclopedie-match";
 import { deriveDofensiveMonsterName } from "@/lib/dofensive-boss";
 import {
     getBossDofensiveSpells,
@@ -336,8 +337,11 @@ export function SuccesBossGuide({
     // On lit le paramètre pour ouvrir directement la fiche du bon boss (sinon on reste
     // sur la liste de toutes les fiches).
     const searchParams = useSearchParams();
-    const dungeonParam = initialDungeon ?? searchParams.get("dungeon");
+    // En PiP embarquée, les paramètres d'URL de la page hôte ne doivent jamais fuiter.
+    const dungeonParam = initialDungeon ?? (embed.embedded ? null : searchParams.get("dungeon"));
     const deepLinkHandledRef = useRef(false);
+    /** Cible multi-boss à réappliquer après le reset de sélection (sinon écrasée). */
+    const pendingInitialMonsterRef = useRef<{ dungeonId: string; name: string } | null>(null);
     const [selectedDrop, setSelectedDrop] = useState<any>(null);
     const [selectedSpellId, setSelectedSpellId] = useState<number | undefined>(undefined);
     const [familyByDungeon, setFamilyByDungeon] = useState<Record<string, DungeonFamily>>({});
@@ -348,7 +352,8 @@ export function SuccesBossGuide({
     // suffisent d'un coup d'œil). L'état est remis à zéro à chaque changement de fiche.
     // Deep-link `?onglet=quetes` (ancien) ou `?ongletDetail=quetes` (route Encyclopédie).
     const questTabRequested =
-        searchParams.get("onglet") === "quetes" || searchParams.get("ongletDetail") === "quetes";
+        !embed.embedded &&
+        (searchParams.get("onglet") === "quetes" || searchParams.get("ongletDetail") === "quetes");
     const [linkedQuestsByDungeon, setLinkedQuestsByDungeon] = useState<Record<string, LinkedQuestsData>>({});
     // Maps du donjon (salles réelles) récupérées chez Dofensive pour le boss courant.
     const [dungeonMapsByBoss, setDungeonMapsByBoss] = useState<Record<string, DofensiveDungeonInfo | null>>({});
@@ -365,7 +370,7 @@ export function SuccesBossGuide({
     // La fiche publique garde le composant en lecture seule (`scope` ≠ "boss" ⇒ aucune coche).
     const achievementDungeonId = selected?.id ?? null;
     useEffect(() => {
-        if (!achievementDungeonId || scope !== "boss") {
+        if (!canEdit || embed.embedded || !achievementDungeonId || scope !== "boss") {
             setDoneAchievements([]);
             return;
         }
@@ -378,7 +383,8 @@ export function SuccesBossGuide({
         return () => {
             cancelled = true;
         };
-    }, [achievementDungeonId, guildId, scope]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [achievementDungeonId, guildId, scope, canEdit]);
 
     const handleToggleAchievement = async (achievementId: string) => {
         if (!achievementDungeonId || pendingAchievement) return;
@@ -501,26 +507,12 @@ export function SuccesBossGuide({
     useEffect(() => {
         if (!dungeonParam || dungeons.length === 0) return;
         if (deepLinkHandledRef.current) return;
-        const raw = dungeonParam.trim();
-        const key = raw.toLowerCase();
-        const match = dungeons.find((d) => {
-            if (d.id === dungeonParam || d.slug === dungeonParam || (d.dofusdbId != null && String(d.dofusdbId) === dungeonParam)) return true;
-            const name = d.name.toLowerCase();
-            const boss = d.bossName.toLowerCase();
-            return (
-                name === key ||
-                boss === key ||
-                name.includes(key) ||
-                boss.includes(key) ||
-                (initialMonsterName ? boss.includes(initialMonsterName.trim().toLowerCase()) : false)
-            );
-        });
+        const match = findEncyclopedieTarget(dungeons, dungeonParam, initialMonsterName);
         if (!match) return;
         deepLinkHandledRef.current = true;
+        const initialMonster = resolveInitialActiveMonster(initialMonsterName, match.bossName);
+        pendingInitialMonsterRef.current = initialMonster ? { dungeonId: match.id, name: initialMonster } : null;
         setSelected(match);
-        if (initialMonsterName && initialMonsterName.trim().toLowerCase() !== match.bossName.trim().toLowerCase()) {
-            setActiveMonsterName(initialMonsterName);
-        }
         setSelectedSpellId(undefined);
         scrollTop();
     }, [dungeonParam, dungeons, initialMonsterName, scrollTop]);
@@ -559,7 +551,14 @@ export function SuccesBossGuide({
             setActiveMonsterName(null);
             return;
         }
-        setActiveMonsterName(null);
+        // Cible multi-boss initiale : consommée UNE fois, après le reset de sélection.
+        const pendingMonster = pendingInitialMonsterRef.current;
+        if (pendingMonster && pendingMonster.dungeonId === d.id) {
+            pendingInitialMonsterRef.current = null;
+            setActiveMonsterName(pendingMonster.name);
+        } else {
+            setActiveMonsterName(null);
+        }
         setActiveGradeIndex(null);
         // `?onglet=quetes` (redirect `?view=quetes`) ouvre directement les quêtes — boss classiques uniquement.
         // L'id d'onglet interne est `quests` (source unique `buildBossFicheTabs`) ; le paramètre
@@ -581,7 +580,7 @@ export function SuccesBossGuide({
             });
         }
 
-        if (!linkedQuestsByDungeon[d.id]) {
+        if (!embed.publicMode && !linkedQuestsByDungeon[d.id]) {
             getLinkedQuests(guildId, d.name, d.bossName, d.dofusdbId ?? null).then((res) => {
                 if (res.success && res.data) {
                     setLinkedQuestsByDungeon((prev) => ({ ...prev, [d.id]: res.data as LinkedQuestsData }));
@@ -836,6 +835,15 @@ export function SuccesBossGuide({
                         return (
                             <div className="space-y-4">
                                 <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+                                    <a
+                                        href={`/boss/${selected.slug ?? selected.id}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-surface text-foreground text-xs font-bold hover:bg-elevated hover:border-border-strong transition-colors"
+                                    >
+                                        <ExternalLink className="w-3.5 h-3.5" />
+                                        Fiche publique
+                                    </a>
                                     {dpnlUrl && (
                                         <a href={dpnlUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-surface text-foreground text-xs font-bold hover:bg-elevated hover:border-border-strong transition-colors">
                                             <img src={BRAND_ICONS.dofuspourlesnoobs.src} alt="" className="w-3.5 h-3.5 object-contain" loading="lazy" />

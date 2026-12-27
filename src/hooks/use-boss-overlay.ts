@@ -37,9 +37,11 @@ export function useBossOverlay(guildId: string) {
       dungeonName?: string;
       tab?: "boss" | "avis" | "anomalies" | "titans" | "raids" | "monstres";
     }) => {
-      // Si la fenêtre est déjà ouverte, on met juste à jour la cible
+      // Si la fenêtre est déjà ouverte, on met à jour la cible ET l'onglet demandés.
       if (win && !win.closed) {
-        if (opts?.monsterName) setMonster(opts.monsterName, opts.dungeonName);
+        if (opts?.monsterName || opts?.dungeonName || opts?.tab) {
+          setMonster(opts?.monsterName, opts?.dungeonName, opts?.tab);
+        }
         win.focus?.();
         return;
       }

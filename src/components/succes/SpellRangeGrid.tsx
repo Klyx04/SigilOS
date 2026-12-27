@@ -405,6 +405,7 @@ export function SpellRangeGrid({
     const pipDocument = usePipPortalDocument();
 
     useEffect(() => {
+        if (!pipDocument) return;
         const handleClickOutside = (e: MouseEvent | TouchEvent) => {
             if (mapMenuRef.current && !mapMenuRef.current.contains(e.target as Node)) {
                 setIsMapMenuOpen(false);

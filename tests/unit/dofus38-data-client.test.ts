@@ -163,6 +163,9 @@ describe("câblage de la carte interne / externe", () => {
         expect(titanTab).not.toContain("decodeURIComponent(titanParam)");
         const guide = read("src/components/succes/SuccesBossGuide.tsx");
         expect(guide).toContain("slug: d.slug ?? null");
-        expect(guide).toContain("d.id === dungeonParam || d.slug === dungeonParam");
+        // Résolution deep-link déléguée à la règle pure partagée (id / slug / dofusdbId exacts).
+        const match = read("src/lib/encyclopedie-match.ts");
+        expect(match).toContain("(entry.slug ?? \"\").toLowerCase() === key");
+        expect(match).toContain("entry.id === rawKey");
     });
 });

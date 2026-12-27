@@ -9,11 +9,93 @@
  */
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
-import { ENCYCLOPEDIE_TABS } from "@/lib/encyclopedie-tabs";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { ENCYCLOPEDIE_TABS, resolveEncyclopedieTab } from "@/lib/encyclopedie-tabs";
+import {
+    findEncyclopedieTarget,
+    resolveInitialActiveMonster,
+} from "@/lib/encyclopedie-match";
+import {
+    EncyclopedieEmbedProvider,
+    useEncyclopedieEmbed,
+} from "@/components/succes/encyclopedie-embed";
+import {
+    PipPortalProvider,
+    usePipPortalContainer,
+    usePipPortalDocument,
+} from "@/components/shared/pip-portal";
 
 const read = (path: string) => readFileSync(path, "utf8");
 const codeOf = (path: string) =>
     read(path).replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/[^\n]*/g, "$1");
+
+describe("Résolution de cible Encyclopédie — logique pure", () => {
+    it("resolveEncyclopedieTab gère les alias historiques et retombe sur Boss", () => {
+        expect(resolveEncyclopedieTab("raids")).toBe("raids");
+        expect(resolveEncyclopedieTab("bounties")).toBe("avis");
+        expect(resolveEncyclopedieTab("quetes")).toBe("boss");
+        expect(resolveEncyclopedieTab("inconnu")).toBe("boss");
+        expect(resolveEncyclopedieTab(null)).toBe("boss");
+    });
+
+    it("la correspondance exacte gagne TOUJOURS sur un includes placé avant elle", () => {
+        const entries = [
+            { id: "approx", slug: "donjon-x", name: "Donjon X", bossName: "Boss X" },
+            { id: "exact", slug: "x", name: "X", bossName: "X" },
+        ];
+        expect(findEncyclopedieTarget(entries, "x")?.id).toBe("exact");
+        expect(findEncyclopedieTarget(entries, "donjon-x")?.id).toBe("approx");
+        // Repli borné quand aucune correspondance exacte.
+        expect(findEncyclopedieTarget(entries, "boss x")?.id).toBe("approx");
+        expect(findEncyclopedieTarget(entries, "   ")?.id).toBeUndefined();
+    });
+
+    it("initialMonsterName cible le boss secondaire d'un donjon multi-boss", () => {
+        const entries = [
+            { id: "sanctuaire", slug: "sanctuaire-du-dernier-espoir", name: "Sanctuaire du dernier espoir", bossName: "Quatuor" },
+        ];
+        expect(
+            findEncyclopedieTarget(entries, "Sanctuaire du dernier espoir", "Guerre")?.id
+        ).toBe("sanctuaire");
+        expect(resolveInitialActiveMonster("Guerre", "Quatuor")).toBe("Guerre");
+        expect(resolveInitialActiveMonster("Quatuor", "Quatuor")).toBeNull();
+        expect(resolveInitialActiveMonster("", "Quatuor")).toBeNull();
+    });
+
+    it("les contextes PiP/embed se propagent réellement (rendu React)", () => {
+        function EmbedProbe() {
+            const e = useEncyclopedieEmbed();
+            return React.createElement("span", null, `${e.embedded}|${e.publicMode}`);
+        }
+        const html = renderToStaticMarkup(
+            EncyclopedieEmbedProvider({
+                value: { embedded: true, publicMode: true, scrollRootRef: null },
+                children: React.createElement(EmbedProbe),
+            }) as React.ReactElement
+        );
+        expect(html).toContain("true|true");
+
+        function PortalProbe() {
+            const container = usePipPortalContainer();
+            const doc = usePipPortalDocument();
+            return React.createElement(
+                "span",
+                null,
+                `${container?.tagName ?? "none"}|${doc ? "doc" : "nodoc"}`
+            );
+        }
+        const fake = { tagName: "BODY" } as unknown as HTMLElement;
+        const portalHtml = renderToStaticMarkup(
+            PipPortalProvider({
+                container: fake,
+                children: React.createElement(PortalProbe),
+            }) as React.ReactElement
+        );
+        expect(portalHtml).toContain("BODY|");
+        expect(renderToStaticMarkup(React.createElement(PortalProbe))).toContain("none|");
+    });
+});
 
 describe("Overlay Encyclopédie — iso page interne", () => {
     const overlay = read("src/components/boss-overlay/BossOverlayClient.tsx");
@@ -35,7 +117,7 @@ describe("Overlay Encyclopédie — iso page interne", () => {
         expect(overlay).toContain("SuccesMonstresTab");
         // Plus de catalogue/onglets legacy ni de couleur en dur.
         expect(overlay).not.toContain("catalogFilter");
-        expect(overlay).not.toContain("bg-[#0d0d12]");
+        expect(overlay).not.toContain("bg-[#" + "0d0d12]");
         expect(overlay).not.toContain("const tabs = [");
     });
 
@@ -69,8 +151,9 @@ describe("Overlay Encyclopédie — iso page interne", () => {
         expect(titan).toContain("getBestiaireCatalog");
         expect(titan).toContain("loadFromCatalog");
         const avis = read("src/components/succes/SuccesAvisTab.tsx");
-        expect(avis).toContain("const readOnly = embed.publicMode");
+        expect(avis).toContain("const readOnly = embed.publicMode || embed.embedded");
         expect(avis).toContain("showOverlayAction={!embed.embedded}");
+        expect(read("src/components/succes/BountyFicheView.tsx")).toContain('tab: "avis"');
         const monstres = read("src/components/succes/SuccesMonstresTab.tsx");
         expect(monstres).toContain("!embed.embedded");
     });

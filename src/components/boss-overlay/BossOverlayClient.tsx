@@ -9,7 +9,7 @@
  * `SuccesMonstresTab`) dans la coque Gouache Wakfu (`data-da="wakfu"`, `data-quality="low"`
  * car la PiP flotte au-dessus du jeu).
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import { resolveEncyclopedieTab, type EncyclopedieTab } from "@/lib/encyclopedie-tabs";
@@ -51,6 +51,11 @@ export function BossOverlayClient({
   const scrollRef = useRef<HTMLDivElement>(null);
   const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(null);
 
+  // Fenêtre déjà ouverte : la page hôte peut demander un autre onglet (Titan, Avis…).
+  useEffect(() => {
+    if (initialTab) setTab(resolveEncyclopedieTab(initialTab));
+  }, [initialTab]);
+
   // La PiP est un document `about:blank` distinct : les portails Radix (Select, Dialog)
   // doivent viser SON body, jamais celui de la page hôte. On pose aussi la portée Gouache
   // sur ce body pour que les portails (hors du div racine) héritent des jetons --da-*.
@@ -68,6 +73,10 @@ export function BossOverlayClient({
 
   const target = initialDungeonName ?? initialMonsterName ?? null;
   const publicMode = guildId === "public";
+  const embedValue = useMemo(
+    () => ({ embedded: true, publicMode, scrollRootRef: scrollRef }),
+    [publicMode]
+  );
 
   return (
     <div
@@ -76,7 +85,7 @@ export function BossOverlayClient({
       data-theme="dark"
       data-block="emeraude"
       data-quality="low"
-      className="da-window da-overlay-encyclo da-encyclo-page w-full h-full max-h-screen bg-[var(--da-bg)] text-[var(--da-ink)] flex flex-col overflow-hidden isolate select-none"
+      className="da-window da-overlay-encyclo da-encyclo-page w-full h-full max-h-screen bg-[var(--da-bg)] text-[var(--da-ink)] flex flex-col overflow-hidden isolate"
     >
       <DaWakfuFilters />
       {!pinned && <OverlayPinNotice />}
@@ -112,9 +121,7 @@ export function BossOverlayClient({
 
       <div ref={scrollRef} className="da-overlay-scroll flex-1 min-h-0 overflow-y-auto p-2.5">
         <PipPortalProvider container={portalContainer}>
-          <EncyclopedieEmbedProvider
-            value={{ embedded: true, publicMode, scrollRootRef: scrollRef }}
-          >
+          <EncyclopedieEmbedProvider value={embedValue}>
             <div className="da-encyclo-client">
               <div className="da-encyclo-panel min-w-0">
                 {tab === "boss" && (

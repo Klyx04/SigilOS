@@ -23,9 +23,16 @@ export type DashboardKpis = {
         leavesMonth: number;
         retentionRate: number;
         onVacation: number;
+        vacations: { name: string; start: string; end: string | null; image: string | null }[];
         trialsRunning: number;
         trialsExpired: number;
         growth: DashboardMonthlyGrowth[];
+        avgSeniorityDays: number;
+        membersOverYear: number;
+        membersOverYearShare: number;
+        joins6m: number;
+        leaves6m: number;
+        net6m: number;
     };
     progression: {
         dofusCompletionRate: number;
@@ -41,6 +48,11 @@ export type DashboardKpis = {
         discordMessagesTotal: number;
         discordVoiceHours: string;
         discordActive7d: number;
+        discordActiveMessages7d: number;
+        discordActiveVoice7d: number;
+        discordPresenceRate: number;
+        discordMessagesPerActive: number;
+        discordVoiceSecondsPerActive: number;
         guildActivity7d: number;
         weeklyActivity: DashboardWeeklyActivity[];
     };
@@ -104,6 +116,8 @@ export async function getDashboardKpis(guildId: string): Promise<{
             pollsActive,
             discordAggregate,
             discordActive7d,
+            discordActiveMessages7d,
+            discordActiveVoice7d,
             guildActivity,
         ] = await Promise.all([
             db.userProfile.findMany({
@@ -113,6 +127,9 @@ export async function getDashboardKpis(guildId: string): Promise<{
                     archivedAt: true,
                     status: true,
                     classe: true,
+                    pseudoDofus: true,
+                    discordNickname: true,
+                    user: { select: { name: true, image: true } },
                     trialValidated: true,
                     trialEndsAt: true,
                     vacationStart: true,
@@ -211,6 +228,12 @@ export async function getDashboardKpis(guildId: string): Promise<{
                     OR: [{ lastMessageAt: { gte: weekAgo } }, { lastVoiceAt: { gte: weekAgo } }],
                 },
             }),
+            db.discordMemberActivity.count({
+                where: { guildId: internalGuildId, lastMessageAt: { gte: weekAgo } },
+            }),
+            db.discordMemberActivity.count({
+                where: { guildId: internalGuildId, lastVoiceAt: { gte: weekAgo } },
+            }),
             db.guildActivity.findMany({
                 where: { guildId: internalGuildId, createdAt: { gte: weekAgo } },
                 select: { createdAt: true },
@@ -225,14 +248,40 @@ export async function getDashboardKpis(guildId: string): Promise<{
         const trialExpired = activeProfiles.filter(
             (p) => !p.trialValidated && p.trialEndsAt !== null && new Date(p.trialEndsAt) < now,
         ).length;
-        const onVacation = activeProfiles.filter((p) => {
-            if (!p.vacationStart) return false;
-            const start = new Date(p.vacationStart);
-            if (Number.isNaN(start.getTime()) || start > now) return false;
-            if (!p.vacationEnd) return true;
-            const end = new Date(p.vacationEnd);
-            return !Number.isNaN(end.getTime()) && end >= now;
-        }).length;
+        const vacations = activeProfiles
+            .filter((p) => {
+                if (!p.vacationStart) return false;
+                const start = new Date(p.vacationStart);
+                if (Number.isNaN(start.getTime()) || start > now) return false;
+                if (!p.vacationEnd) return true;
+                const end = new Date(p.vacationEnd);
+                return !Number.isNaN(end.getTime()) && end >= now;
+            })
+            .map((p) => ({
+                name: displayName(p),
+                start: new Date(p.vacationStart as Date).toISOString(),
+                end: p.vacationEnd ? new Date(p.vacationEnd).toISOString() : null,
+                image: p.user?.image ?? null,
+            }))
+            .sort((a, b) => a.start.localeCompare(b.start));
+        const onVacation = vacations.length;
+
+        const nowMs = now.getTime();
+        const DAY_MS = 86_400_000;
+        const seniorityDays = activeProfiles.map((p) => {
+            const created = new Date(p.createdAt).getTime();
+            return Number.isFinite(created) ? Math.max(0, Math.floor((nowMs - created) / DAY_MS)) : 0;
+        });
+        const avgSeniorityDays =
+            seniorityDays.length > 0
+                ? Math.round(seniorityDays.reduce((sum, days) => sum + days, 0) / seniorityDays.length)
+                : 0;
+        const membersOverYear = seniorityDays.filter((days) => days >= 365).length;
+        const membersOverYearShare =
+            activeProfiles.length > 0 ? Math.round((membersOverYear / activeProfiles.length) * 100) : 0;
+        const joins6m = growth.reduce((sum, month) => sum + month.joins, 0);
+        const leaves6m = growth.reduce((sum, month) => sum + month.leaves, 0);
+        const net6m = joins6m - leaves6m;
 
         const dofusCompletionRate =
             dofusTop.length > 0
@@ -251,6 +300,11 @@ export async function getDashboardKpis(guildId: string): Promise<{
         const aggregateSum = discordAggregate?._sum;
         const discordMessagesTotal = aggregateSum?.messagesTotal ?? 0;
         const discordVoiceSeconds = aggregateSum?.voiceSecondsTotal ?? 0;
+        const activeCount = activeProfiles.length;
+        const discordPresenceRate =
+            activeCount > 0 ? Math.min(100, Math.round((discordActive7d / activeCount) * 100)) : 0;
+        const discordMessagesPerActive = activeCount > 0 ? Math.round(discordMessagesTotal / activeCount) : 0;
+        const discordVoiceSecondsPerActive = activeCount > 0 ? Math.round(discordVoiceSeconds / activeCount) : 0;
         const weeklyActivity = buildWeeklyActivity(guildActivity, now);
         const nextEvent = upcomingEvents[0]
             ? {
@@ -280,9 +334,16 @@ export async function getDashboardKpis(guildId: string): Promise<{
                             ? Math.round((activeProfiles.length / (activeProfiles.length + archivedCount)) * 100)
                             : 0,
                     onVacation,
+                    vacations,
                     trialsRunning: trialRunning,
                     trialsExpired: trialExpired,
                     growth,
+                    avgSeniorityDays,
+                    membersOverYear,
+                    membersOverYearShare,
+                    joins6m,
+                    leaves6m,
+                    net6m,
                 },
                 progression: {
                     dofusCompletionRate,
@@ -301,6 +362,11 @@ export async function getDashboardKpis(guildId: string): Promise<{
                     discordMessagesTotal,
                     discordVoiceHours: formatVoiceHours(discordVoiceSeconds),
                     discordActive7d,
+                    discordActiveMessages7d,
+                    discordActiveVoice7d,
+                    discordPresenceRate,
+                    discordMessagesPerActive,
+                    discordVoiceSecondsPerActive,
                     guildActivity7d: weeklyActivity.reduce((sum, day) => sum + day.count, 0),
                     weeklyActivity,
                 },

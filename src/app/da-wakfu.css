@@ -6943,6 +6943,18 @@ html.light [data-da="wakfu"].da-succes-header .da-title, html.light [data-da="wa
   gap: 12px;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
 }
+/* 7 cartes : Records occupe 2 colonnes dès qu'il y a la place → grille pleine (2×4). */
+@media (min-width: 40rem) {
+  .da-dash-kpi-card-records { grid-column: span 2; }
+}
+@media (min-width: 48rem) {
+  .da-dash-recents {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 18px;
+  }
+  .da-dash-recents > li { margin-top: 0 !important; }
+}
 .da-dash-kpi-card {
   display: flex;
   flex-direction: column;

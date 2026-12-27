@@ -80,7 +80,7 @@ beforeEach(() => {
         }
         return [
             { createdAt: new Date("2026-12-10T10:00:00.000Z"), archivedAt: null, status: "ACTIVE", classe: "Iop", trialValidated: false, trialEndsAt: new Date("2026-12-20T00:00:00.000Z"), vacationStart: null, vacationEnd: null },
-            { createdAt: new Date("2026-07-05T10:00:00.000Z"), archivedAt: null, status: "ACTIVE", classe: "Eniripsa", trialValidated: true, trialEndsAt: null, vacationStart: new Date("2026-12-01T00:00:00.000Z"), vacationEnd: new Date("2026-12-31T00:00:00.000Z") },
+            { createdAt: new Date("2026-07-05T10:00:00.000Z"), archivedAt: null, status: "ACTIVE", classe: "Eniripsa", pseudoDofus: "Wylàn", discordNickname: null, user: { name: "Wylàn", image: "https://cdn/x.png" }, trialValidated: true, trialEndsAt: null, vacationStart: new Date("2026-12-01T00:00:00.000Z"), vacationEnd: new Date("2026-12-31T00:00:00.000Z") },
             { createdAt: new Date("2026-06-01T10:00:00.000Z"), archivedAt: new Date("2026-12-02T10:00:00.000Z"), status: "ARCHIVED", classe: "Iop", trialValidated: true, trialEndsAt: null, vacationStart: null, vacationEnd: null },
         ];
     });
@@ -174,6 +174,24 @@ describe("dashboard — groupes sans nom", () => {
         expect(resolveGroupTitle({ type: "DREAM", title: "Songes: CAUCHEMAR" })).toBe("Songes: CAUCHEMAR");
     });
 
+    it("le renommage propage le titre au sujet forum et à l'embed Discord", () => {
+        const groups = read("src/server/actions/unified-groups-actions.ts");
+        expect(groups).toContain("updateDjDiscordEmbed(guildId, post.id)");
+        const dj = read("src/server/actions/dungeon-finder-actions.ts");
+        expect(dj).toContain("post?.questName || post?.dungeon?.name");
+        expect(dj).toContain("post?.questName || post?.titanName || post?.titan?.name");
+        expect(dj).toContain("value: post.questName");
+        expect(dj).toContain("? `**${post.questName}**");
+        expect(dj).toContain("...(post.questName ? [`**${post.questName}**`, \"\"] : [])");
+    });
+
+    it("les groupes Titan affichent le niveau réel du titan (plus de « Niv. ? »)", () => {
+        const groups = read("src/server/actions/unified-groups-actions.ts");
+        expect(groups).toContain("titan: { select: { name: true, level: true, imageUrl: true } }");
+        expect(groups).toContain('level: p.dungeon?.level ?? p.titan?.level ?? "?"');
+        expect(groups).toContain("imageUrl: p.dungeon?.imageUrl || p.titan?.imageUrl || null");
+    });
+
     it("autorise le renommage par le créateur du groupe ou le staff uniquement", () => {
         expect(canRenameDjGroup({ actorProfileId: "p-author", authorProfileId: "p-author", isStaff: false })).toBe(true);
         expect(canRenameDjGroup({ actorProfileId: "p-other", authorProfileId: "p-author", isStaff: false })).toBe(false);
@@ -207,9 +225,27 @@ describe("dashboard — KPI staff", () => {
         const res = await getDashboardKpis("123456789012345678");
         expect(res.success).toBe(true);
         expect(res.data?.members).toMatchObject({ active: 2, joinsMonth: 1, leavesMonth: 1, onVacation: 1, trialsRunning: 1, trialsExpired: 1 });
+        expect(res.data?.members.vacations).toHaveLength(1);
+        expect(res.data?.members.vacations[0]).toMatchObject({ name: "Wylàn", image: "https://cdn/x.png" });
+        expect(res.data?.members.vacations[0].start).toBe("2026-12-01T00:00:00.000Z");
+        expect(res.data?.members.vacations[0].end).toBe("2026-12-31T00:00:00.000Z");
+        expect(res.data?.members.avgSeniorityDays).toBeGreaterThan(0);
+        expect(res.data?.members.membersOverYearShare).toBe(0);
+        expect(res.data?.members.net6m).toBe(res.data!.members.joins6m - res.data!.members.leaves6m);
         expect(res.data?.progression.dofusCompletionRate).toBe(60);
         expect(res.data?.progression.successesMonth).toBe(7);
-        expect(res.data?.activity).toMatchObject({ upcomingEvents: 1, activeGroups: 3, groupFillRate: 75, pollsActive: 3, discordActive7d: 19 });
+        expect(res.data?.activity).toMatchObject({
+            upcomingEvents: 1,
+            activeGroups: 3,
+            groupFillRate: 75,
+            pollsActive: 3,
+            discordActive7d: 19,
+            discordActiveMessages7d: 19,
+            discordActiveVoice7d: 19,
+            discordPresenceRate: 100,
+            discordMessagesPerActive: 2100,
+            discordVoiceSecondsPerActive: 36000,
+        });
         expect(res.data?.activity.discordMessagesTotal).toBe(4200);
         expect(res.data?.activity.discordVoiceHours).toBe("20 h");
         expect(res.data?.records.topXp).toBeNull();
@@ -239,6 +275,21 @@ describe("dashboard — DA Gouache et visuels du calendrier", () => {
         expect(resolveEventIllustrationRef({ type: "RAID_OFFICIAL", metadata: { raidType: "gigalodon" }, title: "Raid" })).toBeNull();
         expect(eventThumbnailUrl({ type: "RAID_OFFICIAL", metadata: { raidType: "gigalodon" }, illustrationUrl: null })).toBe("/assets/calendar/calendar_raid_gigalodon.jpg");
         expect(eventThumbnailUrl({ type: "SOCIAL", metadata: null, illustrationUrl: "/game-data/dungeons/x.webp" })).toBe("/game-data/dungeons/x.webp");
+    });
+
+    it("la grille KPI est complétée par 2 KPI et le badge vacances ouvre la modale nominative", () => {
+        const board = read("src/app/dashboard/[guildId]/_components/dashboard-kpi-board.tsx");
+        expect(board).toContain("Assiduité Discord");
+        expect(board).toContain("Ancienneté &amp; fidélité");
+        expect(board).toContain("VacationMembersDialog");
+        expect(board).toContain("da-dash-kpi-card-records");
+        expect(board).not.toContain('href={`/dashboard/${guildId}/admin/absence`}\n                                className="da-dash-alert"');
+        const dialog = read("src/app/dashboard/[guildId]/_components/vacation-members-dialog.tsx");
+        expect(dialog).toContain("Membres en vacances");
+        expect(dialog).toContain("DialogContent");
+        expect(dialog).toContain("admin/absence");
+        const css = read("src/app/da-wakfu.css");
+        expect(css).toContain(".da-dash-kpi-card-records { grid-column: span 2; }");
     });
 
     it("les actions calendrier enrichissent les événements et les composants utilisent le visuel réel", () => {

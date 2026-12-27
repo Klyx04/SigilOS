@@ -14,21 +14,10 @@ export function resetGameDataVersionCache(): void {
     cache = null;
 }
 
+const ERROR_CACHE_TTL_MS = 30 * 1000;
+
 export async function getGameDataVersionInfo(): Promise<GameDataVersionInfo | null> {
     if (cache && cache.expiresAt > Date.now()) return cache.value;
-    const model = (db as unknown as {
-        gameDataSnapshot?: {
-            findMany?: (args: unknown) => Promise<
-                Array<{
-                    clientVersion: string;
-                    unityVersion: string | null;
-                    environment: string;
-                    completedAt: Date | string | null;
-                }>
-            >;
-        };
-    }).gameDataSnapshot;
-    if (!model || typeof model.findMany !== "function") return null;
     try {
         const orderBy = [
             { completedAt: { sort: "desc" as const, nulls: "last" as const } },
@@ -39,15 +28,15 @@ export async function getGameDataVersionInfo(): Promise<GameDataVersionInfo | nu
             unityVersion: true,
             environment: true,
             completedAt: true,
-        };
-        let rows = await model.findMany({
+        } as const;
+        let rows = await db.gameDataSnapshot.findMany({
             where: { status: "COMPLETE", environment: { not: "beta" } },
             orderBy,
             select,
             take: 1,
         });
         if (rows.length === 0) {
-            rows = await model.findMany({
+            rows = await db.gameDataSnapshot.findMany({
                 where: { status: "COMPLETE" },
                 orderBy,
                 select,
@@ -70,6 +59,8 @@ export async function getGameDataVersionInfo(): Promise<GameDataVersionInfo | nu
         return value;
     } catch (error) {
         logger.warn("[game-data-version] lecture snapshot impossible", { error: String(error) });
+        // Cache négatif court : évite de rejouer une requête DB en erreur à chaque rendu public.
+        cache = { value: null, expiresAt: Date.now() + ERROR_CACHE_TTL_MS };
         return null;
     }
 }

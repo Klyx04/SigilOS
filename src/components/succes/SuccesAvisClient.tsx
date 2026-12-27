@@ -372,6 +372,9 @@ export function SuccesAvisClient({
     [tab, raids, dungeons]
   );
   const selectedDungeon = activeDungeons.find((d) => d.id === selectedDungeonId) ?? null;
+  const selectedDungeonImage = selectedDungeon
+    ? resolveMonsterDisplayImageUrl(selectedDungeon.imageUrl, null)
+    : null;
 
   useEffect(() => {
     if (loading || activeDungeons.length === 0) return;
@@ -951,6 +954,7 @@ export function SuccesAvisClient({
                   const complete =
                     dungeon.achievements.length > 0 && done === dungeon.achievements.length;
                   const active = dungeon.id === selectedDungeonId;
+                  const dungeonImage = resolveMonsterDisplayImageUrl(dungeon.imageUrl, null);
                   return (
                     <button
                       key={dungeon.id}
@@ -966,10 +970,10 @@ export function SuccesAvisClient({
                     >
                       <div className="relative shrink-0">
                         <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-lg border border-border bg-background">
-                          {dungeon.imageUrl ? (
+                          {dungeonImage ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
-                              src={resolveMonsterDisplayImageUrl(dungeon.imageUrl, null) ?? undefined}
+                              src={dungeonImage}
                               alt=""
                               className="h-full w-full object-cover"
                               loading="lazy"
@@ -1027,10 +1031,10 @@ export function SuccesAvisClient({
                     </button>
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                       <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-background">
-                        {selectedDungeon.imageUrl ? (
+                        {selectedDungeonImage ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
-                            src={resolveMonsterDisplayImageUrl(selectedDungeon.imageUrl, null) ?? undefined}
+                            src={selectedDungeonImage}
                             alt={selectedDungeon.name}
                             className="h-full w-full object-cover"
                             onError={(event) => {

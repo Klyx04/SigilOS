@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { Search, X, Sparkles, ArrowRight, Filter } from "lucide-react";
 import type { BestiaryHubResponse } from "@/server/actions/game-data-actions";
 import { monsterSpriteUrl } from "@/lib/monster-fiche";
-import { cn } from "@/lib/utils";
 import { FilterDropdown } from "@/components/ui/filter-dropdown";
 import { MonsterFamilyFilter } from "@/components/succes/MonsterFamilyFilter";
 import {

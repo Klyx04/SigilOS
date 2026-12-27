@@ -385,6 +385,24 @@ describe("GET /api/assets-dofus/monsters/{gfx}?sprite=1 — visuel client 2x au 
         expect(res.headers.get("content-type")).toBe("image/webp");
         expect(fetchMock).not.toHaveBeenCalled();
     });
+
+    it("asset du dépôt en .png seulement (ex. 2669) ⇒ 200 image/png, toujours sans réseau", async () => {
+        const fetchMock = vi.fn();
+        vi.stubGlobal("fetch", fetchMock);
+        mockExistsSync.mockImplementation(
+            (p: any) => typeof p === "string" && p.includes("assets") && p.endsWith("2669.png"),
+        );
+        mockReadFileSync.mockReturnValue(Buffer.alloc(64, 2));
+
+        const res = await GET(
+            req("http://localhost/api/assets-dofus/monsters/2669?url=" + encodeURIComponent("https://api.dofusdb.fr/img/monsters/2669.png") + "&sprite=1"),
+            ctx("monsters", "2669"),
+        );
+
+        expect(res.status).toBe(200);
+        expect(res.headers.get("content-type")).toBe("image/png");
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
 });
 
 describe("GET /api/assets-dofus/monsters/{gfx}?sprite=1 — espace d'APPARENCE (gfxId ≠ id de monstre)", () => {

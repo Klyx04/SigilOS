@@ -93,10 +93,21 @@ describe("route cron de siphon — contrat", () => {
             "utf8"
         );
         expect(maintenance).toContain("/api/cron/siphon-monster-assets?apply=1&limit=100");
-        expect(maintenance).toContain('grep -q \'"remaining":0\'');
+        // Deux clés `remaining` (racine + icons.remaining) : la boucle ne doit s'arrêter que si
+        // TOUTES valent 0, jamais sur un simple grep '"remaining":0' (backlog monstres bloqué).
+        expect(maintenance).toContain("grep -o '\"remaining\":[0-9]*'");
+        expect(maintenance).not.toContain('if grep -q \'"remaining":0\'');
         expect(readFileSync(path.join(process.cwd(), "src/lib/cron-telemetry.ts"), "utf8"))
             .toContain("siphon_monster_assets");
         expect(src).toContain("planMissingSpriteWork");
+    });
+
+    it("le cron partage le budget `limit` entre monstres et icônes et compte les échecs d'icônes", () => {
+        expect(src).toContain("Math.floor(limit / 2)");
+        expect(src).toContain("Math.max(1, limit - iconPlan.slice.length)");
+        expect(src).toContain("report.failed === 0 && report.icons.failed === 0 && report.remaining === 0");
+        expect(src).toContain("report.icons.siphoned");
+        expect(src).toContain("report.icons.planned = iconPlan.slice.length");
     });
 
     it("traite les manquants AVANT le découpage (les nouveaux donjons ne sont jamais noyés)", () => {

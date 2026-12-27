@@ -153,23 +153,12 @@ export async function GET(req: NextRequest) {
             }
         };
 
-        // Les manquants passent AVANT le découpage : un nouveau donjon/Titan (ajouté après
-        // ~4 900 archis) est traité dès la passe courante, jamais noyé par le cache.
-        const plan = planMissingSpriteWork(
-            all,
-            ([gfx]) => isCached(path.join(dir, spriteAssetFileName(gfx))),
-            offset,
-            limit,
-        );
-        report.alreadyThere = plan.alreadyThere;
-        report.remaining = plan.remaining;
-        const slice = plan.slice;
-
         // ── Icônes de succès / challenges : même cache disque, même règle idempotente.
         // En mode `images=client`, un succès dont l'icône n'est pas dans le cache rend un
         // placeholder (succès « grisés »). On récolte les URLs internes utilisées en base
         // (`Challenge.iconUrl`, `DungeonAchievement.imageUrl`) et on télécharge les manquantes.
-        // Le plan est calculé AVANT le retour dry-run pour que `remaining` soit exact.
+        // Le plan est calculé AVANT le découpage des monstres pour PARTAGER le budget `limit`
+        // (au plus `limit` fetchs réseau par passe) et avant le dry-run pour un `remaining` exact.
         type IconRef = { type: "achievements" | "challenges"; id: string };
         let iconPlan: { slice: IconRef[]; alreadyThere: number; remaining: number } = {
             slice: [],
@@ -206,22 +195,34 @@ export async function GET(req: NextRequest) {
                     return false;
                 }
             };
-            iconPlan = planMissingSpriteWork(allIcons, iconCached, 0, limit);
+            const iconBudget = Math.max(1, Math.floor(limit / 2));
+            iconPlan = planMissingSpriteWork(allIcons, iconCached, offset, iconBudget);
             report.icons.alreadyThere = iconPlan.alreadyThere;
             report.icons.remaining = iconPlan.remaining;
+            report.icons.planned = iconPlan.slice.length;
         } catch (error) {
             report.icons.failed++;
             if (report.icons.failures.length < 20) {
                 report.icons.failures.push(`collecte : ${String(error)}`);
             }
         }
-        // `remaining` global (monstres + icônes) : la boucle de maintenance continue tant
-        // qu'il reste quelque chose à remplir dans l'un ou l'autre.
-        report.remaining += report.icons.remaining;
+
+        // Les manquants passent AVANT le découpage : un nouveau donjon/Titan (ajouté après
+        // ~4 900 archis) est traité dès la passe courante, jamais noyé par le cache. Le budget
+        // restant après les icônes garantit un total borné par `limit` fetchs par passe.
+        const monsterLimit = Math.max(1, limit - iconPlan.slice.length);
+        const plan = planMissingSpriteWork(
+            all,
+            ([gfx]) => isCached(path.join(dir, spriteAssetFileName(gfx))),
+            offset,
+            monsterLimit,
+        );
+        report.alreadyThere = plan.alreadyThere;
+        report.remaining = plan.remaining + report.icons.remaining;
+        const slice = plan.slice;
 
         if (!apply) {
             report.siphoned = slice.length;
-            report.icons.planned = iconPlan.slice.length;
             logger.info("[siphon-monster-assets] dry-run", {
                 total: report.total,
                 toSiphon: report.siphoned,
@@ -320,15 +321,20 @@ export async function GET(req: NextRequest) {
             failed: report.failed,
             remaining: report.remaining,
             sources: report.sources,
+            icons: {
+                siphoned: report.icons.siphoned,
+                failed: report.icons.failed,
+                remaining: report.icons.remaining,
+            },
         });
 
-        const complete = report.failed === 0 && report.remaining === 0;
+        const complete = report.failed === 0 && report.icons.failed === 0 && report.remaining === 0;
         await recordCronExecution("siphon_monster_assets", {
             success: complete,
             durationMs: Date.now() - startedAt,
             summary: apply
-                ? `${report.siphoned} visuel(s) siphonné(s), ${report.alreadyThere} déjà là, ${report.failed} échec(s), ${report.remaining} restant(s)`
-                : `Dry-run : ${report.siphoned} à siphonner, ${report.alreadyThere} déjà là, ${report.remaining} restant(s)`,
+                ? `${report.siphoned} visuel(s) + ${report.icons.siphoned} icône(s) siphonné(s), ${report.alreadyThere} déjà là, ${report.failed + report.icons.failed} échec(s), ${report.remaining} restant(s)`
+                : `Dry-run : ${report.siphoned} visuel(s) + ${report.icons.planned} icône(s) à siphonner, ${report.alreadyThere} déjà là, ${report.remaining} restant(s)`,
             details: {
                 apply,
                 total: report.total,

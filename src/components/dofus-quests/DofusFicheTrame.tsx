@@ -327,11 +327,17 @@ export function DofusFicheTrame({
         let cancelled = false;
         let attempts = 0;
         let timer: ReturnType<typeof setTimeout> | null = null;
+        let filtersCleared = false;
         const tryDomFocus = () => {
             if (cancelled) return;
             if (focusEntryRef.current(focusEntryId)) return;
-            setSearchQuery("");
-            setHideDone(false);
+            // Ne réinitialise recherche/filtre QU'UNE fois : si la cible tarde ou n'existe
+            // jamais, on ne doit pas effacer ce que l'utilisateur commence à taper.
+            if (!filtersCleared) {
+                filtersCleared = true;
+                setSearchQuery("");
+                setHideDone(false);
+            }
             if (attempts++ < 50) timer = setTimeout(tryDomFocus, 80);
         };
         const start = () => {

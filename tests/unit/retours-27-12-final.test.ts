@@ -186,6 +186,7 @@ describe("Tooling — les icônes de succès/challenges entrent dans le siphon a
         expect(route).toContain("db.challenge.findMany");
         expect(route).toContain("db.dungeonAchievement.findMany");
         expect(route).toContain("img/${ref.type}/${ref.id}.png");
-        expect(route).toContain("report.remaining += report.icons.remaining");
+        expect(route).toContain("report.remaining = plan.remaining + report.icons.remaining");
+        expect(route).toContain("report.icons.failed === 0");
     });
 });

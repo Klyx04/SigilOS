@@ -1221,52 +1221,31 @@ const PRESENTATION_STEPS: TourStep[] = [
 
 const SUCCES_STEPS: TourStep[] = [
     {
-        target: '[data-tour="succes-views"]',
-        title: "Menu du Module Succès",
-        description: "Quatre blocs : « Mes Succès » pour cocher ta progression donjon par donjon, « Succès Commun » pour voir qui dans la guilde a validé quoi, « Fiches » pour les sorts et simulations de combat, et « Défi » pour les événements et challenges communautaires. Les quêtes de donjons vivent dans l'onglet « Quêtes » de chaque fiche boss ou titan.",
-        placement: "bottom",
-        module: "succes",
-    },
-    {
-        target: '[data-tour="succes-view-fiches"]',
-        title: "Fiches & Quêtes liées",
-        description: "Bloc « Fiches » : boss, anomalies, avis de recherche et titans. Ouvre une fiche (ex. Kardorim) : l'onglet « Quêtes » à côté de « Monstres de la salle » liste les quêtes du donjon, avec guide Dofus et progression de guilde.",
+        target: '[data-tour="succes-tabs"]',
+        title: "Succès & Avis",
+        description: "Un seul module : bascule entre Donjons, Anomalies et Avis de recherche, change de vue Moi / Guilde et lance « Comparer un groupe » pour trouver les succès manquants en commun. Les fiches sont dans le module Encyclopédie, les défis dans Défis de Guilde.",
         placement: "bottom",
         module: "succes",
     },
     {
         target: '[data-tour="succes-filters"]',
         title: "Recherche et filtres",
-        description: "Recherche un donjon ou un boss par nom, filtre par statut (À faire / Finis) et par tranche de niveau pour cibler rapidement tes objectifs.",
+        description: "Recherche un donjon ou un boss par nom, filtre par statut (À faire / Finis) et par tranche de niveau — l'onglet Anomalies isole les gardiens temporels.",
         placement: "bottom",
         module: "succes",
     },
     {
         target: '[data-tour="succes-tracker-list"]',
         title: "La liste des donjons",
-        description: "Chaque donjon affiche sa progression (succès cochés / total). Clique sur un donjon pour ouvrir le détail à droite.",
+        description: "Une seule liste de donjons partagée entre Moi et Guilde. Chaque donjon affiche ta progression (succès cochés / total). Clique sur un donjon pour ouvrir le détail.",
         placement: "right",
         module: "succes",
     },
     {
         target: '[data-tour="succes-tracker-detail"]',
         title: "Le détail d'un donjon",
-        description: "Tous les succès du donjon, avec leurs points et les guides partenaires (DPLN). Coche un succès pour le valider, ou utilise le bouton global « Tout cocher ».",
+        description: "Coche un succès, active « Je cherche » (30 jours) pour rejoindre les recherches actives, consulte les compteurs compacts de la guilde et ouvre le tiroir des membres. Le bouton « Voir la fiche du boss » ouvre l'Encyclopédie.",
         placement: "left",
-        module: "succes",
-    },
-    {
-        target: '[data-tour="succes-view-defi"]',
-        title: "Onglet Défis & Événements",
-        description: "Découvre les défis spéciaux et événements communautaires. Valide ta participation et crée des groupes dédiés.",
-        placement: "bottom",
-        module: "succes",
-    },
-    {
-        target: '[data-tour="succes-view-commun"]',
-        title: "Partenaires potentiels",
-        description: "Onglet « Succès Commun » : pour chaque succès que tu cherches, tu vois qui dans la guilde l'a déjà validé — contacte-les pour partir en groupe.",
-        placement: "bottom",
         module: "succes",
     },
     {

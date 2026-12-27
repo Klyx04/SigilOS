@@ -399,7 +399,7 @@ export async function getWorldmapDungeonFiche(input: {
             ? {
                 publicHref: `/boss/${encodeURIComponent(titanRow.slug || titanRow.id)}`,
                 internalHref: safeGuildId && !isPublic
-                    ? `/dashboard/${encodeURIComponent(safeGuildId)}/succes?view=titans&titan=${encodeURIComponent(titanRow.slug || titanRow.id)}`
+                    ? `/dashboard/${encodeURIComponent(safeGuildId)}/encyclopedie?onglet=titans&titan=${encodeURIComponent(titanRow.slug || titanRow.id)}`
                     : null,
             }
             : { publicHref: null as string | null, internalHref: null as string | null };
@@ -409,7 +409,7 @@ export async function getWorldmapDungeonFiche(input: {
             ? {
                 publicHref: `/boss/${encodeURIComponent(dungeonSegment)}`,
                 internalHref: safeGuildId && !isPublic
-                    ? `/dashboard/${encodeURIComponent(safeGuildId)}/succes?dungeon=${encodeURIComponent(dungeonSegment)}&view=boss`
+                    ? `/dashboard/${encodeURIComponent(safeGuildId)}/encyclopedie?onglet=boss&dungeon=${encodeURIComponent(dungeonSegment)}`
                     : null,
             }
             : { publicHref: null as string | null, internalHref: null as string | null };

@@ -80,12 +80,12 @@ describe("monsterFicheHref — la bonne fiche, jamais une URL inventée", () => 
         );
     });
 
-    it("interne : boss → fiche boss du module, avis → onglet Fiches Avis sur SA fiche", () => {
+    it("interne : boss → fiche boss de l'Encyclopédie, avis → onglet Avis sur SA fiche", () => {
         expect(monsterFicheHref("g1", { ficheSlug: "scarafeuille-blanche", ficheKind: "boss" })).toBe(
-            "/dashboard/g1/succes?dungeon=scarafeuille-blanche&view=boss"
+            "/dashboard/g1/encyclopedie?onglet=boss&dungeon=scarafeuille-blanche"
         );
         expect(monsterFicheHref("g1", { ficheSlug: "gelee-bleue", ficheKind: "bounty" })).toBe(
-            "/dashboard/g1/succes?view=bounties&dungeon=gelee-bleue"
+            "/dashboard/g1/encyclopedie?onglet=avis&dungeon=gelee-bleue"
         );
     });
 
@@ -102,7 +102,7 @@ describe("monsterFicheHref — la bonne fiche, jamais une URL inventée", () => 
 
     it("le slug est encodé (aucun segment d'URL brut)", () => {
         expect(monsterFicheHref("g1", { ficheSlug: "boss à épée", ficheKind: "boss" })).toBe(
-            "/dashboard/g1/succes?dungeon=boss%20%C3%A0%20%C3%A9p%C3%A9e&view=boss"
+            "/dashboard/g1/encyclopedie?onglet=boss&dungeon=boss%20%C3%A0%20%C3%A9p%C3%A9e"
         );
     });
 

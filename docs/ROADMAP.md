@@ -49,7 +49,7 @@
 | 17 | `orphelins` (F) | Reprise de relai quand le créateur d'un raid/DJ/quête a disparu | né le 01/10 | F-A → F-B → F-C | — (à créer) | **D3** |
 | 18 | `marche` (I) | Marché : images d'embeds, validation FR, lot multiple (5 objets), multi-embed | S7 livré ; reste le lot multiple et l'étape « Publication » | I-1 + lot multiple | — (à créer) | **D-M1** |
 | 19 | `services` (J) | Services : clôture, inactivité, feedback, images, forum ; `valider-recrue` en ticket | ouvert · **25/10 — un salon par flux** (PR #1113 + branche empilée) : annonces en **forum obligatoire** (tags par catégorie), demandes en forum **ou** texte ; **anti-doublon** (édition = PATCH, jamais un 2ᵉ sujet) ; statut de publication remonté à l'écran (badge + bouton Publier) · **bouton Documentation `services` ajouté** (contenu écrit en local, à uploader) | J-1 → J-2 | — (à créer) | — |
-| 20 | `succes` (K) | Succès & encyclopédie : onglet Monstres, succès imbriqués | ouvert | K-1 → K-2 | — (à créer) | — |
+| 20 | `succes` (K) | Succès / Encyclopédie / Défis | **livré** : Je cherche, palmarès | contrôle bêta | `PLAN-REFONTE-SUCCES-AVIS.md` | — |
 | 21 | `mini-jeux` (H) | Mini-jeux & salons temps réel : solidité Redis, solo, Panthéon, HUD/UX | ouvert | H-1 → H-2 | — (à créer) | — |
 | 22 | `deslop` (L) | Déslop global : dashboard, admin, modales, ressources, missions, ladder, worldmap | ouvert · aligner les nouveautés · landing Gouache livrée 20/12 (rang 69) | L-1 → L-4 | — (à créer) | — |
 | 23 | `guildes-admin` (M) | Guildes & admin : calendrier, profil, stuff, édition staff, logs | volet `membres` livré (05/10) · **inventaire des mules** et **pseudo vérifié au ladder + embed « fin d'essai »** livrés le 25/10 | M-1 reste (calendrier/profil/stuff) → M-2 → M-3 | `docs/plans/PLAN-DESLOP-ANNUAIRE.md` | — |
@@ -73,7 +73,7 @@
 | 72 | `stats-membre` | Stats membre, présences/no-show, vocal/co-présence, entraide, essai | cadré 20/12, aucun code ; `HelpCredit` dormant ; bot vocal incomplet | Lot 1 agrégateur + onglets Statistiques/Bilan ; Lot 2 no-show ; Lot 3 collecte + bot ; Lot 4 co-présence ; entraide E1→E3 reconnaissance seule ; essai à cadrer | `docs/plans/PLAN-STATS-MEMBRE.md` | **D-STATS1**, **D-ENTRAIDE1** |
 | 73 | `guildes-ux` | Cycle de vie : lots 3 (simplification UX Staff/Pilotage/Onboarding/God) et 4 (Gouache) | Lots 1/2/2 bis #1659/#1663/#1667 livrés ; reste nettoyage orphelins à lancer, lots 3/4 ; plan à jour | lancer God Stockage orphelins ; un onboarding/menu admin, D5, écrans honnêtes, God Guildes ; Gouache + contrôles ; D-C/D-D/D-E, 4.1-4.3 | `docs/plans/PLAN-GUILDES-CYCLE-DE-VIE.md` | **D5**, **D-CV2** |
 | 74 | `bonus-ui` | Module Bonus + sélecteur de rôles DA Gouache | demande 20/12 ; sélecteur de rôles sans recherche, styles hors DA | sélecteur partagé avec recherche + refonte du module Bonus | `docs/plans/PLAN-REFONTE-BONUS.md` | — |
-| 76 | `defis-pvm` | Défis PvM | Lot 1 livré 23/12 | Lots 2-5 | `PLAN-DEFIS-PVM.md` | — |
+| 76 | `defis-pvm` | Défis PvM | module/palmarès 27/12 | Lots 2-5 | `PLAN-DEFIS-PVM.md` | — |
 | 77 | `rendus-personnages` | Rendus de classes & skinator | POC 24/12 (3 classes, idle 49 images, marche + familier/montilier ; local hors dépôt) | socle multi-skins + pack 20 classes → catalogue objet→skin → UI | `docs/plans/PLAN-RENDUS-PERSONNAGES.md` | parking (rang 70) |
 
 

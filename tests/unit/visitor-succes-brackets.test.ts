@@ -29,7 +29,7 @@ import {
 
 const read = (path: string) => readFileSync(path, "utf8");
 
-const TRACKER = "src/components/succes/SuccesTracker.tsx";
+const TRACKER = "src/components/succes/SuccesAvisClient.tsx";
 const CHECKLIST = "src/app/espace-visiteur/_components/achievements-checklist.tsx";
 const PAGE = "src/app/espace-visiteur/succes/page.tsx";
 const ACTIONS = "src/server/actions/public-profile-actions.ts";

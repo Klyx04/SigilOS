@@ -37,7 +37,7 @@ export function nextBlockIndex(
  * L'overlay tourne-t-il pour le **guide public** (hors guilde) ?
  *
  * SOURCE UNIQUE : la destination des liens de l'overlay en dépend — une fiche donjon vit
- * `/boss/<slug>` côté public, et `/dashboard/<guildId>/succes?dungeon=…&view=boss` côté
+ * `/boss/<slug>` côté public, et `/dashboard/<guildId>/encyclopedie?onglet=boss&dungeon=…` côté
  * interne. Même convention que le reste du dépôt (`BossOverlayClient`).
  */
 export function isPublicOverlay(guildId?: string | null): boolean {

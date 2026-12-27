@@ -193,32 +193,35 @@ export function AppSidebar({
 
     // 1. HORS SECTION
     const NAV_GLOBAL = [
-        { name: "Dashboard", href: `/dashboard/${guildId}`, icon: LayoutDashboard, imgSrc: "/assets/nav/grid.png", exact: true, color: "indigo", visible: user.isMember && user.canViewDashboard, isDashboard: true },
+        { name: "Dashboard", href: `/dashboard/${guildId}`, icon: LayoutDashboard, imgSrc: "/assets/dofus/modules/havenbag.png", exact: true, color: "indigo", visible: user.isMember && user.canViewDashboard, isDashboard: true },
     ];
 
     // 3. PROGRESSION
     const NAV_PROGRESSION = [
-        { name: "Missions", href: `/dashboard/${guildId}/missions`, icon: ScrollText, imgSrc: "/assets/nav/quests.png", color: "amber", tourKey: "missions", visible: user.canViewMissions && modules.missions },
-        { name: "Ladder", href: `/dashboard/${guildId}/ladder`, icon: Trophy, imgSrc: "/assets/nav/trophy.png", color: "amber", tourKey: "ladder", visible: user.canViewLadder && modules.ladder },
-        { name: "Succès/Fiches BOSS", href: `/dashboard/${guildId}/succes`, icon: Award, imgSrc: "/assets/nav/achievement.png", color: "amber", tourKey: "succes", visible: user.canViewSucces && modules.succes },
-        { name: "Objectif Dofus", href: `/dashboard/${guildId}/quetes-dofus`, imgSrc: "/assets/nav/sylvestre-white.png", color: "amber", tourKey: "quetes", visible: user.canViewQuests && modules.quests },
-        { name: "Quête Ocre", href: `/dashboard/${guildId}/quete-ocre`, imgSrc: "/assets/nav/archimonster.png", color: "amber", tourKey: "ocre", visible: user.canViewOcre && modules.ocre },
+        // Icônes couleur d'origine (assets Dofus) — plus de glyphes blancs ni de carré clair.
+        { name: "Missions", href: `/dashboard/${guildId}/missions`, icon: ScrollText, imgSrc: "/assets/dofus/modules/guildatons.png", color: "amber", tourKey: "missions", visible: user.canViewMissions && modules.missions },
+        { name: "Ladder", href: `/dashboard/${guildId}/ladder`, icon: Trophy, imgSrc: "/assets/dofus/modules/ladder.png", color: "amber", tourKey: "ladder", visible: user.canViewLadder && modules.ladder },
+        { name: "Succès", href: `/dashboard/${guildId}/succes`, icon: Award, imgSrc: "/assets/dofus/modules/success.png", color: "amber", tourKey: "succes", visible: user.canViewSucces && modules.succes },
+        { name: "Défis de Guilde", href: `/dashboard/${guildId}/defis`, icon: Swords, imgSrc: "/assets/dofus/icons/challenges.png", color: "amber", visible: user.canViewDefis && modules.defis },
+        { name: "Objectif Dofus", href: `/dashboard/${guildId}/quetes-dofus`, imgSrc: "/assets/dofus/modules/dofus.png", color: "amber", tourKey: "quetes", visible: user.canViewQuests && modules.quests },
+        { name: "Quête Ocre", href: `/dashboard/${guildId}/quete-ocre`, imgSrc: "/assets/dofus/modules/dofus_ocre.png", color: "amber", tourKey: "ocre", visible: user.canViewOcre && modules.ocre },
     ];
 
     // 4. OUTILS
     const NAV_TOOLS: any[] = [
-        { name: "Donjons & Quêtes", href: `/dashboard/${guildId}/donjons-et-quetes`, icon: Swords, imgSrc: "/assets/nav/boss.png", color: "indigo", tourKey: "donjons", visible: user.canViewQuests && modules.donjons },
-        { name: "Songes", href: `/dashboard/${guildId}/songes`, icon: Sparkles, imgSrc: "/assets/nav/infinite.png", color: "indigo", tourKey: "songes", visible: user.canViewSonges && modules.songes },
-        { name: "Galerie Guilde", href: `/dashboard/${guildId}/galerie-stuff`, icon: Star, imgSrc: "/assets/nav/panoplie.png", color: "indigo", tourKey: "galerie", visible: user.canViewStuffGallery && modules.gallery },
-        { name: "Services Guilde", href: `/dashboard/${guildId}/services`, icon: Activity, imgSrc: "/assets/nav/exchange.png", color: "indigo", tourKey: "services", visible: user.canViewServices && modules.services },
+        { name: "Encyclopédie", href: `/dashboard/${guildId}/encyclopedie`, icon: BookOpen, imgSrc: "/assets/dofus/modules/bestiary.png", color: "indigo", visible: user.canViewEncyclopedie && modules.encyclopedie },
+        { name: "Donjons & Quêtes", href: `/dashboard/${guildId}/donjons-et-quetes`, icon: Swords, imgSrc: "/assets/dofus/modules/quest.png", color: "indigo", tourKey: "donjons", visible: user.canViewQuests && modules.donjons },
+        { name: "Songes", href: `/dashboard/${guildId}/songes`, icon: Sparkles, imgSrc: "/assets/dofus/modules/songes_run.png", color: "indigo", tourKey: "songes", visible: user.canViewSonges && modules.songes },
+        { name: "Galerie Guilde", href: `/dashboard/${guildId}/galerie-stuff`, icon: Star, imgSrc: "/assets/dofus/modules/cosmetics.png", color: "indigo", tourKey: "galerie", visible: user.canViewStuffGallery && modules.gallery },
+        { name: "Services Guilde", href: `/dashboard/${guildId}/services`, icon: Activity, imgSrc: "/assets/dofus/modules/key.png", color: "indigo", tourKey: "services", visible: user.canViewServices && modules.services },
         { name: "Marché", href: `/dashboard/${guildId}/marche`, icon: Store, imgSrc: "/assets/dofus/modules/auctionHouseEquipments.png", color: "indigo", tourKey: "marche", visible: user.canViewMarket && modules.marche },
-        { name: "Planning", href: `/dashboard/${guildId}/planning`, icon: CalendarClock, imgSrc: "/assets/nav/hourglass.png", color: "indigo", tourKey: "availability", visible: user.canViewAvailability && modules.availability },
+        { name: "Planning", href: `/dashboard/${guildId}/planning`, icon: CalendarClock, imgSrc: "/assets/dofus/modules/calendar.png", color: "indigo", tourKey: "availability", visible: user.canViewAvailability && modules.availability },
     ];
 
     // 5. AUTRES
     const NAV_OTHERS = [
-        { name: "Mini-Jeux", href: `/dashboard/${guildId}/mini-jeux`, icon: Gamepad2, imgSrc: "/assets/nav/dice.png", color: "cyan", tourKey: "minigames", visible: user.canViewMiniGames && modules.minigames },
-        { name: "Sondages", href: `/dashboard/${guildId}/sondages`, icon: Gavel, imgSrc: "/assets/nav/chat.png", color: "cyan", tourKey: "polls", visible: user.canViewPolls && modules.polls },
+        { name: "Mini-Jeux", href: `/dashboard/${guildId}/mini-jeux`, icon: Gamepad2, imgSrc: "/assets/dofus/modules/dice.png", color: "cyan", tourKey: "minigames", visible: user.canViewMiniGames && modules.minigames },
+        { name: "Sondages", href: `/dashboard/${guildId}/sondages`, icon: Gavel, imgSrc: "/assets/dofus/modules/chat.png", color: "cyan", tourKey: "polls", visible: user.canViewPolls && modules.polls },
         { name: "Carte du Monde", href: `/dashboard/${guildId}/worldmap`, icon: Compass, imgSrc: "/assets/dofus/modules/map.png", color: "cyan", visible: user.canViewWorldmap && modules.worldmap },
     ];
 
@@ -255,15 +258,15 @@ export function AppSidebar({
         ...NAV_TOOLS,
         ...NAV_OTHERS,
         NAV_ADMIN_TOP,
-        { name: "Annuaire", href: `/dashboard/${guildId}/members`, icon: Users, imgSrc: "/assets/nav/genealogy.png", color: "emerald", visible: user.canViewRoster && modules.roster },
-        { name: "Calendrier", href: `/dashboard/${guildId}/calendar`, icon: Calendar, imgSrc: "/assets/nav/calendar.png", color: "emerald", visible: user.canViewCalendar && modules.calendar },
-        { name: "Ressources Dofus", href: `/dashboard/${guildId}/ressources`, icon: BookOpen, imgSrc: "/assets/nav/resources.png", color: "emerald", visible: user.canViewResources && modules.resources },
-        { name: "Commandes Bot Discord", href: `/dashboard/${guildId}/commandes`, icon: Terminal, imgSrc: "/assets/nav/cog.png", color: "emerald", visible: user.canViewCommands && modules.commandes },
+        { name: "Annuaire", href: `/dashboard/${guildId}/members`, icon: Users, imgSrc: "/assets/dofus/modules/social.png", color: "emerald", visible: user.canViewRoster && modules.roster },
+        { name: "Calendrier", href: `/dashboard/${guildId}/calendar`, icon: Calendar, imgSrc: "/assets/dofus/modules/calendar.png", color: "emerald", visible: user.canViewCalendar && modules.calendar },
+        { name: "Ressources Dofus", href: `/dashboard/${guildId}/ressources`, icon: BookOpen, imgSrc: "/assets/dofus/modules/resources.png", color: "emerald", visible: user.canViewResources && modules.resources },
+        { name: "Commandes Bot Discord", href: `/dashboard/${guildId}/commandes`, icon: Terminal, imgSrc: "/assets/dofus/modules/bot_command.png", color: "emerald", visible: user.canViewCommands && modules.commandes },
         { 
             name: "La guilde", 
             href: `/dashboard/${guildId}/guild-hub`, 
             icon: Sparkles, 
-            imgSrc: "/assets/nav/guild.png",
+            imgSrc: "/assets/dofus/modules/guild.png",
             color: "emerald",
             visible: (user.canViewWelcome || user.canViewPresentation),
             aliases: [
@@ -304,6 +307,8 @@ export function AppSidebar({
         (user.canViewMissions && modules.missions && !localPinnedHrefs.includes(`/dashboard/${guildId}/missions`) && !localHiddenHrefs.includes(`/dashboard/${guildId}/missions`)) ||
         (user.canViewSonges && modules.songes && !localPinnedHrefs.includes(`/dashboard/${guildId}/songes`) && !localHiddenHrefs.includes(`/dashboard/${guildId}/songes`)) ||
         (user.canViewLadder && modules.ladder && !localPinnedHrefs.includes(`/dashboard/${guildId}/ladder`) && !localHiddenHrefs.includes(`/dashboard/${guildId}/ladder`)) ||
+        (user.canViewSucces && modules.succes && !localPinnedHrefs.includes(`/dashboard/${guildId}/succes`) && !localHiddenHrefs.includes(`/dashboard/${guildId}/succes`)) ||
+        (user.canViewDefis && modules.defis && !localPinnedHrefs.includes(`/dashboard/${guildId}/defis`) && !localHiddenHrefs.includes(`/dashboard/${guildId}/defis`)) ||
         (user.isMember && user.canViewQuests && modules.quests && !localPinnedHrefs.includes(`/dashboard/${guildId}/quetes-dofus`) && !localHiddenHrefs.includes(`/dashboard/${guildId}/quetes-dofus`)) ||
         (user.canViewOcre && modules.ocre && !localPinnedHrefs.includes(`/dashboard/${guildId}/quete-ocre`) && !localHiddenHrefs.includes(`/dashboard/${guildId}/quete-ocre`))
     );
@@ -609,7 +614,7 @@ export function AppSidebar({
                                                     name: "La guilde", 
                                                     href: `/dashboard/${guildId}/guild-hub`, 
                                                     icon: Sparkles, 
-                                                    imgSrc: "/assets/nav/guild.png",
+                                                    imgSrc: "/assets/dofus/modules/guild.png",
                                                     color: "emerald",
                                                     tourKey: "la-guilde",
                                                     aliases: [
@@ -634,7 +639,7 @@ export function AppSidebar({
                                     !localHiddenHrefs.includes(`/dashboard/${guildId}/members`) && (
                                         <NavItem 
                                             key={`nav-roster`}
-                                                item={{ name: "Annuaire", href: `/dashboard/${guildId}/members`, icon: Users, imgSrc: "/assets/nav/genealogy.png", color: "emerald", tourKey: "annuaire" }} 
+                                                item={{ name: "Annuaire", href: `/dashboard/${guildId}/members`, icon: Users, imgSrc: "/assets/dofus/modules/social.png", color: "emerald", tourKey: "annuaire" }} 
                                             isActive={checkIsActive(`/dashboard/${guildId}/members`)} 
                                             isPinned={false}
                                             onPin={handleTogglePin}
@@ -649,7 +654,7 @@ export function AppSidebar({
                                     !localHiddenHrefs.includes(`/dashboard/${guildId}/calendar`) && (
                                         <NavItem 
                                             key={`nav-calendar`}
-                                                item={{ name: "Calendrier", href: `/dashboard/${guildId}/calendar`, icon: Calendar, imgSrc: "/assets/nav/calendar.png", color: "emerald", tourKey: "calendar" }} 
+                                                item={{ name: "Calendrier", href: `/dashboard/${guildId}/calendar`, icon: Calendar, imgSrc: "/assets/dofus/modules/calendar.png", color: "emerald", tourKey: "calendar" }} 
                                             isActive={checkIsActive(`/dashboard/${guildId}/calendar`)} 
                                             isPinned={false}
                                             onPin={handleTogglePin}
@@ -664,7 +669,7 @@ export function AppSidebar({
                                     !localHiddenHrefs.includes(`/dashboard/${guildId}/ressources`) && (
                                         <NavItem 
                                             key={`nav-resources`}
-                                                item={{ name: "Ressources Dofus", href: `/dashboard/${guildId}/ressources`, icon: BookOpen, imgSrc: "/assets/nav/resources.png", color: "emerald", tourKey: "ressources" }} 
+                                                item={{ name: "Ressources Dofus", href: `/dashboard/${guildId}/ressources`, icon: BookOpen, imgSrc: "/assets/dofus/modules/resources.png", color: "emerald", tourKey: "ressources" }} 
                                             isActive={checkIsActive(`/dashboard/${guildId}/ressources`)} 
                                             isPinned={false}
                                             onPin={handleTogglePin}
@@ -679,7 +684,7 @@ export function AppSidebar({
                                     !localHiddenHrefs.includes(`/dashboard/${guildId}/commandes`) && (
                                         <NavItem 
                                             key={`nav-commandes`}
-                                                item={{ name: "Commandes Bot Discord", href: `/dashboard/${guildId}/commandes`, icon: Terminal, imgSrc: "/assets/nav/cog.png", color: "emerald", tourKey: "commandes" }} 
+                                                item={{ name: "Commandes Bot Discord", href: `/dashboard/${guildId}/commandes`, icon: Terminal, imgSrc: "/assets/dofus/modules/bot_command.png", color: "emerald", tourKey: "commandes" }} 
                                             isActive={checkIsActive(`/dashboard/${guildId}/commandes`)} 
                                             isPinned={false}
                                             onPin={handleTogglePin}

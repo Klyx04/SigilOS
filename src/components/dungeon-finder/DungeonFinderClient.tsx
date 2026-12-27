@@ -56,6 +56,7 @@ export function DungeonFinderClient({
     const [filters, setFilters] = useState<DjFiltersState>(DEFAULT_FILTERS);
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [initialDungeonId, setInitialDungeonId] = useState<string | undefined>(undefined);
+    const [initialDefiId, setInitialDefiId] = useState<string | undefined>(undefined);
     const handledDeepLink = useRef(false);
 
     const handleRefresh = useCallback(async () => {
@@ -97,17 +98,21 @@ export function DungeonFinderClient({
         };
     }, [guildId]);
 
-    // Pont depuis le module Succès : ?dungeonId= → ouvre le modal de création pré-rempli.
+    // Pont depuis Succès / Défis : ?dungeonId= ou ?defiId= ouvre la création pré-remplie.
     useEffect(() => {
         if (handledDeepLink.current) return;
         const dungeonId = searchParams.get("dungeonId");
-        if (dungeonId) {
+        const defiId = searchParams.get("defiId");
+        if (dungeonId || defiId) {
             handledDeepLink.current = true;
-            setInitialDungeonId(dungeonId);
+            if (dungeonId) setInitialDungeonId(dungeonId);
+            if (defiId) setInitialDefiId(defiId);
             setIsCreateOpen(true);
             const params = new URLSearchParams(searchParams.toString());
             params.delete("dungeonId");
-            router.replace(`${window.location.pathname}?${params.toString()}`, { scroll: false });
+            params.delete("defiId");
+            const qs = params.toString();
+            router.replace(`${window.location.pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
         }
     }, [searchParams, router]);
 
@@ -290,10 +295,12 @@ export function DungeonFinderClient({
                 guildId={guildId}
                 isOpen={isCreateOpen}
                 initialDungeonId={initialDungeonId}
+                initialDefiId={initialDefiId}
                 isDiscordConfigured={isDiscordConfigured}
                 onClose={() => {
                     setIsCreateOpen(false);
                     setInitialDungeonId(undefined);
+                    setInitialDefiId(undefined);
                 }}
                 onCreated={handleRefresh}
             />

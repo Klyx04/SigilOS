@@ -244,6 +244,10 @@ export type UserContext = {
     canViewSucces: boolean;
     canEditOwnSucces: boolean;
     canViewGuildSucces: boolean;
+    /** Module Encyclopédie (fiches de jeu) — membres connectés quand le module est actif. */
+    canViewEncyclopedie: boolean;
+    /** Module Défis de Guilde : voir + cocher « je l'ai fait » (module `defis` + `success:view`). */
+    canViewDefis: boolean;
     /** Éditeur staff des défis PvM de guilde (`challenges:manage` ou admin). */
     canManageChallenges: boolean;
     canViewServices: boolean;
@@ -461,6 +465,8 @@ const GUILD_CONFIG_CACHE_SELECT = {
             minigames: true,
             availability: true,
             succes: true,
+            encyclopedie: true,
+            defis: true,
             // 🐛 FIX (13/09) — `marche` (et `reactionRoles`/`tickets`/`commandes`/`admin`)
             // manquaient ici : `mod.marche` valait donc `undefined` ⇒
             // `applyModule(false, perm)` = false pour TOUT LE MONDE sauf le God
@@ -610,6 +616,8 @@ async function _getUserContext(targetGuildId?: string): Promise<UserContext> {
         canViewSucces: false,
         canEditOwnSucces: false,
         canViewGuildSucces: false,
+        canViewEncyclopedie: false,
+        canViewDefis: false,
         canManageChallenges: false,
         canViewServices: false,
         canViewMarket: false,
@@ -1321,6 +1329,7 @@ async function _getUserContext(targetGuildId?: string): Promise<UserContext> {
     const canEditOwnSucces = canViewSucces;
     const canViewGuildSucces = canViewSucces;
     const canManageChallenges = permissionSet.has(PERMISSIONS.CHALLENGES_MANAGE) || isAdminFinal;
+    const canViewDefis = permissionSet.has(PERMISSIONS.SUCCESS_VIEW) || isAdminFinal;
     const canViewServices = permissionSet.has(PERMISSIONS.GAME_OPERATIONS) || isAdminFinal;
     // Marché — une permission unique porte « participer » (voir, publier, réserver,
     // offrir) ; `market:moderate` est réservée à la modération (sensible).
@@ -1434,7 +1443,9 @@ async function _getUserContext(targetGuildId?: string): Promise<UserContext> {
         canViewSucces: !!applyModule(!!mod?.succes, !!canViewSucces),
         canEditOwnSucces: !!applyModule(!!mod?.succes, !!canEditOwnSucces),
         canViewGuildSucces: !!applyModule(!!mod?.succes, !!canViewGuildSucces),
-        canManageChallenges: !!applyModule(!!mod?.succes, !!canManageChallenges),
+        canViewEncyclopedie: !!applyModule(!!mod?.encyclopedie, true),
+        canViewDefis: !!applyModule(!!mod?.defis, !!canViewDefis),
+        canManageChallenges: !!applyModule(!!mod?.defis, !!canManageChallenges),
         canViewServices: !!applyModule(!!mod?.services, !!canViewServices),
         canViewMarket: !!applyModule(!!mod?.marche, !!canViewMarket),
         canManageMarket: !!applyModule(!!mod?.marche, !!canManageMarket),
@@ -1531,6 +1542,8 @@ async function _getUserContext(targetGuildId?: string): Promise<UserContext> {
         finalContext.canViewSucces = false;
         finalContext.canEditOwnSucces = false;
         finalContext.canViewGuildSucces = false;
+        finalContext.canViewEncyclopedie = false;
+        finalContext.canViewDefis = false;
         finalContext.canManageChallenges = false;
         finalContext.canViewServices = false;
         finalContext.canViewMarket = false;

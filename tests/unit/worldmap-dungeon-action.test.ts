@@ -79,7 +79,7 @@ describe("getWorldmapDungeonFiche — clics carte du monde", () => {
             ["adventure", 40, 221],
         ]);
         expect(d.publicHref).toBe("/boss/zuhul-gardien-de-la-source");
-        expect(d.internalHref).toBe("/dashboard/guild-1/succes?view=titans&titan=zuhul-gardien-de-la-source");
+        expect(d.internalHref).toBe("/dashboard/guild-1/encyclopedie?onglet=titans&titan=zuhul-gardien-de-la-source");
         expect(d.location.zoneLabel).toBe("La Source");
         const roomIds = d.roomMonsters.map((m) => m.id);
         expect(roomIds).toContain(8427);
@@ -115,7 +115,7 @@ describe("getWorldmapDungeonFiche — clics carte du monde", () => {
         expect(d.kind).toBe("titan");
         expect(d.titan).toBeNull();
         expect(d.publicHref).toBe("/boss/gargandyas");
-        expect(d.internalHref).toBe("/dashboard/guild-1/succes?dungeon=gargandyas&view=boss");
+        expect(d.internalHref).toBe("/dashboard/guild-1/encyclopedie?onglet=boss&dungeon=gargandyas");
     });
 
     it("donjon classique en Aventure (213) : fiche de donjon ciblée par son slug", async () => {

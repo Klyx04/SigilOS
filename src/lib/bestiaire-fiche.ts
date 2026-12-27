@@ -27,10 +27,10 @@ export function monsterFicheHref(
     }
 
     // Interne : le boss d'un donjon ouvre la fiche boss (deep-link partagé) ; un avis
-    // de recherche ouvre l'onglet « Fiches Avis » sur SA fiche.
+    // de recherche ouvre l'onglet « Avis » de l'Encyclopédie sur SA fiche.
     const seg = encodeURIComponent(slug);
     if (monster?.ficheKind === "bounty") {
-        return `/dashboard/${encodeURIComponent(guildId)}/succes?view=bounties&dungeon=${seg}`;
+        return `/dashboard/${encodeURIComponent(guildId)}/encyclopedie?onglet=avis&dungeon=${seg}`;
     }
     return dungeonFicheHref(guildId, { slug });
 }

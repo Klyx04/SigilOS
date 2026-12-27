@@ -45,7 +45,7 @@ describe("QuestRow — ligne dense facon Sylvestre (lot 2a)", () => {
     const name = out.indexOf("Voyage, voyage");
     const npc = out.indexOf("Merina");
     const pos = out.indexOf("1,2");
-    const dj = out.indexOf("succes?dungeon=d1");
+    const dj = out.indexOf("encyclopedie?onglet=boss&amp;dungeon=d1");
     expect(icon).toBeGreaterThanOrEqual(0);
     for (const i of [name, npc, pos, dj]) expect(i).toBeGreaterThan(icon);
     expect(name).toBeLessThan(npc);
@@ -55,7 +55,7 @@ describe("QuestRow — ligne dense facon Sylvestre (lot 2a)", () => {
 
   it("donjon : icone cliquable vers la fiche interne", () => {
     const out = html();
-    expect(out).toContain('href="/dashboard/guild-1/succes?dungeon=d1&amp;view=boss"');
+    expect(out).toContain('href="/dashboard/guild-1/encyclopedie?onglet=boss&amp;dungeon=d1"');
   });
 
   it("PNJ sans image : nom en repli (jamais de trou)", () => {

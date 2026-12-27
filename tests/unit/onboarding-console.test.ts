@@ -90,7 +90,8 @@ function allOn(): Record<string, boolean> {
         polls: true, availability: true, logs: true, admin: true,
         reactionRoles: true, tickets: true, quests: true, worldmap: true,
         resources: true, gallery: true, ladderSync: true, manualLadderSync: true,
-        minigames: true, succes: true, commandes: true, marche: true,
+        minigames: true, succes: true, encyclopedie: true, defis: true,
+        commandes: true, marche: true,
         // Module staff « Sondages programmés » (créneaux publiés automatiquement).
         scheduledPolls: true,
     };
@@ -110,10 +111,13 @@ describe("getPermissionsHiddenByModules", () => {
 
     it("masque succès + dispos quand leurs modules sont coupés (ressources : plus de perm dédiée)", () => {
         const hidden = getPermissionsHiddenByModules({
-            ...allOn(), succes: false, resources: false, availability: false, calendar: false,
+            ...allOn(), succes: false, defis: false, resources: false, availability: false, calendar: false,
         });
         expect(hidden).toContain(PERMISSIONS.SUCCESS_VIEW);
+        expect(hidden).toContain(PERMISSIONS.CHALLENGES_MANAGE);
         expect(hidden).toContain(PERMISSIONS.AVAILABILITY_VIEW);
+        // Le module Encyclopédie n'a pas de RBAC dédiée : rien à masquer pour lui.
+        expect(getPermissionsForGuildModule("encyclopedie")).toEqual([]);
     });
 
     it("masque le catalogue des commandes quand le toggle est coupé", () => {
@@ -126,10 +130,11 @@ describe("getPermissionsHiddenByModules", () => {
         expect(getPermissionsForGuildModule("missions")).toEqual(
             expect.arrayContaining([PERMISSIONS.MISSIONS_PLAY, PERMISSIONS.MISSIONS_OFFICER])
         );
-        expect(getPermissionsForGuildModule("succes")).toEqual([
-            PERMISSIONS.SUCCESS_VIEW,
-            PERMISSIONS.CHALLENGES_MANAGE,
-        ]);
+        expect(getPermissionsForGuildModule("succes")).toEqual([PERMISSIONS.SUCCESS_VIEW]);
+        expect(getPermissionsForGuildModule("defis")).toEqual(
+            expect.arrayContaining([PERMISSIONS.SUCCESS_VIEW, PERMISSIONS.CHALLENGES_MANAGE])
+        );
+        expect(getPermissionsForGuildModule("encyclopedie")).toEqual([]);
         expect(getPermissionsForGuildModule("admin")).toEqual([]);
         expect(getPermissionsForGuildModule("inconnu")).toEqual([]);
         expect(GUILD_MODULE_LABELS["missions"]).toBe("Missions");

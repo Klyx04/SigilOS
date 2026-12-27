@@ -670,6 +670,10 @@ model GuildModules {
   manualLadderSync Boolean     @default(true)
   availability     Boolean     @default(false)
   succes           Boolean     @default(false)
+  /// Module « Encyclopédie » (fiches Boss / Avis / Anomalies / Titans / Raids / Monstres).
+  encyclopedie     Boolean     @default(false)
+  /// Module « Défis de Guilde » (défis PvM officiels + custom, palmarès).
+  defis            Boolean     @default(false)
   reactionRoles    Boolean     @default(true)
   tickets          Boolean     @default(false)
   commandes       Boolean     @default(true)
@@ -891,6 +895,10 @@ model UserProfile {
   /** Avis de recherche cochés (par personnage) — cf. UserBountyCompletion. */
   userBountyCompletions      UserBountyCompletion[]
   dungeonProgress            UserDungeonProgress[]
+  /** Recherches actives de succès de donjon (TTL 30 j) — cf. DungeonAchievementSeek. */
+  dungeonAchievementSeeks    DungeonAchievementSeek[]
+  /** Recherches actives d'avis de recherche (TTL 30 j) — cf. BountySeek. */
+  bountySeeks                BountySeek[]
   defiProgress               UserDefiProgress[]
   titanProgress              UserTitanProgress[]
   badges                     UserBadge[]
@@ -1383,6 +1391,8 @@ model Bounty {
   /// personnage : voir `UserBountyCompletion` / `PublicBountyCompletion`.
   userCompletions   UserBountyCompletion[]
   publicCompletions PublicBountyCompletion[]
+  /// Recherches actives d'un avis (TTL 30 j) — cf. BountySeek.
+  seeks             BountySeek[]
 
   @@index([name])
   @@index([zoneName])
@@ -1598,6 +1608,8 @@ model DungeonAchievement {
   /// Coches des **visiteurs** (espace visiteur, rang 57) — table dédiée, D-V1.
   publicAchievedBy PublicDungeonAchievement[]
   userProgress UserDungeonProgress[]
+  /// Recherches actives « je cherche ce succès » (TTL 30 j).
+  seeks        DungeonAchievementSeek[]
 
   @@unique([dungeonId, challengeId])
   @@index([dungeonId])
@@ -1633,6 +1645,39 @@ model UserBountyCompletion {
   @@unique([userId, bountyId, characterSlot])
   @@index([userId, characterSlot])
   @@index([bountyId])
+}
+
+/// Recherche active d'un succès de donjon (« Je cherche ce succès ») — TTL 30 jours.
+/// Une ligne par (profil, succès) ; la validation du succès la supprime.
+model DungeonAchievementSeek {
+  id                   String             @id @default(cuid())
+  profileId            String
+  dungeonAchievementId String
+  expiresAt            DateTime
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+  profile              UserProfile        @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  achievement          DungeonAchievement @relation(fields: [dungeonAchievementId], references: [id], onDelete: Cascade)
+
+  @@unique([profileId, dungeonAchievementId])
+  @@index([dungeonAchievementId, expiresAt])
+  @@index([profileId])
+}
+
+/// Recherche active d'un avis de recherche (« Je cherche cet avis ») — TTL 30 jours.
+model BountySeek {
+  id        String      @id @default(cuid())
+  profileId String
+  bountyId  String
+  expiresAt DateTime
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  profile   UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  bounty    Bounty      @relation(fields: [bountyId], references: [id], onDelete: Cascade)
+
+  @@unique([profileId, bountyId])
+  @@index([bountyId, expiresAt])
+  @@index([profileId])
 }
 
 model Notification {
@@ -2562,6 +2607,8 @@ model Defi {
   /// Fenêtre d'événement. Si `isPermanent` = true, le défi est dispo en permanence sur le jeu
   /// (startDate/endDate ignorés) ; sinon `startDate` (début) et `endDate` (fin) bornent l'événement.
   isPermanent  Boolean  @default(true)
+  /// Défi officiel (copie d'un ancien défi global God, `legacy_*`) vs défi custom créé par le staff.
+  isOfficial   Boolean  @default(false)
   startDate    DateTime?
   endDate      DateTime?
   createdAt    DateTime @default(now())

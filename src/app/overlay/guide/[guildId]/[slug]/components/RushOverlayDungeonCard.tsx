@@ -35,7 +35,7 @@ interface RushOverlayDungeonCardProps {
  *
  * Destination du lien, déduite de `guildId` par la règle partagée `isPublicOverlay` :
  *   · **public** → `/boss/<slug|id>` (fiche publique, hors guilde) ;
- *   · **interne** → `/dashboard/<guildId>/succes?dungeon=<slug|id>&view=boss` (fiche boss
+ *   · **interne** → `/dashboard/<guildId>/encyclopedie?onglet=boss&dungeon=<slug|id>` (fiche boss
  *     du module).
  *
  * La donnée de jeu porte l'immersion (vignette officielle du boss + nom du donjon) ; le

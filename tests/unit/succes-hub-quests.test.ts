@@ -3,279 +3,228 @@ import fs from "node:fs";
 import path from "node:path";
 
 /**
- * Refonte Succès : hub en 4 gros blocs (style Guides) + quêtes dans
- * l'onglet de chaque fiche boss / titan, suppression de la vue globale
- * « Quêtes & Succès » (succès dupliqués de « Mes Succès »).
+ * Refonte Succès & Avis (27/12/2026) — 3 modules :
+ *  · Succès & Avis : onglets Donjons / Avis, bascule Moi | Guilde, liste unique ;
+ *  · Encyclopédie : fiches Boss / Avis / Anomalies / Titans / Raids / Monstres ;
+ *  · Défis de Guilde : officiels/perpétuels + custom, palmarès, barre compacte.
+ * Les anciens liens `?view=…` restent redirigés côté serveur.
  */
 
 const REPO_ROOT = path.resolve(__dirname, "../..");
 const readSource = (relativePath: string) => fs.readFileSync(path.join(REPO_ROOT, relativePath), "utf8");
 const exists = (relativePath: string) => fs.existsSync(path.join(REPO_ROOT, relativePath));
 
-describe("succes hub — 4 blocs + retour", () => {
-    it("affiche les 4 blocs (Mes Succès, Succès Commun, Fiches, Défi), sans la vue globale", () => {
-        const src = readSource("src/components/succes/SuccesClient.tsx");
-        expect(src).toContain("Mes Succès");
-        expect(src).toContain("Succès Commun");
-        expect(src).toContain("Fiches");
-        expect(src).toContain("Défi");
-        expect(src).not.toContain("SuccesQuestsTab");
-        expect(src).not.toContain('view === "quetes"');
-    });
+describe("Succès & Avis — fusion en un écran à onglets", () => {
+  const CLIENT = readSource("src/components/succes/SuccesAvisClient.tsx");
+  const PAGE = readSource("src/app/dashboard/[guildId]/succes/page.tsx");
 
-    it("ouvre sur le menu par défaut, avec un bouton de retour dans les vues", () => {
-        const src = readSource("src/components/succes/SuccesClient.tsx");
-        expect(src).toContain('"menu"');
-        expect(src).toContain("Retour au menu Succès");
-    });
+  it("la page /succes rend Succès & Avis et redirige les anciens ?view=", () => {
+    expect(PAGE).toContain("<SuccesAvisClient");
+    expect(PAGE).toContain("Succès & Avis");
+    expect(PAGE).toContain('rawView === "defi"');
+    expect(PAGE).toContain("/defis");
+    expect(PAGE).toContain("FICHE_VIEW_TO_TAB");
+    expect(PAGE).toContain("/encyclopedie");
+    expect(PAGE).toContain('rawView === "avis"');
+    expect(PAGE).toContain('rawView === "guilde"');
+  });
 
-    it("redirige l'ancien ?view=quetes vers la fiche boss avec l'onglet quêtes", () => {
-        const src = readSource("src/components/succes/SuccesClient.tsx");
-        expect(src).toContain('rawView === "quetes"');
-        expect(src).toContain('params.set("view", "boss")');
-        expect(src).toContain('params.set("onglet", "quetes")');
-    });
+  it("une seule liste maître, onglets Donjons/Avis et bascule Moi | Guilde", () => {
+    expect(CLIENT).toContain("filteredDungeons.map((dungeon) =>");
+    expect(CLIENT).toContain("SuccesAvisTracker");
+    expect(CLIENT).toContain("CompareGroupModal");
+    expect(CLIENT).toContain('mode === item');
+    expect(CLIENT).toContain("Comparer un groupe");
+    expect(CLIENT).toContain("SuccesMemberDrawer");
+    expect(CLIENT).toContain("Je cherche");
+    expect(CLIENT).toContain("toggleAchievementSeek");
+    expect(CLIENT).toContain("Voir la fiche du boss");
+    // L'onglet Anomalies vit à côté de Donjons / Avis de recherche (pas dans la barre de filtres).
+    expect(CLIENT).toContain("Anomalies");
+    expect(CLIENT).not.toContain('data-tour="succes-filter-anomaly"');
+    expect(CLIENT).toContain("updateParams({ onglet: null, anomaly: \"1\" })");
+  });
 
-    it("sous-sélecteur : assets distinctifs bruts (ano1, avitons, titan) en 20px, jamais maskés", () => {
-        const src = readSource("src/components/succes/SuccesClient.tsx");
-        expect(src).toContain("/assets/missions/ano1.png");
-        expect(src).toContain("/assets/dofus/icons/titan.png");
-        expect(src).toContain("w-5 h-5 object-contain");
-        expect(src).not.toContain("AssetIcon");
-        expect(src).not.toContain("maskImage");
-    });
+  it("les écrans jumeaux supprimés ne reviennent pas (pas de doublon)", () => {
+    expect(exists("src/components/succes/SuccesClient.tsx")).toBe(false);
+    expect(exists("src/components/succes/SuccesTracker.tsx")).toBe(false);
+    expect(exists("src/components/succes/SuccesDirectory.tsx")).toBe(false);
+    expect(exists("src/components/succes/SuccesAvisDirectory.tsx")).toBe(false);
+  });
 
-    it("garde les liens profonds (boss, anomalies, avis, titans, moi, guilde, defi)", () => {
-        const src = readSource("src/components/succes/SuccesClient.tsx");
-        for (const v of ["boss", "anomalies", "bounties", "titans", '"moi"', '"guilde"', '"defi"']) {
-            expect(src, v).toContain(v);
-        }
-    });
-
-    it("vue globale supprimée (zéro doublon de succès)", () => {
-        expect(exists("src/components/succes/SuccesQuestsTab.tsx")).toBe(false);
-    });
+  it("les avis sont cochables et « Je cherche » dans le même écran", () => {
+    const avis = readSource("src/components/succes/SuccesAvisTracker.tsx");
+    expect(avis).toContain("toggleUserBounty");
+    expect(avis).toContain("toggleBountySeek");
+    expect(avis).toContain("Marquer fait");
+    expect(avis).toContain("Je cherche");
+    expect(avis).toContain("SuccesMemberDrawer");
+    expect(avis).toContain("getBountyGuildSummary");
+  });
 });
 
-describe("onglet Quêtes des fiches boss / titans", () => {
-    it("fiche boss : onglet Quêtes via la source unique, boss classiques uniquement", () => {
-        const src = readSource("src/components/succes/SuccesBossGuide.tsx");
-        expect(src).toContain("SuccesBossQuests");
-        // Libellé + ordre des onglets : source unique partagée avec la fiche publique.
-        expect(src).toContain("buildBossFicheTabs");
-        expect(src).toContain("!selected.isAnomalyBoss");
-        expect(src).toContain('detailTab === "quests"');
-        // Un boss d'anomalie n'a jamais de quête liée (compteur forcé à 0 ⇒ onglet masqué).
-        expect(src).toContain("quests: selected?.isAnomalyBoss ? 0 : questCount");
-    });
+describe("Encyclopédie — module dédié (sidebar Outils)", () => {
+  const PAGE = readSource("src/app/dashboard/[guildId]/encyclopedie/page.tsx");
+  const CLIENT = readSource("src/components/encyclopedie/EncyclopedieClient.tsx");
 
-    it("fiche boss : réutilise les quêtes déjà chargées (zéro requête en plus)", () => {
-        const src = readSource("src/components/succes/SuccesBossGuide.tsx");
-        expect(src).toContain("linkedQuestsByDungeon[selected.id]");
-        // Le fetch existait déjà mais n'était jamais affiché (donnée morte).
-        expect(src).toContain("getLinkedQuests(guildId, d.name, d.bossName");
-    });
+  it("la page est gardée par le module encyclopedie + canViewEncyclopedie", () => {
+    expect(PAGE).toContain('isModuleEnabled(guildId, "encyclopedie")');
+    expect(PAGE).toContain("user.canViewEncyclopedie");
+    expect(PAGE).toContain("<EncyclopedieClient");
+    expect(PAGE).toContain("gouache");
+  });
 
-    it("fiche boss : ?onglet=quetes ouvre directement les quêtes", () => {
-        const src = readSource("src/components/succes/SuccesBossGuide.tsx");
-        expect(src).toContain('searchParams.get("onglet") === "quetes"');
-    });
+  it("six onglets de fiches, chacun branché sur sa source", () => {
+    for (const id of ["boss", "avis", "anomalies", "titans", "raids", "monstres"]) {
+      expect(CLIENT).toContain(`id: "${id}"`);
+    }
+    expect(CLIENT).toContain("SuccesBossGuide");
+    expect(CLIENT).toContain("SuccesTitanTab");
+    expect(CLIENT).toContain("SuccesMonstresTab");
+    expect(CLIENT).toContain("SuccesAvisTab");
+    expect(CLIENT).toContain('scope="anomalie"');
+    expect(CLIENT).toContain('scope="raid"');
+  });
 
-    it("fiche titan : onglet Quêtes alimenté par getLinkedQuests", () => {
-        const src = readSource("src/components/succes/SuccesTitanTab.tsx");
-        expect(src).toContain("SuccesBossQuests");
-        expect(src).toContain("Quêtes (");
-        expect(src).toContain("getLinkedQuests(guildId, selected.name, selected.name");
-        expect(src).toContain('detailTab === "quetes"');
-    });
+  it("la sidebar expose Encyclopédie dans Outils et Défis dans Progression", () => {
+    const sidebar = readSource("src/components/layout/app-sidebar.tsx");
+    expect(sidebar).toContain('name: "Encyclopédie"');
+    expect(sidebar).toContain("/encyclopedie");
+    expect(sidebar).toContain("user.canViewEncyclopedie && modules.encyclopedie");
+    expect(sidebar).toContain('name: "Défis de Guilde"');
+    expect(sidebar).toContain("user.canViewDefis && modules.defis");
+    expect(sidebar).not.toContain("Succès/Fiches BOSS");
+    expect(sidebar).toContain('name: "Succès"');
+  });
 
-    it("affichage partagé : le bloc Quêtes ne duplique pas les succès du donjon", () => {
-        const src = readSource("src/components/succes/SuccesBossQuests.tsx");
-        expect(src).toContain("Quêtes liées");
-        expect(src).not.toContain("Succès du Donjon");
-        expect(src).not.toContain("SUCCÈS DU DONJON");
-        // Les succès vivent dans l'onglet dédié de la fiche, rendu par le composant
-        // PARTAGÉ de la fiche publique (source unique, aucun recodage).
-        const fiche = readSource("src/components/succes/SuccesBossGuide.tsx");
-        expect(fiche).toContain("PublicBossAchievementsTab");
-    });
+  it("les fiches gardent l'onglet Quêtes, la mécanique et la source partagée", () => {
+    const guide = readSource("src/components/succes/SuccesBossGuide.tsx");
+    expect(guide).toContain("SuccesBossQuests");
+    expect(guide).toContain("buildBossFicheTabs");
+    expect(guide).toContain("questTabRequested");
+    expect(guide).toContain("ongletDetail");
+    const titan = readSource("src/components/succes/SuccesTitanTab.tsx");
+    expect(titan).toContain("SuccesBossQuests");
+    const quests = readSource("src/components/succes/SuccesBossQuests.tsx");
+    expect(quests).toContain("Quêtes liées");
+    expect(quests).not.toContain("SUCCÈS DU DONJON");
+  });
 });
 
-describe("anti-slop du nouveau code", () => {
-    it("hub : cartes neutres, aucune pastille teintée — l'immersion vient des assets nus", () => {
-        const src = readSource("src/components/succes/SuccesClient.tsx");
-        for (const tint of ["bg-success/10", "bg-info/10", "bg-warning/10"]) {
-            expect(src, tint).not.toContain(tint);
-        }
-        expect(src).toContain("tracking-[0.18em]");
-        expect(src).toContain("Encyclopédie");
-    });
+describe("Défis de Guilde — page dédiée, origine et palmarès", () => {
+  const PAGE = readSource("src/app/dashboard/[guildId]/defis/page.tsx");
+  const TAB = readSource("src/components/succes/SuccesDefiTab.tsx");
+  const ACTIONS = readSource("src/server/actions/defi-actions.ts");
+  const MIGRATION = readSource(
+    "prisma/migrations/20270216000000_add_encyclopedie_defis_modules/migration.sql"
+  );
 
-    it("hub + quêtes : aucun gradient, blur, ombre XL ni emoji", () => {
-        for (const f of [
-            "src/components/succes/SuccesClient.tsx",
-            "src/components/succes/SuccesBossQuests.tsx",
-        ]) {
-            const src = readSource(f);
-            expect(src, `${f} gradient`).not.toContain("bg-gradient");
-            expect(src, `${f} blur`).not.toContain("blur-");
-            expect(src, `${f} shadow-xl`).not.toContain("shadow-xl");
-            expect(src, `${f} shadow-2xl`).not.toContain("shadow-2xl");
-        }
-        const quests = readSource("src/components/succes/SuccesBossQuests.tsx");
-        for (const emoji of ["👑", "✨", "✔", "🔴", "🟢"]) {
-            expect(quests, `emoji ${emoji}`).not.toContain(emoji);
-        }
-    });
+  it("la page est gardée par le module defis + canViewDefis", () => {
+    expect(PAGE).toContain('isModuleEnabled(guildId, "defis")');
+    expect(PAGE).toContain("user.canViewDefis");
+    expect(PAGE).toContain("canManage={user.canManageChallenges}");
+    expect(PAGE).toContain("gouache");
+  });
+
+  it("officiels/perpétuels vs custom + palmarès + barre d'action compacte", () => {
+    expect(ACTIONS).toContain("isOfficial: boolean;");
+    expect(ACTIONS).toContain("isOfficial: false");
+    expect(TAB).toContain("Officiels & perpétuels");
+    expect(TAB).toContain("Défis de la guilde");
+    expect(TAB).toContain("Palmarès des défis");
+    expect(TAB).toContain("da-defis-actionbar");
+    expect(TAB).toContain("da-defis-visual");
+    expect(TAB).toContain("Organiser une sortie");
+    expect(TAB).toContain("defiId=");
+    expect(TAB).toContain("object-contain");
+    expect(TAB).not.toContain("w-full rounded-xl py-3 text-sm font-semibold");
+  });
+
+  it("la migration ajoute les modules et marque les copies legacy comme officielles", () => {
+    expect(MIGRATION).toContain('ADD COLUMN IF NOT EXISTS "encyclopedie"');
+    expect(MIGRATION).toContain('ADD COLUMN IF NOT EXISTS "defis"');
+    expect(MIGRATION).toContain('ADD COLUMN IF NOT EXISTS "isOfficial"');
+    expect(MIGRATION).toContain("WHERE \"succes\" = true");
+    expect(MIGRATION).toContain("LIKE 'legacy");
+    expect(MIGRATION).not.toMatch(/DROP\s+(TABLE|COLUMN)\b/i);
+  });
+
+  it("le deep link defiId ouvre la création de post préremplie", () => {
+    const finder = readSource("src/components/dungeon-finder/DungeonFinderClient.tsx");
+    const modal = readSource("src/components/dungeon-finder/DjPostCreateModal.tsx");
+    expect(finder).toContain('searchParams.get("defiId")');
+    expect(finder).toContain("initialDefiId");
+    expect(modal).toContain("initialDefiId");
+    expect(modal).toContain('setMode("DEFI")');
+  });
 });
 
-describe("déslop mes succès + succès commun — couleur en micro-indicateurs, jamais en fond", () => {
-    it("mes succès : aucun fond teinté, aucun gradient, aucun bouton contouré bleu", () => {
-        const src = readSource("src/components/succes/SuccesTracker.tsx");
-        for (const banned of ["bg-success/10", "bg-info/10", "bg-warning/15", "bg-gradient", "border-warning/50", "border-info/30 bg-info/10", "border-warning/40 bg-warning/15"]) {
-            expect(src, banned).not.toContain(banned);
-        }
-        expect(src).not.toContain("🏆");
-    });
+describe("DA Gouache et anti-slop des nouveaux écrans", () => {
+  const files = [
+    "src/components/succes/SuccesAvisClient.tsx",
+    "src/components/succes/SuccesAvisTracker.tsx",
+    "src/components/succes/SuccesMemberDrawer.tsx",
+    "src/components/succes/CompareGroupModal.tsx",
+    "src/components/encyclopedie/EncyclopedieClient.tsx",
+    "src/components/succes/SuccesDefiTab.tsx",
+  ];
 
-    it("succès commun : pills neutres + pastille 6px, titres neutres, sans emoji", () => {
-        const src = readSource("src/components/succes/SuccesDirectory.tsx");
-        for (const banned of ["bg-danger/5", "bg-success/10", "bg-info/10", "border-warning/50", "🎉"]) {
-            expect(src, banned).not.toContain(banned);
-        }
-        expect(src).toContain("MemberRow");
-        expect(src).toContain("text-muted-foreground");
-    });
+  it("aucun gradient, blur, shadow-xl/2xl ni emoji dans le code neuf", () => {
+    for (const file of files) {
+      const src = readSource(file);
+      expect(src, `${file} gradient`).not.toContain("bg-gradient");
+      expect(src, `${file} blur`).not.toContain("blur-");
+      expect(src, `${file} shadow-xl`).not.toContain("shadow-xl");
+      expect(src, `${file} shadow-2xl`).not.toContain("shadow-2xl");
+      for (const emoji of ["🏆", "🎉", "👑", "✨"]) {
+        expect(src, `${file} emoji ${emoji}`).not.toContain(emoji);
+      }
+    }
+  });
 
-    it("fiches boss : un seul onglet Sorts (mécaniques clés + détail fusionnés)", () => {
-        const src = readSource("src/components/succes/SuccesBossGuide.tsx");
-        // Un seul onglet de sorts, il porte le compte de sorts.
-        expect(src).toContain("Sorts (");
-        // Les « mécaniques clés » = le passif officiel Unity, rendu dans ce même onglet.
-        expect(src).toContain("BossMechanicsView");
-        // Le détail complet vit dans le même onglet (pas d'onglet séparé ni de doublon).
-        expect(src).toContain("Tous les sorts (");
-        expect(src).not.toContain('"overview"');
-        expect(src).not.toContain("Sorts détaillés (");
-    });
+  it("les racines des 3 pages portent la portée DA + da-portal + en-tête gouache", () => {
+    for (const page of [
+      "src/app/dashboard/[guildId]/succes/page.tsx",
+      "src/app/dashboard/[guildId]/encyclopedie/page.tsx",
+      "src/app/dashboard/[guildId]/defis/page.tsx",
+    ]) {
+      const src = readSource(page);
+      expect(src, page).toContain("DA_DASHBOARD_SCOPE");
+      expect(src, page).toContain("da-portal");
+      expect(src, page).toContain("gouache");
+      expect(src, page).toContain("sceneSrc=");
+    }
+  });
 
-    it("sorts détaillés : chaque sort est replié par défaut (accordéon, reset à chaque fiche)", () => {
-        const src = readSource("src/components/succes/SuccesBossGuide.tsx");
-        expect(src).toContain("const [expandedSpells, setExpandedSpells] = useState<Record<number, boolean>>({})");
-        expect(src).toContain("toggleSpellExpanded");
-        // Reset à chaque changement de fiche : aucun dépliage ne survit à la navigation.
-        expect(src).toContain("setExpandedSpells({})");
-    });
+  it("le CSS Gouache style les 3 modules avec des tokens --da-*", () => {
+    const css = readSource("src/app/da-wakfu.css");
+    for (const cls of [".da-succes-panel", ".da-encyclo-tabs", ".da-defis-actionbar", ".da-succes-utils"]) {
+      expect(css, cls).toContain(cls);
+    }
+    const start = css.indexOf("Refonte Succès & Avis");
+    const block = css.slice(start);
+    expect(block).toContain("var(--da-card)");
+    expect(block).toContain("var(--da-acc)");
+    expect(block).not.toMatch(/#[0-9a-f]{3,8}/i);
+  });
 });
 
-describe("encyclopédie boss — rangs, caractéristiques, propriétés (données siphonnées)", () => {
-    it("section encyclo : identité, rangs, tableau, résistances, propriétés", () => {
-        const src = readSource("src/components/succes/SuccesBossEncyclo.tsx");
-        for (const expected of ["Rang :", "Caractéristiques", "Résistances", "Propriétés", "Esquive PA", "Esquive PM"]) {
-            expect(src, expected).toContain(expected);
-        }
-        expect(src).toContain("/assets/dofus/stats/pv.png");
-        expect(src).toContain("/assets/dofus/stats/sagesse.png");
-        // Grille dense (pavé resserré) : pas de divide-y plein panneau.
-        expect(src).toContain("xl:grid-cols-4");
-        expect(src).not.toContain("divide-y");
-    });
+describe("Tutoriel + documentation à jour", () => {
+  it("le tour parle des onglets, de Je cherche et du comparateur (plus du menu 4 blocs)", () => {
+    const tour = readSource("src/components/tour/tour-provider.tsx");
+    expect(tour).toContain("Succès & Avis");
+    expect(tour).toContain("Comparer un groupe");
+    expect(tour).toContain("Je cherche");
+    expect(tour).not.toContain("Menu du Module Succès");
+    expect(tour).not.toContain("Onglet Défis & Événements");
+  });
 
-    it("encyclo : ligne Donjons façon DofusDB (donnée locale, jamais inventée)", () => {
-        const src = readSource("src/components/succes/SuccesBossEncyclo.tsx");
-        expect(src).toContain("Donjons:");
-        expect(src).toContain("dungeonName");
-    });
-
-    it("encyclo : aucun champ inventé — absent ⇒ masqué + note de synchronisation", () => {
-        const src = readSource("src/components/succes/SuccesBossEncyclo.tsx");
-        expect(src).toContain("en cours de synchronisation");
-        expect(src).not.toContain("👑");
-        expect(src).not.toContain("✨");
-    });
-
-    it("fiche boss : section encyclo branchée, paliers et barre unifiée supprimés", () => {
-        const src = readSource("src/components/succes/SuccesBossGuide.tsx");
-        expect(src).toContain("SuccesBossEncyclo");
-        expect(src).not.toContain("Paliers de Grades");
-        expect(src).not.toContain("Grades & Paliers");
-        expect(src).not.toContain("Barre unifiée PV/PA/PM");
-    });
-});
-
-describe("overlay encyclopédie — 4e onglet Butin, stats lisibles", () => {
-    it("4 onglets dont Butin, drops sortis de l'onglet Stats", () => {
-        const src = readSource("src/components/boss-overlay/BossOverlayClient.tsx");
-        expect(src).toContain('"loot"');
-        expect(src).toContain('label: isEn ? "Loot" : "Butin"');
-        expect(src).toContain('tab === "loot"');
-        expect(src).toContain("Aucun butin");
-    });
-
-    it("stats et résistances agrandies (lisibles en overlay)", () => {
-        const src = readSource("src/components/boss-overlay/BossOverlayClient.tsx");
-        expect(src).toContain("text-[15px]");
-        expect(src).toContain("w-5 h-5 object-contain");
-        expect(src).toContain("flex-1 h-1 rounded-full");
-    });
-});
-
-describe("encyclo — pictos via le référentiel officiel (module stuff)", () => {
-    it("Force/Intel/Chance/Agi passent par dofus-stats-theme, jamais en dur", () => {
-        const src = readSource("src/components/succes/SuccesBossEncyclo.tsx");
-        expect(src).toContain("resolveDofusStatTheme");
-        expect(src).toContain("dofusStatAssetUrl");
-        expect(src).not.toContain("/assets/module-succes/terre.png");
-        expect(src).not.toContain("/assets/module-succes/Intelligence.png");
-    });
-});
-
-describe("succès commun — listes denses + pagination, jamais d'empilement", () => {
-    it("colonnes membres en lignes denses paginées (24/page), sans pills ni bouton empileur", () => {
-        const src = readSource("src/components/succes/SuccesDirectory.tsx");
-        expect(src).not.toContain("MemberPill");
-        expect(src).not.toContain("24 de plus");
-        expect(src).not.toContain("onShowMore");
-        expect(src).toContain("MEMBER_PAGE_SIZE = 24");
-        expect(src).toContain("sur {members.length}");
-    });
-});
-
-describe("avis de recherche — homogène aux fiches boss", () => {
-    it("ouvre un avis à l'arrivée (jamais d'écran vide), via la section encyclo partagée", () => {
-        // Le rendu d'une fiche d'avis vit dans `BountyFicheView` (partagé avec la carte).
-        const src = readSource("src/components/succes/BountyFicheView.tsx");
-        expect(src).toContain("SuccesBossEncyclo");
-        expect(src).not.toContain("Choisissez un avis de recherche");
-        // L'hôte (module Succès) ouvre le premier avis d'office — jamais d'écran vide.
-        const host = readSource("src/components/succes/SuccesAvisTab.tsx");
-        expect(host).toContain("autoSelectedRef");
-        expect(host).toContain("<BountyFicheView");
-    });
-
-    it("onglets soulignés comme les fiches boss, sans rose ni pastilles", () => {
-        const src = readSource("src/components/succes/BountyFicheView.tsx");
-        expect(src).toContain("border-foreground/60 text-foreground");
-        expect(src).not.toContain("rose-500");
-        expect(src).not.toContain("rose-400");
-        expect(src).not.toContain("bg-warning/15");
-    });
-});
-
-describe("tutoriel + documentation", () => {
-    it("tour revu : menu 4 blocs + quêtes dans les fiches, plus de Sept vues", () => {
-        const src = readSource("src/components/tour/tour-provider.tsx");
-        expect(src).toContain("Menu du Module Succès");
-        expect(src).toContain("Fiches & Quêtes liées");
-        expect(src).toContain("Kardorim");
-        expect(src).not.toContain("Sept vues complémentaires");
-        expect(src).not.toContain("« Quêtes & Succès » pour les quêtes associées");
-    });
-
-    it("doc du module : hub 4 blocs + onglet Quêtes, sans vue globale", () => {
-        const src = readSource("src/lib/docs-catalog.ts");
-        expect(src).toContain("quatre blocs");
-        expect(src).toContain("onglet <strong>Quêtes</strong>");
-        expect(src).not.toContain("<strong>Quêtes &amp; Succès :</strong>");
-    });
+  it("la doc du module décrit les 2 onglets et les modules séparés", () => {
+    const doc = readSource("src/lib/docs-catalog.ts");
+    expect(doc).toContain("Un module, deux onglets");
+    expect(doc).toContain("Comparer un groupe");
+    expect(doc).toContain("slug: 'encyclopedie'");
+    expect(doc).toContain("slug: 'defis'");
+    expect(doc).not.toContain("quatre blocs");
+  });
 });

@@ -53,9 +53,9 @@
 
 ## Retours bêta du 27/12/2026 — Lot B (livré)
 
-- **Onglet Raids dans Succès & Avis** : catalogue pur `src/lib/raid-achievements.ts` dérivé du client (catégorie Raid 208) — 2 raids (Sanctuaire des Jardins éternels, Gouffre du Gigalodon), **8 succès simples cochables**, **19 monstres objectifs**.
-- **Persistance sans migration** : `src/server/raid-achievements.ts` matérialise de façon idempotente 2 `Dungeon` (`isRaidBoss = true`, ids `raid-*`), 8 `Challenge` et 8 `DungeonAchievement` (ids déterministes `raid-ach-9043`…) ; `getRaidAchievements` (auth + `canViewSucces`) les lit, `toggleAchievementCompleted`/`toggleDungeonAchievements` valident la cible de raid et garantissent les lignes avant écriture.
-- **Donjons** : `getDungeonsWithAchievements` exclut les lignes synthétiques Raids ; `SuccesAvisClient` filtre sur la donnée (`Donjons` = ni anomalie ni raid ; `Anomalies` = `isAnomalyBoss` ; `Raids` = `isRaidBoss` + `?onglet=raids`) et affiche les monstres associés sous chaque succès (`RaidMobChips`).
+- **Onglet Raids dans Succès & Avis** : catalogue pur `src/lib/raid-achievements.ts` dérivé du client (catégorie Raid 208) — 2 raids (Sanctuaire des Jardins éternels, Gouffre du Gigalodon), **8 groupes de succès** et **22 objectifs granulaires cochables** (19 monstres + Exploration ×2 + Sel), regroupés visuellement par succès.
+- **Persistance sans migration** : `src/server/raid-achievements.ts` matérialise de façon idempotente 2 `Dungeon` (`isRaidBoss = true`, ids `raid-*`), 22 `Challenge` et 22 `DungeonAchievement` (ids déterministes `raid-ach-9044-8278`… / `raid-ach-9043` pour Exploration) ; `getRaidAchievements` (auth + `canViewSucces`) les lit, `toggleAchievementCompleted`/`toggleDungeonAchievements` valident la cible de raid granulaire et garantissent les lignes avant écriture.
+- **Donjons** : `getDungeonsWithAchievements` exclut les lignes synthétiques Raids ; `SuccesAvisClient` filtre sur la donnée (`Donjons` = ni anomalie ni raid ; `Anomalies` = `isAnomalyBoss` ; `Raids` = `isRaidBoss` + `?onglet=raids`) ; chaque monstre objectif a sa coche simple, son sprite réel (`/api/assets-dofus/monsters/<id>`) et le libellé du succès parent ; visuels de raid = sprites réels du client (Reine Écarlate 2601, Willorque 2635) et icône d'onglet locale `crossedSwords.png` (jamais d'illustration IA ni de picto générique).
 
 ## Retours bêta du 27/12/2026 — Lot C (livré)
 

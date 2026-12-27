@@ -1,10 +1,12 @@
 "use server";
 
 import { z } from "zod";
-import { db } from "@/lib/prisma";
 import { successIconUrl } from "@/lib/achievement-icon";
-import { RAID_CATALOG, type RaidTabEntry } from "@/lib/raid-achievements";
-import { visibleDungeonAchievements } from "@/lib/dungeon-no-achievement";
+import {
+  RAID_CATALOG,
+  listRaidObjectives,
+  type RaidTabEntry,
+} from "@/lib/raid-achievements";
 import { logger } from "@/lib/logger";
 import { getUserContext } from "@/server/actions/user-actions";
 import { ensureRaidCatalogRows } from "@/server/raid-achievements";
@@ -12,9 +14,9 @@ import { ensureRaidCatalogRows } from "@/server/raid-achievements";
 const GuildSchema = z.object({ guildId: z.string().min(1).max(64) });
 
 /**
- * Catalogue de l'onglet **Raids** (2 raids, 8 succès, 19 monstres objectifs).
- * Gardé par l'auth + `canViewSucces` ; matérialise les lignes de jeu déterministes au premier
- * appel (idempotent, zéro migration) puis lit l'état en base.
+ * Catalogue de l'onglet **Raids** : 2 raids, **22 objectifs granulaires** (19 monstres + 3
+ * objectifs sans monstre) cochables individuellement. Gardé par l'auth + `canViewSucces` ;
+ * matérialise les lignes de jeu déterministes au premier appel (idempotent, zéro migration).
  */
 export async function getRaidAchievements(
   rawGuildId: string
@@ -26,39 +28,49 @@ export async function getRaidAchievements(
 
   try {
     await ensureRaidCatalogRows();
-    const rows = await db.dungeon.findMany({
-      where: { id: { in: RAID_CATALOG.map((raid) => raid.dungeonId) } },
-      include: {
-        achievements: {
-          include: {
-            challenge: { select: { id: true, name: true, iconUrl: true, slug: true } },
-          },
-        },
-      },
-    });
+    const objectives = listRaidObjectives();
 
     const data: RaidTabEntry[] = RAID_CATALOG.map((raid) => {
-      const row = rows.find((item) => item.id === raid.dungeonId);
-      const visible = visibleDungeonAchievements(row?.achievements ?? []);
-      const achievements = raid.achievements.map((definition) => {
-        const found: any = visible.find(
-          (item: any) =>
-            item.id === definition.achievementId || item.challengeId === definition.challengeId
-        );
-        const iconUrl =
-          found?.imageUrl ?? found?.challenge?.iconUrl ?? successIconUrl(definition.iconId);
+      const raidObjectives = objectives.filter((objective) =>
+        raid.achievements.some((achievement) => achievement.key === objective.groupKey)
+      );
+      let previousGroup = "";
+      let groupIndex = -1;
+      let groupTotal = 0;
+      const achievements = raidObjectives.map((objective) => {
+        if (objective.groupKey !== previousGroup) {
+          previousGroup = objective.groupKey;
+          groupIndex = 0;
+          groupTotal = raidObjectives.filter(
+            (item) => item.groupKey === objective.groupKey
+          ).length;
+        } else {
+          groupIndex += 1;
+        }
+        const iconUrl = successIconUrl(objective.iconId);
+        const groupIconUrl = successIconUrl(objective.groupIconId);
+        const mobImageUrl = objective.mob
+          ? `/api/assets-dofus/monsters/${objective.mob.id}`
+          : null;
         return {
-          id: (found?.id as string | undefined) ?? definition.achievementId,
-          points: typeof found?.points === "number" ? found.points : definition.points,
-          description:
-            (found?.description as string | null | undefined) ?? definition.description,
-          imageUrl: iconUrl ?? null,
+          id: objective.achievementId,
+          points: objective.points,
+          description: objective.description,
+          imageUrl: iconUrl,
           challenge: {
-            id: (found?.challenge?.id as string | undefined) ?? definition.challengeId,
-            name: (found?.challenge?.name as string | undefined) ?? definition.name,
-            iconUrl: iconUrl ?? null,
+            id: objective.challengeId,
+            name: objective.name,
+            iconUrl,
           },
-          mobs: definition.mobs,
+          mobImageUrl,
+          raidGroup: {
+            key: objective.groupKey,
+            name: objective.groupName,
+            iconUrl: groupIconUrl,
+            hasMobs: objective.groupHasMobs,
+            index: groupIndex,
+            total: groupTotal,
+          },
         };
       });
       return {

@@ -1,10 +1,11 @@
 /**
  * Lignes de jeu **Raids** (Succès) — ensure idempotent sans migration.
  *
- * Les 8 succès de raid viennent du client (catégorie Raid 208) et n'existent pas dans le seed
- * historique : on matérialise 2 lignes `Dungeon` (`isRaidBoss = true`), 8 `Challenge` et 8
- * `DungeonAchievement` à ids **déterministes** pour que `UserDungeonProgress` (FK) et les
- * annuaires de guilde fonctionnent comme pour n'importe quel donjon.
+ * Les succès de raid viennent du client (catégorie Raid 208). Chaque **objectif granulaire**
+ * (un monstre = une coche simple ; Exploration / Sel = le succès lui-même) est matérialisé en
+ * `Challenge` + `DungeonAchievement` à ids **déterministes** sous 2 lignes `Dungeon`
+ * (`isRaidBoss = true`), pour que `UserDungeonProgress` (FK) et les annuaires de guilde
+ * fonctionnent comme pour n'importe quel donjon.
  *
  * Module serveur **sans `"use server"`** (non exposé au client). Appelé à l'ouverture de
  * l'onglet Raids et avant tout toggle/coche ; une fois les lignes présentes, la lecture est
@@ -12,15 +13,16 @@
  */
 import { db } from "@/lib/prisma";
 import { successIconUrl } from "@/lib/achievement-icon";
-import { RAID_CATALOG, RAID_DUNGEON_IDS } from "@/lib/raid-achievements";
+import {
+  RAID_CATALOG,
+  RAID_DUNGEON_IDS,
+  listRaidObjectives,
+} from "@/lib/raid-achievements";
 
-const EXPECTED_ACHIEVEMENTS = RAID_CATALOG.reduce(
-  (total, raid) => total + raid.achievements.length,
-  0
-);
+const EXPECTED_OBJECTIVES = listRaidObjectives().length;
 
 export async function ensureRaidCatalogRows(): Promise<void> {
-  const [dungeons, achievementCount] = await Promise.all([
+  const [dungeons, objectiveCount] = await Promise.all([
     db.dungeon.findMany({
       where: { id: { in: [...RAID_DUNGEON_IDS] } },
       select: { id: true },
@@ -29,7 +31,7 @@ export async function ensureRaidCatalogRows(): Promise<void> {
       where: { dungeonId: { in: [...RAID_DUNGEON_IDS] } },
     }),
   ]);
-  if (dungeons.length === RAID_DUNGEON_IDS.length && achievementCount >= EXPECTED_ACHIEVEMENTS) {
+  if (dungeons.length === RAID_DUNGEON_IDS.length && objectiveCount >= EXPECTED_OBJECTIVES) {
     return;
   }
 
@@ -57,44 +59,49 @@ export async function ensureRaidCatalogRows(): Promise<void> {
       },
     });
     for (const achievement of raid.achievements) {
-      const iconUrl = successIconUrl(achievement.iconId);
-      await db.challenge.upsert({
-        where: { id: achievement.challengeId },
-        update: {
-          name: achievement.name,
-          slug: achievement.slug,
-          description: achievement.description,
-          iconUrl,
-        },
-        create: {
-          id: achievement.challengeId,
-          name: achievement.name,
-          slug: achievement.slug,
-          description: achievement.description,
-          iconUrl,
-        },
-      });
-      await db.dungeonAchievement.upsert({
-        where: {
-          dungeonId_challengeId: {
-            dungeonId: raid.dungeonId,
-            challengeId: achievement.challengeId,
+      const objectives = listRaidObjectives().filter(
+        (objective) => objective.groupKey === achievement.key
+      );
+      for (const objective of objectives) {
+        const iconUrl = successIconUrl(objective.iconId);
+        await db.challenge.upsert({
+          where: { id: objective.challengeId },
+          update: {
+            name: objective.dbName,
+            slug: objective.slug,
+            description: objective.description,
+            iconUrl,
           },
-        },
-        update: {
-          points: achievement.points,
-          description: achievement.description,
-          imageUrl: iconUrl,
-        },
-        create: {
-          id: achievement.achievementId,
-          dungeonId: raid.dungeonId,
-          challengeId: achievement.challengeId,
-          points: achievement.points,
-          description: achievement.description,
-          imageUrl: iconUrl,
-        },
-      });
+          create: {
+            id: objective.challengeId,
+            name: objective.dbName,
+            slug: objective.slug,
+            description: objective.description,
+            iconUrl,
+          },
+        });
+        await db.dungeonAchievement.upsert({
+          where: {
+            dungeonId_challengeId: {
+              dungeonId: raid.dungeonId,
+              challengeId: objective.challengeId,
+            },
+          },
+          update: {
+            points: objective.points,
+            description: objective.description,
+            imageUrl: iconUrl,
+          },
+          create: {
+            id: objective.achievementId,
+            dungeonId: raid.dungeonId,
+            challengeId: objective.challengeId,
+            points: objective.points,
+            description: objective.description,
+            imageUrl: iconUrl,
+          },
+        });
+      }
     }
   }
 }

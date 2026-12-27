@@ -54,7 +54,7 @@ export function JobsGrid({
     };
 
     return (
-        <div className="p-6 bg-surface rounded-2xl border border-border h-full flex flex-col">
+        <div className="da-profil-panel p-4 sm:p-6 h-full flex flex-col">
             <div className="flex items-center justify-between border-b border-border pb-4 mb-4">
                 <div className="flex items-center gap-3">
                     <div className="w-9 h-9 rounded-xl bg-warning/15 border border-warning/30 flex items-center justify-center">
@@ -84,7 +84,7 @@ export function JobsGrid({
                                 Gérer
                             </Button>
                         </DialogTrigger>
-                        <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col p-0 gap-0 bg-background border-border rounded-2xl">
+                        <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col p-0 gap-0 bg-background border-border rounded-xl">
                             <DialogHeader className="p-5 pb-3 border-b border-border">
                                 <DialogTitle className="text-lg font-bold">Gérer vos métiers & niveaux</DialogTitle>
                                 <DialogDescription className="text-xs text-muted-foreground">Cliquez sur un métier pour l'ajouter/retirer, puis ajustez son niveau (par défaut 200).</DialogDescription>

@@ -69,7 +69,7 @@ const ClassSelector = ({
                             className={cn(
                                 "relative aspect-square rounded-xl border transition-all duration-300 flex items-center justify-center group overflow-hidden",
                                 isSelected 
-                                    ? "border-border-strong shadow-xl scale-105" 
+                                    ? "border-border-strong  scale-105" 
                                     : "bg-surface/50 border-border hover:border-border-strong "
                             )}
                             style={{ 
@@ -79,12 +79,12 @@ const ClassSelector = ({
                         >
                             {/* Background Glow on Selection */}
                             {isSelected && (
-                                <div className="absolute inset-0 opacity-40 blur-xl pointer-events-none" style={{ backgroundColor: color }} />
+                                <div className="absolute inset-0 opacity-40 pointer-events-none" style={{ backgroundColor: color }} />
                             )}
 
                             <div className={cn(
                                 "relative w-7 h-7 sm:w-9 sm:h-9 transition-all duration-300 z-10",
-                                isSelected ? "scale-110 drop-shadow-[0_0_8px_rgba(255,255,255,0.4)]" : "grayscale opacity-30 group-hover:grayscale-0 group-hover:opacity-100 group-"
+                                isSelected ? "scale-110" : "grayscale opacity-30 group-hover:grayscale-0 group-hover:opacity-100 group-"
                             )}>
                                 <NextImage
                                     src={cls.icon}
@@ -102,7 +102,7 @@ const ClassSelector = ({
             {/* Dynamic Class Name Preview */}
             <div className="flex items-center justify-center h-6">
                 {activeClass ? (
-                    <span className="text-xs font-bold px-3 py-1 bg-surface rounded-full text-foreground tracking-wide shadow-inner animate-in fade-in zoom-in duration-200">
+                    <span className="text-xs font-bold px-3 py-1 bg-surface rounded-full text-foreground tracking-wide duration-200">
                         {activeClass.name}
                     </span>
                 ) : (
@@ -217,7 +217,7 @@ export function BuildsCard({ links = [], onSave, readOnly = false, guildId, targ
         : links;
 
     return (
-        <div className="p-6 bg-surface/40 backdrop-blur-md rounded-2xl border border-border transition-all hover:border-border-strong group h-full flex flex-col">
+        <div className="da-profil-panel p-4 sm:p-6 transition-colors hover:border-accent/60 group h-full flex flex-col">
             <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-2">
                     <Link2 className="w-5 h-5 text-success" />
@@ -241,16 +241,16 @@ export function BuildsCard({ links = [], onSave, readOnly = false, guildId, targ
 
             {/* Tag Filter UI Premium */}
             {links.length > 0 && (
-                <div className="bg-background/80 backdrop-blur-2xl border border-border rounded-[1.5rem] px-5 py-4 shadow-2xl flex flex-col xl:flex-row xl:items-center justify-between gap-4 mb-6">
+                <div className="bg-background/80 border border-border rounded-xl px-5 py-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4 mb-6">
                     {/* Left: Filters */}
                     <div className="flex items-center gap-3 flex-wrap">
                         {/* 1. Primary Elements */}
-                        <div className="flex items-center gap-1.5 bg-black/40 p-1 rounded-2xl border border-border flex-wrap">
+                        <div className="flex items-center gap-1.5 bg-background/40 p-1 rounded-xl border border-border flex-wrap">
                             <button
                                 onClick={() => setSelectedTagFilter(null)}
                                 className={cn(
-                                    "h-8 px-4 rounded-xl text-caption font-black transition-all shrink-0",
-                                    !selectedTagFilter ? "bg-background text-foreground shadow-md" : "text-muted-foreground hover:text-foreground hover:bg-surface"
+                                    "h-8 px-4 rounded-xl text-caption font-semibold transition-all shrink-0",
+                                    !selectedTagFilter ? "bg-background text-foreground " : "text-muted-foreground hover:text-foreground hover:bg-surface"
                                 )}
                             >
                                 Tous
@@ -267,7 +267,7 @@ export function BuildsCard({ links = [], onSave, readOnly = false, guildId, targ
                                         onClick={() => setSelectedTagFilter(selectedTagFilter === id ? null : id)}
                                         className={cn(
                                             "h-8 px-3 rounded-xl text-caption font-bold transition-all shrink-0",
-                                            selectedTagFilter === id ? `${tag.className} shadow-lg ring-1 ring-white/20` : "text-muted-foreground hover:text-foreground hover:bg-surface"
+                                            selectedTagFilter === id ? `${tag.className}  ring-1 ring-white/20` : "text-muted-foreground hover:text-foreground hover:bg-surface"
                                         )}
                                     >
                                         <TagWithIcons tag={tag} size={13} />
@@ -280,7 +280,7 @@ export function BuildsCard({ links = [], onSave, readOnly = false, guildId, targ
                         {links.some(l => l.tags?.some(tagId => !["eau","feu","terre","air","multi"].includes(tagId))) && (
                             <>
                                 <div className="w-px h-6 bg-surface shrink-0 hidden sm:block" />
-                                <div className="flex items-center gap-1.5 bg-black/40 p-1 rounded-2xl border border-border flex-wrap">
+                                <div className="flex items-center gap-1.5 bg-background/40 p-1 rounded-xl border border-border flex-wrap">
                                     {DO_TAGS.filter(t => !["eau","feu","terre","air","multi"].includes(t.id)).map(tag => {
                                         const hasTag = links.some(l => l.tags?.includes(tag.id));
                                         if (!hasTag) return null;
@@ -291,7 +291,7 @@ export function BuildsCard({ links = [], onSave, readOnly = false, guildId, targ
                                                 onClick={() => setSelectedTagFilter(selectedTagFilter === tag.id ? null : tag.id)}
                                                 className={cn(
                                                     "h-8 px-3 rounded-xl text-caption font-bold transition-all shrink-0",
-                                                    selectedTagFilter === tag.id ? `${tag.className} shadow-lg ring-1 ring-white/20` : "text-muted-foreground hover:text-foreground hover:bg-surface"
+                                                    selectedTagFilter === tag.id ? `${tag.className}  ring-1 ring-white/20` : "text-muted-foreground hover:text-foreground hover:bg-surface"
                                                 )}
                                             >
                                                 <TagWithIcons tag={tag} size={13} />
@@ -304,10 +304,10 @@ export function BuildsCard({ links = [], onSave, readOnly = false, guildId, targ
                     </div>
 
                     {/* Right: Count */}
-                    <div className="flex items-center gap-4 shrink-0 bg-black/40 px-4 py-2 rounded-2xl border border-border">
+                    <div className="flex items-center gap-4 shrink-0 bg-background/40 px-4 py-2 rounded-xl border border-border">
                         <p className="text-caption text-muted-foreground flex items-center gap-2">
                             <span className="w-2 h-2 rounded-full bg-success/50 animate-pulse" />
-                            <span className="text-foreground font-black">{filteredLinks.length}</span>
+                            <span className="text-foreground font-semibold">{filteredLinks.length}</span>
                             <span> sur {links.length} build{links.length !== 1 ? "s" : ""}</span>
                         </p>
                     </div>
@@ -370,10 +370,10 @@ export function BuildsCard({ links = [], onSave, readOnly = false, guildId, targ
                             </div>
 
                             <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 z-30 opacity-0 group-hover/card:opacity-100 translate-y-2 group-hover/card:translate-y-0 transition-all duration-300 pointer-events-none">
-                                <div className="flex items-center gap-1.5 bg-background/95 backdrop-blur-xl border border-border p-1.5 rounded-2xl shadow-[0_10px_30px_rgba(0,0,0,0.8)] pointer-events-auto shrink-0 w-max">
+                                <div className="flex items-center gap-1.5 bg-background/95 border border-border p-1.5 rounded-xl pointer-events-auto shrink-0 w-max">
                                     <button
                                         onClick={() => handleCopyLink(link.url)}
-                                        className="p-2 bg-surface/80 hover:bg-success text-muted-foreground hover:text-success-foreground rounded-xl border border-border hover:border-border shadow-lg transition-all"
+                                        className="p-2 bg-surface/80 hover:bg-success text-muted-foreground hover:text-success-foreground rounded-xl border border-border hover:border-border transition-all"
                                         title="Copier le lien"
                                     >
                                         <Copy className="w-3.5 h-3.5" />
@@ -385,7 +385,7 @@ export function BuildsCard({ links = [], onSave, readOnly = false, guildId, targ
                                                 if (res.success) toast.success("Partagé sur Discord !");
                                                 else toast.error(res.error || "Erreur lors du partage");
                                             }}
-                                            className="p-2 bg-surface/80 hover:bg-info text-info hover:text-info-foreground rounded-xl border border-border hover:border-border shadow-lg transition-all"
+                                            className="p-2 bg-surface/80 hover:bg-info text-info hover:text-info-foreground rounded-xl border border-border hover:border-border transition-all"
                                             title="Partager sur Discord"
                                         >
                                             <DiscordIcon className="w-3.5 h-3.5" />
@@ -396,21 +396,21 @@ export function BuildsCard({ links = [], onSave, readOnly = false, guildId, targ
                                             <button
                                                 onClick={() => handleForceBake(link)}
                                                 disabled={isSubmitting}
-                                                className="p-2 bg-surface/80 hover:bg-success text-muted-foreground hover:text-success-foreground rounded-xl border border-border hover:border-border shadow-lg transition-all disabled:opacity-50"
+                                                className="p-2 bg-surface/80 hover:bg-success text-muted-foreground hover:text-success-foreground rounded-xl border border-border hover:border-border transition-all disabled:opacity-50"
                                                 title="Mettre à jour les données du build"
                                             >
                                                 <RefreshCw className={cn("w-3.5 h-3.5", isSubmitting && "animate-spin")} />
                                             </button>
                                             <button
                                                 onClick={() => setEditingLink({ ...link })}
-                                                className="p-2 bg-surface/80 hover:bg-info text-muted-foreground hover:text-info-foreground rounded-xl border border-border hover:border-border shadow-lg transition-all"
+                                                className="p-2 bg-surface/80 hover:bg-info text-muted-foreground hover:text-info-foreground rounded-xl border border-border hover:border-border transition-all"
                                                 title="Modifier ce build"
                                             >
                                                 <Pencil className="w-3.5 h-3.5" strokeWidth={2.5} />
                                             </button>
                                             <button
                                                 onClick={() => handleDeleteLink(link.id)}
-                                                className="p-2 bg-danger/10 hover:bg-danger text-danger hover:text-danger-foreground rounded-xl border border-danger/20 shadow-lg transition-all"
+                                                className="p-2 bg-danger/10 hover:bg-danger text-danger hover:text-danger-foreground rounded-xl border border-danger/20 transition-all"
                                                 title="Supprimer ce build"
                                             >
                                                 <Trash2 className="w-3.5 h-3.5" />
@@ -422,20 +422,20 @@ export function BuildsCard({ links = [], onSave, readOnly = false, guildId, targ
                         </div>
                     ))
                 ) : (
-                    <div className="col-span-full text-center py-16 bg-background/40 rounded-[2rem] border-2 border-dashed border-border flex flex-col items-center justify-center gap-6 relative overflow-hidden group/empty">
-                        <div className="absolute inset-0 bg-gradient-to-b from-success/5 to-transparent opacity-0 group-hover/empty:opacity-100 transition-all duration-300" />
+                    <div className="da-profil-subcard col-span-full text-center py-12 sm:py-16 border-2 border-dashed flex flex-col items-center justify-center gap-6 relative overflow-hidden group/empty">
+                        <div className="absolute inset-0 opacity-0 group-hover/empty:opacity-100 transition-all duration-300" />
                         
                         <div className="relative">
-                            <div className="w-20 h-20 rounded-3xl bg-success/10 flex items-center justify-center border border-success/20 rotate-3 group-hover/empty:rotate-6 transition-all duration-300 shadow-2xl">
+                            <div className="w-20 h-20 rounded-xl bg-success/10 flex items-center justify-center border border-success/20 rotate-3 group-hover/empty:rotate-6 transition-all duration-300">
                                 <Link2 className="w-10 h-10 text-success group-hover/empty:scale-110 transition-all" />
                             </div>
-                            <div className="absolute -bottom-2 -right-2 w-8 h-8 rounded-full bg-surface border border-border flex items-center justify-center animate-bounce shadow-xl">
+                            <div className="absolute -bottom-2 -right-2 w-8 h-8 rounded-full bg-surface border border-border flex items-center justify-center">
                                 <Plus className="w-4 h-4 text-success" />
                             </div>
                         </div>
 
                         <div className="space-y-2 relative px-6">
-                            <h4 className="text-foreground font-black uppercase tracking-widest text-sm">Aucun build importé</h4>
+                            <h4 className="text-foreground font-semibold uppercase tracking-widest text-sm">Aucun build importé</h4>
                             <p className="text-muted-foreground text-xs leading-relaxed max-w-sm mx-auto font-medium">
                                 Importez vos stuffs depuis <span className="text-success font-bold">DofusBook</span> pour que les membres puissent s'en inspirer.
                                 <br />

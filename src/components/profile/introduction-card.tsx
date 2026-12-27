@@ -56,13 +56,13 @@ export function IntroductionCard({
 
     if (!isEditing && !readOnly && !introduction) {
         return (
-            <Card className="p-12 bg-surface/40 border-border flex flex-col items-center justify-center text-center space-y-6 relative overflow-hidden group">
-                <div className="absolute inset-0 bg-gradient-to-br from-success/5 to-transparent pointer-events-none" />
-                <div className="w-16 h-16 rounded-2xl bg-success/10 border border-success/20 flex items-center justify-center group- transition-transform duration-300">
+            <Card className="da-profil-panel p-8 sm:p-12 flex flex-col items-center justify-center text-center space-y-6 relative overflow-hidden group">
+                <div className="absolute inset-0 pointer-events-none" />
+                <div className="w-16 h-16 rounded-xl bg-success/10 border border-success/20 flex items-center justify-center group- transition-transform duration-300">
                     <Sparkles className="w-8 h-8 text-success" />
                 </div>
                 <div className="space-y-2 max-w-sm">
-                    <h3 className="text-xl font-black text-foreground">Parle-nous de toi !</h3>
+                    <h3 className="text-xl font-semibold text-foreground">Parle-nous de toi !</h3>
                     <p className="text-sm text-muted-foreground">
                         Ajoute une présentation pour que les autres membres de la guilde apprennent à te connaître.
                     </p>
@@ -79,18 +79,18 @@ export function IntroductionCard({
     }
 
     return (
-        <Card className="bg-background/20 backdrop-blur-sm border-border space-y-4 relative overflow-hidden group hover:border-border transition-all rounded-3xl">
-            <div className="absolute inset-0 bg-gradient-to-br from-success/5 via-transparent to-transparent pointer-events-none" />
+        <Card className="bg-background/20 border-border space-y-4 relative overflow-hidden group hover:border-border transition-all rounded-xl">
+            <div className="absolute inset-0 pointer-events-none" />
 
             <div className="p-5 space-y-4">
                 <div className="flex items-center justify-between relative">
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-2xl bg-success/10 border border-success/20 flex items-center justify-center">
+                        <div className="w-10 h-10 rounded-xl bg-success/10 border border-success/20 flex items-center justify-center">
                             <MessageSquare className="w-5 h-5 text-success" />
                         </div>
                         <div>
                             <h3 className="text-sm font-bold text-foreground tracking-tight">Ma Présentation</h3>
-                            <p className="text-caption text-muted-foreground uppercase tracking-widest font-black opacity-60">Bio de {displayName}</p>
+                            <p className="text-caption text-muted-foreground uppercase tracking-widest font-semibold opacity-60">Bio de {displayName}</p>
                         </div>
                     </div>
                     {!readOnly && !isEditing && (
@@ -98,7 +98,7 @@ export function IntroductionCard({
                             variant="ghost"
                             size="sm"
                             onClick={() => setIsEditing(true)}
-                            className="text-caption font-black uppercase tracking-widest text-muted-foreground hover:text-foreground h-7 px-3 rounded-lg"
+                            className="text-caption font-semibold uppercase tracking-widest text-muted-foreground hover:text-foreground h-7 px-3 rounded-lg"
                         >
                             Modifier
                         </Button>
@@ -107,15 +107,15 @@ export function IntroductionCard({
 
                 <div className="relative">
                     {isEditing ? (
-                        <div className="space-y-3 animate-in fade-in zoom-in-95 duration-200">
-                            <div className="relative rounded-2xl border border-border bg-black/40 overflow-hidden focus-within:border-success/30 transition-all">
+                        <div className="space-y-3 -95 duration-200">
+                            <div className="relative rounded-xl border border-border bg-background/40 overflow-hidden focus-within:border-success/30 transition-all">
                                 <div className="flex items-center justify-between px-3 py-2 border-b border-border bg-surface">
                                     <div className="flex items-center gap-1">
                                         <EmojiPicker onSelect={handleEmojiSelect} />
                                         <span className="text-caption font-bold text-muted-foreground uppercase ml-2">Apparence & Bio</span>
                                     </div>
                                     <div className={cn(
-                                        "text-caption font-black tabular-nums transition-colors px-2 py-1 rounded",
+                                        "text-caption font-semibold tabular-nums transition-colors px-2 py-1 rounded",
                                         text.length > MAX_CHARS ? "text-danger bg-danger/10" : "text-muted-foreground bg-muted/20"
                                     )}>
                                         {text.length} / {MAX_CHARS}
@@ -160,7 +160,7 @@ export function IntroductionCard({
                             </div>
                         </div>
                     ) : (
-                        <div className="p-6 rounded-2xl bg-muted/40 border border-border text-foreground text-sm leading-relaxed whitespace-pre-wrap min-h-[80px] group-hover:bg-muted/60 transition-colors">
+                        <div className="p-6 rounded-xl bg-muted/40 border border-border text-foreground text-sm leading-relaxed whitespace-pre-wrap min-h-[80px] group-hover:bg-muted/60 transition-colors">
                             {introduction ? (
                                 <div className="text-body-sm text-foreground/90 tracking-wide font-medium italic">
                                     "{introduction}"

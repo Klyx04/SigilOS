@@ -307,11 +307,11 @@ export function UserSettings({
     const isMarketOn = Object.values(marketPrefs).some(v => v);
 
     return (
-        <div className="flex flex-col gap-8">
+        <div className="flex flex-col gap-6">
             {/* TOP ROW: Performance & Notifications */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
                 {/* PERFORMANCE SECTION */}
-                <div className="bg-surface/50 border border-border rounded-2xl p-6 space-y-6">
+                <div className="da-profil-panel p-4 sm:p-6 space-y-6">
                     <div className="flex items-center gap-3">
                         <div className="p-2 bg-warning/10 rounded-xl">
                             <Zap className="w-5 h-5 text-warning" />
@@ -352,7 +352,7 @@ export function UserSettings({
                 </div>
 
                 {/* NOTIFICATIONS SECTION — groupé */}
-                <div className="bg-surface/50 border border-border rounded-2xl p-6 space-y-4">
+                <div className="da-profil-panel p-6 space-y-4">
                     <div className="flex items-center gap-3">
                         <div className="p-2 bg-info/10 rounded-xl">
                             <Bell className="w-5 h-5 text-info" />
@@ -365,7 +365,7 @@ export function UserSettings({
 
                     <div className="space-y-2 pt-2">
                         {/* ── Groupe : Activité de guilde ──────────────────── */}
-                        <div className="rounded-2xl border border-border bg-surface overflow-hidden">
+                        <div className="rounded-xl border border-border bg-surface overflow-hidden">
                             <div className="flex items-center gap-3 p-3">
                                 <div className="w-8 h-8 rounded-lg bg-info/10 flex items-center justify-center shrink-0">
                                     <Swords className="w-4 h-4 text-info" />
@@ -409,7 +409,7 @@ export function UserSettings({
                         </div>
 
                         {/* ── Groupe : Classement & Succès ─────────────────── */}
-                        <div className="rounded-2xl border border-border bg-surface overflow-hidden">
+                        <div className="rounded-xl border border-border bg-surface overflow-hidden">
                             <div className="flex items-center gap-3 p-3">
                                 <div className="w-8 h-8 rounded-lg bg-success/10 flex items-center justify-center shrink-0">
                                     <Trophy className="w-4 h-4 text-success" />
@@ -453,7 +453,7 @@ export function UserSettings({
                         </div>
 
                         {/* ── Groupe : Marché ──────────────────────────────── */}
-                        <div className="rounded-2xl border border-border bg-surface overflow-hidden">
+                        <div className="rounded-xl border border-border bg-surface overflow-hidden">
                             <div className="flex items-center gap-3 p-3">
                                 <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
                                     <Store className="w-4 h-4 text-primary" />
@@ -502,7 +502,7 @@ export function UserSettings({
 
                         {/* ── Admin (admin uniquement) ─────────────────────── */}
                         {isAdmin && (
-                            <div className="rounded-2xl border border-border bg-surface overflow-hidden">
+                            <div className="rounded-xl border border-border bg-surface overflow-hidden">
                                 <div className="flex items-center gap-3 p-3">
                                     <div className="w-8 h-8 rounded-lg bg-muted/10 flex items-center justify-center shrink-0">
                                         <ShieldCheck className="w-4 h-4 text-muted-foreground" />
@@ -524,7 +524,7 @@ export function UserSettings({
             </div>
 
             {/* ── COMPTE & CONFIDENTIALITÉ (RGPD) ─────────────────────────────── */}
-            <div className="bg-surface/50 border border-border rounded-2xl p-4 sm:p-6 lg:p-8 space-y-6">
+            <div className="da-profil-panel p-4 sm:p-6 lg:p-8 space-y-6">
                 <div className="flex items-center gap-4 border-b border-border pb-5">
                     <div className="p-2.5 bg-danger/10 rounded-xl border border-danger/20">
                         <ShieldAlert className="w-5 h-5 text-danger" />
@@ -537,9 +537,9 @@ export function UserSettings({
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 items-stretch">
                     {/* ARCHIVER — Réversible */}
-                    <div className="flex flex-col p-5 sm:p-6 bg-surface/60 rounded-2xl border border-success/20 hover:border-success/40 transition-all">
+                    <div className="flex flex-col p-5 sm:p-6 bg-surface/60 rounded-xl border border-success/20 hover:border-success/40 transition-all">
                         <div className="flex-1 space-y-3">
-                            <span className="text-caption font-black uppercase tracking-widest text-success bg-success/10 px-2.5 py-1 rounded-full border border-success/20">
+                            <span className="text-caption font-semibold uppercase tracking-widest text-success bg-success/10 px-2.5 py-1 rounded-full border border-success/20">
                                 Réversible
                             </span>
                             <h4 className="text-xl font-bold text-foreground">Archiver mon profil</h4>
@@ -583,10 +583,10 @@ export function UserSettings({
                                                                 type="button"
                                                                 onClick={() => setArchiveDuration(duration)}
                                                                 className={`p-2 rounded-xl text-xs font-bold transition-all border ${
-                                                                    archiveDuration === duration
-                                                                        ? "bg-success/20 text-success border-success/50 ring-1 ring-success/30"
-                                                                        : "bg-elevated/50 text-muted-foreground border-border hover:bg-surface"
-                                                                }`}
+ archiveDuration === duration
+ ? "bg-success/20 text-success border-success/50 ring-1 ring-success/30"
+ : "bg-elevated/50 text-muted-foreground border-border hover:bg-surface"
+ }`}
                                                             >
                                                                 {duration} Mois
                                                             </button>
@@ -613,9 +613,9 @@ export function UserSettings({
                     </div>
 
                     {/* SUPPRIMER — Irréversible */}
-                    <div className="flex flex-col p-5 sm:p-6 bg-black/60 rounded-2xl border border-danger/30 hover:border-danger/60 transition-all">
+                    <div className="flex flex-col p-5 sm:p-6 bg-background/60 rounded-xl border border-danger/30 hover:border-danger/60 transition-all">
                         <div className="flex-1 space-y-3">
-                            <span className="text-caption font-black uppercase tracking-widest text-danger bg-danger/10 px-2.5 py-1 rounded-full border border-danger/20 inline-flex items-center gap-1.5">
+                            <span className="text-caption font-semibold uppercase tracking-widest text-danger bg-danger/10 px-2.5 py-1 rounded-full border border-danger/20 inline-flex items-center gap-1.5">
                                 <AlertTriangle className="w-3 h-3" />
                                 Irréversible
                             </span>
@@ -650,7 +650,7 @@ export function UserSettings({
                                                 <p>
                                                     Suppression <b className="text-danger">définitive</b> de votre identité SigilOS globale.
                                                 </p>
-                                                <div className="bg-black/50 rounded-xl p-4 space-y-2 text-xs text-left border border-danger/20 shadow-inner">
+                                                <div className="bg-black/50 rounded-xl p-4 space-y-2 text-xs text-left border border-danger/20">
                                                     <p className="flex items-center gap-2"><span className="text-danger border border-danger/20 bg-danger/10 rounded p-0.5">X</span> Effacement sur <b className="text-foreground">toutes</b> vos guildes</p>
                                                     <p className="flex items-center gap-2"><span className="text-danger border border-danger/20 bg-danger/10 rounded p-0.5">X</span> XP, inventaires, succès : détruits</p>
                                                     <p className="flex items-center gap-2"><span className="text-danger border border-danger/20 bg-danger/10 rounded p-0.5">X</span> Irrécupérable, même par le support</p>
@@ -667,7 +667,7 @@ export function UserSettings({
                                             onClick={handleDeleteAccount}
                                             disabled={isDeleting}
                                             variant="sigil-destructive"
-                                            className="h-10 px-8 bg-danger hover:bg-danger font-bold "
+                                            className="h-10 px-8 bg-danger hover:bg-danger font-bold"
                                         >
                                             OUI, TOUT SUPPRIMER
                                         </AlertDialogAction>

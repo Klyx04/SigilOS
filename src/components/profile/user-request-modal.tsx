@@ -213,9 +213,9 @@ export function UserRequestModal({
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => { if (!open) handleClose(); }}>
-            <DialogContent className="sm:max-w-[540px] max-w-[calc(100vw-1.5rem)] bg-surface border border-border-strong text-foreground shadow-2xl rounded-2xl overflow-hidden p-0 gap-0">
+            <DialogContent className="sm:max-w-[540px] max-w-[calc(100vw-1.5rem)] bg-surface border border-border-strong text-foreground rounded-xl overflow-hidden p-0 gap-0">
                 {/* Subtle top brand accent line */}
-                <div className="h-0.5 w-full bg-gradient-to-r from-transparent via-accent to-transparent" />
+                <div className="h-0.5 w-full" />
 
                 {/* Header */}
                 <div className="p-6 pb-4 border-b border-border bg-background/40">
@@ -251,7 +251,7 @@ export function UserRequestModal({
                                     disabled={!isPast}
                                     className={cn(
                                         "flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all select-none",
-                                        isCurrent && "bg-accent/15 text-accent border border-accent/30 shadow-xs",
+                                        isCurrent && "bg-accent/15 text-accent border border-accent/30 ",
                                         isPast && "text-foreground hover:bg-surface/90 cursor-pointer",
                                         !isCurrent && !isPast && "text-muted-foreground/50 cursor-not-allowed"
                                     )}
@@ -275,7 +275,7 @@ export function UserRequestModal({
                 <div className="p-6 min-h-[300px] max-h-[60vh] overflow-y-auto scrollbar-thin">
                     {/* STEP 1: TYPE SELECTION */}
                     {step === "type" && (
-                        <div className="space-y-4 animate-in fade-in duration-200">
+                        <div className="space-y-4 duration-200">
                             <div>
                                 <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                                     Type d&apos;intervention
@@ -294,7 +294,7 @@ export function UserRequestModal({
                                     className={cn(
                                         "flex flex-col p-4 rounded-xl border text-left transition-all duration-150 group relative cursor-pointer",
                                         type === "job" && hasJobs
-                                            ? "border-accent bg-accent/[0.08] ring-1 ring-accent/30 shadow-xs"
+                                            ? "border-accent bg-accent/[0.08] ring-1 ring-accent/30 "
                                             : "border-border bg-surface/60 hover:bg-elevated hover:border-border-strong",
                                         !hasJobs && "opacity-40 cursor-not-allowed bg-surface/20 border-border/30"
                                     )}
@@ -329,7 +329,7 @@ export function UserRequestModal({
                                     className={cn(
                                         "flex flex-col p-4 rounded-xl border text-left transition-all duration-150 group relative cursor-pointer",
                                         type === "order" && hasOrder
-                                            ? "border-accent bg-accent/[0.08] ring-1 ring-accent/30 shadow-xs"
+                                            ? "border-accent bg-accent/[0.08] ring-1 ring-accent/30 "
                                             : "border-border bg-surface/60 hover:bg-elevated hover:border-border-strong",
                                         !hasOrder && "opacity-40 cursor-not-allowed bg-surface/20 border-border/30"
                                     )}
@@ -366,7 +366,7 @@ export function UserRequestModal({
                                     className={cn(
                                         "flex flex-col p-4 rounded-xl border text-left transition-all duration-150 group relative cursor-pointer",
                                         type === "legendary" && hasLegendary
-                                            ? "border-accent bg-accent/[0.08] ring-1 ring-accent/30 shadow-xs"
+                                            ? "border-accent bg-accent/[0.08] ring-1 ring-accent/30 "
                                             : "border-border bg-surface/60 hover:bg-elevated hover:border-border-strong",
                                         !hasLegendary && "opacity-40 cursor-not-allowed bg-surface/20 border-border/30"
                                     )}
@@ -401,7 +401,7 @@ export function UserRequestModal({
                                     className={cn(
                                         "flex flex-col p-4 rounded-xl border text-left transition-all duration-150 group relative cursor-pointer",
                                         type === "service" && hasServices
-                                            ? "border-accent bg-accent/[0.08] ring-1 ring-accent/30 shadow-xs"
+                                            ? "border-accent bg-accent/[0.08] ring-1 ring-accent/30 "
                                             : "border-border bg-surface/60 hover:bg-elevated hover:border-border-strong",
                                         !hasServices && "opacity-40 cursor-not-allowed bg-surface/20 border-border/30"
                                     )}
@@ -433,7 +433,7 @@ export function UserRequestModal({
 
                     {/* STEP 2: OBJECT SELECTION */}
                     {step === "value" && (
-                        <div className="space-y-4 animate-in fade-in duration-200">
+                        <div className="space-y-4 duration-200">
                             <div>
                                 <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                                     {type === "job" && "Sélection du métier"}
@@ -473,7 +473,7 @@ export function UserRequestModal({
                                             className={cn(
                                                 "w-full flex items-center justify-between p-3 rounded-xl border transition-all text-left group cursor-pointer",
                                                 isSelected
-                                                    ? "border-accent bg-accent/[0.08] ring-1 ring-accent/30 shadow-xs"
+                                                    ? "border-accent bg-accent/[0.08] ring-1 ring-accent/30 "
                                                     : "border-border bg-surface/50 hover:bg-elevated hover:border-border-strong"
                                             )}
                                         >
@@ -510,7 +510,7 @@ export function UserRequestModal({
                                         className={cn(
                                             "w-full flex items-center justify-between p-3.5 rounded-xl border transition-all text-left group cursor-pointer",
                                             value === orderData.id
-                                                ? "border-accent bg-accent/[0.08] ring-1 ring-accent/30 shadow-xs"
+                                                ? "border-accent bg-accent/[0.08] ring-1 ring-accent/30 "
                                                 : "border-border bg-surface/50 hover:bg-elevated hover:border-border-strong"
                                         )}
                                     >
@@ -549,7 +549,7 @@ export function UserRequestModal({
                                             className={cn(
                                                 "w-full flex items-center justify-between p-3 rounded-xl border transition-all text-left group cursor-pointer",
                                                 isSelected
-                                                    ? "border-accent bg-accent/[0.08] ring-1 ring-accent/30 shadow-xs"
+                                                    ? "border-accent bg-accent/[0.08] ring-1 ring-accent/30 "
                                                     : "border-border bg-surface/50 hover:bg-elevated hover:border-border-strong"
                                             )}
                                         >
@@ -590,7 +590,7 @@ export function UserRequestModal({
                                             className={cn(
                                                 "w-full flex items-center justify-between p-3 rounded-xl border transition-all text-left group cursor-pointer",
                                                 isSelected
-                                                    ? "border-accent bg-accent/[0.08] ring-1 ring-accent/30 shadow-xs"
+                                                    ? "border-accent bg-accent/[0.08] ring-1 ring-accent/30 "
                                                     : "border-border bg-surface/50 hover:bg-elevated hover:border-border-strong"
                                             )}
                                         >
@@ -634,7 +634,7 @@ export function UserRequestModal({
 
                     {/* STEP 3: MESSAGE & CONFIRMATION */}
                     {step === "message" && (
-                        <div className="space-y-4 animate-in fade-in duration-200">
+                        <div className="space-y-4 duration-200">
                             {/* Summary Card */}
                             <div className="p-3.5 rounded-xl border border-border bg-background/70 flex items-center justify-between">
                                 <div className="flex items-center gap-3 min-w-0">
@@ -725,7 +725,7 @@ export function UserRequestModal({
                         <Button
                             onClick={() => setStep("value")}
                             disabled={!canProceedFromType}
-                            className="bg-accent text-accent-foreground hover:bg-accent/90 font-semibold text-xs h-9 px-4 rounded-xl gap-1.5 cursor-pointer shadow-xs disabled:opacity-40"
+                            className="bg-accent text-accent-foreground hover:bg-accent/90 font-semibold text-xs h-9 px-4 rounded-xl gap-1.5 cursor-pointer disabled:opacity-40"
                         >
                             Continuer
                             <ArrowRight className="w-3.5 h-3.5" />
@@ -736,7 +736,7 @@ export function UserRequestModal({
                         <Button
                             onClick={() => setStep("message")}
                             disabled={!value}
-                            className="bg-accent text-accent-foreground hover:bg-accent/90 font-semibold text-xs h-9 px-4 rounded-xl gap-1.5 cursor-pointer shadow-xs disabled:opacity-40"
+                            className="bg-accent text-accent-foreground hover:bg-accent/90 font-semibold text-xs h-9 px-4 rounded-xl gap-1.5 cursor-pointer disabled:opacity-40"
                         >
                             Continuer
                             <ArrowRight className="w-3.5 h-3.5" />
@@ -747,7 +747,7 @@ export function UserRequestModal({
                         <Button
                             onClick={handleSubmit}
                             disabled={isPending || !value}
-                            className="bg-accent text-accent-foreground hover:bg-accent/90 font-semibold text-xs h-9 px-5 rounded-xl gap-2 cursor-pointer shadow-xs disabled:opacity-40"
+                            className="bg-accent text-accent-foreground hover:bg-accent/90 font-semibold text-xs h-9 px-5 rounded-xl gap-2 cursor-pointer disabled:opacity-40"
                         >
                             {isPending ? (
                                 <>

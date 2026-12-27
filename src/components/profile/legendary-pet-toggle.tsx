@@ -64,7 +64,7 @@ export function LegendaryPetToggle({ guildId, initialValue = false, readOnly = f
 
             {/* Toggle — editable */}
             {!readOnly && (
-                <div className="p-4 bg-surface/50 border border-border rounded-xl flex items-center justify-between gap-4">
+                <div className="p-4 da-profil-panel flex items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
                         <div className={`w-10 h-10 rounded-lg flex items-center justify-center border transition-colors ${canOffer ? "bg-warning/15 border-warning/30" : "bg-surface border-border"}`}>
                             <Image

@@ -119,7 +119,7 @@ export function LegendaryCrafting({ guildId, profileId, readOnly = false }: Lege
             )}
 
             {jobsAt200.length > 0 && !readOnly && (
-                <div className="p-4 bg-surface/50 border border-border rounded-xl">
+                <div className="p-4 da-profil-panel">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1">
                             <h4 className="text-sm font-semibold text-foreground flex items-center gap-1.5">

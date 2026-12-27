@@ -82,7 +82,7 @@ export function AchievementValidationQueue({ submissions: initialSubmissions, gu
                         placeholder="Chercher un membre..."
                         value={searchTerm}
                         onChange={e => setSearchTerm(e.target.value)}
-                        className="pl-9 h-9 bg-black/20 border-border"
+                        className="pl-9 h-9 bg-background/40 border-border"
                     />
                 </div>
             </div>
@@ -102,18 +102,18 @@ export function AchievementValidationQueue({ submissions: initialSubmissions, gu
                         return (
                             <div
                                 key={sub.id}
-                                className="flex flex-col bg-surface border border-border rounded-2xl overflow-hidden shadow-xl hover:border-warning/20 transition-all duration-300"
+                                className="flex flex-col bg-surface border border-border rounded-xl overflow-hidden hover:border-warning/20 transition-all duration-300"
                             >
                                 {/* Header sky (achievements usually use sky/amber) */}
-                                <div className="flex items-center gap-3 px-4 py-2.5 bg-gradient-to-r from-sky-950/80 to-surface/80 border-b border-sky-500/15">
-                                    <div className="p-1.5 bg-sky-500/15 rounded-lg border border-sky-500/20">
-                                        <Trophy className="w-3.5 h-3.5 text-sky-400" />
+                                <div className="flex items-center gap-3 px-4 py-2.5 bg-surface border-b border-border">
+                                    <div className="p-1.5 bg-info/15 rounded-lg border border-info/25">
+                                        <Trophy className="w-3.5 h-3.5 text-info" />
                                     </div>
                                     <div className="flex-1">
-                                        <p className="text-xs font-black text-foreground uppercase tracking-wide">
+                                        <p className="text-xs font-semibold text-foreground uppercase tracking-wide">
                                             Points de Succès
                                         </p>
-                                        <p className="text-caption text-sky-300 font-bold font-mono uppercase tracking-tighter">
+                                        <p className="text-caption text-info font-bold font-mono uppercase tracking-tighter">
                                             Vérification Manuelle · {sub.points.toLocaleString()} pts
                                         </p>
                                     </div>
@@ -135,7 +135,7 @@ export function AchievementValidationQueue({ submissions: initialSubmissions, gu
                                         </p>
                                     </div>
                                     <div className="flex flex-col items-end">
-                                        <Badge variant="secondary" className="text-caption h-5 px-1.5 bg-sky-500/10 text-sky-400 border-sky-500/20">
+                                        <Badge variant="secondary" className="text-caption h-5 px-1.5 bg-info/10 text-info border-info/25">
                                             {sub.points} pts
                                         </Badge>
                                         {sub.ocrScore && (
@@ -152,7 +152,7 @@ export function AchievementValidationQueue({ submissions: initialSubmissions, gu
                                 {/* Proof image */}
                                 {sub.proofUrl ? (
                                     <div
-                                        className="relative aspect-video bg-background overflow-hidden cursor-zoom-in group"
+                                        className="relative aspect-video bg-background overflow-hidden cursor- group"
                                         onClick={() => setSelectedImage(sub.proofUrl)}
                                     >
                                         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -174,7 +174,7 @@ export function AchievementValidationQueue({ submissions: initialSubmissions, gu
 
                                 {/* OCR Debug text if score is low */}
                                 {sub.ocrRawText && (sub.ocrScore || 0) < 0.9 && (
-                                    <div className="px-4 py-2 bg-black/40 border-t border-border/50 max-h-16 overflow-y-auto no-scrollbar">
+                                    <div className="px-4 py-2 bg-background/40 border-t border-border/50 max-h-16 overflow-y-auto no-scrollbar">
                                         <div className="flex items-center gap-1 mb-1">
                                             <Target className="w-3 h-3 text-muted-foreground" />
                                             <span className="text-caption font-bold uppercase text-muted-foreground tracking-widest">Texte détecté</span>
@@ -192,7 +192,7 @@ export function AchievementValidationQueue({ submissions: initialSubmissions, gu
                                             placeholder="Raison du refus (optionnel)..."
                                             value={rejectReason.reason}
                                             onChange={e => setRejectReason({ id: sub.id, reason: e.target.value })}
-                                            className="h-8 text-xs bg-black/30 border-danger/20"
+                                            className="h-8 text-xs bg-background/40 border-danger/20"
                                             autoFocus
                                         />
                                         <div className="flex gap-2">
@@ -231,7 +231,7 @@ export function AchievementValidationQueue({ submissions: initialSubmissions, gu
                                         </Button>
                                         <Button
                                             size="sm"
-                                            className="bg-sky-600 hover:bg-sky-500 text-foreground text-xs "
+                                            className="bg-info hover:bg-info/90 text-foreground text-xs"
                                             onClick={() => handleDecision(sub.id, "VALIDATE")}
                                             disabled={isProcessing}
                                         >
@@ -253,7 +253,7 @@ export function AchievementValidationQueue({ submissions: initialSubmissions, gu
                     onClick={() => setSelectedImage(null)}
                 >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={selectedImage} className="max-w-full max-h-full object-contain shadow-2xl" alt="Zoom" />
+                    <img src={selectedImage} className="max-w-full max-h-full object-contain" alt="Zoom" />
                     <Button
                         variant="ghost"
                         size="icon"

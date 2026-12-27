@@ -14,7 +14,7 @@ export function ProfileEssaiNav({
         { id: "essai" as const, label: "Parcours d'essai", href: `${baseHref}?vue=essai` },
     ];
     return (
-        <nav aria-label="Sections de la fiche membre" className="flex flex-wrap gap-1.5 rounded-lg border border-border-strong bg-surface p-1.5">
+        <nav aria-label="Sections de la fiche membre" className="da-profil-subnav flex w-fit max-w-full flex-wrap gap-1.5 p-1.5">
             {entries.map((entry) => (
                 <Link
                     key={entry.id}

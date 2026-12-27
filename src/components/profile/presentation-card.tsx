@@ -97,7 +97,7 @@ export function PresentationCard({
 
     if (!isEditing && !readOnly && !hasAnyContent) {
         return (
-            <Card className="p-8 border-border rounded-xl flex flex-col items-center text-center space-y-4">
+            <Card className="da-profil-panel p-5 sm:p-8 flex flex-col items-center text-center space-y-4">
                 <div className="flex items-center gap-4 w-full text-left">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
@@ -126,7 +126,7 @@ export function PresentationCard({
     }
 
     return (
-        <Card className="border-border rounded-xl p-6 space-y-6">
+        <Card className="da-profil-subcard p-4 sm:p-6 space-y-6">
             {/* Header section */}
             <div className="flex items-center justify-between border-b border-border pb-4">
                 <div className="flex items-center gap-3">
@@ -160,7 +160,7 @@ export function PresentationCard({
 
             {/* Content Body */}
             {isEditing ? (
-                <div className="space-y-6 animate-in fade-in duration-200">
+                <div className="space-y-6 duration-200">
                     {/* Badges d'activités préférées */}
                     <div className="space-y-2">
                         <label className="text-xs font-medium text-muted-foreground">

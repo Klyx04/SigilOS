@@ -20,7 +20,7 @@ const TIER_CONFIG = {
         textColor: "text-warning",
         borderColor: "border-warning/30",
         hoverColor: "hover:bg-warning/20",
-        iconFill: "fill-amber-500/20",
+        iconFill: "fill-current",
     },
     CHAMPION: {
         label: "Champion",
@@ -29,7 +29,7 @@ const TIER_CONFIG = {
         textColor: "text-foreground",
         borderColor: "border-border/30",
         hoverColor: "hover:bg-muted/20",
-        iconFill: "fill-slate-400/20",
+        iconFill: "fill-current",
     },
     PILIER: {
         label: "Pilier",
@@ -38,7 +38,7 @@ const TIER_CONFIG = {
         textColor: "text-warning",
         borderColor: "border-warning/30",
         hoverColor: "hover:bg-warning/20",
-        iconFill: "fill-orange-600/20",
+        iconFill: "fill-current",
     },
 } as const;
 
@@ -110,25 +110,15 @@ export function HeroHeader({
         }
     };
 
-    const roleHexColor = roleColor > 0
-        ? `#${roleColor.toString(16).padStart(6, "0")}`
-        : "#8b5cf6"; // Default purple
+    const roleHexColor = roleColor > 0 ? `#${roleColor.toString(16).padStart(6, "0")}` : undefined;
 
     const tierConfig = contributorTier ? TIER_CONFIG[contributorTier] : null;
     const TierIcon = tierConfig?.icon || Star;
 
     return (
-        <div className="relative overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-            {/* Subtle background glow from role color */}
-            <div
-                className="absolute inset-0 opacity-15 pointer-events-none"
-                style={{
-                    background: `radial-gradient(circle at 10% 20%, ${roleHexColor}30 0%, transparent 60%)`
-                }}
-            />
-
+        <div className="da-profil-hero">
             {/* Content */}
-            <div className="relative z-10 p-6 md:p-8">
+            <div className="relative z-10 p-5 md:p-7">
                 {/* Share Button — only on own profile */}
                 {!readOnly && shareSlug && guildId && (
                     <div className="absolute top-4 right-4 z-20">
@@ -137,12 +127,7 @@ export function HeroHeader({
                             size="sm"
                             variant="outline"
                             onClick={handleShare}
-                            className={cn(
-                                "gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold cursor-pointer transition-colors border",
-                                copied
-                                    ? "bg-success/15 border-success/30 text-success hover:bg-success/25"
-                                    : "bg-surface/80 hover:bg-elevated border-border text-foreground hover:text-foreground"
-                            )}
+                            className={cn("da-profil-btn gap-1.5", copied && "text-success")}
                         >
                             {copied ? (
                                 <>
@@ -163,8 +148,8 @@ export function HeroHeader({
                     {/* Avatar Section */}
                     <div className="relative shrink-0">
                         <Avatar
-                            className="relative w-24 h-24 md:w-28 md:h-28 border-2 shadow-md"
-                            style={{ borderColor: roleHexColor }}
+                            className="da-profil-avatar relative w-24 h-24 md:w-28 md:h-28"
+                            style={roleHexColor ? { borderColor: roleHexColor } : undefined}
                         >
                             <AvatarImage src={avatarUrl || ""} alt={displayName} className="object-cover" />
                             <AvatarFallback className="text-3xl font-bold bg-surface text-foreground">
@@ -174,34 +159,34 @@ export function HeroHeader({
 
                         {/* Badges on Avatar */}
                         {tierConfig && (
-                            <div className={cn("absolute -top-1.5 -right-1.5 p-1 bg-surface rounded-full shadow-md border", tierConfig.borderColor)} title={tierConfig.label}>
+                            <div className="da-profil-avatar-badge absolute -top-1.5 -right-1.5" title={tierConfig.label}>
                                 <TierIcon className={cn("w-4 h-4", tierConfig.textColor, tierConfig.iconFill)} />
                             </div>
                         )}
                         {isAdmin && (
-                            <div className="absolute -top-1.5 -left-1.5 p-1 bg-surface rounded-full border border-warning/40 shadow-md" title="Administration">
+                            <div className="da-profil-avatar-badge absolute -top-1.5 -left-1.5" title="Administration">
                                 <ShieldCheck className="w-4 h-4 text-warning" />
                             </div>
                         )}
                         {isOnVacation && (
-                            <div className="absolute -bottom-1.5 -right-1.5 p-1 bg-surface rounded-full border border-warning/40 shadow-md" title="En Congés">
+                            <div className="da-profil-avatar-badge absolute -bottom-1.5 -right-1.5" title="En Congés">
                                 <Palmtree className="w-4 h-4 text-warning" />
                             </div>
                         )}
                         {welcomeBadgeName && sigilRoles.some(g => g.role?.slug === "probation") && (
-                            <div className="absolute -bottom-1.5 -left-1.5 p-1 bg-surface rounded-full border border-border shadow-md" title={welcomeBadgeName}>
+                            <div className="da-profil-avatar-badge absolute -bottom-1.5 -left-1.5" title={welcomeBadgeName}>
                                 <Sparkles className="w-4 h-4 text-accent" />
                             </div>
                         )}
                     </div>
 
                     {/* Info Section */}
-                    <div className="flex-1 min-w-0 text-center md:text-left">
+                    <div className="da-profil-role-block flex-1 min-w-0 text-center md:text-left">
                         {/* Name */}
                         <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-3 mb-2">
                             <h1
-                                className="text-2xl md:text-3xl font-bold tracking-tight truncate leading-tight"
-                                style={{ color: roleHexColor }}
+                                className="da-profil-name truncate"
+                                style={roleHexColor ? { color: roleHexColor } : undefined}
                             >
                                 {displayName}
                             </h1>
@@ -274,12 +259,10 @@ export function HeroHeader({
                             {discordRoleName && (
                                 <Badge
                                     variant="outline"
-                                    className="font-medium text-caption py-0.5 border-border bg-surface"
-                                    style={{
-                                        color: discordRoleColor && discordRoleColor > 0
-                                            ? `#${discordRoleColor.toString(16).padStart(6, "0")}`
-                                            : "#94a3b8"
-                                    }}
+                                    className="da-profil-chip"
+                                    style={discordRoleColor && discordRoleColor > 0
+                                        ? { color: `#${discordRoleColor.toString(16).padStart(6, "0")}` }
+                                        : undefined}
                                 >
                                     <UserCircle className="w-3.5 h-3.5 mr-1" />
                                     {discordRoleName}

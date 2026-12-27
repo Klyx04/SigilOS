@@ -141,6 +141,34 @@ icône d'interface là où la DA attend un asset de jeu. Remplacé par
 | `tests/unit/tour-overlay-viewport.test.ts` | barre d'onglets défilable + bulle du tutoriel dans la fenêtre |
 | `tests/unit/profile-identite-honnete.test.ts` | un refus d'enregistrement ne ressemble jamais à un succès (chaînes exactes dans `class-display` **et** le bento) |
 
+### P5 — refonte Gouache complète, épurée et code-splittée (livrée le 27/12/2026)
+
+- **Page** : portée `DA_DASHBOARD_SCOPE` + `da-portal da-profil-page` (remplace `AuroraBackground`),
+  en-tête `UnifiedModuleHeader gouache` avec l'illustration originale
+  `public/assets/illustrations/profil/entete-profil.webp` (atelier peint, 1280×640, WebP sans
+  métadonnée) et classe `da-profil-header`.
+- **Coque d'onglets** : barre `.da-profil-tabs` / `.da-profil-tab` Gouache (44 px, état actif par
+  `data-state`), **un seul `<TabsContent>` par groupe** (8 au lieu de 12 en doublon), conservation
+  du défilement horizontal + cibles tutoriel (`profile-tab-*`) et des gardes RBAC du groupe
+  Planning.
+- **DA** : `HeroHeader` devient `.da-profil-hero` (planche peinte, plus de halo radial, plus de
+  violet par défaut) ; les panneaux principaux portent `.da-profil-panel` / `.da-profil-subcard` ;
+  le CSS scopé `[data-da="wakfu"] .da-profil-page …` convertit surfaces, bordures, textes et
+  champs produit vers les jetons `--da-*` (aucun token global renommé).
+- **Déslop** : `tests/unit/profil-deslop-cliquet.test.ts` abaissé à **0 palette / 0 slop /
+  0 rayon > 12 px** sur les 30 fichiers du profil (29 composants + page) — suppression des
+  `font-black`, `backdrop-blur`, `bg-gradient-to-*`, `shadow-xl/2xl`, `rounded-2xl/3xl`,
+  `blur-*`, `drop-shadow-[…]`, `bg-black/*` et palettes en dur (`sky`, `amber`, `violet`,
+  `emerald`, `blue`, `slate`, `orange`).
+- **Perf** : imports dynamiques `next/dynamic` (`ssr: false`) pour les onglets lourds
+  (`SkinLibrary`, `BuildsCard`, `AltPseudos`, `ProfileDofusTab`, `UserSettings`, `SuccessSync`,
+  `JobsGrid`, `AvailabilityHeatmap`, `PresentationCard`, `ProfileServicesTab`,
+  `LegendaryCrafting`) ; horloge de vacances montée côté client (zéro mismatch SSR) ;
+  `cv-auto` sur les cartes de skins.
+- **Tests** : `tests/unit/profil-gouache.test.ts` (portée, illustration, CSS, un panneau par
+  groupe, imports dynamiques) ; `profile-tabs.test.ts` vérifie désormais l'unicité et la
+  couverture exacte des 8 groupes ; cliquet à zéro.
+
 ## 4. Reste après ce lot
 
 - **P2-ter — 5 fichiers** portent encore une palette en dur (**30** classes) : `availability-heatmap` 13,

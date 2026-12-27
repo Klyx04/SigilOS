@@ -302,7 +302,7 @@ export function AltPseudos({
     };
 
     return (
-        <Card className="bg-surface/40 backdrop-blur-md border border-border relative overflow-hidden h-full flex flex-col rounded-2xl shadow-xs p-5 sm:p-6 gap-6">
+        <Card className="da-profil-panel relative overflow-hidden h-full flex flex-col p-4 sm:p-6 gap-6">
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
                 <div className="flex items-center gap-3.5">
@@ -359,7 +359,7 @@ export function AltPseudos({
                                     className={cn(
                                         "relative flex flex-col justify-between p-3.5 rounded-xl bg-surface/50 hover:bg-surface/80 border transition-all space-y-3",
                                         editingMuleId === mule.id 
-                                            ? "border-accent/60 bg-accent/10 shadow-xs" 
+                                            ? "border-accent/60 bg-accent/10 " 
                                             : "border-border hover:border-accent/30"
                                     )}
                                 >
@@ -470,7 +470,7 @@ export function AltPseudos({
 
                 {/* Edit Mode Panel */}
                 {isEditing && (
-                    <div ref={formRef} className="p-4 sm:p-5 bg-surface/30 border border-border rounded-2xl space-y-4">
+                    <div ref={formRef} className="p-4 sm:p-5 bg-surface/30 border border-border rounded-xl space-y-4">
                         <div className="flex items-center justify-between">
                             <h4 className="text-xs font-bold text-foreground flex items-center gap-2 uppercase tracking-wider">
                                 {editingMuleId ? (
@@ -511,7 +511,7 @@ export function AltPseudos({
                                                 className={cn(
                                                     "h-10 w-10 rounded-xl shrink-0 flex items-center justify-center transition-all border",
                                                     newClass === cls.id
-                                                        ? "bg-accent/15 border-accent text-accent shadow-xs scale-105"
+                                                        ? "bg-accent/15 border-accent text-accent  scale-105"
                                                         : "bg-surface border-border opacity-60 hover:opacity-100 hover:bg-surface/80"
                                                 )}
                                                 title={cls.name}
@@ -673,7 +673,7 @@ export function AltPseudos({
                                                                     : "bg-surface border-border text-muted-foreground hover:text-foreground hover:bg-surface/80"
                                                             )}
                                                         >
-                                                            <div className="relative w-5 h-5 shrink-0 bg-black/40 rounded flex items-center justify-center p-0.5 border border-border overflow-hidden">
+                                                            <div className="relative w-5 h-5 shrink-0 bg-background/40 rounded flex items-center justify-center p-0.5 border border-border overflow-hidden">
                                                                 <NextImage src={order.icon} alt={order.name} fill className="object-contain" unoptimized />
                                                             </div>
                                                             <span className="truncate" title={order.name}>

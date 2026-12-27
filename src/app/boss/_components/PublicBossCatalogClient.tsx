@@ -6,6 +6,7 @@ import { Search, Swords, ArrowRight, Loader2 } from "lucide-react";
 import { FilterDropdown } from "@/components/ui/filter-dropdown";
 import { searchNormalMonsters, type BestiaireEntry } from "@/server/actions/game-data-actions";
 import { monsterFicheHref } from "@/lib/monster-fiche";
+import { resolveMonsterDisplayImageUrl } from "@/lib/dofus-image-url";
 import { MonsterFamilyFilter } from "@/components/succes/MonsterFamilyFilter";
 import { useI18n } from "@/lib/i18n/client";
 import { BOSS_LEVEL_BRACKETS, matchesLevelBracket } from "@/lib/level-brackets";
@@ -246,14 +247,18 @@ export function PublicBossCatalogClient({ bosses }: PublicBossCatalogClientProps
                 <div className="flex items-start gap-3">
                   <div className="w-11 h-11 rounded-md bg-background/70 border border-border flex items-center justify-center overflow-hidden shrink-0">
                     {(() => {
-                      let monsterId: string | null = boss.dofusdbId ? String(boss.dofusdbId) : null;
-                      if (!monsterId && boss.imageUrl) {
-                        const m = boss.imageUrl.match(/\/(\d+)\.(png|webp|jpg)/i);
-                        if (m) monsterId = m[1];
-                      }
-                      const src = monsterId
-                        ? `/api/assets-dofus/monsters/${monsterId}${boss.imageUrl ? `?url=${encodeURIComponent(boss.imageUrl)}` : ""}`
-                        : boss.imageUrl || null;
+                      // 🐛 Mesure 27/12/2026 : `Dungeon.dofusdbId` est l'id du DONJON (211…218),
+                      // pas du monstre → `/monsters/212?url=…/2647.png` servait un autre monstre
+                      // (ou rien). On résout d'abord l'URL stockée (gfx DofusDB → sprite interne),
+                      // puis seulement les entités dont `dofusdbId` EST un id de monstre.
+                      const monsterEntityId =
+                        boss.dofusdbId &&
+                        (boss.type === "monstre" || boss.type === "titan" || boss.type === "bounty")
+                          ? boss.dofusdbId
+                          : null;
+                      const src =
+                        resolveMonsterDisplayImageUrl(boss.imageUrl, null) ??
+                        (monsterEntityId ? `/api/assets-dofus/monsters/${monsterEntityId}` : null);
 
                       return src ? (
                         <img

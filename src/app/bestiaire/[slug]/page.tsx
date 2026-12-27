@@ -9,6 +9,7 @@ import { PublicHeader } from "@/components/layout/public-header";
 import { GalacticFooter } from "@/components/layout/galactic-footer";
 import { JsonLd } from "@/components/shared/json-ld";
 import { MonsterFicheView } from "@/components/succes/MonsterFicheView";
+import { GameDataVersionBadge } from "@/components/shared/game-data-version-badge";
 import { getMonsterFicheBySegment } from "@/server/actions/game-data-actions";
 import { getUserContext } from "@/server/actions/user-actions";
 import { getServerI18n } from "@/lib/i18n/server";
@@ -131,13 +132,16 @@ export default async function MonsterFichePage({ params }: PageProps) {
                         <ArrowLeft className="w-3.5 h-3.5" />
                         {fr ? "Toutes les fiches (boss, avis, titans, monstres)" : "All pages (bosses, bounties, titans, monsters)"}
                     </Link>
-                    <Link
-                        href="/bestiaire"
-                        className="inline-flex items-center gap-2 text-xs font-bold text-foreground bg-surface/60 border border-border hover:border-border-strong px-3.5 py-1.5 rounded-full backdrop-blur-md transition-colors"
-                    >
-                        <GalleryVerticalEnd className="w-3.5 h-3.5" />
-                        {t.bossPage.bestiaryHub.linkFromFiche}
-                    </Link>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <GameDataVersionBadge locale={locale} />
+                        <Link
+                            href="/bestiaire"
+                            className="inline-flex items-center gap-2 text-xs font-bold text-foreground bg-surface/60 border border-border hover:border-border-strong px-3.5 py-1.5 rounded-full backdrop-blur-md transition-colors"
+                        >
+                            <GalleryVerticalEnd className="w-3.5 h-3.5" />
+                            {t.bossPage.bestiaryHub.linkFromFiche}
+                        </Link>
+                    </div>
                 </div>
 
                 <MonsterFicheView fiche={fiche} locale={locale} />

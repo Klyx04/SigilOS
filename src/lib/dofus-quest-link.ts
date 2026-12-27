@@ -24,11 +24,18 @@ export function dofusQuestHref(guildId: string, dofusSlug: string | null | undef
 export function dofusQuestTargetHref(
     guildId: string,
     dofusSlug: string | null | undefined,
-    entryId: string | null | undefined
+    entryId: string | null | undefined,
+    questDbId?: number | null
 ): string {
     const base = dofusQuestHref(guildId, dofusSlug);
     const slug = String(dofusSlug ?? "").trim();
     const entry = String(entryId ?? "").trim();
     if (!slug || !entry) return base;
-    return `${base}?entry=${encodeURIComponent(entry)}`;
+    const params = new URLSearchParams({ entry });
+    // L'id local d'une quête liée (ancienne chaîne) peut différer de l'entrée rendue dans
+    // la trame officielle du Dofus : l'id client (`dofusdbId`) sert de clé de résolution.
+    if (questDbId != null && Number.isFinite(Number(questDbId)) && Number(questDbId) > 0) {
+        params.set("qid", String(Math.trunc(Number(questDbId))));
+    }
+    return `${base}?${params.toString()}`;
 }

@@ -2242,11 +2242,28 @@ export async function getLinkedQuests(
         stepOrder: number;
         zone: string | null;
         chainName: string | null;
+        dofusName: string | null;
+        dofusSlug: string | null;
+        dofusImageUrl: string | null;
+        dofusSuccessName: string | null;
+        /** Id client de la quête : sert au lien profond `?entry=&qid=` vers la trame Dofus. */
+        dofusdbId: number | null;
+        level: number | null;
+        npcName: string | null;
+        coords: unknown;
+        objectives: unknown[];
         isRush: boolean;
         myStatus: string;
         guildCompleted: number;
         guildInProgress: number;
         memberCount: number;
+        members: {
+            profileId: string;
+            pseudo: string;
+            avatarUrl: string | null;
+            dofusClass: string | null;
+            status: "COMPLETED" | "IN_PROGRESS";
+        }[];
     }[];
     rushActive: { pseudoDofus: string; dofusClass: string | null; milestoneId: string | null }[];
 }>> {

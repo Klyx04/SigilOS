@@ -13,6 +13,7 @@ import { getServerI18n } from "@/lib/i18n/server";
 import { getAppBaseUrl } from "@/lib/utils";
 import { BestiaryHubClient } from "./_components/bestiary-hub-client";
 import { PublicBestiaryDirectory } from "@/components/public/PublicBestiaryDirectory";
+import { GameDataVersionBadge } from "@/components/shared/game-data-version-badge";
 
 /**
  * **Sommaire du bestiaire** (`/bestiaire`) — la page qui *lie* les fiches de monstres.
@@ -124,13 +125,16 @@ export default async function BestiaryHubPage() {
                         <ArrowLeft className="w-3.5 h-3.5" />
                         {t.bossPage.breadcrumbBoss}
                     </Link>
-                    <Link
-                        href="/boss"
-                        className="inline-flex items-center gap-2 text-xs font-semibold text-foreground bg-surface/50 border border-border hover:border-border-strong px-3.5 py-1.5 rounded-lg transition-colors"
-                    >
-                        <Search className="w-3.5 h-3.5" />
-                        {t.bossPage.bestiaryHub.cta}
-                    </Link>
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                        <GameDataVersionBadge locale={locale} />
+                        <Link
+                            href="/boss"
+                            className="inline-flex items-center gap-2 text-xs font-semibold text-foreground bg-surface/50 border border-border hover:border-border-strong px-3.5 py-1.5 rounded-lg transition-colors"
+                        >
+                            <Search className="w-3.5 h-3.5" />
+                            {t.bossPage.bestiaryHub.cta}
+                        </Link>
+                    </div>
                 </div>
 
                 <header className="rounded-xl border border-border bg-surface/40 p-5 sm:p-7 mb-6">

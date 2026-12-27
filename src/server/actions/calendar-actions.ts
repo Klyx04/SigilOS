@@ -880,6 +880,7 @@ export async function createCalendarEvent(guildId: string, data: GuildEventInput
                 sourceId: event.id,
                 options: datePoll.options,
                 allowMultipleVotes: datePoll.allowMultipleVotes,
+                mentionParticipants: datePoll.mentionParticipants,
                 durationHours: datePoll.durationHours,
             });
             if (!createdPoll.ok) {

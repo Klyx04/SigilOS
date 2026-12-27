@@ -2056,6 +2056,7 @@ export async function createDjPost(
                 dungeonIndex: null,
                 options: datePoll.options,
                 allowMultipleVotes: datePoll.allowMultipleVotes,
+                mentionParticipants: datePoll.mentionParticipants,
                 durationHours: datePoll.durationHours,
             });
             if (!createdPoll.ok) {
@@ -2320,6 +2321,7 @@ export async function createDjPosts(
                 label: byId.get(posts[index].dungeonId)?.name ?? null,
                 options: datePoll.options,
                 allowMultipleVotes: datePoll.allowMultipleVotes,
+                mentionParticipants: datePoll.mentionParticipants,
                 durationHours: datePoll.durationHours,
             });
             if (!createdPoll.ok) {

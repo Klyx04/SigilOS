@@ -8,9 +8,15 @@ import {
     computeAppliedPostDates,
     isCalendarParticipantEligible,
     isDjParticipantEligible,
+    isPostDatePollActive,
+    isPostDatePollRelaunchable,
+    resolveAvailablePollTargets,
+    buildPollMentionContent,
     normalizeDatePollOptions,
     resolvePostPollExpiry,
 } from "@/lib/polls/post-date-poll";
+import { DatePollInputSchema } from "@/lib/polls/post-date-poll-input";
+import { buildDatePollSubmission, createEmptyDatePollDraft } from "@/components/sondages/date-poll-fields";
 import {
     DISCORD_POLL_CREATE_COOLDOWN_MS,
     parseDiscordPollOptionsText,
@@ -200,6 +206,107 @@ describe("sondage de dates d'un post — gagnant et application", () => {
                 now: NOW,
             }).ok,
         ).toBe(false);
+    });
+});
+
+describe("relance d'un sondage clos / expiré et mention des inscrits", () => {
+    it("un sondage clos, annulé ou expiré n'est plus actif et devient relançable", () => {
+        expect(isPostDatePollActive({ status: "ACTIVE", expiresAt: new Date(NOW.getTime() + HOUR) }, NOW)).toBe(true);
+        expect(isPostDatePollActive({ status: "ACTIVE", expiresAt: new Date(NOW.getTime() - 1) }, NOW)).toBe(false);
+        expect(isPostDatePollActive({ status: "CLOSED", expiresAt: new Date(NOW.getTime() + HOUR) }, NOW)).toBe(false);
+        expect(isPostDatePollRelaunchable({ status: "CLOSED", expiresAt: new Date(NOW.getTime() + HOUR) }, NOW)).toBe(true);
+        expect(isPostDatePollRelaunchable({ status: "CANCELLED", expiresAt: new Date(NOW.getTime() + HOUR) }, NOW)).toBe(true);
+        expect(isPostDatePollRelaunchable({ status: "ACTIVE", expiresAt: new Date(NOW.getTime() - 1) }, NOW)).toBe(true);
+        expect(isPostDatePollRelaunchable({ status: "ACTIVE", expiresAt: new Date(NOW.getTime() + HOUR) }, NOW)).toBe(false);
+    });
+
+    it("la cible redevient disponible dès que le sondage précédent est clos/expiré (simple ou multi)", () => {
+        const closed = { dungeonIndex: 0, status: "CLOSED", expiresAt: new Date(NOW.getTime() + HOUR) };
+        const expired = { dungeonIndex: 1, status: "ACTIVE", expiresAt: new Date(NOW.getTime() - 1) };
+        const active = { dungeonIndex: 2, status: "ACTIVE", expiresAt: new Date(NOW.getTime() + HOUR) };
+        const candidates = [{ dungeonIndex: 0 }, { dungeonIndex: 1 }, { dungeonIndex: 2 }];
+        expect(resolveAvailablePollTargets(candidates, [closed, expired, active], NOW).map((t) => t.dungeonIndex)).toEqual([
+            0,
+            1,
+        ]);
+        // Post simple : la cible null redevient disponible après clôture.
+        expect(resolveAvailablePollTargets([{ dungeonIndex: null }], [closed], NOW)).toHaveLength(1);
+        const activeNull = { dungeonIndex: null, status: "ACTIVE", expiresAt: new Date(NOW.getTime() + HOUR) };
+        expect(resolveAvailablePollTargets([{ dungeonIndex: null }], [activeNull], NOW)).toHaveLength(0);
+    });
+
+    it("le formulaire transporte l'option mentionParticipants (schéma serveur + brouillon)", () => {
+        const defaultDraft = createEmptyDatePollDraft();
+        expect(defaultDraft.mentionParticipants).toBe(false);
+        const built = buildDatePollSubmission({
+            ...defaultDraft,
+            enabled: true,
+            mentionParticipants: true,
+            options: [
+                { startsAt: new Date(NOW.getTime() + 24 * HOUR).toISOString(), label: "" },
+                { startsAt: new Date(NOW.getTime() + 48 * HOUR).toISOString(), label: "Soirée" },
+            ],
+        });
+        expect(built.ok).toBe(true);
+        if (!built.ok || !built.value) return;
+        expect(built.value.mentionParticipants).toBe(true);
+        const parsed = DatePollInputSchema.parse({
+            options: built.value.options,
+            allowMultipleVotes: built.value.allowMultipleVotes,
+            mentionParticipants: built.value.mentionParticipants,
+            durationHours: built.value.durationHours,
+        });
+        expect(parsed.mentionParticipants).toBe(true);
+        expect(DatePollInputSchema.parse({ options: built.value.options }).mentionParticipants).toBe(false);
+    });
+
+    it("les mentions Discord sont des snowflakes dédupliqués et bornés", () => {
+        const ids = Array.from({ length: 90 }, (_, i) => String(100000000000000000n + BigInt(i)));
+        const content = buildPollMentionContent([...ids, ids[0], "pas-un-id", null, ""]) ?? "";
+        expect(content).toMatch(/^<@\d{17,19}>/);
+        expect(content.match(/<@\d+>/g)?.length).toBe(80);
+        expect(buildPollMentionContent([])).toBeNull();
+        expect(buildPollMentionContent(["abc", null, undefined])).toBeNull();
+    });
+
+    it("service : relance autorisée, mentions résolues par type de post et option persistée", () => {
+        const service = codeOnly("src/server/polls/post-date-poll-service.ts");
+        expect(service).toContain("resolveAvailablePollTargets(");
+        expect(service).toContain("mentionParticipants: Boolean(input.mentionParticipants)");
+        expect(service).toContain("expiresAt: { lte: now }");
+        expect(service).toContain("Un sondage de dates est déjà en cours pour ce post.");
+        expect(service).toContain("resolvePollMentionContent");
+        expect(service).toContain("eventParticipant.findMany");
+        expect(service).toContain("djSearchParticipant.findMany");
+        expect(service).toContain("dreamRunMember.findMany");
+        expect(service).toContain("buildPollMentionContent");
+        expect(service).toContain("mentionContent");
+        const actions = codeOnly("src/server/actions/post-date-poll-actions.ts");
+        expect(actions).toContain("mentionParticipants: Boolean(row.mentionParticipants)");
+        expect(actions).toContain("mentionParticipants: datePoll.mentionParticipants");
+    });
+
+    it("UI : champ cochable dans DatePollFields + bouton Relancer sur un sondage non actif", () => {
+        const fields = codeOnly("src/components/sondages/date-poll-fields.tsx");
+        expect(fields).toContain("Mentionner les inscrits");
+        expect(fields).toContain("mentionParticipants");
+        expect(fields).toContain("mentionParticipants: checked");
+        const section = codeOnly("src/components/sondages/post-date-poll-section.tsx");
+        expect(section).toContain("openRelaunch");
+        expect(section).toContain("Relancer");
+        expect(section).toContain("canRelaunch");
+        expect(section).toContain("createMode === \"relaunch\"");
+    });
+
+    it("migration additive de l'option mentionParticipants", () => {
+        const schema = readFileSync("prisma/schema.prisma", "utf8");
+        expect(schema).toMatch(/model PostDatePoll \{[\s\S]*mentionParticipants\s+Boolean\s+@default\(false\)/);
+        const migration = readFileSync(
+            "prisma/migrations/20270217000000_add_post_date_poll_mention_participants/migration.sql",
+            "utf8",
+        );
+        expect(migration).toContain('ADD COLUMN IF NOT EXISTS "mentionParticipants" BOOLEAN NOT NULL DEFAULT false');
+        expect(migration).not.toMatch(/DROP\s+(TABLE|COLUMN)\b/i);
     });
 });
 

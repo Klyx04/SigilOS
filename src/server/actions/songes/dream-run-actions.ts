@@ -314,6 +314,7 @@ export async function createDreamRun(guildId: string, data: z.infer<typeof Creat
             sourceId: run.id,
             options: datePoll.options,
             allowMultipleVotes: datePoll.allowMultipleVotes,
+            mentionParticipants: datePoll.mentionParticipants,
             durationHours: datePoll.durationHours,
         });
         if (!createdPoll.ok) {

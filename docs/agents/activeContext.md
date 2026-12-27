@@ -6,6 +6,14 @@
 > consultables via `git log -p -- docs/agents/activeContext.md` (l'historique git n'est pas concerné).
 > En fin de session : ajouter le nouveau bloc EN HAUT, et **sortir le 7ᵉ** (récupérable via `git log`).
 
+## Session 27/12/2026 (suite 163) — **Sondages de dates : relance à la volée après clôture + mention des inscrits** — branche `feat/relance-sondages-posts`
+
+> **Demande user** : « tous les sondages créés dans les posts, pouvoir en relancer à la volée une fois le précédent clos (impossible actuellement pour le lead), + option cochable pour mentionner tous les gens inscrits sur le post ».
+> **Mesures** : `getPostDatePollSourceState` retirait la cible dès qu'une ligne `PostDatePoll` existait, même `CLOSED`/`CANCELLED`/expirée ; le lead était donc bloqué ; `DatePollInputSchema` et `PostDatePoll` n'avaient aucun champ de mention.
+> **Fait** : règles pures `isPostDatePollActive`/`isPostDatePollRelaunchable`/`resolveAvailablePollTargets`/`buildPollMentionContent` ; `getPostDatePollSourceState` n'exclut plus que les sondages ACTIFS non expirés ; `createPostDatePollRecord` clôture les sondages expirés de la même cible et refuse un doublon actif ; `publishPostDatePollToDiscord` résout les snowflakes des inscrits (calendrier REGISTERED/CONFIRMED, DJ ACCEPTED par donjon, Songes membres) et passe `mentionContent` au message Discord ; bouton « Relancer » sur chaque sondage clos/annulé/expiré (reprend les créneaux futurs) ; interrupteur « Mentionner les inscrits » dans `DatePollFields` (création de post, ajout après coup, relance) + affichage « Inscrits mentionnés » ; migration additive `20270217000000_add_post_date_poll_mention_participants`.
+> **Preuves** : `npx tsc --noEmit` 0 ; `npm run lint` 0 erreur ; `npm run test:run -- --testTimeout=30000` **1029 fichiers / 10 132 tests verts** ; migration appliquée en local (`prisma migrate deploy` + generate).
+> **Reste / ops** : PR → CI verte → merge `dev` → `deploy-beta` ; jouer la migration en bêta puis prod ; contrôle visuel du bouton Relancer et de l'option mention ; prod standby.
+
 ## Session 27/12/2026 (suite 162) — **Refonte Succès & Avis, Encyclopédie, Défis de Guilde + option posts DJ (4 lots)** — branche `feat/refonte-succes-avis`
 
 > **Demandes user** : refonte complète du module Succès (fusion Mes Succès / Succès Commun, avis cochables, fin du mur de pseudos, DA Wakfu Gouache, fiche boss à refaire, RBAC Défis) puis 4 lots : 1 fusion Succès & Avis, 2 extraction Encyclopédie + module Défis, 3 DA Gouache, 4 option « succès déjà validés » sur les posts DJ ; décisions : Je cherche 30 j, modules dédiés `encyclopedie`/`defis` avec backfill depuis `succes`, palmarès simple + badges DEFI, sidebar « Succès ».
@@ -49,18 +57,3 @@
 > **Preuves** : ciblés 11 fichiers / 159 tests verts ; suite complète `--testTimeout=30000` **1022 fichiers / 10030 tests verts** ; `npx tsc --noEmit` 0 ; `npm run lint` 0 erreur ; relecture `reviewer` appliquée (points Songes bornés, clôture unitaire DJ créateur, garde raid, lecture guilde, readOnly header).
 > **Reste / ops** : PR → CI → merge `dev` → `deploy-beta` (bêta Rush `44ad457b0` à déployer après CI) ; prod standby.
 > **Rotation** : bloc « suite 153 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
-
-## Session 26/12/2026 (suite 157) — **Rush : validation de bloc publique = cascade prérequis + donjons, métiers Éleveur, icône Kamas** — branche `fix/rush-blocs-metiers-kamas`
-
-> **Demandes user** : capture « Dofus Émeraude BLOC VALIDÉ 0/8 » + « la validation d'un bloc rush public ne marche pas à contrario de l'interne ; est-ce que ça valide les prérequis de prérequis ? » ; modale métier vide alors que des niveaux sont déclarés (public aussi ?) ; icône Kamas fausse (feuille) ; RBAC clôture staff DJ/quêtes/calendrier/songes.
-> **Mesures** : public `handleToggleChapterAll` filtrait les quêtes verrouillées, ne cascadait aucun prérequis et ajoutait quand même `msId` à `completedIds` (BLOC VALIDÉ 0/8) ; interne `toggleMilestoneProgress` fait `planPrerequisiteCascade` + `planRequiredDungeonChecks` + `planPrerequisiteRemoval` ; même bug dans l'overlay public (`isGuest`) qui écrivait les mêmes clés ; métier : `getJob("ELEVEUR")` ne matchait pas « Éleveur » (accents) et un libellé « Éleveur · Être Éleveur 20 » restait brut → 0 résultat ; Kamas : marqueur éditorial `10000000001` sans image → repli picto ressources (feuille) ; RBAC : aucune permission dédiée « clôture » (DJ : créateur/admin ; Songes : leader/admin ; calendrier : `COMMUNITY_MOD`/`RAID_OFFICER` couvrent déjà annulation/clôture).
-> **Fait** : `src/lib/rush-public-block-toggle.ts` (règle pure : cascade `planPrerequisiteCascade` récursive, choix exclusifs, donjons requis, retrait `planPrerequisiteRemoval`, recalcul des statuts) ; page publique ET overlay public (`isGuest`) branchés dessus + réconciliation persistée de `completed_ms` (hydratation, changement de personnage, multi-comptes) ; métiers : `getJob` insensible casse/accents + `resolveMetierJob` (libellés éditoriaux/niveau), `normalizeMetiers`, `parsePenseBeteMetier` + `getRushMetierMembers` alignés ; Kamas : `KAMAS_ICON_PATH` officielle dans `resolveItemImage`/`ResourceImage`/agrégation ; verrous `rush-public-block-toggle` (8) + `rush-metier-kamas` (9) + `guest-progress`.
-> **Preuves** : ciblés 5 fichiers / 100 tests verts ; suite complète `--testTimeout=30000` **1020 fichiers / 10012 tests verts** ; `npx tsc --noEmit` 0 ; `npm run lint` 0 erreur.
-> **Reste / ops** : PR #1744 → CI → merge `dev` → bêta ; RBAC clôture staff : lot suivant (`fix/rbac-cloture-staff`, réutilise `GAME_OPERATIONS`/`COMMUNITY_MOD`/`RAID_OFFICER`) ; Sentry/alertes : #1740/#1742/#1743 mergées, bêta finale déjà déployée `b83995d`.
-> **Rotation** : bloc « suite 152 » sorti (7ᵉ) — récupérable via `git log -p -- docs/agents/activeContext.md`.
-
-
-
-
-
-

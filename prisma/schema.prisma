@@ -2260,6 +2260,8 @@ model PostDatePoll {
   dungeonIndex       Int?
   label              String?
   allowMultipleVotes Boolean            @default(false)
+  /// Mentionne les inscrits du post (ping Discord) à la publication du sondage.
+  mentionParticipants Boolean           @default(false)
   status             ActivityPollStatus @default(ACTIVE)
   expiresAt          DateTime
   closedAt           DateTime?

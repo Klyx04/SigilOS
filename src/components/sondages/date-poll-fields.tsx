@@ -21,6 +21,8 @@ export type DatePollDraft = {
     enabled: boolean;
     options: DatePollDraftOption[];
     allowMultipleVotes: boolean;
+    /** Mentionne tous les inscrits du post sur Discord à la publication du sondage. */
+    mentionParticipants: boolean;
     durationHours: number;
 };
 
@@ -32,6 +34,7 @@ export function createEmptyDatePollDraft(): DatePollDraft {
             { startsAt: "", label: "" },
         ],
         allowMultipleVotes: false,
+        mentionParticipants: false,
         durationHours: POST_DATE_POLL_DEFAULT_DURATION_HOURS,
     };
 }
@@ -39,6 +42,7 @@ export function createEmptyDatePollDraft(): DatePollDraft {
 export type DatePollSubmission = {
     options: Array<{ startsAt: Date; label: string | null }>;
     allowMultipleVotes: boolean;
+    mentionParticipants: boolean;
     durationHours: number;
 };
 
@@ -69,6 +73,7 @@ export function buildDatePollSubmission(
         value: {
             options,
             allowMultipleVotes: draft.allowMultipleVotes,
+            mentionParticipants: Boolean(draft.mentionParticipants),
             durationHours: draft.durationHours,
         },
     };
@@ -195,7 +200,7 @@ export function DatePollFields({
                             {value.options.length}/{POST_DATE_POLL_MAX_OPTIONS} dates
                         </span>
                     </div>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                         <div className="min-w-0 space-y-1">
                             <Label className="text-xs text-muted-foreground">Durée du vote</Label>
                             <Select
@@ -225,6 +230,21 @@ export function DatePollFields({
                                 id={`${idPrefix}-multiple`}
                                 checked={value.allowMultipleVotes}
                                 onCheckedChange={(checked) => onChange({ ...value, allowMultipleVotes: checked })}
+                            />
+                        </div>
+                        <div className="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-border bg-background/60 px-3 py-2">
+                            <div className="min-w-0">
+                                <Label htmlFor={`${idPrefix}-mention`} className="text-xs font-medium text-foreground">
+                                    Mentionner les inscrits
+                                </Label>
+                                <p className="text-[11px] text-muted-foreground">
+                                    Ping Discord de tous les inscrits à la publication
+                                </p>
+                            </div>
+                            <Switch
+                                id={`${idPrefix}-mention`}
+                                checked={value.mentionParticipants}
+                                onCheckedChange={(checked) => onChange({ ...value, mentionParticipants: checked })}
                             />
                         </div>
                     </div>

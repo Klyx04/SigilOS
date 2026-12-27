@@ -20,6 +20,7 @@ export const DatePollInputSchema = z
     .object({
         options: z.array(DatePollOptionInputSchema).min(POST_DATE_POLL_MIN_OPTIONS).max(POST_DATE_POLL_MAX_OPTIONS),
         allowMultipleVotes: z.boolean().optional().default(false),
+        mentionParticipants: z.boolean().optional().default(false),
         durationHours: z.number().int().min(1).max(720).optional().default(POST_DATE_POLL_DEFAULT_DURATION_HOURS),
     })
     .strict();

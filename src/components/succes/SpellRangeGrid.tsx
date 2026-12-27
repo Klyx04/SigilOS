@@ -989,7 +989,10 @@ export function SpellRangeGrid({
     // - Sur grille libre (17x17) : repère orthogonal Losange direct (x, y)
     const isCellInRange = (x: number, y: number): boolean => {
         if (!currentSpell) return false;
-        if (isObstacle(x, y)) return false;
+        // Un obstacle OU un trou peint ne peut jamais être ciblé (même règle sur carte réelle
+        // et sur grille libre — le trou restait auparavant « en portée »).
+        const targetState = cellState(x, y);
+        if (targetState === CellState.OBSTACLE || targetState === CellState.HOLE) return false;
 
         const a = isRealMap ? toLos(casterPos.x, casterPos.y) : { x: casterPos.x, y: casterPos.y };
         const b = isRealMap ? toLos(x, y) : { x, y };
@@ -2409,8 +2412,9 @@ export function SpellRangeGrid({
                             {damageToggle(false)}
 
                             {/* **Plein écran** : la fiche ouvre le plateau dans une vraie modale
-                                (pan/zoom dedans, prévisu de dégâts et légende dans un rail). */}
-                            {fullscreenToggle()}
+                                (pan/zoom dedans, prévisu de dégâts et légende dans un rail).
+                                En plein écran, « Réduire » est déjà dans l'en-tête de la modale. */}
+                            <span className={fullscreen ? "hidden" : undefined}>{fullscreenToggle()}</span>
 
                             {/* Rangement : la rangée ne montre plus QUE le zoom et ce bouton.
                                 Le reste (alliés, ennemis, placements de départ, boss libre,
@@ -2658,7 +2662,12 @@ export function SpellRangeGrid({
                 >
                 <svg
                     viewBox={`${viewX} ${viewY} ${viewW} ${viewH}`}
-                    className={cn("w-full h-auto drop-shadow-2xl", fullscreen && "max-h-full")}
+                    className={cn(
+                        "w-full h-auto drop-shadow-2xl",
+                        fullscreen && "max-h-full",
+                        paintMode && "cursor-crosshair"
+                    )}
+                    data-paint-mode={paintMode ?? undefined}
                     style={{ minWidth: fitsViewport ? "100%" : "380px" }}
                 >
                     {/* Le fond sombre du plateau est porté par le conteneur (cf. ci-dessus) :
@@ -2666,17 +2675,21 @@ export function SpellRangeGrid({
                     {mapData ? (
                         /* ── MAP RÉELLE : grille en quinconce Dofus (40×14) ── */
                         (() => {
-                            // Palette structurelle style Dofensive (kaki/beige désaturé).
+                            // Palette structurelle V2 (lot C 27/12/2026) : sable chaud + pierre
+                            // contrastée + tranche de dalle pour lire le relief isométrique.
                             const C = {
-                                floor: "#8D8A66",
-                                floorMuted: "#777457",
-                                grid: "rgba(215, 208, 164, 0.20)",
-                                obsTop: "#777358",
-                                obsLeft: "#5C5945",
-                                obsRight: "#484638",
-                                obsStroke: "rgba(230, 224, 185, 0.35)",
+                                floor: "#B8AF87",
+                                floorMuted: "#A89F79",
+                                grid: "rgba(248, 242, 214, 0.18)",
+                                slabLeft: "#8D8564",
+                                slabRight: "#777052",
+                                obsTop: "#6F6B57",
+                                obsLeft: "#565243",
+                                obsRight: "#403D32",
+                                obsStroke: "rgba(255, 246, 214, 0.45)",
                             };
                             const OBST_H = 24;
+                            const SLAB_H = 5;
                             const isObs = (cc: number, rr: number) => cellState(cc, rr) === CellState.OBSTACLE;
                             // 🎨 Une case peinte hors du sol d'origine reste RENDUE (sinon la
                             // peinture disparaît sans explication) : elle est simplement traitée
@@ -2725,10 +2738,10 @@ export function SpellRangeGrid({
                                 let strokeWidth = 0.4;
 
                                 if (isHole) {
-                                    // Trou : aplat très sombre + liseré discret (case infranchissable).
-                                    fillColor = "#050505";
-                                    strokeColor = "rgba(255, 255, 255, 0.14)";
-                                    strokeWidth = 0.6;
+                                    // Trou V2 : puits creusé (bord + fond) au lieu d'un simple aplat noir.
+                                    fillColor = "#0b0b0f";
+                                    strokeColor = "rgba(255, 255, 255, 0.16)";
+                                    strokeWidth = 0.7;
                                 } else if (obs) {
                                     fillColor = C.obsTop;
                                     strokeColor = C.obsStroke;
@@ -2796,6 +2809,32 @@ export function SpellRangeGrid({
 
                                 return (
                                     <g key={`${c}-${r}`} className={obs ? "" : "cursor-pointer"}>
+                                        {!obs && !isHole && (
+                                            <>
+                                                {/* Tranche de dalle : donne du relief au sol isométrique. */}
+                                                <polygon
+                                                    points={`${sx - tileHalfW},${sy + tileHalfH} ${sx},${sy + tileH} ${sx},${sy + tileH + SLAB_H} ${sx - tileHalfW},${sy + tileHalfH + SLAB_H}`}
+                                                    fill={C.slabLeft}
+                                                    stroke="none"
+                                                    pointerEvents="none"
+                                                />
+                                                <polygon
+                                                    points={`${sx},${sy + tileH} ${sx + tileHalfW},${sy + tileHalfH} ${sx + tileHalfW},${sy + tileHalfH + SLAB_H} ${sx},${sy + tileH + SLAB_H}`}
+                                                    fill={C.slabRight}
+                                                    stroke="none"
+                                                    pointerEvents="none"
+                                                />
+                                            </>
+                                        )}
+                                        {isHole && (
+                                            <polygon
+                                                points={`${sx - tileHalfW * 0.68},${sy + tileHalfH} ${sx},${sy + tileH * 0.66} ${sx + tileHalfW * 0.68},${sy + tileHalfH} ${sx},${sy + tileH * 1.34}`}
+                                                fill="#020203"
+                                                stroke="rgba(255,255,255,0.08)"
+                                                strokeWidth={0.5}
+                                                pointerEvents="none"
+                                            />
+                                        )}
                                         {obs && !obsSW && (
                                             <polygon
                                                 points={`${tLeft.x},${tLeft.y} ${tBottom.x},${tBottom.y} ${bBottom.x},${bBottom.y} ${bLeft.x},${bLeft.y}`}
@@ -2979,11 +3018,17 @@ export function SpellRangeGrid({
                                 const y = rIdx;
                                 const sx = freeOriginX + (x - y) * tileHalfW;
                                 const sy = freeOriginY + (x + y) * tileHalfH;
-                                const isCaster = x === casterPos.x && y === casterPos.y;
-                                const isAllyCell = !hideAllies && allies.some((a) => a.x === x && a.y === y);
-                                const isEnemyCell = enemiesEnabled && enemies.some((e) => e.x === x && e.y === y);
+                                // 🎨 Peinture sur grille libre : obstacle = bloc en relief, trou =
+                                // puits sombre cerné (avant, la grille libre ignorait la peinture).
+                                const paintedMode = paintedCells[`${x},${y}`];
+                                const freeState = cellState(x, y);
+                                const isHole = freeState === CellState.HOLE;
+                                const obs = freeState === CellState.OBSTACLE;
+                                const isCaster = !obs && !isHole && x === casterPos.x && y === casterPos.y;
+                                const isAllyCell = !obs && !isHole && !hideAllies && allies.some((a) => a.x === x && a.y === y);
+                                const isEnemyCell = !obs && !isHole && enemiesEnabled && enemies.some((e) => e.x === x && e.y === y);
                                 const isTokenCell = isAllyCell || isEnemyCell;
-                                const inRange = isCellInRange(x, y);
+                                const inRange = !obs && !isHole && isCellInRange(x, y);
                                 const isHovered = hoveredCell?.x === x && hoveredCell?.y === y;
                                 const isZoneAnchor = zoneAnchor?.x === x && zoneAnchor?.y === y;
                                 const isEven = (x + y) % 2 === 0;
@@ -2994,6 +3039,85 @@ export function SpellRangeGrid({
                                     ${sx},${sy + tileH}
                                     ${sx - tileHalfW},${sy + tileHalfH}
                                 `;
+
+                                if (obs) {
+                                    const h = 18;
+                                    const ty = sy - h;
+                                    return (
+                                        <g key={`${x}-${y}`} className={paintMode ? "cursor-crosshair" : "cursor-pointer"}>
+                                            <polygon
+                                                points={`${sx - tileHalfW},${ty + tileHalfH} ${sx},${ty + tileH} ${sx},${sy + tileH} ${sx - tileHalfW},${sy + tileHalfH}`}
+                                                fill="#4f4c3e"
+                                                stroke="rgba(255,246,214,0.28)"
+                                                strokeWidth={0.4}
+                                                onClick={() => handleCellClick(x, y)}
+                                                onMouseEnter={() => setHoveredCell({ x, y })}
+                                                onMouseLeave={() => setHoveredCell(null)}
+                                            />
+                                            <polygon
+                                                points={`${sx},${ty + tileH} ${sx + tileHalfW},${ty + tileHalfH} ${sx + tileHalfW},${sy + tileHalfH} ${sx},${sy + tileH}`}
+                                                fill="#3a382e"
+                                                stroke="rgba(255,246,214,0.28)"
+                                                strokeWidth={0.4}
+                                                onClick={() => handleCellClick(x, y)}
+                                                onMouseEnter={() => setHoveredCell({ x, y })}
+                                                onMouseLeave={() => setHoveredCell(null)}
+                                            />
+                                            <polygon
+                                                points={`${sx},${ty} ${sx + tileHalfW},${ty + tileHalfH} ${sx},${ty + tileH} ${sx - tileHalfW},${ty + tileHalfH}`}
+                                                fill="#6F6B57"
+                                                stroke="rgba(255,246,214,0.45)"
+                                                strokeWidth={0.6}
+                                                onClick={() => handleCellClick(x, y)}
+                                                onMouseEnter={() => setHoveredCell({ x, y })}
+                                                onMouseLeave={() => setHoveredCell(null)}
+                                            />
+                                            {paintedMode === "obstacle" && (
+                                                <polygon
+                                                    points={`${sx},${ty} ${sx + tileHalfW},${ty + tileHalfH} ${sx},${ty + tileH} ${sx - tileHalfW},${ty + tileHalfH}`}
+                                                    fill="none"
+                                                    stroke="#ffcf5e"
+                                                    strokeWidth={1.4}
+                                                    strokeDasharray="4 3"
+                                                    pointerEvents="none"
+                                                />
+                                            )}
+                                        </g>
+                                    );
+                                }
+
+                                if (isHole) {
+                                    return (
+                                        <g key={`${x}-${y}`} className={paintMode ? "cursor-crosshair" : "cursor-pointer"}>
+                                            <polygon
+                                                points={points}
+                                                fill="#0b0b0f"
+                                                stroke="rgba(255,255,255,0.16)"
+                                                strokeWidth={0.7}
+                                                onClick={() => handleCellClick(x, y)}
+                                                onMouseEnter={() => setHoveredCell({ x, y })}
+                                                onMouseLeave={() => setHoveredCell(null)}
+                                            />
+                                            <polygon
+                                                points={`${sx - tileHalfW * 0.68},${sy + tileHalfH} ${sx},${sy + tileH * 0.66} ${sx + tileHalfW * 0.68},${sy + tileHalfH} ${sx},${sy + tileH * 1.34}`}
+                                                fill="#020203"
+                                                stroke="rgba(255,255,255,0.08)"
+                                                strokeWidth={0.5}
+                                                pointerEvents="none"
+                                            />
+                                            {paintedMode === "hole" && (
+                                                <polygon
+                                                    points={points}
+                                                    fill="rgba(255,255,255,0.06)"
+                                                    stroke="#ffffff"
+                                                    strokeWidth={1.4}
+                                                    strokeDasharray="4 3"
+                                                    pointerEvents="none"
+                                                />
+                                            )}
+                                        </g>
+                                    );
+                                }
 
                                 let fillColor = isEven ? "#635f52" : "#565246";
                                 let strokeColor = "#3d3930";
@@ -3596,6 +3720,52 @@ export function SpellRangeGrid({
                         data-no-drag
                         className="flex max-h-[48%] w-full shrink-0 flex-col gap-2 overflow-y-auto border-t border-border bg-surface p-3 [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.12)_transparent] lg:max-h-none lg:w-96 lg:border-l lg:border-t-0"
                     >
+                        {/* Résumé du plateau : le rail n'est jamais un grand vide quand la prévisu
+                            et la légende sont repliées (lot C 27/12/2026). */}
+                        <div className="space-y-1.5 rounded-xl border border-border bg-background/60 p-3">
+                            <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                                {simT.simulatedSpell}
+                            </p>
+                            <p className="flex min-w-0 items-center gap-2 text-sm font-bold text-foreground">
+                                {activeSpellIconSrc ? (
+                                    /* eslint-disable-next-line @next/next/no-img-element */
+                                    <img src={activeSpellIconSrc} alt="" className="h-6 w-6 shrink-0 rounded object-contain" />
+                                ) : (
+                                    <Zap className="h-4 w-4 shrink-0 opacity-70" aria-hidden="true" />
+                                )}
+                                <span className="truncate">
+                                    {currentSpell
+                                        ? locale === "en"
+                                            ? currentSpell.nameEn || currentSpell.name
+                                            : currentSpell.name
+                                        : simT.tacticalMapName}
+                                </span>
+                            </p>
+                            <p className="text-[11px] text-muted-foreground">
+                                {simT.entity} <strong className="text-foreground">{bossName}</strong>
+                            </p>
+                            <p className="text-[11px] text-muted-foreground">
+                                {simT.map} <strong className="text-foreground">{mapData ? mapData.name : simT.tacticalMapName}</strong>
+                            </p>
+                            {currentSpell && (
+                                <div className="flex flex-wrap gap-1.5 pt-1 text-[10px] font-semibold text-muted-foreground">
+                                    <span className="rounded-md border border-border bg-surface px-2 py-0.5">
+                                        {currentSpell.apCost ?? 0} PA
+                                    </span>
+                                    <span className="rounded-md border border-border bg-surface px-2 py-0.5">
+                                        {minRange === maxRange ? `${maxRange}` : `${minRange}-${maxRange}`} PO
+                                    </span>
+                                    {currentSpell.zone && currentSpell.zone.shape !== "Inconnue" && (
+                                        <span className="rounded-md border border-border bg-surface px-2 py-0.5">
+                                            {simT.zoneShape.replace("{shape}", currentSpell.zone.shape)}
+                                        </span>
+                                    )}
+                                    <span className="rounded-md border border-border bg-surface px-2 py-0.5">
+                                        {castTestLos ? simT.los : simT.noLos}
+                                    </span>
+                                </div>
+                            )}
+                        </div>
                         {damagePanel(true)}
                         {legendPanel(true)}
                     </aside>

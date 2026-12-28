@@ -1099,6 +1099,8 @@ export async function wipeUserProfile(profileId: string, discordGuildId: string)
                 lastActivityDesc: "Données nettoyées manuellement par un administrateur.",
             }
         });
+        // Galerie Stuff : le nettoyage RGPD supprime aussi les builds de la table dédiée.
+        await db.galleryBuild.deleteMany({ where: { profileId } }).catch(() => undefined);
 
         // Révocation temps réel (lot 4f) : le socket du membre nettoyé est coupé.
         void publishGuildMemberRevoked({

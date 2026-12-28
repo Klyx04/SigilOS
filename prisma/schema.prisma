@@ -929,6 +929,7 @@ model UserProfile {
   guild                      GuildConfig                @relation(fields: [guildId], references: [id], onDelete: Cascade)
   user                       User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
   skins                      UserSkin[]
+  galleryBuilds              GalleryBuild[]
   vaultEntries               VaultEntry[]
   /** Module « Marché » — annonces du vendeur (relation nommée, cf. §6.10). */
   marketListings             MarketListing[]            @relation("MarketListingsAsSeller")
@@ -3493,6 +3494,42 @@ model BuildVote {
   @@unique([buildId, userId])
   @@index([buildId])
   @@index([guildId])
+}
+
+/// Galerie Stuff — table de lecture dédiée (indexée, paginée/triée en SQL).
+///
+/// Source : `UserProfile.dofusBookLinks` (JSON, conservé en secours et comme source
+/// d'écriture pour le moment). `buildId` reprend l'identifiant du lien (et de
+/// `BuildVote.buildId`) pour garder votes et variantes compatibles ; `guildId`
+/// est l'id interne de `GuildConfig` (comme `BuildVote.guildId`).
+model GalleryBuild {
+  id               String      @id @default(cuid())
+  guildId          String
+  profileId        String
+  buildId          String
+  url              String
+  dofusbookId      String?
+  name             String
+  tags             String[]    @default([])
+  classId          String?
+  previewData      Json?
+  variants         Json?
+  votesCount       Int         @default(0)
+  discordMessageId String?
+  lastSyncedAt     DateTime?
+  nextRefreshAt    DateTime?
+  /// OK | PENDING | ERROR | PAUSED — piloté par le worker de rafraîchissement.
+  syncStatus       String      @default("OK")
+  syncAttempts     Int         @default(0)
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  profile          UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, buildId])
+  @@index([guildId, updatedAt])
+  @@index([guildId, classId])
+  @@index([guildId, nextRefreshAt])
+  @@index([profileId])
 }
 
 /// Représente un Dofus (les 23 Dofus du jeu — assets dans /public/module-dofus/)

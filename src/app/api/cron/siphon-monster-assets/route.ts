@@ -16,6 +16,8 @@ import {
     spriteAssetFileName,
 } from "@/lib/dofus-monster-assets";
 import { getUnityMonster } from "@/lib/unity-bestiary";
+import { isLegacyWriterDormant } from "@/lib/game-data-source-mode";
+import { readGameDataIconPackStatus } from "@/server/game-data-icon-pack";
 
 export const dynamic = "force-dynamic";
 /** Une passe peut durer : on borne le travail par `limit`, jamais par le temps. */
@@ -80,6 +82,41 @@ export async function GET(req: NextRequest) {
     };
 
     try {
+        // 🛌 Lot F7 : quand les images appartiennent au client (`images=client`, bêta) et que le
+        // pack d'icônes client est installé, le siphon DofusDB n'a plus rien à faire (zéro réseau).
+        // En `secours` ou sans pack installé, il reste le filet de sécurité historique.
+        if (isLegacyWriterDormant("images")) {
+            const iconPack = await readGameDataIconPackStatus();
+            if (iconPack) {
+                const skippedReport = {
+                    apply,
+                    skipped: true,
+                    reason: "icons-client-f7",
+                    iconPackClientVersion: iconPack.clientVersion,
+                    installedAt: iconPack.installedAt,
+                    total: 0,
+                    alreadyThere: 0,
+                    siphoned: 0,
+                    failed: 0,
+                    remaining: 0,
+                    failures: [] as string[],
+                    sources: { archimonstre: 0, dungeons: 0, monsters: 0, titans: 0 },
+                    icons: { total: 0, alreadyThere: 0, planned: 0, siphoned: 0, failed: 0, remaining: 0, failures: [] as string[] },
+                };
+                logger.info("[siphon-monster-assets] en veille — icônes client F7 installées", {
+                    apply,
+                    clientVersion: iconPack.clientVersion,
+                });
+                await recordCronExecution("siphon_monster_assets", {
+                    success: true,
+                    durationMs: Date.now() - startedAt,
+                    summary: `En veille — pack d'icônes client ${iconPack.clientVersion} installé (zéro réseau)`,
+                    details: { apply, skipped: true, reason: "icons-client-f7", iconPackClientVersion: iconPack.clientVersion },
+                });
+                return NextResponse.json(skippedReport);
+            }
+        }
+
         const [archis, dungeons, monsters, titans] = await Promise.all([
             db.archimonstre.findMany({
                 // **Tous** les types : la table porte les archis, les boss ET les monstres du

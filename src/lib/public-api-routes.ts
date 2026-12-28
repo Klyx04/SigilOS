@@ -76,6 +76,10 @@ export const PUBLIC_API_ROUTES: readonly PublicApiRoute[] = [
     { method: "PUT", pattern: /^\/api\/game-data\/ingest\/snapshots\/[^/]+\/changes\/?$/, note: "changes.ndjson.gz" },
     { method: "POST", pattern: /^\/api\/game-data\/ingest\/snapshots\/[^/]+\/complete\/?$/, note: "clôture snapshot" },
     { method: "POST", pattern: /^\/api\/game-data\/ingest\/audit\/?$/, note: "audit d'obsolescence" },
+    // Pack d'icônes client F7 (même secret machine dédié)
+    { method: "POST", pattern: /^\/api\/game-data\/ingest\/icons\/?$/, note: "init pack d'icônes client" },
+    { method: "PUT", pattern: /^\/api\/game-data\/ingest\/icons\/[a-f0-9]{64}\/chunks\/\d+\/?$/, note: "chunk pack d'icônes" },
+    { method: "POST", pattern: /^\/api\/game-data\/ingest\/icons\/[a-f0-9]{64}\/complete\/?$/, note: "clôture pack d'icônes" },
 
     // Notification externe God (matcher exclu ; secret CRON en temps constant)
     { method: "POST", pattern: /^\/api\/god\/notify\/?$/, note: "notify God (Bearer CRON_SECRET)" },

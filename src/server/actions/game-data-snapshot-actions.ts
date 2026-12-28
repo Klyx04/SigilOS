@@ -8,7 +8,9 @@
 
 import { isSuperAdmin, canAccessBrick } from "@/server/actions/super-admin-actions";
 import { listClientSnapshotsForGod } from "@/server/game-data-snapshots";
+import { readGameDataIconPackStatus } from "@/server/game-data-icon-pack";
 import type { GameDataClientSnapshotView } from "@/lib/game-data-client-snapshots";
+import type { GameDataIconPackStatusView } from "@/lib/game-data-icon-pack";
 import { logger } from "@/lib/logger";
 
 async function canAccessGameData(): Promise<boolean> {
@@ -25,5 +27,20 @@ export async function getGameDataClientSnapshotsAction(
     } catch (error) {
         logger.error("[god] snapshots client illisibles:", error);
         return { success: false, error: "Snapshots indisponibles" };
+    }
+}
+
+/** État du pack d'icônes client F7 (lecture seule, volume d'assets). */
+export async function getGameDataIconPackStatusAction(): Promise<{
+    success: boolean;
+    error?: string;
+    data?: GameDataIconPackStatusView | null;
+}> {
+    if (!(await canAccessGameData())) return { success: false, error: "Non autorisé" };
+    try {
+        return { success: true, data: await readGameDataIconPackStatus() };
+    } catch (error) {
+        logger.error("[god] état du pack d'icônes client illisible:", error);
+        return { success: false, error: "Pack d'icônes indisponible" };
     }
 }

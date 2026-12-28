@@ -44,7 +44,6 @@ const LegendaryCrafting = dynamic(() => import("./legendary-crafting").then((m) 
 });
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { updateUserProfile, updateAvailability, updateVacationMode, updateForgemagieStatus, updateAltPseudos } from "@/server/actions/profile-actions";
-import type { ContributorTier } from "@/server/actions/profile-actions";
 import { toast } from "sonner";
 import { UserCircle, LayoutDashboard, Settings, ChevronLeft, ChevronRight, Palette } from "lucide-react";
 import { DofusUiIcon, type DofusUiIconName } from "@/components/shared/dofus-ui-icon";
@@ -131,9 +130,6 @@ interface ProfileBentoGridProps {
         weeklyMissions: number;
         joinedAt: string | Date | null;
         lastActivity: { description: string; date: string | Date } | null;
-        isTopContributor: boolean;
-        contributorTier?: ContributorTier;
-        rank?: number;
         weeklyActivity: { week: string; submissions: number; validated: number }[];
         missionsByCategory: { category: string; count: number; validated: number }[];
         totalGuildMissions: number;
@@ -515,8 +511,6 @@ export function ProfileBentoGrid({
                     avatarUrl={user.image}
                     displayName={displayName}
                     roleColor={roleColor}
-                    contributorTier={stats.contributorTier}
-                    rank={stats.rank}
                     isOnVacation={isOnVacation}
                     isUpcomingVacation={isUpcoming}
                     vacationStart={startDate}

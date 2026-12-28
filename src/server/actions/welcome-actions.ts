@@ -13,6 +13,7 @@ import {
     type WelcomeTemplateVars,
 } from "@/lib/trial-checklist";
 import { getUserContext, invalidateGuildCache } from "@/server/actions/user-actions";
+import { getAppBaseUrl } from "@/lib/utils";
 import {
     createForumPost,
     fetchGuildRoles,
@@ -26,6 +27,8 @@ export type WelcomeMemberContext = {
     memberName: string;
     vars: WelcomeTemplateVars;
     image: string | null;
+    /** Icône officielle de la classe du membre (`/assets/dofus/classes/*.png`). */
+    classIconUrl: string | null;
 };
 
 export type WelcomeComposerData = {
@@ -105,7 +108,8 @@ async function resolveWelcomeMember(
         const displayName = profile.pseudoDofus || profile.discordNickname || profile.user?.name || "Membre";
         const discordId = profile.user?.accounts?.[0]?.providerAccountId ?? null;
         const mention = discordId ? `<@${discordId}>` : `**${displayName}**`;
-        const classe = getClass(profile.classe || "")?.name || profile.classe || "Aventurier";
+        const classInfo = getClass(profile.classe || "");
+        const classe = classInfo?.name || profile.classe || "Aventurier";
         const niveau = profile.dofusLevel && profile.dofusLevel > 0 ? String(profile.dofusLevel) : "—";
         const succes = formatSucces(profile.successPoints ?? profile.achievementPoints ?? 0);
         return {
@@ -113,6 +117,7 @@ async function resolveWelcomeMember(
             memberMention: mention,
             memberName: displayName,
             image: profile.user?.image ?? null,
+            classIconUrl: classInfo?.icon ?? null,
             vars: {
                 memberMention: mention,
                 memberName: displayName,
@@ -137,6 +142,7 @@ async function resolveWelcomeMember(
             memberMention: mention,
             memberName: displayName,
             image: null,
+            classIconUrl: null,
             vars: {
                 memberMention: mention,
                 memberName: displayName,
@@ -303,27 +309,32 @@ export async function sendWelcomeEmbed(
         const footer = `Souhaité par ${ctx.name || "le staff"} • SigilOS`;
         const channelId = guild.welcomeNotifyChannelId;
         const isForum = guild.welcomeChannelType === "forum";
+        const appUrl = getAppBaseUrl();
+        const classIconAbsolute = member.classIconUrl ? `${appUrl}${member.classIconUrl}` : null;
+        const embedAuthor = {
+            name: member.displayName,
+            iconUrl: member.image || undefined,
+        };
+        const embedOptions = {
+            embedTitle: title,
+            embedDescription: description,
+            embedColor: 0xe3a63c,
+            embedAuthor,
+            // Icône de classe officielle en vignette (les icônes dispo dans les embeds),
+            // repli sur l'avatar Discord si la classe n'est pas renseignée.
+            embedThumbnail: classIconAbsolute || member.image || undefined,
+            embedImage: guild.presentationBannerUrl || undefined,
+            embedFooter: footer,
+        };
 
         if (isForum) {
             const threadName = title.replace(/[*_~`<>@#]/g, "").trim().slice(0, 100) || "Bienvenue";
-            const sent = await createForumPost(channelId, threadName, mentionContent, {
-                embedTitle: title,
-                embedDescription: description,
-                embedColor: 0xe3a63c,
-                embedThumbnail: member.image || undefined,
-                embedImage: guild.presentationBannerUrl || undefined,
-                embedFooter: footer,
-            });
+            const sent = await createForumPost(channelId, threadName, mentionContent, embedOptions);
             if (!sent) return { success: false, error: "Discord a refusé la publication du sujet forum" };
         } else {
             const sent = await sendChannelMessage(channelId, "", {
                 mentionContent,
-                embedTitle: title,
-                embedDescription: description,
-                embedColor: 0xe3a63c,
-                embedThumbnail: member.image || undefined,
-                embedImage: guild.presentationBannerUrl || undefined,
-                embedFooter: footer,
+                ...embedOptions,
             });
             if (!sent) return { success: false, error: "Discord a refusé l'envoi du message" };
         }

@@ -34,6 +34,7 @@ interface ExtendedProfile extends UserProfile {
     roleColor?: number;
     roleName?: string;
     isAdmin?: boolean;
+    isStaff?: boolean;
     alignment: string | null;
     alignmentOrder: string | null;
     alignmentLevel: number | null;
@@ -114,6 +115,7 @@ export function MemberCard({ profile, guildId, readOnly = false, nowMs }: Member
               }`
             : "";
     const onTrial = clock > 0 && isMemberOnTrial(profile, clock);
+    const isStaff = Boolean(profile.isStaff ?? profile.isAdmin);
 
     const alignmentData = getAlignment(profile.alignment || "");
     const orderData = profile.alignment && profile.alignmentOrder ? getOrder(profile.alignment, profile.alignmentOrder) : null;
@@ -288,7 +290,7 @@ export function MemberCard({ profile, guildId, readOnly = false, nowMs }: Member
                         )}
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
-                        {profile.isAdmin && (
+                        {isStaff && (
                             <span className="da-member-status-tag text-warning">
                                 <ShieldCheck className="h-3 w-3" aria-hidden="true" />
                                 Staff
@@ -301,7 +303,7 @@ export function MemberCard({ profile, guildId, readOnly = false, nowMs }: Member
                                 Artisan légendaire
                             </span>
                         )}
-                        {!profile.isAdmin && !onTrial && legendaryCrafts.length === 0 && (
+                        {!isStaff && !onTrial && legendaryCrafts.length === 0 && (
                             <span className="text-caption text-muted-foreground">Membre</span>
                         )}
                     </div>

@@ -30,6 +30,16 @@ interface ProfileServicesTabProps {
     readOnly?: boolean;
 }
 
+/** Prix libre : un nombre nu s'affiche en kamas (`200` → `200 K`), un libellé reste tel quel. */
+function formatServicePrice(price: string | null): string | null {
+    const raw = (price ?? "").trim();
+    if (!raw) return null;
+    if (/^\d+(?:[.,]\d+)?$/.test(raw)) {
+        return `${Number(raw.replace(",", ".")).toLocaleString("fr-FR")} K`;
+    }
+    return raw;
+}
+
 export function ProfileServicesTab({ guildId, activeServices = [], readOnly = false }: ProfileServicesTabProps) {
     const hasServices = activeServices.length > 0;
 
@@ -93,6 +103,7 @@ export function ProfileServicesTab({ guildId, activeServices = [], readOnly = fa
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {activeServices.map(service => {
                         const profIcons = resolveProfessionIcons(service);
+                        const priceLabel = formatServicePrice(service.price);
                         return (
                             <div
                                 key={service.id}
@@ -106,7 +117,7 @@ export function ProfileServicesTab({ guildId, activeServices = [], readOnly = fa
                                                 src={service.imageUrl}
                                                 alt={service.title}
                                                 fill
-                                                className="object-cover"
+                                                className="object-contain p-1"
                                             />
                                         ) : profIcons.length > 0 ? (
                                             <Image
@@ -131,10 +142,10 @@ export function ProfileServicesTab({ guildId, activeServices = [], readOnly = fa
                                         </h4>
                                     </div>
 
-                                    {service.price !== null && service.price !== "" && (
+                                    {priceLabel && (
                                         <span className="flex items-center gap-1 text-xs font-semibold text-warning bg-warning/10 px-2.5 py-1 rounded-xl border border-warning/20 shrink-0 font-mono">
                                             <Coins className="w-3.5 h-3.5" />
-                                            {Number(service.price).toLocaleString("fr-FR")} K
+                                            {priceLabel}
                                         </span>
                                     )}
                                 </div>

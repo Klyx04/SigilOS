@@ -30,7 +30,9 @@ export default async function ArchimonstresAdminPage({
             <UnifiedModuleHeader
                 title="Gestion de la Bourse aux Archimonstres"
                 description="Outils d'administration pour le module Metamob."
-                imageSrc="/assets/ui/icons/archis.png"
+                icon={Crown}
+                gouache
+                sceneSrc="/assets/landing/dofusdex-sanctuaire.webp"
                 backHref={`/dashboard/${guildId}/admin/settings`}
                 actions={<ModuleHelpActions docSlug="quete-ocre" docTitle="Gestion Archimonstres & Ocre" tourPhase="ocre" />}
             />

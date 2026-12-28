@@ -1723,17 +1723,17 @@ function getMissionThumbnailUrl(missions: { category: string; payload: any }[]):
     // Prefer event missions (most visual)
     const eventMission = missions.find(m => m.category === "EVENT");
     if (eventMission) {
-        return `${appUrl}/assets/ui/dofus-event.png`;
+        return `${appUrl}/assets/landing/communaute-camp.webp`;
     }
 
     // Songes missions
     const songesMission = missions.find(m => m.category === "SONGES");
     if (songesMission) {
-        return `${appUrl}/assets/ui/dofus-songes.png`;
+        return `${appUrl}/assets/dofus/modules/songes_run.png`;
     }
 
-    // Default — Dofus Ébène (classic guild progression image)
-    return `${appUrl}/assets/ui/dofus-missions-thumb.png`;
+    // Default — illustration Gouache du module Missions
+    return `${appUrl}/assets/illustrations/missions/entete-missions.webp`;
 }
 
 // =============================================================================

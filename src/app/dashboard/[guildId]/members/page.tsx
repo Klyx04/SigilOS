@@ -8,6 +8,7 @@ import AccessDenied from "@/components/access-denied";
 import { UnifiedModuleHeader } from "@/components/layout/unified-module-header";
 import { ModuleTourReplayButton } from "@/components/tour/module-tour-replay-button";
 import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
+import { Users } from "lucide-react";
 
 export default async function MembersPage({ params }: { params: Promise<{ guildId: string }> }) {
     const session = await auth();
@@ -52,7 +53,7 @@ export default async function MembersPage({ params }: { params: Promise<{ guildI
                 <UnifiedModuleHeader
                     title="Annuaire de Guilde"
                     description="Retrouvez les artisans et membres de votre guilde."
-                    imageSrc="/assets/ui/icons/members.png"
+                    icon={Users}
                     backHref={`/dashboard/${guildId}`}
                     actions={<ModuleTourReplayButton phase="annuaire" />}
                     gouache

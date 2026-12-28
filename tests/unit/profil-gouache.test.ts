@@ -93,6 +93,27 @@ describe("profil — coque d'onglets épurée et performante", () => {
         expect(bento).toContain("const now = mounted ? new Date() : null;");
     });
 
+    it("n'affiche plus le badge de rang contributeur (Pilier / Champion / Légende)", () => {
+        const hero = codeOnly(CLIENT);
+        expect(hero).not.toContain("Pilier");
+        expect(hero).not.toContain("contributorTier");
+        expect(hero).not.toContain("TIER_CONFIG");
+        const bento = codeOnly(BENTO);
+        expect(bento).not.toContain("contributorTier");
+        expect(bento).not.toContain("rank={");
+        const actions = codeOnly("src/server/actions/profile-actions.ts");
+        expect(actions).not.toContain("contributorTier");
+        expect(actions).not.toContain("rankingCache");
+    });
+
+    it("les services du profil affichent un prix texte sans NaN K et des vignettes non rognées", () => {
+        const services = codeOnly("src/components/profile/profile-services-tab.tsx");
+        expect(services).toContain("formatServicePrice");
+        expect(services).not.toContain("Number(service.price)");
+        expect(services).toContain("object-contain p-1");
+        expect(services).toContain("priceLabel");
+    });
+
     it("le cliquet déslop du profil est abaissé à zéro", () => {
         const cliquet = read("tests/unit/profil-deslop-cliquet.test.ts");
         const entries = cliquet.match(/"src\/(?:components\/profile\/[^"]+|app\/dashboard\/\[guildId\]\/profile\/page\.tsx)": \{[^}]+\}/g) || [];

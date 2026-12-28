@@ -31,7 +31,9 @@ export default async function PresentationAdminPage({ params }: Props) {
                 <UnifiedModuleHeader
                     title="Configuration Présentation"
                     description="Modifiez les informations publiques de votre guilde."
-                    imageSrc="/assets/ui/icons/members.png"
+                    icon={Globe}
+                    gouache
+                    sceneSrc="/assets/illustrations/guilde/entete-guilde.webp"
                     backHref={`/dashboard/${guildId}/presentation`}
                     actions={<AdminTourReplay phase="adminPresentation" />}
                 />

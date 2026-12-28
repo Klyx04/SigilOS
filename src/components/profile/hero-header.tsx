@@ -4,50 +4,16 @@ import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Crown, Palmtree, Award, Medal, Star, ShieldCheck, Sparkles, UserCircle, Link2, Check } from "lucide-react";
+import { Palmtree, ShieldCheck, Sparkles, UserCircle, Link2, Check } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import type { ContributorTier } from "@/server/actions/profile-actions";
-
-// Tier configuration
-const TIER_CONFIG = {
-    LEGENDE: {
-        label: "Légende",
-        icon: Crown,
-        bgColor: "bg-warning/15",
-        textColor: "text-warning",
-        borderColor: "border-warning/30",
-        hoverColor: "hover:bg-warning/20",
-        iconFill: "fill-current",
-    },
-    CHAMPION: {
-        label: "Champion",
-        icon: Award,
-        bgColor: "bg-muted/15",
-        textColor: "text-foreground",
-        borderColor: "border-border/30",
-        hoverColor: "hover:bg-muted/20",
-        iconFill: "fill-current",
-    },
-    PILIER: {
-        label: "Pilier",
-        icon: Medal,
-        bgColor: "bg-warning/15",
-        textColor: "text-warning",
-        borderColor: "border-warning/30",
-        hoverColor: "hover:bg-warning/20",
-        iconFill: "fill-current",
-    },
-} as const;
 
 interface HeroHeaderProps {
     avatarUrl?: string | null;
     displayName: string;
     roleColor?: number;
-    contributorTier?: ContributorTier | null;
-    rank?: number;
     isOnVacation?: boolean;
     isUpcomingVacation?: boolean;
     vacationStart?: Date | null;
@@ -73,8 +39,6 @@ export function HeroHeader({
     avatarUrl,
     displayName,
     roleColor = 0,
-    contributorTier = null,
-    rank,
     isOnVacation = false,
     isUpcomingVacation = false,
     vacationStart,
@@ -111,9 +75,6 @@ export function HeroHeader({
     };
 
     const roleHexColor = roleColor > 0 ? `#${roleColor.toString(16).padStart(6, "0")}` : undefined;
-
-    const tierConfig = contributorTier ? TIER_CONFIG[contributorTier] : null;
-    const TierIcon = tierConfig?.icon || Star;
 
     return (
         <div className="da-profil-hero">
@@ -158,11 +119,6 @@ export function HeroHeader({
                         </Avatar>
 
                         {/* Badges on Avatar */}
-                        {tierConfig && (
-                            <div className="da-profil-avatar-badge absolute -top-1.5 -right-1.5" title={tierConfig.label}>
-                                <TierIcon className={cn("w-4 h-4", tierConfig.textColor, tierConfig.iconFill)} />
-                            </div>
-                        )}
                         {isAdmin && (
                             <div className="da-profil-avatar-badge absolute -top-1.5 -left-1.5" title="Administration">
                                 <ShieldCheck className="w-4 h-4 text-warning" />
@@ -198,13 +154,6 @@ export function HeroHeader({
                                 <Badge className="bg-warning/15 text-warning border-warning/30 hover:bg-warning/20 font-bold uppercase tracking-wider text-caption py-0.5">
                                     <ShieldCheck className="w-3.5 h-3.5 mr-1" />
                                     Administration
-                                </Badge>
-                            )}
-                            {tierConfig && (
-                                <Badge className={cn(tierConfig.bgColor, tierConfig.textColor, tierConfig.borderColor, tierConfig.hoverColor)}>
-                                    <TierIcon className="w-3 h-3 mr-1" />
-                                    {tierConfig.label}
-                                    {rank && <span className="ml-1 opacity-70">#{rank}</span>}
                                 </Badge>
                             )}
                             {isOnVacation && (

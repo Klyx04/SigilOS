@@ -49,9 +49,11 @@ import {
     buildWelcomeMentionLine,
     fillWelcomeTemplate,
     filterAllowedPingRoleIds,
+    insertWelcomeTemplateField,
     isTrialCriterionKind,
     summarizeTrialProgress,
     TRIAL_CRITERION_KINDS,
+    WELCOME_TEMPLATE_FIELDS,
 } from "@/lib/trial-checklist";
 import {
     getTrialTemplates,
@@ -156,6 +158,20 @@ describe("bienvenue — placeholders et whitelist", () => {
         expect(filterAllowedPingRoleIds(["r1", "r2", "r3", "r1"], ["r1", "r3"])).toEqual(["r1", "r3"]);
         expect(filterAllowedPingRoleIds(["r2"], [])).toEqual([]);
         expect(buildWelcomeMentionLine(["123456789", "pas-un-id", "987654321"])).toBe("<@&123456789> <@&987654321>");
+    });
+
+    it("insère un champ en choix direct au curseur (ou en remplaçant la sélection) et reste borné", () => {
+        expect(WELCOME_TEMPLATE_FIELDS.map((field) => field.token)).toEqual(
+            expect.arrayContaining(["{member}", "{pseudo}", "{guild}", "{classe}", "{niveau}", "{succes}", "{serveur}"]),
+        );
+        expect(insertWelcomeTemplateField("Bonjour  !", "{pseudo}", 8, 8)).toEqual({
+            value: "Bonjour {pseudo} !",
+            cursor: 16,
+        });
+        expect(insertWelcomeTemplateField("Salut X !", "{member}", 6, 7).value).toBe("Salut {member} !");
+        const bounded = insertWelcomeTemplateField("x".repeat(115), "{serveur}", 115, 115, 120);
+        expect(bounded.value.length).toBeLessThanOrEqual(120);
+        expect(bounded.cursor).toBeLessThanOrEqual(120);
     });
 
     it("n'interprète ni les motifs $ ni les placeholders contenus dans un pseudo", () => {
@@ -276,6 +292,12 @@ describe("bienvenue — actions gardées, whitelist et fail-closed", () => {
         expect(options.mentionContent).not.toContain("999999999");
         expect(options.embedTitle).toBe("Bienvenue Wylan");
         expect(options.embedDescription).toBe("Salut <@123456789012345678> (Iop niv. 200, 5\u202f000 succès) chez STELLIUM");
+        const embedOptions = mockDiscord.sendChannelMessage.mock.calls[0][2] as {
+            embedAuthor?: { name: string; iconUrl?: string };
+            embedThumbnail?: string;
+        };
+        expect(embedOptions.embedAuthor).toMatchObject({ name: "Wylan", iconUrl: "https://cdn/x.png" });
+        expect(embedOptions.embedThumbnail).toContain("/assets/dofus/classes/8.png");
     });
 
     it("publie dans un forum quand le salon est configuré en forum", async () => {
@@ -461,5 +483,37 @@ describe("essai & bienvenue — schéma, migration et UI", () => {
         const settings = codeOnly("src/app/dashboard/[guildId]/admin/settings/page.tsx");
         expect(settings).toContain('id: "bienvenue"');
         expect(settings).toContain("WelcomeSettingsClient");
+    });
+
+    it("le composeur de bienvenue propose un choix direct (plus de <select> ni de bloc de balises) et des icônes", () => {
+        const composer = codeOnly("src/components/admin/members/welcome-embed-composer.tsx");
+        expect(composer).not.toContain("<select");
+        expect(composer).not.toContain("Placeholders disponibles");
+        expect(composer).toContain("MemberCombobox");
+        expect(composer).toContain("WELCOME_TEMPLATE_FIELDS");
+        expect(composer).toContain("insertWelcomeTemplateField");
+        expect(composer).toContain("classIconUrl");
+        expect(composer).toContain("GameIcon");
+        expect(composer).toContain("trophy-1.png");
+        const actions = codeOnly("src/server/actions/welcome-actions.ts");
+        expect(actions).toContain("classIconUrl");
+        expect(actions).toContain("embedAuthor");
+        expect(actions).toContain("embedThumbnail: classIconAbsolute");
+    });
+
+    it("les modèles d'essai remplacent les <select> natifs par un sélecteur de donjon/titan filtré (recherche + niveau + icônes)", () => {
+        const manager = codeOnly("src/components/admin/members/trial-template-manager.tsx");
+        expect(manager).not.toContain("<select");
+        expect(manager).toContain("FilterDropdown");
+        expect(manager).toContain("TrialTargetPicker");
+        const picker = codeOnly("src/components/admin/members/trial-target-picker.tsx");
+        expect(picker).not.toContain("<select");
+        expect(picker).not.toContain("console.");
+        expect(picker).toContain("Rechercher un donjon ou un boss");
+        expect(picker).toContain("LEVEL_FILTERS");
+        expect(picker).toContain("Niv. 1 – 50");
+        expect(picker).toContain("aria-pressed={levelFilter === entry.value}");
+        expect(picker).toContain("imageUrl");
+        expect(picker).toContain("DofusUiIcon");
     });
 });

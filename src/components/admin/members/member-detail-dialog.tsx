@@ -97,6 +97,7 @@ import { RecruiterPicker } from "./recruiter-picker";
 import { MemberMulesEditor } from "./member-mules-editor";
 import { MemberTrialChecklistPanel } from "./member-trial-checklist-panel";
 import { MemberWelcomeDialog } from "./member-welcome-dialog";
+import { MemberStatsPanel } from "./member-stats-panel";
 
 /** Action de suppression branchée par le parent (guilde ou God) — le dialogue ignore la portée. */
 export type DeleteRowAction = (
@@ -269,7 +270,7 @@ export function MemberDetailDialog({
     /** Relecture impossible **après** une écriture réussie : l'écran le dit, il ne ment pas. */
     const [rereadError, setRereadError] = useState<string | null>(null);
     /** Onglet de la fiche : la fiche registre, ou l'activité Discord mesurée. */
-    const [detailTab, setDetailTab] = useState<"fiche" | "essai" | "discord" | "presences">("fiche");
+    const [detailTab, setDetailTab] = useState<"fiche" | "essai" | "discord" | "presences" | "stats">("fiche");
 
     /** Exclusion active (tombstone) de la personne affichée — `null` = aucune, ou pas le droit de la lire. */
     const [activeExclusion, setActiveExclusion] = useState<{
@@ -830,13 +831,14 @@ export function MemberDetailDialog({
                     )}
 
                     {/* Onglets de la fiche : registre, puis activité Discord mesurée. */}
-                    <div className="flex items-center gap-1 border-b border-border" role="tablist" aria-label="Contenu de la fiche">
+                    <div className="flex items-center gap-1 overflow-x-auto border-b border-border" role="tablist" aria-label="Contenu de la fiche">
                         {(
                             [
                                 { id: "fiche" as const, label: "Fiche" },
                                 ...(canManageMembers ? [{ id: "essai" as const, label: "Essai" }] : []),
                                 { id: "discord" as const, label: "Activité Discord" },
                                 { id: "presences" as const, label: "Présences" },
+                                ...(canManageMembers ? [{ id: "stats" as const, label: "Statistiques" }] : []),
                             ]
                         ).map((tab) => (
                             <button
@@ -846,7 +848,7 @@ export function MemberDetailDialog({
                                 aria-selected={detailTab === tab.id}
                                 onClick={() => setDetailTab(tab.id)}
                                 className={cn(
-                                    "px-4 py-2.5 text-xs font-semibold transition-colors",
+                                    "shrink-0 whitespace-nowrap px-4 py-2.5 text-xs font-semibold transition-colors",
                                     detailTab === tab.id
                                         ? "border-b-2 border-foreground text-foreground"
                                         : "border-b-2 border-transparent text-muted-foreground hover:text-foreground"
@@ -892,6 +894,12 @@ export function MemberDetailDialog({
                         <MemberDiscordActivity guildId={guildId} subject={subject} displayName={current.displayName} />
                     ) : detailTab === "presences" ? (
                         <MemberRaidPresence guildId={guildId} memberUserId={current.userId} />
+                    ) : detailTab === "stats" ? (
+                        <MemberStatsPanel
+                            guildId={guildId}
+                            subject={subject}
+                            displayName={current.displayName}
+                        />
                     ) : (
                     <div className="space-y-6">
                         {/* ── 1. Profil & actions ─────────────────────────────── */}

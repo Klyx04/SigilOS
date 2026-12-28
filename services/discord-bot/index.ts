@@ -33,6 +33,7 @@ import { renameTicketChannelName } from './ticket-name.mjs';
 // 🔒 Règle de plafond de guildes — **une seule source** (`src/lib/guild-limit.ts`), copiée dans le
 // paquet au build (`npm run sync:shared`). L'image du bot ne contient pas `src/`.
 import { isGuildLimitReachedOnJoin, resolveGuildLimit } from './shared/guild-limit.js';
+import { isEligibleForVoiceTracking, splitVoiceSecondsForFlush, voiceSessionKey } from './shared/voice-tracking.js';
 
 // SECURITY FIX (F-23): Use the canonical DATABASE_URL env var like the rest of the
 // app (docker-compose provides it). The previous code reassembled the connection
@@ -153,12 +154,20 @@ client.once(Events.ClientReady, (readyClient) => {
         guild.channels.cache.forEach(channel => {
             if (channel.isVoiceBased()) {
                 channel.members.forEach(member => {
-                    if (!member.user.bot) {
-                        voiceSessions.set(member.id, now);
+                    const eligible = isEligibleForVoiceTracking({
+                        isBot: member.user.bot,
+                        channelId: channel.id,
+                        afkChannelId: guild.afkChannelId,
+                        selfDeaf: Boolean(member.voice.selfDeaf),
+                        serverDeaf: Boolean(member.voice.serverDeaf),
+                    });
+                    if (eligible) {
+                        const key = voiceSessionKey(guild.id, member.id);
+                        voiceSessions.set(key, now);
                         prePopulatedCount++;
 
                         if (member.voice.streaming) {
-                            streamSessions.set(member.id, now);
+                            streamSessions.set(key, now);
                             prePopulatedStreamCount++;
                         }
                     }
@@ -1439,9 +1448,84 @@ client.on(Events.GuildMemberUpdate, async (oldMember, newMember) => {
 });
 
 
-// Cache for voice and stream sessions: userId -> startTime
+// Cache for voice and stream sessions: `${guildId}:${userId}` -> startTime
 const voiceSessions = new Map<string, number>();
 const streamSessions = new Map<string, number>();
+
+async function flushVoiceSession(
+    guildId: string,
+    userId: string,
+    now: number,
+    finalize: boolean,
+    reason: string,
+) {
+    const key = voiceSessionKey(guildId, userId);
+    const startTime = voiceSessions.get(key);
+    if (!startTime) return;
+    const slice = splitVoiceSecondsForFlush(startTime, now, finalize);
+    if (finalize) voiceSessions.delete(key);
+    else if (slice.seconds > 0) voiceSessions.set(key, slice.nextStartMs);
+    if (slice.seconds <= 0) return;
+
+    const activityAt = new Date(now);
+    if (slice.minutes > 0) {
+        await updateDiscordActivity(userId, guildId, {
+            lastDiscordVoiceAt: activityAt,
+            discordVoiceTimeWeekly: { increment: slice.minutes },
+            discordVoiceTimeMonthly: { increment: slice.minutes },
+            discordVoiceTimeTotal: { increment: slice.minutes },
+        }, `${reason} (${slice.minutes}m)`);
+    }
+    await trackMemberActivity(userId, guildId, {
+        voiceStarted: true,
+        voiceSeconds: slice.seconds,
+    });
+}
+
+async function flushStreamSession(guildId: string, userId: string, now: number, finalize: boolean) {
+    const key = voiceSessionKey(guildId, userId);
+    const streamStart = streamSessions.get(key);
+    if (!streamStart) return;
+    const slice = splitVoiceSecondsForFlush(streamStart, now, finalize);
+    if (finalize) streamSessions.delete(key);
+    else if (slice.minutes > 0) streamSessions.set(key, slice.nextStartMs);
+    if (slice.minutes <= 0) return;
+
+    await updateDiscordActivity(userId, guildId, {
+        discordVoiceStreamTimeWeekly: { increment: slice.minutes },
+        discordVoiceStreamTimeMonthly: { increment: slice.minutes },
+        discordVoiceStreamTimeTotal: { increment: slice.minutes },
+    }, `Stream Session (${slice.minutes}m)`);
+}
+
+async function flushActiveVoiceSessions(finalize: boolean) {
+    const now = Date.now();
+    const voiceKeys = [...voiceSessions.keys()];
+    for (const key of voiceKeys) {
+        const sep = key.indexOf(":");
+        if (sep <= 0) continue;
+        const guildId = key.slice(0, sep);
+        const userId = key.slice(sep + 1);
+        await flushVoiceSession(guildId, userId, now, finalize, finalize ? 'Voice Shutdown' : 'Voice Heartbeat');
+    }
+    const streamKeys = [...streamSessions.keys()];
+    for (const key of streamKeys) {
+        const sep = key.indexOf(":");
+        if (sep <= 0) continue;
+        const guildId = key.slice(0, sep);
+        const userId = key.slice(sep + 1);
+        await flushStreamSession(guildId, userId, now, finalize);
+    }
+}
+
+// Sauvegarde périodique (5 min) : évite de perdre des heures en cas de redémarrage/crash
+// et garde `lastVoiceAt` à jour pendant les longues sessions.
+const VOICE_HEARTBEAT_MS = 5 * 60_000;
+setInterval(() => {
+    void flushActiveVoiceSessions(false).catch((error) => {
+        console.error("[Discord Bot] Voice heartbeat flush failed:", error);
+    });
+}, VOICE_HEARTBEAT_MS).unref();
 
 // ========================
 // Lot 7 — activité de TOUS les membres (pas seulement ceux qui ont un profil).
@@ -1646,78 +1730,60 @@ client.on(Events.MessageCreate, async (message) => {
 
 // 2. TRACK VOICE SESSIONS
 client.on(Events.VoiceStateUpdate, async (oldState, newState) => {
-    if (newState.member?.user.bot) return;
+    const isBot = Boolean(newState.member?.user.bot || oldState.member?.user.bot);
+    if (isBot) return;
 
     const userId = newState.id;
     const guildId = newState.guild.id;
+    const afkChannelId = newState.guild.afkChannelId;
     const now = Date.now();
+    const key = voiceSessionKey(guildId, userId);
+
+    const wasEligible = isEligibleForVoiceTracking({
+        isBot,
+        channelId: oldState.channelId,
+        afkChannelId,
+        selfDeaf: Boolean(oldState.selfDeaf),
+        serverDeaf: Boolean(oldState.serverDeaf),
+    });
+    const isEligible = isEligibleForVoiceTracking({
+        isBot,
+        channelId: newState.channelId,
+        afkChannelId,
+        selfDeaf: Boolean(newState.selfDeaf),
+        serverDeaf: Boolean(newState.serverDeaf),
+    });
 
     // --- STREAM TIME TRACKING ---
-    const wasStreaming = !!oldState.streaming;
-    const isStreaming = !!newState.streaming;
+    const wasStreaming = Boolean(oldState.streaming) && wasEligible;
+    const isStreaming = Boolean(newState.streaming) && isEligible;
 
-    // Start streaming
-    if (!wasStreaming && isStreaming && newState.channelId) {
-        streamSessions.set(userId, now);
+    if (!wasStreaming && isStreaming) {
+        streamSessions.set(key, now);
         console.log(`[Discord Bot] 📺 Stream started by ${newState.member?.user.tag}`);
-    }
-    // Stop streaming (either stopped stream or disconnected voice completely)
-    else if (wasStreaming && (!isStreaming || !newState.channelId)) {
-        const streamStart = streamSessions.get(userId);
-        if (streamStart) {
-            const streamDurationMin = Math.round((now - streamStart) / 60000);
-            if (streamDurationMin > 0) {
-                await updateDiscordActivity(userId, guildId, {
-                    discordVoiceStreamTimeWeekly: { increment: streamDurationMin },
-                    discordVoiceStreamTimeMonthly: { increment: streamDurationMin },
-                    discordVoiceStreamTimeTotal: { increment: streamDurationMin }
-                }, `Stream Session (${streamDurationMin}m)`);
-            }
-            streamSessions.delete(userId);
-        }
+    } else if (wasStreaming && !isStreaming) {
+        await flushStreamSession(guildId, userId, now, true);
     }
 
     // --- VOICE TIME TRACKING ---
-    // User joined voice completely
-    if (!oldState.channelId && newState.channelId) {
-        voiceSessions.set(userId, now);
-        await updateDiscordActivity(userId, guildId, { lastDiscordVoiceAt: new Date() }, 'Voice Start');
-        // Lot 7 — la présence vocale est tracée pour tous les membres.
-        await trackMemberActivity(userId, guildId, { voiceStarted: true });
-    }
-    // User left voice completely
-    else if (oldState.channelId && !newState.channelId) {
-        const startTime = voiceSessions.get(userId);
-        if (startTime) {
-            const durationMin = Math.round((now - startTime) / 60000);
-            if (durationMin > 0) {
-                await updateDiscordActivity(userId, guildId, { 
-                    discordVoiceTimeWeekly: { increment: durationMin },
-                    discordVoiceTimeMonthly: { increment: durationMin },
-                    discordVoiceTimeTotal: { increment: durationMin }
-                }, `Voice Session (${durationMin}m)`);
+    const switchedChannel = oldState.channelId && newState.channelId && oldState.channelId !== newState.channelId;
 
-                // Lot 7 — durée réelle en secondes (arrondi minute conservé côté profil).
-                await trackMemberActivity(userId, guildId, { voiceSeconds: durationMin * 60 });
-            }
-            voiceSessions.delete(userId);
-        }
-    }
-    // User switched channels within Discord voice
-    else if (oldState.channelId && newState.channelId && oldState.channelId !== newState.channelId) {
-        const startTime = voiceSessions.get(userId);
-        if (startTime) {
-            const durationMin = Math.round((now - startTime) / 60000);
-            if (durationMin > 0) {
-                await updateDiscordActivity(userId, guildId, { 
-                    discordVoiceTimeWeekly: { increment: durationMin },
-                    discordVoiceTimeMonthly: { increment: durationMin },
-                    discordVoiceTimeTotal: { increment: durationMin }
-                }, `Voice Switch (${durationMin}m)`);
-            }
-        }
-        // Restart session time for the new channel
-        voiceSessions.set(userId, now);
+    if (!wasEligible && isEligible) {
+        voiceSessions.set(key, now);
+        await updateDiscordActivity(userId, guildId, { lastDiscordVoiceAt: new Date(now) }, 'Voice Start');
+        await trackMemberActivity(userId, guildId, {
+            displayName: newState.member?.nickname || newState.member?.user.globalName || newState.member?.user.username,
+            voiceStarted: true,
+        });
+    } else if (wasEligible && !isEligible) {
+        await flushVoiceSession(guildId, userId, now, true, 'Voice Session');
+    } else if (wasEligible && isEligible && switchedChannel) {
+        await flushVoiceSession(guildId, userId, now, true, 'Voice Switch');
+        voiceSessions.set(key, now);
+        await trackMemberActivity(userId, guildId, {
+            displayName: newState.member?.nickname || newState.member?.user.globalName || newState.member?.user.username,
+            voiceStarted: true,
+        });
     }
 });
 
@@ -1834,6 +1900,7 @@ function getWeekNumber(d: Date) {
 // ========================
 process.on('SIGTERM', async () => {
     console.log('[Discord Bot] SIGTERM received, shutting down gracefully...');
+    await flushActiveVoiceSessions(true).catch(() => {});
     client.destroy();
     await db.$disconnect();
     process.exit(0);
@@ -1841,6 +1908,7 @@ process.on('SIGTERM', async () => {
 
 process.on('SIGINT', async () => {
     console.log('[Discord Bot] SIGINT received, shutting down gracefully...');
+    await flushActiveVoiceSessions(true).catch(() => {});
     client.destroy();
     await db.$disconnect();
     process.exit(0);

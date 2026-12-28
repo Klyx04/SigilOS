@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { 
     Settings, 
@@ -80,7 +81,9 @@ interface PlatformConfigPanelProps {
 }
 
 export function PlatformConfigPanel({ config, availableGuilds, availableRoles }: PlatformConfigPanelProps) {
+    const router = useRouter();
     const [isPending, startTransition] = useTransition();
+    const [savedSeasonal, setSavedSeasonal] = useState<SeasonalThemeConfig>(() => parseSeasonalTheme(config?.seasonalTheme));
     const reportRef = useRef<HTMLDivElement>(null);
     const [formData, setFormData] = useState({
         hubChannelId: config?.hubChannelId || "",
@@ -126,12 +129,34 @@ export function PlatformConfigPanel({ config, availableGuilds, availableRoles }:
         startTransition(async () => {
             const res = await updatePlatformConfig(formData);
             if (res.success) {
+                setSavedSeasonal(parseSeasonalTheme(formData.seasonalTheme));
                 toast.success("Configuration sauvegardée !");
+                router.refresh();
             } else {
                 toast.error(res.error || "Erreur de sauvegarde");
             }
         });
     };
+
+    const handleSaveSeasonal = () => {
+        startTransition(async () => {
+            const res = await updatePlatformConfig({ seasonalTheme: formData.seasonalTheme });
+            if (res.success) {
+                const nextSaved = parseSeasonalTheme(formData.seasonalTheme);
+                setSavedSeasonal(nextSaved);
+                toast.success(
+                    nextSaved.enabled && nextSaved.preset !== "none"
+                        ? `Décor saisonnier « ${SEASONAL_PRESETS.find((p) => p.id === nextSaved.preset)?.label ?? nextSaved.preset} » enregistré et activé !`
+                        : "Décor saisonnier désactivé et enregistré."
+                );
+                router.refresh();
+            } else {
+                toast.error(res.error || "Erreur lors de l'enregistrement du décor");
+            }
+        });
+    };
+
+    const seasonalDirty = JSON.stringify(formData.seasonalTheme) !== JSON.stringify(savedSeasonal);
 
     const handleTestPing = () => {
         startTransition(async () => {
@@ -674,9 +699,28 @@ export function PlatformConfigPanel({ config, availableGuilds, availableRoles }:
                         </div>
                     </div>
 
-                    <p className="text-caption text-muted-foreground">
-                        {SEASONAL_PRESETS.find((p) => p.id === formData.seasonalTheme.preset)?.description} Pensez à enregistrer la configuration globale en haut du panneau.
-                    </p>
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2 border-t border-border/60">
+                        <p className="text-caption text-muted-foreground">
+                            {SEASONAL_PRESETS.find((p) => p.id === formData.seasonalTheme.preset)?.description}{" "}
+                            {seasonalDirty ? (
+                                <span className="text-warning font-semibold">Modifications non enregistrées.</span>
+                            ) : (
+                                <span className="text-success font-semibold">
+                                    Enregistré ({savedSeasonal.enabled && savedSeasonal.preset !== "none" ? `actif · ${SEASONAL_PRESETS.find((p) => p.id === savedSeasonal.preset)?.label}` : "inactif"}).
+                                </span>
+                            )}
+                        </p>
+                        <Button
+                            type="button"
+                            size="sm"
+                            disabled={isPending}
+                            onClick={handleSaveSeasonal}
+                            className="bg-accent hover:bg-accent/90 text-accent-foreground text-xs font-semibold shrink-0"
+                        >
+                            {isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" /> : <Save className="w-3.5 h-3.5 mr-1.5" />}
+                            Enregistrer le décor
+                        </Button>
+                    </div>
                 </div>
 
                 {/* CARTE 4: GESTION DES RAPPELS ET POSTS INACTIFS (#107) */}

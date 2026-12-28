@@ -94,12 +94,13 @@ export function LeaderboardCard({ entry, valueLabel, accentColor }: Props) {
 
     return (
         <div
+            data-top3={isTop3 ? "true" : undefined}
+            data-me={entry.isCurrentUser ? "true" : undefined}
             className={cn(
-               "group relative flex items-center gap-3 md:gap-4 px-3 md:px-4 py-3 rounded-2xl border transition-colors duration-200 overflow-hidden",
+               "da-ladder-card group relative flex items-center gap-3 overflow-hidden px-3 py-3 transition-colors duration-200 md:gap-4 md:px-4",
                colors.border,
-               isTop3 ? "bg-surface border-border-strong" : "bg-surface border-border",
-               isTourist && "border-danger/10 grayscale-[0.8] opacity-60 hover:opacity-100 hover:grayscale-0",
-               entry.isCurrentUser && "ring-1 ring-border bg-surface"
+               isTourist && "border-danger/20 opacity-65 hover:opacity-100",
+               entry.isCurrentUser && "ring-1 ring-border"
             )}
         >
             {/* 1. Rank & Portrait */}
@@ -109,7 +110,7 @@ export function LeaderboardCard({ entry, valueLabel, accentColor }: Props) {
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={`/assets/dofus/game-icons/trophy-${entry.rank}.png`} alt={`Top ${entry.rank}`} className="h-6 w-6 object-contain" />
                     ) : (
-                        <span className="text-caption font-black italic text-muted-foreground group-hover:text-muted-foreground transition-colors">
+                        <span className="tabular-nums text-caption font-semibold text-muted-foreground">
                             #{entry.rank.toString().padStart(2, '0')}
                         </span>
                     )}
@@ -153,17 +154,17 @@ export function LeaderboardCard({ entry, valueLabel, accentColor }: Props) {
             {/* 2. User Info (Identity) */}
             <div className="flex-1 min-w-0 flex flex-col justify-center">
                 <div className="flex items-center gap-2 flex-wrap">
-                    <span 
-                        className={cn("text-[15px] font-black tracking-tight truncate", isTop3 ? "text-foreground" : "text-foreground")}
+                    <span
+                        className={cn("truncate text-[15px] font-semibold tracking-tight", isTop3 ? "text-foreground" : "text-foreground")}
                         style={entry.discordRoleColor ? { color: `#${entry.discordRoleColor.toString(16).padStart(6, '0')}` } : undefined}
                     >
                         {entry.discordNickname || "Membre"}
                     </span>
-                    {entry.isCurrentUser && <span className="text-caption px-1.5 py-0.5 rounded bg-info/20 text-info border border-info/30 font-black uppercase tracking-widest">VOUS</span>}
+                    {entry.isCurrentUser && <span className="rounded border border-info/30 bg-info/20 px-1.5 py-0.5 text-caption font-semibold uppercase tracking-wide text-info">VOUS</span>}
                 </div>
-                <div className="flex items-center gap-2 mt-0.5 text-muted-foreground transition-opacity">
-                    {entry.pseudoDofus && <span className="text-caption font-medium italic truncate">{entry.pseudoDofus}</span>}
-                    {!isGeneral && entry.classe && <span className="text-caption font-black uppercase tracking-widest">• {entry.classe}</span>}
+                <div className="mt-0.5 flex items-center gap-2 text-muted-foreground">
+                    {entry.pseudoDofus && <span className="truncate text-caption font-medium">{entry.pseudoDofus}</span>}
+                    {!isGeneral && entry.classe && <span className="text-caption font-semibold uppercase tracking-wide">• {entry.classe}</span>}
                 </div>
             </div>
 
@@ -171,10 +172,10 @@ export function LeaderboardCard({ entry, valueLabel, accentColor }: Props) {
             <div className="hidden sm:flex justify-center items-center px-4 shrink-0">
                 {isGeneral && entry.dofusLevel ? (
                     <div className="flex flex-col items-center">
-                        <span className="text-caption font-black text-muted-foreground uppercase tracking-widest mb-1.5">Niveau</span>
+                        <span className="mb-1 text-caption font-medium uppercase tracking-wide text-muted-foreground">Niveau</span>
                         <div className="relative group/lv">
-                            <div className="relative flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-border group-hover/lv:border-info/50 transition-colors duration-200">
-                                <span className={cn("text-sm font-black tracking-tighter tabular-nums", entry.dofusLevel >= 200 ? "text-warning" : "text-foreground")}>
+                            <div className="relative flex h-10 w-10 items-center justify-center rounded-full border border-border bg-surface transition-colors duration-200 group-hover/lv:border-info/50">
+                                <span className={cn("tabular-nums text-sm font-semibold", entry.dofusLevel >= 200 ? "text-warning" : "text-foreground")}>
                                     {formatDofusLevel(entry.dofusLevel)}
                                 </span>
                             </div>
@@ -189,18 +190,18 @@ export function LeaderboardCard({ entry, valueLabel, accentColor }: Props) {
             <div className="flex justify-end pr-1 sm:pr-2 shrink-0">
                 {isGeneral ? (
                     <div className="flex flex-col items-end">
-                        <div className={cn("text-lg font-black tracking-tighter flex items-center gap-2", isTop3 ? "text-foreground" : "text-info")}>
-                            <span className="text-muted-foreground text-caption font-black mt-1 tracking-widest">XP</span>
+                        <div className={cn("flex items-center gap-2 tabular-nums text-lg font-semibold", isTop3 ? "text-foreground" : "text-info")}>
+                            <span className="mt-0.5 text-caption font-medium uppercase tracking-wide text-muted-foreground">XP</span>
                             {Number(entry.totalXpBigInt || 0).toLocaleString()}
                         </div>
-                        <div className="flex items-center gap-1.5 mt-0.5 text-muted-foreground transition-opacity">
-                            <Zap className="w-3 h-3 text-info" />
-                            <span className="text-caption font-black uppercase tracking-[0.2em] italic">Ladder Général</span>
+                        <div className="mt-0.5 flex items-center gap-1.5 text-muted-foreground">
+                            <Zap className="h-3 w-3 text-info" />
+                            <span className="text-caption font-medium uppercase tracking-wide">Ladder Général</span>
                         </div>
                     </div>
                 ) : (
                     <div className="flex flex-col items-end">
-                        <div className={cn("text-body font-black tracking-tight uppercase", isTop3 ? "text-foreground" : colors.valueText)}>
+                        <div className={cn("text-body font-semibold uppercase tracking-tight", isTop3 ? "text-foreground" : colors.valueText)}>
                             {valueLabel}
                         </div>
                         {presenceProfile ? (
@@ -208,7 +209,7 @@ export function LeaderboardCard({ entry, valueLabel, accentColor }: Props) {
                                 className="flex items-center gap-1.5 mt-1.5 px-2 py-0.5 rounded-full border border-border bg-surface text-muted-foreground"
                                 title={entry.presenceNote ?? DISCORD_PRESENCE_LABELS[presenceProfile]}
                             >
-                                <span className="text-caption font-semibold uppercase tracking-widest leading-none">
+                                <span className="text-caption font-semibold uppercase tracking-wide leading-none">
                                     {DISCORD_PRESENCE_LABELS[presenceProfile]}
                                 </span>
                             </div>
@@ -224,12 +225,12 @@ export function LeaderboardCard({ entry, valueLabel, accentColor }: Props) {
                                 ) : (
                                     <Ghost className="w-3 h-3" />
                                 )}
-                                <span className="text-caption font-black uppercase tracking-widest leading-none">
+                                <span className="text-caption font-semibold uppercase tracking-wide leading-none">
                                     {entry.isInVacation ? "En Vacances" : "Mauvais Élève"}
                                 </span>
                             </div>
                         ) : (accentColor === "blue" || accentColor === "amber") && (
-                            <div className="text-caption text-muted-foreground font-black uppercase tracking-widest mt-1.5 opacity-40">Sync auto</div>
+                            <div className="mt-1.5 text-caption font-medium uppercase tracking-wide text-muted-foreground opacity-60">Sync auto</div>
                         )}
                     </div>
                 )}

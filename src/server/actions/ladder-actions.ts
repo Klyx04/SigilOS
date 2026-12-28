@@ -1367,7 +1367,7 @@ export async function getRaidLadder(
  */
 export async function getLadderSyncInfo(
     guildId: string
-): Promise<ActionResponse<{ lastSyncAt: string | null; syncedCount: number; totalCount: number }>> {
+): Promise<ActionResponse<{ lastSyncAt: string | null; syncedCount: number; totalCount: number; measuredSinceAt: string | null }>> {
     try {
         const session = await auth();
         const access = await assertGuildMemberAccess(guildId);
@@ -1391,7 +1391,7 @@ export async function getLadderSyncInfo(
             pseudoDofus: { not: null },
         };
 
-        const [agg, syncedCount] = await Promise.all([
+        const [agg, syncedCount, activityStart] = await Promise.all([
             db.userProfile.aggregate({
                 where: scope,
                 _max: { lastLadderUpdate: true },
@@ -1400,6 +1400,10 @@ export async function getLadderSyncInfo(
             db.userProfile.count({
                 where: { ...scope, lastLadderUpdate: { not: null } },
             }),
+            db.discordMemberActivity.aggregate({
+                where: { guildId: guildConfig.id },
+                _min: { firstSeenAt: true },
+            }).catch(() => null),
         ]);
 
         return {
@@ -1408,6 +1412,7 @@ export async function getLadderSyncInfo(
                 lastSyncAt: agg._max.lastLadderUpdate?.toISOString() ?? null,
                 syncedCount,
                 totalCount: agg._count._all,
+                measuredSinceAt: activityStart?._min.firstSeenAt?.toISOString() ?? null,
             }
         };
     } catch (error) {

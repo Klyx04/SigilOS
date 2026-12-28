@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mockIsSuperAdmin = vi.fn();
 const mockCanAccessBrick = vi.fn();
 const mockList = vi.fn();
+const mockIconStatus = vi.fn();
 
 vi.mock("@/server/actions/super-admin-actions", () => ({
     isSuperAdmin: (...args: unknown[]) => mockIsSuperAdmin(...args),
@@ -16,15 +17,22 @@ vi.mock("@/server/actions/super-admin-actions", () => ({
 vi.mock("@/server/game-data-snapshots", () => ({
     listClientSnapshotsForGod: (...args: unknown[]) => mockList(...args),
 }));
+vi.mock("@/server/game-data-icon-pack", () => ({
+    readGameDataIconPackStatus: (...args: unknown[]) => mockIconStatus(...args),
+}));
 vi.mock("@/lib/logger", () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 
-import { getGameDataClientSnapshotsAction } from "@/server/actions/game-data-snapshot-actions";
+import {
+    getGameDataClientSnapshotsAction,
+    getGameDataIconPackStatusAction,
+} from "@/server/actions/game-data-snapshot-actions";
 
 beforeEach(() => {
     vi.clearAllMocks();
     mockIsSuperAdmin.mockResolvedValue(false);
     mockCanAccessBrick.mockResolvedValue(false);
     mockList.mockResolvedValue([]);
+    mockIconStatus.mockResolvedValue(null);
 });
 
 describe("getGameDataClientSnapshotsAction", () => {
@@ -54,6 +62,30 @@ describe("getGameDataClientSnapshotsAction", () => {
         mockIsSuperAdmin.mockResolvedValue(true);
         mockList.mockRejectedValue(new Error("db down"));
         const res = await getGameDataClientSnapshotsAction();
+        expect(res.success).toBe(false);
+        expect(res.error).toBeTruthy();
+    });
+});
+
+describe("getGameDataIconPackStatusAction", () => {
+    it("refuse sans accès game-data (fail-closed)", async () => {
+        const res = await getGameDataIconPackStatusAction();
+        expect(res.success).toBe(false);
+        expect(mockIconStatus).not.toHaveBeenCalled();
+    });
+
+    it("renvoie l'état du pack pour un super-admin", async () => {
+        mockIsSuperAdmin.mockResolvedValue(true);
+        mockIconStatus.mockResolvedValue({ packId: "a".repeat(64), clientVersion: "3.8.4.9", totalEntries: 2 });
+        const res = await getGameDataIconPackStatusAction();
+        expect(res.success).toBe(true);
+        expect(res.data).toMatchObject({ clientVersion: "3.8.4.9", totalEntries: 2 });
+    });
+
+    it("renvoie une erreur propre si la lecture échoue", async () => {
+        mockIsSuperAdmin.mockResolvedValue(true);
+        mockIconStatus.mockRejectedValue(new Error("disk"));
+        const res = await getGameDataIconPackStatusAction();
         expect(res.success).toBe(false);
         expect(res.error).toBeTruthy();
     });

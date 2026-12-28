@@ -270,7 +270,7 @@ export function MemberDetailDialog({
     /** Relecture impossible **après** une écriture réussie : l'écran le dit, il ne ment pas. */
     const [rereadError, setRereadError] = useState<string | null>(null);
     /** Onglet de la fiche : la fiche registre, ou l'activité Discord mesurée. */
-    const [detailTab, setDetailTab] = useState<"fiche" | "essai" | "discord" | "presences" | "stats">("fiche");
+    const [detailTab, setDetailTab] = useState<"fiche" | "essai" | "discord" | "presences">("fiche");
 
     /** Exclusion active (tombstone) de la personne affichée — `null` = aucune, ou pas le droit de la lire. */
     const [activeExclusion, setActiveExclusion] = useState<{
@@ -637,7 +637,7 @@ export function MemberDetailDialog({
             <Dialog open={open} onOpenChange={onOpenChange}>
                 <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
                     <DialogHeader>
-                        <div className="flex flex-wrap items-center justify-between gap-3 pr-6">
+                        <div className="flex flex-wrap items-center justify-between gap-3 pr-12">
                             <div className="flex min-w-0 items-center gap-3">
                                 <Avatar className="h-12 w-12 shrink-0 rounded-lg">
                                     <DiscordAvatarImage src={current.avatar} alt="" className="object-cover" />
@@ -830,7 +830,7 @@ export function MemberDetailDialog({
                         </div>
                     )}
 
-                    {/* Onglets de la fiche : registre, puis activité Discord mesurée. */}
+                    {/* Onglets de la fiche : registre, puis activité Discord & bilan consolidé. */}
                     <div className="flex items-center gap-1 overflow-x-auto border-b border-border" role="tablist" aria-label="Contenu de la fiche">
                         {(
                             [
@@ -838,7 +838,6 @@ export function MemberDetailDialog({
                                 ...(canManageMembers ? [{ id: "essai" as const, label: "Essai" }] : []),
                                 { id: "discord" as const, label: "Activité Discord" },
                                 { id: "presences" as const, label: "Présences" },
-                                ...(canManageMembers ? [{ id: "stats" as const, label: "Statistiques" }] : []),
                             ]
                         ).map((tab) => (
                             <button
@@ -891,15 +890,20 @@ export function MemberDetailDialog({
                             }
                         />
                     ) : detailTab === "discord" ? (
-                        <MemberDiscordActivity guildId={guildId} subject={subject} displayName={current.displayName} />
+                        <div className="space-y-6">
+                            <MemberDiscordActivity guildId={guildId} subject={subject} displayName={current.displayName} />
+                            {canManageMembers && (
+                                <div className="border-t border-border pt-5">
+                                    <MemberStatsPanel
+                                        guildId={guildId}
+                                        subject={subject}
+                                        displayName={current.displayName}
+                                    />
+                                </div>
+                            )}
+                        </div>
                     ) : detailTab === "presences" ? (
                         <MemberRaidPresence guildId={guildId} memberUserId={current.userId} />
-                    ) : detailTab === "stats" ? (
-                        <MemberStatsPanel
-                            guildId={guildId}
-                            subject={subject}
-                            displayName={current.displayName}
-                        />
                     ) : (
                     <div className="space-y-6">
                         {/* ── 1. Profil & actions ─────────────────────────────── */}

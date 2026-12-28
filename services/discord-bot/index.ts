@@ -1798,11 +1798,14 @@ client.on(Events.MessageReactionAdd, async (reaction, user) => {
             }
         }
 
-        // 1. Update last reaction date for the sender
+        // 1. Update last reaction date for the sender (profils ET hors-dashboard).
         if (!user.bot) {
             await updateDiscordActivity(user.id, reaction.message.guild.id, { 
                 lastDiscordReactionAt: new Date() 
             }, 'Reaction Sent');
+            await trackMemberActivity(user.id, reaction.message.guild.id, {
+                displayName: (user as { globalName?: string | null }).globalName || user.username,
+            });
         }
 
         // 2. Increment reactions received for the message author

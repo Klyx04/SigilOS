@@ -131,10 +131,16 @@ describe("getMemberActivityReport — sécurité et agrégation", () => {
         expect(mockDb.raidPresence.groupBy).not.toHaveBeenCalled();
     });
 
-    it("expose l'onglet Statistiques dans la fiche membre", () => {
+    it("intègre le bilan consolidé dans l'onglet Activité Discord sans onglet doublon", () => {
         const dialog = read("src/components/admin/members/member-detail-dialog.tsx");
+        expect(dialog).toContain("MemberDiscordActivity");
         expect(dialog).toContain("MemberStatsPanel");
-        expect(dialog).toContain('"stats"');
-        expect(dialog).toContain("Statistiques");
+        expect(dialog).not.toContain('"stats"');
+        const panel = read("src/components/admin/members/member-stats-panel.tsx");
+        expect(panel).not.toContain("Messages (cumul)");
+        expect(panel).not.toContain("Vocal (cumul)");
+        expect(panel).toContain("déjà mesurée ci-dessus par le bot");
+        const bot = read("services/discord-bot/index.ts");
+        expect(bot).toContain("trackMemberActivity(user.id, reaction.message.guild.id");
     });
 });

@@ -12,13 +12,6 @@ import {
 import { getMemberActivityReport } from "@/server/actions/member-stats-actions";
 import { cn } from "@/lib/utils";
 
-function formatMinutes(total: number): string {
-    if (total < 60) return `${total} min`;
-    const hours = Math.floor(total / 60);
-    const mins = total % 60;
-    return mins === 0 ? `${hours} h` : `${hours} h ${mins}`;
-}
-
 function formatDay(iso: string | null): string {
     if (!iso) return "—";
     const date = new Date(iso);
@@ -118,32 +111,23 @@ export function MemberStatsPanel({
                 </p>
             ) : (
                 <div className="space-y-4">
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                        <StatTile
-                            label="Messages (cumul)"
-                            value={report.discord.messagesTotal.toLocaleString("fr-FR")}
-                            hint={report.discord.firstSeenAt ? `Mesuré dès ${formatDay(report.discord.firstSeenAt)}` : undefined}
-                        />
-                        <StatTile
-                            label="Vocal (cumul)"
-                            value={formatMinutes(report.discord.voiceMinutesTotal)}
-                        />
-                        <StatTile
-                            label="Dernière vue site"
-                            value={formatDay(report.lastSeenAt)}
-                        />
-                        <StatTile
-                            label="Dernière activité"
-                            value={formatDay(report.lastActivityAt)}
-                        />
-                    </div>
-
                     {report.source === "discordOnly" ? (
                         <p className="rounded-md border border-border bg-surface p-3 text-xs text-muted-foreground">
-                            Membre Discord hors dashboard : seules les mesures Discord brutes sont disponibles.
+                            Membre Discord hors dashboard : son activité Discord (messages, vocal total et dates) est déjà mesurée ci-dessus par le bot. Les statistiques du site (DJ, événements, Songes, sondages…) démarreront dès son inscription.
                         </p>
                     ) : (
                         <>
+                            <div className="grid grid-cols-2 gap-2">
+                                <StatTile
+                                    label="Dernière vue site"
+                                    value={formatDay(report.lastSeenAt)}
+                                />
+                                <StatTile
+                                    label="Dernière activité site"
+                                    value={formatDay(report.lastActivityAt)}
+                                />
+                            </div>
+
                             {report.counters && (
                                 <section className="space-y-2">
                                     <p className="text-caption uppercase tracking-wide text-muted-foreground">

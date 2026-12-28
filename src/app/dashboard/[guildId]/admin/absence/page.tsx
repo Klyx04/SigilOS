@@ -30,7 +30,9 @@ export default async function AbsenceSettingsPage({
             <UnifiedModuleHeader
                 title="Notifications Absences"
                 description="Configurez les notifications Discord pour les absences des membres."
-                imageSrc="/assets/ui/icons/calendar.png"
+                icon={Bell}
+                gouache
+                sceneSrc="/assets/illustrations/calendar/entete-calendrier.webp"
                 backHref={`/dashboard/${guildId}/admin/settings`}
                 actions={<ModuleHelpActions docSlug="planning" docTitle="Notifications Absences" />}
             />

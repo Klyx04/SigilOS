@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { Loader2, Save, Send, Settings, UserPlus } from "lucide-react";
 import { toast } from "sonner";
@@ -9,8 +9,14 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { MemberCombobox, type MemberComboboxOption } from "@/components/shared/member-combobox";
+import { GameIcon } from "@/components/shared/game-icon";
 import type { RosterRow } from "@/lib/member-roster";
-import { fillWelcomeTemplate } from "@/lib/trial-checklist";
+import {
+    WELCOME_TEMPLATE_FIELDS,
+    fillWelcomeTemplate,
+    insertWelcomeTemplateField,
+} from "@/lib/trial-checklist";
 import {
     getWelcomeComposerData,
     getWelcomeMemberPreview,
@@ -51,8 +57,24 @@ export function WelcomeEmbedComposer({
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
     const [roleIds, setRoleIds] = useState<string[]>([]);
+    const [activeField, setActiveField] = useState<"title" | "description">("description");
+    const titleRef = useRef<HTMLInputElement>(null);
+    const descriptionRef = useRef<HTMLTextAreaElement>(null);
     const [isSaving, startSave] = useTransition();
     const [isSending, startSend] = useTransition();
+
+    const memberOptions = useMemo<MemberComboboxOption[]>(() => {
+        const rowByKey = new Map(rows.map((row) => [row.key, row]));
+        return options.map((option) => {
+            const row = rowByKey.get(option.key);
+            return {
+                id: option.key,
+                name: option.label,
+                image: row?.avatar ?? null,
+                detail: row?.pseudoDofus && row.pseudoDofus !== option.label ? row.pseudoDofus : row?.username ?? null,
+            };
+        });
+    }, [options, rows]);
 
     useEffect(() => {
         let active = true;
@@ -126,6 +148,26 @@ export function WelcomeEmbedComposer({
     const previewDescription = preview ? fillWelcomeTemplate(description, preview.vars) : description;
     const selectedRoles = (config.availablePingRoles || []).filter((role) => roleIds.includes(role.id));
 
+    function insertField(token: string) {
+        const isTitle = activeField === "title";
+        const input = isTitle ? titleRef.current : descriptionRef.current;
+        if (!input) return;
+        const maxLength = isTitle ? 120 : 2000;
+        const inserted = insertWelcomeTemplateField(
+            isTitle ? title : description,
+            token,
+            input.selectionStart,
+            input.selectionEnd,
+            maxLength,
+        );
+        if (isTitle) setTitle(inserted.value);
+        else setDescription(inserted.value);
+        requestAnimationFrame(() => {
+            input.focus();
+            input.setSelectionRange(inserted.cursor, inserted.cursor);
+        });
+    }
+
     function handleSave() {
         startSave(async () => {
             const res = await saveWelcomeTemplate(guildId, { title, description });
@@ -190,41 +232,58 @@ export function WelcomeEmbedComposer({
                     </Link>
                 </div>
 
-                <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="space-y-1">
-                        <span className="text-xs font-medium text-muted-foreground">Membre à accueillir</span>
-                        <select
-                            value={selectedKey}
-                            onChange={(e) => setSelectedKey(e.target.value)}
-                            aria-label="Membre à accueillir"
-                            className="h-10 w-full rounded-md border border-border bg-surface px-2.5 text-sm text-foreground"
-                        >
-                            {options.length === 0 && <option value="">Aucun membre disponible</option>}
-                            {options.map((option) => (
-                                <option key={option.key} value={option.key}>
-                                    {option.label}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-                    <div className="space-y-1">
-                        <span className="text-xs font-medium text-muted-foreground">Placeholders disponibles</span>
-                        <p className="rounded-md border border-border bg-background/40 px-2.5 py-2 font-mono text-[11px] leading-relaxed text-muted-foreground">
-                            {"{member} {pseudo} {guild} {classe} {niveau} {succes} {serveur}"}
-                        </p>
+                <div className="space-y-1">
+                    <span className="text-xs font-medium text-muted-foreground">Membre à accueillir</span>
+                    <MemberCombobox
+                        options={memberOptions}
+                        selectedId={selectedKey}
+                        onSelect={(member) => setSelectedKey(member.id)}
+                        placeholder={memberOptions.length === 0 ? "Aucun membre disponible" : "Choisir un membre…"}
+                        searchPlaceholder="Rechercher un pseudo…"
+                        emptyText="Aucun membre trouvé."
+                        disabled={memberOptions.length === 0}
+                    />
+                </div>
+
+                <div className="space-y-1.5">
+                    <span className="text-xs font-medium text-muted-foreground">Champs dynamiques — choix direct</span>
+                    <div className="flex flex-wrap gap-2">
+                        {WELCOME_TEMPLATE_FIELDS.map((field) => (
+                            <button
+                                key={field.token}
+                                type="button"
+                                onClick={() => insertField(field.token)}
+                                title={`${field.hint} — insérer dans ${activeField === "title" ? "le titre" : "la description"}`}
+                                className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background/40 px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-border-strong hover:bg-surface"
+                            >
+                                <GameIcon src={field.icon} className="h-4 w-4" />
+                                {field.label}
+                            </button>
+                        ))}
                     </div>
+                    <p className="text-caption text-muted-foreground">
+                        Clique un champ pour l&apos;insérer au curseur dans le titre ou la description.
+                    </p>
                 </div>
 
                 <label className="block space-y-1">
                     <span className="text-xs font-medium text-muted-foreground">Titre de l&apos;embed</span>
-                    <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} />
+                    <Input
+                        ref={titleRef}
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        onFocus={() => setActiveField("title")}
+                        maxLength={120}
+                    />
                 </label>
 
                 <label className="block space-y-1">
                     <span className="text-xs font-medium text-muted-foreground">Description de l&apos;embed</span>
                     <Textarea
+                        ref={descriptionRef}
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
+                        onFocus={() => setActiveField("description")}
                         maxLength={2000}
                         rows={6}
                         className="text-sm leading-relaxed"
@@ -313,10 +372,31 @@ export function WelcomeEmbedComposer({
                                                 {preview.displayName.slice(0, 2).toUpperCase()}
                                             </AvatarFallback>
                                         </Avatar>
-                                        <span>Classe : {preview.vars.classe}</span>
-                                        <span>· Niveau : {preview.vars.niveau}</span>
-                                        <span>· {preview.vars.succes} succès</span>
-                                        <span>· {preview.vars.serveur}</span>
+                                        <span className="inline-flex items-center gap-1.5">
+                                            {preview.classIconUrl ? (
+                                                // eslint-disable-next-line @next/next/no-img-element
+                                                <img
+                                                    src={preview.classIconUrl}
+                                                    alt=""
+                                                    className="h-5 w-5 shrink-0 object-contain"
+                                                />
+                                            ) : (
+                                                <GameIcon src="shiny-sword.png" className="h-4 w-4" />
+                                            )}
+                                            <span>Classe : {preview.vars.classe}</span>
+                                        </span>
+                                        <span className="inline-flex items-center gap-1">
+                                            <GameIcon src="experience.png" className="h-4 w-4" />
+                                            Niveau : {preview.vars.niveau}
+                                        </span>
+                                        <span className="inline-flex items-center gap-1">
+                                            <GameIcon src="trophy-1.png" className="h-4 w-4" />
+                                            {preview.vars.succes} succès
+                                        </span>
+                                        <span className="inline-flex items-center gap-1">
+                                            <GameIcon src="zaap.png" className="h-4 w-4" />
+                                            {preview.vars.serveur}
+                                        </span>
                                     </div>
                                 )}
                                 <p className="border-t border-border pt-2 text-[10px] text-muted-foreground">

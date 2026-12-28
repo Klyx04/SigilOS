@@ -114,6 +114,49 @@ export type WelcomeTemplateVars = {
 };
 
 /**
+ * Champs dynamiques proposés en **choix direct** dans le composeur de bienvenue
+ * (bouton libellé + icône qui insère le jeton au curseur — plus de bloc de balises
+ * brutes à recopier à la main).
+ */
+export const WELCOME_TEMPLATE_FIELDS = [
+    { token: "{member}", label: "Membre", hint: "Mention Discord", icon: "party.png" },
+    { token: "{pseudo}", label: "Pseudo", hint: "Pseudo Dofus", icon: "parchment.png" },
+    { token: "{guild}", label: "Guilde", hint: "Nom de la guilde", icon: "guilde-et-mules.png" },
+    { token: "{classe}", label: "Classe", hint: "Classe Dofus", icon: "shiny-sword.png" },
+    { token: "{niveau}", label: "Niveau", hint: "Niveau du personnage", icon: "experience.png" },
+    { token: "{succes}", label: "Succès", hint: "Nombre de succès", icon: "trophy-1.png" },
+    { token: "{serveur}", label: "Serveur", hint: "Serveur Dofus", icon: "zaap.png" },
+] as const;
+
+/** Insère un champ dynamique au curseur borné dans le texte courant. */
+export function insertWelcomeTemplateField(
+    value: string,
+    token: string,
+    selectionStart?: number | null,
+    selectionEnd?: number | null,
+    maxLength = 2000,
+): { value: string; cursor: number } {
+    const safe = typeof value === "string" ? value : "";
+    const start = Math.max(0, Math.min(safe.length, selectionStart ?? safe.length));
+    const end = Math.max(start, Math.min(safe.length, selectionEnd ?? start));
+    const candidate = `${safe.slice(0, start)}${token}${safe.slice(end)}`;
+    // Refus propre plutôt qu'une troncature qui couperait le jeton (`{serveur` → `{serv`).
+    if (candidate.length > maxLength) return { value: safe, cursor: start };
+    return { value: candidate, cursor: start + token.length };
+}
+
+/** Champs remis à zéro quand on retire une cible de donjon/titan (libellé auto compris). */
+export function clearTrialTargetFields(): {
+    targetId: null;
+    targetName: null;
+    targetImageUrl: null;
+    label: "";
+    description: "";
+} {
+    return { targetId: null, targetName: null, targetImageUrl: null, label: "", description: "" };
+}
+
+/**
  * Remplace les placeholders d'un embed de bienvenue.
  * `{member}` / `{user}` / `{nickname}` → mention ; `{pseudo}` → nom ;
  * `{guild}`, `{serveur}`, `{classe}`, `{niveau}`, `{succes}`.

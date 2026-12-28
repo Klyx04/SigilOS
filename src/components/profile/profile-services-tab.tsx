@@ -8,6 +8,7 @@ import { Wrench, ArrowRight, Tag, Coins, Calendar, Sparkles, Swords } from "luci
 import { formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
 import { getJob, getClass } from "@/lib/dofus-assets";
+import { formatServicePrice } from "@/lib/service-price";
 
 interface ActiveService {
     id: string;
@@ -93,6 +94,7 @@ export function ProfileServicesTab({ guildId, activeServices = [], readOnly = fa
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {activeServices.map(service => {
                         const profIcons = resolveProfessionIcons(service);
+                        const priceLabel = formatServicePrice(service.price);
                         return (
                             <div
                                 key={service.id}
@@ -106,7 +108,7 @@ export function ProfileServicesTab({ guildId, activeServices = [], readOnly = fa
                                                 src={service.imageUrl}
                                                 alt={service.title}
                                                 fill
-                                                className="object-cover"
+                                                className="object-contain p-1"
                                             />
                                         ) : profIcons.length > 0 ? (
                                             <Image
@@ -131,10 +133,10 @@ export function ProfileServicesTab({ guildId, activeServices = [], readOnly = fa
                                         </h4>
                                     </div>
 
-                                    {service.price !== null && service.price !== "" && (
+                                    {priceLabel && (
                                         <span className="flex items-center gap-1 text-xs font-semibold text-warning bg-warning/10 px-2.5 py-1 rounded-xl border border-warning/20 shrink-0 font-mono">
                                             <Coins className="w-3.5 h-3.5" />
-                                            {Number(service.price).toLocaleString("fr-FR")} K
+                                            {priceLabel}
                                         </span>
                                     )}
                                 </div>

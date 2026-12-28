@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
+import { FilterDropdown } from "@/components/ui/filter-dropdown";
+import { TrialTargetPicker, type TrialTargetOption } from "./trial-target-picker";
 import {
     getTrialTemplates,
     saveTrialTemplate,
@@ -17,6 +19,7 @@ import {
 import {
     SUGGESTED_TRIAL_TEMPLATE,
     TRIAL_CRITERION_KINDS,
+    clearTrialTargetFields,
     type TrialCriterionKind,
 } from "@/lib/trial-checklist";
 import { cn } from "@/lib/utils";
@@ -260,6 +263,22 @@ export function TrialTemplateManager({ guildId }: { guildId: string }) {
         );
     }
 
+    const kindOptions = TRIAL_CRITERION_KINDS.map((kind) => ({ value: kind.id, label: kind.label }));
+    const dungeonOptions: TrialTargetOption[] = dungeons.map((dungeon) => ({
+        id: dungeon.id,
+        name: dungeon.name,
+        subLabel: `Niv. ${dungeon.level} · Boss : ${dungeon.bossName}`,
+        imageUrl: dungeon.imageUrl,
+        level: dungeon.level,
+    }));
+    const titanOptions: TrialTargetOption[] = titans.map((titan) => ({
+        id: titan.id,
+        name: titan.name,
+        subLabel: `Titan niveau ${titan.level}`,
+        imageUrl: titan.imageUrl,
+        level: titan.level,
+    }));
+
     return (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
             <aside className="space-y-2 rounded-lg border border-border bg-surface p-3">
@@ -374,9 +393,6 @@ export function TrialTemplateManager({ guildId }: { guildId: string }) {
                         {items.map((item, index) => {
                             const isDungeon = item.kind === "DUNGEON";
                             const isTitan = item.kind === "BOSS";
-                            const catalog = isDungeon
-                                ? dungeons.map((d) => ({ id: d.id, label: `${d.name} (Niv. ${d.level})`, image: d.imageUrl }))
-                                : titans.map((t) => ({ id: t.id, label: `${t.name} (Niv. ${t.level})`, image: t.imageUrl }));
                             return (
                                 <li key={item.key} className="rounded-md border border-border bg-background/40 p-3">
                                     <div className="flex items-start gap-2">
@@ -386,21 +402,23 @@ export function TrialTemplateManager({ guildId }: { guildId: string }) {
                                         </span>
                                         <div className="min-w-0 flex-1 space-y-2">
                                             <div className="grid gap-2 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)]">
-                                                <label className="space-y-1">
+                                                <div className="min-w-0 space-y-1">
                                                     <span className="sr-only">Type de critère</span>
-                                                    <select
+                                                    <FilterDropdown
                                                         value={item.kind}
-                                                        onChange={(e) => patchItem(item.key, { kind: e.target.value as TrialCriterionKind })}
-                                                        className="h-9 w-full rounded-md border border-border bg-surface px-2 text-sm text-foreground"
-                                                        aria-label="Type de critère"
-                                                    >
-                                                        {TRIAL_CRITERION_KINDS.map((kind) => (
-                                                            <option key={kind.id} value={kind.id}>
-                                                                {kind.label}
-                                                            </option>
-                                                        ))}
-                                                    </select>
-                                                </label>
+                                                        onChange={(nextKind) => {
+                                                            const kind = nextKind as TrialCriterionKind;
+                                                            const wasTarget = item.kind === "DUNGEON" || item.kind === "BOSS";
+                                                            const isTarget = kind === "DUNGEON" || kind === "BOSS";
+                                                            patchItem(item.key, {
+                                                                kind,
+                                                                ...(wasTarget || isTarget ? clearTrialTargetFields() : {}),
+                                                            });
+                                                        }}
+                                                        options={kindOptions}
+                                                        ariaLabel="Type de critère"
+                                                    />
+                                                </div>
                                                 <label className="space-y-1">
                                                     <span className="sr-only">Libellé du critère</span>
                                                     <Input
@@ -414,27 +432,25 @@ export function TrialTemplateManager({ guildId }: { guildId: string }) {
                                             </div>
 
                                             {(isDungeon || isTitan) && (
-                                                <div className="flex flex-wrap items-center gap-2">
-                                                    {item.targetImageUrl && (
-                                                        // eslint-disable-next-line @next/next/no-img-element
-                                                        <img src={item.targetImageUrl} alt="" className="h-8 w-8 rounded-md border border-border object-cover" />
-                                                    )}
-                                                    <label className="min-w-0 flex-1 space-y-1">
-                                                        <span className="sr-only">{isDungeon ? "Donjon" : "Titan"}</span>
-                                                        <select
-                                                            value={item.targetId ?? ""}
-                                                            onChange={(e) => pickTarget(item.key, item.kind === "DUNGEON" ? "DUNGEON" : "BOSS", e.target.value)}
-                                                            className="h-9 w-full rounded-md border border-border bg-surface px-2 text-sm text-foreground"
-                                                            aria-label={isDungeon ? "Choisir un donjon" : "Choisir un titan"}
-                                                        >
-                                                            <option value="">— Choisir {isDungeon ? "un donjon" : "un titan"} —</option>
-                                                            {catalog.map((entry) => (
-                                                                <option key={entry.id} value={entry.id}>
-                                                                    {entry.label}
-                                                                </option>
-                                                            ))}
-                                                        </select>
-                                                    </label>
+                                                <div className="space-y-1">
+                                                    <span className="sr-only">{isDungeon ? "Donjon" : "Titan"}</span>
+                                                    <TrialTargetPicker
+                                                        kind={isDungeon ? "DUNGEON" : "BOSS"}
+                                                        options={isDungeon ? dungeonOptions : titanOptions}
+                                                        value={item.targetId}
+                                                        selectedLabel={item.targetName}
+                                                        selectedImageUrl={item.targetImageUrl}
+                                                        onSelect={(option) => {
+                                                            if (!option) {
+                                                                patchItem(item.key, clearTrialTargetFields());
+                                                                return;
+                                                            }
+                                                            pickTarget(item.key, isDungeon ? "DUNGEON" : "BOSS", option.id);
+                                                        }}
+                                                        placeholder={isDungeon ? "Choisir un donjon…" : "Choisir un titan…"}
+                                                        ariaLabel={isDungeon ? "Choisir un donjon" : "Choisir un titan"}
+                                                        emptyText={isDungeon ? "Aucun donjon pour ces filtres." : "Aucun titan pour ces filtres."}
+                                                    />
                                                 </div>
                                             )}
 

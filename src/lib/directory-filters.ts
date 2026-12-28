@@ -21,6 +21,7 @@ export type DirectoryMemberLike = {
     vacationEnd?: string | Date | null;
     createdAt?: string | Date | null;
     isAdmin?: boolean;
+    isStaff?: boolean;
     trialValidated?: boolean;
     trialEndsAt?: string | Date | null;
     legendaryCrafts?: unknown;
@@ -131,7 +132,7 @@ export function matchesDirectoryStatus(
         case "vacation":
             return isMemberOnVacation(member, nowMs);
         case "staff":
-            return Boolean(member.isAdmin);
+            return Boolean(member.isStaff ?? member.isAdmin);
         case "trial":
             return isMemberOnTrial(member, nowMs);
         case "artisan":

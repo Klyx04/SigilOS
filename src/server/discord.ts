@@ -1794,6 +1794,9 @@ export async function createForumPost(
 
         if (options.embedDescription) embed.description = sanitizeMentions(options.embedDescription);
         if (options.embedUrl) embed.url = options.embedUrl;
+        if (options.embedAuthor) {
+            embed.author = { name: options.embedAuthor.name, icon_url: options.embedAuthor.iconUrl };
+        }
         if (options.embedThumbnail) embed.thumbnail = { url: options.embedThumbnail };
         if (options.embedImage) embed.image = { url: options.embedImage };
         if (options.fields) embed.fields = options.fields;

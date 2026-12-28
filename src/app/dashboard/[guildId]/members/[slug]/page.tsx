@@ -60,7 +60,6 @@ export default async function MemberProfilePage({
         lastActivity: profile.lastActivityAt
             ? { description: "Activité", date: new Date(profile.lastActivityAt) }
             : null,
-        isTopContributor: (profile.xp || 0) >= 1000,
         weeklyActivity: [] as { week: string; submissions: number; validated: number }[],
         missionsByCategory: [] as { category: string; count: number; validated: number }[],
         totalGuildMissions: profile.totalGuildMissions || 0,

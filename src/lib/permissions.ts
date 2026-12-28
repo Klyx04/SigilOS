@@ -335,6 +335,41 @@ export function roleHasDashboardAccess(
 }
 
 /**
+ * Permissions qui font d'un membre un **staff** de guilde (console Staff, modération,
+ * gestion des membres, organisation/validation, administration).
+ *
+ * Source unique pour l'annuaire (filtre + pastille « Staff ») : un rôle Discord mappé
+ * sur **au moins une** de ces permissions est staff, même s'il n'a pas la permission
+ * native Administrateur Discord. `admin:access` reste accepté comme alias historique.
+ */
+export const STAFF_PERMISSION_IDS: readonly PermissionId[] = [
+    PERMISSIONS.SYSTEM_GOD,
+    PERMISSIONS.SYSTEM_CONFIG,
+    PERMISSIONS.SYSTEM_RBAC,
+    PERMISSIONS.STAFF_MEMBER_MGMT,
+    PERMISSIONS.STAFF_MEMBER_DELETE,
+    PERMISSIONS.STAFF_CONTENT,
+    PERMISSIONS.STAFF_AUDIT,
+    PERMISSIONS.STAFF_REACTION_ROLES,
+    PERMISSIONS.STAFF_TICKETS,
+    PERMISSIONS.STAFF_SCHEDULED_POLLS,
+    PERMISSIONS.MISSIONS_OFFICER,
+    PERMISSIONS.COMMUNITY_MOD,
+    PERMISSIONS.CHALLENGES_MANAGE,
+    PERMISSIONS.GAME_MODERATE,
+    PERMISSIONS.RAID_OFFICER,
+    PERMISSIONS.POINTS_MANAGE,
+    PERMISSIONS.MARKET_MODERATE,
+];
+
+/** Un rôle/membre porte-t-il une permission staff (mapping RBAC ou alias `admin:access`) ? */
+export function hasStaffPermission(perms: readonly string[] | null | undefined): boolean {
+    if (!Array.isArray(perms) || perms.length === 0) return false;
+    if (perms.includes("admin:access")) return true;
+    return perms.some((perm) => (STAFF_PERMISSION_IDS as readonly string[]).includes(perm));
+}
+
+/**
  * Rôles Discord qui peuvent **gérer les membres** — donc lever une exclusion.
  *
  * Source unique : les **mêmes** permissions que `getUserContext` (`user-actions.ts`) —

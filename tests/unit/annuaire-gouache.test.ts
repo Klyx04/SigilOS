@@ -17,6 +17,7 @@ import {
     normalizeDirectoryText,
     sortDirectoryMembers,
 } from "@/lib/directory-filters";
+import { PERMISSIONS, hasStaffPermission, STAFF_PERMISSION_IDS } from "@/lib/permissions";
 
 const read = (path: string) => readFileSync(path, "utf8");
 const codeOnly = (path: string) =>
@@ -106,6 +107,15 @@ describe("annuaire — filtres & tri purs", () => {
         expect(matchesDirectoryStatus(SAMPLE[2], "all", NOW)).toBe(true);
     });
 
+    it("le statut staff suit isStaff (permissions staff RBAC), pas seulement l'admin Discord", () => {
+        const staff = { ...SAMPLE[2], isAdmin: false, isStaff: true };
+        const plain = { ...SAMPLE[2], isAdmin: false, isStaff: false };
+        expect(matchesDirectoryStatus(staff, "staff", NOW)).toBe(true);
+        expect(matchesDirectoryStatus(plain, "staff", NOW)).toBe(false);
+        // Rétrocompatibilité : un profil sans isStaff retombe sur isAdmin.
+        expect(matchesDirectoryStatus({ ...SAMPLE[0], isStaff: undefined }, "staff", NOW)).toBe(true);
+    });
+
     it("une absence en cours ou à venir prime sur « En ligne » (même règle que la carte)", () => {
         const awayButActive = {
             ...SAMPLE[0],
@@ -141,6 +151,25 @@ describe("annuaire — filtres & tri purs", () => {
         expect(sortDirectoryMembers(SAMPLE, "recent").map((m) => m.id)).toEqual(["2", "3", "1"]);
         expect(sortDirectoryMembers(SAMPLE, "activity").map((m) => m.id)).toEqual(["1", "2", "3"]);
         expect(SAMPLE.map((m) => m.id)).toEqual(["1", "2", "3"]);
+    });
+});
+
+describe("annuaire — définition du staff (RBAC)", () => {
+    it("reconnaît les permissions staff, system:god et l'alias historique admin:access", () => {
+        for (const perm of [PERMISSIONS.STAFF_MEMBER_MGMT, PERMISSIONS.STAFF_TICKETS, PERMISSIONS.MISSIONS_OFFICER, PERMISSIONS.SYSTEM_GOD]) {
+            expect(STAFF_PERMISSION_IDS).toContain(perm);
+            expect(hasStaffPermission([perm]), perm).toBe(true);
+        }
+        expect(hasStaffPermission(["admin:access"])).toBe(true);
+        expect(hasStaffPermission([PERMISSIONS.DASHBOARD_LOGIN, PERMISSIONS.COMMUNITY_ACCESS])).toBe(false);
+        expect(hasStaffPermission(null)).toBe(false);
+    });
+
+    it("getGuildMembers renvoie isStaff et ne limite plus le filtre à admin:access", () => {
+        const source = codeOnly("src/server/actions/profile-actions.ts");
+        expect(source).toContain("staffRoleIds");
+        expect(source).toContain("hasStaffPermission");
+        expect(source).toContain("isStaff,");
     });
 });
 

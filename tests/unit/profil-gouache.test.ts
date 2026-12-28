@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, statSync } from "node:fs";
+import { formatServicePrice } from "@/lib/service-price";
 
 const read = (path: string) => readFileSync(path, "utf8");
 const codeOnly = (path: string) =>
@@ -91,6 +92,33 @@ describe("profil — coque d'onglets épurée et performante", () => {
         expect(bento).toContain("tabsScrollRef");
         expect(bento).toContain("data-tour={`profile-tab-${tab.id}`}");
         expect(bento).toContain("const now = mounted ? new Date() : null;");
+    });
+
+    it("n'affiche plus le badge de rang contributeur (Pilier / Champion / Légende)", () => {
+        const hero = codeOnly(CLIENT);
+        expect(hero).not.toContain("Pilier");
+        expect(hero).not.toContain("contributorTier");
+        expect(hero).not.toContain("TIER_CONFIG");
+        const bento = codeOnly(BENTO);
+        expect(bento).not.toContain("contributorTier");
+        expect(bento).not.toContain("rank={");
+        const actions = codeOnly("src/server/actions/profile-actions.ts");
+        expect(actions).not.toContain("contributorTier");
+        expect(actions).not.toContain("rankingCache");
+    });
+
+    it("les services du profil affichent un prix texte sans NaN K et des vignettes non rognées", () => {
+        expect(formatServicePrice("200")).toBe("200 K");
+        expect(formatServicePrice("12,5")).toBe("12,5 K");
+        expect(formatServicePrice("Prestations Tutorat")).toBe("Prestations Tutorat");
+        expect(formatServicePrice("Gratuit")).toBe("Gratuit");
+        expect(formatServicePrice("")).toBeNull();
+        expect(formatServicePrice(null)).toBeNull();
+        const services = codeOnly("src/components/profile/profile-services-tab.tsx");
+        expect(services).toContain("formatServicePrice");
+        expect(services).not.toContain("Number(service.price)");
+        expect(services).toContain("object-contain p-1");
+        expect(services).toContain("priceLabel");
     });
 
     it("le cliquet déslop du profil est abaissé à zéro", () => {

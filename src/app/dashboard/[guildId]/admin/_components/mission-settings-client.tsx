@@ -144,11 +144,11 @@ export function MissionSettingsClient({ guildId }: MissionSettingsClientProps) {
             <div className="relative rounded-2xl border border-amber-500/20 bg-gradient-to-r from-amber-500/10 via-amber-950/20 to-surface/80 p-6 overflow-hidden">
                 <div className="absolute right-4 -bottom-6 w-36 h-36 opacity-15 pointer-events-none select-none">
                     <Image
-                        src="/assets/ui/dofus-missions-thumb.png"
+                        src="/assets/illustrations/missions/entete-missions.webp"
                         alt=""
                         width={144}
                         height={144}
-                        className="w-full h-full object-contain filter drop-shadow-xl"
+                        className="w-full h-full object-cover rounded-xl"
                     />
                 </div>
                 <div className="flex items-start gap-4 relative z-10">

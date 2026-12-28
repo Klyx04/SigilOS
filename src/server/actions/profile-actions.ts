@@ -6,7 +6,7 @@ import { Prisma } from "@prisma/client";
 import { isDofusbookBuildUrl, isDofusRoomBuildUrl } from "@/lib/dofusbook-utils";
 import { revalidatePath } from "next/cache";
 import { getUserContext, checkGuildPermission } from "./user-actions";
-import { PERMISSIONS } from "@/lib/permissions";
+import { PERMISSIONS, hasStaffPermission } from "@/lib/permissions";
 import { logger } from "@/lib/logger";
 import { join } from "path";
 import sharp from "sharp";
@@ -40,9 +40,6 @@ import { PREFERRED_ACTIVITY_IDS } from "@/lib/profile-activities";
 import { metierIds } from "@/lib/metiers";
 import { postChannelMessage } from "@/server/discord";
 
-
-const rankingCache = new Map<string, { data: any[], expiresAt: number }>();
-const RANKING_CACHE_TTL = 300_000; // 5 minutes
 
 /**
  * Pre-warm the Redis cache for Dofusbook builds.
@@ -611,7 +608,9 @@ export async function getMemberProfile(guildId: string, profileId: string): Prom
                         });
                         const rolesMapping = (guildConfig?.rolesMapping as Record<string, string[]>) || {};
                         const isAdmin = member.roles.some(rid => {
-                            const hasSigilAdmin = rolesMapping[rid]?.includes("admin:access");
+                            const hasSigilAdmin =
+                                rolesMapping[rid]?.includes("admin:access") ||
+                                rolesMapping[rid]?.includes(PERMISSIONS.SYSTEM_GOD);
                             const role = guildRoles.find(r => r.id === rid);
                             const hasDiscordAdmin = role ? (BigInt(role.permissions) & 0x8n) === 0x8n : false;
                             return hasSigilAdmin || hasDiscordAdmin;
@@ -1553,8 +1552,6 @@ export async function updateDofusBookLinks(rawData: z.infer<typeof UpdateDofusBo
 // GAMIFICATION
 // ============================================================================
 
-export type ContributorTier = "LEGENDE" | "CHAMPION" | "PILIER" | null;
-
 export async function getProfileStats(guildId: string, userId?: string): Promise<ActionResponse<{
     xp: number;
     weeklyXp: number;
@@ -1563,9 +1560,6 @@ export async function getProfileStats(guildId: string, userId?: string): Promise
     weeklyMissions: number;
     lastActivity: { description: string; date: string | Date } | null;
     joinedAt: string | Date | null;
-    isTopContributor: boolean;
-    contributorTier: ContributorTier;
-    rank?: number;
     weeklyActivity: { week: string; submissions: number; validated: number }[];
     missionsByCategory: { category: string; count: number; validated: number }[];
     totalGuildMissions: number;
@@ -1687,38 +1681,6 @@ export async function getProfileStats(guildId: string, userId?: string): Promise
             validated: data.validated,
         }));
 
-        // Calculate contributor tier based on XP ranking
-        let contributorTier: ContributorTier = null;
-        let rank: number | undefined;
-
-        // Ranking Cache Management
-        const cacheKey = `ranking:${guildConfig.id}`;
-        const cachedRanking = rankingCache.get(cacheKey);
-        let guildRanking: { userId: string, xp: number }[];
-
-        if (cachedRanking && Date.now() < cachedRanking.expiresAt) {
-            guildRanking = cachedRanking.data;
-        } else {
-            guildRanking = await db.userProfile.findMany({
-                where: {
-                    guildId: guildConfig.id,
-                    status: "ACTIVE"
-                },
-                orderBy: { xp: "desc" },
-                select: { userId: true, xp: true }
-            });
-            rankingCache.set(cacheKey, { data: guildRanking, expiresAt: Date.now() + RANKING_CACHE_TTL });
-        }
-
-        // Find user's rank
-        const userRankIndex = guildRanking.findIndex(p => p.userId === targetUserId);
-        if (userRankIndex !== -1) {
-            rank = userRankIndex + 1;
-            if (rank === 1) contributorTier = "LEGENDE";
-            else if (rank <= 3) contributorTier = "CHAMPION";
-            else if (rank <= 10) contributorTier = "PILIER";
-        }
-
         return {
             success: true,
             data: {
@@ -1731,9 +1693,6 @@ export async function getProfileStats(guildId: string, userId?: string): Promise
                     ? { description: "Dernière activité", date: profile.lastActivityAt.toISOString() }
                     : null,
                 joinedAt: null,
-                isTopContributor: contributorTier !== null,
-                contributorTier,
-                rank,
                 weeklyActivity,
                 missionsByCategory,
                 totalGuildMissions,
@@ -1821,16 +1780,23 @@ export async function getGuildMembers(
             fetchGuildRoles(guildId, { excludeManaged: false }).catch(() => [] as any[])
         ]);
 
-        // Identify roles that grant admin rights (Discord bit 0x8 or SigilOS mapping)
+        // Identify roles that grant admin rights (Discord bit 0x8, system:god ou alias
+        // historique admin:access) et rôles staff (toute permission de la console staff).
         const adminRoleIds = new Set<string>();
+        const staffRoleIds = new Set<string>();
         const rolesMapping = (guildConfig?.rolesMapping as Record<string, string[]>) || {};
         const usersMapping = (guildConfig?.usersMapping as Record<string, string[]>) || {};
 
         for (const role of allRoles) {
+            const rolePerms = rolesMapping[role.id];
             const hasDiscordAdmin = (BigInt(role.permissions) & 0x8n) === 0x8n;
-            const hasSigilAdmin = rolesMapping[role.id]?.includes("admin:access");
+            const hasSigilAdmin =
+                rolePerms?.includes("admin:access") || rolePerms?.includes("system:god");
             if (hasDiscordAdmin || hasSigilAdmin) {
                 adminRoleIds.add(role.id);
+            }
+            if (hasDiscordAdmin || hasSigilAdmin || hasStaffPermission(rolePerms)) {
+                staffRoleIds.add(role.id);
             }
         }
 
@@ -1848,10 +1814,20 @@ export async function getGuildMembers(
             const discordId = userDiscordIdMap.get(p.userId as string);
             const discordMember = discordId ? discordMemberMap.get(discordId as string) : null;
 
-            // Real-time admin check if we found the member
-            const isAdmin = (discordMember
-                ? (discordMember as any).roles.some((rid: string) => adminRoleIds.has(rid))
-                : false) || (discordId && usersMapping[discordId]?.includes("admin:access"));
+            // Real-time admin check if we found the member (admin Discord, system:god ou
+            // alias historique admin:access) + statut staff (toute permission staff RBAC).
+            const personalPerms = discordId ? usersMapping[discordId] : undefined;
+            const isAdmin =
+                (discordMember
+                    ? (discordMember as any).roles.some((rid: string) => adminRoleIds.has(rid))
+                    : false) ||
+                Boolean(personalPerms?.some((perm) => perm === "admin:access" || perm === PERMISSIONS.SYSTEM_GOD));
+            const isStaff =
+                isAdmin ||
+                (discordMember
+                    ? (discordMember as any).roles.some((rid: string) => staffRoleIds.has(rid))
+                    : false) ||
+                hasStaffPermission(personalPerms);
 
             // Pseudo serveur et rôle principal Discord courants (mêmes règles que la fiche
             // profil : surnom serveur → nom global → username ; rôle le plus haut).
@@ -1903,6 +1879,7 @@ export async function getGuildMembers(
                 roleColor: livePrimaryRole?.color ?? (p.discordRoleColor || 0),
                 roleName: livePrimaryRole?.name ?? (p.discordRoleName || "Membre"),
                 isAdmin,
+                isStaff,
                 alignment: p.alignment,
                 alignmentOrder: p.alignmentOrder,
                 alignmentLevel: p.alignmentLevel,

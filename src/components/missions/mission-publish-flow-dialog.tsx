@@ -727,7 +727,7 @@ export function MissionPublishFlowDialog({
                                     <DiscordEmbedPreview
                                         channelName={channelName}
                                         mentionContent={mentionPreview}
-                                        thumbnail="/assets/ui/dofus-missions-thumb.png"
+                                        thumbnail="/assets/illustrations/missions/entete-missions.webp"
                                         title={`📅 Objectifs Hebdomadaires — ${dofusRange}`}
                                         description={vitrineMode
                                             ? "Les missions de la semaine sont disponibles sur le dashboard !"

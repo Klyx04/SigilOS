@@ -76,7 +76,6 @@ export default async function ProfilePage({ params, searchParams }: {
             weeklyMissions: 0,
             lastActivity: null as { description: string; date: string | Date } | null,
             joinedAt: (userContext.joinedAt || null) as string | null,
-            isTopContributor: false,
             weeklyActivity: [],
             missionsByCategory: [],
             totalGuildMissions: 0,

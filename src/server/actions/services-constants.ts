@@ -56,12 +56,3 @@ export const LOAN_STATUS_LABELS = {
     PARTIAL: "Partiel",
     CANCELLED: "Annulé",
 } as const;
-
-// ---------------------------------------------------------------------------
-// VAULT ACTIONS
-// ---------------------------------------------------------------------------
-
-export const VAULT_ACTION_LABELS = {
-    DEPOSIT: "Dépôt",
-    WITHDRAW: "Retrait",
-} as const;

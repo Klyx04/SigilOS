@@ -429,7 +429,6 @@ model GuildConfig {
   /** mapping `ServiceCategory → id de tag forum` (tags existants, jamais créés par nous). */
   servicesForumTags                Json?
   loansNotifyChannelId             String?
-  vaultNotifyChannelId             String?
   systemNotifyChannelId            String?
   lifecycleNotifyChannelId         String?
   /** Salon qui reçoit l'embed « fin d'essai » d'un membre (25/10/2026). */
@@ -468,8 +467,6 @@ model GuildConfig {
   serviceLoansMessage              String?
   serviceMarketplaceEnabled        Boolean                 @default(true)
   serviceMarketplaceMessage        String?
-  serviceVaultEnabled              Boolean                 @default(true)
-  serviceVaultMessage              String?
   missionManagementNotifyChannelId String?
   missionManagementNotifyRoleId    String?
   newsBroadcastEnabled             Boolean                 @default(false)
@@ -525,7 +522,6 @@ model GuildConfig {
   /// Lot 7 — activité Discord de **tous** les membres (y compris sans profil dashboard).
   discordMemberActivities          DiscordMemberActivity[]
   seniorityRoleAnnouncements       SeniorityRoleAnnouncement[]
-  vaultEntries                     VaultEntry[]
   allowedPingRoleIds               String[]                @default([])
   calendarPingRoleIds              String[]                @default([])
   raidPingRoleIds                  String[]                @default([])
@@ -930,7 +926,6 @@ model UserProfile {
   user                       User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
   skins                      UserSkin[]
   galleryBuilds              GalleryBuild[]
-  vaultEntries               VaultEntry[]
   /** Module « Marché » — annonces du vendeur (relation nommée, cf. §6.10). */
   marketListings             MarketListing[]            @relation("MarketListingsAsSeller")
   helpedSubmissions          Submission[]               @relation("SubmissionHelpers")
@@ -3027,26 +3022,6 @@ model GuildLoan {
   @@index([borrowerId])
 }
 
-model VaultEntry {
-  id                String      @id @default(cuid())
-  guildId           String
-  profileId         String
-  action            VaultAction
-  itemName          String
-  quantity          Int?        @default(1)
-  description       String?
-  proofUrl          String?
-  createdAt         DateTime    @default(now())
-  linkedItemIconUrl String?
-  discordChannelId  String?
-  discordMessageId  String?
-  guild             GuildConfig @relation(fields: [guildId], references: [id], onDelete: Cascade)
-  profile           UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
-
-  @@index([guildId, createdAt])
-  @@index([profileId])
-}
-
 model ServiceActivityLog {
   id        String      @id @default(cuid())
   guildId   String
@@ -4313,11 +4288,6 @@ enum LoanStatus {
   RETURNED
   PARTIAL
   CANCELLED
-}
-
-enum VaultAction {
-  DEPOSIT
-  WITHDRAW
 }
 
 enum KamaDonationStatus {

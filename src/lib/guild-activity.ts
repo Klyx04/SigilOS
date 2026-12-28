@@ -270,7 +270,7 @@ export const GUILD_ACTIVITY_MODULE_BY_KIND = {
 
 /**
  * Type d'activité d'une ligne du flux, depuis le `module` stocké. `null` pour tout ce qui n'est pas
- * une activité de guilde connue (service, prêt, coffre…) : **fail-closed**, on n'invente pas un
+ * une activité de guilde connue (service, prêt…) : **fail-closed**, on n'invente pas un
  * type, et l'appelant décide (ces lignes-là ne sont pas filtrées par les préférences de ce module).
  */
 export function resolveGuildActivityKind(module: unknown): GuildActivityKind | null {

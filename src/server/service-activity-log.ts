@@ -10,7 +10,7 @@ import { db } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 
 /**
- * Modules tracés par ce journal. Les valeurs **SERVICE / LOAN / VAULT** sont celles du module
+ * Modules tracés par ce journal. Les valeurs **SERVICE / LOAN** sont celles du module
  * Services (historique) ; les suivantes sont l'**activité de guilde** (chantier **N**, lot **N-2**) :
  * elles alimentent le flux de vie de la guilde (`unified-activity-actions.ts`) et, depuis là, les
  * annonces affichées en haut à droite. La correspondance type ↔ module vit dans
@@ -19,7 +19,6 @@ import { logger } from "@/lib/logger";
 export type LogModule =
     | "SERVICE"
     | "LOAN"
-    | "VAULT"
     | "MISSIONS"
     | "DONJONS"
     | "SONGES"

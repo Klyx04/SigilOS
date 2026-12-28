@@ -20,8 +20,17 @@ import {
     Server,
     Heart,
     ShieldAlert,
-    ChevronDown
+    ChevronDown,
+    Sparkles
 } from "lucide-react";
+import {
+    SEASONAL_PRESETS,
+    parseSeasonalTheme,
+    type SeasonalIntensity,
+    type SeasonalPresetId,
+    type SeasonalScope,
+    type SeasonalThemeConfig,
+} from "@/lib/seasonal-theme";
 import { toast } from "sonner";
 import { updatePlatformConfig, testStatusPing, testBackupNotification, toggleMaintenanceMode, sendSentryTestEvent } from "@/server/actions/changelog-actions";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -63,6 +72,8 @@ interface PlatformConfigPanelProps {
         autoOnboardingEnabled: boolean;
         /** LG-3 — plafond de guildes par utilisateur (1..10). */
         maxGuildsPerUser: number;
+        /** Décors saisonniers globaux (JSON validé Zod). */
+        seasonalTheme?: unknown;
     } | null;
     availableGuilds: { id: string, name: string }[];
     availableRoles: { id: string, name: string }[];
@@ -94,8 +105,19 @@ export function PlatformConfigPanel({ config, availableGuilds, availableRoles }:
         rbacUsersMappingEnabled: config?.rbacUsersMappingEnabled ?? true,
         forceDarkMode: config?.forceDarkMode ?? false,
         autoOnboardingEnabled: config?.autoOnboardingEnabled ?? true,
-        maxGuildsPerUser: config?.maxGuildsPerUser ?? 2
+        maxGuildsPerUser: config?.maxGuildsPerUser ?? 2,
+        seasonalTheme: parseSeasonalTheme(config?.seasonalTheme)
     });
+
+    const updateSeasonal = (patch: Partial<SeasonalThemeConfig>) => {
+        setFormData((prev) => ({
+            ...prev,
+            seasonalTheme: {
+                ...prev.seasonalTheme,
+                ...patch,
+            },
+        }));
+    };
 
     const [diagResults, setDiagResults] = useState<any>(null);
     const [isDiagPending, setIsDiagPending] = useState(false);
@@ -542,6 +564,119 @@ export function PlatformConfigPanel({ config, availableGuilds, availableRoles }:
                             {formData.maintenanceMode ? "DÉSACTIVER LA MAINTENANCE (Site En Ligne)" : "ACTIVER LA MAINTENANCE (Verrouiller le site)"}
                         </button>
                     </div>
+                </div>
+
+                {/* CARTE 4: DÉCORS SAISONNIERS GLOBAUX */}
+                <div className="p-8 rounded-xl bg-background/40 border border-border space-y-6 md:col-span-2">
+                    <div className="border-b border-border pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                        <div className="space-y-1">
+                            <h4 className="text-sm font-semibold text-foreground uppercase tracking-wider flex items-center gap-2">
+                                <Sparkles className="w-4 h-4 text-accent" />
+                                Décors saisonniers
+                            </h4>
+                            <p className="text-muted-foreground text-xs font-medium">
+                                Habillage léger (liseré haut d&apos;écran et particules discrètes) sans casser la DA ni gêner la lecture. Exclu de /god et des overlays en jeu.
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => updateSeasonal({ enabled: !formData.seasonalTheme.enabled })}
+                            className={cn(
+                                "px-3.5 py-2 rounded-lg border text-xs font-semibold uppercase tracking-wide transition-colors shrink-0",
+                                formData.seasonalTheme.enabled
+                                    ? "bg-success/15 border-success/40 text-success"
+                                    : "bg-surface border-border text-muted-foreground hover:text-foreground"
+                            )}
+                        >
+                            {formData.seasonalTheme.enabled ? "Actif" : "Inactif"}
+                        </button>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                        {SEASONAL_PRESETS.map((preset) => {
+                            const selected = formData.seasonalTheme.preset === preset.id;
+                            return (
+                                <button
+                                    key={preset.id}
+                                    type="button"
+                                    onClick={() =>
+                                        updateSeasonal({
+                                            preset: preset.id as SeasonalPresetId,
+                                            enabled: preset.id === "none" ? false : formData.seasonalTheme.enabled,
+                                        })
+                                    }
+                                    className={cn(
+                                        "p-3 rounded-lg border text-left transition-colors space-y-1",
+                                        selected
+                                            ? "bg-accent/10 border-accent/50 text-foreground"
+                                            : "bg-surface/40 border-border text-muted-foreground hover:text-foreground"
+                                    )}
+                                >
+                                    <span className="text-base leading-none block" aria-hidden="true">{preset.symbol}</span>
+                                    <span className="text-xs font-semibold block">{preset.label}</span>
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div className="space-y-1.5">
+                            <span className="text-xs font-semibold text-foreground block">Portée</span>
+                            <Select
+                                value={formData.seasonalTheme.scope}
+                                onValueChange={(v) => updateSeasonal({ scope: v as SeasonalScope })}
+                            >
+                                <SelectTrigger className="w-full bg-surface border-border text-xs font-medium">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent className="bg-background border-border">
+                                    <SelectItem value="both">Landing & Dashboard</SelectItem>
+                                    <SelectItem value="landing">Landing publique seule</SelectItem>
+                                    <SelectItem value="dashboard">Dashboard guilde seul</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+
+                        <div className="space-y-1.5">
+                            <span className="text-xs font-semibold text-foreground block">Intensité</span>
+                            <Select
+                                value={formData.seasonalTheme.intensity}
+                                onValueChange={(v) => updateSeasonal({ intensity: v as SeasonalIntensity })}
+                            >
+                                <SelectTrigger className="w-full bg-surface border-border text-xs font-medium">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent className="bg-background border-border">
+                                    <SelectItem value="subtle">Subtile (10 particules)</SelectItem>
+                                    <SelectItem value="ambient">Ambiance (18 particules)</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+
+                        <div className="space-y-1.5">
+                            <span className="text-xs font-semibold text-foreground block">Début (optionnel)</span>
+                            <Input
+                                type="date"
+                                value={formData.seasonalTheme.startDate ?? ""}
+                                onChange={(e) => updateSeasonal({ startDate: e.target.value || null })}
+                                className="bg-surface border-border text-xs"
+                            />
+                        </div>
+
+                        <div className="space-y-1.5">
+                            <span className="text-xs font-semibold text-foreground block">Fin (optionnel)</span>
+                            <Input
+                                type="date"
+                                value={formData.seasonalTheme.endDate ?? ""}
+                                onChange={(e) => updateSeasonal({ endDate: e.target.value || null })}
+                                className="bg-surface border-border text-xs"
+                            />
+                        </div>
+                    </div>
+
+                    <p className="text-caption text-muted-foreground">
+                        {SEASONAL_PRESETS.find((p) => p.id === formData.seasonalTheme.preset)?.description} Pensez à enregistrer la configuration globale en haut du panneau.
+                    </p>
                 </div>
 
                 {/* CARTE 4: GESTION DES RAPPELS ET POSTS INACTIFS (#107) */}

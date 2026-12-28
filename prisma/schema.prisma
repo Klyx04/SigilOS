@@ -229,6 +229,9 @@ model PlatformConfig {
   ticketMaxPerUserCap           Int     @default(5)
   ticketMaxGuildCap             Int     @default(100)
   forceDarkModeUpdatedBy String?
+  // Décors saisonniers globaux pilotés depuis le panneau God (JSON validé Zod).
+  // Absent / invalide ⇒ désactivé (fail-closed).
+  seasonalTheme Json?
 }
 
 /// Délégation d'accès au dashboard God (sub-gods) avec scopes granulaires.

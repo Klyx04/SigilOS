@@ -409,7 +409,9 @@ export async function updatePlatformConfig(data: {
     // Chantier #16 — toggle God « Forcer le mode sombre » (kill-switch fail-closed)
     forceDarkMode?: boolean,
     // Refonte onboarding — kill-switch God « Auto-onboarding » (nouvelles guildes)
-    autoOnboardingEnabled?: boolean
+    autoOnboardingEnabled?: boolean,
+    // Décors saisonniers globaux (JSON validé Zod, fail-closed)
+    seasonalTheme?: unknown
 }) {
     const isAdmin = await isSuperAdmin();
     if (!isAdmin) return { success: false, error: 'Unauthorized' };
@@ -449,6 +451,27 @@ export async function updatePlatformConfig(data: {
     // Refonte onboarding — le kill-switch « Auto-onboarding » est un booléen strict (fail-closed).
     if (data.autoOnboardingEnabled !== undefined && typeof data.autoOnboardingEnabled !== "boolean") {
         return { success: false, error: "Valeur invalide pour autoOnboardingEnabled (booléen requis)" };
+    }
+
+    // Décors saisonniers — validation Zod stricte (fail-closed sur preset / dates / portée).
+    let validatedSeasonalTheme: Record<string, unknown> | undefined;
+    if (data.seasonalTheme !== undefined) {
+        const { seasonalThemeSchema } = await import("@/lib/seasonal-theme");
+        const parsedSeason = seasonalThemeSchema.safeParse(data.seasonalTheme);
+        if (!parsedSeason.success) {
+            return {
+                success: false,
+                error: parsedSeason.error.issues[0]?.message || "Configuration de décor saisonnier invalide",
+            };
+        }
+        validatedSeasonalTheme = {
+            enabled: parsedSeason.data.enabled,
+            preset: parsedSeason.data.preset,
+            scope: parsedSeason.data.scope,
+            intensity: parsedSeason.data.intensity,
+            startDate: parsedSeason.data.startDate ?? null,
+            endDate: parsedSeason.data.endDate ?? null,
+        };
     }
 
     try {
@@ -499,6 +522,9 @@ export async function updatePlatformConfig(data: {
                 // Refonte onboarding — kill-switch « Auto-onboarding » (nouvelles guildes)
                 ...(data.autoOnboardingEnabled !== undefined && {
                     autoOnboardingEnabled: data.autoOnboardingEnabled,
+                }),
+                ...(validatedSeasonalTheme !== undefined && {
+                    seasonalTheme: validatedSeasonalTheme,
                 })
             },
             create: { 
@@ -522,7 +548,10 @@ export async function updatePlatformConfig(data: {
                 dofusQuestHeaderIcon: data.dofusQuestHeaderIcon ?? "serie-de-quete",
                 rbacUsersMappingEnabled: data.rbacUsersMappingEnabled ?? true,
                 forceDarkMode: data.forceDarkMode ?? false,
-                autoOnboardingEnabled: data.autoOnboardingEnabled ?? true
+                autoOnboardingEnabled: data.autoOnboardingEnabled ?? true,
+                ...(validatedSeasonalTheme !== undefined && {
+                    seasonalTheme: validatedSeasonalTheme,
+                })
             }
         });
 

@@ -1457,7 +1457,7 @@ export async function updateDofusBookLinks(rawData: z.infer<typeof UpdateDofusBo
         // Optimization: fetch existing links once
         const existingProfile = await db.userProfile.findUnique({
             where: { userId_guildId: { userId: effectiveUserId, guildId: guildConfig.id } },
-            select: { dofusBookLinks: true }
+            select: { id: true, dofusBookLinks: true, classe: true }
         });
         const existingLinks = (existingProfile?.dofusBookLinks as any[]) || [];
 
@@ -1531,6 +1531,14 @@ export async function updateDofusBookLinks(rawData: z.infer<typeof UpdateDofusBo
                 userUpdatedAt: new Date()
             }
         });
+
+        // Galerie Stuff (6b) : double écriture table dédiée (lecture paginée SQL).
+        if (existingProfile?.id) {
+            const { syncProfileGalleryBuilds } = await import("@/server/gallery-builds");
+            await syncProfileGalleryBuilds(existingProfile.id, guildConfig.id, filteredLinks, {
+                profileClass: existingProfile.classe ?? null,
+            }).catch(() => undefined);
+        }
 
         // 🛡️ CRITICAL: Invalidate Server-side memory cache
         const { invalidateUserContextCache } = await import("./user-actions");

@@ -1,23 +1,47 @@
 "use client";
 
-import { useState, useMemo, useRef, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import { DAYS_OF_WEEK, TIME_SLOTS, type GlobalAvailability, type DayOfWeek, type TimeSlot } from "@/lib/dofus-assets";
-import { format, addWeeks, startOfWeek, endOfWeek, getISOWeek, getYear } from "date-fns";
+import { format, addWeeks, startOfWeek, endOfWeek, getISOWeek, getYear, startOfMonth, differenceInWeeks, addMonths, isSameMonth } from "date-fns";
 import { fr } from "date-fns/locale";
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, CalendarDays, Plane, Sunrise, Sun, Moon, AlertCircle, Search, Sunset, Sparkles } from "lucide-react";
+import {
+    AlertCircle,
+    CalendarDays,
+    ChevronLeft,
+    ChevronRight,
+    ChevronsLeft,
+    ChevronsRight,
+    Moon,
+    Plane,
+    Search,
+    Sun,
+    Sunrise,
+    Sunset,
+    type LucideIcon,
+} from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { DiscordAvatarImage } from "@/components/shared/discord-avatar-image";
+import { ClassIcon } from "@/components/shared/class-icon";
 import Link from "next/link";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { startOfMonth, differenceInWeeks, addMonths, isSameMonth } from "date-fns";
 
-const SLOT_INFO: Record<TimeSlot, { icon: any, label: string, shortLabel: string, hours: string, color: string, bg: string, border: string }> = {
-    matin: { icon: Sunrise, label: "Matin", shortLabel: "Mat.", hours: "06h - 12h", color: "text-amber-400", bg: "bg-amber-400/10", border: "border-amber-400/25" },
-    midi: { icon: Sun, label: "Après-midi", shortLabel: "Aprem", hours: "12h - 18h", color: "text-warning", bg: "bg-warning/10", border: "border-warning/25" },
-    soir: { icon: Sunset, label: "Soirée", shortLabel: "Soir", hours: "18h - 00h", color: "text-violet-400", bg: "bg-violet-500/10", border: "border-violet-500/25" },
-    nuit: { icon: Moon, label: "Nuit", shortLabel: "Nuit", hours: "00h - 06h", color: "text-info", bg: "bg-info/10", border: "border-info/25" },
+const SLOT_INFO: Record<TimeSlot, { icon: LucideIcon; label: string; shortLabel: string; hours: string; color: string; bg: string; border: string }> = {
+    matin: { icon: Sunrise, label: "Matin", shortLabel: "Mat.", hours: "06h - 12h", color: "text-warning", bg: "bg-warning/10", border: "border-warning/25" },
+    midi: { icon: Sun, label: "Après-midi", shortLabel: "Aprem", hours: "12h - 18h", color: "text-warning", bg: "bg-warning/5", border: "border-warning/20" },
+    soir: { icon: Sunset, label: "Soirée", shortLabel: "Soir", hours: "18h - 00h", color: "text-info", bg: "bg-info/10", border: "border-info/25" },
+    nuit: { icon: Moon, label: "Nuit", shortLabel: "Nuit", hours: "00h - 06h", color: "text-info", bg: "bg-info/5", border: "border-info/20" },
+};
+
+const DAY_SHORT: Record<DayOfWeek, string> = {
+    lundi: "Lun",
+    mardi: "Mar",
+    mercredi: "Mer",
+    jeudi: "Jeu",
+    vendredi: "Ven",
+    samedi: "Sam",
+    dimanche: "Dim",
 };
 
 interface GuildAbsenceCalendarProps {
@@ -27,47 +51,125 @@ interface GuildAbsenceCalendarProps {
     highlightProfileId?: string;
 }
 
-// Removed TIME_SLOT_COLORS as we use SLOT_INFO now
+type MemberFilter = "ALL" | "AVAILABLE" | "VACATION";
+const PAGE_SIZE = 80;
+
+function memberName(member: any): string {
+    return member.pseudoDofus || member.discordNickname || member.user?.name || "Membre";
+}
+
+function availabilityForDay(member: any, day: DayOfWeek, weekKey: string): string[] {
+    const availability = member.availability as GlobalAvailability | undefined;
+    if (!availability) return [];
+    const isLegacy = Object.keys(availability).some((k) => DAYS_OF_WEEK.includes(k as DayOfWeek));
+    const template = (isLegacy ? availability : availability.template || {}) as Record<string, string[]>;
+    const weekData = (!isLegacy && availability.weeks ? availability.weeks[weekKey] : null) as Record<string, string[]> | null;
+    const effective = weekData || template;
+    return effective?.[day] || [];
+}
+
+function isOnVacation(member: any, date: Date): boolean {
+    if (!member.vacationStart || !member.vacationEnd) return false;
+    const d = new Date(date);
+    d.setHours(12, 0, 0, 0);
+    const start = new Date(member.vacationStart);
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(member.vacationEnd);
+    end.setHours(23, 59, 59, 999);
+    return d >= start && d <= end;
+}
+
+function MemberIdentity({ member, guildId, highlighted }: { member: any; guildId: string; highlighted: boolean }) {
+    const name = memberName(member);
+    return (
+        <div className="flex min-w-0 items-center gap-2.5">
+            <Avatar className="h-9 w-9 shrink-0 border border-border">
+                <DiscordAvatarImage src={member.user?.image} />
+                <AvatarFallback className="bg-surface text-xs font-bold text-muted-foreground">
+                    {name.substring(0, 2).toUpperCase()}
+                </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0">
+                <div className="flex min-w-0 items-center gap-1.5">
+                    {member.classe && <ClassIcon classId={String(member.classe)} size={16} className="shrink-0" />}
+                    <Link
+                        href={`/dashboard/${guildId}/members/${encodeURIComponent(member.pseudoDofus || member.id)}`}
+                        className="truncate text-xs font-semibold text-foreground transition-colors hover:text-info"
+                    >
+                        {name}
+                    </Link>
+                    {highlighted && (
+                        <span className="shrink-0 rounded-lg border border-success/30 bg-success/15 px-1.5 py-0.5 text-[10px] font-semibold text-success">
+                            Vous
+                        </span>
+                    )}
+                </div>
+                <p className="truncate text-[11px] text-muted-foreground">{member.roleName || "Membre"}</p>
+            </div>
+        </div>
+    );
+}
+
+function SlotCell({ member, day, weekKey, date }: { member: any; day: DayOfWeek; weekKey: string; date: Date }) {
+    if (isOnVacation(member, date)) {
+        return (
+            <div
+                className="flex h-full min-h-[44px] w-full flex-col items-center justify-center gap-0.5 rounded-lg border border-info/20 bg-info/10"
+                title={member.vacationReason ? `En congés : ${member.vacationReason}` : "En congés"}
+            >
+                <Plane className="h-3.5 w-3.5 text-info" aria-hidden="true" />
+                <span className="text-[10px] font-semibold text-info">Absent</span>
+            </div>
+        );
+    }
+    const slots = availabilityForDay(member, day, weekKey);
+    if (slots.length === 0) {
+        return (
+            <div
+                className="flex h-full min-h-[44px] w-full items-center justify-center rounded-lg border border-dashed border-border text-muted-foreground"
+                title="Disponibilité non définie"
+            >
+                <AlertCircle className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
+            </div>
+        );
+    }
+    return (
+        <div className="grid w-full max-w-[148px] grid-cols-2 gap-1">
+            {slots.slice(0, 4).map((slot) => {
+                const info = SLOT_INFO[slot as TimeSlot];
+                if (!info) return null;
+                const Icon = info.icon;
+                return (
+                    <div
+                        key={slot}
+                        title={`${info.label} (${info.hours})`}
+                        className={cn("flex items-center justify-center gap-1 rounded-lg border px-1 py-0.5", info.bg, info.border)}
+                    >
+                        <Icon className={cn("h-3 w-3 shrink-0", info.color)} aria-hidden="true" />
+                        <span className={cn("truncate text-[10px] font-semibold", info.color)}>{info.shortLabel}</span>
+                    </div>
+                );
+            })}
+        </div>
+    );
+}
 
 export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: GuildAbsenceCalendarProps) {
     const [weekOffset, setWeekOffset] = useState(0);
     const [search, setSearch] = useState("");
-
-    // ── Virtualisation (chantier #98) : seules les lignes visibles sont rendues ──
-    // Avec des centaines de membres, une table complète = des milliers de nœuds DOM
-    // → lag au scroll. On fixe une hauteur de ligne constante et on ne monte que
-    // les lignes du viewport (+ overscan), dans un conteneur à défilement propre.
-    const ROW_HEIGHT = 88;
-    const OVERSCAN = 6;
-    const [scrollTop, setScrollTop] = useState(0);
-    const [viewportHeight, setViewportHeight] = useState(600);
-    const scrollContainerRef = useRef<HTMLDivElement>(null);
-
-    // Observe la hauteur du conteneur de scroll (responsive).
-    useEffect(() => {
-        const el = scrollContainerRef.current;
-        if (!el) return;
-        const update = () => setViewportHeight(el.clientHeight || 600);
-        update();
-        const ro = new ResizeObserver(update);
-        ro.observe(el);
-        return () => ro.disconnect();
-    }, []);
+    const [memberFilter, setMemberFilter] = useState<MemberFilter>("ALL");
+    const [mobileDay, setMobileDay] = useState<DayOfWeek>("lundi");
+    const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
     const currentMonday = useMemo(() => {
-        const now = new Date();
-        const start = startOfWeek(now, { weekStartsOn: 1 });
+        const start = startOfWeek(new Date(), { weekStartsOn: 1 });
         return addWeeks(start, weekOffset);
     }, [weekOffset]);
 
-    const currentWeekKey = useMemo(() => {
-        const year = getYear(currentMonday);
-        const week = getISOWeek(currentMonday);
-        return `${year}-W${week}`;
-    }, [currentMonday]);
+    const currentWeekKey = useMemo(() => `${getYear(currentMonday)}-W${getISOWeek(currentMonday)}`, [currentMonday]);
 
     const weekDates = useMemo(() => {
-        const dates: Record<DayOfWeek, Date> = {} as any;
+        const dates = {} as Record<DayOfWeek, Date>;
         DAYS_OF_WEEK.forEach((day, idx) => {
             const date = new Date(currentMonday);
             date.setDate(currentMonday.getDate() + idx);
@@ -78,351 +180,344 @@ export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: G
 
     const isToday = (date: Date) => {
         const today = new Date();
-        return today.getDate() === date.getDate() &&
-            today.getMonth() === date.getMonth() &&
-            today.getFullYear() === date.getFullYear();
+        return today.getDate() === date.getDate() && today.getMonth() === date.getMonth() && today.getFullYear() === date.getFullYear();
     };
 
-    const isVacation = (member: any, date: Date) => {
-        if (!member.vacationStart || !member.vacationEnd) return false;
-        const d = new Date(date); d.setHours(12, 0, 0, 0);
-        const start = new Date(member.vacationStart); start.setHours(0, 0, 0, 0);
-        const end = new Date(member.vacationEnd); end.setHours(23, 59, 59, 999);
-        return d >= start && d <= end;
-    };
-
-    const getMemberAvailabilityForDay = (member: any, day: DayOfWeek) => {
-        const availability = member.availability as GlobalAvailability | undefined;
-        if (!availability) return null;
-        
-        // Handle both new GlobalAvailability and legacy format
-        const isLegacy = Object.keys(availability).some(k => DAYS_OF_WEEK.includes(k as any));
-        const template = isLegacy ? availability : (availability.template || {});
-        const weekData = (!isLegacy && availability.weeks) ? availability.weeks[currentWeekKey] : null;
-        
-        const effectiveData = weekData || template;
-        return effectiveData[day] || [];
-    };
-
-    const filteredMembers = useMemo(() => {
-        const searchTerm = search.toLowerCase();
-        
-        // 1. Filter members first
-        const matched = members.filter(m => {
-            const match = 
-                (m.pseudoDofus || "").toLowerCase().includes(searchTerm) ||
-                (m.user?.name || "").toLowerCase().includes(searchTerm) ||
-                (m.discordNickname || "").toLowerCase().includes(searchTerm);
-            return match;
+    const { rows, total, vacationCount, availableCount } = useMemo(() => {
+        const term = search.trim().toLowerCase();
+        const matched = members.filter((member) => {
+            if (!term) return true;
+            const haystack = `${memberName(member)} ${member.classe || ""} ${member.roleName || ""}`.toLowerCase();
+            return haystack.includes(term);
         });
 
-        // 2. Precompute vacation status for the current week to avoid overhead in the sort loop
-        const membersWithVacationStatus = matched.map(m => {
-            const hasVacationThisWeek = DAYS_OF_WEEK.some(day => isVacation(m, weekDates[day]));
-            return {
-                member: m,
-                hasVacationThisWeek,
-                name: (m.pseudoDofus || m.discordNickname || m.user?.name || "").toLowerCase()
-            };
+        const enriched = matched.map((member) => {
+            const hasVacation = DAYS_OF_WEEK.some((day) => isOnVacation(member, weekDates[day]));
+            const hasSlots = DAYS_OF_WEEK.some((day) => {
+                if (isOnVacation(member, weekDates[day])) return false;
+                return availabilityForDay(member, day, currentWeekKey).length > 0;
+            });
+            return { member, hasVacation, hasSlots, name: memberName(member).toLowerCase() };
         });
 
-        // 3. Sort on precomputed values
-        membersWithVacationStatus.sort((a, b) => {
-            if (a.hasVacationThisWeek && !b.hasVacationThisWeek) return -1;
-            if (!a.hasVacationThisWeek && b.hasVacationThisWeek) return 1;
+        const filtered = enriched.filter((entry) => {
+            if (memberFilter === "VACATION") return entry.hasVacation;
+            if (memberFilter === "AVAILABLE") return entry.hasSlots;
+            return true;
+        });
+
+        filtered.sort((a, b) => {
+            if (a.hasVacation !== b.hasVacation) return a.hasVacation ? -1 : 1;
             return a.name.localeCompare(b.name);
         });
 
-        // 4. Return original objects
-        return membersWithVacationStatus.map(x => x.member);
-    }, [members, search, weekDates]);
+        return {
+            rows: filtered.map((entry) => entry.member),
+            total: enriched.length,
+            vacationCount: enriched.filter((entry) => entry.hasVacation).length,
+            availableCount: enriched.filter((entry) => entry.hasSlots).length,
+        };
+    }, [members, search, memberFilter, weekDates, currentWeekKey]);
 
-    // #91 — recentre la vue sur la ligne de l'utilisateur courant (avec virtualisation).
-    useEffect(() => {
-        if (!highlightProfileId) return;
-        const t = setTimeout(() => {
-            const idx = filteredMembers.findIndex(m => m.id === highlightProfileId);
-            if (idx >= 0) {
-                scrollContainerRef.current?.scrollTo({
-                    top: Math.max(0, idx * ROW_HEIGHT - 180),
-                    behavior: "smooth"
-                });
-            }
-        }, 250);
-        return () => clearTimeout(t);
-    }, [highlightProfileId, filteredMembers]);
+    const visibleMembers = rows.slice(0, visibleCount);
+    const remaining = rows.length - visibleMembers.length;
 
-    // Fenêtre de lignes visibles (virtualisation).
-    const totalRows = filteredMembers.length;
-    const startIndex = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN);
-    const endIndex = Math.min(totalRows, Math.ceil((scrollTop + viewportHeight) / ROW_HEIGHT) + OVERSCAN);
-    const visibleMembers = filteredMembers.slice(startIndex, endIndex);
+    const daySummary = (day: DayOfWeek) => {
+        let available = 0;
+        let absent = 0;
+        for (const member of rows) {
+            if (isOnVacation(member, weekDates[day])) absent += 1;
+            else if (availabilityForDay(member, day, currentWeekKey).length > 0) available += 1;
+        }
+        return { available, absent };
+    };
 
     return (
-        <div className="space-y-6 animate-in fade-in duration-300">
-            {/* Toolbar */}
-            <div className="relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-4 p-5 rounded-[2rem] bg-background/40 border border-border shadow-2xl backdrop-blur-3xl group/toolbar">
-                <div className="noise-overlay absolute inset-0 opacity-[0.03] pointer-events-none" />
-                <div className="absolute inset-0 bg-gradient-to-br from-white/[0.02] to-transparent pointer-events-none" />
-                
-                <div className="relative w-full md:w-72 group/search">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within/search:text-info transition-colors" />
-                    <Input
-                        placeholder="Chercher un membre..."
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        className="pl-10 bg-surface border-border hover:border-border-strong focus-visible:ring-ring/30 rounded-xl"
-                    />
-                </div>
-
-                <div className="flex items-center gap-1 bg-surface p-1.5 rounded-xl border border-border shadow-inner">
-                    <button
-                        onClick={() => setWeekOffset(prev => prev - 4)}
-                        className="p-1.5 hover:bg-surface rounded-lg text-muted-foreground hover:text-foreground transition-all"
-                        title="-1 Mois"
-                    >
-                        <ChevronsLeft className="w-4 h-4" />
-                    </button>
-                    <button
-                        onClick={() => setWeekOffset(prev => prev - 1)}
-                        className="p-1.5 hover:bg-surface rounded-lg text-muted-foreground hover:text-foreground transition-all"
-                        title="-1 Semaine"
-                    >
-                        <ChevronLeft className="w-5 h-5" />
-                    </button>
-                    <Popover>
-                        <PopoverTrigger asChild>
-                            <div className="px-4 text-sm font-black text-foreground min-w-[180px] text-center flex items-center justify-center gap-2 cursor-pointer hover:text-info  transition-all duration-300 group/week" title="Choisir un mois">
-                                <CalendarDays className={cn(
-                                    "w-4 h-4 transition-colors",
-                                    weekOffset === 0 ? "text-info" : "text-muted-foreground group-hover:text-info"
-                                )} />
-                                <span className="uppercase tracking-widest italic">
-                                    {weekOffset === 0 ? "Cette semaine" : format(currentMonday, "d MMM", { locale: fr }) + " - " + format(endOfWeek(currentMonday, { weekStartsOn: 1 }), "d MMM yyyy", { locale: fr })}
-                                </span>
-                            </div>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-[320px] p-4 glass-premium border-border shadow-2xl overflow-hidden" align="center">
-                            <div className="noise-overlay absolute inset-0 opacity-[0.03] pointer-events-none" />
-                            <div className="relative z-10">
-                                <div className="flex items-center gap-2 mb-4">
-                                    <div className="w-8 h-8 rounded-lg bg-info/10 flex items-center justify-center border border-info/20">
-                                        <Sparkles className="w-4 h-4 text-info" />
-                                    </div>
-                                    <h4 className="text-caption font-black uppercase text-muted-foreground tracking-[0.2em]">Sauter vers un mois</h4>
-                                </div>
-                                
-                                <div className="grid grid-cols-2 gap-2">
-                                    {[0, 1, 2, 3, 4, 5].map((monthAdd) => {
-                                        const targetMonth = addMonths(new Date(), monthAdd);
-                                        const isActive = isSameMonth(targetMonth, currentMonday);
-                                        
-                                        return (
-                                            <button
-                                                key={monthAdd}
-                                                onClick={() => {
-                                                    const now = new Date();
-                                                    const startOfTarget = startOfMonth(targetMonth);
-                                                    const mondayOfTarget = startOfWeek(startOfTarget, { weekStartsOn: 1 });
-                                                    const mondayOfNow = startOfWeek(now, { weekStartsOn: 1 });
-                                                    const offset = differenceInWeeks(mondayOfTarget, mondayOfNow);
-                                                    setWeekOffset(offset);
-                                                }}
-                                                className={cn(
-                                                    "group/m relative flex flex-col items-center justify-center p-3 rounded-xl border transition-all duration-300 h-20 overflow-hidden",
-                                                    isActive
-                                                        ? "bg-info/20 border-info/40 "
-                                                        : "bg-surface border-border hover:bg-surface hover:border-border"
-                                                )}
-                                            >
-                                                <span className={cn(
-                                                    "text-caption font-black uppercase tracking-widest transition-colors",
-                                                    isActive ? "text-info" : "text-muted-foreground group-hover/m:text-foreground"
-                                                )}>
-                                                    {format(targetMonth, "yyyy")}
-                                                </span>
-                                                <span className={cn(
-                                                    "text-sm font-black uppercase transition-all",
-                                                    isActive ? "text-foreground scale-110" : "text-muted-foreground group-hover/m:text-foreground"
-                                                )}>
-                                                    {format(targetMonth, "MMMM", { locale: fr })}
-                                                </span>
-                                                {isActive && (
-                                                    <div className="absolute -bottom-4 -right-4 w-12 h-12 bg-info/20 blur-xl rounded-full" />
-                                                )}
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-
-                                <button 
-                                    onClick={() => setWeekOffset(0)}
-                                    className="w-full mt-4 p-2 rounded-lg border border-border bg-surface hover:bg-surface text-caption font-black uppercase tracking-widest text-muted-foreground hover:text-foreground transition-all flex items-center justify-center gap-2"
-                                >
-                                    <ChevronsLeft className="w-3 h-3" />
-                                    Retour au présent
-                                </button>
-                            </div>
-                        </PopoverContent>
-                    </Popover>
-                    <button
-                        onClick={() => setWeekOffset(prev => prev + 1)}
-                        className="p-1.5 hover:bg-surface rounded-lg text-muted-foreground hover:text-foreground transition-all"
-                        title="+1 Semaine"
-                    >
-                        <ChevronRight className="w-5 h-5" />
-                    </button>
-                    <button
-                        onClick={() => setWeekOffset(prev => prev + 4)}
-                        className="p-1.5 hover:bg-surface rounded-lg text-muted-foreground hover:text-foreground transition-all"
-                        title="+1 Mois"
-                    >
-                        <ChevronsRight className="w-4 h-4" />
-                    </button>
-                </div>
-            </div>
-
-            {/* Calendar Grid — virtualisé (#98) : seule la fenêtre visible est rendue */}
-            <div className="relative rounded-2xl border border-border bg-background/40 overflow-hidden">
-                <div
-                    ref={scrollContainerRef}
-                    onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
-                    className="max-h-[68vh] overflow-auto premium-scrollbar overscroll-contain scroll-smooth"
-                >
-                    <div className="min-w-[800px]">
-                        {/* En-tête sticky */}
-                        <div className="sticky top-0 z-20 grid grid-cols-[16rem_repeat(7,1fr)] border-b border-border bg-surface/95 backdrop-blur">
-                            <div className="px-5 py-3 flex items-center">
-                                <span className="text-caption font-bold text-muted-foreground uppercase tracking-wider">Membre</span>
-                            </div>
-                            {DAYS_OF_WEEK.map(day => {
-                                const date = weekDates[day];
-                                const today = isToday(date);
-                                return (
-                                    <div key={day} className={cn("px-2 py-3 text-center border-l border-border", today && "bg-info/[0.05]")}>
-                                        <div className="flex flex-col items-center gap-0.5">
-                                            <span className={cn("text-caption font-semibold uppercase leading-none", today ? "text-info" : "text-muted-foreground")}>
-                                                {format(date, "EEE", { locale: fr })}
-                                            </span>
-                                            <span className={cn("text-lg font-bold leading-none", today ? "text-foreground" : "text-foreground")}>
-                                                {format(date, "d")}
-                                            </span>
-                                        </div>
-                                    </div>
-                                );
-                            })}
+        <div className="space-y-4">
+            <div className="da-planning-toolbar flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <div className="relative w-full sm:w-64">
+                            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                            <Input
+                                placeholder="Chercher un membre, une classe..."
+                                aria-label="Chercher un membre"
+                                value={search}
+                                onChange={(e) => {
+                                    setSearch(e.target.value);
+                                    setVisibleCount(PAGE_SIZE);
+                                }}
+                                className="h-10 border-border bg-background pl-9 text-xs text-foreground"
+                            />
                         </div>
-                        {/* Corps virtualisé : seules les lignes visibles (+ overscan) sont montées */}
-                        <div className="relative" style={{ height: totalRows * ROW_HEIGHT }}>
-                            {visibleMembers.map((member, i) => {
-                                const rowIndex = startIndex + i;
-                                const isHighlighted = !!highlightProfileId && member.id === highlightProfileId;
-                                return (
-                                    <div
-                                        key={member.id}
-                                        className={cn(
-                                            "absolute left-0 right-0 grid grid-cols-[16rem_repeat(7,1fr)] border-b border-border transition-colors",
-                                            isHighlighted
-                                                ? "bg-success/[0.06] ring-1 ring-inset ring-success/40"
-                                                : "hover:bg-surface"
-                                        )}
-                                        style={{ top: rowIndex * ROW_HEIGHT, height: ROW_HEIGHT }}
+
+                        <div className="flex items-center gap-1 rounded-lg border border-border bg-background p-1">
+                            <button
+                                type="button"
+                                onClick={() => setWeekOffset((prev) => prev - 4)}
+                                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
+                                title="Semaine précédente (4)"
+                                aria-label="Reculer d'un mois"
+                            >
+                                <ChevronsLeft className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setWeekOffset((prev) => prev - 1)}
+                                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
+                                title="Semaine précédente"
+                                aria-label="Semaine précédente"
+                            >
+                                <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+                            </button>
+
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                    <button
+                                        type="button"
+                                        className="flex h-11 min-w-0 items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold text-foreground transition-colors hover:bg-elevated sm:min-w-[190px]"
+                                        title="Choisir un mois"
                                     >
-                                        <div className="px-4 flex items-center overflow-hidden">
-                                            <Link
-                                                href={`/dashboard/${guildId}/members/${encodeURIComponent(member.pseudoDofus || member.id)}`}
-                                                className="flex items-center gap-3 min-w-0 w-full group/member outline-none"
-                                            >
-                                                <Avatar className="w-10 h-10 shrink-0 border border-border">
-                                                    <DiscordAvatarImage src={member.user?.image} />
-                                                    <AvatarFallback className="bg-surface text-xs font-bold text-muted-foreground">
-                                                        {(member.pseudoDofus || member.discordNickname || member.user?.name || "?").substring(0, 2).toUpperCase()}
-                                                    </AvatarFallback>
-                                                </Avatar>
-                                                <div className="flex flex-col min-w-0">
-                                                    <div className="flex items-center gap-1.5 min-w-0">
-                                                        <span className="font-semibold text-foreground text-body-sm truncate group-hover/member:text-info transition-colors">
-                                                            {member.pseudoDofus || member.discordNickname || member.user?.name}
-                                                        </span>
-                                                        {isHighlighted && (
-                                                            <span className="shrink-0 text-caption font-bold text-success bg-success/15 border border-success/30 rounded-full px-1.5 py-0.5">Vous</span>
-                                                        )}
-                                                    </div>
-                                                    <span className="text-caption text-muted-foreground truncate">{member.roleName || "Membre"}</span>
-                                                </div>
-                                            </Link>
-                                        </div>
-                                        {DAYS_OF_WEEK.map(day => {
-                                            const onVacation = isVacation(member, weekDates[day]);
-                                            const slots = getMemberAvailabilityForDay(member, day);
-                                            const hasSlots = slots && slots.length > 0;
+                                        <CalendarDays className={cn("h-4 w-4 shrink-0", weekOffset === 0 ? "text-info" : "text-muted-foreground")} aria-hidden="true" />
+                                        <span className="truncate">
+                                            {weekOffset === 0
+                                                ? "Cette semaine"
+                                                : `${format(currentMonday, "d MMM", { locale: fr })} - ${format(endOfWeek(currentMonday, { weekStartsOn: 1 }), "d MMM yyyy", { locale: fr })}`}
+                                        </span>
+                                    </button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-[min(20rem,calc(100vw-2rem))] border-border bg-surface p-4" align="center">
+                                    <p className="mb-3 text-[11px] font-semibold text-muted-foreground">Sauter vers un mois</p>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        {[0, 1, 2, 3, 4, 5].map((monthAdd) => {
+                                            const targetMonth = addMonths(new Date(), monthAdd);
+                                            const active = isSameMonth(targetMonth, currentMonday);
                                             return (
-                                                <div key={day} className="px-1.5 py-1.5 border-l border-border flex items-center justify-center">
-                                                    {onVacation ? (
-                                                        <div className="w-full h-full min-h-[60px] rounded-lg bg-info/10 border border-info/20 flex flex-col items-center justify-center gap-0.5" title={member.vacationReason ? `En congés : ${member.vacationReason}` : "En congés"}>
-                                                            <Plane className="w-4 h-4 text-info" />
-                                                            <span className="text-caption font-bold text-info/80">Absent</span>
-                                                        </div>
-                                                    ) : hasSlots ? (
-                                                        <div className="grid grid-cols-2 gap-1 w-full max-w-[125px]">
-                                                            {slots.slice(0, 4).map((slot: TimeSlot) => {
-                                                                const Info = SLOT_INFO[slot];
-                                                                const Icon = Info.icon;
-                                                                return (
-                                                                    <div
-                                                                        key={slot}
-                                                                        className={cn("flex items-center justify-center gap-1 px-1 py-0.5 rounded-md border text-[10px] font-bold shadow-xs transition-colors", Info.bg, Info.border)}
-                                                                        title={`${Info.label} (${Info.hours})`}
-                                                                    >
-                                                                        <Icon className={cn("w-3 h-3 shrink-0", Info.color)} />
-                                                                        <span className={cn("text-[9.5px] font-extrabold uppercase tracking-tight truncate", Info.color)}>{Info.shortLabel}</span>
-                                                                    </div>
-                                                                );
-                                                            })}
-                                                        </div>
-                                                    ) : (
-                                                        <div className="w-8 h-8 rounded-lg bg-surface/50 border border-dashed border-border flex items-center justify-center" title="Disponibilité non définie">
-                                                            <AlertCircle className="w-3.5 h-3.5 opacity-50" />
-                                                        </div>
+                                                <button
+                                                    key={monthAdd}
+                                                    type="button"
+                                                    onClick={() => {
+                                                        const now = new Date();
+                                                        const startOfTarget = startOfMonth(targetMonth);
+                                                        const mondayOfTarget = startOfWeek(startOfTarget, { weekStartsOn: 1 });
+                                                        const mondayOfNow = startOfWeek(now, { weekStartsOn: 1 });
+                                                        setWeekOffset(differenceInWeeks(mondayOfTarget, mondayOfNow));
+                                                    }}
+                                                    className={cn(
+                                                        "flex h-16 flex-col items-center justify-center rounded-lg border px-2 text-center transition-colors",
+                                                        active
+                                                            ? "border-info/40 bg-info/10 text-foreground"
+                                                            : "border-border bg-background text-muted-foreground hover:border-border-strong hover:text-foreground",
                                                     )}
-                                                </div>
+                                                >
+                                                    <span className="text-[11px] text-muted-foreground">{format(targetMonth, "yyyy")}</span>
+                                                    <span className="text-xs font-semibold">{format(targetMonth, "MMMM", { locale: fr })}</span>
+                                                </button>
                                             );
                                         })}
                                     </div>
-                                );
-                            })}
-                            {totalRows === 0 && (
-                                <div className="absolute inset-x-0 top-0 p-8 text-center text-muted-foreground">
-                                    Aucun membre trouvé.
-                                </div>
-                            )}
+                                    <button
+                                        type="button"
+                                        onClick={() => setWeekOffset(0)}
+                                        className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-border bg-background text-xs font-semibold text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground"
+                                    >
+                                        <ChevronsLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                                        Retour au présent
+                                    </button>
+                                </PopoverContent>
+                            </Popover>
+
+                            <button
+                                type="button"
+                                onClick={() => setWeekOffset((prev) => prev + 1)}
+                                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
+                                title="Semaine suivante"
+                                aria-label="Semaine suivante"
+                            >
+                                <ChevronRight className="h-5 w-5" aria-hidden="true" />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setWeekOffset((prev) => prev + 4)}
+                                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
+                                title="Semaine suivante (4)"
+                                aria-label="Avancer d'un mois"
+                            >
+                                <ChevronsRight className="h-4 w-4" aria-hidden="true" />
+                            </button>
                         </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrer les membres">
+                        {([
+                            { key: "ALL", label: "Tous", count: total },
+                            { key: "AVAILABLE", label: "Dispos cette semaine", count: availableCount },
+                            { key: "VACATION", label: "En congés", count: vacationCount },
+                        ] as const).map((item) => (
+                            <button
+                                key={item.key}
+                                type="button"
+                                aria-pressed={memberFilter === item.key}
+                                onClick={() => {
+                                    setMemberFilter(item.key);
+                                    setVisibleCount(PAGE_SIZE);
+                                }}
+                                className={cn(
+                                    "inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors",
+                                    memberFilter === item.key
+                                        ? "border-border-strong bg-elevated text-foreground"
+                                        : "border-border bg-surface text-muted-foreground hover:text-foreground",
+                                )}
+                            >
+                                {item.label}
+                                <span className="text-[11px] text-muted-foreground">{item.count}</span>
+                            </button>
+                        ))}
                     </div>
                 </div>
             </div>
 
-            {/* Legend with explicit hours */}
-            <div className="flex flex-wrap items-center justify-center gap-4 px-4 py-3 bg-surface/80 border border-border rounded-xl text-xs font-medium text-muted-foreground shadow-sm">
-                {TIME_SLOTS.map(slot => {
-                    const Info = SLOT_INFO[slot];
-                    const Icon = Info.icon;
-                    return (
-                        <div key={slot} className="flex items-center gap-1.5">
-                            <div className={cn("flex items-center justify-center w-5 h-5 rounded-md border", Info.bg, Info.border)}>
-                                <Icon className={cn("w-3 h-3", Info.color)} />
+            {/* Vue mobile : un jour à la fois, aucun scroll horizontal */}
+            <div className="space-y-3 lg:hidden">
+                <div className="grid grid-cols-7 gap-1 rounded-lg border border-border bg-surface p-1.5" role="group" aria-label="Choisir un jour">
+                    {DAYS_OF_WEEK.map((day) => {
+                        const date = weekDates[day];
+                        const active = mobileDay === day;
+                        return (
+                            <button
+                                key={day}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() => setMobileDay(day)}
+                                className={cn(
+                                    "flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-lg border px-1 py-1 text-center transition-colors",
+                                    active
+                                        ? "border-info/40 bg-info/10 text-foreground"
+                                        : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
+                                )}
+                            >
+                                <span className="text-[10px] font-semibold">{DAY_SHORT[day]}</span>
+                                <span className={cn("text-sm font-bold", isToday(date) && "text-info")}>{format(date, "d")}</span>
+                            </button>
+                        );
+                    })}
+                </div>
+
+                <div className="flex items-center justify-between gap-2 px-1 text-[11px] text-muted-foreground">
+                    <span className="font-semibold text-foreground">{format(weekDates[mobileDay], "EEEE d MMMM", { locale: fr })}</span>
+                    <span>
+                        {daySummary(mobileDay).available} dispo · {daySummary(mobileDay).absent} absent
+                    </span>
+                </div>
+
+                <div className="space-y-2">
+                    {visibleMembers.map((member) => (
+                        <div
+                            key={member.id}
+                            className={cn(
+                                "flex items-center justify-between gap-3 rounded-lg border border-border bg-surface p-3",
+                                highlightProfileId && member.id === highlightProfileId && "border-success/40 bg-success/5",
+                            )}
+                        >
+                            <div className="min-w-0 flex-1">
+                                <MemberIdentity member={member} guildId={guildId} highlighted={!!highlightProfileId && member.id === highlightProfileId} />
                             </div>
-                            <span className="font-semibold text-foreground">{Info.label}</span>
-                            <span className="text-caption text-muted-foreground">({Info.hours})</span>
+                            <div className="w-32 shrink-0">
+                                <SlotCell member={member} day={mobileDay} weekKey={currentWeekKey} date={weekDates[mobileDay]} />
+                            </div>
+                        </div>
+                    ))}
+                </div>
+
+                {rows.length === 0 && (
+                    <div className="rounded-lg border border-dashed border-border bg-surface p-8 text-center text-xs text-muted-foreground">
+                        Aucun membre trouvé.
+                    </div>
+                )}
+            </div>
+
+            {/* Vue desktop : grille 7 jours dans le flux de la page (aucun scroll imbriqué) */}
+            <div className="hidden rounded-lg border border-border bg-surface lg:block">
+                <div className="sticky top-0 z-10 grid grid-cols-[minmax(12rem,15rem)_repeat(7,minmax(0,1fr))] rounded-t-lg border-b border-border bg-surface">
+                    <div className="flex items-center px-4 py-3">
+                        <span className="text-[11px] font-semibold text-muted-foreground">Membre</span>
+                    </div>
+                    {DAYS_OF_WEEK.map((day) => {
+                        const date = weekDates[day];
+                        const today = isToday(date);
+                        return (
+                            <div key={day} className={cn("border-l border-border px-2 py-2.5 text-center", today && "bg-info/5")}>
+                                <div className="flex flex-col items-center gap-0.5">
+                                    <span className={cn("text-[10px] font-semibold", today ? "text-info" : "text-muted-foreground")}>
+                                        {DAY_SHORT[day]}
+                                    </span>
+                                    <span className="text-sm font-bold text-foreground">{format(date, "d MMM", { locale: fr })}</span>
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+
+                {visibleMembers.map((member) => {
+                    const highlighted = !!highlightProfileId && member.id === highlightProfileId;
+                    return (
+                        <div
+                            key={member.id}
+                            className={cn(
+                                "grid grid-cols-[minmax(12rem,15rem)_repeat(7,minmax(0,1fr))] border-b border-border last:border-b-0",
+                                highlighted ? "bg-success/5" : "hover:bg-elevated/50",
+                            )}
+                        >
+                            <div className="flex min-w-0 items-center px-4 py-2.5">
+                                <MemberIdentity member={member} guildId={guildId} highlighted={highlighted} />
+                            </div>
+                            {DAYS_OF_WEEK.map((day) => (
+                                <div key={day} className={cn("flex min-w-0 items-center justify-center border-l border-border px-1.5 py-2", isToday(weekDates[day]) && "bg-info/5")}>
+                                    <SlotCell member={member} day={day} weekKey={currentWeekKey} date={weekDates[day]} />
+                                </div>
+                            ))}
                         </div>
                     );
                 })}
-                <div className="h-4 w-px bg-border mx-1 hidden sm:block" />
+
+                {rows.length === 0 && (
+                    <div className="p-8 text-center text-xs text-muted-foreground">Aucun membre trouvé.</div>
+                )}
+            </div>
+
+            {remaining > 0 && (
+                <div className="flex justify-center">
+                    <button
+                        type="button"
+                        onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+                        className="inline-flex h-10 items-center justify-center rounded-lg border border-border bg-surface px-4 text-xs font-semibold text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground"
+                    >
+                        Afficher {Math.min(remaining, PAGE_SIZE)} membres de plus ({remaining} restants)
+                    </button>
+                </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 rounded-lg border border-border bg-surface px-4 py-3 text-xs text-muted-foreground">
+                {TIME_SLOTS.map((slot) => {
+                    const info = SLOT_INFO[slot];
+                    const Icon = info.icon;
+                    return (
+                        <div key={slot} className="flex items-center gap-1.5">
+                            <span className={cn("flex h-5 w-5 items-center justify-center rounded-lg border", info.bg, info.border)}>
+                                <Icon className={cn("h-3 w-3", info.color)} aria-hidden="true" />
+                            </span>
+                            <span className="font-semibold text-foreground">{info.label}</span>
+                            <span className="text-[11px] text-muted-foreground">({info.hours})</span>
+                        </div>
+                    );
+                })}
+                <span className="hidden h-4 w-px bg-border sm:block" />
                 <div className="flex items-center gap-1.5 text-info">
-                    <Plane className="w-3.5 h-3.5" />
-                    <span className="font-semibold">Absent (Congés)</span>
+                    <Plane className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="font-semibold">Absent (congés)</span>
                 </div>
                 <div className="flex items-center gap-1.5 text-muted-foreground">
-                    <AlertCircle className="w-3.5 h-3.5 opacity-50" />
+                    <AlertCircle className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
                     <span>Non défini</span>
                 </div>
             </div>

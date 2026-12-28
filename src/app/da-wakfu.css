@@ -6090,6 +6090,7 @@ html.light [data-da="wakfu"].da-sidebar .da-side-medallion {
 [data-da="wakfu"].da-defis-header,
 [data-da="wakfu"].da-commandes-header,
 [data-da="wakfu"].da-songes-header,
+[data-da="wakfu"].da-planning-header,
 [data-da="wakfu"].da-ladder-header,
 [data-da="wakfu"].da-admin-header {
   position: relative;
@@ -6119,6 +6120,7 @@ html.light [data-da="wakfu"].da-sidebar .da-side-medallion {
 [data-da="wakfu"].da-defis-header .da-module-scene::after,
 [data-da="wakfu"].da-commandes-header .da-module-scene::after,
 [data-da="wakfu"].da-songes-header .da-module-scene::after,
+[data-da="wakfu"].da-planning-header .da-module-scene::after,
 [data-da="wakfu"].da-ladder-header .da-module-scene::after,
 [data-da="wakfu"].da-admin-header .da-module-scene::after {
   content: "";
@@ -6138,6 +6140,7 @@ html.light [data-da="wakfu"].da-encyclo-header .da-module-scene::after,
 html.light [data-da="wakfu"].da-defis-header .da-module-scene::after,
 html.light [data-da="wakfu"].da-commandes-header .da-module-scene::after,
 html.light [data-da="wakfu"].da-songes-header .da-module-scene::after,
+html.light [data-da="wakfu"].da-planning-header .da-module-scene::after,
 html.light [data-da="wakfu"].da-ladder-header .da-module-scene::after,
 html.light [data-da="wakfu"].da-admin-header .da-module-scene::after {
   background:
@@ -6154,6 +6157,7 @@ html.light [data-da="wakfu"].da-admin-header .da-module-scene::after {
 [data-da="wakfu"].da-defis-header .da-module-icon,
 [data-da="wakfu"].da-commandes-header .da-module-icon,
 [data-da="wakfu"].da-songes-header .da-module-icon,
+[data-da="wakfu"].da-planning-header .da-module-icon,
 [data-da="wakfu"].da-ladder-header .da-module-icon,
 [data-da="wakfu"].da-admin-header .da-module-icon {
   width: 58px;
@@ -6173,6 +6177,7 @@ html.light [data-da="wakfu"].da-admin-header .da-module-scene::after {
 [data-da="wakfu"].da-defis-header .da-module-icon img,
 [data-da="wakfu"].da-commandes-header .da-module-icon img,
 [data-da="wakfu"].da-songes-header .da-module-icon img,
+[data-da="wakfu"].da-planning-header .da-module-icon img,
 [data-da="wakfu"].da-ladder-header .da-module-icon img,
 [data-da="wakfu"].da-admin-header .da-module-icon img {
   padding: 7px;
@@ -6184,6 +6189,7 @@ html.light [data-da="wakfu"].da-admin-header .da-module-scene::after {
 [data-da="wakfu"].da-defis-header .da-title,
 [data-da="wakfu"].da-commandes-header .da-title,
 [data-da="wakfu"].da-songes-header .da-title,
+[data-da="wakfu"].da-planning-header .da-title,
 [data-da="wakfu"].da-ladder-header .da-title,
 [data-da="wakfu"].da-admin-header .da-title {
   margin: 0;
@@ -6196,7 +6202,7 @@ html.light [data-da="wakfu"].da-admin-header .da-module-scene::after {
   color: var(--da-ink);
   text-shadow: 0 2px 0 var(--da-outline);
 }
-html.light [data-da="wakfu"].da-dj-header .da-title, html.light [data-da="wakfu"].da-pilotage-header .da-title, html.light [data-da="wakfu"].da-succes-header .da-title, html.light [data-da="wakfu"].da-encyclo-header .da-title, html.light [data-da="wakfu"].da-defis-header .da-title, html.light [data-da="wakfu"].da-commandes-header .da-title, html.light [data-da="wakfu"].da-songes-header .da-title, html.light [data-da="wakfu"].da-ladder-header .da-title, html.light [data-da="wakfu"].da-admin-header .da-title { text-shadow: none; }
+html.light [data-da="wakfu"].da-dj-header .da-title, html.light [data-da="wakfu"].da-pilotage-header .da-title, html.light [data-da="wakfu"].da-succes-header .da-title, html.light [data-da="wakfu"].da-encyclo-header .da-title, html.light [data-da="wakfu"].da-defis-header .da-title, html.light [data-da="wakfu"].da-commandes-header .da-title, html.light [data-da="wakfu"].da-songes-header .da-title, html.light [data-da="wakfu"].da-planning-header .da-title, html.light [data-da="wakfu"].da-ladder-header .da-title, html.light [data-da="wakfu"].da-admin-header .da-title { text-shadow: none; }
 [data-da="wakfu"].da-dj-header .da-title::after,
 [data-da="wakfu"].da-pilotage-header .da-title::after,
 [data-da="wakfu"].da-succes-header .da-title::after,
@@ -6204,6 +6210,7 @@ html.light [data-da="wakfu"].da-dj-header .da-title, html.light [data-da="wakfu"
 [data-da="wakfu"].da-defis-header .da-title::after,
 [data-da="wakfu"].da-commandes-header .da-title::after,
 [data-da="wakfu"].da-songes-header .da-title::after,
+[data-da="wakfu"].da-planning-header .da-title::after,
 [data-da="wakfu"].da-ladder-header .da-title::after,
 [data-da="wakfu"].da-admin-header .da-title::after {
   content: "";
@@ -6223,6 +6230,7 @@ html.light [data-da="wakfu"].da-dj-header .da-title, html.light [data-da="wakfu"
 [data-da="wakfu"].da-defis-header p,
 [data-da="wakfu"].da-commandes-header p,
 [data-da="wakfu"].da-songes-header p,
+[data-da="wakfu"].da-planning-header p,
 [data-da="wakfu"].da-ladder-header p,
 [data-da="wakfu"].da-admin-header p {
   max-width: 62ch;
@@ -6236,8 +6244,10 @@ html.light [data-da="wakfu"].da-dj-header .da-title, html.light [data-da="wakfu"
 [data-da="wakfu"].da-defis-header > div:last-child,
 [data-da="wakfu"].da-commandes-header > div:last-child,
 [data-da="wakfu"].da-songes-header > div:last-child,
+[data-da="wakfu"].da-planning-header > div:last-child,
 [data-da="wakfu"].da-ladder-header > div:last-child,
 [data-da="wakfu"].da-admin-header > div:last-child { border-color: var(--da-line); }
+
 
 /* ── 4. Barre d'outils, filtres et recherche ───────────────────────────── */
 [data-da="wakfu"].da-dj-page .da-dj-toolbar {
@@ -9240,4 +9250,27 @@ html.light [data-da="wakfu"] .da-profil-hero::before {
 }
 [data-da="wakfu"].da-songes-page .da-songes-card .bg-elevated {
   background: var(--da-field);
+}
+
+/* ─── Planning — passation Gouache + lisibilité ─────────────────────────────── */
+[data-da="wakfu"].da-planning-page .da-planning-toolbar {
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 38%, transparent);
+}
+[data-da="wakfu"].da-planning-page .da-planning-toolbar :is(input) {
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-planning-page .da-planning-toolbar :is(input)::placeholder {
+  color: var(--da-muted);
+}
+[data-da="wakfu"].da-planning-page .da-planning-toolbar :is(input):focus-visible {
+  outline: none;
+  border-color: var(--da-acc2);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--da-acc2) 35%, transparent);
 }

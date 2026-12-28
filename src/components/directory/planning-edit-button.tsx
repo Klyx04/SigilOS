@@ -15,6 +15,7 @@ import { updateAvailability } from "@/server/actions/profile-actions";
 import type { GlobalAvailability, AvailabilityMap } from "@/lib/dofus-assets";
 import { toast } from "sonner";
 import { CalendarClock, Loader2 } from "lucide-react";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 interface PlanningEditButtonProps {
     guildId: string;
@@ -59,21 +60,27 @@ export function PlanningEditButton({ guildId, initialAvailability, vacationStart
             </Button>
 
             <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="max-w-3xl bg-background border-border text-foreground max-h-[85dvh] overflow-y-auto">
-                    <DialogHeader>
-                        <DialogTitle className="text-xl font-bold tracking-tight">Mon planning</DialogTitle>
-                        <DialogDescription className="text-muted-foreground">
-                            Vos disponibilités, semaine par semaine — synchronisées avec votre profil perso.
-                        </DialogDescription>
-                    </DialogHeader>
+                <DialogContent
+                    {...DA_DASHBOARD_SCOPE}
+                    overlayClassName="da-modal-scrim"
+                    className="da-modal da-portal max-w-3xl bg-background border-border text-foreground max-h-[88dvh] gap-0 overflow-hidden p-0"
+                >
+                    <div className="da-modal-body min-h-0 flex-1 space-y-4 overflow-y-auto p-6">
+                        <DialogHeader>
+                            <DialogTitle className="text-xl font-bold tracking-tight">Mon planning</DialogTitle>
+                            <DialogDescription className="text-muted-foreground">
+                                Vos disponibilités, semaine par semaine — synchronisées avec votre profil perso.
+                            </DialogDescription>
+                        </DialogHeader>
 
-                    <AvailabilityHeatmap
-                        availability={initialAvailability || {}}
-                        onSave={handleSave}
-                        readOnly={false}
-                        vacationStart={vacationStart}
-                        vacationEnd={vacationEnd}
-                    />
+                        <AvailabilityHeatmap
+                            availability={initialAvailability || {}}
+                            onSave={handleSave}
+                            readOnly={false}
+                            vacationStart={vacationStart}
+                            vacationEnd={vacationEnd}
+                        />
+                    </div>
                 </DialogContent>
             </Dialog>
         </>

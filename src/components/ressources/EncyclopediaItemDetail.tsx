@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, Hammer, Package, ScrollText, Sparkles, Swords, Users } from "lucide-react";
-import { GameIcon } from "@/components/shared/game-icon";
+import { ArrowLeft, Check, Coins, Hammer, MapPin, Package, ScrollText, Sparkles, Store, Swords, Trophy, Users } from "lucide-react";
+import { MemberAvatar } from "@/components/shared/member-avatar";
+import { getClass } from "@/lib/dofus-assets";
 import { cn } from "@/lib/utils";
 import { iconVersionOf, withItemImageVersion } from "@/lib/market/item-image";
 import { statIconForEffect } from "@/lib/dofus-stat-icons";
@@ -30,6 +31,40 @@ function handleIconError(event: React.SyntheticEvent<HTMLImageElement>, fallback
     if (img.dataset.fallback === "1") return;
     img.dataset.fallback = "1";
     img.src = fallback;
+}
+
+function RewardItemLinks({
+    guildId,
+    items,
+}: {
+    guildId: string;
+    items: { ankamaId: number; name: string; iconUrl: string; quantity: number }[];
+}) {
+    return (
+        <>
+            {items.map((item) => (
+                <Link
+                    key={`${item.ankamaId}-${item.quantity}`}
+                    href={`/dashboard/${guildId}/ressources/encyclopedie/${item.ankamaId}`}
+                    className="da-encyclo-reward-item"
+                >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                        src={item.iconUrl}
+                        alt=""
+                        width={22}
+                        height={22}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-5 w-5 object-contain"
+                        onError={(event) => handleIconError(event, FALLBACK_ITEM_ICON)}
+                    />
+                    <span className="max-w-[160px] truncate">{item.name}</span>
+                    <span className="reg-mono text-foreground">×{item.quantity}</span>
+                </Link>
+            ))}
+        </>
+    );
 }
 
 export function EncyclopediaItemDetail({
@@ -199,40 +234,241 @@ export function EncyclopediaItemDetail({
                         </h2>
                         <span className="reg-mono text-caption text-muted-foreground">
                             {detail.drops.length} monstre{detail.drops.length > 1 ? "s" : ""}
+                            {detail.achievementRewards.length > 0
+                                ? ` · ${detail.achievementRewards.length} succès`
+                                : ""}
+                            {detail.questRewards.length > 0
+                                ? ` · ${detail.questRewards.length} quête${detail.questRewards.length > 1 ? "s" : ""}`
+                                : ""}
                         </span>
                     </div>
-                    {detail.drops.length === 0 ? (
+                    {detail.drops.length === 0 &&
+                    detail.achievementRewards.length === 0 &&
+                    detail.questRewards.length === 0 ? (
                         <p className="mt-3 text-sm text-muted-foreground">
                             Aucune obtention connue pour le moment dans les fiches locales.
                         </p>
                     ) : (
-                        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-                            {detail.drops.map((drop) => (
-                                <li
-                                    key={`${drop.monsterId}-${drop.monsterName}`}
-                                    className="da-encyclo-drop flex items-center gap-3 p-2.5"
-                                >
-                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img
-                                        src={drop.imageUrl || `/api/assets-dofus/monsters/${drop.monsterId}`}
-                                        alt=""
-                                        loading="lazy"
-                                        decoding="async"
-                                        className="h-11 w-11 shrink-0 rounded-md border border-border object-contain"
-                                        onError={(event) => handleIconError(event, FALLBACK_ITEM_ICON)}
-                                    />
-                                    <div className="min-w-0 flex-1">
-                                        <p className="truncate text-sm font-semibold text-foreground">{drop.monsterName}</p>
-                                        <p className="truncate text-caption text-muted-foreground">
-                                            {drop.dungeonName || "Monde"}
-                                        </p>
+                        <>
+                            {detail.drops.length > 0 && (
+                                <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                                    {detail.drops.map((drop) => (
+                                        <li
+                                            key={`${drop.monsterId}-${drop.monsterName}`}
+                                            className="da-encyclo-drop flex items-center gap-3 p-2.5"
+                                        >
+                                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                                            <img
+                                                src={drop.imageUrl || `/api/assets-dofus/monsters/${drop.monsterId}`}
+                                                alt=""
+                                                loading="lazy"
+                                                decoding="async"
+                                                className="h-11 w-11 shrink-0 rounded-md border border-border object-contain"
+                                                onError={(event) => handleIconError(event, FALLBACK_ITEM_ICON)}
+                                            />
+                                            <div className="min-w-0 flex-1">
+                                                <p className="truncate text-sm font-semibold text-foreground">{drop.monsterName}</p>
+                                                <p className="truncate text-caption text-muted-foreground">
+                                                    {drop.dungeonName || "Monde"}
+                                                </p>
+                                            </div>
+                                            <span className="reg-mono shrink-0 text-right text-xs font-semibold text-success">
+                                                {formatDropPercent(drop.percent) || "—"}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+
+                            {detail.achievementRewards.length > 0 && (
+                                <div className="da-encyclo-source-group mt-5">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <h3 className="da-encyclo-subtitle flex items-center gap-2">
+                                            <Trophy className="h-4 w-4" aria-hidden="true" />
+                                            Récompense de succès
+                                        </h3>
+                                        <span className="reg-mono text-caption text-muted-foreground">
+                                            {detail.achievementRewards.length} succès
+                                        </span>
                                     </div>
-                                    <span className="reg-mono shrink-0 text-right text-xs font-semibold text-success">
-                                        {formatDropPercent(drop.percent) || "—"}
-                                    </span>
-                                </li>
-                            ))}
-                        </ul>
+                                    <ul className="mt-2 space-y-2">
+                                        {detail.achievementRewards.map((achievement) => (
+                                            <li key={achievement.achievementId} className="da-encyclo-source p-3">
+                                                <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+                                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                    <img
+                                                        src={achievement.iconUrl || FALLBACK_ITEM_ICON}
+                                                        alt=""
+                                                        width={44}
+                                                        height={44}
+                                                        loading="lazy"
+                                                        decoding="async"
+                                                        className="h-11 w-11 shrink-0 object-contain"
+                                                        onError={(event) => handleIconError(event, FALLBACK_ITEM_ICON)}
+                                                    />
+                                                    <div className="min-w-0 flex-1 space-y-1.5">
+                                                        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                                                            <p className="text-sm font-semibold text-foreground">{achievement.name}</p>
+                                                            <span className="text-caption text-muted-foreground">
+                                                                {achievement.categoryName ? `${achievement.categoryName} · ` : ""}
+                                                                {achievement.points} point{achievement.points > 1 ? "s" : ""}
+                                                                {achievement.level ? ` · Niv. ${achievement.level}` : ""}
+                                                            </span>
+                                                        </div>
+                                                        {achievement.description && (
+                                                            <p className="text-xs leading-relaxed text-muted-foreground">
+                                                                {achievement.description}
+                                                            </p>
+                                                        )}
+                                                        {achievement.objectives.length > 0 && (
+                                                            <ul className="space-y-0.5 border-l-2 border-border pl-2.5 text-caption text-muted-foreground">
+                                                                {achievement.objectives.map((objective, index) => (
+                                                                    <li key={`${achievement.achievementId}-${index}`} className="break-words">
+                                                                        {objective.name}
+                                                                    </li>
+                                                                ))}
+                                                            </ul>
+                                                        )}
+                                                        {(achievement.rewards.items.length > 0 ||
+                                                            achievement.rewards.xpRatio > 0 ||
+                                                            achievement.rewards.kamasRatio > 0 ||
+                                                            achievement.rewards.guildPoints > 0 ||
+                                                            achievement.rewards.extraRewards.length > 0) && (
+                                                            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                                                                {achievement.rewards.xpRatio > 0 && (
+                                                                    <span className="da-encyclo-reward-chip">
+                                                                        <Sparkles className="h-3 w-3" aria-hidden="true" />
+                                                                        XP ×{achievement.rewards.xpRatio}
+                                                                    </span>
+                                                                )}
+                                                                {achievement.rewards.kamasRatio > 0 && (
+                                                                    <span className="da-encyclo-reward-chip">
+                                                                        <Coins className="h-3 w-3" aria-hidden="true" />
+                                                                        Kamas ×{achievement.rewards.kamasRatio}
+                                                                    </span>
+                                                                )}
+                                                                {achievement.rewards.guildPoints > 0 && (
+                                                                    <span className="da-encyclo-reward-chip">
+                                                                        <Trophy className="h-3 w-3" aria-hidden="true" />
+                                                                        {achievement.rewards.guildPoints} pts de guilde
+                                                                    </span>
+                                                                )}
+                                                                {achievement.rewards.extraRewards.map((extra) => (
+                                                                    <span key={extra} className="da-encyclo-reward-chip">
+                                                                        {extra}
+                                                                    </span>
+                                                                ))}
+                                                                {achievement.rewards.items.map((reward) => (
+                                                                    <Link
+                                                                        key={`${achievement.achievementId}-${reward.ankamaId}`}
+                                                                        href={`/dashboard/${guildId}/ressources/encyclopedie/${reward.ankamaId}`}
+                                                                        className="da-encyclo-reward-item"
+                                                                    >
+                                                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                                        <img
+                                                                            src={reward.iconUrl}
+                                                                            alt=""
+                                                                            width={22}
+                                                                            height={22}
+                                                                            loading="lazy"
+                                                                            decoding="async"
+                                                                            className="h-5 w-5 object-contain"
+                                                                            onError={(event) => handleIconError(event, FALLBACK_ITEM_ICON)}
+                                                                        />
+                                                                        <span className="max-w-[160px] truncate">{reward.name}</span>
+                                                                        <span className="reg-mono text-foreground">×{reward.quantity}</span>
+                                                                    </Link>
+                                                                ))}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            )}
+
+                            {detail.questRewards.length > 0 && (
+                                <div className="da-encyclo-source-group mt-5">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <h3 className="da-encyclo-subtitle flex items-center gap-2">
+                                            <ScrollText className="h-4 w-4" aria-hidden="true" />
+                                            Récompense de quête
+                                        </h3>
+                                        <span className="reg-mono text-caption text-muted-foreground">
+                                            {detail.questRewards.length} quête{detail.questRewards.length > 1 ? "s" : ""}
+                                        </span>
+                                    </div>
+                                    <ul className="mt-2 space-y-2">
+                                        {detail.questRewards.map((quest) => (
+                                            <li key={quest.questId} className="da-encyclo-source p-3">
+                                                <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+                                                    <span className="da-encyclo-quest-icon" aria-hidden="true">
+                                                        <ScrollText className="h-5 w-5" />
+                                                    </span>
+                                                    <div className="min-w-0 flex-1 space-y-1.5">
+                                                        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                                                            <p className="text-sm font-semibold text-foreground">{quest.name}</p>
+                                                            <span className="text-caption text-muted-foreground">
+                                                                {quest.levelMin
+                                                                    ? quest.levelMax && quest.levelMax !== quest.levelMin
+                                                                        ? `Niv. ${quest.levelMin}–${quest.levelMax}`
+                                                                        : `Niv. ${quest.levelMin}`
+                                                                    : ""}
+                                                            </span>
+                                                        </div>
+                                                        {quest.description && (
+                                                            <p className="text-xs italic leading-relaxed text-muted-foreground">
+                                                                {quest.description}
+                                                            </p>
+                                                        )}
+                                                        {quest.objectives.length > 0 && (
+                                                            <ul className="space-y-1 border-l-2 border-border pl-2.5 text-caption text-muted-foreground">
+                                                                {quest.objectives.map((objective, index) => (
+                                                                    <li
+                                                                        key={`${quest.questId}-${index}`}
+                                                                        className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5"
+                                                                    >
+                                                                        <span className="break-words">{objective.text}</span>
+                                                                        {objective.x != null && objective.y != null && (
+                                                                            <span className="reg-mono inline-flex items-center gap-0.5 text-[10px] text-muted-foreground/80">
+                                                                                <MapPin className="h-3 w-3" aria-hidden="true" />
+                                                                                {objective.x},{objective.y}
+                                                                            </span>
+                                                                        )}
+                                                                    </li>
+                                                                ))}
+                                                            </ul>
+                                                        )}
+                                                        <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                                                            {quest.rewards.xpRatio > 0 && (
+                                                                <span className="da-encyclo-reward-chip">
+                                                                    <Sparkles className="h-3 w-3" aria-hidden="true" />
+                                                                    XP ×{quest.rewards.xpRatio}
+                                                                </span>
+                                                            )}
+                                                            {quest.rewards.kamasRatio > 0 && (
+                                                                <span className="da-encyclo-reward-chip">
+                                                                    <Coins className="h-3 w-3" aria-hidden="true" />
+                                                                    Kamas ×{quest.rewards.kamasRatio}
+                                                                </span>
+                                                            )}
+                                                            {quest.rewards.extraRewards.map((extra) => (
+                                                                <span key={extra} className="da-encyclo-reward-chip">
+                                                                    {extra}
+                                                                </span>
+                                                            ))}
+                                                            <RewardItemLinks guildId={guildId} items={quest.rewards.items} />
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            )}
+                        </>
                     )}
                 </section>
             )}
@@ -245,11 +481,33 @@ export function EncyclopediaItemDetail({
                     </h2>
                     {detail.recipe ? (
                         <div className="mt-3 space-y-3">
-                            <p className="text-xs text-muted-foreground">
-                                {detail.recipe.jobName || "Métier inconnu"}
-                                {detail.recipe.resultLevel != null ? ` · Niveau ${detail.recipe.resultLevel}` : ""}
-                                {" · "}
-                                {detail.recipe.ingredients.length} ingrédient{detail.recipe.ingredients.length > 1 ? "s" : ""}
+                            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                                {detail.recipe.jobIconUrl && (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img
+                                        src={detail.recipe.jobIconUrl}
+                                        alt=""
+                                        width={22}
+                                        height={22}
+                                        loading="lazy"
+                                        decoding="async"
+                                        className="h-5 w-5 object-contain"
+                                        onError={(event) => handleIconError(event, FALLBACK_ITEM_ICON)}
+                                    />
+                                )}
+                                <span className="font-semibold text-foreground">
+                                    {detail.recipe.jobName || "Métier inconnu"}
+                                </span>
+                                {detail.recipe.skillName && (
+                                    <span>· {detail.recipe.skillName}</span>
+                                )}
+                                {detail.recipe.resultLevel != null && (
+                                    <span>· Niveau {detail.recipe.resultLevel}</span>
+                                )}
+                                <span>
+                                    · {detail.recipe.ingredients.length} ingrédient
+                                    {detail.recipe.ingredients.length > 1 ? "s" : ""}
+                                </span>
                             </p>
                             <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                                 {detail.recipe.ingredients.map((ingredient) => (
@@ -286,11 +544,148 @@ export function EncyclopediaItemDetail({
                                     </li>
                                 ))}
                             </ul>
+
+                            <div className="da-encyclo-artisans">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <p className="da-encyclo-subtitle flex items-center gap-2">
+                                        <Users className="h-4 w-4" aria-hidden="true" />
+                                        Artisans disponibles en guilde
+                                    </p>
+                                    <span className="reg-mono text-caption text-muted-foreground">
+                                        {detail.recipe.artisans.length} membre
+                                        {detail.recipe.artisans.length > 1 ? "s" : ""}
+                                    </span>
+                                </div>
+                                {detail.recipe.artisans.length === 0 ? (
+                                    <p className="mt-2 text-xs text-muted-foreground">
+                                        Aucun membre n&apos;a encore renseigné ce métier dans son profil.
+                                    </p>
+                                ) : (
+                                    <ul className="mt-2 grid gap-1.5 sm:grid-cols-2 xl:grid-cols-3">
+                                        {detail.recipe.artisans.map((artisan) => {
+                                            const klass = artisan.classe ? getClass(artisan.classe) : null;
+                                            return (
+                                                <li key={artisan.profileId} className="da-encyclo-artisan">
+                                                    <span className="grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-full border border-border bg-elevated">
+                                                        <MemberAvatar
+                                                            src={artisan.avatar ?? undefined}
+                                                            name={artisan.name}
+                                                            className="h-full w-full"
+                                                            fallbackClassName="text-[10px] font-semibold text-muted-foreground"
+                                                        />
+                                                    </span>
+                                                    <span className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground">
+                                                        {artisan.name}
+                                                    </span>
+                                                    {klass && (
+                                                        // eslint-disable-next-line @next/next/no-img-element
+                                                        <img
+                                                            src={klass.icon}
+                                                            alt=""
+                                                            title={klass.name}
+                                                            className="h-4 w-4 shrink-0 object-contain"
+                                                        />
+                                                    )}
+                                                    <span className="reg-mono shrink-0 rounded-[3px] border border-success/40 bg-success/10 px-1.5 py-0.5 text-[10px] font-semibold text-success">
+                                                        niv. {artisan.level}
+                                                    </span>
+                                                </li>
+                                            );
+                                        })}
+                                    </ul>
+                                )}
+                            </div>
                         </div>
                     ) : (
                         <p className="mt-3 text-sm text-muted-foreground">
                             Aucune recette connue pour cet objet.
                         </p>
+                    )}
+                </section>
+            )}
+
+            {activeTab === "Achat / Échange PNJ" && (
+                <section className="da-encyclo-panel p-4 sm:p-5" aria-label="Achat ou échange auprès d'un PNJ">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h2 className="da-encyclo-section-title flex items-center gap-2">
+                            <Store className="h-4 w-4" aria-hidden="true" />
+                            Achat / Échange à un PNJ
+                        </h2>
+                        <span className="reg-mono text-caption text-muted-foreground">
+                            {detail.npcShops.length} PNJ
+                        </span>
+                    </div>
+                    {detail.npcShops.length === 0 ? (
+                        <p className="mt-3 text-sm text-muted-foreground">
+                            Aucun achat ou échange auprès d&apos;un PNJ n&apos;est référencé pour cet objet.
+                        </p>
+                    ) : (
+                        <ul className="mt-3 space-y-2">
+                            {detail.npcShops.map((shop, index) => (
+                                <li key={`${shop.npcId}-${shop.mapId ?? 0}-${index}`} className="da-encyclo-source p-3">
+                                    <div className="flex flex-col gap-1.5">
+                                        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                                            <p className="text-sm font-semibold text-foreground">{shop.npcName}</p>
+                                            {shop.x != null && shop.y != null && (
+                                                <span className="reg-mono inline-flex items-center gap-1 text-caption text-muted-foreground">
+                                                    <MapPin className="h-3 w-3" aria-hidden="true" />
+                                                    {shop.x},{shop.y}
+                                                </span>
+                                            )}
+                                        </div>
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                            {shop.tokenItemId ? (
+                                                <Link
+                                                    href={`/dashboard/${guildId}/ressources/encyclopedie/${shop.tokenItemId}`}
+                                                    className="da-encyclo-reward-item"
+                                                >
+                                                    {shop.tokenIconUrl && (
+                                                        // eslint-disable-next-line @next/next/no-img-element
+                                                        <img
+                                                            src={shop.tokenIconUrl}
+                                                            alt=""
+                                                            width={20}
+                                                            height={20}
+                                                            className="h-5 w-5 object-contain"
+                                                            onError={(event) => handleIconError(event, FALLBACK_ITEM_ICON)}
+                                                        />
+                                                    )}
+                                                    <span className="max-w-[160px] truncate">
+                                                        {shop.tokenName || `Objet #${shop.tokenItemId}`}
+                                                    </span>
+                                                    {shop.tokenQuantity != null && (
+                                                        <span className="reg-mono text-foreground">
+                                                            ×{shop.tokenQuantity}
+                                                        </span>
+                                                    )}
+                                                </Link>
+                                            ) : (
+                                                <span className="da-encyclo-reward-chip">
+                                                    <Coins className="h-3 w-3" aria-hidden="true" />
+                                                    {shop.price.toLocaleString("fr-FR")} kamas
+                                                </span>
+                                            )}
+                                            {shop.items.length > 0 && (
+                                                <span className="reg-mono text-caption text-muted-foreground">
+                                                    → {shop.items.length} objet{shop.items.length > 1 ? "s" : ""} proposé
+                                                    {shop.items.length > 1 ? "s" : ""}
+                                                </span>
+                                            )}
+                                        </div>
+                                        {shop.items.length > 0 && (
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                <RewardItemLinks guildId={guildId} items={shop.items} />
+                                            </div>
+                                        )}
+                                        {shop.buyCriterion && (
+                                            <p className="break-words font-mono text-[10px] text-muted-foreground/80">
+                                                Conditions : {shop.buyCriterion}
+                                            </p>
+                                        )}
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
                     )}
                 </section>
             )}

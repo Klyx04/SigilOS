@@ -17,6 +17,14 @@ import {
     type EncyclopediaFilters,
 } from "@/lib/ressources/encyclopedia-search";
 import { resolveLocalItemIconUrl } from "@/lib/ressources/item-icon-url";
+import { resolveMetierJob } from "@/lib/metiers";
+import {
+    getItemAchievementRewards,
+    getItemNpcShops,
+    getItemQuestRewards,
+    getRecipeCatalogEntry,
+} from "@/server/game/encyclopedia-obtention-catalog";
+import { listGuildArtisansForMetier } from "@/server/game/guild-artisans";
 
 export type EncyclopediaItemSummary = {
     ankamaId: number;
@@ -65,6 +73,62 @@ export type EncyclopediaItemUsage = {
     quantity: number;
 };
 
+export type EncyclopediaItemAchievementReward = {
+    achievementId: number;
+    name: string;
+    description: string | null;
+    iconUrl: string | null;
+    categoryName: string | null;
+    points: number;
+    level: number | null;
+    objectives: { name: string; criterion: string | null }[];
+    rewards: {
+        items: { ankamaId: number; name: string; iconUrl: string; quantity: number }[];
+        xpRatio: number;
+        kamasRatio: number;
+        guildPoints: number;
+        extraRewards: string[];
+    };
+};
+
+export type EncyclopediaItemArtisan = {
+    profileId: string;
+    name: string;
+    level: number;
+    avatar: string | null;
+    classe: string | null;
+};
+
+export type EncyclopediaItemQuestReward = {
+    questId: number;
+    name: string;
+    description: string | null;
+    levelMin: number | null;
+    levelMax: number | null;
+    objectives: { text: string; x: number | null; y: number | null }[];
+    rewards: {
+        items: { ankamaId: number; name: string; iconUrl: string; quantity: number }[];
+        xpRatio: number;
+        kamasRatio: number;
+        extraRewards: string[];
+    };
+};
+
+export type EncyclopediaItemNpcShop = {
+    npcId: number;
+    npcName: string;
+    mapId: number | null;
+    x: number | null;
+    y: number | null;
+    price: number;
+    tokenItemId: number | null;
+    tokenName: string | null;
+    tokenIconUrl: string | null;
+    tokenQuantity: number | null;
+    buyCriterion: string | null;
+    items: { ankamaId: number; name: string; iconUrl: string; quantity: number }[];
+};
+
 export type EncyclopediaItemDetail = {
     ankamaId: number;
     name: string;
@@ -85,10 +149,17 @@ export type EncyclopediaItemDetail = {
     nativeEffects: unknown[];
     recipe: {
         jobName: string | null;
+        jobId: number | null;
+        jobIconUrl: string | null;
+        skillName: string | null;
         resultLevel: number | null;
         ingredients: { ankamaId: number; name: string; iconUrl: string; quantity: number; level: number | null }[];
+        artisans: EncyclopediaItemArtisan[];
     } | null;
     drops: EncyclopediaItemDrop[];
+    achievementRewards: EncyclopediaItemAchievementReward[];
+    questRewards: EncyclopediaItemQuestReward[];
+    npcShops: EncyclopediaItemNpcShop[];
     usage: EncyclopediaItemUsage[];
     itemSet: {
         id: number;
@@ -510,7 +581,23 @@ export async function getEncyclopediaItemDetail(
         const referential = toMarketStatReferentialInput(await loadMarketReferential());
         const natives = enrichNativeEffects(resolveNativeEffects(item as never) ?? [], referential);
 
-        // Recette : ingrédients + icônes locales
+        const [
+            usageIndex,
+            dropIndex,
+            achievementSummaries,
+            questSummaries,
+            recipeCatalogEntry,
+            npcShopSummaries,
+        ] = await Promise.all([
+            getItemUsageIndex(),
+            getItemDropIndex(),
+            getItemAchievementRewards(ankamaId),
+            getItemQuestRewards(ankamaId),
+            getRecipeCatalogEntry(ankamaId),
+            getItemNpcShops(ankamaId),
+        ]);
+
+        // Recette : snapshot client prioritaire (métier/compétence), repli fiche locale.
         const rawRecipe = item.recipe as
             | {
                   job?: { id?: number; name?: { fr?: string } } | null;
@@ -519,8 +606,25 @@ export async function getEncyclopediaItemDetail(
                   quantities?: number[];
               }
             | null;
-        const recipeIngredients = Array.isArray(rawRecipe?.ingredients) ? rawRecipe!.ingredients! : [];
-        const ingredientIds = recipeIngredients.map((ing) => Number(ing?.id)).filter((id) => Number.isFinite(id) && id > 0);
+        const rawRecipeIngredients = Array.isArray(rawRecipe?.ingredients) ? rawRecipe!.ingredients! : [];
+        const canonicalIngredients: { ankamaId: number; quantity: number; fallbackName: string }[] =
+            recipeCatalogEntry && recipeCatalogEntry.ingredients.length > 0
+                ? recipeCatalogEntry.ingredients.map((ingredient) => ({
+                      ankamaId: ingredient.ankamaId,
+                      quantity: ingredient.quantity,
+                      fallbackName: `Ingrédient #${ingredient.ankamaId}`,
+                  }))
+                : rawRecipeIngredients
+                      .map((ingredient, index) => ({
+                          ankamaId: Number(ingredient?.id) || 0,
+                          quantity: Number(rawRecipe?.quantities?.[index]) || 1,
+                          fallbackName:
+                              typeof ingredient?.name === "string"
+                                  ? ingredient.name
+                                  : ingredient?.name?.fr || `Ingrédient #${Number(ingredient?.id) || 0}`,
+                      }))
+                      .filter((entry) => Number.isFinite(entry.ankamaId) && entry.ankamaId > 0);
+        const ingredientIds = canonicalIngredients.map((entry) => entry.ankamaId);
         const ingredientRows = ingredientIds.length
             ? await db.gameItem.findMany({
                   where: { ankamaId: { in: ingredientIds } },
@@ -528,34 +632,136 @@ export async function getEncyclopediaItemDetail(
               })
             : [];
         const ingredientById = new Map(ingredientRows.map((row) => [row.ankamaId, row]));
-        const recipe = rawRecipe && recipeIngredients.length > 0
+
+        const recipeJobName =
+            recipeCatalogEntry?.jobName ||
+            (typeof rawRecipe?.job?.name?.fr === "string" && rawRecipe.job.name.fr) ||
+            (typeof rawRecipe?.job?.id === "number" ? `Métier #${rawRecipe.job.id}` : null);
+        const resolvedRecipeJob = recipeJobName ? resolveMetierJob(recipeJobName) : null;
+        const recipeHasData = canonicalIngredients.length > 0 || Boolean(recipeCatalogEntry);
+        const artisans =
+            recipeHasData && resolvedRecipeJob
+                ? await listGuildArtisansForMetier(guildId, resolvedRecipeJob.name, { limit: 12 })
+                : [];
+        const recipe = recipeHasData
             ? {
-                  jobName:
-                      (typeof rawRecipe.job?.name?.fr === "string" && rawRecipe.job.name.fr) ||
-                      (typeof rawRecipe.job?.id === "number" ? `Métier #${rawRecipe.job.id}` : null),
-                  resultLevel: rawRecipe.resultLevel ?? null,
-                  ingredients: recipeIngredients.map((ingredient, index) => {
-                      const id = Number(ingredient?.id) || 0;
-                      const local = ingredientById.get(id);
-                      const fallbackName =
-                          typeof ingredient?.name === "string"
-                              ? ingredient.name
-                              : ingredient?.name?.fr || `Ingrédient #${id}`;
+                  jobName: resolvedRecipeJob?.name || recipeJobName,
+                  jobId: recipeCatalogEntry?.jobId ?? rawRecipe?.job?.id ?? null,
+                  jobIconUrl: resolvedRecipeJob?.icon ?? null,
+                  skillName: recipeCatalogEntry?.skillName ?? null,
+                  resultLevel: recipeCatalogEntry?.resultLevel ?? rawRecipe?.resultLevel ?? null,
+                  ingredients: canonicalIngredients.map((ingredient) => {
+                      const local = ingredientById.get(ingredient.ankamaId);
                       return {
-                          ankamaId: id,
-                          name: local?.name || fallbackName,
-                          iconUrl: itemIconUrl(id, local?.updatedAt),
-                          quantity: Number(rawRecipe.quantities?.[index]) || 1,
+                          ankamaId: ingredient.ankamaId,
+                          name: local?.name || ingredient.fallbackName,
+                          iconUrl: itemIconUrl(ingredient.ankamaId, local?.updatedAt),
+                          quantity: ingredient.quantity,
                           level: local?.level ?? null,
                       };
                   }),
+                  artisans: artisans.map((artisan) => ({
+                      profileId: artisan.profileId,
+                      name: artisan.name,
+                      level: artisan.level,
+                      avatar: artisan.avatar,
+                      classe: artisan.classe,
+                  })),
               }
             : null;
 
-        const [usageIndex, dropIndex] = await Promise.all([getItemUsageIndex(), getItemDropIndex()]);
         const drops = dropIndex.get(ankamaId) ?? [];
         const usage = filtersUniqueUsage(usageIndex.get(ankamaId) ?? []);
         const orderedDrops = [...drops].sort((a, b) => b.percent - a.percent).slice(0, 80);
+
+        const limitedAchievementSummaries = achievementSummaries.slice(0, 20);
+        const limitedQuestSummaries = questSummaries.slice(0, 20);
+        const limitedNpcShopSummaries = npcShopSummaries.slice(0, 30);
+        const referencedItemIds = new Set<number>();
+        for (const summary of limitedAchievementSummaries) {
+            for (const entry of summary.items) referencedItemIds.add(entry.ankamaId);
+        }
+        for (const summary of limitedQuestSummaries) {
+            for (const entry of summary.items) referencedItemIds.add(entry.ankamaId);
+        }
+        for (const shop of limitedNpcShopSummaries) {
+            for (const entry of shop.items) referencedItemIds.add(entry.ankamaId);
+            if (shop.tokenItemId) referencedItemIds.add(shop.tokenItemId);
+        }
+        const referencedItemRows = referencedItemIds.size
+            ? await db.gameItem.findMany({
+                  where: { ankamaId: { in: [...referencedItemIds] } },
+                  select: { ankamaId: true, name: true, updatedAt: true },
+              })
+            : [];
+        const referencedItemById = new Map(
+            referencedItemRows.map((row) => [row.ankamaId, row]),
+        );
+        const resolveRewardItem = (itemId: number, quantity: number) => {
+            const local = referencedItemById.get(itemId);
+            return {
+                ankamaId: itemId,
+                name: local?.name || `Objet #${itemId}`,
+                iconUrl: itemIconUrl(itemId, local?.updatedAt),
+                quantity,
+            };
+        };
+
+        const achievementRewards: EncyclopediaItemAchievementReward[] = limitedAchievementSummaries
+            .map((summary) => ({
+                achievementId: summary.achievementId,
+                name: summary.name,
+                description: summary.description,
+                iconUrl: summary.iconId ? `/api/assets-dofus/achievements/${summary.iconId}` : null,
+                categoryName: summary.categoryName,
+                points: summary.points,
+                level: summary.level,
+                objectives: summary.objectives,
+                rewards: {
+                    items: summary.items.map((entry) => resolveRewardItem(entry.ankamaId, entry.quantity)),
+                    xpRatio: summary.xpRatio,
+                    kamasRatio: summary.kamasRatio,
+                    guildPoints: summary.guildPoints,
+                    extraRewards: summary.extraRewards,
+                },
+            }));
+
+        const questRewards: EncyclopediaItemQuestReward[] = limitedQuestSummaries
+            .map((summary) => ({
+                questId: summary.questId,
+                name: summary.name,
+                description: summary.description,
+                levelMin: summary.levelMin,
+                levelMax: summary.levelMax,
+                objectives: summary.objectives,
+                rewards: {
+                    items: summary.items.map((entry) => resolveRewardItem(entry.ankamaId, entry.quantity)),
+                    xpRatio: summary.xpRatio,
+                    kamasRatio: summary.kamasRatio,
+                    extraRewards: summary.extraRewards,
+                },
+            }));
+
+        const npcShops: EncyclopediaItemNpcShop[] = limitedNpcShopSummaries
+            .map((shop) => {
+                const token = shop.tokenItemId ? referencedItemById.get(shop.tokenItemId) : null;
+                return {
+                    npcId: shop.npcId,
+                    npcName: shop.npcName,
+                    mapId: shop.mapId,
+                    x: shop.x,
+                    y: shop.y,
+                    price: shop.price,
+                    tokenItemId: shop.tokenItemId,
+                    tokenName: token?.name ?? null,
+                    tokenIconUrl: shop.tokenItemId
+                        ? itemIconUrl(shop.tokenItemId, token?.updatedAt)
+                        : null,
+                    tokenQuantity: shop.tokenQuantity,
+                    buyCriterion: shop.buyCriterion,
+                    items: shop.items.map((entry) => resolveRewardItem(entry.ankamaId, entry.quantity)),
+                };
+            });
 
         // Panoplie + pièces
         let itemSet: EncyclopediaItemDetail["itemSet"] = null;
@@ -613,6 +819,9 @@ export async function getEncyclopediaItemDetail(
                 nativeEffects: natives ?? [],
                 recipe,
                 drops: orderedDrops,
+                achievementRewards,
+                questRewards,
+                npcShops,
                 usage,
                 itemSet,
             },

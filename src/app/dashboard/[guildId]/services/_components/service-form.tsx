@@ -22,6 +22,7 @@ import { DOFUS_JOBS, type DofusItem } from "@/lib/dofusdude-client";
 import { DOFUS_JOBS as _ALL_JOBS_MAP, JOB_CATEGORIES, DOFUS_CLASSES } from "@/lib/dofus-assets";
 import Image from "next/image";
 import { AvailabilityPreview } from "./availability-preview";
+import { GuildArtisansInline } from "@/components/shared/guild-artisans-inline";
 import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 // Forgemagie-only jobs (flat list)
@@ -739,6 +740,19 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                         </div>
                                     </div>
 
+                                    {selectedJobs.length > 0 && (
+                                        <div className="space-y-2">
+                                            {selectedJobs.map((job) => (
+                                                <GuildArtisansInline
+                                                    key={job}
+                                                    guildId={guildId}
+                                                    metierName={job}
+                                                    title={`Artisans ${job} en guilde`}
+                                                />
+                                            ))}
+                                        </div>
+                                    )}
+
                                     {/* Commande Exo — OUI/NON */}
                                     <div className="flex items-center justify-between rounded-lg border border-border bg-surface px-4 py-3">
                                         <div>
@@ -826,6 +840,13 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                             ))}
                                         </div>
                                     </div>
+
+                                    {selectedMetierJob && (
+                                        <GuildArtisansInline
+                                            guildId={guildId}
+                                            metierName={selectedMetierJob}
+                                        />
+                                    )}
 
                                     {selectedMetierJob === "Éleveur" ? (
                                         <div className="space-y-3 border-t border-border pt-4">

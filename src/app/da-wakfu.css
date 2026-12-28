@@ -7921,6 +7921,63 @@ html.light [data-da="wakfu"].da-ressources-header .da-title { text-shadow: none;
   transition: border-color .15s;
 }
 .da-encyclo-ingredient:hover { border-color: var(--da-acc2); }
+[data-da="wakfu"] .da-encyclo-subtitle {
+  margin: 0;
+  font-family: var(--da-font-title);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--da-ink);
+}
+[data-da="wakfu"] .da-encyclo-source {
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+}
+[data-da="wakfu"] .da-encyclo-reward-chip,
+[data-da="wakfu"] .da-encyclo-reward-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 7px;
+  border: 1px solid var(--da-line);
+  border-radius: 6px 3px 6px 3px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  font-size: 11px;
+  line-height: 1.4;
+}
+[data-da="wakfu"] .da-encyclo-reward-item {
+  text-decoration: none;
+  transition: border-color .15s;
+}
+[data-da="wakfu"] .da-encyclo-reward-item:hover { border-color: var(--da-acc2); }
+[data-da="wakfu"] .da-encyclo-quest-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-card);
+  color: var(--da-acc-ink);
+}
+[data-da="wakfu"] .da-encyclo-artisans {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--da-line);
+}
+[data-da="wakfu"] .da-encyclo-artisan {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 6px 3px 6px 3px;
+  background: var(--da-field);
+}
 .da-ressources-back { color: var(--da-acc-ink); font-weight: 600; }
 
 

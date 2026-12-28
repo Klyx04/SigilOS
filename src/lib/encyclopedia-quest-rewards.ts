@@ -74,7 +74,8 @@ function formatObjectiveText(
     typeName: string,
     parameters: Record<string, unknown>,
     npcNames: Map<number, string>,
-): string {
+): string | null {
+    if (/^#\d+$/.test(typeName.trim())) return null;
     const values: (number | null)[] = [];
     for (let index = 0; index < 5; index += 1) {
         const raw = parameters[`parameter${index}`];
@@ -91,7 +92,9 @@ function formatObjectiveText(
         }
         return formatNumber(value);
     });
-    return text.replace(/\s+/g, " ").trim();
+    const formatted = text.replace(/\s+/g, " ").trim();
+    if (!formatted || !/[A-Za-zÀ-ÿ]/.test(formatted)) return null;
+    return formatted;
 }
 
 function validCoordinate(value: unknown): number | null {
@@ -200,6 +203,7 @@ export function buildQuestRewardsByItem(
             const parameters = toRecord(objective.parameters) ?? {};
             const text = formatObjectiveText(typeName, parameters, npcNames);
             if (!text) continue;
+            if (!/[A-Za-zÀ-ÿ]/.test(text)) continue;
             const coords = toRecord(objective.coords);
             let x = validCoordinate(coords?.x);
             let y = validCoordinate(coords?.y);

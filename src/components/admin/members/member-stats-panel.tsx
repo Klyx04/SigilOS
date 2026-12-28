@@ -133,12 +133,18 @@ export function MemberStatsPanel({
                                     <p className="text-caption uppercase tracking-wide text-muted-foreground">
                                         Compteurs cumulés (profil)
                                     </p>
-                                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-                                        <StatTile label="XP" value={report.counters.xp.toLocaleString("fr-FR")} />
-                                        <StatTile label="Contrib." value={report.counters.contributionPoints.toLocaleString("fr-FR")} />
-                                        <StatTile label="Guildatons" value={report.counters.guildatons.toLocaleString("fr-FR")} />
-                                        <StatTile label="Succès" value={report.counters.achievementPoints.toLocaleString("fr-FR")} />
-                                        <StatTile label="Entraide" value={report.counters.entraidePoints.toLocaleString("fr-FR")} />
+                                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+                                        {report.counters.xp !== null && (
+                                            <StatTile label="XP" value={report.counters.xp.toLocaleString("fr-FR")} />
+                                        )}
+                                        <StatTile label="Points contrib." value={report.counters.contributionPoints.toLocaleString("fr-FR")} />
+                                        {report.counters.guildatons !== null && (
+                                            <StatTile label="Guildatons" value={report.counters.guildatons.toLocaleString("fr-FR")} />
+                                        )}
+                                        <StatTile label="Points succès (jeu)" value={report.counters.achievementPoints.toLocaleString("fr-FR")} />
+                                        {report.counters.entraidePoints !== null && (
+                                            <StatTile label="Entraide" value={report.counters.entraidePoints.toLocaleString("fr-FR")} />
+                                        )}
                                     </div>
                                 </section>
                             )}
@@ -179,6 +185,24 @@ export function MemberStatsPanel({
                                             value={`${report.loans.given} prêtés · ${report.loans.received} reçus`}
                                         />
                                     )}
+                                    {report.services && (
+                                        <StatTile
+                                            label="Services"
+                                            value={`${report.services.provided} fournis · ${report.services.requested} demandés`}
+                                        />
+                                    )}
+                                    {report.ocreTrades && (
+                                        <StatTile
+                                            label="Échanges Ocre"
+                                            value={`${report.ocreTrades.sent} envoyés · ${report.ocreTrades.received} reçus`}
+                                        />
+                                    )}
+                                    {report.marketListings !== null && (
+                                        <StatTile
+                                            label="Annonces Marché"
+                                            value={String(report.marketListings)}
+                                        />
+                                    )}
                                     {report.kamaDonations && (
                                         <StatTile
                                             label="Dons kamas"
@@ -188,8 +212,9 @@ export function MemberStatsPanel({
                                     )}
                                     {report.achievementSubmissions !== null && (
                                         <StatTile
-                                            label="Succès validés"
+                                            label="Preuves validées"
                                             value={String(report.achievementSubmissions)}
+                                            hint="Soumissions approuvées staff"
                                         />
                                     )}
                                     {report.raidPresence && (

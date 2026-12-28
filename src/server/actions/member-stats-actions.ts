@@ -55,9 +55,35 @@ export async function getMemberActivityReport(
     try {
         const guild = await db.guildConfig.findUnique({
             where: { discordGuildId: guildId },
-            select: { id: true },
+            select: {
+                id: true,
+                missionVitrineMode: true,
+                modules: {
+                    select: {
+                        missions: true,
+                        donjons: true,
+                        calendar: true,
+                        songes: true,
+                        polls: true,
+                        services: true,
+                        ocre: true,
+                        marche: true,
+                    },
+                },
+            },
         });
         if (!guild) return { success: false, error: "Guilde introuvable" };
+
+        const mods = guild.modules;
+        const vitrineMode = Boolean(guild.missionVitrineMode);
+        const missionsActive = (mods?.missions ?? true) && !vitrineMode;
+        const donjonsActive = mods?.donjons ?? true;
+        const calendarActive = mods?.calendar ?? true;
+        const songesActive = mods?.songes ?? true;
+        const pollsActive = mods?.polls ?? true;
+        const servicesActive = mods?.services ?? true;
+        const ocreActive = mods?.ocre ?? true;
+        const marketActive = mods?.marche ?? false;
 
         const { profileId, discordId } = parsedSubject.data;
 
@@ -94,6 +120,9 @@ export async function getMemberActivityReport(
                     dreamRunsJoined: null,
                     polls: null,
                     loans: null,
+                    services: null,
+                    ocreTrades: null,
+                    marketListings: null,
                     kamaDonations: null,
                     achievementSubmissions: null,
                     raidPresence: null,
@@ -146,6 +175,11 @@ export async function getMemberActivityReport(
             discordPollVotes,
             loansGiven,
             loansReceived,
+            servicesProvided,
+            servicesRequested,
+            ocreSent,
+            ocreReceived,
+            marketListings,
             kamaAgg,
             achievementSubmissions,
             raidGroups,
@@ -161,95 +195,164 @@ export async function getMemberActivityReport(
                       },
                   })
                 : Promise.resolve(null),
-            db.djSearchPost.count({
-                where: {
-                    guildId: guild.id,
-                    profileId: profile.id,
-                    ...(sinceFilter ? { createdAt: sinceFilter } : {}),
-                },
-            }),
-            db.djSearchParticipant.count({
-                where: {
-                    profileId: profile.id,
-                    post: { guildId: guild.id },
-                    ...(sinceFilter ? { createdAt: sinceFilter } : {}),
-                },
-            }),
-            db.guildEvent.count({
-                where: {
-                    guildId: guild.id,
-                    creatorId: profile.userId,
-                    ...(sinceFilter ? { createdAt: sinceFilter } : {}),
-                },
-            }),
-            db.eventParticipant.count({
-                where: {
-                    userId: profile.userId,
-                    event: { guildId: guild.id },
-                    ...(sinceFilter ? { createdAt: sinceFilter } : {}),
-                },
-            }),
-            db.dreamRunMember.count({
-                where: {
-                    userId: profile.userId,
-                    run: { guildId: guild.id },
-                    ...(sinceFilter ? { joinedAt: sinceFilter } : {}),
-                },
-            }),
-            db.pollVote.count({
-                where: {
-                    voterId: profile.id,
-                    option: { poll: { guildId: guild.id } },
-                    ...(sinceFilter ? { createdAt: sinceFilter } : {}),
-                },
-            }),
-            db.postDatePollVote.count({
-                where: {
-                    voterProfileId: profile.id,
-                    option: { poll: { guildId: guild.id } },
-                    ...(sinceFilter ? { createdAt: sinceFilter } : {}),
-                },
-            }),
-            db.discordPollVote.count({
-                where: {
-                    voterProfileId: profile.id,
-                    option: { poll: { guildId: guild.id } },
-                    ...(sinceFilter ? { createdAt: sinceFilter } : {}),
-                },
-            }),
-            db.guildLoan.count({
-                where: {
-                    guildId: guild.id,
-                    lenderId: profile.id,
-                    ...(sinceFilter ? { lentAt: sinceFilter } : {}),
-                },
-            }),
-            db.guildLoan.count({
-                where: {
-                    guildId: guild.id,
-                    borrowerId: profile.id,
-                    ...(sinceFilter ? { lentAt: sinceFilter } : {}),
-                },
-            }),
-            db.kamaDonation.aggregate({
-                where: {
-                    guildId: guild.id,
-                    profileId: profile.id,
-                    status: "VALIDATED",
-                    ...(sinceFilter ? { createdAt: sinceFilter } : {}),
-                },
-                _count: { _all: true },
-                _sum: { amount: true },
-            }),
-            db.achievementSubmission.count({
-                where: {
-                    guildId: guild.id,
-                    profileId: profile.id,
-                    status: "VALIDATED",
-                    ...(sinceFilter ? { createdAt: sinceFilter } : {}),
-                },
-            }),
-            canViewRaidPresence
+            donjonsActive
+                ? db.djSearchPost.count({
+                      where: {
+                          guildId: guild.id,
+                          profileId: profile.id,
+                          ...(sinceFilter ? { createdAt: sinceFilter } : {}),
+                      },
+                  })
+                : Promise.resolve(null),
+            donjonsActive
+                ? db.djSearchParticipant.count({
+                      where: {
+                          profileId: profile.id,
+                          post: { guildId: guild.id },
+                          ...(sinceFilter ? { createdAt: sinceFilter } : {}),
+                      },
+                  })
+                : Promise.resolve(null),
+            calendarActive
+                ? db.guildEvent.count({
+                      where: {
+                          guildId: guild.id,
+                          creatorId: profile.userId,
+                          ...(sinceFilter ? { createdAt: sinceFilter } : {}),
+                      },
+                  })
+                : Promise.resolve(null),
+            calendarActive
+                ? db.eventParticipant.count({
+                      where: {
+                          userId: profile.userId,
+                          event: { guildId: guild.id },
+                          ...(sinceFilter ? { createdAt: sinceFilter } : {}),
+                      },
+                  })
+                : Promise.resolve(null),
+            songesActive
+                ? db.dreamRunMember.count({
+                      where: {
+                          userId: profile.userId,
+                          run: { guildId: guild.id },
+                          ...(sinceFilter ? { joinedAt: sinceFilter } : {}),
+                      },
+                  })
+                : Promise.resolve(null),
+            pollsActive
+                ? db.pollVote.count({
+                      where: {
+                          voterId: profile.id,
+                          option: { poll: { guildId: guild.id } },
+                          ...(sinceFilter ? { createdAt: sinceFilter } : {}),
+                      },
+                  })
+                : Promise.resolve(null),
+            pollsActive
+                ? db.postDatePollVote.count({
+                      where: {
+                          voterProfileId: profile.id,
+                          option: { poll: { guildId: guild.id } },
+                          ...(sinceFilter ? { createdAt: sinceFilter } : {}),
+                      },
+                  })
+                : Promise.resolve(null),
+            pollsActive
+                ? db.discordPollVote.count({
+                      where: {
+                          voterProfileId: profile.id,
+                          option: { poll: { guildId: guild.id } },
+                          ...(sinceFilter ? { createdAt: sinceFilter } : {}),
+                      },
+                  })
+                : Promise.resolve(null),
+            servicesActive
+                ? db.guildLoan.count({
+                      where: {
+                          guildId: guild.id,
+                          lenderId: profile.id,
+                          ...(sinceFilter ? { lentAt: sinceFilter } : {}),
+                      },
+                  })
+                : Promise.resolve(null),
+            servicesActive
+                ? db.guildLoan.count({
+                      where: {
+                          guildId: guild.id,
+                          borrowerId: profile.id,
+                          ...(sinceFilter ? { lentAt: sinceFilter } : {}),
+                      },
+                  })
+                : Promise.resolve(null),
+            servicesActive
+                ? db.serviceRequest.count({
+                      where: {
+                          guildId: guild.id,
+                          providerProfileId: profile.id,
+                          ...(sinceFilter ? { createdAt: sinceFilter } : {}),
+                      },
+                  })
+                : Promise.resolve(null),
+            servicesActive
+                ? db.serviceRequest.count({
+                      where: {
+                          guildId: guild.id,
+                          clientProfileId: profile.id,
+                          ...(sinceFilter ? { createdAt: sinceFilter } : {}),
+                      },
+                  })
+                : Promise.resolve(null),
+            ocreActive
+                ? db.ocreTradeRequest.count({
+                      where: {
+                          guildId: guild.id,
+                          requesterId: profile.id,
+                          ...(sinceFilter ? { createdAt: sinceFilter } : {}),
+                      },
+                  })
+                : Promise.resolve(null),
+            ocreActive
+                ? db.ocreTradeRequest.count({
+                      where: {
+                          guildId: guild.id,
+                          targetId: profile.id,
+                          ...(sinceFilter ? { createdAt: sinceFilter } : {}),
+                      },
+                  })
+                : Promise.resolve(null),
+            marketActive
+                ? db.marketListing.count({
+                      where: {
+                          guildId: guild.id,
+                          profileId: profile.id,
+                          ...(sinceFilter ? { createdAt: sinceFilter } : {}),
+                      },
+                  })
+                : Promise.resolve(null),
+            missionsActive
+                ? db.kamaDonation.aggregate({
+                      where: {
+                          guildId: guild.id,
+                          profileId: profile.id,
+                          status: "VALIDATED",
+                          ...(sinceFilter ? { createdAt: sinceFilter } : {}),
+                      },
+                      _count: { _all: true },
+                      _sum: { amount: true },
+                  })
+                : Promise.resolve(null),
+            missionsActive
+                ? db.achievementSubmission.count({
+                      where: {
+                          guildId: guild.id,
+                          profileId: profile.id,
+                          status: "VALIDATED",
+                          ...(sinceFilter ? { createdAt: sinceFilter } : {}),
+                      },
+                  })
+                : Promise.resolve(null),
+            calendarActive && canViewRaidPresence
                 ? db.raidPresence.groupBy({
                       by: ["status"],
                       where: {
@@ -287,11 +390,11 @@ export async function getMemberActivityReport(
                 lastSeenAt: profile.lastSeen ? profile.lastSeen.toISOString() : null,
                 lastActivityAt: profile.lastActivityAt ? profile.lastActivityAt.toISOString() : null,
                 counters: {
-                    xp: profile.xp,
+                    xp: missionsActive ? profile.xp : null,
                     contributionPoints: profile.contributionPoints,
-                    guildatons: profile.guildatons,
+                    guildatons: missionsActive ? profile.guildatons : null,
                     achievementPoints: profile.successPoints ?? profile.achievementPoints ?? 0,
-                    entraidePoints: profile.entraidePoints,
+                    entraidePoints: profile.entraidePoints > 0 ? profile.entraidePoints : null,
                 },
                 discord: {
                     messagesTotal: Math.max(profile.discordMessageCountTotal, memberActivity?.messagesTotal ?? 0),
@@ -302,25 +405,33 @@ export async function getMemberActivityReport(
                     firstSeenAt: memberActivity?.firstSeenAt ? memberActivity.firstSeenAt.toISOString() : null,
                     lastSeenAt: memberActivity?.lastSeenAt ? memberActivity.lastSeenAt.toISOString() : null,
                 },
-                dj: { created: djCreated, joined: djJoined },
-                events: { created: eventsCreated, joined: eventsJoined },
-                dreamRunsJoined,
-                polls: {
-                    classic: classicPollVotes,
-                    postDates: postDatePollVotes,
-                    discordPolls: discordPollVotes,
-                    total: summarizeMemberPollVotes({
-                        classic: classicPollVotes,
-                        postDates: postDatePollVotes,
-                        discordPolls: discordPollVotes,
-                    }),
-                },
-                loans: { given: loansGiven, received: loansReceived },
-                kamaDonations: {
-                    count: kamaAgg._count._all,
-                    totalAmount: kamaAgg._sum.amount ?? 0,
-                },
-                achievementSubmissions,
+                dj: donjonsActive ? { created: djCreated ?? 0, joined: djJoined ?? 0 } : null,
+                events: calendarActive ? { created: eventsCreated ?? 0, joined: eventsJoined ?? 0 } : null,
+                dreamRunsJoined: songesActive ? (dreamRunsJoined ?? 0) : null,
+                polls: pollsActive
+                    ? {
+                          classic: classicPollVotes ?? 0,
+                          postDates: postDatePollVotes ?? 0,
+                          discordPolls: discordPollVotes ?? 0,
+                          total: summarizeMemberPollVotes({
+                              classic: classicPollVotes ?? 0,
+                              postDates: postDatePollVotes ?? 0,
+                              discordPolls: discordPollVotes ?? 0,
+                          }),
+                      }
+                    : null,
+                loans: servicesActive ? { given: loansGiven ?? 0, received: loansReceived ?? 0 } : null,
+                services: servicesActive ? { provided: servicesProvided ?? 0, requested: servicesRequested ?? 0 } : null,
+                ocreTrades: ocreActive ? { sent: ocreSent ?? 0, received: ocreReceived ?? 0 } : null,
+                marketListings: marketActive ? (marketListings ?? 0) : null,
+                kamaDonations:
+                    missionsActive && kamaAgg
+                        ? {
+                              count: kamaAgg._count._all,
+                              totalAmount: kamaAgg._sum.amount ?? 0,
+                          }
+                        : null,
+                achievementSubmissions: missionsActive ? (achievementSubmissions ?? 0) : null,
                 raidPresence,
             },
         };

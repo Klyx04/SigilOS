@@ -25,6 +25,9 @@ const { mockDb, mockAuth, mockGetUserContext } = vi.hoisted(() => ({
         guildLoan: { count: vi.fn() },
         kamaDonation: { aggregate: vi.fn() },
         achievementSubmission: { count: vi.fn() },
+        serviceRequest: { count: vi.fn() },
+        ocreTradeRequest: { count: vi.fn() },
+        marketListing: { count: vi.fn() },
     },
 }));
 
@@ -63,7 +66,20 @@ describe("getMemberActivityReport — sécurité et agrégation", () => {
             canManageMembers: true,
             canManageRaid: false,
         });
-        mockDb.guildConfig.findUnique.mockResolvedValue({ id: "guild-cuid" });
+        mockDb.guildConfig.findUnique.mockResolvedValue({
+            id: "guild-cuid",
+            missionVitrineMode: false,
+            modules: {
+                missions: true,
+                donjons: true,
+                calendar: true,
+                songes: true,
+                polls: true,
+                services: true,
+                ocre: true,
+                marche: true,
+            },
+        });
         mockDb.userProfile.findFirst.mockResolvedValue({
             id: "prof-1",
             userId: "user-1",
@@ -103,6 +119,9 @@ describe("getMemberActivityReport — sécurité et agrégation", () => {
         mockDb.guildLoan.count.mockResolvedValueOnce(2).mockResolvedValueOnce(1);
         mockDb.kamaDonation.aggregate.mockResolvedValue({ _count: { _all: 2 }, _sum: { amount: 500000 } });
         mockDb.achievementSubmission.count.mockResolvedValue(5);
+        mockDb.serviceRequest.count.mockResolvedValueOnce(3).mockResolvedValueOnce(1);
+        mockDb.ocreTradeRequest.count.mockResolvedValueOnce(2).mockResolvedValueOnce(4);
+        mockDb.marketListing.count.mockResolvedValue(2);
     });
 
     it("refuse un membre non staff avant toute lecture DB", async () => {
@@ -127,18 +146,59 @@ describe("getMemberActivityReport — sécurité et agrégation", () => {
         expect(res.data?.polls).toEqual({ classic: 3, postDates: 2, discordPolls: 4, total: 9 });
         expect(res.data?.loans).toEqual({ given: 2, received: 1 });
         expect(res.data?.kamaDonations).toEqual({ count: 2, totalAmount: 500000 });
+        expect(res.data?.services).toEqual({ provided: 3, requested: 1 });
+        expect(res.data?.ocreTrades).toEqual({ sent: 2, received: 4 });
+        expect(res.data?.marketListings).toBe(2);
         expect(res.data?.raidPresence).toBeNull();
         expect(mockDb.raidPresence.groupBy).not.toHaveBeenCalled();
     });
 
-    it("intègre le bilan consolidé dans l'onglet Activité Discord sans onglet doublon", () => {
+    it("masque les tuiles et saute les requêtes quand les modules sont coupés ou en mode vitrine", async () => {
+        mockDb.guildConfig.findUnique.mockResolvedValue({
+            id: "guild-cuid",
+            missionVitrineMode: true,
+            modules: {
+                missions: false,
+                donjons: false,
+                calendar: true,
+                songes: false,
+                polls: false,
+                services: false,
+                ocre: false,
+                marche: false,
+            },
+        });
+        const res = await getMemberActivityReport("123456789012345678", { profileId: "prof-1" }, "30d");
+        expect(res.success).toBe(true);
+        expect(res.data?.counters?.xp).toBeNull();
+        expect(res.data?.counters?.guildatons).toBeNull();
+        expect(res.data?.kamaDonations).toBeNull();
+        expect(res.data?.achievementSubmissions).toBeNull();
+        expect(res.data?.dj).toBeNull();
+        expect(res.data?.dreamRunsJoined).toBeNull();
+        expect(res.data?.polls).toBeNull();
+        expect(res.data?.loans).toBeNull();
+        expect(res.data?.services).toBeNull();
+        expect(res.data?.ocreTrades).toBeNull();
+        expect(res.data?.marketListings).toBeNull();
+        expect(res.data?.events).toEqual({ created: 1, joined: 6 });
+        expect(mockDb.kamaDonation.aggregate).not.toHaveBeenCalled();
+        expect(mockDb.achievementSubmission.count).not.toHaveBeenCalled();
+        expect(mockDb.djSearchPost.count).not.toHaveBeenCalled();
+        expect(mockDb.dreamRunMember.count).not.toHaveBeenCalled();
+    });
+
+    it("intègre le bilan consolidé dans l'onglet Activité Discord, renomme Présences raids et clarifie les libellés", () => {
         const dialog = read("src/components/admin/members/member-detail-dialog.tsx");
         expect(dialog).toContain("MemberDiscordActivity");
         expect(dialog).toContain("MemberStatsPanel");
         expect(dialog).not.toContain('"stats"');
+        expect(dialog).toContain("Présences raids");
         const panel = read("src/components/admin/members/member-stats-panel.tsx");
         expect(panel).not.toContain("Messages (cumul)");
         expect(panel).not.toContain("Vocal (cumul)");
+        expect(panel).toContain("Points succès (jeu)");
+        expect(panel).toContain("Preuves validées");
         expect(panel).toContain("déjà mesurée ci-dessus par le bot");
         const bot = read("services/discord-bot/index.ts");
         expect(bot).toContain("trackMemberActivity(user.id, reaction.message.guild.id");

@@ -7,6 +7,7 @@ import { fetchGuildRoles, fetchGuildChannels } from "@/server/discord";
 import { getGuildSlashCommandPermissionsAction } from "@/server/actions/slash-command-actions";
 import { CommandsVisualGuide } from "@/components/commands/CommandsVisualGuide";
 import { UnifiedModuleHeader } from "@/components/layout/unified-module-header";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { Terminal } from "lucide-react";
 
 export const metadata = {
@@ -93,12 +94,15 @@ export default async function CommandesBotPage({ params }: Props) {
         }));
 
     return (
-        <div className="space-y-6 pb-12">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal da-commandes-page space-y-6 pb-12">
             <UnifiedModuleHeader
                 title="Commandes Discord"
                 description={`Explorez les commandes du bot SigilOS, leur syntaxe et les salons autorisés dans ${config.name}`}
                 icon={Terminal}
                 backHref={`/dashboard/${guildId}`}
+                gouache
+                sceneSrc="/assets/illustrations/commandes/entete-commandes.webp"
+                className="da-commandes-header"
             />
 
             <CommandsVisualGuide

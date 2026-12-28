@@ -608,9 +608,7 @@ export async function getMemberProfile(guildId: string, profileId: string): Prom
                         });
                         const rolesMapping = (guildConfig?.rolesMapping as Record<string, string[]>) || {};
                         const isAdmin = member.roles.some(rid => {
-                            const hasSigilAdmin =
-                                rolesMapping[rid]?.includes("admin:access") ||
-                                rolesMapping[rid]?.includes(PERMISSIONS.SYSTEM_GOD);
+                            const hasSigilAdmin = rolesMapping[rid]?.includes(PERMISSIONS.SYSTEM_GOD);
                             const role = guildRoles.find(r => r.id === rid);
                             const hasDiscordAdmin = role ? (BigInt(role.permissions) & 0x8n) === 0x8n : false;
                             return hasSigilAdmin || hasDiscordAdmin;
@@ -1732,7 +1730,7 @@ export async function getGuildMembers(
     try {
         const guildConfig = await (db.guildConfig as any).findUnique({
             where: { discordGuildId: guildId },
-            select: { id: true, rolesMapping: true, usersMapping: true }
+            select: { id: true, rolesMapping: true, usersMapping: true, ownerId: true }
         });
         if (!guildConfig) return { success: false, error: "Guilde introuvable" };
 
@@ -1780,18 +1778,18 @@ export async function getGuildMembers(
             fetchGuildRoles(guildId, { excludeManaged: false }).catch(() => [] as any[])
         ]);
 
-        // Identify roles that grant admin rights (Discord bit 0x8, system:god ou alias
-        // historique admin:access) et rôles staff (toute permission de la console staff).
+        // Rôles admin (bit Discord 0x8 ou system:god — même règle que getUserContext) et
+        // rôles staff (permissions staff/system canoniques uniquement, cf. STAFF_PERMISSION_IDS).
         const adminRoleIds = new Set<string>();
         const staffRoleIds = new Set<string>();
         const rolesMapping = (guildConfig?.rolesMapping as Record<string, string[]>) || {};
         const usersMapping = (guildConfig?.usersMapping as Record<string, string[]>) || {};
+        const ownerId = typeof guildConfig?.ownerId === "string" ? guildConfig.ownerId : null;
 
         for (const role of allRoles) {
             const rolePerms = rolesMapping[role.id];
             const hasDiscordAdmin = (BigInt(role.permissions) & 0x8n) === 0x8n;
-            const hasSigilAdmin =
-                rolePerms?.includes("admin:access") || rolePerms?.includes("system:god");
+            const hasSigilAdmin = Boolean(rolePerms?.includes(PERMISSIONS.SYSTEM_GOD));
             if (hasDiscordAdmin || hasSigilAdmin) {
                 adminRoleIds.add(role.id);
             }
@@ -1814,14 +1812,16 @@ export async function getGuildMembers(
             const discordId = userDiscordIdMap.get(p.userId as string);
             const discordMember = discordId ? discordMemberMap.get(discordId as string) : null;
 
-            // Real-time admin check if we found the member (admin Discord, system:god ou
-            // alias historique admin:access) + statut staff (toute permission staff RBAC).
+            // Même source que getUserContext : admin Discord, propriétaire ou system:god.
+            // Staff = admin ou permission staff/system canonique (jamais les rôles de module).
             const personalPerms = discordId ? usersMapping[discordId] : undefined;
+            const isOwner = Boolean(ownerId && ownerId === p.userId);
             const isAdmin =
+                isOwner ||
                 (discordMember
                     ? (discordMember as any).roles.some((rid: string) => adminRoleIds.has(rid))
                     : false) ||
-                Boolean(personalPerms?.some((perm) => perm === "admin:access" || perm === PERMISSIONS.SYSTEM_GOD));
+                Boolean(personalPerms?.some((perm) => perm === PERMISSIONS.SYSTEM_GOD));
             const isStaff =
                 isAdmin ||
                 (discordMember

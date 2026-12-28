@@ -425,11 +425,14 @@ export const ORDERS = {
 export type OrderId = string;
 
 export function getAlignment(id: string) {
-    return ALIGNMENTS.find(a => a.id === id);
+    const key = String(id ?? "").trim().toLowerCase();
+    return ALIGNMENTS.find(a => a.id === key);
 }
 
 export function getOrder(alignmentId: string, orderId: string) {
-    return (ORDERS as any)[alignmentId]?.find((o: any) => o.id === orderId);
+    const alignmentKey = String(alignmentId ?? "").trim().toLowerCase();
+    const orderKey = String(orderId ?? "").trim().toLowerCase();
+    return (ORDERS as any)[alignmentKey]?.find((o: any) => o.id === orderKey);
 }
 
 /**

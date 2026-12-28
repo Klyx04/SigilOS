@@ -13,6 +13,7 @@ import { metierIds } from "@/lib/metiers";
 import { ClassIcon } from "@/components/shared/class-icon";
 import { GameIcon } from "@/components/shared/game-icon";
 import { cn } from "@/lib/utils";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import {
     isMemberOnline,
     isMemberOnTrial,
@@ -119,6 +120,7 @@ export function MemberCard({ profile, guildId, readOnly = false, nowMs }: Member
 
     const alignmentData = getAlignment(profile.alignment || "");
     const orderData = profile.alignment && profile.alignmentOrder ? getOrder(profile.alignment, profile.alignmentOrder) : null;
+    const alignmentLabel = alignmentData?.name || (profile.alignment ? profile.alignment : "Alignement");
 
     const handleCopyPseudo = (e: React.MouseEvent) => {
         e.preventDefault();
@@ -170,7 +172,11 @@ export function MemberCard({ profile, guildId, readOnly = false, nowMs }: Member
                                         aria-label={isOnline ? "En ligne" : "Hors ligne"}
                                     />
                                 </TooltipTrigger>
-                                <TooltipContent side="right" className="text-caption font-semibold">
+                                <TooltipContent
+                                    {...DA_DASHBOARD_SCOPE}
+                                    side="right"
+                                    className="da-member-tooltip text-caption font-semibold"
+                                >
                                     {isOnline ? "En ligne récemment" : "Hors ligne"}
                                 </TooltipContent>
                             </Tooltip>
@@ -184,8 +190,8 @@ export function MemberCard({ profile, guildId, readOnly = false, nowMs }: Member
                                                 <Image src={orderData.icon} alt={orderData.name} width={24} height={24} className="h-full w-full object-contain p-0.5" unoptimized />
                                             ) : (
                                                 <Image
-                                                    src={FACTION_EMBLEM[profile.alignment] ?? FACTION_EMBLEM.neutre}
-                                                    alt={alignmentData?.name ?? "Alignement"}
+                                                    src={FACTION_EMBLEM[String(profile.alignment).toLowerCase()] ?? FACTION_EMBLEM.neutre}
+                                                    alt={alignmentData?.name ?? alignmentLabel}
                                                     width={24}
                                                     height={24}
                                                     className="h-full w-full object-contain p-0.5"
@@ -194,8 +200,12 @@ export function MemberCard({ profile, guildId, readOnly = false, nowMs }: Member
                                             )}
                                         </span>
                                     </TooltipTrigger>
-                                    <TooltipContent side="right" className="text-caption font-semibold">
-                                        {alignmentData?.name}
+                                    <TooltipContent
+                                        {...DA_DASHBOARD_SCOPE}
+                                        side="right"
+                                        className="da-member-tooltip text-caption font-semibold"
+                                    >
+                                        {alignmentLabel}
                                         {orderData ? ` — ${orderData.name}` : ""}
                                     </TooltipContent>
                                 </Tooltip>
@@ -257,7 +267,11 @@ export function MemberCard({ profile, guildId, readOnly = false, nowMs }: Member
                                         <TooltipTrigger asChild>
                                             <span className="da-member-chip da-member-chip-more">+{remaining}</span>
                                         </TooltipTrigger>
-                                        <TooltipContent side="top" className="text-caption">
+                                        <TooltipContent
+                                            {...DA_DASHBOARD_SCOPE}
+                                            side="top"
+                                            className="da-member-tooltip text-caption"
+                                        >
                                             {jobs.length} métiers déclarés
                                         </TooltipContent>
                                     </Tooltip>

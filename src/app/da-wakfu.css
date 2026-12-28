@@ -8649,6 +8649,87 @@ html.light [data-da="wakfu"].da-public .da-public-hero-title { text-shadow: none
 }
 
 /* ── Profil personnel — DA Gouache (en-tête, onglets, panneaux, cartes) ───── */
+/* Bandeau d'annonce système (God) : porté hors des pages, donc sa propre portée Gouache. */
+[data-da="wakfu"].da-announcement-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 16px 0;
+  padding: 10px 14px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  font-family: var(--da-font-text);
+}
+
+[data-da="wakfu"].da-announcement-banner .da-announcement-icon {
+  color: var(--da-acc2);
+}
+
+[data-da="wakfu"].da-announcement-banner[data-tone="warning"],
+[data-da="wakfu"].da-announcement-banner[data-tone="maintenance"] {
+  border-color: color-mix(in srgb, var(--da-amber) 55%, var(--da-line));
+  background: color-mix(in srgb, var(--da-amber-soft) 60%, var(--da-card));
+}
+
+[data-da="wakfu"].da-announcement-banner[data-tone="warning"] .da-announcement-icon,
+[data-da="wakfu"].da-announcement-banner[data-tone="maintenance"] .da-announcement-icon {
+  color: var(--da-amber-ink);
+}
+
+[data-da="wakfu"].da-announcement-banner .da-announcement-expiry {
+  color: var(--da-muted);
+  font-family: var(--da-font-mono);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* Bandeau de vacances / absence de la fiche membre en lecture seule. */
+[data-da="wakfu"] .da-profil-vacation {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1.5px solid color-mix(in srgb, var(--da-amber) 55%, var(--da-line));
+  border-radius: 10px 5px 10px 5px;
+  background: color-mix(in srgb, var(--da-amber-soft) 60%, var(--da-card));
+  color: var(--da-ink);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+[data-da="wakfu"] .da-profil-vacation > svg {
+  color: var(--da-amber-ink);
+  flex-shrink: 0;
+}
+
+[data-da="wakfu"] .da-profil-vacation strong {
+  color: var(--da-ink);
+  font-weight: 700;
+}
+
+/* Tooltips de l'annuaire (portail Radix hors de la page) : bulle Gouache lisible. */
+[data-da="wakfu"].da-member-tooltip {
+  border: 1.5px solid var(--da-outline);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  font-family: var(--da-font-text);
+}
+
+[data-da="wakfu"].da-member-tooltip > svg {
+  background: var(--da-card);
+  fill: var(--da-card);
+}
+
+@media (max-width: 640px) {
+  [data-da="wakfu"].da-announcement-banner {
+    margin: 8px 12px 0;
+    align-items: flex-start;
+  }
+}
+
 [data-da="wakfu"].da-profil-header {
   position: relative;
   isolation: isolate;

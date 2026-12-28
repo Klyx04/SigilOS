@@ -1854,7 +1854,7 @@ export async function getMemberDiscordPresence(
         // Membre Discord sans profil : la mesure « tous membres » (lot 7) répond seule.
         if (target.kind !== "profile") {
             const activity = await readMemberActivity(guild.id, target.discordId);
-            if (!activity) return { success: true, data: { ...UNTRACKED_PRESENCE, measuredSinceAt } };
+            if (!activity) return { success: true, data: UNTRACKED_PRESENCE };
             return {
                 success: true,
                 data: {

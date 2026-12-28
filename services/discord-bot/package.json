@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "type": "module",
     "scripts": {
-        "sync:shared": "node -e \"const fs=require('node:fs');fs.mkdirSync('shared',{recursive:true});for(const f of ['guild-limit.ts','voice-tracking.ts']){const src='../../src/lib/'+f;if(fs.existsSync(src)){fs.copyFileSync(src,'shared/'+f)}else if(!fs.existsSync('shared/'+f)){console.error(f+': source src/lib/'+f+' introuvable');process.exit(1)}}\"",
+        "sync:shared": "node -e \"const fs=require('node:fs');fs.mkdirSync('shared',{recursive:true});for(const [src,dst] of [['../../src/lib/guild-limit.ts','shared/guild-limit.ts'],['../../src/lib/voice-tracking.ts','shared/voice-tracking.ts']]){if(fs.existsSync(src)){fs.copyFileSync(src,dst)}else if(!fs.existsSync(dst)){console.error(dst+': source '+src+' introuvable');process.exit(1)}}\"",
         "prebuild": "npm run sync:shared",
         "build": "tsc && node -e \"require('node:fs').copyFileSync('ticket-name.mjs','dist/ticket-name.mjs')\"",
         "predev": "npm run sync:shared",

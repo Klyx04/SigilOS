@@ -88,8 +88,16 @@ describe("Décors saisonniers God — câblage", () => {
         const panel = readFileSync("src/app/god/components/platform-config-panel.tsx", "utf8");
         expect(panel).toContain("seasonalTheme");
         expect(panel).toContain("Décors saisonniers");
+        expect(panel).toContain("Enregistrer le décor");
         const decorCss = readFileSync("src/components/shared/seasonal-decor.css", "utf8");
         expect(decorCss).toContain("prefers-reduced-motion");
         expect(decorCss).toContain("pointer-events: none");
+        expect(decorCss).toContain("z-index: 60");
+    });
+
+    it("le rendu Nowel affiche la neige et le bonnet discret sans bloquer les clics", () => {
+        const decor = readFileSync("src/components/shared/seasonal-decor.tsx", "utf8");
+        expect(decor).toContain("sigil-seasonal-cap");
+        expect(decor).toContain("sigil-seasonal-ledge");
     });
 });

@@ -15,25 +15,61 @@ interface SeasonalDecorProps {
 }
 
 const PARTICLE_SLOTS = [
-    { left: 4, delay: 0, duration: 18, sway: 18, scale: 0.9 },
-    { left: 11, delay: -6, duration: 22, sway: -14, scale: 0.75 },
-    { left: 19, delay: -11, duration: 17, sway: 22, scale: 1.0 },
-    { left: 27, delay: -3, duration: 24, sway: -18, scale: 0.8 },
-    { left: 36, delay: -9, duration: 19, sway: 14, scale: 0.85 },
-    { left: 45, delay: -14, duration: 23, sway: -20, scale: 0.95 },
-    { left: 54, delay: -5, duration: 16, sway: 16, scale: 0.78 },
-    { left: 63, delay: -12, duration: 21, sway: -16, scale: 0.92 },
-    { left: 72, delay: -2, duration: 20, sway: 20, scale: 0.84 },
-    { left: 82, delay: -8, duration: 25, sway: -12, scale: 0.88 },
-    { left: 91, delay: -15, duration: 18, sway: 15, scale: 0.76 },
-    { left: 96, delay: -4, duration: 22, sway: -18, scale: 0.9 },
-    { left: 8, delay: -10, duration: 20, sway: 12, scale: 0.7 },
-    { left: 23, delay: -16, duration: 26, sway: -15, scale: 0.82 },
-    { left: 41, delay: -7, duration: 19, sway: 24, scale: 0.72 },
-    { left: 59, delay: -13, duration: 24, sway: -22, scale: 0.86 },
-    { left: 77, delay: -1, duration: 17, sway: 18, scale: 0.74 },
-    { left: 88, delay: -11, duration: 23, sway: -14, scale: 0.8 },
+    { left: 4, delay: 0, duration: 15, sway: 18, scale: 1.0, dot: false },
+    { left: 10, delay: -5, duration: 19, sway: -16, scale: 0.85, dot: true },
+    { left: 16, delay: -10, duration: 14, sway: 22, scale: 1.15, dot: false },
+    { left: 23, delay: -3, duration: 21, sway: -18, scale: 0.9, dot: true },
+    { left: 30, delay: -8, duration: 16, sway: 14, scale: 0.95, dot: false },
+    { left: 37, delay: -13, duration: 20, sway: -20, scale: 1.05, dot: true },
+    { left: 44, delay: -4, duration: 14, sway: 16, scale: 0.85, dot: false },
+    { left: 51, delay: -11, duration: 18, sway: -14, scale: 1.0, dot: true },
+    { left: 58, delay: -2, duration: 17, sway: 20, scale: 0.95, dot: false },
+    { left: 65, delay: -7, duration: 22, sway: -12, scale: 0.9, dot: true },
+    { left: 72, delay: -14, duration: 15, sway: 15, scale: 0.85, dot: false },
+    { left: 79, delay: -4, duration: 19, sway: -18, scale: 1.1, dot: true },
+    { left: 85, delay: -9, duration: 17, sway: 12, scale: 0.8, dot: false },
+    { left: 91, delay: -15, duration: 23, sway: -15, scale: 0.95, dot: true },
+    { left: 96, delay: -6, duration: 16, sway: -22, scale: 0.85, dot: false },
+    { left: 13, delay: -12, duration: 21, sway: 16, scale: 0.78, dot: true },
+    { left: 48, delay: -1, duration: 15, sway: 18, scale: 0.82, dot: true },
+    { left: 75, delay: -10, duration: 20, sway: -14, scale: 0.92, dot: false },
 ] as const;
+
+function NowelCap() {
+    return (
+        <svg
+            className="sigil-seasonal-cap"
+            viewBox="0 0 40 32"
+            fill="none"
+            aria-hidden="true"
+        >
+            <path
+                d="M7 22C9 10 19 4 30 9C33 10.5 34.5 13 34 15.5C30 12.5 24 12.5 18 17C14.5 19.5 11.5 21 7 22Z"
+                fill="#b91c1c"
+                stroke="#7f1d1d"
+                strokeWidth="1.2"
+            />
+            <rect
+                x="4"
+                y="19"
+                width="24"
+                height="7.5"
+                rx="3.75"
+                fill="#f8fafc"
+                stroke="#cbd5e1"
+                strokeWidth="1.1"
+            />
+            <circle
+                cx="34"
+                cy="15.5"
+                r="4"
+                fill="#f8fafc"
+                stroke="#cbd5e1"
+                strokeWidth="1.1"
+            />
+        </svg>
+    );
+}
 
 export function SeasonalDecor({ config }: SeasonalDecorProps) {
     const pathname = usePathname();
@@ -46,7 +82,7 @@ export function SeasonalDecor({ config }: SeasonalDecorProps) {
     if (!meta || meta.id === "none") return null;
 
     const count = active.intensity === "ambient" ? PARTICLE_SLOTS.length : 10;
-    const alpha = active.intensity === "ambient" ? "0.52" : "0.34";
+    const alpha = active.intensity === "ambient" ? "0.78" : "0.52";
 
     return (
         <div
@@ -56,16 +92,28 @@ export function SeasonalDecor({ config }: SeasonalDecorProps) {
             aria-hidden="true"
         >
             <div className="sigil-seasonal-ribbon" />
+            <div className="sigil-seasonal-ledge" />
             <div className="sigil-seasonal-glow" />
+            {active.preset === "nowel" ? <NowelCap /> : null}
             {PARTICLE_SLOTS.slice(0, count).map((slot, index) => {
                 const style = {
                     left: `${slot.left}%`,
                     animationDelay: `${slot.delay}s`,
                     animationDuration: `${slot.duration}s`,
-                    transform: `scale(${slot.scale})`,
+                    "--sigil-seasonal-scale": `${slot.scale}`,
                     "--sigil-seasonal-sway": `${slot.sway}px`,
                     "--sigil-seasonal-alpha": alpha,
                 } as CSSProperties;
+
+                if (slot.dot) {
+                    return (
+                        <span
+                            key={index}
+                            className="sigil-seasonal-particle sigil-seasonal-particle-dot"
+                            style={style}
+                        />
+                    );
+                }
 
                 return (
                     <span key={index} className="sigil-seasonal-particle" style={style}>

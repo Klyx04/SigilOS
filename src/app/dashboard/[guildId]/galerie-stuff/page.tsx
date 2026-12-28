@@ -5,6 +5,7 @@ import { isModuleEnabled } from "@/server/actions/module-actions";
 import { GalleryClient } from "./gallery-client";
 import { UnifiedModuleHeader } from "@/components/layout/unified-module-header";
 import { ModuleTourReplayButton } from "@/components/tour/module-tour-replay-button";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { Images } from "lucide-react";
 
 export default async function GalleryStuffPage({ params }: { params: Promise<{ guildId: string }> }) {
@@ -35,14 +36,16 @@ export default async function GalleryStuffPage({ params }: { params: Promise<{ g
     }
 
     return (
-        <div className="container mx-auto px-4 py-8">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal da-galerie-page space-y-6 pb-12">
             <div data-tour="galerie-header">
                 <UnifiedModuleHeader
                     title="Galerie de Stuff"
                     description="Partagez et découvrez les équipements et tenues des membres."
                     icon={Images}
-                    iconColor="#10b981"
                     backHref={`/dashboard/${guildId}`}
+                    gouache
+                    sceneSrc="/assets/illustrations/galerie/entete-galerie.webp"
+                    className="da-galerie-header"
                     actions={<ModuleTourReplayButton phase="galerie" />}
                 />
             </div>

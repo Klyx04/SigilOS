@@ -135,6 +135,7 @@ describe("chaîne serveur → galerie (verrous de source)", () => {
     const actions = read("src/server/actions/gallery-actions.ts");
     const preview = read("src/components/dofus/dofusbook-preview.tsx");
     const gallery = read("src/app/dashboard/[guildId]/galerie-stuff/gallery-client.tsx");
+    const buildCard = read("src/app/dashboard/[guildId]/galerie-stuff/gallery-build-card.tsx");
 
     it("l'action est protégée, rate-limitée et limitée au profil courant", () => {
         expect(actions).toContain("export async function saveBuildVariant");
@@ -159,10 +160,11 @@ describe("chaîne serveur → galerie (verrous de source)", () => {
         expect(gallery).toContain("canPersistVariant={currentProfileId === build.author.id}");
     });
 
-    it("le toggle d'affichage est dans le VOILE de la carte (visible pour tout le monde)", () => {
-        // Le voile `z-10` recouvre la carte : un badge interne restait invisible en galerie.
+    it("le toggle d'affichage est dans la carte légère (visible pour tout le monde)", () => {
+        // La carte légère (sans preview complet monté) porte la bascule ; l'état reste piloté
+        // par la galerie (`variantViews`), et la modale reçoit le même état contrôlé.
         expect(gallery).toContain("toggleVariantView(build.id)");
-        expect(gallery).toContain("aria-pressed={variantViews.has(build.id)}");
+        expect(buildCard).toContain("aria-pressed={variantToggle.active}");
         expect(gallery).toContain('variantView={variantViews.has(build.id) ? "variant" : "base"}');
     });
 

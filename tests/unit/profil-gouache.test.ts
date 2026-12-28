@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, statSync } from "node:fs";
+import { formatServicePrice } from "@/lib/service-price";
 
 const read = (path: string) => readFileSync(path, "utf8");
 const codeOnly = (path: string) =>
@@ -107,6 +108,12 @@ describe("profil — coque d'onglets épurée et performante", () => {
     });
 
     it("les services du profil affichent un prix texte sans NaN K et des vignettes non rognées", () => {
+        expect(formatServicePrice("200")).toBe("200 K");
+        expect(formatServicePrice("12,5")).toBe("12,5 K");
+        expect(formatServicePrice("Prestations Tutorat")).toBe("Prestations Tutorat");
+        expect(formatServicePrice("Gratuit")).toBe("Gratuit");
+        expect(formatServicePrice("")).toBeNull();
+        expect(formatServicePrice(null)).toBeNull();
         const services = codeOnly("src/components/profile/profile-services-tab.tsx");
         expect(services).toContain("formatServicePrice");
         expect(services).not.toContain("Number(service.price)");

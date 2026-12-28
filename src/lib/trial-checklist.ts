@@ -139,11 +139,21 @@ export function insertWelcomeTemplateField(
     const safe = typeof value === "string" ? value : "";
     const start = Math.max(0, Math.min(safe.length, selectionStart ?? safe.length));
     const end = Math.max(start, Math.min(safe.length, selectionEnd ?? start));
-    const next = `${safe.slice(0, start)}${token}${safe.slice(end)}`;
-    return {
-        value: next.slice(0, maxLength),
-        cursor: Math.min(next.length, maxLength, start + token.length),
-    };
+    const candidate = `${safe.slice(0, start)}${token}${safe.slice(end)}`;
+    // Refus propre plutôt qu'une troncature qui couperait le jeton (`{serveur` → `{serv`).
+    if (candidate.length > maxLength) return { value: safe, cursor: start };
+    return { value: candidate, cursor: start + token.length };
+}
+
+/** Champs remis à zéro quand on retire une cible de donjon/titan (libellé auto compris). */
+export function clearTrialTargetFields(): {
+    targetId: null;
+    targetName: null;
+    targetImageUrl: null;
+    label: "";
+    description: "";
+} {
+    return { targetId: null, targetName: null, targetImageUrl: null, label: "", description: "" };
 }
 
 /**

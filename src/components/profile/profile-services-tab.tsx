@@ -8,6 +8,7 @@ import { Wrench, ArrowRight, Tag, Coins, Calendar, Sparkles, Swords } from "luci
 import { formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
 import { getJob, getClass } from "@/lib/dofus-assets";
+import { formatServicePrice } from "@/lib/service-price";
 
 interface ActiveService {
     id: string;
@@ -28,16 +29,6 @@ interface ProfileServicesTabProps {
     guildId: string;
     activeServices?: ActiveService[];
     readOnly?: boolean;
-}
-
-/** Prix libre : un nombre nu s'affiche en kamas (`200` → `200 K`), un libellé reste tel quel. */
-function formatServicePrice(price: string | null): string | null {
-    const raw = (price ?? "").trim();
-    if (!raw) return null;
-    if (/^\d+(?:[.,]\d+)?$/.test(raw)) {
-        return `${Number(raw.replace(",", ".")).toLocaleString("fr-FR")} K`;
-    }
-    return raw;
 }
 
 export function ProfileServicesTab({ guildId, activeServices = [], readOnly = false }: ProfileServicesTabProps) {

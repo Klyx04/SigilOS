@@ -47,6 +47,7 @@ vi.mock("@/server/actions/member-lifecycle-actions", () => ({ setMemberTrialStat
 import {
     buildTrialSnapshot,
     buildWelcomeMentionLine,
+    clearTrialTargetFields,
     fillWelcomeTemplate,
     filterAllowedPingRoleIds,
     insertWelcomeTemplateField,
@@ -169,9 +170,24 @@ describe("bienvenue — placeholders et whitelist", () => {
             cursor: 16,
         });
         expect(insertWelcomeTemplateField("Salut X !", "{member}", 6, 7).value).toBe("Salut {member} !");
-        const bounded = insertWelcomeTemplateField("x".repeat(115), "{serveur}", 115, 115, 120);
-        expect(bounded.value.length).toBeLessThanOrEqual(120);
-        expect(bounded.cursor).toBeLessThanOrEqual(120);
+        const full = "x".repeat(115);
+        const bounded = insertWelcomeTemplateField(full, "{serveur}", 115, 115, 120);
+        // Refus propre : le texte et le jeton ne sont jamais tronqués au milieu.
+        expect(bounded.value).toBe(full);
+        expect(bounded.cursor).toBe(115);
+        expect(insertWelcomeTemplateField("abc", "{member}", 3, 3, 11).value).toBe("abc{member}");
+    });
+
+    it("efface une cible de modèle d'essai sans laisser de libellé auto périmé", () => {
+        expect(clearTrialTargetFields()).toEqual({
+            targetId: null,
+            targetName: null,
+            targetImageUrl: null,
+            label: "",
+            description: "",
+        });
+        const manager = codeOnly("src/components/admin/members/trial-template-manager.tsx");
+        expect(manager.match(/clearTrialTargetFields\(\)/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
     });
 
     it("n'interprète ni les motifs $ ni les placeholders contenus dans un pseudo", () => {
@@ -515,5 +531,8 @@ describe("essai & bienvenue — schéma, migration et UI", () => {
         expect(picker).toContain("aria-pressed={levelFilter === entry.value}");
         expect(picker).toContain("imageUrl");
         expect(picker).toContain("DofusUiIcon");
+        // Bouton de retrait distinct du déclencheur (pas de contrôle interactif imbriqué).
+        expect(picker).not.toContain('role="button"');
+        expect(picker).toContain("onSelect(null)");
     });
 });

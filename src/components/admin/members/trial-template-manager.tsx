@@ -19,6 +19,7 @@ import {
 import {
     SUGGESTED_TRIAL_TEMPLATE,
     TRIAL_CRITERION_KINDS,
+    clearTrialTargetFields,
     type TrialCriterionKind,
 } from "@/lib/trial-checklist";
 import { cn } from "@/lib/utils";
@@ -411,9 +412,7 @@ export function TrialTemplateManager({ guildId }: { guildId: string }) {
                                                             const isTarget = kind === "DUNGEON" || kind === "BOSS";
                                                             patchItem(item.key, {
                                                                 kind,
-                                                                ...(wasTarget || isTarget
-                                                                    ? { targetId: null, targetName: null, targetImageUrl: null }
-                                                                    : {}),
+                                                                ...(wasTarget || isTarget ? clearTrialTargetFields() : {}),
                                                             });
                                                         }}
                                                         options={kindOptions}
@@ -443,11 +442,7 @@ export function TrialTemplateManager({ guildId }: { guildId: string }) {
                                                         selectedImageUrl={item.targetImageUrl}
                                                         onSelect={(option) => {
                                                             if (!option) {
-                                                                patchItem(item.key, {
-                                                                    targetId: null,
-                                                                    targetName: null,
-                                                                    targetImageUrl: null,
-                                                                });
+                                                                patchItem(item.key, clearTrialTargetFields());
                                                                 return;
                                                             }
                                                             pickTarget(item.key, isDungeon ? "DUNGEON" : "BOSS", option.id);

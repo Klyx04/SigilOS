@@ -369,11 +369,6 @@ export function hasStaffPermission(perms: readonly string[] | null | undefined):
     return perms.some((perm) => (STAFF_PERMISSION_IDS as readonly string[]).includes(perm));
 }
 
-/** Alias explicite pour les mappages individuels (`usersMapping[discordId]`). */
-export function isStaffUserPermissions(perms: readonly string[] | null | undefined): boolean {
-    return hasStaffPermission(perms);
-}
-
 /**
  * Rôles Discord qui peuvent **gérer les membres** — donc lever une exclusion.
  *

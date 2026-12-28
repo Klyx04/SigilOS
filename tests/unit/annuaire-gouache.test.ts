@@ -155,21 +155,36 @@ describe("annuaire — filtres & tri purs", () => {
 });
 
 describe("annuaire — définition du staff (RBAC)", () => {
-    it("reconnaît les permissions staff, system:god et l'alias historique admin:access", () => {
-        for (const perm of [PERMISSIONS.STAFF_MEMBER_MGMT, PERMISSIONS.STAFF_TICKETS, PERMISSIONS.MISSIONS_OFFICER, PERMISSIONS.SYSTEM_GOD]) {
+    it("reconnaît uniquement les permissions staff/system canoniques, jamais les rôles de module", () => {
+        for (const perm of [PERMISSIONS.STAFF_MEMBER_MGMT, PERMISSIONS.STAFF_TICKETS, PERMISSIONS.STAFF_SCHEDULED_POLLS, PERMISSIONS.SYSTEM_GOD]) {
             expect(STAFF_PERMISSION_IDS).toContain(perm);
             expect(hasStaffPermission([perm]), perm).toBe(true);
         }
-        expect(hasStaffPermission(["admin:access"])).toBe(true);
+        // Retour bêta 28/12 : ces permissions opérationnelles marquaient tout l'annuaire Staff.
+        for (const perm of [
+            PERMISSIONS.MISSIONS_OFFICER,
+            PERMISSIONS.COMMUNITY_MOD,
+            PERMISSIONS.CHALLENGES_MANAGE,
+            PERMISSIONS.GAME_MODERATE,
+            PERMISSIONS.RAID_OFFICER,
+            PERMISSIONS.POINTS_MANAGE,
+            PERMISSIONS.MARKET_MODERATE,
+            "admin:access",
+        ]) {
+            expect(hasStaffPermission([perm]), perm).toBe(false);
+        }
         expect(hasStaffPermission([PERMISSIONS.DASHBOARD_LOGIN, PERMISSIONS.COMMUNITY_ACCESS])).toBe(false);
         expect(hasStaffPermission(null)).toBe(false);
     });
 
-    it("getGuildMembers renvoie isStaff et ne limite plus le filtre à admin:access", () => {
+    it("getGuildMembers aligne staff/admin sur getUserContext (sans alias admin:access)", () => {
         const source = codeOnly("src/server/actions/profile-actions.ts");
         expect(source).toContain("staffRoleIds");
         expect(source).toContain("hasStaffPermission");
         expect(source).toContain("isStaff,");
+        expect(source).toContain("ownerId");
+        const guildMembersSource = source.slice(source.indexOf("export async function getGuildMembers"));
+        expect(guildMembersSource).not.toContain("admin:access");
     });
 });
 

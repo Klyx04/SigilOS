@@ -25,8 +25,8 @@ const { mockDb, mockGetUserContext, mockRateLimit, mockDiscord, mockSetMemberTri
         memberTrialChecklistItem: { findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn(), update: vi.fn() },
         dungeon: { findMany: vi.fn() },
         titan: { findMany: vi.fn() },
-        userProfile: { findFirst: vi.fn() },
-        memberRegistryEntry: { findFirst: vi.fn() },
+        userProfile: { findFirst: vi.fn(), updateMany: vi.fn() },
+        memberRegistryEntry: { findFirst: vi.fn(), upsert: vi.fn() },
         account: { findFirst: vi.fn() },
         $transaction: vi.fn(),
     },
@@ -52,10 +52,17 @@ import {
     filterAllowedPingRoleIds,
     insertWelcomeTemplateField,
     isTrialCriterionKind,
+    splitWelcomePreviewParts,
     summarizeTrialProgress,
     TRIAL_CRITERION_KINDS,
     WELCOME_TEMPLATE_FIELDS,
 } from "@/lib/trial-checklist";
+import {
+    countMembersToWelcome,
+    DEFAULT_ROSTER_FILTERS,
+    matchesRosterFilters,
+    type RosterRow,
+} from "@/lib/member-roster";
 import {
     getTrialTemplates,
     getTrialChecklistForProfile,
@@ -277,6 +284,8 @@ describe("bienvenue — actions gardées, whitelist et fail-closed", () => {
     beforeEach(() => {
         mockDb.guildConfig.findUnique.mockResolvedValue(WELCOME_CONFIG);
         mockDb.userProfile.findFirst.mockResolvedValue(MEMBER_PROFILE);
+        mockDb.userProfile.updateMany.mockResolvedValue({ count: 1 });
+        mockDb.memberRegistryEntry.upsert.mockResolvedValue({});
         mockDb.guildConfig.updateMany.mockResolvedValue({ count: 1 });
         mockDb.guildConfig.update.mockResolvedValue({});
     });
@@ -366,6 +375,102 @@ describe("bienvenue — actions gardées, whitelist et fail-closed", () => {
         expect(call.data.welcomeEmbedDescription).toBe("Description test");
         expect(call.data.welcomeEmbedTitle).toBe("Titre {pseudo}");
         expect(call.data).not.toHaveProperty("welcomeDiscordMessageTemplate");
+    });
+
+    it("formate un niveau Oméga (>200) avec Ω dans l'embed et persiste la traçabilité d'envoi", async () => {
+        mockDb.userProfile.findFirst.mockResolvedValue({ ...MEMBER_PROFILE, dofusLevel: 223 });
+        const res = await sendWelcomeEmbed(GUILD_ID, {
+            member: { profileId: "profile-x" },
+            title: "Bienvenue {pseudo}",
+            description: "Salut {member} ({niveau})",
+            personalNote: "Ravi de t'avoir parmi nous !",
+            roleIds: ["123456789"],
+        });
+        expect(res.success).toBe(true);
+        const options = mockDiscord.sendChannelMessage.mock.calls[0][2] as { embedDescription: string };
+        expect(options.embedDescription).toContain("Ω 23");
+        expect(options.embedDescription).not.toContain("223");
+        expect(options.embedDescription).toContain("Ravi de t'avoir parmi nous !");
+        expect(mockDb.userProfile.updateMany).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: { id: "profile-x", guildId: "guild-cuid" },
+                data: expect.objectContaining({
+                    welcomeSentAt: expect.any(Date),
+                    welcomeSentByName: "Staff",
+                }),
+            }),
+        );
+    });
+
+    it("n'enregistre pas welcomeSentAt si Discord refuse l'envoi", async () => {
+        mockDiscord.sendChannelMessage.mockResolvedValue(null);
+        const res = await sendWelcomeEmbed(GUILD_ID, {
+            member: { profileId: "profile-x" },
+            title: "Bienvenue {pseudo}",
+            description: "Salut {member}",
+        });
+        expect(res.success).toBe(false);
+        expect(mockDb.userProfile.updateMany).not.toHaveBeenCalled();
+    });
+
+    it("rend les mentions <@id> en puces lisibles dans la prévisualisation (jamais de snowflake brut)", () => {
+        const parts = splitWelcomePreviewParts("Salut <@123456789012345678> (Wylan) !", "Wylan");
+        expect(parts).toEqual([
+            { kind: "text", text: "Salut " },
+            { kind: "mention", text: "@Wylan" },
+            { kind: "text", text: " (Wylan) !" },
+        ]);
+    });
+
+    it("filtre la liste des membres sur « À accueillir » (actifs ou hors dashboard sans welcomeSentAt)", () => {
+        const base: RosterRow = {
+            key: "profile:p1",
+            profileId: "p1",
+            discordId: "123456789012345678",
+            userId: "u1",
+            displayName: "Wylan",
+            username: null,
+            avatar: null,
+            status: "ACTIVE",
+            dashboard: true,
+            roles: [],
+            joinedAt: null,
+            seniorityDays: 2,
+            pseudoDofus: "Wylan",
+            discordNickname: null,
+            ankamaId: null,
+            trial: null,
+            recruiter: null,
+            mules: [],
+            comments: [],
+            vacationStart: null,
+            vacationEnd: null,
+            welcomeSentAt: null,
+            welcomeSentByName: null,
+        };
+        const welcomed: RosterRow = { ...base, key: "profile:p2", profileId: "p2", welcomeSentAt: "2026-12-27T10:00:00.000Z" };
+        const banned: RosterRow = { ...base, key: "profile:p3", profileId: "p3", status: "BANNED" };
+        const discordOnly: RosterRow = { ...base, key: "discord:d1", profileId: null, userId: null, dashboard: false, status: null };
+        expect(countMembersToWelcome([base, welcomed, banned, discordOnly])).toBe(2);
+        expect(matchesRosterFilters(base, { ...DEFAULT_ROSTER_FILTERS, welcome: "TO_WELCOME" })).toBe(true);
+        expect(matchesRosterFilters(welcomed, { ...DEFAULT_ROSTER_FILTERS, welcome: "TO_WELCOME" })).toBe(false);
+        expect(matchesRosterFilters(banned, { ...DEFAULT_ROSTER_FILTERS, welcome: "TO_WELCOME" })).toBe(false);
+        expect(matchesRosterFilters(discordOnly, { ...DEFAULT_ROSTER_FILTERS, welcome: "TO_WELCOME" })).toBe(true);
+    });
+
+    it("sépare réglage (onglet Bienvenue) et envoi réel (bouton Accueillir sur Discord dans la fiche membre)", () => {
+        const composer = codeOnly("src/components/admin/members/welcome-embed-composer.tsx");
+        expect(composer).not.toContain("sendWelcomeEmbed");
+        expect(composer).not.toContain("Envoyer l'embed");
+        const dialog = codeOnly("src/components/admin/members/member-detail-dialog.tsx");
+        expect(dialog).toContain("MemberWelcomeDialog");
+        expect(dialog).toContain("Accueillir sur Discord");
+        const welcomeModal = codeOnly("src/components/admin/members/member-welcome-dialog.tsx");
+        expect(welcomeModal).toContain("sendWelcomeEmbed");
+        expect(welcomeModal).toContain("splitWelcomePreviewParts");
+        expect(welcomeModal).toContain("personalNote");
+        const roster = codeOnly("src/components/admin/members/member-roster-list.tsx");
+        expect(roster).toContain("À accueillir");
     });
 });
 

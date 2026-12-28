@@ -77,6 +77,9 @@ export interface LifecycleMemberSummary {
     /** Vacances déclarées (édition staff depuis la modale membre). */
     vacationStart: string | null;
     vacationEnd: string | null;
+    /** Traçabilité d'envoi de l'embed de bienvenue par le staff. */
+    welcomeSentAt: string | null;
+    welcomeSentByName: string | null;
 }
 
 export interface RecruiterLeaderboardEntry {
@@ -310,6 +313,8 @@ export async function getGuildLifecycleData(guildId: string): Promise<ActionResp
                 discordVoiceTimeWeekly: true,
                 vacationStart: true,
                 vacationEnd: true,
+                welcomeSentAt: true,
+                welcomeSentByName: true,
                 user: {
                     select: {
                         name: true,
@@ -395,6 +400,8 @@ export async function getGuildLifecycleData(guildId: string): Promise<ActionResp
                 discordVoiceTimeWeekly: p.discordVoiceTimeWeekly || 0,
                 vacationStart: p.vacationStart ? p.vacationStart.toISOString() : null,
                 vacationEnd: p.vacationEnd ? p.vacationEnd.toISOString() : null,
+                welcomeSentAt: p.welcomeSentAt ? p.welcomeSentAt.toISOString() : null,
+                welcomeSentByName: p.welcomeSentByName ?? null,
             };
         });
 
@@ -491,6 +498,8 @@ export interface RegistryDiscordEntry {
     recruitedById: string | null;
     trialValidated: boolean;
     trialEndsAt: string | null;
+    welcomeSentAt: string | null;
+    welcomeSentByName: string | null;
     mules: MemberAltInfo[];
     comments: RegistryComment[];
 }
@@ -687,6 +696,8 @@ export async function getMemberRegistryDiscordIndex(
                           recruitedById: entry.recruitedById,
                           trialValidated: entry.trialValidated,
                           trialEndsAt: entry.trialEndsAt ? entry.trialEndsAt.toISOString() : null,
+                          welcomeSentAt: entry.welcomeSentAt ? entry.welcomeSentAt.toISOString() : null,
+                          welcomeSentByName: entry.welcomeSentByName ?? null,
                           mules: normalizeMules(entry.altPseudos),
                           comments: commentsByDiscordId.get(discordId) ?? [],
                       }

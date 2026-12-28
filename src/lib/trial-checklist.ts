@@ -184,6 +184,40 @@ export function fillWelcomeTemplate(template: string, vars: WelcomeTemplateVars)
     return replaced.slice(0, 3000);
 }
 
+export type WelcomePreviewPart = { kind: "text"; text: string } | { kind: "mention"; text: string };
+
+/**
+ * Transforme les mentions Discord brutes (`<@id>` ou `<@!id>`) en segments lisibles
+ * pour l'aperçu UI (jamais de snowflake brut à l'écran).
+ */
+export function splitWelcomePreviewParts(template: string, displayName: string): WelcomePreviewPart[] {
+    const safe = typeof template === "string" ? template : "";
+    const label = displayName.trim() ? `@${displayName.trim()}` : "@Membre";
+    const parts: WelcomePreviewPart[] = [];
+    const regex = /<@!?\d{5,25}>/g;
+    let lastIndex = 0;
+    let match: RegExpExecArray | null;
+    while ((match = regex.exec(safe)) !== null) {
+        if (match.index > lastIndex) {
+            parts.push({ kind: "text", text: safe.slice(lastIndex, match.index) });
+        }
+        parts.push({ kind: "mention", text: label });
+        lastIndex = regex.lastIndex;
+    }
+    if (lastIndex < safe.length) {
+        parts.push({ kind: "text", text: safe.slice(lastIndex) });
+    }
+    return parts.length > 0 ? parts : [{ kind: "text", text: safe }];
+}
+
+/** Ajoute un mot personnel du staff à la description d'embed sans modifier le modèle. */
+export function appendWelcomePersonalNote(description: string, personalNote?: string | null): string {
+    const note = typeof personalNote === "string" ? personalNote.trim().slice(0, 400) : "";
+    if (!note) return description.slice(0, 3400);
+    const separator = description.trim().length > 0 ? "\n\n" : "";
+    return `${description}${separator}💬 ${note}`.slice(0, 3400);
+}
+
 /** Ne garde que les rôles explicitement autorisés par la whitelist de la guilde. */
 export function filterAllowedPingRoleIds(
     requested: readonly (string | null | undefined)[],

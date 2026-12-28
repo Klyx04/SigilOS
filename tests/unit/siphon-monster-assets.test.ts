@@ -110,6 +110,13 @@ describe("route cron de siphon — contrat", () => {
         expect(src).toContain("report.icons.planned = iconPlan.slice.length");
     });
 
+    it("passe en veille quand le pack d'icônes client F7 est installé (mode images=client)", () => {
+        expect(src).toContain("isLegacyWriterDormant(\"images\")");
+        expect(src).toContain("readGameDataIconPackStatus");
+        expect(src).toContain("skipped: true");
+        expect(src).toContain("icons-client-f7");
+    });
+
     it("traite les manquants AVANT le découpage (les nouveaux donjons ne sont jamais noyés)", () => {
         // 140 entrées déjà en cache puis 10 nouvelles : le slice de 100 doit prendre les 10 nouvelles.
         const entries = Array.from({ length: 150 }, (_, index) => `gfx-${index}`);

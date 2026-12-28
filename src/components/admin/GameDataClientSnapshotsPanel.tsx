@@ -16,7 +16,10 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { getGameDataClientSnapshotsAction } from "@/server/actions/game-data-snapshot-actions";
+import {
+    getGameDataClientSnapshotsAction,
+    getGameDataIconPackStatusAction,
+} from "@/server/actions/game-data-snapshot-actions";
 import {
     getGameDataChangelogConfigAction,
     publishGameDataChangelogAction,
@@ -27,6 +30,11 @@ import {
 } from "@/server/actions/game-data-audit-actions";
 import type { GameDataClientSnapshotView } from "@/lib/game-data-client-snapshots";
 import type { GameDataAuditReport, GameDataAuditSample } from "@/lib/game-data-audit";
+import {
+    GAME_DATA_ICON_FAMILIES,
+    GAME_DATA_ICON_FAMILY_LABEL,
+    type GameDataIconPackStatusView,
+} from "@/lib/game-data-icon-pack";
 import type { GameDataJournalDataset } from "@/lib/game-data-changelog";
 import { GameDataChangeLogModal } from "./GameDataChangeLogModal";
 
@@ -132,17 +140,26 @@ export function GameDataClientSnapshotsPanel({
     const [audit, setAudit] = useState<GameDataAuditReport | null>(null);
     const [auditBusy, setAuditBusy] = useState(false);
     const [auditOpenFamily, setAuditOpenFamily] = useState<string | null>(null);
+    const [iconPack, setIconPack] = useState<GameDataIconPackStatusView | null | undefined>(undefined);
+    const [iconPackState, setIconPackState] = useState<"loading" | "ready" | "error">("loading");
 
     const load = useCallback(async () => {
         setBusy(true);
         try {
-            const [res, config, auditRes] = await Promise.all([
+            const [res, config, auditRes, iconRes] = await Promise.all([
                 getGameDataClientSnapshotsAction(variant === "compact" ? 1 : 10),
                 getGameDataChangelogConfigAction(),
                 variant === "full" ? getGameDataAuditReportAction() : Promise.resolve({ success: false } as const),
+                getGameDataIconPackStatusAction(),
             ]);
             if (config.success && config.data) setChannelConfigured(config.data.channelConfigured);
             if (auditRes && auditRes.success && "data" in auditRes) setAudit(auditRes.data ?? null);
+            if (iconRes.success && "data" in iconRes) {
+                setIconPack(iconRes.data ?? null);
+                setIconPackState("ready");
+            } else {
+                setIconPackState("error");
+            }
             if (res.success && res.data) {
                 setSnapshots(res.data);
                 setError(null);
@@ -252,6 +269,20 @@ export function GameDataClientSnapshotsPanel({
                 <p className="mt-1 text-[11px] text-muted-foreground">
                     Snapshots poussés par l&apos;outil privé (PC) — aucune écriture dans les données de jeu.
                 </p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    Icônes client F7 :{" "}
+                    {iconPackState === "loading" ? (
+                        "lecture…"
+                    ) : iconPack ? (
+                        <span className="font-bold text-foreground">
+                            {iconPack.clientVersion} · {iconPack.totalEntries.toLocaleString("fr-FR")} fichiers
+                        </span>
+                    ) : iconPackState === "error" ? (
+                        <span className="text-danger">état indisponible</span>
+                    ) : (
+                        "aucun pack installé"
+                    )}
+                </p>
             </div>
         );
     }
@@ -297,6 +328,53 @@ export function GameDataClientSnapshotsPanel({
             {error ? (
                 <p className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-xs text-danger">{error}</p>
             ) : null}
+
+            <section className="min-w-0 space-y-2 rounded-xl border border-border/70 bg-card/60 p-4">
+                <h4 className="flex items-center gap-2 text-sm font-bold text-foreground">
+                    <HardDrive className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                    Icônes client (F7)
+                </h4>
+                {iconPackState === "loading" ? (
+                    <p className="text-[11px] text-muted-foreground">Lecture de l&apos;état du pack…</p>
+                ) : iconPack ? (
+                    <>
+                        <p className="text-[11px] text-muted-foreground">
+                            Pack client <strong className="text-foreground">{iconPack.clientVersion}</strong>{" "}
+                            ({iconPack.scale}) installé le {formatWhen(iconPack.installedAt)} ·{" "}
+                            {iconPack.totalEntries.toLocaleString("fr-FR")} fichiers ·{" "}
+                            {formatBytes(iconPack.totalBytes)}
+                        </p>
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                            {GAME_DATA_ICON_FAMILIES.map((family) => (
+                                <div key={family} className="rounded-lg border border-border/60 bg-surface/40 px-2.5 py-1.5">
+                                    <p className="truncate text-[10px] uppercase tracking-wide text-muted-foreground">
+                                        {GAME_DATA_ICON_FAMILY_LABEL[family]}
+                                    </p>
+                                    <p className="text-xs font-bold text-foreground">
+                                        {iconPack.counts[family].toLocaleString("fr-FR")}
+                                    </p>
+                                    <p className="text-[10px] text-muted-foreground">
+                                        {formatBytes(iconPack.bytes[family])}
+                                    </p>
+                                </div>
+                            ))}
+                        </div>
+                        {iconPack.lastRun ? (
+                            <p className="text-[11px] text-muted-foreground">
+                                Dernière application : {iconPack.lastRun.written.toLocaleString("fr-FR")} écrite(s),{" "}
+                                {iconPack.lastRun.unchanged.toLocaleString("fr-FR")} inchangée(s),{" "}
+                                {iconPack.lastRun.archived.toLocaleString("fr-FR")} archivée(s).
+                            </p>
+                        ) : null}
+                    </>
+                ) : iconPackState === "error" ? (
+                    <p className="text-[11px] text-danger">État du pack d&apos;icônes indisponible.</p>
+                ) : (
+                    <p className="text-[11px] text-muted-foreground">
+                        Aucun pack d&apos;icônes client installé : le repli local et le siphon DofusDB restent actifs.
+                    </p>
+                )}
+            </section>
 
             <section className="min-w-0 space-y-3 rounded-xl border border-border/70 bg-card/60 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">

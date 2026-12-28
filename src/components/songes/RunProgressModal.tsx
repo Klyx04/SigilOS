@@ -13,8 +13,17 @@ import {
 import { updateCurrentFloor } from "@/server/actions/songes/dream-run-actions";
 import { PALIERS } from "@/lib/songes/types";
 import { cn } from "@/lib/utils";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { toast } from "sonner";
-import { Loader2, CheckCircle2, ChevronRight, Sparkles } from "lucide-react";
+import { Loader2, CheckCircle2, ChevronRight, Moon } from "lucide-react";
+
+const PALIER_TONE = [
+    "border-success/40 bg-success/10 text-success",
+    "border-info/40 bg-info/10 text-info",
+    "border-warning/40 bg-warning/10 text-warning",
+    "border-warning/50 bg-warning/15 text-warning",
+    "border-danger/40 bg-danger/10 text-danger",
+] as const;
 
 interface RunProgressModalProps {
     isOpen: boolean;
@@ -37,7 +46,7 @@ export function RunProgressModal({
 
     const handleFloorClick = async (floor: number) => {
         if (floor === currentFloor) return;
-        
+
         setIsUpdating(true);
         try {
             const result = await updateCurrentFloor(guildId, runId, floor);
@@ -57,139 +66,134 @@ export function RunProgressModal({
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="sm:max-w-2xl bg-background border-border text-foreground overflow-hidden p-0">
-                <div className="relative z-10 p-6">
-                    <DialogHeader className="mb-6">
-                        <DialogTitle className="text-xl font-semibold flex items-center gap-2">
-                            <Sparkles className="w-5 h-5 text-info" />
+            <DialogContent
+                {...DA_DASHBOARD_SCOPE}
+                overlayClassName="da-modal-scrim"
+                className="da-modal da-portal da-songes-modal w-[min(95vw,44rem)] max-w-2xl gap-0 overflow-hidden p-0"
+            >
+                <div className="da-modal-head pr-10">
+                    <DialogHeader>
+                        <DialogTitle className="da-modal-title flex items-center gap-2">
+                            <Moon className="h-4 w-4 text-info" aria-hidden="true" />
                             Progression du Rêve
                         </DialogTitle>
-                        <DialogDescription className="text-muted-foreground">
+                        <DialogDescription className="da-modal-sub mt-1">
                             Sélectionnez l'étage actuel de la run pour mettre à jour la progression.
                         </DialogDescription>
                     </DialogHeader>
+                </div>
 
-                    <div className="space-y-6 max-h-[60vh] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent">
-                        {PALIERS.map((palier, idx) => {
-                            const isCurrentPalier = palier.etages.includes(currentFloor as never);
-                            const lastFloor = palier.etages[palier.etages.length - 1];
-                            const isCompleted = currentFloor > lastFloor;
+                <div className="da-modal-body relative space-y-5">
+                    {PALIERS.map((palier, idx) => {
+                        const isCurrentPalier = palier.etages.includes(currentFloor as never);
+                        const lastFloor = palier.etages[palier.etages.length - 1];
+                        const isCompleted = currentFloor > lastFloor;
+                        const tone = PALIER_TONE[idx] ?? PALIER_TONE[0];
 
-                            return (
-                                <div key={palier.id} className="relative group">
-                                    <div className="flex items-center gap-3 mb-3">
-                                        <div 
-                                            className={cn(
-                                                "relative w-10 h-10 rounded-lg border-2 flex items-center justify-center overflow-hidden transition-all",
-                                                isCurrentPalier ? " border-current" : "opacity-40 border-border"
-                                            )}
-                                            style={{ 
-                                                color: palier.couleur,
-                                                borderColor: isCurrentPalier ? palier.couleur : undefined,
-                                                // @ts-ignore
-                                                "--color": palier.couleur
-                                            }}
-                                        >
-                                            <div className="absolute inset-0 opacity-40">
-                                                <Image
-                                                    src={`/assets/missions/${
-                                                        palier.id <= 3 ? `reve${palier.id}` : 
-                                                        palier.id === 4 ? "paradoxe1" : "cauchemar1"
-                                                    }.png`}
-                                                    alt="Icon"
-                                                    fill
-                                                    className="object-contain p-1"
-                                                />
-                                            </div>
-                                            <span className="relative z-10 text-caption font-semibold">
-                                                {["I", "II", "III", "IV", "V"][idx]}
-                                            </span>
-                                        </div>
-                                        <h3 className={cn(
-                                            "text-xs font-semibold uppercase tracking-wider transition-opacity",
-                                            isCurrentPalier ? "opacity-100" : "opacity-40"
-                                        )} style={{ color: palier.couleur }}>
-                                            {palier.nom}
-                                        </h3>
-                                        {isCompleted && <CheckCircle2 className="w-4 h-4 text-success opacity-50" />}
-                                    </div>
-
-                                    <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2">
-                                        {palier.etages.map((floor) => {
-                                            const isActive = floor === currentFloor;
-                                            const isDone = floor < currentFloor;
-
-                                            return (
-                                                <button
-                                                    key={floor}
-                                                    disabled={isUpdating}
-                                                    onClick={() => handleFloorClick(floor)}
-                                                    className={cn(
-                                                        "relative h-12 flex flex-col items-center justify-center rounded-md border transition-colors disabled:opacity-50",
-                                                        isActive
-                                                            ? "bg-info/15 border-info/40 text-info"
-                                                            : isDone
-                                                                ? "bg-surface border-border text-muted-foreground"
-                                                                : "bg-elevated/60 border-border text-foreground/70 hover:border-border-strong hover:bg-surface"
-                                                    )}
-                                                >
-                                                    <span className="text-sm font-semibold">{floor}</span>
-                                                    {isDone && <div className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-success/40" />}
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-                                    
-                                    {idx < PALIERS.length - 1 && (
-                                        <div className="flex justify-center my-4 opacity-10">
-                                            <ChevronRight className="w-4 h-4 rotate-90" />
-                                        </div>
-                                    )}
-                                </div>
-                            );
-                        })}
-
-                        {/* Special Floor: Final Boss */}
-                        <div className="pt-4 border-t border-border">
-                            <button
-                                disabled={isUpdating}
-                                onClick={() => handleFloorClick(26)}
-                                className={cn(
-                                    "w-full h-16 rounded-lg border-2 flex items-center justify-center gap-4 transition-all disabled:opacity-50",
-                                    currentFloor === 26
-                                        ? "bg-warning text-warning-foreground border-warning "
-                                        : "bg-warning/10 border-warning/20 text-warning hover:bg-warning/20"
-                                )}
-                            >
-                                <div className="flex items-center gap-4">
-                                    <div className="relative w-10 h-10 shrink-0">
+                        return (
+                            <div key={palier.id} className="space-y-2.5">
+                                <div className="flex items-center gap-2.5">
+                                    <div
+                                        className={cn(
+                                            "relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-lg border",
+                                            isCurrentPalier ? tone : "border-border bg-surface opacity-60",
+                                        )}
+                                    >
                                         <Image
-                                            src="/assets/dofus/modules/bestiary.png"
-                                            alt="Boss"
+                                            src={`/assets/missions/${
+                                                palier.id <= 3 ? `reve${palier.id}` :
+                                                palier.id === 4 ? "paradoxe1" : "cauchemar1"
+                                            }.png`}
+                                            alt=""
                                             fill
-                                            className="object-contain"
+                                            className="object-contain p-1"
                                         />
+                                        <span className="relative z-10 rounded bg-background/70 px-1 text-[10px] font-bold text-foreground">
+                                            {["I", "II", "III", "IV", "V"][idx]}
+                                        </span>
                                     </div>
-                                    <div className="flex flex-col items-start">
-                                        <span className="text-lg font-semibold uppercase tracking-wider">Combat Final</span>
-                                        <span className="text-caption font-bold opacity-60 uppercase tracking-wider">Étage 26+</span>
-                                    </div>
+                                    <h3 className={cn("text-sm font-semibold", isCurrentPalier ? "text-foreground" : "text-muted-foreground")}>
+                                        {palier.nom}
+                                    </h3>
+                                    {isCompleted && <CheckCircle2 className="h-4 w-4 text-success" aria-hidden="true" />}
                                 </div>
-                                {currentFloor === 26 && <CheckCircle2 className="w-6 h-6" />}
-                            </button>
+
+                                <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 md:grid-cols-8">
+                                    {palier.etages.map((floor) => {
+                                        const isActive = floor === currentFloor;
+                                        const isDone = floor < currentFloor;
+
+                                        return (
+                                            <button
+                                                key={floor}
+                                                type="button"
+                                                disabled={isUpdating}
+                                                aria-pressed={isActive}
+                                                onClick={() => handleFloorClick(floor)}
+                                                className={cn(
+                                                    "relative flex h-11 flex-col items-center justify-center rounded-lg border text-sm font-semibold transition-colors disabled:opacity-50",
+                                                    isActive
+                                                        ? "border-info/50 bg-info/15 text-info"
+                                                        : isDone
+                                                            ? "border-border bg-surface text-muted-foreground"
+                                                            : "border-border bg-elevated text-foreground hover:border-border-strong hover:bg-surface",
+                                                )}
+                                            >
+                                                <span>{floor}</span>
+                                                {isDone && <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+
+                                {idx < PALIERS.length - 1 && (
+                                    <div className="flex justify-center pt-1 text-muted-foreground">
+                                        <ChevronRight className="h-4 w-4 rotate-90" aria-hidden="true" />
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    })}
+
+                    {/* Étage spécial : combat final */}
+                    <div className="border-t border-border pt-4">
+                        <button
+                            type="button"
+                            disabled={isUpdating}
+                            aria-pressed={currentFloor === 26}
+                            onClick={() => handleFloorClick(26)}
+                            className={cn(
+                                "flex min-h-[64px] w-full items-center justify-center gap-3 rounded-lg border px-4 py-3 transition-colors disabled:opacity-50",
+                                currentFloor === 26
+                                    ? "border-warning bg-warning/20 text-foreground"
+                                    : "border-warning/30 bg-warning/10 text-foreground hover:border-warning/50 hover:bg-warning/15",
+                            )}
+                        >
+                            <div className="relative h-10 w-10 shrink-0">
+                                <Image
+                                    src="/assets/dofus/modules/bestiary.png"
+                                    alt=""
+                                    fill
+                                    className="object-contain"
+                                />
+                            </div>
+                            <div className="flex flex-col items-start">
+                                <span className="text-sm font-semibold">Combat Final</span>
+                                <span className="text-xs text-muted-foreground">Étage 26+</span>
+                            </div>
+                            {currentFloor === 26 && <CheckCircle2 className="h-5 w-5 text-warning" aria-hidden="true" />}
+                        </button>
+                    </div>
+                </div>
+
+                {isUpdating && (
+                    <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/80">
+                        <div className="flex flex-col items-center gap-2">
+                            <Loader2 className="h-8 w-8 animate-spin text-info" aria-hidden="true" />
+                            <span className="text-xs font-semibold text-info">Modification...</span>
                         </div>
                     </div>
-
-                    {/* Loader Overlay */}
-                    {isUpdating && (
-                        <div className="absolute inset-0 bg-background/80 z-50 flex items-center justify-center">
-                            <div className="flex flex-col items-center gap-3">
-                                <Loader2 className="w-10 h-10 text-info animate-spin" />
-                                <span className="text-xs font-semibold uppercase tracking-wider text-info/80">Modification...</span>
-                            </div>
-                        </div>
-                    )}
-                </div>
+                )}
             </DialogContent>
         </Dialog>
     );

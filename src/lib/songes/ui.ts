@@ -9,15 +9,15 @@
  */
 export const SONGES_BUTTON = {
     /** Action principale (créer, enregistrer, avancer). */
-    primary: "bg-info/15 text-info border border-info/30 hover:bg-info hover:text-info-foreground font-black",
+    primary: "bg-info/15 text-info border border-info/30 hover:bg-info hover:text-info-foreground font-semibold transition-colors",
     /** Action secondaire : VISIBLE et bordée (jamais un lien nu sur fond sombre). */
-    secondary: "border border-border-strong bg-elevated text-foreground hover:bg-surface font-bold",
+    secondary: "border border-border-strong bg-elevated text-foreground hover:bg-surface font-semibold transition-colors",
     /** Action de clôture (fin de run : bilan). */
-    close: "bg-warning/15 text-warning border border-warning/30 hover:bg-warning/25 font-black",
+    close: "bg-warning/15 text-warning border border-warning/30 hover:bg-warning/25 font-semibold transition-colors",
     /** Action destructrice (quitter, refuser). */
-    danger: "border border-danger/40 bg-danger/10 text-danger hover:bg-danger hover:text-danger-foreground font-bold",
+    danger: "border border-danger/40 bg-danger/10 text-danger hover:bg-danger hover:text-danger-foreground font-semibold transition-colors",
     /** Action tertiaire : bordée elle aussi (annuler), simplement plus discrète. */
-    ghost: "border border-border bg-transparent text-muted-foreground hover:text-foreground hover:bg-surface",
+    ghost: "border border-border bg-transparent text-muted-foreground hover:text-foreground hover:bg-surface font-semibold transition-colors",
 } as const;
 
 export type SongesButtonVariant = keyof typeof SONGES_BUTTON;

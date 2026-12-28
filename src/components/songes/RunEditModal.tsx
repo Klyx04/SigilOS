@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { DateTimePicker } from "@/components/ui/date-time-picker";
 import { SongesPicto } from "./SongesPicto";
 import { SONGES_BUTTON } from "@/lib/songes/ui";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { toLocalDateTimeInput } from "@/lib/date-utils";
 import {
     Dialog,
@@ -90,100 +91,113 @@ export function RunEditModal({ isOpen, onClose, guildId, run, initialLeaderClass
 
     return (
         <Dialog open={isOpen} onOpenChange={(o) => { if (!o && !pending) onClose(); }}>
-            <DialogContent className="bg-background border-border text-foreground sm:max-w-md max-h-[85vh] overflow-y-auto">
-                <DialogHeader>
-                    <DialogTitle className="text-xl font-semibold flex items-center gap-2 uppercase tracking-tight">
-                        <Pencil className="w-5 h-5 text-info" />
-                        Modifier la Run
-                    </DialogTitle>
-                </DialogHeader>
-                <div className="py-4 space-y-5">
-                    <div className="space-y-2">
-                        <label className="text-caption font-semibold text-muted-foreground uppercase tracking-wider">Difficulté</label>
-                        <Select value={difficulty} onValueChange={setDifficulty}>
-                            <SelectTrigger className="w-full bg-surface border-border text-sm font-medium">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent className="bg-background border-border z-[200]">
-                                {Object.entries(DIFFICULTIES).map(([key, d]) => (
-                                    <SelectItem key={key} value={key}>
-                                        <span className="flex items-center gap-2">
-                                            <SongesPicto asset={d.asset} size={16} title={d.label} />
-                                            {d.label}
-                                        </span>
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
+            <DialogContent
+                {...DA_DASHBOARD_SCOPE}
+                overlayClassName="da-modal-scrim"
+                className="da-modal da-portal da-songes-modal w-[min(95vw,34rem)] max-w-xl gap-0 overflow-hidden p-0"
+            >
+                <div className="da-modal-head pr-10">
+                    <DialogHeader>
+                        <DialogTitle className="da-modal-title flex items-center gap-2">
+                            <Pencil className="h-4 w-4 text-info" aria-hidden="true" />
+                            Modifier la Run
+                        </DialogTitle>
+                    </DialogHeader>
+                </div>
 
-                    <div className="space-y-2">
-                        <label className="text-caption font-semibold text-foreground/40 uppercase tracking-wider">Épreuve (optionnel)</label>
-                        <Select value={epreuveCode} onValueChange={setEpreuveCode}>
-                            <SelectTrigger className="w-full bg-surface border-border text-sm font-medium">
-                                <SelectValue placeholder="Run standard" />
-                            </SelectTrigger>
-                            <SelectContent className="bg-background border-border z-[200]">
-                                <SelectItem value="">Run standard</SelectItem>
-                                {EPREUVES_SONGE.map((e) => (
-                                    <SelectItem key={e.code} value={e.code}>
-                                        <span className="flex items-center gap-2">
-                                            <SongesPicto asset={e.asset} size={16} title={e.label} />
-                                            {e.label}
-                                        </span>
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                        {!epreuveCode && (
-                            <div className="space-y-1.5">
-                                <label className="text-caption font-semibold text-foreground/40 uppercase tracking-wider">Objectifs</label>
-                                <div className="grid grid-cols-1 gap-2">
-                                    {Object.entries(OBJECTIVES).map(([key, obj]) => (
-                                        <button
-                                            key={key}
-                                            type="button"
-                                            onClick={() => toggleObjective(key)}
-                                            className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-left transition-colors ${
-                                                objectives.includes(key)
-                                                    ? "bg-info/15 border-info/40 text-foreground"
-                                                    : "bg-surface border-border text-foreground/60 hover:border-border-strong"
-                                            }`}
-                                        >
-                                            <SongesPicto asset={obj.asset} size={18} title={obj.label} />
-                                            <span className="text-xs font-bold">{obj.label}</span>
-                                        </button>
+                <div className="da-modal-body space-y-4">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-semibold text-muted-foreground">Difficulté</label>
+                            <Select value={difficulty} onValueChange={setDifficulty}>
+                                <SelectTrigger className="w-full border-border bg-surface text-sm font-medium">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent className="z-[200] border-border bg-background">
+                                    {Object.entries(DIFFICULTIES).map(([key, d]) => (
+                                        <SelectItem key={key} value={key}>
+                                            <span className="flex items-center gap-2">
+                                                <SongesPicto asset={d.asset} size={16} title={d.label} />
+                                                {d.label}
+                                            </span>
+                                        </SelectItem>
                                     ))}
-                                </div>
+                                </SelectContent>
+                            </Select>
+                        </div>
+
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-semibold text-muted-foreground">Épreuve (optionnel)</label>
+                            <Select value={epreuveCode} onValueChange={setEpreuveCode}>
+                                <SelectTrigger className="w-full border-border bg-surface text-sm font-medium">
+                                    <SelectValue placeholder="Run standard" />
+                                </SelectTrigger>
+                                <SelectContent className="z-[200] border-border bg-background">
+                                    <SelectItem value="">Run standard</SelectItem>
+                                    {EPREUVES_SONGE.map((e) => (
+                                        <SelectItem key={e.code} value={e.code}>
+                                            <span className="flex items-center gap-2">
+                                                <SongesPicto asset={e.asset} size={16} title={e.label} />
+                                                {e.label}
+                                            </span>
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+
+                    {!epreuveCode && (
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-semibold text-muted-foreground">Objectifs</label>
+                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                {Object.entries(OBJECTIVES).map(([key, obj]) => (
+                                    <button
+                                        key={key}
+                                        type="button"
+                                        onClick={() => toggleObjective(key)}
+                                        aria-pressed={objectives.includes(key)}
+                                        className={`flex min-h-[44px] items-center gap-2 rounded-lg border px-3 py-2 text-left transition-colors ${
+                                            objectives.includes(key)
+                                                ? "border-info/40 bg-info/10 text-foreground"
+                                                : "border-border bg-surface text-muted-foreground hover:border-border-strong hover:text-foreground"
+                                        }`}
+                                    >
+                                        <SongesPicto asset={obj.asset} size={18} title={obj.label} />
+                                        <span className="text-xs font-semibold">{obj.label}</span>
+                                    </button>
+                                ))}
                             </div>
-                        )}
-                    </div>
+                        </div>
+                    )}
 
-                    <div className="space-y-2">
-                        <label className="text-caption font-semibold text-foreground/40 uppercase tracking-wider">
-                            Date de départ <span className="normal-case font-medium">(optionnel)</span>
-                        </label>
-                        {/* Même sélecteur que le reste de l'app : « Sans heure » possible,
-                            et aucune date = « Sans date pour l'instant » (jamais un 21:00
-                            inventé qui faisait croire à un départ programmé). */}
-                        <DateTimePicker
-                            value={scheduledAt}
-                            onChange={setScheduledAt}
-                            timeOptional
-                            placeholder="Sans date pour l'instant"
-                        />
-                    </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_9rem]">
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-semibold text-muted-foreground">
+                                Date de départ <span className="font-normal">(optionnel)</span>
+                            </label>
+                            {/* Même sélecteur que le reste de l'app : « Sans heure » possible,
+                                et aucune date = « Sans date pour l'instant » (jamais un 21:00
+                                inventé qui faisait croire à un départ programmé). */}
+                            <DateTimePicker
+                                value={scheduledAt}
+                                onChange={setScheduledAt}
+                                timeOptional
+                                placeholder="Sans date pour l'instant"
+                            />
+                        </div>
 
-                    <div className="space-y-2">
-                        <label className="text-caption font-semibold text-foreground/40 uppercase tracking-wider">Étage actuel (0-26)</label>
-                        <Input
-                            type="number"
-                            min={0}
-                            max={26}
-                            value={currentFloor}
-                            onChange={(e) => setCurrentFloor(e.target.value)}
-                            className="bg-surface border-border text-sm"
-                        />
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-semibold text-muted-foreground">Étage actuel (0-26)</label>
+                            <Input
+                                type="number"
+                                min={0}
+                                max={26}
+                                value={currentFloor}
+                                onChange={(e) => setCurrentFloor(e.target.value)}
+                                className="border-border bg-surface text-sm"
+                            />
+                        </div>
                     </div>
 
                     <CreatorClassSelector
@@ -193,12 +207,14 @@ export function RunEditModal({ isOpen, onClose, guildId, run, initialLeaderClass
                         label="Ta classe pour cette run"
                         description="Seuls ton personnage principal et tes mules du profil SigilOS sont proposés."
                     />
-
                 </div>
-                <div className="flex justify-end gap-3 mt-4">
-                    <Button variant="ghost" onClick={onClose} disabled={pending} className={SONGES_BUTTON.ghost}>Annuler</Button>
-                    <Button onClick={handleSubmit} disabled={pending} className={SONGES_BUTTON.primary}>
-                        {pending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Pencil className="w-4 h-4 mr-2" />}
+
+                <div className="da-modal-foot gap-2">
+                    <Button variant="ghost" onClick={onClose} disabled={pending} className={`${SONGES_BUTTON.ghost} h-10`}>
+                        Annuler
+                    </Button>
+                    <Button onClick={handleSubmit} disabled={pending} className={`${SONGES_BUTTON.primary} h-10`}>
+                        {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Pencil className="mr-2 h-4 w-4" aria-hidden="true" />}
                         Enregistrer
                     </Button>
                 </div>
@@ -206,4 +222,3 @@ export function RunEditModal({ isOpen, onClose, guildId, run, initialLeaderClass
         </Dialog>
     );
 }
-

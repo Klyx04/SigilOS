@@ -6091,6 +6091,7 @@ html.light [data-da="wakfu"].da-sidebar .da-side-medallion {
 [data-da="wakfu"].da-commandes-header,
 [data-da="wakfu"].da-songes-header,
 [data-da="wakfu"].da-planning-header,
+[data-da="wakfu"].da-galerie-header,
 [data-da="wakfu"].da-ladder-header,
 [data-da="wakfu"].da-admin-header {
   position: relative;
@@ -6121,6 +6122,7 @@ html.light [data-da="wakfu"].da-sidebar .da-side-medallion {
 [data-da="wakfu"].da-commandes-header .da-module-scene::after,
 [data-da="wakfu"].da-songes-header .da-module-scene::after,
 [data-da="wakfu"].da-planning-header .da-module-scene::after,
+[data-da="wakfu"].da-galerie-header .da-module-scene::after,
 [data-da="wakfu"].da-ladder-header .da-module-scene::after,
 [data-da="wakfu"].da-admin-header .da-module-scene::after {
   content: "";
@@ -6141,6 +6143,7 @@ html.light [data-da="wakfu"].da-defis-header .da-module-scene::after,
 html.light [data-da="wakfu"].da-commandes-header .da-module-scene::after,
 html.light [data-da="wakfu"].da-songes-header .da-module-scene::after,
 html.light [data-da="wakfu"].da-planning-header .da-module-scene::after,
+html.light [data-da="wakfu"].da-galerie-header .da-module-scene::after,
 html.light [data-da="wakfu"].da-ladder-header .da-module-scene::after,
 html.light [data-da="wakfu"].da-admin-header .da-module-scene::after {
   background:
@@ -6158,6 +6161,7 @@ html.light [data-da="wakfu"].da-admin-header .da-module-scene::after {
 [data-da="wakfu"].da-commandes-header .da-module-icon,
 [data-da="wakfu"].da-songes-header .da-module-icon,
 [data-da="wakfu"].da-planning-header .da-module-icon,
+[data-da="wakfu"].da-galerie-header .da-module-icon,
 [data-da="wakfu"].da-ladder-header .da-module-icon,
 [data-da="wakfu"].da-admin-header .da-module-icon {
   width: 58px;
@@ -6178,6 +6182,7 @@ html.light [data-da="wakfu"].da-admin-header .da-module-scene::after {
 [data-da="wakfu"].da-commandes-header .da-module-icon img,
 [data-da="wakfu"].da-songes-header .da-module-icon img,
 [data-da="wakfu"].da-planning-header .da-module-icon img,
+[data-da="wakfu"].da-galerie-header .da-module-icon img,
 [data-da="wakfu"].da-ladder-header .da-module-icon img,
 [data-da="wakfu"].da-admin-header .da-module-icon img {
   padding: 7px;
@@ -6190,6 +6195,7 @@ html.light [data-da="wakfu"].da-admin-header .da-module-scene::after {
 [data-da="wakfu"].da-commandes-header .da-title,
 [data-da="wakfu"].da-songes-header .da-title,
 [data-da="wakfu"].da-planning-header .da-title,
+[data-da="wakfu"].da-galerie-header .da-title,
 [data-da="wakfu"].da-ladder-header .da-title,
 [data-da="wakfu"].da-admin-header .da-title {
   margin: 0;
@@ -6202,7 +6208,7 @@ html.light [data-da="wakfu"].da-admin-header .da-module-scene::after {
   color: var(--da-ink);
   text-shadow: 0 2px 0 var(--da-outline);
 }
-html.light [data-da="wakfu"].da-dj-header .da-title, html.light [data-da="wakfu"].da-pilotage-header .da-title, html.light [data-da="wakfu"].da-succes-header .da-title, html.light [data-da="wakfu"].da-encyclo-header .da-title, html.light [data-da="wakfu"].da-defis-header .da-title, html.light [data-da="wakfu"].da-commandes-header .da-title, html.light [data-da="wakfu"].da-songes-header .da-title, html.light [data-da="wakfu"].da-planning-header .da-title, html.light [data-da="wakfu"].da-ladder-header .da-title, html.light [data-da="wakfu"].da-admin-header .da-title { text-shadow: none; }
+html.light [data-da="wakfu"].da-dj-header .da-title, html.light [data-da="wakfu"].da-pilotage-header .da-title, html.light [data-da="wakfu"].da-succes-header .da-title, html.light [data-da="wakfu"].da-encyclo-header .da-title, html.light [data-da="wakfu"].da-defis-header .da-title, html.light [data-da="wakfu"].da-commandes-header .da-title, html.light [data-da="wakfu"].da-songes-header .da-title, html.light [data-da="wakfu"].da-planning-header .da-title, html.light [data-da="wakfu"].da-ladder-header .da-title, html.light [data-da="wakfu"].da-admin-header .da-title, html.light [data-da="wakfu"].da-dj-header .da-title, html.light [data-da="wakfu"].da-pilotage-header .da-title, html.light [data-da="wakfu"].da-succes-header .da-title, html.light [data-da="wakfu"].da-encyclo-header .da-title, html.light [data-da="wakfu"].da-defis-header .da-title, html.light [data-da="wakfu"].da-commandes-header .da-title, html.light [data-da="wakfu"].da-songes-header .da-title, html.light [data-da="wakfu"].da-galerie-header .da-title, html.light [data-da="wakfu"].da-ladder-header .da-title, html.light [data-da="wakfu"].da-admin-header .da-title { text-shadow: none; }
 [data-da="wakfu"].da-dj-header .da-title::after,
 [data-da="wakfu"].da-pilotage-header .da-title::after,
 [data-da="wakfu"].da-succes-header .da-title::after,
@@ -6211,6 +6217,7 @@ html.light [data-da="wakfu"].da-dj-header .da-title, html.light [data-da="wakfu"
 [data-da="wakfu"].da-commandes-header .da-title::after,
 [data-da="wakfu"].da-songes-header .da-title::after,
 [data-da="wakfu"].da-planning-header .da-title::after,
+[data-da="wakfu"].da-galerie-header .da-title::after,
 [data-da="wakfu"].da-ladder-header .da-title::after,
 [data-da="wakfu"].da-admin-header .da-title::after {
   content: "";
@@ -6231,6 +6238,7 @@ html.light [data-da="wakfu"].da-dj-header .da-title, html.light [data-da="wakfu"
 [data-da="wakfu"].da-commandes-header p,
 [data-da="wakfu"].da-songes-header p,
 [data-da="wakfu"].da-planning-header p,
+[data-da="wakfu"].da-galerie-header p,
 [data-da="wakfu"].da-ladder-header p,
 [data-da="wakfu"].da-admin-header p {
   max-width: 62ch;
@@ -6245,6 +6253,7 @@ html.light [data-da="wakfu"].da-dj-header .da-title, html.light [data-da="wakfu"
 [data-da="wakfu"].da-commandes-header > div:last-child,
 [data-da="wakfu"].da-songes-header > div:last-child,
 [data-da="wakfu"].da-planning-header > div:last-child,
+[data-da="wakfu"].da-galerie-header > div:last-child,
 [data-da="wakfu"].da-ladder-header > div:last-child,
 [data-da="wakfu"].da-admin-header > div:last-child { border-color: var(--da-line); }
 
@@ -9273,4 +9282,278 @@ html.light [data-da="wakfu"] .da-profil-hero::before {
   outline: none;
   border-color: var(--da-acc2);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--da-acc2) 35%, transparent);
+}
+
+
+/* ── Galerie Stuff — passation Gouache (cartes légères, filtres, modale) ── */
+[data-da="wakfu"].da-galerie-page .da-galerie-headbar {
+  border: 1.5px solid var(--da-line);
+  border-radius: 11px 6px 11px 6px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 38%, transparent);
+  padding: 10px 12px;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-tabs {
+  border: 1.5px solid var(--da-line);
+  border-radius: 9px 5px 9px 5px;
+  background: var(--da-field);
+  padding: 3px;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1.5px solid transparent;
+  border-radius: 7px 4px 7px 4px;
+  color: var(--da-muted);
+  font-family: var(--da-font-text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-tab[data-active="true"] {
+  border-color: var(--da-outline);
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 40%, transparent);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-toolbar {
+  border-color: var(--da-line);
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 38%, transparent);
+  border-radius: 10px 5px 10px 5px !important;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-toolbar :is(input) {
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-toolbar :is(input)::placeholder {
+  color: var(--da-muted);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-card {
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 38%, transparent);
+  overflow: hidden;
+  transition: border-color .15s ease;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-card:hover {
+  border-color: var(--da-outline);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-card:focus-within {
+  outline: 2px solid var(--da-acc2);
+  outline-offset: 2px;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-buildname {
+  margin: 0;
+  font-family: var(--da-font-title);
+  font-size: clamp(1.15rem, 2vw, 1.45rem);
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-slots {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+  aspect-ratio: 1;
+  gap: 4px;
+  padding: 6px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-slot {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--da-line);
+  border-radius: 6px 3px 6px 3px;
+  background: color-mix(in srgb, var(--da-bg) 55%, transparent);
+  overflow: hidden;
+  padding: 4px;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-stage {
+  grid-column: 2 / 6;
+  grid-row: 1 / 4;
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 4px 4px 16px;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-stage-head {
+  width: 100%;
+  height: 100%;
+  max-height: 190px;
+  object-fit: contain;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-stage-emblem {
+  position: absolute;
+  right: 4%;
+  bottom: 18px;
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-stage-base {
+  position: absolute;
+  bottom: 4px;
+  width: 62%;
+  height: 14px;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 50%;
+  background: var(--da-card);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-slot-filled {
+  background: var(--da-card);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border: 1px solid var(--da-line);
+  border-radius: 6px 3px 6px 3px;
+  background: var(--da-field);
+  font-size: 11px;
+  color: var(--da-muted);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border: 1px solid var(--da-line);
+  border-radius: 6px 3px 6px 3px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-chip:hover {
+  color: var(--da-ink);
+  border-color: var(--da-outline);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-chip-active {
+  border-color: var(--da-outline);
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 40%, transparent);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-iconbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 8px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  cursor: pointer;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-iconbtn:hover:not(:disabled) {
+  border-color: var(--da-outline);
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-iconbtn:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-iconbtn-active {
+  border-color: var(--da-outline);
+  background: var(--da-acc2);
+  color: var(--da-on);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-btn {
+  min-height: 44px;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 9px 4px 9px 4px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  font-family: var(--da-font-title);
+  font-weight: 700;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 40%, transparent);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-btn:hover:not(:disabled) {
+  background: var(--da-field);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-btn:disabled {
+  opacity: .45;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-empty {
+  border: 1.5px dashed var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-skin-frame {
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-skin-class {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border: 1px solid var(--da-outline);
+  border-radius: 6px 3px 6px 3px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  font-size: 11px;
+  font-weight: 600;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-color {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  cursor: pointer;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-swatch {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px 3px 6px 3px;
+  border: 1px solid var(--da-outline);
+  flex-shrink: 0;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-equiprow {
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
 }

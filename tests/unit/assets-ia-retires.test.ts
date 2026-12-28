@@ -41,6 +41,8 @@ const REMOVED_AI_FILES = [
     "public/assets/calendar/calendar_social.png",
     "public/assets/calendar/calendar_songes_run.png",
     "public/assets/calendar/kralamoure-head.png",
+    // Ancien fond de hero de la galerie Stuff (remplacé par la scène Gouache)
+    "public/assets/dofus/gallery-hero-bg.png",
 ];
 
 const FORBIDDEN_REFERENCES = [
@@ -68,6 +70,7 @@ const FORBIDDEN_REFERENCES = [
     "/assets/calendar/calendar_almanax_bonus.png",
     "/assets/calendar/calendar_autres.png",
     "/assets/calendar/kralamoure-head.png",
+    "/assets/dofus/gallery-hero-bg.png",
 ];
 
 const CALENDAR_VISUALS = [
@@ -111,6 +114,7 @@ describe("assets — anciennes icônes et visuels IA retirés", () => {
             "src/components/layout/event-ticker.tsx",
             "src/components/landing/wakfu/product-window.tsx",
             "src/server/actions/mission-actions.ts",
+            "src/app/dashboard/[guildId]/galerie-stuff/gallery-client.tsx",
         ];
         for (const file of surfaces) {
             const source = read(file);

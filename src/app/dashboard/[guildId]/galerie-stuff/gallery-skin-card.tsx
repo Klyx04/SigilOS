@@ -1,0 +1,110 @@
+"use client";
+
+import NextImage from "next/image";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ExternalLink, Loader2, Share2, Star } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { DOFUS_CLASSES } from "@/lib/dofus-assets";
+import { getNumericClassId } from "@/components/gallery/gallery-filters";
+import type { GallerySkin } from "@/server/actions/gallery-actions";
+
+interface GallerySkinCardProps {
+    skin: GallerySkin;
+    isOwner: boolean;
+    shareConfigured: boolean;
+    voting: boolean;
+    sharing: boolean;
+    onOpen: () => void;
+    onVote: () => void;
+    onShare: () => void;
+}
+
+export function GallerySkinCard({ skin, isOwner, shareConfigured, voting, sharing, onOpen, onVote, onShare }: GallerySkinCardProps) {
+    const cls = skin.metadata?.class
+        ? DOFUS_CLASSES.find((c) => getNumericClassId(c) === Number(skin.metadata?.class))
+        : undefined;
+
+    return (
+        <article className="da-galerie-card da-galerie-skin-card relative flex flex-col">
+            <button
+                type="button"
+                onClick={onOpen}
+                className="absolute inset-0 z-0 rounded-[inherit]"
+                aria-label={`Ouvrir le look ${skin.name}`}
+            />
+            <div className="pointer-events-none relative z-10 flex flex-col gap-2 p-3">
+                <div className="da-galerie-skin-frame relative aspect-[4/3] overflow-hidden">
+                    {skin.thumbnailUrl ? (
+                        <NextImage
+                            src={skin.thumbnailUrl}
+                            alt={skin.name}
+                            fill
+                            sizes="(max-width: 768px) 100vw, 33vw"
+                            className="object-contain object-[50%_20%]"
+                        />
+                    ) : (
+                        <span className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">Aperçu indisponible</span>
+                    )}
+                    {cls && (
+                        <span className="da-galerie-skin-class" title={cls.name}>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={cls.icon} alt="" width={16} height={16} className="h-4 w-4 object-contain" loading="lazy" />
+                            <span>{cls.name}</span>
+                        </span>
+                    )}
+                </div>
+                <h3 className="truncate text-sm font-semibold text-foreground" title={skin.name}>{skin.name}</h3>
+                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                    <span className="flex min-w-0 items-center gap-2">
+                        <Avatar className="h-5 w-5 border border-border">
+                            <AvatarImage src={skin.author.image || undefined} />
+                            <AvatarFallback className="bg-surface text-[10px] font-bold text-muted-foreground">
+                                {skin.author.name.substring(0, 2).toUpperCase()}
+                            </AvatarFallback>
+                        </Avatar>
+                        <span className="truncate">{skin.author.name}</span>
+                    </span>
+                    <span className="shrink-0">{skin.provider}</span>
+                </div>
+            </div>
+
+            <div className="relative z-20 flex items-center gap-1.5 border-t border-border/60 px-3 py-2">
+                <button
+                    type="button"
+                    onClick={onVote}
+                    disabled={voting}
+                    className={cn("da-galerie-iconbtn gap-1", skin.hasVoted && "da-galerie-iconbtn-active")}
+                    aria-label={skin.hasVoted ? "Retirer mon vote pour ce look" : "Voter pour ce look"}
+                    aria-pressed={skin.hasVoted}
+                >
+                    <Star className={cn("h-4 w-4", skin.hasVoted && "fill-current")} aria-hidden="true" />
+                    {skin.votesCount > 0 && <span className="text-[11px] font-bold tabular-nums">{skin.votesCount}</span>}
+                </button>
+                <span className="ml-auto flex items-center gap-1">
+                    {isOwner && (
+                        <button
+                            type="button"
+                            onClick={onShare}
+                            disabled={sharing || !shareConfigured}
+                            className="da-galerie-iconbtn"
+                            title={shareConfigured ? "Partager sur Discord" : "Salon de partage non configuré"}
+                            aria-label="Partager ce look sur Discord"
+                        >
+                            {sharing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Share2 className="h-4 w-4" aria-hidden="true" />}
+                        </button>
+                    )}
+                    <a
+                        href={skin.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="da-galerie-iconbtn"
+                        title="Voir la source"
+                        aria-label="Voir la source du look"
+                    >
+                        <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                    </a>
+                </span>
+            </div>
+        </article>
+    );
+}

@@ -12,6 +12,7 @@ import { TagWithIcons } from "@/components/gallery/gallery-filters";
 import { getClassColor } from "@/components/shared/class-icon";
 import { resolveDofusStatTheme, dofusStatAssetUrl } from "@/lib/dofus-stats-theme";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -81,6 +82,16 @@ interface DofusbookPreviewProps {
     variantView?: "base" | "variant";
     /** Appelé quand le membre bascule (mode contrôlé). */
     onVariantViewChange?: (next: "base" | "variant") => void;
+    /**
+     * Mode **modale seule** : ne rend pas la carte déclencheuse (la galerie affine
+     * une carte légère à côté et ne monte ce composant complet qu'à l'ouverture).
+     */
+    modalOnly?: boolean;
+    /** Ouvre/ferme la modale en mode contrôlé (`modalOnly`). */
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
+    /** Porte la modale sous la DA Gouache (portail Radix hors de l'arbre `data-da`). */
+    modalGouache?: boolean;
 }
 
 const parseDofusbookSmithmagic = (smithmagic: any, items: any) => {
@@ -562,7 +573,7 @@ function GearSlotItem({
     );
 }
 
-export const DofusbookPreview = memo(function DofusbookPreview({ url, title, className, tags = [], classId, initialData, guildId, savedVariants, itemSets = null, variantBuildId, canPersistVariant = false, variantView, onVariantViewChange }: DofusbookPreviewProps) {
+export const DofusbookPreview = memo(function DofusbookPreview({ url, title, className, tags = [], classId, initialData, guildId, savedVariants, itemSets = null, variantBuildId, canPersistVariant = false, variantView, onVariantViewChange, modalOnly = false, open, onOpenChange, modalGouache = false }: DofusbookPreviewProps) {
     const [data, setData] = useState<DofusbookPreviewData | null>(initialData || null);
     const [loading, setLoading] = useState(!initialData);
     const [lastRefresh, setLastRefresh] = useState(0);
@@ -1218,12 +1229,14 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
         </div>
     );
 
-    return (
-        <Dialog>
-            <DialogTrigger asChild>
-                {cardContent}
-            </DialogTrigger>
-            <DialogContent className="max-w-[1600px] w-[96vw] max-h-[96vh] bg-background border-border p-0 overflow-y-auto custom-scrollbar rounded-[4px]">
+    const modalContent = (
+            <DialogContent
+                {...(modalGouache ? DA_DASHBOARD_SCOPE : {})}
+                className={cn(
+                    "max-w-[1600px] w-[96vw] max-h-[96vh] bg-background border-border p-0 overflow-y-auto custom-scrollbar rounded-[4px]",
+                    modalGouache && "da-portal da-modal",
+                )}
+            >
                 <TooltipProvider>
                     <div className="relative p-5 sm:p-6 lg:p-8 flex flex-col gap-6">
                         {/* Navigation des Onglets : Build / Sorts / Équipement */}
@@ -2042,6 +2055,22 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
                     )}
                 </TooltipProvider>
             </DialogContent>
+    );
+
+    if (modalOnly) {
+        return (
+            <Dialog open={open} onOpenChange={onOpenChange}>
+                {modalContent}
+            </Dialog>
+        );
+    }
+
+    return (
+        <Dialog>
+            <DialogTrigger asChild>
+                {cardContent}
+            </DialogTrigger>
+            {modalContent}
         </Dialog>
     );
 });

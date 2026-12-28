@@ -38,8 +38,6 @@ const ALL = [
     ["ServiceRequestsView", read(`${C}/service-requests-view.tsx`)],
     ["LoanForm", read(`${C}/loan-form.tsx`)],
     ["LoanCard", read(`${C}/loan-card.tsx`)],
-    ["VaultForm", read(`${C}/vault-form.tsx`)],
-    ["VaultTable", read(`${C}/vault-table.tsx`)],
     ["ActivityTimeline", read(`${C}/activity-timeline.tsx`)],
     ["MemberSearchModal", read(`${C}/member-search-modal.tsx`)],
     ["AvailabilityPreview", read(`${C}/availability-preview.tsx`)],
@@ -56,7 +54,6 @@ const FULL_MODALS = [
     ["ServiceContactDialog", read(`${C}/service-contact-dialog.tsx`)],
     ["FeedbackModal", read(`${C}/feedback-modal.tsx`)],
     ["LoanForm", read(`${C}/loan-form.tsx`)],
-    ["VaultForm", read(`${C}/vault-form.tsx`)],
 ] as const;
 
 /** Modales Radix : le voile passe par `overlayClassName`. */
@@ -106,7 +103,7 @@ describe("DA Gouache — en-tête et portée du module Services", () => {
 });
 
 describe("DA Gouache — modales du module Services", () => {
-    it("les six modales complètes portent l'enveloppe DA (en-tête, titre, corps, pied)", () => {
+    it("les cinq modales complètes portent l'enveloppe DA (en-tête, titre, corps, pied)", () => {
         for (const [name, src] of FULL_MODALS) {
             expect(src, `${name} : portée DA`).toContain("DA_DASHBOARD_SCOPE");
             expect(src, `${name} : enveloppe da-modal`).toContain("da-modal");
@@ -127,8 +124,8 @@ describe("DA Gouache — modales du module Services", () => {
         }
     });
 
-    it("les modales maison (prêt, coffre) reprennent le voile et la fenêtre DA", () => {
-        for (const name of ["loan-form", "vault-form"]) {
+    it("la modale maison (prêt) reprend le voile et la fenêtre DA", () => {
+        for (const name of ["loan-form"]) {
             const src = read(`${C}/${name}.tsx`);
             expect(src, `${name} : voile DA`).toContain("da-modal-scrim");
             expect(src, `${name} : fenêtre DA`).toContain("da-modal da-portal");

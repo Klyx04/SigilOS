@@ -35,9 +35,9 @@ function formatBytes(bytes: number): string {
 
 const TYPE_CFG = {
     MISSION: { label: "Mission", color: "text-danger", bg: "bg-danger/10", border: "border-danger/20", dot: "bg-danger", barColor: "bg-danger" },
-    KAMA: { label: "Kamas, Prêts & Coffre", color: "text-warning", bg: "bg-warning/10", border: "border-warning/20", dot: "bg-warning", barColor: "bg-warning" },
+    KAMA: { label: "Kamas & Prêts", color: "text-warning", bg: "bg-warning/10", border: "border-warning/20", dot: "bg-warning", barColor: "bg-warning" },
     ACHIEVEMENT: { label: "Succès", color: "text-info", bg: "bg-info/10", border: "border-info/20", dot: "bg-info", barColor: "bg-info" },
-    LOAN_PROOF: { label: "Prêt & Coffre", color: "text-info", bg: "bg-info/10", border: "border-info/20", dot: "bg-info", barColor: "bg-info" },
+    LOAN_PROOF: { label: "Prêt", color: "text-info", bg: "bg-info/10", border: "border-info/20", dot: "bg-info", barColor: "bg-info" },
     PRESENTATION: { label: "Présentation Guilde", color: "text-success", bg: "bg-success/10", border: "border-success/20", dot: "bg-success", barColor: "bg-success" },
     ICON: { label: "Icône", color: "text-sky-400", bg: "bg-sky-500/10", border: "border-sky-500/20", dot: "bg-sky-500", barColor: "bg-sky-500" },
     BANNER: { label: "Bannière de guilde", color: "text-success", bg: "bg-success/10", border: "border-success/20", dot: "bg-success", barColor: "bg-success" },

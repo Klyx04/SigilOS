@@ -1669,7 +1669,7 @@ export async function updateMissionNotifySettings(
 }
 
 // ============================================================================
-// LOANS & VAULT NOTIFICATION CONFIGURATION
+// LOANS NOTIFICATION CONFIGURATION
 // ============================================================================
 
 export async function getLoansConfig(guildId: string): Promise<{ success: boolean; error?: string; data?: { loansNotifyChannelId: string | null } }> {
@@ -1721,59 +1721,6 @@ export async function updateLoansChannel(
         return { success: true };
     } catch (error) {
         logger.error("Update Loans Channel Error:", error);
-        return { success: false, error: "Erreur serveur" };
-    }
-}
-
-export async function getVaultConfig(guildId: string): Promise<{ success: boolean; error?: string; data?: { vaultNotifyChannelId: string | null } }> {
-    const session = await auth();
-    if (!session?.user?.id) return { success: false, error: "Unauthorized" };
-
-    const { requireGuildConfigAccess } = await import("@/server/guards");
-    const guard = await requireGuildConfigAccess(guildId);
-    if (!guard.isAuthorized) return { success: false, error: guard.error };
-
-    try {
-        const config = await db.guildConfig.findUnique({
-            where: { discordGuildId: guildId },
-            select: { vaultNotifyChannelId: true } as Record<string, true>
-        }) as { vaultNotifyChannelId?: string | null } | null;
-
-        if (!config) return { success: false, error: "Guilde introuvable" };
-        return { success: true, data: { vaultNotifyChannelId: config.vaultNotifyChannelId ?? null } };
-    } catch (error) {
-        logger.error("Get Vault Config Error:", error);
-        return { success: false, error: "Erreur serveur" };
-    }
-}
-
-export async function updateVaultChannel(
-    guildId: string,
-    channelId: string | null
-): Promise<ActionResponse> {
-    const session = await auth();
-    if (!session?.user?.id) return { success: false, error: "Unauthorized" };
-
-    const { requireGuildConfigAccess } = await import("@/server/guards");
-    const guard = await requireGuildConfigAccess(guildId);
-    if (!guard.isAuthorized) return { success: false, error: guard.error };
-
-    try {
-        if (channelId) {
-            const { validateChannelBelongsToGuild } = await import("@/server/discord");
-            const isValid = await validateChannelBelongsToGuild(channelId, guildId);
-            if (!isValid) return { success: false, error: "Ce salon n'appartient pas à votre serveur Discord" };
-        }
-
-        await db.guildConfig.update({
-            where: { discordGuildId: guildId },
-            data: { vaultNotifyChannelId: channelId } as Record<string, string | null>
-        });
-
-        revalidatePath(`/dashboard/${guildId}/admin/settings`);
-        return { success: true };
-    } catch (error) {
-        logger.error("Update Vault Channel Error:", error);
         return { success: false, error: "Erreur serveur" };
     }
 }
@@ -1848,8 +1795,6 @@ export async function getServicesStatusPublic(guildId: string): Promise<{
         serviceMarketplaceMessage: string | null;
         serviceLoansEnabled: boolean;
         serviceLoansMessage: string | null;
-        serviceVaultEnabled: boolean;
-        serviceVaultMessage: string | null;
     }
 }> {
     const session = await auth();
@@ -1863,8 +1808,6 @@ export async function getServicesStatusPublic(guildId: string): Promise<{
                 serviceMarketplaceMessage: true,
                 serviceLoansEnabled: true,
                 serviceLoansMessage: true,
-                serviceVaultEnabled: true,
-                serviceVaultMessage: true,
             }
         });
 
@@ -1876,8 +1819,6 @@ export async function getServicesStatusPublic(guildId: string): Promise<{
                 serviceMarketplaceMessage: config.serviceMarketplaceMessage,
                 serviceLoansEnabled: config.serviceLoansEnabled,
                 serviceLoansMessage: config.serviceLoansMessage,
-                serviceVaultEnabled: config.serviceVaultEnabled,
-                serviceVaultMessage: config.serviceVaultMessage,
             }
         };
     } catch (error) {
@@ -1894,8 +1835,6 @@ export async function getServicesStatusConfig(guildId: string): Promise<{
         serviceMarketplaceMessage: string | null;
         serviceLoansEnabled: boolean;
         serviceLoansMessage: string | null;
-        serviceVaultEnabled: boolean;
-        serviceVaultMessage: string | null;
     }
 }> {
     const session = await auth();
@@ -1913,8 +1852,6 @@ export async function getServicesStatusConfig(guildId: string): Promise<{
                 serviceMarketplaceMessage: true,
                 serviceLoansEnabled: true,
                 serviceLoansMessage: true,
-                serviceVaultEnabled: true,
-                serviceVaultMessage: true,
             }
         });
 
@@ -1926,8 +1863,6 @@ export async function getServicesStatusConfig(guildId: string): Promise<{
                 serviceMarketplaceMessage: config.serviceMarketplaceMessage,
                 serviceLoansEnabled: config.serviceLoansEnabled,
                 serviceLoansMessage: config.serviceLoansMessage,
-                serviceVaultEnabled: config.serviceVaultEnabled,
-                serviceVaultMessage: config.serviceVaultMessage,
             }
         };
     } catch (error) {
@@ -1943,8 +1878,6 @@ export async function updateServicesStatusConfig(
         serviceMarketplaceMessage?: string | null;
         serviceLoansEnabled?: boolean;
         serviceLoansMessage?: string | null;
-        serviceVaultEnabled?: boolean;
-        serviceVaultMessage?: string | null;
     }
 ): Promise<ActionResponse> {
     const session = await auth();

@@ -10,7 +10,6 @@ import { getInternalGuildId } from "@/server/guild-id";
 export type ActivityType = 
     | "SERVICE" 
     | "LOAN" 
-    | "VAULT" 
     | "MISSION_VALIDATED" 
     | "OCRE_TRADE" 
     | "DONATION_VALIDATED"
@@ -256,7 +255,7 @@ export async function getUnifiedGuildActivity(guildId: string, limit = 15): Prom
  * Pourquoi ici et pas côté navigateur : un filtre client laisserait passer la donnée. Ici, une
  * activité coupée **ne sort jamais de la base** vers ce membre (fail-closed, `AGENTS.md` §5).
  *
- * Les lignes hors activité de guilde (service, prêt, coffre, dons) ne sont **pas** concernées par
+ * Les lignes hors activité de guilde (service, prêt, dons) ne sont **pas** concernées par
  * ces préférences et traversent toujours : ces modules ont leurs propres réglages.
  */
 export async function getGuildActivityToasts(guildId: string, limit = 6): Promise<UnifiedLog[]> {

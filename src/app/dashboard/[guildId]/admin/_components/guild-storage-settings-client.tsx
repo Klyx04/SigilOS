@@ -141,7 +141,7 @@ const BRICK_CONFIG = {
         href: "/admin/validation?tab=kamas",
         actionLabel: "Voir les dons & prêts",
         requiredPerm: "canValidateMissions" as const,
-        ruleText: "24h (dons non validés) / 7 jours (prêts & coffre)",
+        ruleText: "24h (dons non validés) / 7 jours (prêts)",
     },
     ACHIEVEMENT: {
         icon: Trophy,
@@ -339,7 +339,7 @@ export function GuildStorageSettingsClient({ guildId }: GuildStorageSettingsClie
                     </span>
                     <span className="text-caption font-medium text-muted-foreground bg-surface/60 border border-border rounded-xl px-2.5 py-1 flex items-center gap-1.5">
                         <Clock className="w-3 h-3 text-amber-400" />
-                        7 jours — preuves prêts &amp; coffre
+                        7 jours — preuves prêts
                     </span>
                     <span className="text-caption font-medium text-muted-foreground bg-surface/60 border border-border rounded-xl px-2.5 py-1 flex items-center gap-1.5">
                         <Clock className="w-3 h-3 text-indigo-400" />

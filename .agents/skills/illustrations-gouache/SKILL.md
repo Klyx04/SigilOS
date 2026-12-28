@@ -21,6 +21,9 @@ convient pas partout : le ratio, la taille et la densité changent selon le supp
   métier touchée.
 
 ## Règles absolues (droits & DA)
+- **Jamais une icône ni un visuel généré par IA** : les illustrations sont des scènes originales
+  peintes (SVG/Gouache) ; aucune icône IA, aucun emoji-icône, aucun raster « rendu IA lisse » — voir
+  `docs/RULES.md` § UI « Icônes et visuels ».
 - **Aucun artwork Ankama** : pas de personnage, costume, logo, décor ou capture reconnaissable.
   Les pages légales ne donnent aucun droit. On s'inspire de l'ambiance (orage, port, forêt, feu de
   camp, sanctuaire) sans recopier.

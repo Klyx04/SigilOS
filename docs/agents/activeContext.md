@@ -6,6 +6,14 @@
 > consultables via `git log -p -- docs/agents/activeContext.md` (l'historique git n'est pas concerné).
 > En fin de session : ajouter le nouveau bloc EN HAUT, et **sortir le 7ᵉ** (récupérable via `git log`).
 
+## Session 28/12/2026 — **Refonte 6 modules (vague 1) : règle zéro icône IA + purge des visuels IA** — branche `fix/icones-ia-purge`
+
+> **Demandes user** : « on éradique les icônes IA partout, règle claire dans les skills » ; tout purger (tokens/fond Songes, dream-icon, fonds calendrier) et remplacer par assets officiels / Gouache ; préparer la refonte DA des modules Commandes, Songes, Galerie, Services, Marché, Planning.
+> **Mesures** : 0 occurrence de règle icônes ; rasters IA restants = Songes 3,4 Mo + `dream-icon.png` 1,5 Mo (JPEG 1920×1080 déguisé) + 11 fonds calendrier 17 Mo (JPEG/PNG jusqu'à 8,2 Mo, `kralamoure-head.png` dérivée) ; catalogue `GameItem` local figé au 26/10/2026 (21 886 objets, aucune Dracorune 3.8).
+> **Fait** : règle « aucune icône générée par IA, aucun emoji-icône » dans `docs/RULES.md` § UI « Icônes et visuels », `docs/agents/rules/02-ui.md`, skills `sigilos-da-wakfu` et `illustrations-gouache`, verrou `tests/unit/assets-ia-retires.test.ts` ; purge des 18 fichiers IA ; 11 visuels Gouache WebP originaux `public/assets/calendar/event-*.webp` + `kralamoure.webp` + `fond-arbre.webp` (3–9 Ko) ; `calendar-event-images.ts` et composants calendrier/Songes/landing/ticker migrés ; fallback raid `event-raid.webp`.
+> **Preuves** : `npm run test:run` (à venir) · `npx tsc --noEmit` · `npm run lint` · `check-media-metadata` 1 902 images / 0 métadonnée · visuels vérifiés.
+> **Reste / ops** : lots suivants (Commandes Gouache, Songes Gouache, Planning, Marché + FM/Dracorunes, Services sans Coffre, Preview build + sprites animés, Galerie table+worker) ; prod standby.
+
 ## Session 28/12/2026 — **Bienvenue fiche membre, bot vocal fiable, modèles d'essai, Ladder & Staff Gouache, stats filtrées, présences étendues et décors saisonniers God** — PR #1780 → #1789
 
 > **Demandes user** : bouton d'accueil Discord sur la fiche membre (pas dans les settings), modèles d'essai universels gérés 100 % par le staff, fiabilité du bot vocal + transparence (« mesuré depuis le »), Ladder et Staff en DA Gouache (avec illustration originale), stats filtrées selon les modules actifs, présences étendues accessibles au staff **et** au créateur de l'événement (sans point 4 sanctions auto), éditeur God de décors saisonniers légers visible au-dessus des barres `z-50`, déploiement bêta.

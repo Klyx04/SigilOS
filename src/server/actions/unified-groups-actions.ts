@@ -142,7 +142,7 @@ export async function getUnifiedActiveGroups(guildId: string): Promise<{ success
                 participantsCount: r.members.length,
                 maxMembers: 4,
                 createdAt: r.createdAt,
-                imageUrl: "/module-songes/dream-icon.png", // Or a generic icon
+                imageUrl: "/assets/dofus/modules/songes_run.png",
                 status: r.status,
                 canRename: false,
             };

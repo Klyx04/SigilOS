@@ -133,7 +133,7 @@ function FloorNode({ floor, isCurrent, isCompleted, isLocked, isLeader, palierCo
                     }}
                 >
                     <Image
-                        src="/songes/combat_token.png"
+                        src="/assets/dofus-ui/pictos/combat-solo.png"
                         alt={`Étage ${floor}`}
                         fill
                         className={cn("object-contain", isCurrent && "brightness-110")}
@@ -219,7 +219,7 @@ function BossNode({ isCurrent, isCompleted, isLeader, onClick }: {
                     }}
                 >
                     <Image
-                        src="/songes/boss_token.png"
+                        src="/assets/dofus/modules/bestiary.png"
                         alt="Combat Final"
                         fill
                         className={cn("object-contain", isCurrent && "brightness-110")}
@@ -319,7 +319,7 @@ export function RunTree({ guildId, currentFloor, runId, isLeader, runStatus, lea
             {/* ── Background ── */}
             <div className="absolute inset-0 z-0 pointer-events-none">
                 <Image
-                    src="/songes/background_dreams.png"
+                    src="/assets/illustrations/songes/fond-arbre.webp"
                     alt="Background"
                     fill
                     className="object-cover opacity-50 mix-blend-lighten"
@@ -376,7 +376,7 @@ export function RunTree({ guildId, currentFloor, runId, isLeader, runStatus, lea
                         <div className="absolute inset-0 bg-info/15 blur-xl rounded-full" />
                         <div className="relative z-10 w-12 h-12">
                             <Image
-                                src="/assets/songes/depart.png"
+                                src="/assets/dofus/modules/songes_run.png"
                                 alt="Départ"
                                 fill
                                 className="object-contain"

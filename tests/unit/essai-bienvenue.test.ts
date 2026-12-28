@@ -50,11 +50,14 @@ import {
     clearTrialTargetFields,
     fillWelcomeTemplate,
     filterAllowedPingRoleIds,
+    formatTrialCheckedCount,
     insertWelcomeTemplateField,
     isTrialCriterionKind,
+    reorderTrialItems,
     splitWelcomePreviewParts,
     summarizeTrialProgress,
     TRIAL_CRITERION_KINDS,
+    TRIAL_TEMPLATE_PRESETS,
     WELCOME_TEMPLATE_FIELDS,
 } from "@/lib/trial-checklist";
 import {
@@ -143,6 +146,29 @@ describe("essai — règles pures", () => {
         expect(snap).toHaveLength(2);
         expect(snap[0]).toMatchObject({ order: 0, kind: "DUNGEON", label: "Donjon X", description: "desc", required: true, targetId: "d1" });
         expect(snap[1]).toMatchObject({ order: 1, kind: "CUSTOM", required: false });
+    });
+
+    it("propose des presets multi-guildes (chill, pvm, pvp, rp) avec durée par défaut", () => {
+        expect(TRIAL_TEMPLATE_PRESETS.map((p) => p.id)).toEqual(["chill", "pvm", "pvp", "rp"]);
+        for (const preset of TRIAL_TEMPLATE_PRESETS) {
+            expect(preset.durationDays).toBeGreaterThanOrEqual(7);
+            expect(preset.items.length).toBeGreaterThanOrEqual(2);
+        }
+    });
+
+    it("réordonne les critères sans muter la liste d'origine et respecte les bornes", () => {
+        const list = ["a", "b", "c"];
+        expect(reorderTrialItems(list, 0, "up")).toEqual(["a", "b", "c"]);
+        expect(reorderTrialItems(list, 2, "down")).toEqual(["a", "b", "c"]);
+        expect(reorderTrialItems(list, 1, "up")).toEqual(["b", "a", "c"]);
+        expect(reorderTrialItems(list, 1, "down")).toEqual(["a", "c", "b"]);
+        expect(list).toEqual(["a", "b", "c"]);
+    });
+
+    it("accorde correctement le compteur de critères cochés", () => {
+        expect(formatTrialCheckedCount(0, 2)).toBe("0/2 critère coché");
+        expect(formatTrialCheckedCount(1, 2)).toBe("1/2 critère coché");
+        expect(formatTrialCheckedCount(2, 2)).toBe("2/2 critères cochés");
     });
 });
 
@@ -639,5 +665,22 @@ describe("essai & bienvenue — schéma, migration et UI", () => {
         // Bouton de retrait distinct du déclencheur (pas de contrôle interactif imbriqué).
         expect(picker).not.toContain('role="button"');
         expect(picker).toContain("onSelect(null)");
+    });
+
+    it("PR 3 — durée sur modèle, presets sans écrasement, réordonnancement et Zone sensible réservée à Fiche", () => {
+        const schema = read("prisma/schema.prisma");
+        expect(schema).toContain("durationDays Int?");
+        const manager = codeOnly("src/components/admin/members/trial-template-manager.tsx");
+        expect(manager).toContain("TRIAL_TEMPLATE_PRESETS");
+        expect(manager).toContain("durationDays");
+        expect(manager).toContain("reorderTrialItems");
+        expect(manager).toContain('setSelectedId("new")');
+        const panel = codeOnly("src/components/admin/members/member-trial-checklist-panel.tsx");
+        expect(panel).toContain("selectedTemplateId");
+        expect(panel).toContain("formatTrialCheckedCount");
+        expect(panel).toContain("onValidateTrial");
+        expect(panel).toContain("onExtendTrial");
+        const dialog = codeOnly("src/components/admin/members/member-detail-dialog.tsx");
+        expect(dialog).toContain('detailTab === "fiche" && isDashboard');
     });
 });

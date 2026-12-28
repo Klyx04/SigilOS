@@ -863,6 +863,30 @@ export function MemberDetailDialog({
                             subject={subject}
                             displayName={current.displayName}
                             canManageMembers={canManageMembers}
+                            trialValidated={current.trial?.validated === true}
+                            onValidateTrial={canEdit ? handleSaveTrial : undefined}
+                            onExtendTrial={
+                                canEdit
+                                    ? (days) => {
+                                          if (!row) return;
+                                          const baseMs =
+                                              current.trial?.endsAt && new Date(current.trial.endsAt).getTime() > Date.now()
+                                                  ? new Date(current.trial.endsAt).getTime()
+                                                  : Date.now();
+                                          const nextDate = new Date(baseMs + days * 86_400_000);
+                                          const nextIso = nextDate.toISOString();
+                                          setTrialEndsAt(nextIso.slice(0, 10));
+                                          run(
+                                              () =>
+                                                  setMemberTrialState(guildId, subject, {
+                                                      validated: false,
+                                                      trialEndsAt: nextIso,
+                                                  }),
+                                              `Essai prolongé de ${days} jours`,
+                                          );
+                                      }
+                                    : undefined
+                            }
                         />
                     ) : detailTab === "discord" ? (
                         <MemberDiscordActivity guildId={guildId} subject={subject} displayName={current.displayName} />
@@ -1339,10 +1363,8 @@ export function MemberDetailDialog({
                     </div>
                     )}
 
-                    {/* Zone sensible — réservée à une **fiche dashboard** : un membre hors dashboard
-                        n'a ni bouton de suppression ni avertissement à lire, donc pas de bandeau orphelin
-                        (mesure bêta du 14/10 : « Zone sensible » s'affichait sous une fiche sans action). */}
-                    {isDashboard && (
+                    {/* Zone sensible — réservée à l'onglet Fiche d'une fiche dashboard */}
+                    {detailTab === "fiche" && isDashboard && (
                     <DialogFooter className="flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div
                             className={cn(

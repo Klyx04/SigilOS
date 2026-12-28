@@ -81,9 +81,9 @@ function manifest(overrides: Record<string, unknown> = {}): Record<string, unkno
 }
 
 describe("datasets client Dofus — registre", () => {
-    it("expose les 31 datasets canoniques, uniques, avec un libellé FR", () => {
-        expect(GAME_DATA_CLIENT_DATASET_NAMES).toHaveLength(31);
-        expect(new Set(GAME_DATA_CLIENT_DATASET_NAMES).size).toBe(31);
+    it("expose les 37 datasets canoniques, uniques, avec un libellé FR", () => {
+        expect(GAME_DATA_CLIENT_DATASET_NAMES).toHaveLength(37);
+        expect(new Set(GAME_DATA_CLIENT_DATASET_NAMES).size).toBe(37);
         for (const name of GAME_DATA_CLIENT_DATASET_NAMES) {
             expect(isGameDataClientDatasetName(name)).toBe(true);
             expect(GAME_DATA_CLIENT_DATASET_LABEL[name]).toBeTruthy();

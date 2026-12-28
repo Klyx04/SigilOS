@@ -115,6 +115,8 @@ function emptyFamilyRecord<T>(value: () => T): Record<GameDataIconFamily, T> {
         monsters: value(),
         monster_sprites: value(),
         spells: value(),
+        achievements: value(),
+        challenges: value(),
     };
 }
 

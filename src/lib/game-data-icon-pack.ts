@@ -3,7 +3,7 @@
  *
  * Contrat **pur** partagé entre les routes machine `/api/game-data/ingest/icons/*`,
  * le stockage serveur et God :
- *   - allowlist fermée des familles (objets, monstres, sprites de monstres, sorts) ;
+ *   - allowlist fermée des familles (objets, monstres, sprites de monstres, sorts, succès, challenges) ;
  *   - bornes de transport (manifeste, chunks gzip, entrées base64, octets décodés) ;
  *   - schémas Zod du manifeste et de chaque entrée d'un chunk NDJSON gzip ;
  *   - noms de fichiers cibles = ceux que le proxy `/api/assets-dofus` et l'app lisent déjà.
@@ -16,7 +16,14 @@ import { clientVersionSchema, sha256Schema } from "@/lib/game-data-client-snapsh
 
 export const GAME_DATA_ICON_PACK_SCHEMA = 1;
 
-export const GAME_DATA_ICON_FAMILIES = ["items", "monsters", "monster_sprites", "spells"] as const;
+export const GAME_DATA_ICON_FAMILIES = [
+    "items",
+    "monsters",
+    "monster_sprites",
+    "spells",
+    "achievements",
+    "challenges",
+] as const;
 export type GameDataIconFamily = (typeof GAME_DATA_ICON_FAMILIES)[number];
 
 export const GAME_DATA_ICON_FAMILY_LABEL: Record<GameDataIconFamily, string> = {
@@ -24,16 +31,20 @@ export const GAME_DATA_ICON_FAMILY_LABEL: Record<GameDataIconFamily, string> = {
     monsters: "Icônes de monstres",
     monster_sprites: "Sprites de monstres",
     spells: "Icônes de sorts",
+    achievements: "Icônes de succès",
+    challenges: "Icônes de challenges",
 };
 
 /** Types de dossiers existants du volume `public/uploads/assets-dofus/<type>/`. */
-export type GameDataIconAssetType = "items" | "monsters" | "spells";
+export type GameDataIconAssetType = "items" | "monsters" | "spells" | "achievements" | "challenges";
 
 export const GAME_DATA_ICON_FAMILY_ASSET_TYPE: Record<GameDataIconFamily, GameDataIconAssetType> = {
     items: "items",
     monsters: "monsters",
     monster_sprites: "monsters",
     spells: "spells",
+    achievements: "achievements",
+    challenges: "challenges",
 };
 
 /** Bornes de transport (miroir de l'outil privé + marges serveur). */
@@ -56,6 +67,8 @@ export const GAME_DATA_ICON_FAMILY_MAX_ENTRIES: Record<GameDataIconFamily, numbe
     monsters: 10000,
     monster_sprites: 10000,
     spells: 10000,
+    achievements: 5000,
+    challenges: 5000,
 };
 
 const ICON_FAMILY_SET = new Set<string>(GAME_DATA_ICON_FAMILIES);
@@ -76,6 +89,8 @@ export function gameDataIconTargetFileName(family: GameDataIconFamily, target: n
     switch (family) {
         case "items":
         case "monsters":
+        case "achievements":
+        case "challenges":
             return `${id}.webp`;
         case "monster_sprites":
             return `${id}.sprite.webp`;

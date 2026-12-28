@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { buildQuestRewardsByItem } from "@/lib/encyclopedia-quest-rewards";
-import { buildRecipeCatalog } from "@/lib/encyclopedia-recipes";
+import { buildRecipeCatalog, buildRecipeUsageByIngredient } from "@/lib/encyclopedia-recipes";
 import { buildNpcShopIndex } from "@/lib/encyclopedia-npc-shops";
 import { collectGuildArtisans, metierLevelForArtisan } from "@/lib/guild-artisans";
 
@@ -163,6 +163,7 @@ describe("buildRecipeCatalog", () => {
     const RECIPES = [
         {
             result_id: 44,
+            result_name: "Épée de Boisaille",
             result_level: 7,
             job_id: 11,
             skill_id: 20,
@@ -170,10 +171,23 @@ describe("buildRecipeCatalog", () => {
         },
         {
             result_id: 49,
+            result_name: "Bottes",
             result_level: 15,
             job_id: null,
             skill_id: 41,
             ingredients: [{ id: 377, quantity: 2 }],
+        },
+        {
+            result_id: 14160,
+            result_name: "Amulette Rangleur",
+            result_level: 196,
+            job_id: 15,
+            skill_id: 41,
+            ingredients: [
+                { id: 13917, quantity: 2 },
+                { id: 13917, quantity: 1 },
+                { id: 16512, quantity: 1 },
+            ],
         },
         { result_id: 50, result_level: 1, job_id: 11, skill_id: 20, ingredients: [] },
     ];
@@ -183,6 +197,7 @@ describe("buildRecipeCatalog", () => {
         expect(index.get(44)).toMatchObject({
             jobId: 11,
             jobName: "Forgeron",
+            resultName: "Épée de Boisaille",
             skillName: "Forge d'épées",
             resultLevel: 7,
             ingredients: [{ ankamaId: 16512, quantity: 3 }],
@@ -199,6 +214,22 @@ describe("buildRecipeCatalog", () => {
         const index = buildRecipeCatalog(RECIPES.slice(0, 1), [], []);
         expect(index.get(44)?.jobId).toBe(11);
         expect(index.get(44)?.jobName).toBeNull();
+    });
+
+    it("indexe les recettes qui utilisent un ingrédient (quantités cumulées, métier)", () => {
+        const index = buildRecipeCatalog(RECIPES, JOBS, SKILLS);
+        const usage = buildRecipeUsageByIngredient(index.values());
+        const entries = usage.get(13917);
+        expect(entries).toHaveLength(1);
+        expect(entries![0]).toMatchObject({
+            resultId: 14160,
+            resultName: "Amulette Rangleur",
+            resultLevel: 196,
+            jobName: "Cordonnier",
+            quantityUsed: 3,
+        });
+        expect(entries![0].ingredients).toHaveLength(3);
+        expect(usage.get(16512)?.map((entry) => entry.resultId)).toEqual([44, 14160]);
     });
 });
 
@@ -298,6 +329,8 @@ describe("fiche objet — câblage UI et action", () => {
         );
         expect(action).toContain("getItemQuestRewards");
         expect(action).toContain("getRecipeCatalogEntry");
+        expect(action).toContain("getRecipeCatalogIndex");
+        expect(action).toContain("buildRecipeUsageByIngredient");
         expect(action).toContain("listGuildArtisansForMetier");
         expect(action).toContain("npcShops");
         expect(action).toContain("questRewards");
@@ -310,6 +343,8 @@ describe("fiche objet — câblage UI et action", () => {
         expect(ui).toContain("Artisans disponibles en guilde");
         expect(ui).toContain("Achat / Échange à un PNJ");
         expect(ui).toContain("jobIconUrl");
+        expect(ui).toContain("Utilisation — recettes");
+        expect(ui).toContain("Voir les recettes");
 
         const page = readFileSync(
             path.join(

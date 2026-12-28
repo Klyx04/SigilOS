@@ -313,6 +313,11 @@ export async function getRecipeCatalogEntry(resultId: number): Promise<RecipeCat
     return index.get(resultId) ?? null;
 }
 
+/** Catalogue complet des recettes client (lecture seule, cache partagé). */
+export async function getRecipeCatalogIndex(): Promise<Map<number, RecipeCatalogEntry>> {
+    return loadRecipeCatalog();
+}
+
 // ---------------------------------------------------------------------------
 // Échanges PNJ (dataset optionnel `npc_shops`)
 // ---------------------------------------------------------------------------

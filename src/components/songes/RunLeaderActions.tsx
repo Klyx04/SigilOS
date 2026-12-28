@@ -2,7 +2,6 @@
 // Songes — surfaces et actions sur les TOKENS du thème (accent unique : info) ; contrat : src/lib/songes/ui.ts
 
 import { useState } from "react";
-import { GlassPanel } from "@/components/ui/glass-panel";
 import { Button } from "@/components/ui/button";
 import { Bell, Calendar as CalendarIcon, Clock, Send, Loader2, Pause, Play, Crown } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
@@ -10,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { cn } from "@/lib/utils";
@@ -63,27 +64,26 @@ export function RunLeadTransfer({
 
     return (
         <div className="flex flex-col sm:flex-row gap-2">
-            <select
-                aria-label="Nouveau leader de la run"
-                value={target}
-                onChange={(event) => setTarget(event.target.value)}
-                disabled={loading}
-                className="h-10 flex-1 min-w-0 rounded-lg bg-surface border border-border px-3 text-xs text-foreground"
-            >
-                <option value="">Choisir un nouveau leader…</option>
-                {candidates.map((candidate) => (
-                    <option key={candidate.userId} value={candidate.userId}>
-                        {candidate.name}
-                    </option>
-                ))}
-            </select>
+            <Select value={target} onValueChange={setTarget} disabled={loading}>
+                <SelectTrigger aria-label="Nouveau leader de la run" className="h-10 min-w-0 flex-1 border-border bg-surface text-xs">
+                    <SelectValue placeholder="Choisir un nouveau leader…" />
+                </SelectTrigger>
+                <SelectContent className="border-border bg-background">
+                    {candidates.map((candidate) => (
+                        <SelectItem key={candidate.userId} value={candidate.userId}>
+                            {candidate.name}
+                        </SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
             <Button
+                type="button"
                 onClick={handleTransfer}
                 disabled={loading || !target}
                 variant="outline"
-                className="gap-2 shrink-0 border-border text-foreground/80 hover:text-foreground"
+                className="h-10 shrink-0 gap-2 border-border text-foreground hover:bg-elevated"
             >
-                <Crown className="w-4 h-4" /> Transférer
+                <Crown className="h-4 w-4" aria-hidden="true" /> Transférer
             </Button>
         </div>
     );
@@ -248,10 +248,10 @@ export function RunLeaderActions({
 
     return (
         <>
-            <GlassPanel className="p-4 border-info/40 bg-info/15 dark:bg-info/15">
+            <div className="da-songes-action-panel rounded-lg border border-border bg-surface p-4">
                 <div className="flex flex-col gap-3">
-                    <div className="flex items-center gap-2 text-info dark:text-info font-semibold mb-1">
-                        <Bell className="w-4 h-4 text-info dark:text-info" />
+                    <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-info">
+                        <Bell className="h-4 w-4 text-info" aria-hidden="true" />
                         <span>Gestion Leader</span>
                     </div>
 
@@ -262,11 +262,12 @@ export function RunLeaderActions({
                     </p>
 
                     <Button
+                        type="button"
                         onClick={() => setIsModalOpen(true)}
                         variant="outline"
-                        className="w-full border-info/40 hover:bg-info/15 text-info dark:text-info font-bold gap-2"
+                        className="h-10 w-full gap-2 border-info/40 text-info hover:bg-info/10"
                     >
-                        <Send className="w-4 h-4" />
+                        <Send className="h-4 w-4" aria-hidden="true" />
                         Envoyer un rappel
                     </Button>
 
@@ -277,13 +278,13 @@ export function RunLeaderActions({
                         runId={runId}
                         standBy={standBy}
                         onToggled={onToggled}
-                        className="w-full border-border text-foreground/80 hover:text-foreground"
+                        className="h-10 w-full border-border text-foreground hover:bg-elevated"
                     />
 
                     {/* Reprise de lead (lot B) : le leader part → un membre reprend la run. */}
                     {transferCandidates && transferCandidates.length > 0 && (
                         <div className="space-y-2 pt-1 border-t border-border/60">
-                            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                            <p className="text-[11px] font-semibold text-muted-foreground">
                                 Reprise de lead
                             </p>
                             <RunLeadTransfer
@@ -295,7 +296,7 @@ export function RunLeaderActions({
                         </div>
                     )}
                 </div>
-            </GlassPanel>
+            </div>
 
             {renderModal()}
         </>
@@ -304,19 +305,27 @@ export function RunLeaderActions({
     function renderModal() {
         return (
             <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-                <DialogContent className="sm:max-w-[425px] bg-background border-border text-foreground" onClick={(e) => e.stopPropagation()}>
+                <DialogContent
+                    {...DA_DASHBOARD_SCOPE}
+                    overlayClassName="da-modal-scrim"
+                    className="da-modal da-portal da-songes-modal w-[min(95vw,28rem)] max-w-md gap-0 overflow-hidden p-0"
+                    onClick={(e) => e.stopPropagation()}
+                >
+                    <div className="da-modal-head pr-10">
                     <DialogHeader>
-                        <DialogTitle className="flex items-center gap-2 text-info">
-                            <Bell className="w-5 h-5" />
+                        <DialogTitle className="da-modal-title flex items-center gap-2 text-info">
+                            <Bell className="h-4 w-4" aria-hidden="true" />
                             Planifier un rappel
                         </DialogTitle>
-                        <DialogDescription className="text-muted-foreground text-xs">
+                        <DialogDescription className="da-modal-sub mt-1">
                             {isDiscordConfigured 
                                 ? "Ceci enverra un ping Discord à tous les membres et une notification interne SigilOS."
                                 : "Ceci enverra une notification interne SigilOS aux membres."}
                         </DialogDescription>
                     </DialogHeader>
+                    </div>
 
+                    <div className="da-modal-body space-y-4">
                     {!isDiscordConfigured && (
                         <div className="mx-0 mt-2 px-3 py-2 bg-warning/15 border border-warning/40 rounded-lg flex items-start gap-2.5">
                             <Bell className="w-4 h-4 text-warning shrink-0 mt-0.5" />
@@ -329,7 +338,7 @@ export function RunLeaderActions({
 
                     <div className="grid gap-4 py-4">
                         <div className="space-y-2">
-                            <label className="text-xs font-medium text-info uppercase tracking-wider">Message</label>
+                            <label className="text-xs font-medium text-info ">Message</label>
                             <Textarea
                                 placeholder="Ex: On commence dans 15 minutes, tout le monde en jeu !"
                                 value={message}
@@ -340,7 +349,7 @@ export function RunLeaderActions({
 
                         <div className="grid grid-cols-2 gap-3">
                             <div className="space-y-2">
-                                <label className="text-xs font-medium text-info uppercase tracking-wider">Date</label>
+                                <label className="text-xs font-medium text-info ">Date</label>
                                 <Popover>
                                     <PopoverTrigger asChild>
                                         <Button
@@ -367,7 +376,7 @@ export function RunLeaderActions({
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-xs font-medium text-info uppercase tracking-wider">Heure</label>
+                                <label className="text-xs font-medium text-info ">Heure</label>
                                 <div className="relative">
                                     <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                                     <Input
@@ -380,27 +389,28 @@ export function RunLeaderActions({
                             </div>
                         </div>
                     </div>
+                    </div>
 
-                    <DialogFooter>
+                    <div className="da-modal-foot gap-2">
                         <Button
                             variant="ghost"
                             onClick={() => setIsModalOpen(false)}
-                            className="text-foreground/60 hover:text-foreground"
+                            className="h-10 text-muted-foreground hover:text-foreground"
                         >
                             Annuler
                         </Button>
                         <Button
                             onClick={handleSendReminder}
                             disabled={loading}
-                            className="bg-info/15 hover:bg-info/15 text-foreground min-w-[120px]"
+                            className="h-10 min-w-[120px] border border-info/30 bg-info/15 text-info hover:bg-info/25"
                         >
                             {loading ? (
-                                <Loader2 className="w-4 h-4 animate-spin" />
+                                <Loader2 className="h-4 w-4 animate-spin" />
                             ) : (
                                 "Envoyer le ping"
                             )}
                         </Button>
-                    </DialogFooter>
+                    </div>
                 </DialogContent>
             </Dialog>
         );

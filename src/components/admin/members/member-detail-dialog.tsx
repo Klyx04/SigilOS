@@ -97,6 +97,7 @@ import { RecruiterPicker } from "./recruiter-picker";
 import { MemberMulesEditor } from "./member-mules-editor";
 import { MemberTrialChecklistPanel } from "./member-trial-checklist-panel";
 import { MemberWelcomeDialog } from "./member-welcome-dialog";
+import { MemberStatsPanel } from "./member-stats-panel";
 
 /** Action de suppression branchée par le parent (guilde ou God) — le dialogue ignore la portée. */
 export type DeleteRowAction = (
@@ -636,7 +637,7 @@ export function MemberDetailDialog({
             <Dialog open={open} onOpenChange={onOpenChange}>
                 <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
                     <DialogHeader>
-                        <div className="flex flex-wrap items-center justify-between gap-3 pr-6">
+                        <div className="flex flex-wrap items-center justify-between gap-3 pr-12">
                             <div className="flex min-w-0 items-center gap-3">
                                 <Avatar className="h-12 w-12 shrink-0 rounded-lg">
                                     <DiscordAvatarImage src={current.avatar} alt="" className="object-cover" />
@@ -829,8 +830,8 @@ export function MemberDetailDialog({
                         </div>
                     )}
 
-                    {/* Onglets de la fiche : registre, puis activité Discord mesurée. */}
-                    <div className="flex items-center gap-1 border-b border-border" role="tablist" aria-label="Contenu de la fiche">
+                    {/* Onglets de la fiche : registre, puis activité Discord & bilan consolidé. */}
+                    <div className="flex items-center gap-1 overflow-x-auto border-b border-border" role="tablist" aria-label="Contenu de la fiche">
                         {(
                             [
                                 { id: "fiche" as const, label: "Fiche" },
@@ -846,7 +847,7 @@ export function MemberDetailDialog({
                                 aria-selected={detailTab === tab.id}
                                 onClick={() => setDetailTab(tab.id)}
                                 className={cn(
-                                    "px-4 py-2.5 text-xs font-semibold transition-colors",
+                                    "shrink-0 whitespace-nowrap px-4 py-2.5 text-xs font-semibold transition-colors",
                                     detailTab === tab.id
                                         ? "border-b-2 border-foreground text-foreground"
                                         : "border-b-2 border-transparent text-muted-foreground hover:text-foreground"
@@ -889,7 +890,18 @@ export function MemberDetailDialog({
                             }
                         />
                     ) : detailTab === "discord" ? (
-                        <MemberDiscordActivity guildId={guildId} subject={subject} displayName={current.displayName} />
+                        <div className="space-y-6">
+                            <MemberDiscordActivity guildId={guildId} subject={subject} displayName={current.displayName} />
+                            {canManageMembers && (
+                                <div className="border-t border-border pt-5">
+                                    <MemberStatsPanel
+                                        guildId={guildId}
+                                        subject={subject}
+                                        displayName={current.displayName}
+                                    />
+                                </div>
+                            )}
+                        </div>
                     ) : detailTab === "presences" ? (
                         <MemberRaidPresence guildId={guildId} memberUserId={current.userId} />
                     ) : (

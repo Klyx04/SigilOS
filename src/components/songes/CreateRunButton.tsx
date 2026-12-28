@@ -4,6 +4,7 @@ import { useState, useTransition, useEffect } from "react";
 import { AnimatePresence } from "framer-motion";
 import { Plus, Loader2, MessageSquare, Trophy, Swords, Timer, Calendar as CalendarIcon, ChevronsUpDown, Check, Hash, ChevronRight, AlertTriangle, X, Moon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { CreatorClassSelector } from "@/components/shared/creator-class-selector";
 import {
     Dialog,
@@ -301,7 +302,12 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
                 </Button>
             </DialogTrigger>
 
-            <DialogContent className="bg-background border-border text-foreground max-w-lg max-h-[90vh] overflow-y-auto premium-scrollbar">
+            <DialogContent
+                {...DA_DASHBOARD_SCOPE}
+                overlayClassName="da-modal-scrim"
+                className="da-modal da-portal bg-background border-border text-foreground max-w-lg max-h-[92dvh] gap-0 overflow-hidden p-0"
+            >
+                <div className="da-modal-body min-h-0 flex-1 overflow-y-auto premium-scrollbar p-6 space-y-4">
                 <DialogHeader>
                     <DialogTitle className="text-xl font-semibold flex items-center gap-2 text-foreground">
                         <Moon className="w-5 h-5 text-info" />
@@ -784,6 +790,7 @@ export function CreateRunButton({ guildId, isDiscordConfigured }: { guildId: str
                 </div>
                 )}
                 </AnimatePresence>
+                </div>
             </DialogContent>
         </Dialog>
     );

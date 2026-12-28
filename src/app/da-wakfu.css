@@ -6083,8 +6083,15 @@ html.light [data-da="wakfu"].da-sidebar .da-side-medallion {
 }
 
 /* ── 3. En-tête de module (Donjons & Quêtes) ───────────────────────────── */
-[data-da="wakfu"].da-dj-header, [data-da="wakfu"].da-pilotage-header,
-[data-da="wakfu"].da-succes-header, [data-da="wakfu"].da-encyclo-header, [data-da="wakfu"].da-defis-header, [data-da="wakfu"].da-commandes-header, [data-da="wakfu"].da-ladder-header, [data-da="wakfu"].da-admin-header {
+[data-da="wakfu"].da-dj-header,
+[data-da="wakfu"].da-pilotage-header,
+[data-da="wakfu"].da-succes-header,
+[data-da="wakfu"].da-encyclo-header,
+[data-da="wakfu"].da-defis-header,
+[data-da="wakfu"].da-commandes-header,
+[data-da="wakfu"].da-songes-header,
+[data-da="wakfu"].da-ladder-header,
+[data-da="wakfu"].da-admin-header {
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -6105,8 +6112,15 @@ html.light [data-da="wakfu"].da-sidebar .da-side-medallion {
   overflow: hidden;
   pointer-events: none;
 }
-[data-da="wakfu"].da-dj-header .da-module-scene::after, [data-da="wakfu"].da-pilotage-header .da-module-scene::after,
-[data-da="wakfu"].da-succes-header .da-module-scene::after, [data-da="wakfu"].da-encyclo-header .da-module-scene::after, [data-da="wakfu"].da-defis-header, [data-da="wakfu"].da-commandes-header .da-module-scene::after, [data-da="wakfu"].da-ladder-header .da-module-scene::after, [data-da="wakfu"].da-admin-header .da-module-scene::after {
+[data-da="wakfu"].da-dj-header .da-module-scene::after,
+[data-da="wakfu"].da-pilotage-header .da-module-scene::after,
+[data-da="wakfu"].da-succes-header .da-module-scene::after,
+[data-da="wakfu"].da-encyclo-header .da-module-scene::after,
+[data-da="wakfu"].da-defis-header .da-module-scene::after,
+[data-da="wakfu"].da-commandes-header .da-module-scene::after,
+[data-da="wakfu"].da-songes-header .da-module-scene::after,
+[data-da="wakfu"].da-ladder-header .da-module-scene::after,
+[data-da="wakfu"].da-admin-header .da-module-scene::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -6117,8 +6131,15 @@ html.light [data-da="wakfu"].da-sidebar .da-side-medallion {
       var(--da-bg) 97%),
     linear-gradient(90deg, color-mix(in srgb, var(--da-bg) 55%, transparent), transparent 62%);
 }
-html.light [data-da="wakfu"].da-dj-header .da-module-scene::after, html.light [data-da="wakfu"].da-pilotage-header .da-module-scene::after,
-html.light [data-da="wakfu"].da-succes-header .da-module-scene::after, html.light [data-da="wakfu"].da-encyclo-header .da-module-scene::after, html.light [data-da="wakfu"].da-defis-header, [data-da="wakfu"].da-commandes-header .da-module-scene::after, html.light [data-da="wakfu"].da-ladder-header .da-module-scene::after, html.light [data-da="wakfu"].da-admin-header .da-module-scene::after {
+html.light [data-da="wakfu"].da-dj-header .da-module-scene::after,
+html.light [data-da="wakfu"].da-pilotage-header .da-module-scene::after,
+html.light [data-da="wakfu"].da-succes-header .da-module-scene::after,
+html.light [data-da="wakfu"].da-encyclo-header .da-module-scene::after,
+html.light [data-da="wakfu"].da-defis-header .da-module-scene::after,
+html.light [data-da="wakfu"].da-commandes-header .da-module-scene::after,
+html.light [data-da="wakfu"].da-songes-header .da-module-scene::after,
+html.light [data-da="wakfu"].da-ladder-header .da-module-scene::after,
+html.light [data-da="wakfu"].da-admin-header .da-module-scene::after {
   background:
     linear-gradient(to bottom,
       color-mix(in srgb, var(--da-bg) 62%, transparent) 0,
@@ -6126,8 +6147,15 @@ html.light [data-da="wakfu"].da-succes-header .da-module-scene::after, html.ligh
       var(--da-bg) 98%),
     linear-gradient(90deg, color-mix(in srgb, var(--da-bg) 68%, transparent), transparent 62%);
 }
-[data-da="wakfu"].da-dj-header .da-module-icon, [data-da="wakfu"].da-pilotage-header .da-module-icon,
-[data-da="wakfu"].da-succes-header .da-module-icon, [data-da="wakfu"].da-encyclo-header .da-module-icon, [data-da="wakfu"].da-defis-header, [data-da="wakfu"].da-commandes-header .da-module-icon, [data-da="wakfu"].da-ladder-header .da-module-icon, [data-da="wakfu"].da-admin-header .da-module-icon {
+[data-da="wakfu"].da-dj-header .da-module-icon,
+[data-da="wakfu"].da-pilotage-header .da-module-icon,
+[data-da="wakfu"].da-succes-header .da-module-icon,
+[data-da="wakfu"].da-encyclo-header .da-module-icon,
+[data-da="wakfu"].da-defis-header .da-module-icon,
+[data-da="wakfu"].da-commandes-header .da-module-icon,
+[data-da="wakfu"].da-songes-header .da-module-icon,
+[data-da="wakfu"].da-ladder-header .da-module-icon,
+[data-da="wakfu"].da-admin-header .da-module-icon {
   width: 58px;
   height: 58px;
   padding: 0;
@@ -6138,12 +6166,26 @@ html.light [data-da="wakfu"].da-succes-header .da-module-scene::after, html.ligh
   background: var(--da-field);
   box-shadow: 0 3px 0 var(--da-outline), inset 0 0 0 1px color-mix(in srgb, var(--da-acc2) 40%, transparent);
 }
-[data-da="wakfu"].da-dj-header .da-module-icon img, [data-da="wakfu"].da-pilotage-header .da-module-icon img,
-[data-da="wakfu"].da-succes-header .da-module-icon img, [data-da="wakfu"].da-encyclo-header .da-module-icon img, [data-da="wakfu"].da-defis-header, [data-da="wakfu"].da-commandes-header .da-module-icon img, [data-da="wakfu"].da-ladder-header .da-module-icon img, [data-da="wakfu"].da-admin-header .da-module-icon img {
+[data-da="wakfu"].da-dj-header .da-module-icon img,
+[data-da="wakfu"].da-pilotage-header .da-module-icon img,
+[data-da="wakfu"].da-succes-header .da-module-icon img,
+[data-da="wakfu"].da-encyclo-header .da-module-icon img,
+[data-da="wakfu"].da-defis-header .da-module-icon img,
+[data-da="wakfu"].da-commandes-header .da-module-icon img,
+[data-da="wakfu"].da-songes-header .da-module-icon img,
+[data-da="wakfu"].da-ladder-header .da-module-icon img,
+[data-da="wakfu"].da-admin-header .da-module-icon img {
   padding: 7px;
 }
-[data-da="wakfu"].da-dj-header .da-title, [data-da="wakfu"].da-pilotage-header .da-title,
-[data-da="wakfu"].da-succes-header .da-title, [data-da="wakfu"].da-encyclo-header .da-title, [data-da="wakfu"].da-defis-header, [data-da="wakfu"].da-commandes-header .da-title, [data-da="wakfu"].da-ladder-header .da-title, [data-da="wakfu"].da-admin-header .da-title {
+[data-da="wakfu"].da-dj-header .da-title,
+[data-da="wakfu"].da-pilotage-header .da-title,
+[data-da="wakfu"].da-succes-header .da-title,
+[data-da="wakfu"].da-encyclo-header .da-title,
+[data-da="wakfu"].da-defis-header .da-title,
+[data-da="wakfu"].da-commandes-header .da-title,
+[data-da="wakfu"].da-songes-header .da-title,
+[data-da="wakfu"].da-ladder-header .da-title,
+[data-da="wakfu"].da-admin-header .da-title {
   margin: 0;
   font-family: var(--da-font-title);
   font-weight: 700;
@@ -6154,10 +6196,16 @@ html.light [data-da="wakfu"].da-succes-header .da-module-scene::after, html.ligh
   color: var(--da-ink);
   text-shadow: 0 2px 0 var(--da-outline);
 }
-html.light [data-da="wakfu"].da-dj-header .da-title, html.light [data-da="wakfu"].da-pilotage-header .da-title,
-html.light [data-da="wakfu"].da-succes-header .da-title, html.light [data-da="wakfu"].da-encyclo-header .da-title, html.light [data-da="wakfu"].da-defis-header, [data-da="wakfu"].da-commandes-header .da-title, html.light [data-da="wakfu"].da-ladder-header .da-title, html.light [data-da="wakfu"].da-admin-header .da-title { text-shadow: none; }
-[data-da="wakfu"].da-dj-header .da-title::after, [data-da="wakfu"].da-pilotage-header .da-title::after,
-[data-da="wakfu"].da-succes-header .da-title::after, [data-da="wakfu"].da-encyclo-header .da-title::after, [data-da="wakfu"].da-defis-header, [data-da="wakfu"].da-commandes-header .da-title::after, [data-da="wakfu"].da-ladder-header .da-title::after, [data-da="wakfu"].da-admin-header .da-title::after {
+html.light [data-da="wakfu"].da-dj-header .da-title, html.light [data-da="wakfu"].da-pilotage-header .da-title, html.light [data-da="wakfu"].da-succes-header .da-title, html.light [data-da="wakfu"].da-encyclo-header .da-title, html.light [data-da="wakfu"].da-defis-header .da-title, html.light [data-da="wakfu"].da-commandes-header .da-title, html.light [data-da="wakfu"].da-songes-header .da-title, html.light [data-da="wakfu"].da-ladder-header .da-title, html.light [data-da="wakfu"].da-admin-header .da-title { text-shadow: none; }
+[data-da="wakfu"].da-dj-header .da-title::after,
+[data-da="wakfu"].da-pilotage-header .da-title::after,
+[data-da="wakfu"].da-succes-header .da-title::after,
+[data-da="wakfu"].da-encyclo-header .da-title::after,
+[data-da="wakfu"].da-defis-header .da-title::after,
+[data-da="wakfu"].da-commandes-header .da-title::after,
+[data-da="wakfu"].da-songes-header .da-title::after,
+[data-da="wakfu"].da-ladder-header .da-title::after,
+[data-da="wakfu"].da-admin-header .da-title::after {
   content: "";
   display: block;
   width: 215px;
@@ -6168,14 +6216,28 @@ html.light [data-da="wakfu"].da-succes-header .da-title, html.light [data-da="wa
   -webkit-mask: url("/images/da/trait.png") left center / 100% 100% no-repeat;
   mask: url("/images/da/trait.png") left center / 100% 100% no-repeat;
 }
-[data-da="wakfu"].da-dj-header p, [data-da="wakfu"].da-pilotage-header p,
-[data-da="wakfu"].da-succes-header p, [data-da="wakfu"].da-encyclo-header p, [data-da="wakfu"].da-defis-header, [data-da="wakfu"].da-commandes-header p, [data-da="wakfu"].da-ladder-header p, [data-da="wakfu"].da-admin-header p {
+[data-da="wakfu"].da-dj-header p,
+[data-da="wakfu"].da-pilotage-header p,
+[data-da="wakfu"].da-succes-header p,
+[data-da="wakfu"].da-encyclo-header p,
+[data-da="wakfu"].da-defis-header p,
+[data-da="wakfu"].da-commandes-header p,
+[data-da="wakfu"].da-songes-header p,
+[data-da="wakfu"].da-ladder-header p,
+[data-da="wakfu"].da-admin-header p {
   max-width: 62ch;
   border-left-color: var(--da-acc2);
   color: var(--da-muted);
 }
-[data-da="wakfu"].da-dj-header > div:last-child, [data-da="wakfu"].da-pilotage-header > div:last-child,
-[data-da="wakfu"].da-succes-header > div:last-child, [data-da="wakfu"].da-encyclo-header > div:last-child, [data-da="wakfu"].da-defis-header, [data-da="wakfu"].da-commandes-header > div:last-child, [data-da="wakfu"].da-ladder-header > div:last-child, [data-da="wakfu"].da-admin-header > div:last-child { border-color: var(--da-line); }
+[data-da="wakfu"].da-dj-header > div:last-child,
+[data-da="wakfu"].da-pilotage-header > div:last-child,
+[data-da="wakfu"].da-succes-header > div:last-child,
+[data-da="wakfu"].da-encyclo-header > div:last-child,
+[data-da="wakfu"].da-defis-header > div:last-child,
+[data-da="wakfu"].da-commandes-header > div:last-child,
+[data-da="wakfu"].da-songes-header > div:last-child,
+[data-da="wakfu"].da-ladder-header > div:last-child,
+[data-da="wakfu"].da-admin-header > div:last-child { border-color: var(--da-line); }
 
 /* ── 4. Barre d'outils, filtres et recherche ───────────────────────────── */
 [data-da="wakfu"].da-dj-page .da-dj-toolbar {
@@ -9145,4 +9207,37 @@ html.light [data-da="wakfu"] .da-profil-hero::before {
   outline: none;
   border-color: var(--da-acc2);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--da-acc2) 35%, transparent);
+}
+
+/* ─── Songes — passation Gouache (vague 1 : page, cartes, filtres) ─────────── */
+[data-da="wakfu"].da-songes-page .da-songes-card {
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 38%, transparent);
+}
+[data-da="wakfu"].da-songes-page .da-songes-card > div:first-child h3 {
+  margin: 0;
+  font-family: var(--da-font-title);
+  font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: 0;
+  text-transform: none;
+}
+[data-da="wakfu"].da-songes-page .da-songes-filter {
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-muted);
+}
+[data-da="wakfu"].da-songes-page .da-songes-filter[data-active="true"] {
+  border-color: var(--da-acc2);
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 40%, transparent);
+}
+[data-da="wakfu"].da-songes-page .da-songes-card .bg-elevated {
+  background: var(--da-field);
 }

@@ -1400,10 +1400,9 @@ export async function getLadderSyncInfo(
             db.userProfile.count({
                 where: { ...scope, lastLadderUpdate: { not: null } },
             }),
-            db.discordMemberActivity.aggregate({
-                where: { guildId: guildConfig.id },
-                _min: { firstSeenAt: true },
-            }).catch(() => null),
+            db.discordMemberActivity?.aggregate
+                ? db.discordMemberActivity.aggregate({ where: { guildId: guildConfig.id }, _min: { firstSeenAt: true } }).catch(() => null)
+                : Promise.resolve(null),
         ]);
 
         return {

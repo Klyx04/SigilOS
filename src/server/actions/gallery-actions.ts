@@ -16,6 +16,7 @@ import { evaluateDofusConditions } from "@/lib/dofus-conditions";
 import type { DofusbookItem } from "@/lib/dofusbook-utils";
 import { z } from "zod";
 import { rateLimit } from "@/lib/ratelimit";
+import { redis } from "@/lib/redis";
 import { logger } from "@/lib/logger";
 import { getGameDisplayName } from "@/lib/display-name";
 import { getAppBaseUrl } from "@/lib/utils";
@@ -390,6 +391,26 @@ export async function storeClientDofusbookPreview(
         const id = await getDofusbookId(buildUrl);
         if (!id) return { success: false, error: "Identifiant Dofusbook introuvable" };
 
+        // Rafraîchissement manuel borné : cooldown par build (10 min) + quota membre (10 / 10 min).
+        const manualRefreshKey = `gallery:build:manual-refresh:${id}`;
+        if (options.force) {
+            const manualQuota = await rateLimit(`dofusbook-manual-refresh:${user.id ?? "anon"}`, 10, 600_000);
+            if (!manualQuota.success) {
+                return { success: false, error: "Trop de rafraîchissements manuels — réessaie dans quelques minutes." };
+            }
+            try {
+                const ttl = await redis.ttl(manualRefreshKey);
+                if (ttl > 0) {
+                    return {
+                        success: false,
+                        error: `Ce build a déjà été actualisé récemment — réessaie dans ${Math.ceil(ttl / 60)} min.`,
+                    };
+                }
+            } catch {
+                // Redis indisponible : le quota membre reste la garde.
+            }
+        }
+
         const data = processDofusbookRawData(id, raw);
 
         const guildConfig = await db.guildConfig.findUnique({
@@ -436,6 +457,7 @@ export async function storeClientDofusbookPreview(
                     buildId: id,
                     items: Object.keys((data.items ?? {}) as Record<string, unknown>).length,
                 });
+                await redis.set(manualRefreshKey, "1", "EX", 600).catch(() => undefined);
             }
             return { success: true, data: { data, persisted: true, changed: false } };
         }
@@ -446,6 +468,9 @@ export async function storeClientDofusbookPreview(
                 : link
         );
 
+        if (options.force) {
+            await redis.set(manualRefreshKey, "1", "EX", 600).catch(() => undefined);
+        }
         await db.userProfile.update({
             where: { id: owner.id },
             data: { dofusBookLinks: updatedLinks as any },

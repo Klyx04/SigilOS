@@ -1364,7 +1364,9 @@ export function MemberDetailDialog({
                     )}
 
                     {/* Zone sensible — réservée à l'onglet Fiche d'une fiche dashboard */}
-                    {detailTab === "fiche" && isDashboard && (
+                    {detailTab === "fiche" && (
+                    <>
+                    {isDashboard && (
                     <DialogFooter className="flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div
                             className={cn(
@@ -1453,6 +1455,8 @@ export function MemberDetailDialog({
                             </p>
                         )}
                     </DialogFooter>
+                    )}
+                    </>
                     )}
                 </DialogContent>
             </Dialog>

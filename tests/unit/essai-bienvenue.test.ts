@@ -681,6 +681,6 @@ describe("essai & bienvenue — schéma, migration et UI", () => {
         expect(panel).toContain("onValidateTrial");
         expect(panel).toContain("onExtendTrial");
         const dialog = codeOnly("src/components/admin/members/member-detail-dialog.tsx");
-        expect(dialog).toContain('detailTab === "fiche" && isDashboard');
+        expect(dialog).toMatch(/detailTab === "fiche" && \(\s*<>\s*\{isDashboard && \(\s*<DialogFooter/);
     });
 });

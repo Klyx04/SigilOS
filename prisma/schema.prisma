@@ -3083,6 +3083,8 @@ model TrialChecklistTemplate {
   guildId      String
   name         String
   description  String?
+  /// Durée par défaut de la période d'essai (en jours, null = réglage global de la guilde).
+  durationDays Int?
   isDefault    Boolean                   @default(false)
   autoValidate Boolean                   @default(false)
   createdById  String?

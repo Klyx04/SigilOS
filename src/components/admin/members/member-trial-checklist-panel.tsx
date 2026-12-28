@@ -1,32 +1,43 @@
 "use client";
 
 import { useCallback, useEffect, useState, useTransition } from "react";
-import { CheckCircle2, Circle, Loader2, Plus, Save, Sparkles } from "lucide-react";
+import { CalendarPlus, CheckCircle2, Circle, Loader2, Plus, Save, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { FilterDropdown } from "@/components/ui/filter-dropdown";
 import {
     assignTrialChecklist,
     getMemberTrialChecklist,
+    listTrialTemplateChoices,
     toggleMemberTrialItem,
     type MemberTrialChecklistView,
+    type TrialTemplateChoice,
 } from "@/server/actions/trial-checklist-actions";
-import { trialCriterionLabel } from "@/lib/trial-checklist";
+import { formatTrialCheckedCount, trialCriterionLabel } from "@/lib/trial-checklist";
 
 export function MemberTrialChecklistPanel({
     guildId,
     subject,
     displayName,
     canManageMembers,
+    trialValidated,
+    onValidateTrial,
+    onExtendTrial,
 }: {
     guildId: string;
     subject: { profileId?: string | null; discordId?: string | null };
     displayName: string;
     canManageMembers: boolean;
+    trialValidated?: boolean;
+    onValidateTrial?: () => void;
+    onExtendTrial?: (days: number) => void;
 }) {
     const [loading, setLoading] = useState(true);
     const [checklist, setChecklist] = useState<MemberTrialChecklistView | null>(null);
+    const [templateChoices, setTemplateChoices] = useState<TrialTemplateChoice[]>([]);
+    const [selectedTemplateId, setSelectedTemplateId] = useState<string>("");
     const [notes, setNotes] = useState<Record<string, string>>({});
     const [pendingItem, setPendingItem] = useState<string | null>(null);
     const [isAssigning, startAssign] = useTransition();
@@ -50,7 +61,10 @@ export function MemberTrialChecklistPanel({
     useEffect(() => {
         let active = true;
         (async () => {
-            const res = await getMemberTrialChecklist(guildId, subject);
+            const [res, choicesRes] = await Promise.all([
+                getMemberTrialChecklist(guildId, subject),
+                canManageMembers ? listTrialTemplateChoices(guildId) : Promise.resolve({ success: true, data: [] }),
+            ]);
             if (!active) return;
             if (!res.success) {
                 toast.error(res.error || "Checklist indisponible");
@@ -58,6 +72,11 @@ export function MemberTrialChecklistPanel({
                 const data = res.data ?? null;
                 setChecklist(data);
                 if (data) setNotes(Object.fromEntries(data.items.map((item) => [item.id, item.note || ""])));
+            }
+            if (choicesRes.success && choicesRes.data) {
+                setTemplateChoices(choicesRes.data);
+                const def = choicesRes.data.find((t) => t.isDefault) ?? choicesRes.data[0];
+                if (def) setSelectedTemplateId(def.id);
             }
             setLoading(false);
         })();
@@ -69,7 +88,7 @@ export function MemberTrialChecklistPanel({
 
     function handleAssign() {
         startAssign(async () => {
-            const res = await assignTrialChecklist(guildId, subject, null);
+            const res = await assignTrialChecklist(guildId, subject, selectedTemplateId || null);
             if (!res.success) {
                 toast.error(res.error || "Affectation impossible");
                 return;
@@ -128,14 +147,29 @@ export function MemberTrialChecklistPanel({
                 <div>
                     <p className="text-sm font-semibold text-foreground">Aucune checklist d&apos;essai</p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                        Affecte le modèle par défaut à {displayName} pour suivre ses critères de validation.
+                        Choisis un modèle interne à affecter à {displayName} pour suivre ses critères de validation.
                     </p>
                 </div>
                 {canManageMembers && (
-                    <Button onClick={handleAssign} disabled={isAssigning} size="sm" className="gap-2">
-                        {isAssigning ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
-                        Affecter le modèle par défaut
-                    </Button>
+                    <div className="mx-auto flex w-full max-w-md flex-col items-stretch justify-center gap-2 sm:flex-row sm:items-center">
+                        {templateChoices.length > 0 && (
+                            <div className="min-w-0 flex-1 text-left">
+                                <FilterDropdown
+                                    value={selectedTemplateId}
+                                    onChange={(next) => setSelectedTemplateId(next)}
+                                    options={templateChoices.map((t) => ({
+                                        value: t.id,
+                                        label: `${t.name}${t.durationDays ? ` (${t.durationDays} j)` : ""}${t.isDefault ? " · Défaut" : ""}`,
+                                    }))}
+                                    ariaLabel="Choisir le modèle d'essai"
+                                />
+                            </div>
+                        )}
+                        <Button onClick={handleAssign} disabled={isAssigning || templateChoices.length === 0} size="sm" className="gap-2">
+                            {isAssigning ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
+                            Affecter le modèle
+                        </Button>
+                    </div>
                 )}
             </div>
         );
@@ -153,7 +187,7 @@ export function MemberTrialChecklistPanel({
                         </p>
                         <p className="mt-0.5 text-xs text-muted-foreground">
                             {progress.requiredChecked}/{progress.required} obligatoire{progress.required > 1 ? "s" : ""} ·{" "}
-                            {progress.checked}/{progress.total} critère{progress.total > 1 ? "s" : ""} coché{progress.checked > 1 ? "s" : ""}
+                            {formatTrialCheckedCount(progress.checked, progress.total)}
                         </p>
                     </div>
                     <span className="font-mono text-sm font-semibold text-foreground">{progress.percent} %</span>
@@ -161,19 +195,57 @@ export function MemberTrialChecklistPanel({
                 <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-muted" aria-hidden="true">
                     <div className="h-full rounded-full bg-success transition-[width]" style={{ width: `${progress.percent}%` }} />
                 </div>
-                {checklist.validatedAt && (
+                {(checklist.validatedAt || trialValidated) && (
                     <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-success">
                         <CheckCircle2 className="h-3.5 w-3.5" />
-                        Essai validé le {new Date(checklist.validatedAt).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}
+                        {checklist.validatedAt
+                            ? `Essai validé le ${new Date(checklist.validatedAt).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}`
+                            : "Essai validé"}
                     </p>
                 )}
-                {!checklist.validatedAt && progress.allRequiredChecked && (
+                {!checklist.validatedAt && !trialValidated && progress.allRequiredChecked && (
                     <p className="mt-2 text-xs font-medium text-success">
                         Tous les critères obligatoires sont cochés.
                         {checklist.autoValidate
                             ? " La validation automatique s'applique si les règles de rôle le permettent."
-                            : " Valide l'essai depuis l'onglet Fiche."}
+                            : " Tu peux valider l'essai ci-dessous."}
                     </p>
+                )}
+                {canManageMembers && (onValidateTrial || onExtendTrial) && (
+                    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
+                        {onValidateTrial && (
+                            <Button
+                                size="sm"
+                                onClick={onValidateTrial}
+                                disabled={Boolean(trialValidated || checklist.validatedAt)}
+                                className="gap-1.5"
+                            >
+                                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                {trialValidated || checklist.validatedAt ? "Essai validé" : "Valider l'essai"}
+                            </Button>
+                        )}
+                        {onExtendTrial && !trialValidated && !checklist.validatedAt && (
+                            <>
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => onExtendTrial(7)}
+                                    className="gap-1.5"
+                                >
+                                    <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                                    Prolonger +7 j
+                                </Button>
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => onExtendTrial(14)}
+                                    className="gap-1.5"
+                                >
+                                    +14 j
+                                </Button>
+                            </>
+                        )}
+                    </div>
                 )}
             </div>
 

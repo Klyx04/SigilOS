@@ -868,6 +868,9 @@ model UserProfile {
   trialValidated             Boolean                    @default(false)
   /// Date d'arrivée en guilde saisie à la main (registre). Repli = createdAt.
   guildJoinedAt              DateTime?
+  /// Traçabilité de l'embed de bienvenue envoyé manuellement par le staff.
+  welcomeSentAt              DateTime?
+  welcomeSentByName          String?
   recruitedById              String?
   departureReason            String?
   departureCategory          String?
@@ -1133,6 +1136,9 @@ model MemberRegistryEntry {
   recruitedById  String?
   trialValidated Boolean     @default(false)
   trialEndsAt    DateTime?
+  /// Traçabilité de l'embed de bienvenue envoyé manuellement par le staff.
+  welcomeSentAt     DateTime?
+  welcomeSentByName String?
   altPseudos     Json?
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt

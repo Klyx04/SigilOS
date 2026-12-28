@@ -20,10 +20,10 @@ import {
     Ticket,
     Terminal,
     CalendarClock,
-    ChevronLeft,
 } from "lucide-react";
 import { AdminCard } from "@/components/admin/admin-card";
 import { ModuleHelpActions } from "@/components/doc/module-help-actions";
+import { UnifiedModuleHeader } from "@/components/layout/unified-module-header";
 
 // ============================================================================
 // TYPES
@@ -308,40 +308,33 @@ export default async function AdminPage({
     }
 
     return (
-        <div className="reg-shell py-10 lg:py-14 space-y-10">
-            {/* 1. Fil d'Ariane + en-tête sobre (norme registre) */}
+        <div className="space-y-8 pb-12">
+            {/* 1. En-tête peint DA Gouache (illustration originale staff-qg.webp) */}
             <div data-tour="admin-overview-header">
-                <Link
-                    href={`/dashboard/${guildId}`}
-                    className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
-                >
-                    <span className="h-7 w-7 rounded-lg border border-border bg-surface/60 flex items-center justify-center">
-                        <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    Dashboard
-                </Link>
-
-                <div className="mt-4 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-                    <div className="min-w-0">
-                        <p className="reg-eyebrow">Centre de contrôle · Staff</p>
-                        <h1 className="mt-2 text-[clamp(1.6rem,3.4vw,2.4rem)] font-bold leading-tight tracking-tight text-foreground">
-                            Outils de modération
-                        </h1>
-                        <p className="mt-2 max-w-[42rem] text-sm text-muted-foreground leading-relaxed">
-                            {totalVisible} panneau{totalVisible > 1 ? "x" : ""} accessible{totalVisible > 1 ? "s" : ""} — filtrés par vos droits et les modules activés.
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
-                        <ModuleHelpActions docSlug="admin-getting-started" docTitle="Guide de Démarrage Admin" tourPhase="adminOverview" />
-                    </div>
-                </div>
+                <UnifiedModuleHeader
+                    title="Outils de modération"
+                    description={`${totalVisible} panneau${totalVisible > 1 ? "x" : ""} accessible${totalVisible > 1 ? "s" : ""} — filtrés par vos droits et les modules activés.`}
+                    icon={Shield}
+                    backHref={`/dashboard/${guildId}`}
+                    backLabel="Dashboard"
+                    gouache
+                    sceneSrc="/assets/illustrations/admin/staff-qg.webp"
+                    className="da-admin-header"
+                    actions={
+                        <ModuleHelpActions
+                            docSlug="admin-getting-started"
+                            docTitle="Guide de Démarrage Admin"
+                            tourPhase="adminOverview"
+                        />
+                    }
+                />
             </div>
 
-            {/* 2. À configurer — factuel, pas de badge dispersé */}
+            {/* 2. À configurer — factuel, sans badge dispersé */}
             {pendingSetup.length > 0 && (
-                <div className="reg-panel p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+                <div className="da-admin-panel p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
                     <p className="text-sm text-foreground">
-                        <span className="reg-mono text-xs font-semibold text-accent uppercase">À configurer · {pendingSetup.length}</span>
+                        <span className="font-mono text-xs font-semibold text-accent uppercase">À configurer · {pendingSetup.length}</span>
                         <span className="block mt-1 text-muted-foreground text-xs leading-relaxed">
                             {pendingSetup.map((s) => s.title).join(" — ")}. Sans cela, certains panneaux restent limités.
                         </span>
@@ -351,7 +344,7 @@ export default async function AdminPage({
                             <Link
                                 key={s.href}
                                 href={s.href}
-                                className="reg-btn reg-btn-secondary !min-h-0 !py-1.5 !px-3 !text-xs"
+                                className="da-admin-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold"
                             >
                                 {s.title}
                                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -361,8 +354,8 @@ export default async function AdminPage({
                 </div>
             )}
 
-            {/* 3. Sections — eyebrow + compteur mono + filet, grille sobre */}
-            <div className="space-y-10">
+            {/* 3. Sections — titre Gouache + compteur mono + filet, grille sobre */}
+            <div className="space-y-9">
                 {visibleSections.map((section) => {
                     const sectionTourId =
                         section.label === "Structure & configuration"
@@ -375,12 +368,12 @@ export default async function AdminPage({
                         <section key={section.label} data-tour={sectionTourId} aria-labelledby={`admin-${sectionTourId}`}>
                             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-3 border-b border-border">
                                 <div>
-                                    <h2 id={`admin-${sectionTourId}`} className="reg-eyebrow">
+                                    <h2 id={`admin-${sectionTourId}`} className="da-admin-section-title">
                                         {section.label}
                                     </h2>
                                     <p className="mt-1 text-xs text-muted-foreground">{section.hint}</p>
                                 </div>
-                                <p className="reg-mono text-[11px] text-muted-foreground shrink-0">
+                                <p className="font-mono text-[11px] text-muted-foreground shrink-0">
                                     {section.visibleCards.length} panneau{section.visibleCards.length > 1 ? "x" : ""}
                                 </p>
                             </div>
@@ -419,10 +412,10 @@ export default async function AdminPage({
             </div>
 
             {/* 4. Traçabilité — une ligne factuelle + lien, pas un panneau marketing */}
-            <p className="reg-mono pt-2 border-t border-border/60 text-[11px] text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1">
+            <p className="font-mono pt-2 border-t border-border/60 text-[11px] text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span>Toutes les actions administratives sont tracées.</span>
                 {visibleSections.flatMap((s) => s.visibleCards).some((c) => c.title === "Audit logs") ? (
-                    <Link href={`/dashboard/${guildId}/admin/logs`} className="reg-link-quiet !text-accent hover:!text-foreground">
+                    <Link href={`/dashboard/${guildId}/admin/logs`} className="underline underline-offset-4 text-accent hover:text-foreground transition-colors">
                         Voir l&apos;audit log
                     </Link>
                 ) : null}

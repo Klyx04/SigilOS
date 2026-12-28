@@ -297,7 +297,7 @@ export function CalendarGrid({
                                                                         />
                                                                     ) : event.type === "KRALAMOURE" ? (
                                                                         // eslint-disable-next-line @next/next/no-img-element
-                                                                        <img src="/assets/calendar/kralamoure-head.png" alt="Kralamoure" className="w-5 h-5 object-contain" />
+                                                                        <img src="/assets/calendar/kralamoure.webp" alt="Kralamoure" className="w-5 h-5 object-contain" />
                                                                     ) : (
                                                                         <DofusUiIcon name={config.picto} size={14} />
                                                                     )}

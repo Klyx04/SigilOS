@@ -44,7 +44,7 @@ describe("carte raid du dashboard — visuel réel", () => {
     });
 
     it("prévoit un repli si l'image ne charge pas", () => {
-        expect(BANNER).toContain("/assets/calendar/calendar_raid_official.png");
+        expect(BANNER).toContain("/assets/calendar/event-raid.webp");
     });
 
     it("plus de glyphe générique (Swords / Zap)", () => {

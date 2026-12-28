@@ -141,6 +141,19 @@ surface connectée (dashboard, admin, modales, tiroirs) la reprend — jamais un
 
 Garde-fou : `tests/unit/ui-tokens-dj.test.ts` verrouille les surfaces DJ/Quête.
 
+### Icônes et visuels — aucune IA, aucun emoji-icône
+
+- **Aucune icône générée par IA** (raster « rendu IA lisse », néon, dégradé) et **aucun emoji
+  utilisé comme icône** d'interface (bouton, badge, catégorie, statut, embed Discord).
+- **Hiérarchie des icônes** : asset officiel du jeu (tête/emblème de classe, métier, donjon, boss,
+  objet, Dofus, picto UI) > icône vectorielle Lucide > aucun glyphe. Un emoji ne remplace jamais
+  une icône.
+- **Illustrations** : uniquement des scènes originales « Gouache Wakfu » produites via
+  `.agents/skills/illustrations-gouache/` (en-tête, état vide, visuel d'événement), **jamais comme
+  icône fonctionnelle** ; aucun artwork Ankama inventé.
+- **Fichiers** : WebP/PNG propres sans métadonnée ; un `.png` doit être un vrai PNG (jamais un
+  JPEG renommé). Garde : `tests/unit/assets-ia-retires.test.ts`.
+
 ---
 
 ## 📐 Responsive — le skill, et le cliquet

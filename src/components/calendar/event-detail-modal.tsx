@@ -739,7 +739,7 @@ export function EventDetailModal({
                                 >
                                     {event.type === "KRALAMOURE" ? (
                                         // eslint-disable-next-line @next/next/no-img-element
-                                        <img src="/assets/calendar/kralamoure-head.png" alt="Kralamoure" className="h-full w-full object-contain p-1.5" />
+                                        <img src="/assets/calendar/kralamoure.webp" alt="Kralamoure" className="h-full w-full object-contain p-1.5" />
                                     ) : isRaid ? (
                                         <Image
                                             src={resolveEventImagePath(event.type, eventMetadata)}

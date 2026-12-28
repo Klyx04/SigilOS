@@ -164,7 +164,7 @@ export function RunProgressModal({
                                 <div className="flex items-center gap-4">
                                     <div className="relative w-10 h-10 shrink-0">
                                         <Image
-                                            src="/songes/boss_token.png"
+                                            src="/assets/dofus/modules/bestiary.png"
                                             alt="Boss"
                                             fill
                                             className="object-contain"

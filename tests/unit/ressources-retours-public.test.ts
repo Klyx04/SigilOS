@@ -14,6 +14,7 @@ import {
     statIconForLabel,
     normalizeStatLabel,
 } from "@/lib/dofus-stat-icons";
+import { FALLBACK_ITEM_ICON_URL, resolveLocalItemIconUrl } from "@/lib/ressources/item-icon-url";
 
 const read = (path: string) => readFileSync(path, "utf8");
 const codeOnly = (path: string) =>
@@ -70,10 +71,16 @@ describe("Encyclopédie — filtres Gouache et images rapides", () => {
         expect(css).toContain(".da-encyclo-select-menu");
     });
 
-    it("les icônes d'objets sont servies en statique local (repli icône Dofus)", () => {
+    it("les icônes d'objets sont servies en statique local sans jamais pointer un fichier absent", () => {
         const actions = codeOnly("src/server/actions/encyclopedia-actions.ts");
-        expect(actions).toContain("/uploads/assets-dofus/items/${ankamaId}.webp");
+        expect(actions).toContain("resolveLocalItemIconUrl");
         expect(actions).not.toContain("/api/assets-dofus/items/${ankamaId}");
+        const stamp = "2026-12-24T00:00:00.000Z";
+        expect(resolveLocalItemIconUrl(32239, stamp, () => true)).toBe(
+            `/uploads/assets-dofus/items/32239.webp?v=${new Date(stamp).getTime()}`,
+        );
+        expect(resolveLocalItemIconUrl(19591, stamp, () => false)).toBe(FALLBACK_ITEM_ICON_URL);
+        expect(resolveLocalItemIconUrl(0, null, () => true)).toBe(FALLBACK_ITEM_ICON_URL);
         const panel = codeOnly("src/components/ressources/ItemSearchPanel.tsx");
         expect(panel).toContain("/assets/dofus/game-icons/dofus.png");
     });

@@ -23,7 +23,9 @@ import {
     getItemNpcShops,
     getItemQuestRewards,
     getRecipeCatalogEntry,
+    getRecipeCatalogIndex,
 } from "@/server/game/encyclopedia-obtention-catalog";
+import { buildRecipeUsageByIngredient } from "@/lib/encyclopedia-recipes";
 import { listGuildArtisansForMetier } from "@/server/game/guild-artisans";
 
 export type EncyclopediaItemSummary = {
@@ -65,12 +67,22 @@ export type EncyclopediaItemDrop = {
     percentByGrade: number[];
 };
 
+export type EncyclopediaItemUsageIngredient = {
+    ankamaId: number;
+    name: string;
+    iconUrl: string;
+    quantity: number;
+};
+
 export type EncyclopediaItemUsage = {
     ankamaId: number;
     name: string;
     level: number;
     iconUrl: string;
     quantity: number;
+    jobName: string | null;
+    resultLevel: number | null;
+    ingredients: EncyclopediaItemUsageIngredient[];
 };
 
 export type EncyclopediaItemAchievementReward = {
@@ -409,7 +421,17 @@ export async function searchEncyclopediaItems(
 
 // ─── Index inversés (recettes + drops) — construits une fois puis mis en cache 10 min ──
 
-type UsageIndexEntry = EncyclopediaItemUsage;
+type UsageIndexEntry = {
+    ankamaId: number;
+    name: string;
+    level: number;
+    iconUrl: string;
+    quantity: number;
+    jobName: string | null;
+    resultLevel: number | null;
+    ingredients: { ankamaId: number; quantity: number }[];
+};
+
 let usageIndexCache: { map: Map<number, UsageIndexEntry[]>; expiresAt: number } | null = null;
 let usageIndexInFlight: Promise<Map<number, UsageIndexEntry[]>> | null = null;
 
@@ -422,37 +444,86 @@ async function getItemUsageIndex(): Promise<Map<number, UsageIndexEntry[]>> {
     return usageIndexInFlight;
 }
 
+/**
+ * Index inverse `ingrédient → recettes qui l'utilisent`.
+ * Source primaire : snapshot client `recipes` (les `GameItem.recipe` locaux sont
+ * majoritairement nuls) ; repli sur l'ancien JSON local quand le snapshot manque.
+ */
 async function buildItemUsageIndex(): Promise<Map<number, UsageIndexEntry[]>> {
     if (usageIndexCache && usageIndexCache.expiresAt > Date.now()) return usageIndexCache.map;
     const map = new Map<number, UsageIndexEntry[]>();
     try {
-        const recipes = await db.gameItem.findMany({
-            where: { hasRecipe: true, isDeprecated: false },
-            select: { ankamaId: true, name: true, level: true, iconUrl: true, recipe: true, updatedAt: true },
-            orderBy: { ankamaId: "asc" },
-            take: 6000,
-        });
-        for (const row of recipes) {
-            const recipe = row.recipe as
-                | { ingredients?: { id?: unknown; name?: unknown }[]; quantities?: unknown[] }
-                | null
-                | undefined;
-            const ingredients = Array.isArray(recipe?.ingredients) ? recipe.ingredients : [];
-            const quantities = Array.isArray(recipe?.quantities) ? recipe.quantities : [];
-            for (let i = 0; i < ingredients.length; i += 1) {
-                const ingredientId = Number(ingredients[i]?.id);
-                if (!Number.isFinite(ingredientId) || ingredientId <= 0) continue;
-                const list = map.get(ingredientId) ?? [];
-                if (list.length < 60) {
-                    list.push({
-                        ankamaId: row.ankamaId,
-                        name: row.name,
-                        level: row.level,
-                        iconUrl: itemIconUrl(row.ankamaId, row.updatedAt),
-                        quantity: Number(quantities[i]) || 1,
-                    });
+        const recipeCatalog = await getRecipeCatalogIndex();
+        const usageByIngredient = buildRecipeUsageByIngredient(recipeCatalog.values());
+        const resultIds = [...new Set(recipeCatalog.keys())];
+        const itemRows = resultIds.length
+            ? await db.gameItem.findMany({
+                  where: { ankamaId: { in: resultIds }, isDeprecated: false },
+                  select: { ankamaId: true, name: true, level: true, updatedAt: true },
+                  orderBy: { ankamaId: "asc" },
+                  take: 6000,
+              })
+            : [];
+        const itemById = new Map(itemRows.map((row) => [row.ankamaId, row]));
+        for (const [ingredientId, entries] of usageByIngredient) {
+            const list: UsageIndexEntry[] = [];
+            for (const entry of entries) {
+                if (list.length >= 60) break;
+                const local = itemById.get(entry.resultId);
+                list.push({
+                    ankamaId: entry.resultId,
+                    name: local?.name || entry.resultName || `Objet #${entry.resultId}`,
+                    level: local?.level ?? entry.resultLevel ?? 1,
+                    iconUrl: itemIconUrl(entry.resultId, local?.updatedAt),
+                    quantity: entry.quantityUsed,
+                    jobName: entry.jobName,
+                    resultLevel: entry.resultLevel ?? local?.level ?? null,
+                    ingredients: entry.ingredients.map((ingredient) => ({
+                        ankamaId: ingredient.ankamaId,
+                        quantity: ingredient.quantity,
+                    })),
+                });
+            }
+            map.set(ingredientId, list);
+        }
+
+        if (map.size === 0) {
+            const legacyRecipes = await db.gameItem.findMany({
+                where: { hasRecipe: true, isDeprecated: false },
+                select: { ankamaId: true, name: true, level: true, iconUrl: true, recipe: true, updatedAt: true },
+                orderBy: { ankamaId: "asc" },
+                take: 6000,
+            });
+            for (const row of legacyRecipes) {
+                const recipe = row.recipe as
+                    | { ingredients?: { id?: unknown; name?: unknown }[]; quantities?: unknown[] }
+                    | null
+                    | undefined;
+                const ingredients = Array.isArray(recipe?.ingredients) ? recipe.ingredients : [];
+                const quantities = Array.isArray(recipe?.quantities) ? recipe.quantities : [];
+                for (let i = 0; i < ingredients.length; i += 1) {
+                    const ingredientId = Number(ingredients[i]?.id);
+                    if (!Number.isFinite(ingredientId) || ingredientId <= 0) continue;
+                    const list = map.get(ingredientId) ?? [];
+                    if (list.length < 60) {
+                        list.push({
+                            ankamaId: row.ankamaId,
+                            name: row.name,
+                            level: row.level,
+                            iconUrl: itemIconUrl(row.ankamaId, row.updatedAt),
+                            quantity: Number(quantities[i]) || 1,
+                            jobName: null,
+                            resultLevel: null,
+                            ingredients: ingredients
+                                .map((ingredient, index) => ({
+                                    ankamaId: Number(ingredient?.id) || 0,
+                                    quantity: Number(quantities[index]) || 1,
+                                }))
+                                .filter((ingredient) => ingredient.ankamaId > 0),
+                        });
+                    }
+                    map.set(ingredientId, list);
                 }
-                map.set(ingredientId, list);
             }
         }
     } catch (error) {
@@ -671,7 +742,7 @@ export async function getEncyclopediaItemDetail(
             : null;
 
         const drops = dropIndex.get(ankamaId) ?? [];
-        const usage = filtersUniqueUsage(usageIndex.get(ankamaId) ?? []);
+        const usageEntries = filtersUniqueUsage(usageIndex.get(ankamaId) ?? []);
         const orderedDrops = [...drops].sort((a, b) => b.percent - a.percent).slice(0, 80);
 
         const limitedAchievementSummaries = achievementSummaries.slice(0, 20);
@@ -687,6 +758,9 @@ export async function getEncyclopediaItemDetail(
         for (const shop of limitedNpcShopSummaries) {
             for (const entry of shop.items) referencedItemIds.add(entry.ankamaId);
             if (shop.tokenItemId) referencedItemIds.add(shop.tokenItemId);
+        }
+        for (const entry of usageEntries) {
+            for (const ingredient of entry.ingredients) referencedItemIds.add(ingredient.ankamaId);
         }
         const referencedItemRows = referencedItemIds.size
             ? await db.gameItem.findMany({
@@ -706,6 +780,25 @@ export async function getEncyclopediaItemDetail(
                 quantity,
             };
         };
+
+        const usage: EncyclopediaItemUsage[] = usageEntries.map((entry) => ({
+            ankamaId: entry.ankamaId,
+            name: entry.name,
+            level: entry.level,
+            iconUrl: entry.iconUrl,
+            quantity: entry.quantity,
+            jobName: entry.jobName,
+            resultLevel: entry.resultLevel,
+            ingredients: entry.ingredients.map((ingredient) => {
+                const local = referencedItemById.get(ingredient.ankamaId);
+                return {
+                    ankamaId: ingredient.ankamaId,
+                    name: local?.name || `Objet #${ingredient.ankamaId}`,
+                    iconUrl: itemIconUrl(ingredient.ankamaId, local?.updatedAt),
+                    quantity: ingredient.quantity,
+                };
+            }),
+        }));
 
         const achievementRewards: EncyclopediaItemAchievementReward[] = limitedAchievementSummaries
             .map((summary) => ({
@@ -839,7 +932,7 @@ function filtersUniqueUsage(entries: UsageIndexEntry[]): UsageIndexEntry[] {
         if (seen.has(entry.ankamaId)) continue;
         seen.add(entry.ankamaId);
         out.push(entry);
-        if (out.length >= 80) break;
+        if (out.length >= 30) break;
     }
     return out;
 }

@@ -13,12 +13,60 @@ export interface RecipeCatalogIngredient {
 
 export interface RecipeCatalogEntry {
     resultId: number;
+    resultName: string | null;
     resultLevel: number | null;
     jobId: number | null;
     jobName: string | null;
     skillId: number | null;
     skillName: string | null;
     ingredients: RecipeCatalogIngredient[];
+}
+
+export interface RecipeUsageEntry {
+    resultId: number;
+    resultName: string | null;
+    resultLevel: number | null;
+    jobName: string | null;
+    quantityUsed: number;
+    ingredients: RecipeCatalogIngredient[];
+}
+
+/**
+ * Index inverse `ingredientId → recettes qui l'utilisent` (pour l'onglet Utilisation).
+ * Une recette qui utilise deux fois le même ingrédient n'apparaît qu'une fois, avec
+ * la quantité cumulée.
+ */
+export function buildRecipeUsageByIngredient(
+    recipes: Iterable<RecipeCatalogEntry>,
+): Map<number, RecipeUsageEntry[]> {
+    const index = new Map<number, RecipeUsageEntry[]>();
+    for (const recipe of recipes) {
+        const quantities = new Map<number, number>();
+        for (const ingredient of recipe.ingredients) {
+            quantities.set(ingredient.ankamaId, (quantities.get(ingredient.ankamaId) ?? 0) + ingredient.quantity);
+        }
+        for (const [ingredientId, quantityUsed] of quantities) {
+            const entry: RecipeUsageEntry = {
+                resultId: recipe.resultId,
+                resultName: recipe.resultName,
+                resultLevel: recipe.resultLevel,
+                jobName: recipe.jobName,
+                quantityUsed,
+                ingredients: recipe.ingredients,
+            };
+            const list = index.get(ingredientId) ?? [];
+            list.push(entry);
+            index.set(ingredientId, list);
+        }
+    }
+    for (const list of index.values()) {
+        list.sort(
+            (a, b) =>
+                (a.resultLevel ?? 0) - (b.resultLevel ?? 0) ||
+                (a.resultName ?? `#${a.resultId}`).localeCompare(b.resultName ?? `#${b.resultId}`, "fr"),
+        );
+    }
+    return index;
 }
 
 function toRecord(value: unknown): Record<string, unknown> | null {
@@ -93,6 +141,7 @@ export function buildRecipeCatalog(
 
         index.set(resultId, {
             resultId,
+            resultName: toText(recipe.result_name, 160),
             resultLevel: toPositiveInt(recipe.result_level),
             jobId: resolvedJobId,
             jobName,

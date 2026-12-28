@@ -131,9 +131,15 @@ export function EncyclopediaItemDetail({
                                 <dd className="reg-mono">{detail.priceNpc != null ? `${detail.priceNpc.toLocaleString("fr-FR")} kamas` : "—"}</dd>
                             </div>
                             <div>
-                                <dt>Butin / craft</dt>
-                                <dd>{detail.hasRecipe ? "Recette connue" : "Pas de recette"}</dd>
+                                <dt>Recette de craft</dt>
+                                <dd>{detail.recipe ? "Oui" : "Non"}</dd>
                             </div>
+                            {detail.usage.length > 0 && (
+                                <div>
+                                    <dt>Utilisée dans</dt>
+                                    <dd>{detail.usage.length} recette{detail.usage.length > 1 ? "s" : ""}</dd>
+                                </div>
+                            )}
                             {detail.itemSet && (
                                 <div>
                                     <dt>Panoplie</dt>
@@ -597,9 +603,24 @@ export function EncyclopediaItemDetail({
                             </div>
                         </div>
                     ) : (
-                        <p className="mt-3 text-sm text-muted-foreground">
-                            Aucune recette connue pour cet objet.
-                        </p>
+                        <div className="mt-3 space-y-1.5">
+                            <p className="text-sm text-muted-foreground">
+                                Aucune recette de fabrication pour cet objet.
+                            </p>
+                            {detail.usage.length > 0 && (
+                                <p className="text-xs text-muted-foreground">
+                                    Il est utilisé comme ingrédient dans {detail.usage.length} recette
+                                    {detail.usage.length > 1 ? "s" : ""}.{" "}
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveTab("Utilisation")}
+                                        className="da-ressources-back cursor-pointer underline-offset-2 hover:underline"
+                                    >
+                                        Voir les recettes
+                                    </button>
+                                </p>
+                            )}
+                        </div>
                     )}
                 </section>
             )}
@@ -692,41 +713,83 @@ export function EncyclopediaItemDetail({
 
             {activeTab === "Utilisation" && (
                 <section className="da-encyclo-panel p-4 sm:p-5" aria-label="Utilisation">
-                    <h2 className="da-encyclo-section-title flex items-center gap-2">
-                        <Users className="h-4 w-4" aria-hidden="true" />
-                        Utilisation
-                    </h2>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h2 className="da-encyclo-section-title flex items-center gap-2">
+                            <Users className="h-4 w-4" aria-hidden="true" />
+                            Utilisation — recettes
+                        </h2>
+                        <span className="reg-mono text-caption text-muted-foreground">
+                            {detail.usage.length} recette{detail.usage.length > 1 ? "s" : ""}
+                        </span>
+                    </div>
                     {detail.usage.length === 0 ? (
                         <p className="mt-3 text-sm text-muted-foreground">
                             Aucune recette locale n&apos;utilise cet objet pour le moment.
                         </p>
                     ) : (
-                        <ul className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                             {detail.usage.map((entry) => (
-                                <li key={entry.ankamaId}>
-                                    <Link
-                                        href={`/dashboard/${guildId}/ressources/encyclopedie/${entry.ankamaId}`}
-                                        className="da-encyclo-ingredient flex items-center gap-2.5 p-2"
-                                    >
-                                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                                        <img
-                                            src={entry.iconUrl}
-                                            alt=""
-                                            width={36}
-                                            height={36}
-                                            loading="lazy"
-                                            decoding="async"
-                                            className="h-9 w-9 shrink-0 object-contain"
-                                            onError={(event) => handleIconError(event, FALLBACK_ITEM_ICON)}
-                                        />
-                                        <span className="min-w-0 flex-1">
-                                            <span className="block truncate text-xs font-semibold text-foreground">{entry.name}</span>
-                                            <span className="block text-caption text-muted-foreground">Niv. {entry.level}</span>
-                                        </span>
-                                        <span className="reg-mono shrink-0 text-xs font-semibold text-foreground">
+                                <li key={entry.ankamaId} className="da-encyclo-source p-2.5">
+                                    <div className="flex items-center gap-2.5">
+                                        <Link
+                                            href={`/dashboard/${guildId}/ressources/encyclopedie/${entry.ankamaId}`}
+                                            className="flex min-w-0 flex-1 items-center gap-2.5"
+                                        >
+                                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                                            <img
+                                                src={entry.iconUrl}
+                                                alt=""
+                                                width={36}
+                                                height={36}
+                                                loading="lazy"
+                                                decoding="async"
+                                                className="h-9 w-9 shrink-0 object-contain"
+                                                onError={(event) => handleIconError(event, FALLBACK_ITEM_ICON)}
+                                            />
+                                            <span className="min-w-0 flex-1">
+                                                <span className="block truncate text-xs font-semibold text-foreground">
+                                                    {entry.name}
+                                                </span>
+                                                <span className="block truncate text-caption text-muted-foreground">
+                                                    {entry.jobName ? `${entry.jobName} · ` : ""}
+                                                    Niv. {entry.resultLevel ?? entry.level}
+                                                </span>
+                                            </span>
+                                        </Link>
+                                        <span className="da-encyclo-reward-chip shrink-0 reg-mono">
                                             ×{entry.quantity}
                                         </span>
-                                    </Link>
+                                    </div>
+                                    {entry.ingredients.length > 0 && (
+                                        <ul className="mt-2 flex flex-wrap items-center gap-1">
+                                            {entry.ingredients.map((ingredient) => (
+                                                <li
+                                                    key={`${entry.ankamaId}-${ingredient.ankamaId}`}
+                                                    title={`${ingredient.name} ×${ingredient.quantity}`}
+                                                    className={cn(
+                                                        "inline-flex items-center gap-0.5 rounded-[4px] border border-border bg-background/60 px-1 py-0.5",
+                                                        ingredient.ankamaId === detail.ankamaId &&
+                                                            "border-success/50 bg-success/10",
+                                                    )}
+                                                >
+                                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                    <img
+                                                        src={ingredient.iconUrl}
+                                                        alt=""
+                                                        width={24}
+                                                        height={24}
+                                                        loading="lazy"
+                                                        decoding="async"
+                                                        className="h-6 w-6 object-contain"
+                                                        onError={(event) => handleIconError(event, FALLBACK_ITEM_ICON)}
+                                                    />
+                                                    <span className="reg-mono text-[10px] font-semibold text-muted-foreground">
+                                                        ×{ingredient.quantity}
+                                                    </span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
                                 </li>
                             ))}
                         </ul>

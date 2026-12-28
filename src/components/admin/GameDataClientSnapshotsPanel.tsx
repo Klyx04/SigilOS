@@ -141,6 +141,7 @@ export function GameDataClientSnapshotsPanel({
     const [auditBusy, setAuditBusy] = useState(false);
     const [auditOpenFamily, setAuditOpenFamily] = useState<string | null>(null);
     const [iconPack, setIconPack] = useState<GameDataIconPackStatusView | null | undefined>(undefined);
+    const [iconPackState, setIconPackState] = useState<"loading" | "ready" | "error">("loading");
 
     const load = useCallback(async () => {
         setBusy(true);
@@ -153,7 +154,12 @@ export function GameDataClientSnapshotsPanel({
             ]);
             if (config.success && config.data) setChannelConfigured(config.data.channelConfigured);
             if (auditRes && auditRes.success && "data" in auditRes) setAudit(auditRes.data ?? null);
-            if (iconRes.success && "data" in iconRes) setIconPack(iconRes.data ?? null);
+            if (iconRes.success && "data" in iconRes) {
+                setIconPack(iconRes.data ?? null);
+                setIconPackState("ready");
+            } else {
+                setIconPackState("error");
+            }
             if (res.success && res.data) {
                 setSnapshots(res.data);
                 setError(null);
@@ -265,10 +271,14 @@ export function GameDataClientSnapshotsPanel({
                 </p>
                 <p className="mt-0.5 text-[11px] text-muted-foreground">
                     Icônes client F7 :{" "}
-                    {iconPack ? (
+                    {iconPackState === "loading" ? (
+                        "lecture…"
+                    ) : iconPack ? (
                         <span className="font-bold text-foreground">
                             {iconPack.clientVersion} · {iconPack.totalEntries.toLocaleString("fr-FR")} fichiers
                         </span>
+                    ) : iconPackState === "error" ? (
+                        <span className="text-danger">état indisponible</span>
                     ) : (
                         "aucun pack installé"
                     )}
@@ -324,7 +334,9 @@ export function GameDataClientSnapshotsPanel({
                     <HardDrive className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                     Icônes client (F7)
                 </h4>
-                {iconPack ? (
+                {iconPackState === "loading" ? (
+                    <p className="text-[11px] text-muted-foreground">Lecture de l&apos;état du pack…</p>
+                ) : iconPack ? (
                     <>
                         <p className="text-[11px] text-muted-foreground">
                             Pack client <strong className="text-foreground">{iconPack.clientVersion}</strong>{" "}
@@ -355,6 +367,8 @@ export function GameDataClientSnapshotsPanel({
                             </p>
                         ) : null}
                     </>
+                ) : iconPackState === "error" ? (
+                    <p className="text-[11px] text-danger">État du pack d&apos;icônes indisponible.</p>
                 ) : (
                     <p className="text-[11px] text-muted-foreground">
                         Aucun pack d&apos;icônes client installé : le repli local et le siphon DofusDB restent actifs.

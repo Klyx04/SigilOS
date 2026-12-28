@@ -19,6 +19,7 @@ import { createHash, randomBytes } from "crypto";
 import {
     access,
     mkdir,
+    open,
     readFile,
     readdir,
     rename,
@@ -87,10 +88,12 @@ export type CompleteGameDataIconPackResult =
 
 interface InstalledIconState extends GameDataIconPackStatusView {
     schema: 1;
+    chunkCount: number;
     files: Record<GameDataIconFamily, Record<string, string>>;
 }
 
 const PACK_ID_RE = /^[a-f0-9]{64}$/;
+const COMPLETE_LOCK_STALE_MS = 10 * 60 * 1000;
 
 function sha256Hex(data: Buffer): string {
     return createHash("sha256").update(data).digest("hex");
@@ -138,6 +141,49 @@ function packChunkPath(roots: GameDataIconPackRoots, packId: string, index: numb
 
 function installedStatePath(roots: GameDataIconPackRoots): string {
     return path.join(iconsRoot(roots), "installed.json.gz");
+}
+
+function completeLockPath(roots: GameDataIconPackRoots): string {
+    return path.join(iconsRoot(roots), "complete.lock");
+}
+
+/**
+ * Verrou d'exclusion mutuelle entre deux clôtures de pack (fichier créé en `wx`) : une
+ * clôture concurrente est refusée proprement (409) plutôt que d'entrelacer écritures,
+ * archivage et état final. Un verrou orphelin de > 10 min (process tué) est repris.
+ */
+async function acquireCompleteLock(roots: GameDataIconPackRoots): Promise<(() => Promise<void>) | null> {
+    const lockPath = completeLockPath(roots);
+    await mkdir(path.dirname(lockPath), { recursive: true });
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+            const handle = await open(lockPath, "wx");
+            try {
+                await handle.writeFile(
+                    JSON.stringify({ pid: process.pid, at: new Date().toISOString() }),
+                    "utf8",
+                );
+            } finally {
+                await handle.close();
+            }
+            return async () => {
+                await rm(lockPath, { force: true }).catch(() => undefined);
+            };
+        } catch (error) {
+            if ((error as NodeJS.ErrnoException)?.code !== "EEXIST") throw error;
+            try {
+                const info = await stat(lockPath);
+                if (Date.now() - info.mtimeMs > COMPLETE_LOCK_STALE_MS) {
+                    await rm(lockPath, { force: true }).catch(() => undefined);
+                    continue;
+                }
+            } catch {
+                continue;
+            }
+            return null;
+        }
+    }
+    return null;
 }
 
 export function gameDataIconAssetFilePath(
@@ -235,6 +281,7 @@ function parseInstalledState(value: unknown): InstalledIconState | null {
         totalEntries,
         totalBytes,
         lastRun,
+        chunkCount: Math.max(0, Math.trunc(Number(value.chunkCount) || 0)),
         files,
     };
 }
@@ -266,10 +313,15 @@ async function loadPendingManifest(
     roots: GameDataIconPackRoots,
     packId: string,
 ): Promise<GameDataIconPackManifest | null> {
-    const raw = await readJsonFile(packManifestPath(roots, packId));
-    if (!raw) return null;
-    const parsed = gameDataIconPackManifestSchema.safeParse(raw);
-    return parsed.success ? parsed.data : null;
+    try {
+        const raw = await readJsonFile(packManifestPath(roots, packId));
+        if (!raw) return null;
+        const parsed = gameDataIconPackManifestSchema.safeParse(raw);
+        return parsed.success ? parsed.data : null;
+    } catch {
+        // Manifeste corrompu / illisible : traité comme absent (jamais 500).
+        return null;
+    }
 }
 
 async function prunePendingPacks(roots: GameDataIconPackRoots, keepPackId: string): Promise<void> {
@@ -462,13 +514,60 @@ function decodeIconEntry(entry: GameDataIconPackEntry): Buffer {
     return buffer;
 }
 
-/** Clôture et applique un pack complet dans le volume d'assets (idempotent). */
+/** Nom d'archive unique : ne remplace jamais une archive existante (Windows et Linux). */
+async function uniqueArchiveFilePath(
+    roots: GameDataIconPackRoots,
+    family: GameDataIconFamily,
+    target: number,
+): Promise<string> {
+    const primary = archiveFilePath(roots, family, target);
+    const parsed = path.parse(primary);
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+        const candidate =
+            attempt === 0
+                ? primary
+                : path.join(
+                      parsed.dir,
+                      `${parsed.name}.${Date.now()}.${randomBytes(3).toString("hex")}${parsed.ext}`,
+                  );
+        try {
+            await access(candidate);
+        } catch {
+            return candidate;
+        }
+    }
+    throw new Error("Chemin d'archive introuvable");
+}
+
+/** Clôture et applique un pack complet dans le volume d'assets (sérialisée, idempotente). */
 export async function completeGameDataIconPack(
     packId: string,
     roots: GameDataIconPackRoots = defaultGameDataIconPackRoots(),
 ): Promise<CompleteGameDataIconPackResult> {
     if (!PACK_ID_RE.test(packId)) return { ok: false, status: 400, error: "Identifiant de pack invalide" };
+    let release: (() => Promise<void>) | null;
+    try {
+        release = await acquireCompleteLock(roots);
+    } catch (error) {
+        logger.error("[GameDataIconPack] verrou d'application impossible", {
+            error: error instanceof Error ? error.message : String(error),
+        });
+        return { ok: false, status: 409, error: "Application du pack impossible" };
+    }
+    if (!release) {
+        return { ok: false, status: 409, error: "Application du pack déjà en cours" };
+    }
+    try {
+        return await completeGameDataIconPackLocked(packId, roots);
+    } finally {
+        await release();
+    }
+}
 
+async function completeGameDataIconPackLocked(
+    packId: string,
+    roots: GameDataIconPackRoots,
+): Promise<CompleteGameDataIconPackResult> {
     const previous = await readInstalledState(roots);
     if (previous?.packId === packId) {
         return {
@@ -481,7 +580,7 @@ export async function completeGameDataIconPack(
             totals: {
                 entries: previous.totalEntries,
                 bytes: previous.totalBytes,
-                chunks: 0,
+                chunks: previous.chunkCount,
             },
             families: previous.counts,
             written: 0,
@@ -581,8 +680,8 @@ export async function completeGameDataIconPack(
                     } catch {
                         continue;
                     }
-                    const destination = archiveFilePath(roots, family, target);
                     try {
+                        const destination = await uniqueArchiveFilePath(roots, family, target);
                         await mkdir(path.dirname(destination), { recursive: true });
                         await rename(sourcePath, destination);
                         archived += 1;
@@ -608,6 +707,7 @@ export async function completeGameDataIconPack(
             totalEntries,
             totalBytes,
             lastRun: { written, unchanged, archived, entries: totalEntries, bytes: totalBytes },
+            chunkCount: manifest.chunks.length,
             files: nextFiles,
         };
         await writeFileAtomic(

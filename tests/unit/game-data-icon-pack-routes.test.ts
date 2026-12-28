@@ -139,6 +139,15 @@ describe("POST /api/game-data/ingest/icons", () => {
 });
 
 describe("PUT /api/game-data/ingest/icons/[id]/chunks/[index]", () => {
+    it("refuse sans secret (401) sans appeler le store", async () => {
+        const res = await chunkRoute(
+            request(`/api/game-data/ingest/icons/${PACK_ID}/chunks/0`, "PUT", Buffer.from("x")),
+            { params: Promise.resolve({ id: PACK_ID, index: "0" }) },
+        );
+        expect(res.status).toBe(401);
+        expect(mockRecordChunk).not.toHaveBeenCalled();
+    });
+
     it("valide l'id, l'index, le hash déclaré et transmet le chunk", async () => {
         const body = Buffer.from("chunk-gzip");
         const hash = createHash("sha256").update(body).digest("hex");
@@ -186,6 +195,15 @@ describe("PUT /api/game-data/ingest/icons/[id]/chunks/[index]", () => {
 });
 
 describe("POST /api/game-data/ingest/icons/[id]/complete", () => {
+    it("refuse sans secret (401) sans appeler le store", async () => {
+        const res = await completeRoute(
+            request(`/api/game-data/ingest/icons/${PACK_ID}/complete`, "POST", undefined),
+            { params: Promise.resolve({ id: PACK_ID }) },
+        );
+        expect(res.status).toBe(401);
+        expect(mockComplete).not.toHaveBeenCalled();
+    });
+
     it("refuse un id invalide puis clôture le pack", async () => {
         const bad = await completeRoute(
             request(`/api/game-data/ingest/icons/nope/complete`, "POST", undefined, {

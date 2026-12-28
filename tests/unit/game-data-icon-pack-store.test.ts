@@ -5,7 +5,7 @@
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createHash } from "crypto";
-import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
@@ -178,6 +178,7 @@ describe("init / chunks / complete d'un pack d'icônes", () => {
         expect(await completeGameDataIconPack(init.packId, roots)).toMatchObject({
             ok: true,
             alreadyComplete: true,
+            totals: { chunks: 2 },
         });
         expect(await initGameDataIconPack(pack.manifest, roots)).toMatchObject({
             ok: true,
@@ -224,6 +225,69 @@ describe("init / chunks / complete d'un pack d'icônes", () => {
         expect(await readFile(path.join(roots.assetsRoot, "items", "4.webp"))).toEqual(webp(14));
         await expect(stat(path.join(roots.assetsRoot, "items", "3.webp"))).rejects.toThrow();
         expect(await readFile(path.join(roots.assetsRoot, ".archive", "items", "3.webp"))).toEqual(webp(12));
+    });
+
+    it("sérialise deux clôtures concurrentes (une seule applique, l'autre 409)", async () => {
+        const pack = buildPack([{ family: "items", target: 1, buffer: webp(25) }]);
+        const init = await initGameDataIconPack(pack.manifest, roots);
+        if (!init.ok) throw new Error("init attendu");
+        for (const index of init.missing) {
+            await recordGameDataIconPackChunk(init.packId, index, pack.chunks.get(index)!, roots);
+        }
+        const results = await Promise.all([
+            completeGameDataIconPack(init.packId, roots),
+            completeGameDataIconPack(init.packId, roots),
+        ]);
+        const statuses = results.map((result) => (result.ok ? "ok" : result.status));
+        expect(statuses).toEqual(expect.arrayContaining([409, "ok"]));
+        expect(statuses).toHaveLength(2);
+        expect(results.some((result) => result.ok && result.alreadyComplete === false)).toBe(true);
+    });
+
+    it("n'écrase pas une archive existante après réapparition puis nouveau retrait", async () => {
+        const base = { family: "items" as const, target: 2, buffer: webp(41) };
+        const first = await uploadComplete(
+            buildPack([{ family: "items", target: 1, buffer: webp(40) }, base], "3.8.4.9"),
+        );
+        expect(first.complete).toMatchObject({ ok: true, archived: 0 });
+        const without = await uploadComplete(buildPack([base], "3.8.4.10"));
+        expect(without.complete).toMatchObject({ ok: true, archived: 1 });
+        const back = await uploadComplete(
+            buildPack([{ family: "items", target: 1, buffer: webp(42) }, base], "3.8.4.11"),
+        );
+        expect(back.complete).toMatchObject({ ok: true, written: 1 });
+        const withoutAgain = await uploadComplete(buildPack([base], "3.8.4.12"));
+        expect(withoutAgain.complete).toMatchObject({ ok: true, archived: 1 });
+        await expect(stat(path.join(roots.assetsRoot, "items", "1.webp"))).rejects.toThrow();
+        const archivedFiles = await readdir(path.join(roots.assetsRoot, ".archive", "items"));
+        expect(archivedFiles).toHaveLength(2);
+        const archivedContents = await Promise.all(
+            archivedFiles.map((name) => readFile(path.join(roots.assetsRoot, ".archive", "items", name))),
+        );
+        expect(archivedContents).toEqual(expect.arrayContaining([webp(40), webp(42)]));
+    });
+
+    it("traite un manifeste corrompu comme un pack inconnu (404, jamais 500)", async () => {
+        const pack = buildPack([{ family: "items", target: 1, buffer: webp(45) }]);
+        const init = await initGameDataIconPack(pack.manifest, roots);
+        if (!init.ok) throw new Error("init attendu");
+        const manifestPath = path.join(roots.privateRoot, "game-data", "icons", "packs", init.packId, "manifest.json");
+        await writeFile(manifestPath, "{corrompu", "utf8");
+        expect(await completeGameDataIconPack(init.packId, roots)).toMatchObject({ ok: false, status: 404 });
+    });
+
+    it("refuse un pack invalide après un pack déjà installé sans toucher aux fichiers existants", async () => {
+        const valid = await uploadComplete(
+            buildPack([{ family: "items", target: 1, buffer: webp(50) }], "3.8.4.9"),
+        );
+        expect(valid.complete).toMatchObject({ ok: true, written: 1 });
+        const invalidBuffer = webp(51);
+        invalidBuffer.write("XXXX", 0, "ascii");
+        const bad = await uploadComplete(
+            buildPack([{ family: "items", target: 1, buffer: invalidBuffer }], "3.8.4.10"),
+        );
+        expect(bad.complete).toMatchObject({ ok: false, status: 400 });
+        expect(await readFile(path.join(roots.assetsRoot, "items", "1.webp"))).toEqual(webp(50));
     });
 
     it("refuse un pack incohérent sans écrire de fichier cible", async () => {

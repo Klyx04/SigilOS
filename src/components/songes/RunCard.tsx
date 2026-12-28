@@ -18,6 +18,7 @@ import {
     Pencil
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { toast } from "sonner";
 import { DofusUiIcon } from "@/components/shared/dofus-ui-icon";
 import { PseudoChip } from "@/components/shared/pseudo-chip";
@@ -229,7 +230,7 @@ export function RunCard({ run, currentUserId, canJoinSonges = true, isAdmin = fa
     }
 
     return (
-        <div className="group relative overflow-hidden rounded-lg bg-surface border border-border p-6 transition-colors duration-200 hover:border-border-strong">
+        <div className="da-songes-card group relative overflow-hidden rounded-lg bg-surface border border-border p-6 transition-colors duration-200 hover:border-border-strong">
 
             {/* --- HEADER --- */}
             <div className="relative z-10 flex justify-between items-start gap-4 mb-6">
@@ -351,11 +352,11 @@ export function RunCard({ run, currentUserId, canJoinSonges = true, isAdmin = fa
                         const member = run.members.find((m) => m.slot === slot);
                         const pseudo = member ? getDisplayName(member.userId) : "Libre";
                         const profile = profiles.find(p => p.userId === member?.userId);
-                        const memberClassId = member ? getMemberClass(member.userId) : null;
+                        const memberClassId = member ? (getMemberClass(member.userId) || profile?.classe || null) : null;
 
                         return (
                             <div key={slot} className={cn(
-                                "flex items-center gap-3 px-4 py-3 rounded-[1rem] border transition-all truncate",
+                                "flex items-center gap-3 px-4 py-3 rounded-lg border transition-all truncate",
                                 member ? "bg-elevated border-border " : "bg-muted/30 border-border border-dashed"
                             )}>
                                 <div className="w-8 h-8 rounded-lg shrink-0 flex items-center justify-center bg-surface border border-border overflow-hidden">
@@ -577,7 +578,11 @@ export function RunCard({ run, currentUserId, canJoinSonges = true, isAdmin = fa
 
             {/* --- MODALS --- */}
             <Dialog open={joinDialogOpen} onOpenChange={setJoinDialogOpen}>
-                <DialogContent className="bg-background border-border text-foreground max-w-sm rounded-lg p-0 overflow-hidden">
+                <DialogContent
+                    {...DA_DASHBOARD_SCOPE}
+                    overlayClassName="da-modal-scrim"
+                    className="da-modal da-portal bg-background border-border text-foreground max-w-sm rounded-lg p-0 overflow-hidden"
+                >
                     <div className="p-8">
                         <DialogHeader className="mb-8">
                             <DialogTitle className="flex items-center gap-3 text-2xl font-semibold uppercase tracking-tight">

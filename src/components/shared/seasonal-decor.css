@@ -1,0 +1,128 @@
+/* ── Décors saisonniers God (légers, non bloquants, respectent la DA) ───── */
+
+.sigil-seasonal-layer {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 30;
+}
+
+.sigil-seasonal-ribbon {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    opacity: 0.78;
+}
+
+.sigil-seasonal-glow {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 76px;
+    opacity: 0.14;
+}
+
+.sigil-seasonal-layer[data-intensity="ambient"] .sigil-seasonal-glow {
+    opacity: 0.24;
+    height: 112px;
+}
+
+.sigil-seasonal-layer[data-preset="nowel"] .sigil-seasonal-ribbon {
+    background: linear-gradient(90deg, rgba(186, 230, 253, 0.2), rgba(224, 242, 254, 0.92), rgba(186, 230, 253, 0.2));
+}
+.sigil-seasonal-layer[data-preset="nowel"] .sigil-seasonal-glow {
+    background: radial-gradient(60% 100% at 50% 0%, rgba(186, 230, 253, 0.75), transparent 72%);
+}
+
+.sigil-seasonal-layer[data-preset="halouine"] .sigil-seasonal-ribbon {
+    background: linear-gradient(90deg, rgba(217, 119, 6, 0.2), rgba(251, 146, 60, 0.9), rgba(180, 83, 9, 0.2));
+}
+.sigil-seasonal-layer[data-preset="halouine"] .sigil-seasonal-glow {
+    background: radial-gradient(60% 100% at 50% 0%, rgba(234, 88, 12, 0.7), transparent 72%);
+}
+
+.sigil-seasonal-layer[data-preset="printemps"] .sigil-seasonal-ribbon {
+    background: linear-gradient(90deg, rgba(134, 239, 172, 0.2), rgba(249, 168, 212, 0.85), rgba(134, 239, 172, 0.2));
+}
+.sigil-seasonal-layer[data-preset="printemps"] .sigil-seasonal-glow {
+    background: radial-gradient(60% 100% at 50% 0%, rgba(249, 168, 212, 0.6), transparent 72%);
+}
+
+.sigil-seasonal-layer[data-preset="ete"] .sigil-seasonal-ribbon {
+    background: linear-gradient(90deg, rgba(253, 224, 71, 0.2), rgba(251, 191, 36, 0.88), rgba(253, 224, 71, 0.2));
+}
+.sigil-seasonal-layer[data-preset="ete"] .sigil-seasonal-glow {
+    background: radial-gradient(60% 100% at 50% 0%, rgba(251, 191, 36, 0.65), transparent 72%);
+}
+
+.sigil-seasonal-layer[data-preset="anniversaire"] .sigil-seasonal-ribbon {
+    background: linear-gradient(90deg, rgba(45, 212, 191, 0.25), rgba(251, 191, 36, 0.9), rgba(45, 212, 191, 0.25));
+}
+.sigil-seasonal-layer[data-preset="anniversaire"] .sigil-seasonal-glow {
+    background: radial-gradient(60% 100% at 50% 0%, rgba(251, 191, 36, 0.55), transparent 72%);
+}
+
+.sigil-seasonal-particle {
+    position: absolute;
+    top: -20px;
+    font-size: 11px;
+    line-height: 1;
+    opacity: 0;
+    user-select: none;
+    animation-name: sigil-seasonal-drift;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    will-change: transform, opacity;
+}
+
+.sigil-seasonal-layer[data-preset="nowel"] .sigil-seasonal-particle {
+    color: rgba(224, 242, 254, 0.85);
+}
+html.light .sigil-seasonal-layer[data-preset="nowel"] .sigil-seasonal-particle {
+    color: rgba(14, 116, 144, 0.45);
+}
+.sigil-seasonal-layer[data-preset="halouine"] .sigil-seasonal-particle {
+    color: rgba(251, 146, 60, 0.72);
+}
+.sigil-seasonal-layer[data-preset="printemps"] .sigil-seasonal-particle {
+    color: rgba(244, 114, 182, 0.72);
+}
+.sigil-seasonal-layer[data-preset="ete"] .sigil-seasonal-particle {
+    color: rgba(251, 191, 36, 0.72);
+}
+.sigil-seasonal-layer[data-preset="anniversaire"] .sigil-seasonal-particle {
+    color: rgba(45, 212, 191, 0.78);
+}
+.sigil-seasonal-layer[data-preset="anniversaire"] .sigil-seasonal-particle:nth-child(even) {
+    color: rgba(251, 191, 36, 0.82);
+}
+
+@keyframes sigil-seasonal-drift {
+    0% {
+        transform: translate3d(0, 0, 0) rotate(0deg);
+        opacity: 0;
+    }
+    12% {
+        opacity: var(--sigil-seasonal-alpha, 0.42);
+    }
+    85% {
+        opacity: var(--sigil-seasonal-alpha, 0.42);
+    }
+    100% {
+        transform: translate3d(var(--sigil-seasonal-sway, 18px), 104vh, 0) rotate(180deg);
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sigil-seasonal-particle {
+        display: none;
+    }
+    .sigil-seasonal-ribbon {
+        opacity: 0.65;
+    }
+}

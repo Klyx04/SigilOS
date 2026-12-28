@@ -837,7 +837,7 @@ export function MemberDetailDialog({
                                 { id: "fiche" as const, label: "Fiche" },
                                 ...(canManageMembers ? [{ id: "essai" as const, label: "Essai" }] : []),
                                 { id: "discord" as const, label: "Activité Discord" },
-                                { id: "presences" as const, label: "Présences" },
+                                { id: "presences" as const, label: "Présences raids" },
                             ]
                         ).map((tab) => (
                             <button

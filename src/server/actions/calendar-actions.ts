@@ -43,6 +43,7 @@ import {
 } from "@/lib/raid-closure-rules";
 import {
     buildRaidPresenceRows,
+    isUserOnVacationAt,
     raidPresenceRetentionCutoff,
     summarizeRaidPresence,
     validateRaidAbsences,
@@ -1636,7 +1637,7 @@ export async function completeEvent(guildId: string, eventId: string) {
             where: { id: eventId, guildId: guildConfig.id },
             include: {
                 participants: {
-                    where: { status: "REGISTERED" },
+                    where: { status: { in: ["REGISTERED", "CONFIRMED"] } },
                     select: { userId: true, position: true }
                 }
             }
@@ -1754,7 +1755,7 @@ export async function completeRaidEvent(
                 discordChannelId: true, discordMessageId: true,
                 // R1 : le registre se construit sur les **inscrits**, résolus côté serveur —
                 // jamais sur la liste envoyée par l'écran (qui pourrait créditer un non-inscrit).
-                participants: { where: { status: "REGISTERED" }, select: { userId: true } },
+                participants: { where: { status: { in: ["REGISTERED", "CONFIRMED"] } }, select: { userId: true } },
             }
         });
 
@@ -2156,6 +2157,235 @@ export async function correctRaidPresence(
     } catch (error) {
         logger.error("[Calendar] correctRaidPresence Error:", error);
         return { success: false, error: "Correction impossible" };
+    }
+}
+
+export type EventAttendanceEntry = {
+    userId: string;
+    displayName: string;
+    avatar: string | null;
+    status: RaidPresenceStatus;
+    onVacation: boolean;
+};
+
+/**
+ * Feuille de présence d'un événement calendrier (Lot 2 sans politique anti no-show).
+ * Accessible au **staff** (`isAdmin || canManageCalendar || canManageRaid`) ET au **créateur**
+ * de l'événement (`event.creatorId === ctx.id`).
+ */
+export async function getEventAttendanceSheet(
+    guildId: string,
+    eventId: string,
+): Promise<{
+    success: boolean;
+    error?: string;
+    data?: {
+        eventTitle: string;
+        eventDate: string;
+        attendanceTracked: boolean;
+        entries: EventAttendanceEntry[];
+    };
+}> {
+    const ctx = await getUserContext(guildId);
+    if (!ctx.isAuthenticated) return { success: false, error: "Non authentifié" };
+    const cleanEventId = typeof eventId === "string" ? eventId.trim() : "";
+    if (!cleanEventId || cleanEventId.length > 64) return { success: false, error: "Événement invalide" };
+
+    try {
+        const guildConfig = await db.guildConfig.findUnique({
+            where: { discordGuildId: guildId },
+            select: { id: true },
+        });
+        if (!guildConfig) return { success: false, error: "Guilde non trouvée" };
+
+        const event = await db.guildEvent.findUnique({
+            where: { id: cleanEventId, guildId: guildConfig.id },
+            select: {
+                id: true,
+                title: true,
+                startDate: true,
+                creatorId: true,
+                type: true,
+                metadata: true,
+                participants: {
+                    where: { status: { in: ["REGISTERED", "CONFIRMED"] } },
+                    select: {
+                        userId: true,
+                        user: {
+                            select: {
+                                name: true,
+                                image: true,
+                                profiles: {
+                                    where: { guildId: guildConfig.id },
+                                    take: 1,
+                                    select: {
+                                        pseudoDofus: true,
+                                        discordNickname: true,
+                                        vacationStart: true,
+                                        vacationEnd: true,
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+                raidPresences: {
+                    select: { userId: true, status: true },
+                },
+            },
+        });
+        if (!event) return { success: false, error: "Événement introuvable" };
+        if (isAgendaMirror(event.metadata)) return { success: false, error: MIRROR_READONLY_ERROR };
+
+        const canAccess =
+            ctx.isAdmin || ctx.canManageCalendar || ctx.canManageRaid || event.creatorId === ctx.id;
+        if (!canAccess) {
+            return { success: false, error: "Réservé au créateur de l'événement ou au staff." };
+        }
+
+        const existingByUser = new Map(event.raidPresences.map((p) => [p.userId, p.status]));
+        const meta = (event.metadata as Record<string, unknown> | null) ?? {};
+
+        const entries: EventAttendanceEntry[] = event.participants.map((p) => {
+            const prof = p.user?.profiles?.[0];
+            const onVacation = isUserOnVacationAt(prof?.vacationStart, prof?.vacationEnd, event.startDate);
+            const saved = existingByUser.get(p.userId);
+            return {
+                userId: p.userId,
+                displayName: prof?.pseudoDofus || prof?.discordNickname || p.user?.name || "Membre",
+                avatar: p.user?.image ?? null,
+                status: saved ?? (onVacation ? "EXCUSE" : "PRESENT"),
+                onVacation,
+            };
+        });
+
+        return {
+            success: true,
+            data: {
+                eventTitle: event.title,
+                eventDate: event.startDate.toISOString(),
+                attendanceTracked: Boolean(meta.attendanceTracked) || event.type === "RAID_OFFICIAL",
+                entries,
+            },
+        };
+    } catch (error) {
+        logger.error("[Calendar] getEventAttendanceSheet Error:", error);
+        return { success: false, error: "Feuille de présence indisponible" };
+    }
+}
+
+/**
+ * Enregistre la feuille de présence d'un événement calendrier (réutilise `RaidPresence`,
+ * zéro migration). Accessible au staff OU au créateur de l'événement.
+ */
+export async function recordEventAttendance(
+    guildId: string,
+    eventId: string,
+    rows: { userId: string; status: RaidPresenceStatus }[],
+): Promise<{ success: boolean; error?: string; saved?: number }> {
+    const ctx = await getUserContext(guildId);
+    if (!ctx.isAuthenticated) return { success: false, error: "Non authentifié" };
+    const cleanEventId = typeof eventId === "string" ? eventId.trim() : "";
+    if (!cleanEventId || cleanEventId.length > 64) return { success: false, error: "Événement invalide" };
+    if (!Array.isArray(rows) || rows.length > 100) return { success: false, error: "Liste invalide" };
+
+    const limit = await rateLimit(`event-attendance:${guildId}:${ctx.id ?? "anon"}`, 20, 60_000);
+    if (!limit.success) {
+        return { success: false, error: "Trop de requêtes — réessayez dans une minute." };
+    }
+
+    try {
+        const guildConfig = await db.guildConfig.findUnique({
+            where: { discordGuildId: guildId },
+            select: { id: true },
+        });
+        if (!guildConfig) return { success: false, error: "Guilde non trouvée" };
+
+        const event = await db.guildEvent.findUnique({
+            where: { id: cleanEventId, guildId: guildConfig.id },
+            select: {
+                id: true,
+                creatorId: true,
+                metadata: true,
+                participants: {
+                    where: { status: { in: ["REGISTERED", "CONFIRMED"] } },
+                    select: { userId: true },
+                },
+            },
+        });
+        if (!event) return { success: false, error: "Événement introuvable" };
+        if (isAgendaMirror(event.metadata)) return { success: false, error: MIRROR_READONLY_ERROR };
+
+        const canAccess =
+            ctx.isAdmin || ctx.canManageCalendar || ctx.canManageRaid || event.creatorId === ctx.id;
+        if (!canAccess) {
+            return { success: false, error: "Réservé au créateur de l'événement ou au staff." };
+        }
+
+        const allowedUserIds = new Set(event.participants.map((p) => p.userId));
+        const presentUserIds: string[] = [];
+        const absences: { userId: string; reason: RaidAbsenceReason }[] = [];
+
+        for (const row of rows) {
+            if (!allowedUserIds.has(row.userId)) continue;
+            if (!(RAID_PRESENCE_STATUSES as readonly string[]).includes(row.status)) {
+                return { success: false, error: "Statut de présence invalide." };
+            }
+            if (row.status === "PRESENT") presentUserIds.push(row.userId);
+            else absences.push({ userId: row.userId, reason: row.status });
+        }
+
+        const existingMeta = (event.metadata as Record<string, unknown> | null) ?? {};
+        const validRows = [
+            ...presentUserIds.map((userId) => ({ userId, status: "PRESENT" as RaidPresenceStatus })),
+            ...absences.map((a) => ({ userId: a.userId, status: a.reason as RaidPresenceStatus })),
+        ];
+
+        await db.$transaction([
+            db.raidPresence.deleteMany({ where: { eventId: cleanEventId, guildId: guildConfig.id } }),
+            ...(validRows.length > 0
+                ? [
+                      db.raidPresence.createMany({
+                          data: validRows.map((row) => ({
+                              guildId: guildConfig.id,
+                              eventId: cleanEventId,
+                              userId: row.userId,
+                              status: row.status,
+                              recordedBy: ctx.id ?? null,
+                          })),
+                      }),
+                  ]
+                : []),
+            db.guildEvent.update({
+                where: { id: cleanEventId },
+                data: {
+                    metadata: {
+                        ...existingMeta,
+                        attendanceTracked: true,
+                    },
+                },
+            }),
+        ]);
+
+        const { createAuditLog } = await import("./audit-actions");
+        await createAuditLog({
+            guildId,
+            actorUserId: ctx.id ?? "",
+            actorName: ctx.name || "Membre",
+            action: "EVENT_ATTENDANCE_RECORDED",
+            targetType: "GUILD_EVENT",
+            targetId: cleanEventId,
+            newValue: {
+                present: presentUserIds.length,
+                absent: absences.length,
+            },
+        });
+
+        revalidatePath(`/dashboard/${guildId}/calendar`);
+        return { success: true, saved: validRows.length };
+    } catch (error) {
+        logger.error("[Calendar] recordEventAttendance Error:", error);
+        return { success: false, error: "Enregistrement impossible" };
     }
 }
 

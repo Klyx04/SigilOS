@@ -48,11 +48,11 @@ export type MemberActivityReport = {
     lastSeenAt: string | null;
     lastActivityAt: string | null;
     counters: {
-        xp: number;
+        xp: number | null;
         contributionPoints: number;
-        guildatons: number;
+        guildatons: number | null;
         achievementPoints: number;
-        entraidePoints: number;
+        entraidePoints: number | null;
     } | null;
     discord: {
         messagesTotal: number;
@@ -68,6 +68,9 @@ export type MemberActivityReport = {
     dreamRunsJoined: number | null;
     polls: { classic: number; postDates: number; discordPolls: number; total: number } | null;
     loans: { given: number; received: number } | null;
+    services: { provided: number; requested: number } | null;
+    ocreTrades: { sent: number; received: number } | null;
+    marketListings: number | null;
     kamaDonations: { count: number; totalAmount: number } | null;
     achievementSubmissions: number | null;
     /** Réservé aux rôles `isAdmin` ou `canManageRaid` (`null` sinon). */

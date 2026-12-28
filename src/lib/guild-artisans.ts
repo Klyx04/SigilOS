@@ -49,8 +49,16 @@ export function metierLevelForArtisan(
             const record = entry as Record<string, unknown>;
             name = typeof record.name === "string" ? record.name : "";
             id = typeof record.id === "string" ? record.id : "";
-            if (typeof record.level === "number" && Number.isFinite(record.level)) {
-                level = record.level;
+            const rawLevel = record.level;
+            const numericLevel =
+                typeof rawLevel === "number"
+                    ? rawLevel
+                    : typeof rawLevel === "string" && rawLevel.trim() !== ""
+                      ? Number(rawLevel)
+                      : NaN;
+            if (Number.isFinite(numericLevel)) {
+                if (numericLevel <= 0) return 0;
+                level = numericLevel;
             }
         }
         if (!name && !id) continue;

@@ -674,14 +674,17 @@ export async function getEncyclopediaItemDetail(
         const usage = filtersUniqueUsage(usageIndex.get(ankamaId) ?? []);
         const orderedDrops = [...drops].sort((a, b) => b.percent - a.percent).slice(0, 80);
 
+        const limitedAchievementSummaries = achievementSummaries.slice(0, 20);
+        const limitedQuestSummaries = questSummaries.slice(0, 20);
+        const limitedNpcShopSummaries = npcShopSummaries.slice(0, 30);
         const referencedItemIds = new Set<number>();
-        for (const summary of achievementSummaries) {
+        for (const summary of limitedAchievementSummaries) {
             for (const entry of summary.items) referencedItemIds.add(entry.ankamaId);
         }
-        for (const summary of questSummaries) {
+        for (const summary of limitedQuestSummaries) {
             for (const entry of summary.items) referencedItemIds.add(entry.ankamaId);
         }
-        for (const shop of npcShopSummaries) {
+        for (const shop of limitedNpcShopSummaries) {
             for (const entry of shop.items) referencedItemIds.add(entry.ankamaId);
             if (shop.tokenItemId) referencedItemIds.add(shop.tokenItemId);
         }
@@ -704,8 +707,7 @@ export async function getEncyclopediaItemDetail(
             };
         };
 
-        const achievementRewards: EncyclopediaItemAchievementReward[] = achievementSummaries
-            .slice(0, 20)
+        const achievementRewards: EncyclopediaItemAchievementReward[] = limitedAchievementSummaries
             .map((summary) => ({
                 achievementId: summary.achievementId,
                 name: summary.name,
@@ -724,8 +726,7 @@ export async function getEncyclopediaItemDetail(
                 },
             }));
 
-        const questRewards: EncyclopediaItemQuestReward[] = questSummaries
-            .slice(0, 20)
+        const questRewards: EncyclopediaItemQuestReward[] = limitedQuestSummaries
             .map((summary) => ({
                 questId: summary.questId,
                 name: summary.name,
@@ -741,8 +742,7 @@ export async function getEncyclopediaItemDetail(
                 },
             }));
 
-        const npcShops: EncyclopediaItemNpcShop[] = npcShopSummaries
-            .slice(0, 30)
+        const npcShops: EncyclopediaItemNpcShop[] = limitedNpcShopSummaries
             .map((shop) => {
                 const token = shop.tokenItemId ? referencedItemById.get(shop.tokenItemId) : null;
                 return {

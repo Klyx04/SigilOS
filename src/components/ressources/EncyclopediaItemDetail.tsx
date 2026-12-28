@@ -489,7 +489,10 @@ export function EncyclopediaItemDetail({
                                         alt=""
                                         width={22}
                                         height={22}
+                                        loading="lazy"
+                                        decoding="async"
                                         className="h-5 w-5 object-contain"
+                                        onError={(event) => handleIconError(event, FALLBACK_ITEM_ICON)}
                                     />
                                 )}
                                 <span className="font-semibold text-foreground">

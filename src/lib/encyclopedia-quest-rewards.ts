@@ -98,9 +98,16 @@ function formatObjectiveText(
 }
 
 function validCoordinate(value: unknown): number | null {
-    const number = Number(value);
-    if (!Number.isFinite(number) || number < -100000 || number > 100000) return null;
-    return Math.trunc(number);
+    if (typeof value === "number") {
+        if (!Number.isFinite(value) || value < -100000 || value > 100000) return null;
+        return Math.trunc(value);
+    }
+    if (typeof value === "string" && value.trim() !== "") {
+        const number = Number(value);
+        if (!Number.isFinite(number) || number < -100000 || number > 100000) return null;
+        return Math.trunc(number);
+    }
+    return null;
 }
 
 function itemQuantities(rawReward: Record<string, unknown>): Map<number, number> {
@@ -119,7 +126,7 @@ function itemQuantities(rawReward: Record<string, unknown>): Map<number, number>
     const rawItems = Array.isArray(rawReward.items_reward) ? rawReward.items_reward : [];
     for (const entry of rawItems) {
         const row = toRecord(entry);
-        const nested = Array.isArray(row?.values) ? row!.values : null;
+        const nested = row && Array.isArray(row.values) ? row.values : null;
         if (!nested || nested.length < 2) continue;
         const id = toPositiveInt(nested[0]);
         if (!id) continue;

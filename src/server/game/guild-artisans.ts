@@ -51,6 +51,10 @@ export async function listGuildArtisansForMetier(
             for (const [key, entry] of cache) {
                 if (entry.expiresAt <= now) cache.delete(key);
             }
+            if (cache.size > 300) {
+                const oldest = cache.keys().next().value;
+                if (oldest !== undefined) cache.delete(oldest);
+            }
         }
         return rows;
     } catch (error) {

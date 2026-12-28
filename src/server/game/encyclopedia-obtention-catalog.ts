@@ -26,6 +26,10 @@ import {
     type RecipeCatalogEntry,
 } from "@/lib/encyclopedia-recipes";
 import {
+    buildNpcShopIndex,
+    type NpcShopSummary,
+} from "@/lib/encyclopedia-npc-shops";
+import {
     isGameDataClientDatasetName,
     type GameDataClientDatasetName,
 } from "@/lib/game-data-client-snapshots";
@@ -39,18 +43,7 @@ interface SnapshotRow {
     environment: string;
 }
 
-export interface NpcShopSummary {
-    npcId: number;
-    npcName: string;
-    mapId: number | null;
-    x: number | null;
-    y: number | null;
-    price: number;
-    tokenItemId: number | null;
-    tokenQuantity: number | null;
-    buyCriterion: string | null;
-    items: { ankamaId: number; quantity: number }[];
-}
+export type { NpcShopSummary };
 
 interface CacheEntry<T> {
     snapshotId: string;
@@ -66,7 +59,10 @@ let recipesCache: CacheEntry<Map<number, RecipeCatalogEntry>> | null = null;
 let recipesInFlight: Promise<Map<number, RecipeCatalogEntry>> | null = null;
 let npcShopsCache: CacheEntry<Map<number, NpcShopSummary[]>> | null = null;
 let npcShopsInFlight: Promise<Map<number, NpcShopSummary[]>> | null = null;
-let negativeCacheUntil = 0;
+let achievementsNegativeUntil = 0;
+let questsNegativeUntil = 0;
+let recipesNegativeUntil = 0;
+let npcShopsNegativeUntil = 0;
 
 export function resetEncyclopediaObtentionCatalogCache(): void {
     achievementsCache = null;
@@ -77,7 +73,10 @@ export function resetEncyclopediaObtentionCatalogCache(): void {
     recipesInFlight = null;
     npcShopsCache = null;
     npcShopsInFlight = null;
-    negativeCacheUntil = 0;
+    achievementsNegativeUntil = 0;
+    questsNegativeUntil = 0;
+    recipesNegativeUntil = 0;
+    npcShopsNegativeUntil = 0;
 }
 
 async function selectReferenceSnapshot(): Promise<SnapshotRow | null> {
@@ -145,7 +144,7 @@ async function loadAchievementsIndex(): Promise<Map<number, AchievementRewardSum
     if (achievementsCache && achievementsCache.expiresAt > Date.now()) {
         return achievementsCache.value;
     }
-    if (negativeCacheUntil > Date.now()) return new Map();
+    if (achievementsNegativeUntil > Date.now()) return new Map();
     if (achievementsInFlight) return achievementsInFlight;
 
     const task = (async (): Promise<Map<number, AchievementRewardSummary[]>> => {
@@ -153,7 +152,7 @@ async function loadAchievementsIndex(): Promise<Map<number, AchievementRewardSum
             if (process.env.VITEST === "true") return new Map();
             const snapshot = await selectReferenceSnapshot();
             if (!snapshot) {
-                negativeCacheUntil = Date.now() + CACHE_TTL_MS;
+                achievementsNegativeUntil = Date.now() + CACHE_TTL_MS;
                 return new Map();
             }
             if (achievementsCache?.snapshotId === snapshot.id) {
@@ -169,15 +168,16 @@ async function loadAchievementsIndex(): Promise<Map<number, AchievementRewardSum
                 logger.warn("[encyclopedia-obtention] datasets succès absents du snapshot", {
                     version: snapshot.clientVersion,
                 });
-                negativeCacheUntil = Date.now() + 60_000;
+                achievementsNegativeUntil = Date.now() + 60_000;
                 return new Map();
             }
             const map = buildAchievementRewardsByItem(achievements, objectives, rewards);
             achievementsCache = { snapshotId: snapshot.id, value: map, expiresAt: Date.now() + CACHE_TTL_MS };
+            achievementsNegativeUntil = 0;
             return map;
         } catch (error) {
             logger.warn("[encyclopedia-obtention] index succès indisponible", { error: String(error) });
-            negativeCacheUntil = Date.now() + 60_000;
+            achievementsNegativeUntil = Date.now() + 60_000;
             return new Map();
         } finally {
             achievementsInFlight = null;
@@ -200,7 +200,7 @@ export async function getItemAchievementRewards(itemId: number): Promise<Achieve
 
 async function loadQuestsIndex(): Promise<Map<number, QuestRewardSummary[]>> {
     if (questsCache && questsCache.expiresAt > Date.now()) return questsCache.value;
-    if (negativeCacheUntil > Date.now()) return new Map();
+    if (questsNegativeUntil > Date.now()) return new Map();
     if (questsInFlight) return questsInFlight;
 
     const task = (async (): Promise<Map<number, QuestRewardSummary[]>> => {
@@ -208,7 +208,7 @@ async function loadQuestsIndex(): Promise<Map<number, QuestRewardSummary[]>> {
             if (process.env.VITEST === "true") return new Map();
             const snapshot = await selectReferenceSnapshot();
             if (!snapshot) {
-                negativeCacheUntil = Date.now() + CACHE_TTL_MS;
+                questsNegativeUntil = Date.now() + CACHE_TTL_MS;
                 return new Map();
             }
             if (questsCache?.snapshotId === snapshot.id) {
@@ -227,7 +227,7 @@ async function loadQuestsIndex(): Promise<Map<number, QuestRewardSummary[]>> {
                 logger.warn("[encyclopedia-obtention] datasets quêtes absents du snapshot", {
                     version: snapshot.clientVersion,
                 });
-                negativeCacheUntil = Date.now() + 60_000;
+                questsNegativeUntil = Date.now() + 60_000;
                 return new Map();
             }
             const map = buildQuestRewardsByItem(
@@ -239,10 +239,11 @@ async function loadQuestsIndex(): Promise<Map<number, QuestRewardSummary[]>> {
                 maps ?? [],
             );
             questsCache = { snapshotId: snapshot.id, value: map, expiresAt: Date.now() + CACHE_TTL_MS };
+            questsNegativeUntil = 0;
             return map;
         } catch (error) {
             logger.warn("[encyclopedia-obtention] index quêtes indisponible", { error: String(error) });
-            negativeCacheUntil = Date.now() + 60_000;
+            questsNegativeUntil = Date.now() + 60_000;
             return new Map();
         } finally {
             questsInFlight = null;
@@ -265,7 +266,7 @@ export async function getItemQuestRewards(itemId: number): Promise<QuestRewardSu
 
 async function loadRecipeCatalog(): Promise<Map<number, RecipeCatalogEntry>> {
     if (recipesCache && recipesCache.expiresAt > Date.now()) return recipesCache.value;
-    if (negativeCacheUntil > Date.now()) return new Map();
+    if (recipesNegativeUntil > Date.now()) return new Map();
     if (recipesInFlight) return recipesInFlight;
 
     const task = (async (): Promise<Map<number, RecipeCatalogEntry>> => {
@@ -273,7 +274,7 @@ async function loadRecipeCatalog(): Promise<Map<number, RecipeCatalogEntry>> {
             if (process.env.VITEST === "true") return new Map();
             const snapshot = await selectReferenceSnapshot();
             if (!snapshot) {
-                negativeCacheUntil = Date.now() + CACHE_TTL_MS;
+                recipesNegativeUntil = Date.now() + CACHE_TTL_MS;
                 return new Map();
             }
             if (recipesCache?.snapshotId === snapshot.id) {
@@ -286,15 +287,16 @@ async function loadRecipeCatalog(): Promise<Map<number, RecipeCatalogEntry>> {
                 readOptionalDataset(snapshot, "skills"),
             ]);
             if (!recipes) {
-                negativeCacheUntil = Date.now() + 60_000;
+                recipesNegativeUntil = Date.now() + 60_000;
                 return new Map();
             }
             const map = buildRecipeCatalog(recipes, jobs ?? [], skills ?? []);
             recipesCache = { snapshotId: snapshot.id, value: map, expiresAt: Date.now() + CACHE_TTL_MS };
+            recipesNegativeUntil = 0;
             return map;
         } catch (error) {
             logger.warn("[encyclopedia-obtention] catalogue recettes indisponible", { error: String(error) });
-            negativeCacheUntil = Date.now() + 60_000;
+            recipesNegativeUntil = Date.now() + 60_000;
             return new Map();
         } finally {
             recipesInFlight = null;
@@ -315,83 +317,19 @@ export async function getRecipeCatalogEntry(resultId: number): Promise<RecipeCat
 // Échanges PNJ (dataset optionnel `npc_shops`)
 // ---------------------------------------------------------------------------
 
-function toRecord(value: unknown): Record<string, unknown> | null {
-    return value && typeof value === "object" && !Array.isArray(value)
-        ? (value as Record<string, unknown>)
-        : null;
-}
-
-function toPositiveInt(value: unknown): number | null {
-    const number = Number(value);
-    return Number.isInteger(number) && number > 0 ? number : null;
-}
-
-function buildNpcShopIndex(rows: readonly unknown[]): Map<number, NpcShopSummary[]> {
-    const byItem = new Map<number, NpcShopSummary[]>();
-    for (const raw of rows) {
-        const row = toRecord(raw);
-        if (!row) continue;
-        const npcId = toPositiveInt(row.npc_id ?? row.npcId);
-        if (!npcId) continue;
-        const npcName = typeof (row.npc_name ?? row.npcName) === "string"
-            ? String(row.npc_name ?? row.npcName).trim()
-            : `PNJ #${npcId}`;
-        const mapId = toPositiveInt(row.map_id ?? row.mapId);
-        const x = Number.isFinite(Number(row.x)) ? Math.trunc(Number(row.x)) : null;
-        const y = Number.isFinite(Number(row.y)) ? Math.trunc(Number(row.y)) : null;
-        const price = Math.max(0, Math.trunc(Number(row.price) || 0));
-        const tokenItemId = toPositiveInt(row.token_id ?? row.tokenId);
-        const tokenQuantity = toPositiveInt(row.token_quantity ?? row.tokenQuantity);
-        const buyCriterion =
-            typeof (row.buy_criterion ?? row.buyCriterion) === "string" &&
-            String(row.buy_criterion ?? row.buyCriterion).trim()
-                ? String(row.buy_criterion ?? row.buyCriterion).trim().slice(0, 200)
-                : null;
-        const items: { ankamaId: number; quantity: number }[] = [];
-        if (Array.isArray(row.items)) {
-            for (const rawItem of row.items) {
-                const item = toRecord(rawItem);
-                if (!item) continue;
-                const id = toPositiveInt(item.id ?? item.ankama_id);
-                if (!id) continue;
-                items.push({ ankamaId: id, quantity: Math.max(1, Math.trunc(Number(item.quantity) || 1)) });
-            }
-        }
-        if (items.length === 0) {
-            const single = toPositiveInt(row.item_id ?? row.itemId);
-            if (single) items.push({ ankamaId: single, quantity: 1 });
-        }
-        for (const item of items) {
-            const summary: NpcShopSummary = {
-                npcId,
-                npcName: npcName || `PNJ #${npcId}`,
-                mapId,
-                x,
-                y,
-                price,
-                tokenItemId,
-                tokenQuantity,
-                buyCriterion,
-                items,
-            };
-            const list = byItem.get(item.ankamaId) ?? [];
-            if (list.length < 60) list.push(summary);
-            byItem.set(item.ankamaId, list);
-        }
-    }
-    return byItem;
-}
-
 async function loadNpcShopIndex(): Promise<Map<number, NpcShopSummary[]>> {
     if (npcShopsCache && npcShopsCache.expiresAt > Date.now()) return npcShopsCache.value;
-    if (negativeCacheUntil > Date.now()) return new Map();
+    if (npcShopsNegativeUntil > Date.now()) return new Map();
     if (npcShopsInFlight) return npcShopsInFlight;
 
     const task = (async (): Promise<Map<number, NpcShopSummary[]>> => {
         try {
             if (process.env.VITEST === "true") return new Map();
             const snapshot = await selectReferenceSnapshot();
-            if (!snapshot) return new Map();
+            if (!snapshot) {
+                npcShopsNegativeUntil = Date.now() + CACHE_TTL_MS;
+                return new Map();
+            }
             if (npcShopsCache?.snapshotId === snapshot.id) {
                 npcShopsCache.expiresAt = Date.now() + CACHE_TTL_MS;
                 return npcShopsCache.value;
@@ -399,6 +337,7 @@ async function loadNpcShopIndex(): Promise<Map<number, NpcShopSummary[]>> {
             const rows = await readOptionalDataset(snapshot, "npc_shops");
             const map = rows ? buildNpcShopIndex(rows) : new Map<number, NpcShopSummary[]>();
             npcShopsCache = { snapshotId: snapshot.id, value: map, expiresAt: Date.now() + CACHE_TTL_MS };
+            npcShopsNegativeUntil = 0;
             return map;
         } catch (error) {
             logger.warn("[encyclopedia-obtention] index échanges PNJ indisponible", { error: String(error) });

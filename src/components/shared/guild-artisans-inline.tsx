@@ -30,14 +30,20 @@ export function GuildArtisansInline({
     className?: string;
 }) {
     const [members, setMembers] = useState<RushMetierMember[]>([]);
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(Boolean(guildId && metierName));
     const [failed, setFailed] = useState(false);
 
     useEffect(() => {
-        if (!guildId || !metierName) return;
+        if (!guildId || !metierName) {
+            setMembers([]);
+            setLoading(false);
+            setFailed(false);
+            return;
+        }
         let cancelled = false;
         setLoading(true);
         setFailed(false);
+        setMembers([]);
         void getRushMetierMembers({
             guildId,
             metierName,

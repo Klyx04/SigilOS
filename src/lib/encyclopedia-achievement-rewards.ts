@@ -116,16 +116,30 @@ export function buildAchievementRewardsByItem(
     objectivesRaw: readonly unknown[],
     rewardsRaw: readonly unknown[],
 ): Map<number, AchievementRewardSummary[]> {
-    const objectivesByAchievement = new Map<number, { name: string; criterion: string | null }[]>();
+    interface ObjectiveRow {
+        id: number | null;
+        order: number | null;
+        name: string;
+        criterion: string | null;
+    }
+    const objectivesByAchievement = new Map<number, ObjectiveRow[]>();
+    const objectivesById = new Map<number, ObjectiveRow>();
     for (const raw of objectivesRaw) {
         const objective = toRecord(raw) as SnapshotAchievementObjective | null;
         if (!objective) continue;
-        const achievementId = toPositiveInt(objective.achievement_id);
-        if (!achievementId) continue;
         const name = toText(objective.name, 200);
         if (!name) continue;
+        const row: ObjectiveRow = {
+            id: toPositiveInt(objective.id),
+            order: Number.isFinite(Number(objective.order)) ? Math.trunc(Number(objective.order)) : null,
+            name,
+            criterion: toText(objective.criterion, 200),
+        };
+        if (row.id) objectivesById.set(row.id, row);
+        const achievementId = toPositiveInt(objective.achievement_id);
+        if (!achievementId) continue;
         const list = objectivesByAchievement.get(achievementId) ?? [];
-        list.push({ name, criterion: toText(objective.criterion, 200) });
+        list.push(row);
         objectivesByAchievement.set(achievementId, list);
     }
 
@@ -183,6 +197,29 @@ export function buildAchievementRewardsByItem(
         if (ornaments > 0) extraRewards.push(`${ornaments} ornement${ornaments > 1 ? "s" : ""}`);
         if (alterations > 0) extraRewards.push(`${alterations} altération${alterations > 1 ? "s" : ""}`);
 
+        const objectiveRows: ObjectiveRow[] = [];
+        const seenObjectiveIds = new Set<string>();
+        const candidateRows = [
+            ...(Array.isArray(achievement.objective_ids) ? achievement.objective_ids : [])
+                .map((id) => {
+                    const objectiveId = toPositiveInt(id);
+                    return objectiveId ? objectivesById.get(objectiveId) : undefined;
+                })
+                .filter((row): row is ObjectiveRow => Boolean(row)),
+            ...(objectivesByAchievement.get(achievementId) ?? []),
+        ];
+        for (const row of candidateRows) {
+            const key = row.id ? `id:${row.id}` : `name:${row.name}|${row.criterion ?? ""}`;
+            if (seenObjectiveIds.has(key)) continue;
+            seenObjectiveIds.add(key);
+            objectiveRows.push(row);
+        }
+        objectiveRows.sort(
+            (a, b) =>
+                (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER) ||
+                a.name.localeCompare(b.name, "fr"),
+        );
+
         const summary: AchievementRewardSummary = {
             achievementId,
             name,
@@ -191,7 +228,7 @@ export function buildAchievementRewardsByItem(
             categoryName: toText(achievement.category_name, 120),
             points: Math.max(0, Math.trunc(Number(achievement.points) || 0)),
             level: toPositiveInt(achievement.level),
-            objectives: objectivesByAchievement.get(achievementId) ?? [],
+            objectives: objectiveRows.map((row) => ({ name: row.name, criterion: row.criterion })),
             items: [...itemTotals.entries()]
                 .map(([ankamaId, quantity]) => ({ ankamaId, quantity }))
                 .sort((a, b) => a.ankamaId - b.ankamaId),

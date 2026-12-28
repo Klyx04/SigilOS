@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { buildQuestRewardsByItem } from "@/lib/encyclopedia-quest-rewards";
 import { buildRecipeCatalog } from "@/lib/encyclopedia-recipes";
+import { buildNpcShopIndex } from "@/lib/encyclopedia-npc-shops";
 import { collectGuildArtisans, metierLevelForArtisan } from "@/lib/guild-artisans";
 
 const QUESTS = [
@@ -100,6 +101,42 @@ describe("buildQuestRewardsByItem", () => {
         expect(map.get(11196)?.[0].questId).toBe(1321);
     });
 
+    it("garde les coordonnées nulles et retombe sur la position de la carte", () => {
+        const map = buildQuestRewardsByItem(
+            QUESTS,
+            STEPS,
+            [{ ...OBJECTIVES[0], coords: { x: null, y: null } }],
+            REWARDS,
+            NPCS,
+            MAPS,
+        );
+        expect(map.get(13917)?.[0].objectives[0]).toEqual({
+            text: "Aller voir Ness Gessé",
+            x: -67,
+            y: -75,
+        });
+    });
+
+    it("accepte le repli des récompenses en paires brutes", () => {
+        const map = buildQuestRewardsByItem(
+            QUESTS,
+            STEPS,
+            OBJECTIVES,
+            [
+                {
+                    id: 4371,
+                    step_id: 1944,
+                    items_reward: [{ values: [13917, 2] }],
+                    experience_ratio: 0,
+                    kamas_ratio: 0,
+                },
+            ],
+            NPCS,
+            MAPS,
+        );
+        expect(map.get(13917)?.[0].items).toEqual([{ ankamaId: 13917, quantity: 2 }]);
+    });
+
     it("ignore les lignes corrompues et les quêtes sans récompense d'objet", () => {
         const map = buildQuestRewardsByItem(
             [...QUESTS, null, { id: "x" }],
@@ -165,6 +202,43 @@ describe("buildRecipeCatalog", () => {
     });
 });
 
+describe("buildNpcShopIndex", () => {
+    it("normalise les échanges PNJ sans transformer les coordonnées nulles en 0", () => {
+        const index = buildNpcShopIndex([
+            {
+                npc_id: 2002,
+                npc_name: "Ness Gessé",
+                map_id: 108789760,
+                x: null,
+                y: null,
+                price: 4,
+                token_id: 11196,
+                token_quantity: 4,
+                buy_criterion: "Qf=1324",
+                items: [{ id: 13917, quantity: 1 }],
+            },
+            { npc_id: 2002, npc_name: "Ness Gessé", item_id: 13934, x: -67, y: -75, price: 0 },
+            { npc_id: "bad" },
+            null,
+        ]);
+        const shops = index.get(13917);
+        expect(shops).toHaveLength(1);
+        expect(shops![0]).toMatchObject({
+            npcId: 2002,
+            npcName: "Ness Gessé",
+            mapId: 108789760,
+            x: null,
+            y: null,
+            price: 4,
+            tokenItemId: 11196,
+            tokenQuantity: 4,
+            buyCriterion: "Qf=1324",
+            items: [{ ankamaId: 13917, quantity: 1 }],
+        });
+        expect(index.get(13934)?.[0]).toMatchObject({ x: -67, y: -75, tokenItemId: null });
+    });
+});
+
 describe("collectGuildArtisans", () => {
     const PROFILES = [
         {
@@ -188,11 +262,19 @@ describe("collectGuildArtisans", () => {
             metiers: [{ id: "tailleur", level: 200 }],
             user: null,
         },
+        {
+            id: "p4",
+            pseudoDofus: "Désinscrit",
+            classe: null,
+            metiers: [{ name: "Forgeron", level: 0 }],
+            user: null,
+        },
     ];
 
     it("trie les artisans par niveau puis nom et respecte le niveau requis", () => {
         expect(metierLevelForArtisan(PROFILES[0].metiers, "Forgeron")).toBe(200);
         expect(metierLevelForArtisan(PROFILES[2].metiers, "Forgeron")).toBe(0);
+        expect(metierLevelForArtisan(PROFILES[3].metiers, "Forgeron")).toBe(0);
         const rows = collectGuildArtisans(PROFILES, "Épée", {});
         expect(rows).toEqual([]);
         const artisans = collectGuildArtisans(PROFILES, "forgeron");

@@ -11,7 +11,7 @@
  * logique des formulaires ne sont pas touchées.
  */
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 const DIR = "src/app/dashboard/[guildId]/services";
 const C = `${DIR}/_components`;
@@ -90,7 +90,7 @@ describe("DA Gouache — en-tête et portée du module Services", () => {
         expect(page).toContain("da-portal");
         expect(page).toContain("<UnifiedModuleHeader");
         expect(page).toMatch(/<UnifiedModuleHeader[\s\S]*?\bgouache\b[\s\S]*?\/>/);
-        expect(page).toContain('sceneSrc="/assets/illustrations/guilde/entete-guilde.webp"');
+        expect(page).toContain('sceneSrc="/assets/illustrations/services/entete-services.webp"');
         expect(page).toContain('className="da-services-header"');
         expect(page, "la couleur d'icône en dur ne sert plus en Gouache").not.toContain('iconColor="#');
         // Un seul groupe Documentation/Tutoriel (plus de doublon).
@@ -100,6 +100,16 @@ describe("DA Gouache — en-tête et portée du module Services", () => {
         expect(page).toContain('appearance="grouped"');
         const css = read("src/app/da-wakfu.css");
         expect(css).toContain(".da-services-header");
+    });
+
+    it("la scène peinte Services existe en WebP léger et propre", () => {
+        const scene = "public/assets/illustrations/services/entete-services.webp";
+        expect(existsSync(scene)).toBe(true);
+        const bytes = readFileSync(scene);
+        expect(bytes.subarray(0, 4).toString("ascii")).toBe("RIFF");
+        expect(bytes.subarray(8, 12).toString("ascii")).toBe("WEBP");
+        expect(bytes.length).toBeGreaterThan(8_000);
+        expect(bytes.length).toBeLessThan(120_000);
     });
 
     it("sépare visuellement les services et les prêts", () => {

@@ -39,6 +39,7 @@ import { resolveDofusImageUrl } from "@/lib/dofus-image-url";
 import { PREFERRED_ACTIVITY_IDS } from "@/lib/profile-activities";
 import { metierIds } from "@/lib/metiers";
 import { postChannelMessage } from "@/server/discord";
+import { availabilityInputSchema, getWeekKey, isVacationRangeValid } from "@/lib/planning-availability";
 
 
 /**
@@ -91,12 +92,10 @@ const UpdateProfileSchema = z.object({
     targetUserId: z.string().optional(),
 });
 
-// Schema allows both legacy map (for validation) and new GlobalAvailability structure
+// Schema borné strict : accepte GlobalAvailability (template/weeks) ET l'ancien format plat.
 const UpdateAvailabilitySchema = z.object({
     guildId: z.string(),
-    // We accept any JSON structure here, validation will happen in component/render logic
-    // primarily to allow the flexible "weeks" structure without complex Zod recursion
-    availability: z.any(),
+    availability: availabilityInputSchema,
     targetUserId: z.string().optional(),
 });
 
@@ -107,6 +106,15 @@ const UpdateVacationSchema = z.object({
     vacationNotify: z.boolean().optional(),
     vacationReason: z.string().max(100, "Motif trop long").nullable().optional(),
     targetUserId: z.string().optional(),
+}).superRefine((data, ctx) => {
+    // Fin null autorisée (absence ouverte) ; sinon fin >= début obligatoire.
+    if (!isVacationRangeValid(data.vacationStart ?? null, data.vacationEnd ?? null)) {
+        ctx.addIssue({
+            code: "custom",
+            path: ["vacationEnd"],
+            message: "La date de fin doit être postérieure ou égale à la date de début",
+        });
+    }
 });
 
 const UpdateForgemagieSchema = z.object({
@@ -131,6 +139,12 @@ const UpdateNotificationPrefsSchema = z.object({
         songes: z.boolean().optional(),
         events: z.boolean().optional(),
         ladder: z.boolean().optional(),
+        // Clés exposées par le profil (`user-settings.tsx`) et/ou lues par les annonces
+        // d'activité de guilde (`guild-activity.ts`) — sans elles, Zod les supprimait.
+        objectifs: z.boolean().optional(),
+        paliers: z.boolean().optional(),
+        dofus: z.boolean().optional(),
+        succes: z.boolean().optional(),
         polls: z.boolean().optional(),
         admin_validations: z.boolean().optional(),
         ocre: z.boolean().optional(),
@@ -974,6 +988,11 @@ export async function updateAvailability(rawData: z.infer<typeof UpdateAvailabil
     if (!validation.success) return { success: false, error: "Données invalides" };
     const { guildId, availability, targetUserId } = validation.data;
 
+    const limiter = await rateLimit(`availability:${session.user.id}`, 20, 60 * 1000);
+    if (!limiter.success) {
+        return { success: false, error: "Trop de requêtes. Veuillez patienter un instant." };
+    }
+
     try {
         const guildConfig = await db.guildConfig.findUnique({ 
             where: { discordGuildId: guildId },
@@ -984,6 +1003,7 @@ export async function updateAvailability(rawData: z.infer<typeof UpdateAvailabil
         // --- SECURITY: RBAC / OWNERSHIP CHECK ---
         const user = await getUserContext(guildId);
         if (!user.isAuthenticated) return { success: false, error: "Unauthorized" };
+        if (!user.isMember) return { success: false, error: "Forbidden: Member access required" };
 
         const effectiveUserId = (user.isSuperAdmin && targetUserId) ? targetUserId : session.user.id;
         const isOwner = effectiveUserId === session.user.id;
@@ -1008,6 +1028,8 @@ export async function updateAvailability(rawData: z.infer<typeof UpdateAvailabil
         const { invalidateUserContextCache } = await import("./user-actions");
         await invalidateUserContextCache(effectiveUserId, guildConfig.id, guildId);
 
+        revalidatePath(`/dashboard/${guildId}/profile`);
+        revalidatePath(`/dashboard/${guildId}/planning`);
         return { success: true };
     } catch (error) {
         logger.error("Update Availability Error", { error });
@@ -1031,8 +1053,7 @@ export async function dismissAvailabilityReminder(guildId: string): Promise<Acti
         });
         if (!currentProfile) return { success: false, error: "Profil introuvable" };
 
-        const now = new Date();
-        const weekKey = `${now.getFullYear()}-W${String(getISOWeek(now)).padStart(2, "0")}`;
+        const weekKey = getWeekKey(new Date());
         const existing = (currentProfile.availability as Record<string, any>) || {};
 
         await db.userProfile.update({
@@ -1061,6 +1082,11 @@ export async function updateVacationMode(rawData: z.infer<typeof UpdateVacationS
     if (!validation.success) return { success: false, error: "Données invalides" };
     const { guildId, vacationStart, vacationEnd, vacationNotify, vacationReason, targetUserId } = validation.data;
 
+    const limiter = await rateLimit(`vacation:${session.user.id}`, 20, 60 * 1000);
+    if (!limiter.success) {
+        return { success: false, error: "Trop de requêtes. Veuillez patienter un instant." };
+    }
+
     try {
         const guildConfig = await db.guildConfig.findUnique({ 
             where: { discordGuildId: guildId },
@@ -1071,6 +1097,7 @@ export async function updateVacationMode(rawData: z.infer<typeof UpdateVacationS
         // --- SECURITY: RBAC / OWNERSHIP CHECK ---
         const user = await getUserContext(guildId);
         if (!user.isAuthenticated) return { success: false, error: "Unauthorized" };
+        if (!user.isMember) return { success: false, error: "Forbidden: Member access required" };
 
         const canEditOthers = user.canEditVacation || user.isSuperAdmin;
         const effectiveUserId = (canEditOthers && targetUserId) ? targetUserId : session.user.id;
@@ -1099,6 +1126,7 @@ export async function updateVacationMode(rawData: z.infer<typeof UpdateVacationS
         await invalidateUserContextCache(effectiveUserId, guildConfig.id, guildId);
 
         revalidatePath(`/dashboard/${guildId}/profile`);
+        revalidatePath(`/dashboard/${guildId}/planning`);
         return { success: true };
     } catch (error) {
         logger.error("Update Vacation Error", { error });

@@ -35,6 +35,7 @@
  */
 
 import { FM_TRANSCENDENCE_LABEL } from "./fm-effects";
+import { getDracoruneDefinition } from "./dracorunes";
 
 /** `typeId` DofusDB des **runes de Transcendance**. */
 export const SMITHMAGIC_TRANSCENDENCE_TYPE_ID = 211;
@@ -55,8 +56,13 @@ export type SmithmagicPalier = (typeof SMITHMAGIC_PALIERS)[number];
 export const SMITHMAGIC_ELEMENTS = ["Feu", "Eau", "Terre", "Air", "Neutre"] as const;
 export type SmithmagicElement = (typeof SMITHMAGIC_ELEMENTS)[number];
 
-/** Paliers de conservation des dégâts par les potions de forgemagie. */
-export const SMITHMAGIC_POTION_TIERS = [50, 65, 80] as const;
+/**
+ * Paliers de conservation des dégâts par les potions de forgemagie (3.8).
+ * Depuis la 3.7 : les potions 85 % passent à **100 %** et celles à 50 % à
+ * **10 %** (les anciens paliers 50/65/80 ne sont plus proposés ; les annonces
+ * antérieures sont migrées 50→10, 80→100 par la migration additive 3.8).
+ */
+export const SMITHMAGIC_POTION_TIERS = [10, 100] as const;
 export type SmithmagicPotionTier = (typeof SMITHMAGIC_POTION_TIERS)[number];
 
 /** Rune de Transcendance résolue (issue d'une ligne `GameItem`). */
@@ -114,11 +120,9 @@ export type SmithmagicItemRow = {
 // ---------------------------------------------------------------------------
 
 /**
- * Les **12 potions de forgemagie** (3 paliers × 4 éléments). Le mapping
- * nom → élément/palier est de la **connaissance de jeu stable** ; il est donc
- * déclaré ici (et non lu en base) pour couvrir le palier 65 % encore absent du
- * siphon. `ankamaId` est utilisé pour reconnaître une ligne `GameItem` ; il vaut
- * `null` pour les potions non encore siphonnées.
+ * Les **8 potions de forgemagie** (2 paliers × 4 éléments) du client 3.8. Le
+ * mapping nom → élément/palier est de la **connaissance de jeu stable**.
+ * `ankamaId` est utilisé pour reconnaître une ligne `GameItem`.
  */
 export const ELEMENT_POTION_DEFINITIONS: ReadonlyArray<{
     name: string;
@@ -127,18 +131,14 @@ export const ELEMENT_POTION_DEFINITIONS: ReadonlyArray<{
     tier: SmithmagicPotionTier;
     ankamaId: number | null;
 }> = [
-    { name: "Potion d'Étincelle", aliases: ["etincelle"], element: "Feu", tier: 50, ankamaId: 1333 },
-    { name: "Potion de Crachin", aliases: ["crachin"], element: "Eau", tier: 50, ankamaId: 1335 },
-    { name: "Potion de Secousse", aliases: ["secousse"], element: "Terre", tier: 50, ankamaId: 1338 },
-    { name: "Potion de Courant d'Air", aliases: ["courant d'air"], element: "Air", tier: 50, ankamaId: 1337 },
-    { name: "Potion de Flambée", aliases: ["flambee"], element: "Feu", tier: 65, ankamaId: null },
-    { name: "Potion d'Averse", aliases: ["averse"], element: "Eau", tier: 65, ankamaId: null },
-    { name: "Potion d'Éboulement", aliases: ["eboulement"], element: "Terre", tier: 65, ankamaId: null },
-    { name: "Potion de Rafale", aliases: ["rafale"], element: "Air", tier: 65, ankamaId: null },
-    { name: "Potion d'Incendie", aliases: ["incendie"], element: "Feu", tier: 80, ankamaId: 1345 },
-    { name: "Potion de Tsunami", aliases: ["tsunami"], element: "Eau", tier: 80, ankamaId: 1346 },
-    { name: "Potion de Séisme", aliases: ["seisme"], element: "Terre", tier: 80, ankamaId: 1348 },
-    { name: "Potion d'Ouragan", aliases: ["ouragan"], element: "Air", tier: 80, ankamaId: 1347 },
+    { name: "Potion d'Étincelle", aliases: ["etincelle"], element: "Feu", tier: 10, ankamaId: 1333 },
+    { name: "Potion de Crachin", aliases: ["crachin"], element: "Eau", tier: 10, ankamaId: 1335 },
+    { name: "Potion de Secousse", aliases: ["secousse"], element: "Terre", tier: 10, ankamaId: 1338 },
+    { name: "Potion de Courant d'Air", aliases: ["courant d'air"], element: "Air", tier: 10, ankamaId: 1337 },
+    { name: "Potion d'Incendie", aliases: ["incendie"], element: "Feu", tier: 100, ankamaId: 1345 },
+    { name: "Potion de Tsunami", aliases: ["tsunami"], element: "Eau", tier: 100, ankamaId: 1346 },
+    { name: "Potion de Séisme", aliases: ["seisme"], element: "Terre", tier: 100, ankamaId: 1348 },
+    { name: "Potion d'Ouragan", aliases: ["ouragan"], element: "Air", tier: 100, ankamaId: 1347 },
 ];
 
 // ---------------------------------------------------------------------------
@@ -334,13 +334,15 @@ export function findElementPotionByElementTier(
 // BLOC STATUT — description affichée sur la carte d'item (S8.4)
 // ---------------------------------------------------------------------------
 
-export type SmithmagicStatusKind = "TRANSCENDED" | "STRIKE_ELEMENT" | "HUNTING_WEAPON";
+export type SmithmagicStatusKind = "TRANSCENDED" | "DRACORUNE" | "STRIKE_ELEMENT" | "HUNTING_WEAPON";
 
 export type SmithmagicStatusLine = {
     kind: SmithmagicStatusKind;
     label: string;
     /** Valeur courte, prête à afficher (« Feu », « Arc de Chasse »). */
     value?: string | null;
+    /** Icône officielle locale quand elle existe (Dracorune). */
+    iconUrl?: string | null;
 };
 
 export type SmithmagicStatusInput = {
@@ -348,6 +350,10 @@ export type SmithmagicStatusInput = {
     transcended?: boolean;
     /** Libellé d'effet affiché (repli : `TRANSCENDENCE_LABEL`). */
     transcendenceLabel?: string | null;
+    /** Dracorune 3.8 déclarée (une seule par objet). */
+    dracoruneType?: string | null;
+    dracoruneLabel?: string | null;
+    dracoruneTo?: string | null;
     /** Élément de frappe déclaré (arme). */
     strikeElement?: string | null;
     /** Arme de chasse déclarée. */
@@ -368,6 +374,15 @@ export function describeSmithmagicStatus(input: SmithmagicStatusInput): Smithmag
         lines.push({
             kind: "TRANSCENDED",
             label: input.transcendenceLabel?.trim() || TRANSCENDENCE_LABEL,
+        });
+    }
+    const dracorune = getDracoruneDefinition(input.dracoruneType);
+    if (dracorune) {
+        lines.push({
+            kind: "DRACORUNE",
+            label: input.dracoruneLabel?.trim() || dracorune.label,
+            value: input.dracoruneTo?.trim() || null,
+            iconUrl: dracorune.iconUrl,
         });
     }
     const element = resolveStrikeElement(input.strikeElement);

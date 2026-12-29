@@ -27,7 +27,7 @@ async function getDiscordId(userId: string): Promise<string | null> {
 import { LOAN_TYPE_LABELS, LOAN_STATUS_LABELS } from "./services-constants";
 import { hashImage } from "@/lib/llm-ocr";
 import { getDiscordPublicUrl } from "@/lib/storage-utils";
-import { createNotification } from "./notification-actions";
+import { createNotification } from "@/server/notifications/create";
 import { rateLimit } from "@/lib/ratelimit";
 import { getAppBaseUrl } from "@/lib/utils";
 

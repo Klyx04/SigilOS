@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { getMyAvailability } from "@/server/actions/availability-actions";
 import { Clock } from "lucide-react";
-import { getISOWeek, getYear, startOfWeek, addWeeks } from "date-fns";
+import { startOfWeek } from "date-fns";
+import { buildAvailabilityIndex, getWeekAvailability, getWeekKey } from "@/lib/planning-availability";
 
 const JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"] as const;
 type Jour = (typeof JOURS)[number];
@@ -22,22 +23,10 @@ const SLOT_STYLE: Record<string, SlotColors & { label: string }> = {
 };
 
 /** Résout le contenu d'un GlobalAvailability ou AvailabilityMap en map simple jour→slots[] */
-function resolveSimpleMap(raw: any): Record<string, string[]> {
+function resolveSimpleMap(raw: unknown): Record<string, string[]> {
     if (!raw || typeof raw !== "object") return {};
-
-    // Nouveau format GlobalAvailability : { template: {...}, weeks: {...} }
-    if ("template" in raw || "weeks" in raw) {
-        const now = new Date();
-        const monday = startOfWeek(now, { weekStartsOn: 1 });
-        const weekKey = `${getYear(monday)}-W${getISOWeek(monday)}`;
-
-        // Priorité : semaine courante > template
-        const weekData = raw.weeks?.[weekKey] || raw.template || {};
-        return weekData as Record<string, string[]>;
-    }
-
-    // Ancien format direct : { lundi: ["matin","soir"], ... }
-    return raw as Record<string, string[]>;
+    const monday = startOfWeek(new Date(), { weekStartsOn: 1 });
+    return getWeekAvailability(buildAvailabilityIndex(raw), getWeekKey(monday)) as Record<string, string[]>;
 }
 
 interface AvailabilityPreviewProps {

@@ -30,7 +30,7 @@ export interface MarketNotifyStepProps {
     onClearPing: () => void;
     /** Libellé de l'annonce (rappel avant le dernier clic). */
     listingLabel: string;
-    /** 🧺 Lot multiple : nombre de messages Discord qui seront créés. */
+    /**  Lot multiple : nombre de messages Discord qui seront créés. */
     bundleMessageCount?: number;
     forumMode?: boolean;
     channelName?: string;
@@ -94,7 +94,7 @@ export function MarketNotifyStep({
     return (
         <div className="space-y-5" data-tour="marche-notify">
             {/* En-tête d'étape : le vendeur doit comprendre CE QUE fait la notification */}
-            <div className="rounded-2xl border border-border bg-surface/60 px-5 py-4">
+            <div className="rounded-lg border border-border bg-surface/60 px-5 py-4">
                 <h2 className="flex items-center gap-2 text-base font-bold text-foreground">
                     <BellRing className="h-5 w-5 text-gold" />
                     Étape 5 — Qui veux-tu prévenir ?
@@ -107,8 +107,8 @@ export function MarketNotifyStep({
             </div>
 
             {/* Sélection des rôles */}
-            <div className="rounded-2xl border border-border bg-surface/40 px-5 py-4">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+            <div className="rounded-lg border border-border bg-surface/40 px-5 py-4">
+                <p className="text-[11px] font-bold text-muted-foreground">
                     Rôles à mentionner
                 </p>
 
@@ -124,7 +124,7 @@ export function MarketNotifyStep({
                             type="button"
                             onClick={onClearPing}
                             className={cn(
-                                "inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors",
+                                "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors",
                                 selectedPingIds.length === 0
                                     ? "border-gold/40 bg-gold/10 text-gold"
                                     : "border-border text-muted-foreground hover:border-border-strong"
@@ -142,7 +142,7 @@ export function MarketNotifyStep({
                                     type="button"
                                     onClick={() => onTogglePing(role.id)}
                                     className={cn(
-                                        "inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors",
+                                        "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors",
                                         selected
                                             ? "border-gold/40 bg-gold/10 text-gold"
                                             : "border-border text-muted-foreground hover:border-border-strong"
@@ -150,7 +150,7 @@ export function MarketNotifyStep({
                                 >
                                     @{role.name}
                                     {selected && typeof roleCount === "number" && (
-                                        <span className="rounded-md bg-background/60 px-1.5 py-0.5 text-[10px] font-black tabular-nums">
+                                        <span className="rounded-md bg-background/60 px-1.5 py-0.5 text-[10px] font-bold tabular-nums">
                                             {roleCount}
                                         </span>
                                     )}
@@ -164,11 +164,11 @@ export function MarketNotifyStep({
             {/* APERÇU — le cœur de l'étape */}
             <div
                 className={cn(
-                    "rounded-2xl border px-5 py-4",
+                    "rounded-lg border px-5 py-4",
                     selectedPingIds.length === 0 ? "border-border bg-surface/40" : "border-gold/30 bg-gold/5"
                 )}
             >
-                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                <p className="text-[11px] font-bold text-muted-foreground">
                     Aperçu de la notification
                 </p>
 
@@ -190,7 +190,7 @@ export function MarketNotifyStep({
                     <div className="mt-2 space-y-2">
                         <p className="flex items-baseline gap-2">
                             <Users className="h-5 w-5 translate-y-0.5 text-gold" />
-                            <span className="text-2xl font-black tabular-nums text-foreground">
+                            <span className="text-2xl font-bold tabular-nums text-foreground">
                                 {audience.count}
                                 {audience.approximate ? "+" : ""}
                             </span>
@@ -224,8 +224,8 @@ export function MarketNotifyStep({
             </div>
 
             {/* Récap avant le dernier clic */}
-            <div className="rounded-2xl border border-border bg-surface/40 px-5 py-4">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+            <div className="rounded-lg border border-border bg-surface/40 px-5 py-4">
+                <p className="text-[11px] font-bold text-muted-foreground">
                     Ce qui sera publié dans un instant
                 </p>
                 <p className="mt-2 flex items-center gap-2 text-sm text-foreground">

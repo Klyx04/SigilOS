@@ -47,7 +47,7 @@
 | 15 | `activite-guilde` (N) | Activité de guilde enrichie + notifications | N-1 et N-4 livrés pour les paliers ; **4 sources restantes** (Dofus, succès, donjons/DJ, songes) | N-2 (4 sources) → N-3 → N-4 | `docs/plans/PLAN-ACTIVITE-GUILDE.md` | — |
 | 16 | `raid` (G) | RAID : calendrier, clôture/no-show, strat, overlay, données | §1/§3/§24/§25 livrés ; **R1-P0 livré** (PR #1170) ; **R1 (no-show) ouvert** | R1 → R2 → … → R10 | `docs/plans/PLAN-RAID.md` | **D1 + D2** |
 | 17 | `orphelins` (F) | Reprise de relai quand le créateur d'un raid/DJ/quête a disparu | né le 01/10 | F-A → F-B → F-C | — (à créer) | **D3** |
-| 18 | `marche` (I) | Marché : images d'embeds, validation FR, lot multiple (5 objets), multi-embed | S7 livré ; reste le lot multiple et l'étape « Publication » | I-1 + lot multiple | — (à créer) | **D-M1** |
+| 18 | `marche` (I) | Marché 3.8 : Dracorunes, potions 10/100, DA Gouache, wizard | **29/12 : 4a/4b/4d livrés ; 4c partiel** ; reste build Dofusbook | I-1 | — | — |
 | 19 | `services` (J) | Services : clôture, inactivité, feedback, images, forum ; `valider-recrue` en ticket | ouvert · **25/10 — un salon par flux** : annonces en **forum obligatoire** (tags par catégorie), demandes en forum **ou** texte ; **anti-doublon** (édition = PATCH, jamais un 2ᵉ sujet) ; statut de publication remonté à l'écran (badge + bouton Publier) · doc `services` · **29/12 : audit, workflow, embeds, icônes Dofus** · **29/12 : passe finale icônes/DA** | J-1 → J-2 | — (à créer) | — |
 | 20 | `succes` (K) | Succès / Encyclopédie / Défis | livré 27/12 ; lots A-D + retours DA | bêta | PLAN-REFONTE-SUCCES-AVIS.md | — |
 | 21 | `mini-jeux` (H) | Mini-jeux & salons temps réel : solidité Redis, solo, Panthéon, HUD/UX | ouvert | H-1 → H-2 | — (à créer) | — |
@@ -189,7 +189,7 @@
 | **D7** | ~~Landing : `maintenance.html` vs `page.tsx`~~ **Tranché le 16/11/2026** : à l'ouverture, `sigilos.fr` sert la **landing React** (même page que la bêta) ; refonte ultérieure de la landing **sans cadrage** pour l'instant | — (soldé) |
 | **D8** | Cloudflare devant `sigilos.fr` : oui (DPA + cookie `__cf_bm`) ou non (Caddy seul) ? | rang 29 |
 | **D-R1** | Moteur de rôles : voie A (vocal **total** universel, recommandée) ou voie B (fenêtres + reset bot, 1 migration) ? | rang 12 |
-| **D-M1** | Marché lot multiple : valeur d'`enum` (migration additive ?) + une `MarketDiscordMessage` par objet (migration ?) | rang 18 |
+| **D-M1** | Marché 3.8 : Dracorunes (migration additive faite) + potions 10/100 | rang 18 |
 | **D-S1** | ~~`ServiceActivityLog` : borner (purge) ou conserver comme preuve de litige ?~~ **Soldé le 16/11/2026** : purge à 365 j par le lot A (`retention-logs`) | — |
 | **D-P1** | `/presentation` : redirection vers le hub, ou retrait du bloc + entrée de menu ? | rang 8 |
 | **D-H1** | `harebourg-solver.ts` : brancher (quel écran ?) ou retirer ? | rang 39 |

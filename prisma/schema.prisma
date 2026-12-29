@@ -5008,6 +5008,11 @@ model MarketListing {
   elementPotionId     Int?      // = GameItem.ankamaId de la potion (typeId 26) ; null si non siphonnée
   elementPotionTier   Int?      // palier de la potion (50|65|80) — porte la donnée de jeu
   huntingWeapon       String?   // libellé DÉCLARÉ de l'arme de chasse (ARMES uniquement)
+  // ── Dracorunes 3.8 (lot 4b, additif / nullable) ─────────────────────────
+  dracoruneType       String?   // EMERAUDE | TURQUOISE | POURPRE | OCRE | IVOIRE | EBENE
+  dracoruneLabel      String?   // libellé dénormalisé (« Dracorune Émeraude »…)
+  dracoruneFrom       String?   // lignes converties (résumé lisible)
+  dracoruneTo         String?   // cible (« Agilité », « Résistance Eau », « Puissance + Dommages »)
 
   // ── Contenu ─────────────────────────────────────────────────────────────
   title          String              // titre affiché (pré-rempli : nom de l'item)
@@ -5129,6 +5134,12 @@ model MarketListingComponent {
   // annonce unitaire) : sa miniature Discord est la carte des stats, régénérée
   // à chaque édition du jet. `NULL` = vente brute (ressource, cosmétique…).
   statsHash     String?
+
+  // ── Dracorunes 3.8 (lot 4b, miroir additif / nullable) ────────────────────
+  dracoruneType  String?
+  dracoruneLabel String?
+  dracoruneFrom  String?
+  dracoruneTo    String?
 
   // ── 🧺 Option A — un message Discord **par objet** ────────────────────────
   // Le message de l'**annonce** reste dans `MarketDiscordMessage`

@@ -14,7 +14,7 @@ import { db } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { PERMISSIONS } from "@/lib/permissions";
 import { NotificationType, PrismaClient } from "@prisma/client";
-import { createNotification } from "@/server/actions/notification-actions";
+import { createNotification } from "@/server/notifications/create";
 import { deleteProofFile } from "@/lib/storage-utils";
 import { createAuditLog } from "@/server/actions/audit-actions";
 import { grantRewards } from "@/server/actions/mission-actions";

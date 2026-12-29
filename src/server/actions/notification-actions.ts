@@ -4,10 +4,11 @@ import { auth } from "@/auth";
 import { db } from "@/lib/prisma";
 import { NotificationType, NotificationCategory, type Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { logger } from "@/lib/logger";
 import { redis } from "@/lib/redis";
-import { isMarketNotificationEnabled, type MarketNotificationType } from "@/lib/market/notifications";
-import { isNotificationImageKind, sanitizeNotificationImageUrl } from "@/lib/notification-categories";
+import { rateLimit } from "@/lib/ratelimit";
+import { invalidateUnreadCache, resolveInternalGuildId } from "@/server/notifications/create";
 import { getUserContext } from "./user-actions";
 
 // --- Types ---
@@ -60,37 +61,20 @@ function toNotificationView(row: NotificationRow): Notification {
 
 // --- Helpers ---
 
-/**
- * Infer category from notification type or content for legacy support
- */
-function inferCategory(type: NotificationType, title: string): NotificationCategory {
-    if (["MISSION_VALIDATED", "MISSION_REJECTED"].includes(type)) return "MISSION";
-    if (["ACHIEVEMENT_VALIDATED", "ACHIEVEMENT_REJECTED"].includes(type)) return "SUCCESS";
-    if (type === "NEW_SUBMISSION_PENDING") return "ADMIN_ALERT";
-    if (type === "SONGES_JOIN_REQUEST" || title.toLowerCase().includes("songes")) return "SONGES";
-    if (type === "EVENT_REMINDER" || title.toLowerCase().includes("rappel") || title.toLowerCase().includes("event")) return "EVENT";
-    if (type === "POLL_CREATED" || type === "POLL_CLOSED" || title.toLowerCase().includes("sondage")) return "POLL";
-    if (type.startsWith("OCRE_") || title.toLowerCase().includes("ocre")) return "OCRE";
-    if (type.startsWith("FINDER_") || title.toLowerCase().includes("donjon")) return "DONJONS";
-    if (type.startsWith("MARKET_")) return "MARKET";
-    return "SYSTEM";
-}
+const notificationIdSchema = z.string().trim().min(1).max(64);
+const guildIdInputSchema = z.string().trim().min(1).max(64);
 
-/**
- * Résout un guildId (qui peut être un discordGuildId si length > 15) vers l'ID interne
- * de GuildConfig. Retourne `undefined` si non résoluble (guilde introuvable).
- */
-async function resolveInternalGuildId(guildId?: string): Promise<string | undefined> {
-    if (!guildId) return undefined;
-    let internalGuildId = guildId;
-    if (guildId.length > 15) { // Discord ID lookup
-        const guild = await db.guildConfig.findUnique({
-            where: { discordGuildId: guildId },
-            select: { id: true },
-        });
-        if (guild) internalGuildId = guild.id;
-    }
-    return internalGuildId;
+/** Plafond serveur de lecture (jamais un `take` arbitraire venu du client). */
+const NOTIFICATION_READ_LIMIT_MAX = 100;
+/** Fenêtre commune des rate limits de mutation (gestes d'interface fréquents). */
+const NOTIFICATION_RATE_WINDOW_MS = 60_000;
+const READ_RATE_LIMIT = 60;
+const READ_ALL_RATE_LIMIT = 10;
+const DELETE_RATE_LIMIT = 30;
+
+function clampNotificationLimit(limit: unknown): number {
+    if (typeof limit !== "number" || !Number.isFinite(limit)) return NOTIFICATION_READ_LIMIT_MAX;
+    return Math.min(NOTIFICATION_READ_LIMIT_MAX, Math.max(1, Math.trunc(limit)));
 }
 
 /**
@@ -197,16 +181,18 @@ export async function getAllNotifications(guildId?: string, limit = 100): Promis
         logger.warn("[Notification] lecture refusée : guilde absente");
         return { success: false, error: "Guild required" };
     }
-
-    let internalGuildId: string | undefined;
-    let ctx: any = null;
-    if (guildId) {
-        ctx = await getUserContext(guildId);
-        if (!ctx.isMember) {
-            return { success: false, error: "Forbidden: Member access required" };
-        }
-        internalGuildId = await resolveInternalGuildId(guildId);
+    const parsedGuild = guildIdInputSchema.safeParse(guildId);
+    if (!parsedGuild.success) {
+        return { success: false, error: "Invalid guild" };
     }
+    const scopedGuildId = parsedGuild.data;
+    const take = clampNotificationLimit(limit);
+
+    const ctx = await getUserContext(scopedGuildId);
+    if (!ctx.isMember) {
+        return { success: false, error: "Forbidden: Member access required" };
+    }
+    const internalGuildId = await resolveInternalGuildId(scopedGuildId);
 
     try {
         const notifications = await db.notification.findMany({
@@ -215,7 +201,7 @@ export async function getAllNotifications(guildId?: string, limit = 100): Promis
                 ...buildGuildScopeFilter(internalGuildId),
             },
             orderBy: { createdAt: "desc" },
-            take: limit,
+            take,
             include: { user: { select: { image: true } } },
         });
 
@@ -239,6 +225,12 @@ export async function markAsRead(notificationId: string, guildId?: string) {
     const session = await auth();
     if (!session?.user?.id) return;
 
+    const parsedId = notificationIdSchema.safeParse(notificationId);
+    if (!parsedId.success) {
+        logger.warn("[Notification] markAsRead refusé : identifiant invalide");
+        return;
+    }
+
     // 🛡️ Fail-closed (15/10/2026) : sans guilde, le `updateMany` n'était pas scopé (il ne pouvait
     // toucher qu'un id, donc une ligne appartenant déjà à l'appelant — mais la règle est la même
     // partout, on ne dépend pas de cette nuance).
@@ -246,21 +238,35 @@ export async function markAsRead(notificationId: string, guildId?: string) {
         logger.warn("[Notification] markAsRead refusé : guilde absente");
         return;
     }
+    const parsedGuild = guildIdInputSchema.safeParse(guildId);
+    if (!parsedGuild.success) {
+        logger.warn("[Notification] markAsRead refusé : guilde invalide");
+        return;
+    }
+    const scopedGuildId = parsedGuild.data;
 
     // SECURITY: verrouillage par guilde si fournie (cohérence multi-tenant)
-    if (guildId) {
-        const ctx = await getUserContext(guildId);
-        if (!ctx.isMember) {
-            logger.warn(`[Notification] Blocked mark-read for user ${session.user.id} on unauthorized guild ${guildId}`);
-            return;
-        }
+    const ctx = await getUserContext(scopedGuildId);
+    if (!ctx.isMember) {
+        logger.warn(`[Notification] Blocked mark-read for user ${session.user.id} on unauthorized guild ${scopedGuildId}`);
+        return;
+    }
+
+    const limited = await rateLimit(
+        `notifications:read:${session.user.id}`,
+        READ_RATE_LIMIT,
+        NOTIFICATION_RATE_WINDOW_MS
+    );
+    if (!limited.success) {
+        logger.warn("[Notification] markAsRead refusé : rate limit");
+        return;
     }
 
     try {
-        const internalGuildId = await resolveInternalGuildId(guildId);
+        const internalGuildId = await resolveInternalGuildId(scopedGuildId);
         await db.notification.updateMany({
             where: {
-                id: notificationId,
+                id: parsedId.data,
                 userId: session.user.id,
                 read: false,
                 ...buildGuildScopeFilter(internalGuildId),
@@ -268,7 +274,7 @@ export async function markAsRead(notificationId: string, guildId?: string) {
             data: { read: true },
         });
         // #28 — purge du cache « unread » (sinon la bulle persiste jusqu'au TTL 10s).
-        invalidateUnreadCache(session.user.id, guildId);
+        invalidateUnreadCache(session.user.id, scopedGuildId);
         revalidatePath("/");
     } catch (error) {
         logger.error("Mark Read Error:", error);
@@ -286,31 +292,49 @@ export async function deleteNotification(
     const session = await auth();
     if (!session?.user?.id) return { success: false, error: "Unauthorized" };
 
+    const parsedId = notificationIdSchema.safeParse(notificationId);
+    if (!parsedId.success) {
+        return { success: false, error: "Notification invalide" };
+    }
+
     // 🛡️ Fail-closed (15/10/2026) — une suppression sans guilde n'était pas scopée.
     if (!guildId) {
         logger.warn("[Notification] suppression refusée : guilde absente");
         return { success: false, error: "Guild required" };
     }
+    const parsedGuild = guildIdInputSchema.safeParse(guildId);
+    if (!parsedGuild.success) {
+        return { success: false, error: "Guilde invalide" };
+    }
+    const scopedGuildId = parsedGuild.data;
 
-    if (guildId) {
-        const ctx = await getUserContext(guildId);
-        if (!ctx.isMember) {
-            logger.warn(`[Notification] Blocked delete for user ${session.user.id} on unauthorized guild ${guildId}`);
-            return { success: false, error: "Forbidden: Member access required" };
-        }
+    const ctx = await getUserContext(scopedGuildId);
+    if (!ctx.isMember) {
+        logger.warn(`[Notification] Blocked delete for user ${session.user.id} on unauthorized guild ${scopedGuildId}`);
+        return { success: false, error: "Forbidden: Member access required" };
+    }
+
+    const limited = await rateLimit(
+        `notifications:delete:${session.user.id}`,
+        DELETE_RATE_LIMIT,
+        NOTIFICATION_RATE_WINDOW_MS
+    );
+    if (!limited.success) {
+        logger.warn("[Notification] suppression refusée : rate limit");
+        return { success: false, error: "Trop de requêtes. Réessaie dans une minute." };
     }
 
     try {
-        const internalGuildId = await resolveInternalGuildId(guildId);
+        const internalGuildId = await resolveInternalGuildId(scopedGuildId);
         const res = await db.notification.deleteMany({
             where: {
-                id: notificationId,
+                id: parsedId.data,
                 userId: session.user.id,
                 ...buildGuildScopeFilter(internalGuildId),
             },
         });
         if (res.count === 0) return { success: false, error: "Notification introuvable" };
-        invalidateUnreadCache(session.user.id, guildId);
+        invalidateUnreadCache(session.user.id, scopedGuildId);
         revalidatePath("/");
         return { success: true };
     } catch (error) {
@@ -329,18 +353,32 @@ export async function markAllAsRead(guildId?: string) {
         logger.warn("[Notification] markAllAsRead refusé : guilde absente");
         return;
     }
+    const parsedGuild = guildIdInputSchema.safeParse(guildId);
+    if (!parsedGuild.success) {
+        logger.warn("[Notification] markAllAsRead refusé : guilde invalide");
+        return;
+    }
+    const scopedGuildId = parsedGuild.data;
 
     // SECURITY: guild isolation en écriture
-    if (guildId) {
-        const ctx = await getUserContext(guildId);
-        if (!ctx.isMember) {
-            logger.warn(`[Notification] Blocked mark-all-read for user ${session.user.id} on unauthorized guild ${guildId}`);
-            return;
-        }
+    const ctx = await getUserContext(scopedGuildId);
+    if (!ctx.isMember) {
+        logger.warn(`[Notification] Blocked mark-all-read for user ${session.user.id} on unauthorized guild ${scopedGuildId}`);
+        return;
+    }
+
+    const limited = await rateLimit(
+        `notifications:read-all:${session.user.id}`,
+        READ_ALL_RATE_LIMIT,
+        NOTIFICATION_RATE_WINDOW_MS
+    );
+    if (!limited.success) {
+        logger.warn("[Notification] markAllAsRead refusé : rate limit");
+        return;
     }
 
     try {
-        const internalGuildId = await resolveInternalGuildId(guildId);
+        const internalGuildId = await resolveInternalGuildId(scopedGuildId);
         await db.notification.updateMany({
             where: {
                 userId: session.user.id,
@@ -350,129 +388,9 @@ export async function markAllAsRead(guildId?: string) {
             data: { read: true },
         });
         // #28 — purge du cache « unread » (sinon la bulle persiste jusqu'au TTL 10s).
-        invalidateUnreadCache(session.user.id, guildId);
+        invalidateUnreadCache(session.user.id, scopedGuildId);
         revalidatePath("/");
     } catch (error) {
         logger.error("Mark All Read Error:", error);
     }
-}
-
-/**
- * Internal Helper to create notification
- * Respects user preferences stored in UserProfile
- */
-export async function createNotification(
-    userId: string,
-    type: NotificationType,
-    title: string,
-    message: string,
-    link?: string,
-    guildId?: string,
-    category?: NotificationCategory,
-    /**
-     * Asset de l'objet annoncé (illustration de donjon, icône de Dofus, picto de succès) —
-     * `null`/absent ⇒ repli sur le picto de la catégorie. C'est le **seul** moyen d'afficher
-     * *quoi* est annoncé : le `link` n'est qu'un chemin d'écran, sans identifiant d'entité.
-     */
-    imageUrl?: string | null,
-    /** Ce que l'asset représente (`NotificationImageKind`) — ignoré si le type est inconnu. */
-    imageKind?: string | null
-) {
-    try {
-        const finalCategory = category || inferCategory(type, title);
-
-        // Résolution de l'ID interne de guilde (snowflake Discord → id interne) avant toute écriture.
-        let internalGuildId: string | null = null;
-        if (guildId) {
-            const resolved = await resolveInternalGuildId(guildId);
-            // ⚠️ `resolveInternalGuildId` rend l'entrée **telle quelle** quand la recherche par
-            // snowflake échoue : un identifiant Discord long **inchangé** n'est donc pas un id
-            // interne (il n'existe pas dans `GuildConfig`). On le traite comme « non résolu » ici,
-            // plutôt que de laisser Prisma rejeter une clé étrangère (l'erreur ne disait pas
-            // pourquoi, et l'annonce disparaissait dans un `logger.error` générique).
-            internalGuildId = resolved && !(guildId.length > 15 && resolved === guildId) ? resolved : null;
-        }
-
-        // 🛡️ **FAIL-CLOSED (15/10/2026) — aucune notification sans guilde.**
-        //
-        // Avant, une guilde non résolue (`guildId` absent, ou snowflake Discord inconnu de
-        // `GuildConfig` : fenêtre d'onboarding, identifiant passé sous une autre forme) produisait
-        // une ligne `guildId: null`, et **sautait au passage le contrôle de préférences** (il était
-        // niché dans le `if (internalGuildId)`). Deux défauts pour un : une annonce que le membre
-        // ne pouvait **pas couper**, et qu'il voyait dans **toutes** ses guildes.
-        //
-        // Conséquence assumée : une annonce dont la guilde ne peut pas être identifiée est
-        // **perdue** (journalisée) au lieu d'être mal rangée. Les émetteurs qui passaient un
-        // identifiant non résolu (`geoguesser-multi-actions`, `metamob-worker`, DJ, feedback) ont
-        // été corrigés dans le même lot : soit ils passent la guilde, soit ils n'écrivent rien.
-        if (!internalGuildId) {
-            logger.warn("[Notification] annonce non écrite : guilde non résolue", {
-                type,
-                guildId: guildId ?? null,
-                userId,
-            });
-            return;
-        }
-
-        // Contrôle des préférences du membre — **toujours atteint** désormais (la guilde est
-        // résolue), donc plus aucun interrupteur ne peut être contourné.
-        const profile = await db.userProfile.findUnique({
-            where: { userId_guildId: { userId, guildId: internalGuildId } },
-            select: { notificationPrefs: true }
-        });
-
-        if (profile?.notificationPrefs) {
-            const prefs = profile.notificationPrefs as any;
-
-            // Stop if preference is explicitly false
-            if (finalCategory === "MISSION" && prefs.missions === false) return;
-            if (finalCategory === "SUCCESS" && prefs.ladder === false) return;
-            if (finalCategory === "SONGES" && prefs.songes === false) return;
-            if (finalCategory === "EVENT" && prefs.events === false) return;
-            if (finalCategory === "POLL" && prefs.polls === false) return;
-            if (finalCategory === "OCRE" && prefs.ocre === false) return;
-            if (finalCategory === "DONJONS" && prefs.donjons === false) return;
-            if (finalCategory === "ADMIN_ALERT" && prefs.admin_validations === false) return;
-            // §11.9 — Marché : un booléen **par type** (`market.<clé>`),
-            // défaut activé ; seul un `false` explicite coupe la notif.
-            if (
-                finalCategory === "MARKET"
-                && !isMarketNotificationEnabled(prefs, type as MarketNotificationType)
-            ) return;
-        }
-
-        // 2. Create Notification
-        await db.notification.create({
-            data: {
-                userId,
-                type,
-                category: finalCategory,
-                title,
-                message,
-                link: link || null,
-                guildId: internalGuildId,
-                // Asset de l'objet : borné au chemin servi par l'app, jamais une URL arbitraire
-                // (une notification ne doit pas pouvoir pointer n'importe où).
-                imageUrl: sanitizeNotificationImageUrl(imageUrl),
-                imageKind: isNotificationImageKind(imageKind) ? imageKind : null,
-            }
-        });
-
-        // #28 — invalide le cache « unread » du destinataire → bulle à jour sans attendre le TTL 10s.
-        invalidateUnreadCache(userId, guildId);
-    } catch (error) {
-        logger.error("[Notification] Creation Failed:", error);
-    }
-}
-
-/**
- * #28 — purge les caches Redis « unread » (TTL 10s) après une lecture/écriture pour
- * que la bulle de notifications se mette à jour immédiatement, partout (sidebar/topbar).
- */
-function invalidateUnreadCache(userId: string, guildId?: string) {
-    const keys = [
-        `notifs:unread:${userId}`,
-        ...(guildId ? [`notifs:unread:${userId}:${guildId}`] : []),
-    ];
-    Promise.all(keys.map(k => redis.del(k).catch(() => {}))).catch(() => {});
 }

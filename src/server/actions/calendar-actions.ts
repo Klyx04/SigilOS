@@ -993,7 +993,7 @@ export async function createCalendarEvent(guildId: string, data: GuildEventInput
                 createdPreset.push({ userId: member.userId, isReserve });
             }
             try {
-                const { createNotification } = await import("@/server/actions/notification-actions");
+                const { createNotification } = await import("@/server/notifications/create");
                 for (const member of presetMembers) {
                     const prefs = (member.notificationPrefs as Record<string, unknown> | null) ?? {};
                     if (prefs.calendar === false) continue;
@@ -1366,7 +1366,7 @@ export async function cancelCalendarEvent(guildId: string, eventId: string) {
                 select: { userId: true },
                 take: 200,
             });
-            const { createNotification } = await import("./notification-actions");
+            const { createNotification } = await import("@/server/notifications/create");
             const notifyTitle = event.type === "RAID_OFFICIAL" ? "Raid annulé" : "Événement annulé";
             for (const participant of registered) {
                 await createNotification(
@@ -2939,7 +2939,7 @@ export async function sendEventReminder(
         }
 
         // Import notification helper
-        const { createNotification } = await import("./notification-actions");
+        const { createNotification } = await import("@/server/notifications/create");
 
         // Format moment — use relative time (locale-independent) for notifications
         // and Discord dynamic timestamps <t:...> for the embed (local timezone per viewer)

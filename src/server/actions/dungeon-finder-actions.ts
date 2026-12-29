@@ -529,7 +529,7 @@ async function notifyDjPresetTargets(input: {
     }
     const profileById = new Map(input.profiles.map((profile) => [profile.id, profile]));
     try {
-        const { createNotification } = await import("@/server/actions/notification-actions");
+        const { createNotification } = await import("@/server/notifications/create");
         for (const [profileId, entries] of byProfile) {
             const profile = profileById.get(profileId);
             if (!profile?.userId) continue;
@@ -2794,7 +2794,7 @@ export async function transferDjLead(
         });
 
         const postLabel = post.questName || post.dungeon?.name || "Groupe Donjon/Quête";
-        const { createNotification } = await import("@/server/actions/notification-actions");
+        const { createNotification } = await import("@/server/notifications/create");
         await createNotification(
             target.userId,
             "SYSTEM_INFO",
@@ -3441,7 +3441,7 @@ export async function joinDjPost(
             const wantsNotif = notifPrefs.donjons !== false;
 
             if (wantsNotif) {
-                const { createNotification } = await import("@/server/actions/notification-actions");
+                const { createNotification } = await import("@/server/notifications/create");
                 const joinerName = user.name || "Un joueur";
                 const postTitle = post.questName || post.dungeon?.name || "Groupe";
                 // Les donjons visés **nomment** la candidature (« a rejoint X, Y »).
@@ -3644,7 +3644,7 @@ export async function addDjParticipantByCreator(
         // Notifier la cible (après le commit, jamais dans la transaction rejouable).
         if (target.notificationPrefs?.donjons !== false) {
             try {
-                const { createNotification } = await import("@/server/actions/notification-actions");
+                const { createNotification } = await import("@/server/notifications/create");
                 const postTitle = post.questName || post.dungeon?.name || "Groupe";
                 const names = [...joined, ...waitlisted]
                     .map((i) => entries[i]?.name)
@@ -3818,7 +3818,7 @@ export async function leaveDjPost(
 
         // Notification **après le commit** : une transaction rejouée ne notifie jamais deux fois.
         if (promoted) {
-            const { createNotification } = await import("@/server/actions/notification-actions");
+            const { createNotification } = await import("@/server/notifications/create");
             await createNotification(
                 promoted.userId,
                 "SYSTEM_INFO",
@@ -3961,7 +3961,7 @@ export async function internalJoinDjPost(
 
         // Notification in-app au créateur
         if (joinPostForEmbed?.profile?.userId && joinPostForEmbed.profile.userId !== userId) {
-            const { createNotification } = await import("@/server/actions/notification-actions");
+            const { createNotification } = await import("@/server/notifications/create");
             const postTitle = (joinPostForEmbed as any).questName || (joinPostForEmbed as any).dungeon?.name || "Groupe";
             const notifMsg = newStatus === "PENDING"
                 ? `Un joueur a rejoint la file d'attente de ton groupe « ${postTitle} »`

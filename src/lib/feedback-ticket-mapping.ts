@@ -179,12 +179,16 @@ export function buildTrackerWhere(
  */
 export function buildMemberTrackerWhere(
   filters: TrackerFilters | null | undefined,
+  readerGuildId?: string,
 ): Record<string, unknown> {
   const where = buildTrackerWhere(filters, "FEEDBACK");
   if (Array.isArray(where.OR)) {
     where.OR = (where.OR as Record<string, unknown>[]).filter((entry) => !("creatorDiscordName" in entry));
   }
   if (!filters?.ref) where.publicRef = { not: null };
+  // 🛡️ Scope guilde obligatoire côté appelant : un membre ne lit que les
+  // signalements de sa propre guilde (jamais l'agrégat inter-guildes).
+  if (readerGuildId) where.guildId = readerGuildId;
   return where;
 }
 

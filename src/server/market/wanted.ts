@@ -147,7 +147,7 @@ export async function resolveWantedCriteria(
 /** Ligne d'affichage d'un critère (« +50 Force min », pastilles). */
 export function describeWantedCriterion(row: Pick<WantedCriterionRow, "label" | "minValue" | "tag">): string {
     const sign = row.minValue >= 0 ? "+" : "";
-    const badge = row.tag === "EXO" ? "✦ Exo " : row.tag === "OVER" ? "⤴ Over " : "";
+    const badge = row.tag === "EXO" ? "Exo " : row.tag === "OVER" ? "Over " : "";
     return `${badge}${sign}${row.minValue} ${row.label} min`;
 }
 

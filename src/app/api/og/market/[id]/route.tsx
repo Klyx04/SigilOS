@@ -227,6 +227,9 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
         const statusLines = buildMarketStatusLines({
             transcended: listing.transcendenceRuneId !== null,
             transcendenceLabel: listing.transcendenceLabel,
+            dracoruneType: component?.dracoruneType ?? listing.dracoruneType,
+            dracoruneLabel: component?.dracoruneLabel ?? listing.dracoruneLabel,
+            dracoruneTo: component?.dracoruneTo ?? listing.dracoruneTo,
             strikeElement: listing.strikeElement,
             elementPotionTier: listing.elementPotionTier,
             huntingWeapon: listing.huntingWeapon,

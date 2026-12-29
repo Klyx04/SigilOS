@@ -1,16 +1,19 @@
 "use client";
 
-import { useState, useCallback, useMemo, useEffect } from "react";
+import { useState, useCallback, useMemo, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { DAYS_OF_WEEK, TIME_SLOTS, type AvailabilityMap, type DayOfWeek, type TimeSlot, type GlobalAvailability } from "@/lib/dofus-assets";
 import { useDebouncedCallback } from "use-debounce";
 import { Clock, Sunrise, Sun, Moon, Sunset, ChevronLeft, ChevronRight, CalendarDays, Plane } from "lucide-react";
-import { format, addWeeks, startOfWeek, endOfWeek, isWithinInterval, getISOWeek, getYear } from "date-fns";
+import { format, addWeeks, startOfWeek, endOfWeek, getISOWeek, getISOWeekYear } from "date-fns";
 import { fr } from "date-fns/locale";
+import { getWeekKey, isOnVacation } from "@/lib/planning-availability";
+
+type SaveState = "idle" | "pending" | "saved" | "error";
 
 interface AvailabilityHeatmapProps {
     availability?: GlobalAvailability | AvailabilityMap; // Accept both for compatibility
-    onSave?: (availability: GlobalAvailability) => void;
+    onSave?: (availability: GlobalAvailability) => void | Promise<void>;
     readOnly?: boolean;
     vacationStart?: Date | null;
     vacationEnd?: Date | null;
@@ -101,6 +104,8 @@ export function AvailabilityHeatmap({
     }, [availability]);
 
     const [globalData, setGlobalData] = useState<GlobalAvailability>(initialData);
+    const [saveState, setSaveState] = useState<SaveState>("idle");
+    const lastSavedDataRef = useRef<GlobalAvailability>(initialData);
 
     // Week Navigation State (0 = current week)
     const [weekOffset, setWeekOffset] = useState(0);
@@ -117,12 +122,8 @@ export function AvailabilityHeatmap({
         return addWeeks(start, weekOffset);
     }, [weekOffset]);
 
-    // Generate Key for current week: "YYYY-W#"
-    const currentWeekKey = useMemo(() => {
-        const year = getYear(currentMonday);
-        const week = getISOWeek(currentMonday);
-        return `${year}-W${week}`;
-    }, [currentMonday]);
+    // Clé de semaine ISO canonique : "YYYY-WNN" (année ISO + padding)
+    const currentWeekKey = useMemo(() => getWeekKey(currentMonday), [currentMonday]);
 
     // Get actual dates for headers
     const weekDates = useMemo(() => {
@@ -142,25 +143,35 @@ export function AvailabilityHeatmap({
     // Get effective availability for current view
     // Priority: Specific Week > Template > Empty
     const currentWeekData = useMemo(() => {
-        return globalData.weeks?.[currentWeekKey] || globalData.template || {};
+        return globalData.weeks?.[currentWeekKey] ?? globalData.template ?? {};
     }, [globalData, currentWeekKey]);
+
+    const hasWeekOverride = !!globalData.weeks?.[currentWeekKey];
 
     const isSlotActive = useCallback((day: DayOfWeek, slot: TimeSlot) => {
         return currentWeekData[day]?.includes(slot) ?? false;
     }, [currentWeekData]);
 
     const isVacation = useCallback((day: DayOfWeek) => {
-        if (!vacationStart || !vacationEnd) return false;
-        const date = weekDates[day];
-        // Normalize time for comparison
-        const d = new Date(date); d.setHours(12, 0, 0, 0);
-        const start = new Date(vacationStart); start.setHours(0, 0, 0, 0);
-        const end = new Date(vacationEnd); end.setHours(23, 59, 59, 999);
-        return d >= start && d <= end;
+        return isOnVacation({ vacationStart, vacationEnd }, weekDates[day]);
     }, [weekDates, vacationStart, vacationEnd]);
 
-    const debouncedSave = useDebouncedCallback((data: GlobalAvailability) => {
-        onSave?.(data);
+    const debouncedSave = useDebouncedCallback(async (data: GlobalAvailability) => {
+        if (!onSave) {
+            lastSavedDataRef.current = data;
+            setSaveState("saved");
+            return;
+        }
+        setSaveState("pending");
+        try {
+            await onSave(data);
+            lastSavedDataRef.current = data;
+            setSaveState("saved");
+        } catch {
+            // Rollback affiché : l'état revient à la dernière sauvegarde confirmée.
+            setGlobalData(lastSavedDataRef.current);
+            setSaveState("error");
+        }
     }, 1000);
 
     const toggleSlot = (day: DayOfWeek, slot: TimeSlot) => {
@@ -168,34 +179,38 @@ export function AvailabilityHeatmap({
         if (isVacation(day)) return;
         if (isPast(day)) return; // Prevent editing past dates
 
-        setGlobalData(prev => {
-            // ... (rest of logic same as before, just ensuring we don't break indentation, but since I'm replacing the whole function start, I need to be careful. Actually, I will just replace the specific lines in the loop and the toggle function, but this tool requires contiguous blocks. I'll split into two edits for safety or replace the whole block if confident.)
-            // Wait, I can't replace `toggleSlot` AND the render loop in one contiguous block easily without including a huge chunk.
-            // I will replace `toggleSlot` first.
-            const existingWeekData = prev.weeks?.[currentWeekKey];
-            const baseData = existingWeekData || prev.template || {};
+        const existingWeekData = globalData.weeks?.[currentWeekKey];
+        const baseData = existingWeekData ?? globalData.template ?? {};
 
-            const currentSlots = baseData[day] || [];
-            const newSlots = currentSlots.includes(slot)
-                ? currentSlots.filter(s => s !== slot)
-                : [...currentSlots, slot];
+        const currentSlots = baseData[day] || [];
+        const newSlots = currentSlots.includes(slot)
+            ? currentSlots.filter(s => s !== slot)
+            : [...currentSlots, slot];
 
-            const newWeekData = {
-                ...baseData,
-                [day]: newSlots
-            };
+        const newWeekData = {
+            ...baseData,
+            [day]: newSlots
+        };
 
-            const newData = {
-                ...prev,
-                weeks: {
-                    ...(prev.weeks || {}),
-                    [currentWeekKey]: newWeekData
-                }
-            };
+        const newData: GlobalAvailability = {
+            ...globalData,
+            weeks: {
+                ...(globalData.weeks ?? {}),
+                [currentWeekKey]: newWeekData
+            }
+        };
 
-            debouncedSave(newData);
-            return newData;
-        });
+        setGlobalData(newData);
+        debouncedSave(newData);
+    };
+
+    const resetWeekToTemplate = () => {
+        if (readOnly || !globalData.weeks?.[currentWeekKey]) return;
+        const nextWeeks = { ...globalData.weeks };
+        delete nextWeeks[currentWeekKey];
+        const newData: GlobalAvailability = { ...globalData, weeks: nextWeeks };
+        setGlobalData(newData);
+        debouncedSave(newData);
     };
 
     // -------------------------------------------------------------------------
@@ -228,28 +243,52 @@ export function AvailabilityHeatmap({
                     <div>
                         <h3 className="text-sm font-medium text-foreground">Disponibilités</h3>
                         <p className="text-xs text-muted-foreground">
-                            Semaine {getISOWeek(currentMonday)} • Année {getYear(currentMonday)}
+                            Semaine {getISOWeek(currentMonday)} • Année {getISOWeekYear(currentMonday)}
                         </p>
                     </div>
                 </div>
 
-                <div className="flex items-center gap-2 bg-background/50 p-1 rounded-lg border border-border">
-                    <button
-                        onClick={() => setWeekOffset(prev => prev - 1)}
-                        className="p-1.5 hover:bg-surface rounded-md text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                        <ChevronLeft className="w-4 h-4" />
-                    </button>
-                    <div className="px-2 text-xs font-medium text-foreground min-w-[140px] text-center flex items-center justify-center gap-2">
-                        <CalendarDays className="w-3.5 h-3.5 opacity-70" />
-                        {weekOffset === 0 ? "Cette semaine" : format(currentMonday, "d MMMM", { locale: fr }) + " - " + format(endOfWeek(currentMonday, { weekStartsOn: 1 }), "d MMMM", { locale: fr })}
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                    {!readOnly && saveState !== "idle" && (
+                        <span
+                            aria-live="polite"
+                            className={cn(
+                                "text-caption",
+                                saveState === "error" ? "text-danger" : saveState === "saved" ? "text-success" : "text-muted-foreground",
+                            )}
+                        >
+                            {saveState === "pending" ? "Enregistrement…" : saveState === "saved" ? "Enregistré" : "Échec de sauvegarde"}
+                        </span>
+                    )}
+                    {!readOnly && hasWeekOverride && (
+                        <button
+                            type="button"
+                            onClick={resetWeekToTemplate}
+                            className="px-2 py-1 text-caption font-medium rounded-lg border border-border bg-background text-muted-foreground hover:text-foreground hover:bg-surface transition-colors"
+                        >
+                            Revenir au modèle
+                        </button>
+                    )}
+                    <div className="flex items-center gap-2 bg-background/50 p-1 rounded-lg border border-border">
+                        <button
+                            onClick={() => setWeekOffset(prev => prev - 1)}
+                            className="p-1.5 hover:bg-surface rounded-md text-muted-foreground hover:text-foreground transition-colors"
+                            aria-label="Semaine précédente"
+                        >
+                            <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                        <div className="px-2 text-xs font-medium text-foreground min-w-[140px] text-center flex items-center justify-center gap-2">
+                            <CalendarDays className="w-3.5 h-3.5 opacity-70" />
+                            {weekOffset === 0 ? "Cette semaine" : format(currentMonday, "d MMMM", { locale: fr }) + " - " + format(endOfWeek(currentMonday, { weekStartsOn: 1 }), "d MMMM", { locale: fr })}
+                        </div>
+                        <button
+                            onClick={() => setWeekOffset(prev => prev + 1)}
+                            className="p-1.5 hover:bg-surface rounded-md text-muted-foreground hover:text-foreground transition-colors"
+                            aria-label="Semaine suivante"
+                        >
+                            <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                        </button>
                     </div>
-                    <button
-                        onClick={() => setWeekOffset(prev => prev + 1)}
-                        className="p-1.5 hover:bg-surface rounded-md text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                        <ChevronRight className="w-4 h-4" />
-                    </button>
                 </div>
             </div>
 
@@ -327,10 +366,13 @@ export function AvailabilityHeatmap({
                                             return (
                                                 <td key={`${day}-${slot}`} className="p-0 relative">
                                                     <button
+                                                        type="button"
                                                         onClick={() => toggleSlot(day, slot)}
                                                         onMouseEnter={() => !readOnly && setHoveredSlot({ day, slot })}
                                                         onMouseLeave={() => !readOnly && setHoveredSlot(null)}
                                                         disabled={readOnly || isVacationDay || isPastDay}
+                                                        aria-pressed={isActive}
+                                                        aria-label={`${DAY_LABELS[day]} — ${TIME_SLOT_LABELS[slot]}`}
                                                         className={cn(
                                                             "w-14 h-11 rounded-lg transition-all duration-200 border transform relative overflow-hidden",
                                                             // Normal State (Active Future)

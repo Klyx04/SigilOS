@@ -75,11 +75,11 @@ export function MarketWantedCriteriaEditor({ effectLabels, value, onChange }: Ma
                     {value.map((criterion) => (
                         <li
                             key={criterion.effectId}
-                            className="flex items-center gap-2 rounded-xl border border-border bg-background/60 px-3 py-2"
+                            className="flex items-center gap-2 rounded-lg border border-border bg-background/60 px-3 py-2"
                         >
                             <div className="min-w-0 flex-1">
                                 <p className="truncate text-sm font-semibold text-foreground">
-                                    {criterion.exo ? "✦ Exo " : ""}{criterion.label}
+                                    {criterion.exo ? " Exo " : ""}{criterion.label}
                                 </p>
                                 <p className="text-[11px] text-muted-foreground">valeur minimale : {criterion.minValue}</p>
                             </div>
@@ -99,7 +99,7 @@ export function MarketWantedCriteriaEditor({ effectLabels, value, onChange }: Ma
             )}
 
             {value.length < MARKET_LIMITS.WANTED_MAX_CRITERIA && (
-                <div className="space-y-2 rounded-xl border border-dashed border-border p-3">
+                <div className="space-y-2 rounded-lg border border-dashed border-border p-3">
                     <Label className="text-xs">Ajouter un critère ({value.length}/{MARKET_LIMITS.WANTED_MAX_CRITERIA})</Label>
                     <Input
                         value={search}

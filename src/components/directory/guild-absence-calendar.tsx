@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
-import { DAYS_OF_WEEK, TIME_SLOTS, type GlobalAvailability, type DayOfWeek, type TimeSlot } from "@/lib/dofus-assets";
-import { format, addWeeks, startOfWeek, endOfWeek, getISOWeek, getYear, startOfMonth, differenceInWeeks, addMonths, isSameMonth } from "date-fns";
+import { DAYS_OF_WEEK, TIME_SLOTS, type DayOfWeek, type TimeSlot } from "@/lib/dofus-assets";
+import { format, addWeeks, startOfWeek, endOfWeek, startOfMonth, differenceInWeeks, addMonths, isSameMonth } from "date-fns";
 import { fr } from "date-fns/locale";
 import {
     AlertCircle,
@@ -26,6 +26,19 @@ import { DiscordAvatarImage } from "@/components/shared/discord-avatar-image";
 import { ClassIcon } from "@/components/shared/class-icon";
 import Link from "next/link";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+    computeMemberWeekState,
+    getWeekKey,
+    matchesMemberFilter,
+    planningMemberName,
+    planningMemberRole,
+    preparePlanningMembers,
+    summarizeDayStates,
+    type DaySummary,
+    type MemberFilter,
+    type MemberWeekState,
+    type PlanningMemberLike,
+} from "@/lib/planning-availability";
 
 const SLOT_INFO: Record<TimeSlot, { icon: LucideIcon; label: string; shortLabel: string; hours: string; color: string; bg: string; border: string }> = {
     matin: { icon: Sunrise, label: "Matin", shortLabel: "Mat.", hours: "06h - 12h", color: "text-warning", bg: "bg-warning/10", border: "border-warning/25" },
@@ -45,42 +58,30 @@ const DAY_SHORT: Record<DayOfWeek, string> = {
 };
 
 interface GuildAbsenceCalendarProps {
-    members: any[];
+    members: PlanningMemberLike[];
     guildId: string;
     /** #91 — met en évidence la ligne de ce membre (l'utilisateur courant). */
     highlightProfileId?: string;
 }
 
-type MemberFilter = "ALL" | "AVAILABLE" | "VACATION";
-const PAGE_SIZE = 80;
+const PAGE_SIZE = 50;
 
-function memberName(member: any): string {
-    return member.pseudoDofus || member.discordNickname || member.user?.name || "Membre";
-}
+type PlanningRow = {
+    member: PlanningMemberLike;
+    week: MemberWeekState;
+    name: string;
+};
 
-function availabilityForDay(member: any, day: DayOfWeek, weekKey: string): string[] {
-    const availability = member.availability as GlobalAvailability | undefined;
-    if (!availability) return [];
-    const isLegacy = Object.keys(availability).some((k) => DAYS_OF_WEEK.includes(k as DayOfWeek));
-    const template = (isLegacy ? availability : availability.template || {}) as Record<string, string[]>;
-    const weekData = (!isLegacy && availability.weeks ? availability.weeks[weekKey] : null) as Record<string, string[]> | null;
-    const effective = weekData || template;
-    return effective?.[day] || [];
-}
-
-function isOnVacation(member: any, date: Date): boolean {
-    if (!member.vacationStart || !member.vacationEnd) return false;
-    const d = new Date(date);
-    d.setHours(12, 0, 0, 0);
-    const start = new Date(member.vacationStart);
-    start.setHours(0, 0, 0, 0);
-    const end = new Date(member.vacationEnd);
-    end.setHours(23, 59, 59, 999);
-    return d >= start && d <= end;
-}
-
-function MemberIdentity({ member, guildId, highlighted }: { member: any; guildId: string; highlighted: boolean }) {
-    const name = memberName(member);
+const MemberIdentity = memo(function MemberIdentity({
+    member,
+    guildId,
+    highlighted,
+}: {
+    member: PlanningMemberLike;
+    guildId: string;
+    highlighted: boolean;
+}) {
+    const name = planningMemberName(member);
     return (
         <div className="flex min-w-0 items-center gap-2.5">
             <Avatar className="h-9 w-9 shrink-0 border border-border">
@@ -104,25 +105,32 @@ function MemberIdentity({ member, guildId, highlighted }: { member: any; guildId
                         </span>
                     )}
                 </div>
-                <p className="truncate text-[11px] text-muted-foreground">{member.roleName || "Membre"}</p>
+                <p className="truncate text-[11px] text-muted-foreground">{planningMemberRole(member)}</p>
             </div>
         </div>
     );
-}
+});
 
-function SlotCell({ member, day, weekKey, date }: { member: any; day: DayOfWeek; weekKey: string; date: Date }) {
-    if (isOnVacation(member, date)) {
+const SlotCell = memo(function SlotCell({
+    vacation,
+    slots,
+    vacationReason,
+}: {
+    vacation: boolean;
+    slots: readonly TimeSlot[];
+    vacationReason: string | null;
+}) {
+    if (vacation) {
         return (
             <div
                 className="flex h-full min-h-[44px] w-full flex-col items-center justify-center gap-0.5 rounded-lg border border-info/20 bg-info/10"
-                title={member.vacationReason ? `En congés : ${member.vacationReason}` : "En congés"}
+                title={vacationReason ? `En congés : ${vacationReason}` : "En congés"}
             >
                 <Plane className="h-3.5 w-3.5 text-info" aria-hidden="true" />
                 <span className="text-[10px] font-semibold text-info">Absent</span>
             </div>
         );
     }
-    const slots = availabilityForDay(member, day, weekKey);
     if (slots.length === 0) {
         return (
             <div
@@ -152,7 +160,47 @@ function SlotCell({ member, day, weekKey, date }: { member: any; day: DayOfWeek;
             })}
         </div>
     );
-}
+});
+
+const DesktopRow = memo(function DesktopRow({
+    row,
+    guildId,
+    highlighted,
+    todayDays,
+}: {
+    row: PlanningRow;
+    guildId: string;
+    highlighted: boolean;
+    todayDays: ReadonlySet<DayOfWeek>;
+}) {
+    const vacationReason = row.member.vacationReason ?? null;
+    return (
+        <div
+            className={cn(
+                "grid grid-cols-[minmax(12rem,15rem)_repeat(7,minmax(0,1fr))] border-b border-border last:border-b-0 [content-visibility:auto] [contain-intrinsic-size:auto_64px]",
+                highlighted ? "bg-success/5" : "hover:bg-elevated/50",
+            )}
+        >
+            <div className="flex min-w-0 items-center px-4 py-2.5">
+                <MemberIdentity member={row.member} guildId={guildId} highlighted={highlighted} />
+            </div>
+            {DAYS_OF_WEEK.map((day) => {
+                const dayState = row.week.days[day];
+                return (
+                    <div
+                        key={day}
+                        className={cn(
+                            "flex min-w-0 items-center justify-center border-l border-border px-1.5 py-2",
+                            todayDays.has(day) && "bg-info/5",
+                        )}
+                    >
+                        <SlotCell vacation={dayState.vacation} slots={dayState.slots} vacationReason={vacationReason} />
+                    </div>
+                );
+            })}
+        </div>
+    );
+});
 
 export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: GuildAbsenceCalendarProps) {
     const [weekOffset, setWeekOffset] = useState(0);
@@ -161,12 +209,15 @@ export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: G
     const [mobileDay, setMobileDay] = useState<DayOfWeek>("lundi");
     const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
+    // Pré-indexation unique : disponibilités + bornes de congés (jamais par cellule).
+    const preparedMembers = useMemo(() => preparePlanningMembers(members), [members]);
+
     const currentMonday = useMemo(() => {
         const start = startOfWeek(new Date(), { weekStartsOn: 1 });
         return addWeeks(start, weekOffset);
     }, [weekOffset]);
 
-    const currentWeekKey = useMemo(() => `${getYear(currentMonday)}-W${getISOWeek(currentMonday)}`, [currentMonday]);
+    const currentWeekKey = useMemo(() => getWeekKey(currentMonday), [currentMonday]);
 
     const weekDates = useMemo(() => {
         const dates = {} as Record<DayOfWeek, Date>;
@@ -178,59 +229,63 @@ export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: G
         return dates;
     }, [currentMonday]);
 
+    const todayDays = useMemo(() => {
+        const today = new Date();
+        const days = new Set<DayOfWeek>();
+        for (const day of DAYS_OF_WEEK) {
+            const date = weekDates[day];
+            if (
+                today.getDate() === date.getDate() &&
+                today.getMonth() === date.getMonth() &&
+                today.getFullYear() === date.getFullYear()
+            ) {
+                days.add(day);
+            }
+        }
+        return days;
+    }, [weekDates]);
+
     const isToday = (date: Date) => {
         const today = new Date();
         return today.getDate() === date.getDate() && today.getMonth() === date.getMonth() && today.getFullYear() === date.getFullYear();
     };
 
-    const { rows, total, vacationCount, availableCount } = useMemo(() => {
+    const { rows, total, vacationCount, availableCount, summaries } = useMemo(() => {
         const term = search.trim().toLowerCase();
-        const matched = members.filter((member) => {
+        const matched = preparedMembers.filter((entry) => {
             if (!term) return true;
-            const haystack = `${memberName(member)} ${member.classe || ""} ${member.roleName || ""}`.toLowerCase();
+            const member = entry.member;
+            const haystack = `${planningMemberName(member)} ${member.classe || ""} ${planningMemberRole(member)}`.toLowerCase();
             return haystack.includes(term);
         });
 
-        const enriched = matched.map((member) => {
-            const hasVacation = DAYS_OF_WEEK.some((day) => isOnVacation(member, weekDates[day]));
-            const hasSlots = DAYS_OF_WEEK.some((day) => {
-                if (isOnVacation(member, weekDates[day])) return false;
-                return availabilityForDay(member, day, currentWeekKey).length > 0;
-            });
-            return { member, hasVacation, hasSlots, name: memberName(member).toLowerCase() };
-        });
+        const enriched: PlanningRow[] = matched.map((entry) => ({
+            member: entry.member,
+            week: computeMemberWeekState(entry, weekDates, currentWeekKey),
+            name: planningMemberName(entry.member).toLowerCase(),
+        }));
 
-        const filtered = enriched.filter((entry) => {
-            if (memberFilter === "VACATION") return entry.hasVacation;
-            if (memberFilter === "AVAILABLE") return entry.hasSlots;
-            return true;
-        });
+        const filtered = enriched.filter((row) => matchesMemberFilter(row.week, memberFilter));
 
         filtered.sort((a, b) => {
-            if (a.hasVacation !== b.hasVacation) return a.hasVacation ? -1 : 1;
+            if (a.week.hasVacation !== b.week.hasVacation) return a.week.hasVacation ? -1 : 1;
             return a.name.localeCompare(b.name);
         });
 
+        const daySummaries = summarizeDayStates(filtered.map((row) => row.week));
+
         return {
-            rows: filtered.map((entry) => entry.member),
+            rows: filtered,
             total: enriched.length,
-            vacationCount: enriched.filter((entry) => entry.hasVacation).length,
-            availableCount: enriched.filter((entry) => entry.hasSlots).length,
+            vacationCount: enriched.filter((row) => row.week.hasVacation).length,
+            availableCount: enriched.filter((row) => row.week.hasSlots).length,
+            summaries: daySummaries,
         };
-    }, [members, search, memberFilter, weekDates, currentWeekKey]);
+    }, [preparedMembers, search, memberFilter, weekDates, currentWeekKey]);
 
-    const visibleMembers = rows.slice(0, visibleCount);
-    const remaining = rows.length - visibleMembers.length;
-
-    const daySummary = (day: DayOfWeek) => {
-        let available = 0;
-        let absent = 0;
-        for (const member of rows) {
-            if (isOnVacation(member, weekDates[day])) absent += 1;
-            else if (availabilityForDay(member, day, currentWeekKey).length > 0) available += 1;
-        }
-        return { available, absent };
-    };
+    const visibleRows = rows.slice(0, visibleCount);
+    const remaining = rows.length - visibleRows.length;
+    const mobileSummary: DaySummary = summaries[mobileDay];
 
     return (
         <div className="space-y-4">
@@ -406,27 +461,36 @@ export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: G
                 <div className="flex items-center justify-between gap-2 px-1 text-[11px] text-muted-foreground">
                     <span className="font-semibold text-foreground">{format(weekDates[mobileDay], "EEEE d MMMM", { locale: fr })}</span>
                     <span>
-                        {daySummary(mobileDay).available} dispo · {daySummary(mobileDay).absent} absent
+                        {mobileSummary.available} dispo · {mobileSummary.absent} absent
                     </span>
                 </div>
 
                 <div className="space-y-2">
-                    {visibleMembers.map((member) => (
-                        <div
-                            key={member.id}
-                            className={cn(
-                                "flex items-center justify-between gap-3 rounded-lg border border-border bg-surface p-3",
-                                highlightProfileId && member.id === highlightProfileId && "border-success/40 bg-success/5",
-                            )}
-                        >
-                            <div className="min-w-0 flex-1">
-                                <MemberIdentity member={member} guildId={guildId} highlighted={!!highlightProfileId && member.id === highlightProfileId} />
+                    {visibleRows.map((row) => {
+                        const member = row.member;
+                        const dayState = row.week.days[mobileDay];
+                        const highlighted = !!highlightProfileId && member.id === highlightProfileId;
+                        return (
+                            <div
+                                key={member.id}
+                                className={cn(
+                                    "flex items-center justify-between gap-3 rounded-lg border border-border bg-surface p-3 [content-visibility:auto] [contain-intrinsic-size:auto_64px]",
+                                    highlighted && "border-success/40 bg-success/5",
+                                )}
+                            >
+                                <div className="min-w-0 flex-1">
+                                    <MemberIdentity member={member} guildId={guildId} highlighted={highlighted} />
+                                </div>
+                                <div className="w-32 shrink-0">
+                                    <SlotCell
+                                        vacation={dayState.vacation}
+                                        slots={dayState.slots}
+                                        vacationReason={member.vacationReason ?? null}
+                                    />
+                                </div>
                             </div>
-                            <div className="w-32 shrink-0">
-                                <SlotCell member={member} day={mobileDay} weekKey={currentWeekKey} date={weekDates[mobileDay]} />
-                            </div>
-                        </div>
-                    ))}
+                        );
+                    })}
                 </div>
 
                 {rows.length === 0 && (
@@ -444,7 +508,8 @@ export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: G
                     </div>
                     {DAYS_OF_WEEK.map((day) => {
                         const date = weekDates[day];
-                        const today = isToday(date);
+                        const today = todayDays.has(day);
+                        const summary = summaries[day];
                         return (
                             <div key={day} className={cn("border-l border-border px-2 py-2.5 text-center", today && "bg-info/5")}>
                                 <div className="flex flex-col items-center gap-0.5">
@@ -452,31 +517,25 @@ export function GuildAbsenceCalendar({ members, guildId, highlightProfileId }: G
                                         {DAY_SHORT[day]}
                                     </span>
                                     <span className="text-sm font-bold text-foreground">{format(date, "d MMM", { locale: fr })}</span>
+                                    <span className="text-[10px] text-muted-foreground">
+                                        {summary.available} dispo · {summary.absent} absent
+                                    </span>
                                 </div>
                             </div>
                         );
                     })}
                 </div>
 
-                {visibleMembers.map((member) => {
-                    const highlighted = !!highlightProfileId && member.id === highlightProfileId;
+                {visibleRows.map((row) => {
+                    const member = row.member;
                     return (
-                        <div
+                        <DesktopRow
                             key={member.id}
-                            className={cn(
-                                "grid grid-cols-[minmax(12rem,15rem)_repeat(7,minmax(0,1fr))] border-b border-border last:border-b-0",
-                                highlighted ? "bg-success/5" : "hover:bg-elevated/50",
-                            )}
-                        >
-                            <div className="flex min-w-0 items-center px-4 py-2.5">
-                                <MemberIdentity member={member} guildId={guildId} highlighted={highlighted} />
-                            </div>
-                            {DAYS_OF_WEEK.map((day) => (
-                                <div key={day} className={cn("flex min-w-0 items-center justify-center border-l border-border px-1.5 py-2", isToday(weekDates[day]) && "bg-info/5")}>
-                                    <SlotCell member={member} day={day} weekKey={currentWeekKey} date={weekDates[day]} />
-                                </div>
-                            ))}
-                        </div>
+                            row={row}
+                            guildId={guildId}
+                            highlighted={!!highlightProfileId && member.id === highlightProfileId}
+                            todayDays={todayDays}
+                        />
                     );
                 })}
 

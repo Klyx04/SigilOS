@@ -620,6 +620,9 @@ export async function syncBundleComponentMessages(
                 dofusDbItemId: true,
                 iconUrl: true,
                 statsHash: true,
+                dracoruneType: true,
+                dracoruneLabel: true,
+                dracoruneTo: true,
                 discordChannelId: true,
                 discordMessageId: true,
                 componentStats: {
@@ -785,6 +788,10 @@ export async function syncBundleComponentMessages(
                 components: [{ name: component.name, quantity: component.quantity }],
                 itemIconUrl: componentThumbnail,
                 imageUrl: componentImageUrl,
+                // Lot 4b — Dracorune déclarée sur CET objet (colonnes miroir).
+                dracoruneType: component.dracoruneType,
+                dracoruneLabel: component.dracoruneLabel,
+                dracoruneTo: component.dracoruneTo,
                 // 🧺 Identifiant porté par les `custom_id` : bouton = cet objet.
                 componentId: component.id,
             };

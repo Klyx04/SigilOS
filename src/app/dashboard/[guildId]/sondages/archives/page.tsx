@@ -15,7 +15,8 @@ export default async function PollArchivesPage({ params }: { params: Promise<{ g
         return <AccessDenied />;
     }
 
-    const pollsResult = await getPolls(guildId);
+    // Filtre serveur : les archives ne chargent que les sondages terminés/annulés.
+    const pollsResult = await getPolls(guildId, { statuses: ["CLOSED", "CANCELLED"] });
     const polls = pollsResult.success ? (pollsResult.data as any[]) : [];
 
     return (

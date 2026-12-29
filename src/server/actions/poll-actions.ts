@@ -36,6 +36,13 @@ import { processPollVoteCore } from "@/server/polls/poll-vote-core";
 // Un sondage « sans date » (expiresAt null) est fermé automatiquement par le cron close-old-polls après 30 jours.
 const MAX_POLL_DURATION_MS = 30 * 24 * 60 * 60 * 1000;
 
+// Bornes de lecture : jamais de listes/relations non bornées côté serveur.
+const POLLS_LIST_LIMIT = 200;
+const POLL_OPTION_VOTES_LIMIT = 200;
+const POLL_ACTIVE_MEMBERS_LIMIT = 1000;
+const POLL_VOTERS_LIMIT = 1000;
+const POLL_STATUSES: PollStatus[] = ["DRAFT", "ACTIVE", "CLOSED", "CANCELLED"];
+
 // --- Types ---
 
 export type ActionResponse<T = unknown> = {
@@ -358,7 +365,7 @@ async function lazyClosePollsForGuild(guildConfigId: string): Promise<void> {
 
 export async function getPolls(
     discordGuildId: string,
-    filters?: { status?: PollStatus; category?: PollCategory }
+    filters?: { status?: PollStatus; statuses?: PollStatus[]; category?: PollCategory }
 ): Promise<ActionResponse> {
     const session = await auth();
     const guard = await checkGuildPermission(session, discordGuildId, PERMISSIONS.COMMUNITY_ACCESS);
@@ -376,11 +383,16 @@ export async function getPolls(
         await lazyClosePollsForGuild(internalGuildId);
 
         const where: Record<string, unknown> = { guildId: internalGuildId };
-        if (filters?.status) where.status = filters.status;
+        if (filters?.status && POLL_STATUSES.includes(filters.status)) where.status = filters.status;
+        if (filters?.statuses?.length) {
+            const statuses = filters.statuses.filter((status) => POLL_STATUSES.includes(status));
+            if (statuses.length > 0) where.status = { in: statuses };
+        }
         if (filters?.category) where.category = filters.category;
 
         const polls = await db.poll.findMany({
             where,
+            take: POLLS_LIST_LIMIT,
             include: {
                 options: {
                     include: {
@@ -393,7 +405,17 @@ export async function getPolls(
             orderBy: { createdAt: "desc" },
         });
 
-        return { success: true, data: JSON.parse(JSON.stringify(polls, (_, v) => typeof v === 'bigint' ? v.toString() : v)) };
+        // `PollList` s'appuie sur `totalVotes` pour le compteur global et le tri
+        // « Plus votés » : on le calcule depuis les compteurs d'options déjà lus.
+        const pollsWithTotalVotes = polls.map((poll: any) => ({
+            ...poll,
+            totalVotes: (poll.options ?? []).reduce(
+                (sum: number, option: any) => sum + (option._count?.votes ?? 0),
+                0
+            ),
+        }));
+
+        return { success: true, data: JSON.parse(JSON.stringify(pollsWithTotalVotes, (_, v) => typeof v === 'bigint' ? v.toString() : v)) };
     } catch (error) {
         logger.error("[Polls] getPolls error", { error, discordGuildId });
         return { success: false, error: "Failed to fetch polls" };
@@ -453,6 +475,8 @@ export async function getPoll(
                 options: {
                     include: {
                         votes: {
+                            orderBy: { createdAt: "asc" },
+                            take: POLL_OPTION_VOTES_LIMIT,
                             include: {
                                 voter: {
                                     select: {
@@ -502,6 +526,7 @@ export async function getPoll(
                     where: { option: { pollId } },
                     select: { voterId: true },
                     distinct: ["voterId"],
+                    take: POLL_VOTERS_LIMIT,
                 }),
                 db.userProfile.findMany({
                     where: { guildId: poll.guildId, status: "ACTIVE" },
@@ -511,6 +536,7 @@ export async function getPoll(
                         discordNickname: true,
                         user: { select: { name: true, image: true } },
                     },
+                    take: POLL_ACTIVE_MEMBERS_LIMIT,
                 }),
             ]);
 
@@ -987,17 +1013,25 @@ export async function getPollParticipationFilters(guildId: string): Promise<Acti
                 }),
             ]);
 
-            const accounts = await db.account.findMany({
-                where: { provider: "discord", userId: { in: profiles.map((p) => p.userId) } },
-                select: { userId: true, providerAccountId: true },
-            });
+            const accounts = profiles.length > 0
+                ? await db.account.findMany({
+                    where: { provider: "discord", userId: { in: profiles.map((p) => p.userId) } },
+                    select: { userId: true, providerAccountId: true },
+                })
+                : [];
             const discordIdByUserId = new Map(accounts.map((a) => [a.userId, a.providerAccountId]));
+            // Index par identifiant Discord : plus de `find` linéaire par profil (O(N²)).
+            const memberByDiscordId = new Map<string, (typeof discordMembers)[number]>();
+            for (const member of discordMembers) {
+                const discordId = member.user?.id;
+                if (discordId) memberByDiscordId.set(discordId, member);
+            }
 
             const rolesByProfileId: Record<string, string[]> = {};
             for (const profile of profiles) {
                 const discordId = discordIdByUserId.get(profile.userId);
                 if (!discordId) continue;
-                const member = discordMembers.find((m) => m.user?.id === discordId);
+                const member = memberByDiscordId.get(discordId);
                 if (!member) continue;
                 // `@everyone` (id = id de la guilde) n'est pas un rôle filtrable : tout le
                 // monde l'a, il ne discrimine rien.

@@ -43,10 +43,12 @@ export default async function PollsPage({ params }: { params: Promise<{ guildId:
         isSuperAdmin: microStatusResult.data.isSuperAdmin,
     } : null;
 
-    // 🔒 SECURITY: La whitelist des salons ET des rôles de ping est appliquée côté
-    // composant PollCreator via getPollSettings/getDiscordRolesAction (pattern DJ/songes),
-    // de façon identique pour les admins et les membres (fail-closed).
-    // Plus de fetch de salons/rôles ici : allégé et supprime le bypass admin.
+    // La config Discord est lue une fois côté serveur (complète pour un admin,
+    // publique pour un membre) et transmise au créateur : plus d'appel
+    // `getPollSettings` réservé admin depuis le navigateur d'un membre.
+    const initialPollSettings = pollSettingsResult.success && pollSettingsResult.data
+        ? pollSettingsResult.data
+        : null;
 
     return (
         <div className="space-y-6 pb-12">
@@ -64,6 +66,7 @@ export default async function PollsPage({ params }: { params: Promise<{ guildId:
                                     <PollCreator
                                         guildId={guildId}
                                         initialMicroStatus={microStatus}
+                                        initialPollSettings={initialPollSettings}
                                     />
                                 </div>
                             )}

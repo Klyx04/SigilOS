@@ -461,7 +461,7 @@ export function GalleryClient({
                 ref={gridRef}
                 data-tour="galerie-grid"
                 className={cn(
-                    "grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3",
+                    "grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3",
                     isLoading && activeShown > 0 && "pointer-events-none opacity-50 transition-opacity",
                 )}
             >

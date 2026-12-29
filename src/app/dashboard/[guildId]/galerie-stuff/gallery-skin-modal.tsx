@@ -10,6 +10,7 @@ import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { DOFUS_CLASSES, resolveDofusClassId } from "@/lib/dofus-assets";
 import { brandIconForUrl } from "@/lib/source-icons";
 import { getNumericClassId } from "@/components/gallery/gallery-filters";
+import { SpriteGround } from "@/components/dofus/sprite-ground";
 import { cn } from "@/lib/utils";
 import type { GallerySkin } from "@/server/actions/gallery-actions";
 
@@ -106,16 +107,19 @@ export function GallerySkinModal({ skin, isOwner, shareConfigured, sharing, onCl
                                     onError={() => { setThumbnailFailed(true); setViewMode("sprite"); }}
                                 />
                             ) : spriteSrc ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img
-                                    src={spriteSrc}
-                                    alt={cls ? `${cls.name} — ${skin.name}` : skin.name}
-                                    className={cn("h-full max-h-[50dvh] w-auto max-w-full object-contain transition-transform", flipped && "-scale-x-100")}
-                                    onError={() => {
-                                        if (isFemale && !spriteFallback) setSpriteFallback(true);
-                                        else if (!paused) setPaused(true);
-                                    }}
-                                />
+                                <span className="da-sprite-figure da-sprite-figure-lg da-skin-figure">
+                                    <SpriteGround />
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img
+                                        src={spriteSrc}
+                                        alt={cls ? `${cls.name} — ${skin.name}` : skin.name}
+                                        className={cn("transition-transform", flipped && "-scale-x-100")}
+                                        onError={() => {
+                                            if (isFemale && !spriteFallback) setSpriteFallback(true);
+                                            else if (!paused) setPaused(true);
+                                        }}
+                                    />
+                                </span>
                             ) : thumbnailSrc ? (
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img src={thumbnailSrc} alt={skin.name} className="h-full max-h-[54dvh] w-full object-contain p-4" />

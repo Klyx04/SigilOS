@@ -2,32 +2,35 @@
 
 import type { ReactNode } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Copy, ExternalLink, Loader2, RefreshCw, Share2, Star, Users } from "lucide-react";
+import { Copy, ExternalLink, Eye, Loader2, RefreshCw, Share2, Shirt, Star, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { DO_TAGS } from "@/lib/dofus-tags";
 import { getDofusClassByDofusbookId } from "@/lib/dofus-assets";
 import { canonicalClassId, dofusbookItemIconId, dofusbookItemIconUrl, type DofusbookPreviewData } from "@/lib/dofusbook-utils";
 import { TagWithIcons } from "@/components/gallery/gallery-filters";
+import { SpriteGround } from "@/components/dofus/sprite-ground";
 import type { GalleryBuild } from "@/server/actions/gallery-actions";
 
 /**
- * Carte **légère** de la galerie Stuff.
+ * Carte **légère** de la galerie Stuff (façon Duffus).
  *
  * Avant : chaque carte montait le `DofusbookPreview` complet (~1 100 lignes, 16 tooltips
  * Radix, état de variante, onglets et modale). La grille de 24 cartes payait donc 24
- * previews complets. Désormais la carte n'affiche que l'essentiel (tête + emblème de
- * classe, nom, niveau, 15 icônes d'objets sans tooltip, stats clés, auteur, actions) et
- * la fiche complète n'est montée qu'à l'ouverture de la modale.
+ * previews complets. Désormais la carte n'affiche que l'essentiel (emblème de classe, nom,
+ * niveau, paperdoll compact autour du sprite de classe, stats clés, auteur, actions) et la
+ * fiche complète n'est montée qu'à l'ouverture de la modale.
+ *
+ * Constat user du 29/12/2026 : l'ancienne grille 6×5 carrée laissait le sprite (bas de
+ * résolution, flou) manger toute la place et écrasait les icônes (≈ 25 px) ; une version
+ * sans sprite a été refusée (« mais où est le sprite ? »). Disposition retenue, calquée sur
+ * Duffus : 4 slots à gauche, 4 à droite, sprite de classe **HD** (≈ 150 px de haut) au
+ * centre avec arme/familier dessous, 6 Dofus en bas — tuiles de 44 px (icônes ≈ 36 px).
  */
-/** Disposition Dofusbook / Duffus : 4 slots à gauche, 4 à droite, arme/familier puis 6 Dofus en bas. */
-const SLOTS: ReadonlyArray<{ s: string; c: number; r: number }> = [
-    { s: "ch", c: 1, r: 1 }, { s: "ca", c: 1, r: 2 }, { s: "ce", c: 1, r: 3 }, { s: "bo", c: 1, r: 4 },
-    { s: "am", c: 6, r: 1 }, { s: "a1", c: 6, r: 2 }, { s: "a2", c: 6, r: 3 }, { s: "br", c: 6, r: 4 },
-    { s: "ar", c: 3, r: 4 }, { s: "fa", c: 4, r: 4 },
-    { s: "d1", c: 1, r: 5 }, { s: "d2", c: 2, r: 5 }, { s: "d3", c: 3, r: 5 },
-    { s: "d4", c: 4, r: 5 }, { s: "d5", c: 5, r: 5 }, { s: "d6", c: 6, r: 5 },
-];
+const LEFT_SLOTS = ["ch", "ca", "ce", "bo"] as const;
+const RIGHT_SLOTS = ["am", "a1", "a2", "br"] as const;
+const HAND_SLOTS = ["ar", "fa"] as const;
+const DOFUS_SLOTS = ["d1", "d2", "d3", "d4", "d5", "d6"] as const;
 
 const frNumber = new Intl.NumberFormat("fr-FR");
 
@@ -120,6 +123,29 @@ export function GalleryBuildCard({
     const cls = resolveBuildClass(build.classId, previewData);
     const level = Number(previewData?.level) || null;
     const items = previewData?.items ?? null;
+    const renderSlot = (slot: string) => {
+        const item = slot === "fa" ? (items?.["fa"] || items?.["mo"]) : items?.[slot];
+        const iconId = dofusbookItemIconId(item);
+        return (
+            <span
+                key={slot}
+                className={cn("da-galerie-gear-item", !item && "da-galerie-gear-item-empty")}
+                aria-hidden={!item}
+            >
+                {item && iconId ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                        src={dofusbookItemIconUrl(iconId)}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                    />
+                ) : item ? (
+                    <Shirt className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+                ) : null}
+            </span>
+        );
+    };
     const tags = (build.tags ?? []).slice(0, 3).flatMap((tagId) => {
         const tag = DO_TAGS.find((t) => t.id === tagId);
         return tag ? [tag] : [];
@@ -133,8 +159,9 @@ export function GalleryBuildCard({
             <button
                 type="button"
                 onClick={onOpen}
+                tabIndex={-1}
+                aria-hidden="true"
                 className="absolute inset-0 z-0 rounded-[inherit]"
-                aria-label={`Ouvrir le build ${build.name}`}
             />
             <div className="relative z-10 pointer-events-none flex flex-1 flex-col gap-3 p-4">
                 <header className="flex items-center gap-2">
@@ -160,43 +187,36 @@ export function GalleryBuildCard({
                     </div>
                 </header>
 
-                <div className="da-galerie-slots" aria-hidden="true">
-                    {cls && (
-                        <span className="da-galerie-stage" aria-hidden="true">
-                            {/* Sprite de classe entier animé (idle), rendu local depuis le client Dofus. */}
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                                src={`/assets/dofus/classes/renders/${cls.id}.webp`}
-                                alt=""
-                                className="da-galerie-stage-sprite"
-                                loading="lazy"
-                                decoding="async"
-                            />
-                        </span>
-                    )}
-                    {SLOTS.map((slot) => {
-                        const item = slot.s === "fa" ? (items?.["fa"] || items?.["mo"]) : items?.[slot.s];
-                        const iconId = dofusbookItemIconId(item);
-                        return (
-                            <span
-                                key={slot.s}
-                                className={cn("da-galerie-slot", item && "da-galerie-slot-filled")}
-                                style={{ gridColumnStart: slot.c, gridRowStart: slot.r }}
-                                title={item?.name}
-                            >
-                                {item && iconId && (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img
-                                        src={dofusbookItemIconUrl(iconId)}
-                                        alt=""
-                                        className="h-full w-full object-contain"
-                                        loading="lazy"
-                                        decoding="async"
-                                    />
+                <div className="da-gearzone da-galerie-gearzone" aria-hidden="true">
+                    <div className="da-galerie-paperdoll">
+                        <div className="da-galerie-paperdoll-col">{LEFT_SLOTS.map(renderSlot)}</div>
+                        <div className="da-galerie-paperdoll-center">
+                            <span className="da-galerie-paperdoll-stage">
+                                {cls ? (
+                                    <span className="da-sprite-figure">
+                                        {/* Sol isométrique peint ancré aux pieds (jetons DA). */}
+                                        <SpriteGround />
+                                        {/* Sprite de classe entier animé, rendu local HD (même asset que la modale). */}
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img
+                                            src={`/assets/dofus/classes/renders/${cls.id}.webp`}
+                                            alt=""
+                                            className="da-galerie-paperdoll-sprite"
+                                            loading="lazy"
+                                            decoding="async"
+                                        />
+                                    </span>
+                                ) : (
+                                    <Users className="relative z-10 h-8 w-8 text-muted-foreground" aria-hidden="true" />
                                 )}
                             </span>
-                        );
-                    })}
+                            <div className="da-galerie-paperdoll-hand">{HAND_SLOTS.map(renderSlot)}</div>
+                        </div>
+                        <div className="da-galerie-paperdoll-col">{RIGHT_SLOTS.map(renderSlot)}</div>
+                    </div>
+                    <div className="da-galerie-dofus">
+                        {DOFUS_SLOTS.map(renderSlot)}
+                    </div>
                 </div>
 
                 <BuildStatsLine previewData={previewData} />
@@ -228,6 +248,15 @@ export function GalleryBuildCard({
             </div>
 
             <div className="relative z-20 flex flex-wrap items-center gap-1.5 border-t border-border/60 px-4 py-2">
+                <button
+                    type="button"
+                    onClick={onOpen}
+                    className="da-galerie-detail-btn"
+                    aria-label={`Voir le détail du build ${build.name}`}
+                >
+                    <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                    Voir le détail
+                </button>
                 {variantToggle && (
                     <button
                         type="button"

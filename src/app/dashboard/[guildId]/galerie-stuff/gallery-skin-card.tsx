@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ExternalLink, Loader2, Share2, Star } from "lucide-react";
+import { ExternalLink, Eye, Loader2, Share2, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DOFUS_CLASSES, resolveDofusClassId } from "@/lib/dofus-assets";
 import { brandIconForUrl } from "@/lib/source-icons";
@@ -44,8 +44,9 @@ export function GallerySkinCard({ skin, isOwner, shareConfigured, voting, sharin
             <button
                 type="button"
                 onClick={onOpen}
+                tabIndex={-1}
+                aria-hidden="true"
                 className="absolute inset-0 z-0 rounded-[inherit]"
-                aria-label={`Ouvrir le look ${skin.name}`}
             />
             <div className="pointer-events-none relative z-10 flex flex-col gap-2 p-3">
                 <div className="da-galerie-skin-frame relative aspect-[4/3] overflow-hidden">
@@ -104,7 +105,16 @@ export function GallerySkinCard({ skin, isOwner, shareConfigured, voting, sharin
                 </div>
             </div>
 
-            <div className="relative z-20 flex items-center gap-1.5 border-t border-border/60 px-3 py-2">
+            <div className="relative z-20 flex flex-wrap items-center gap-1.5 border-t border-border/60 px-3 py-2">
+                <button
+                    type="button"
+                    onClick={onOpen}
+                    className="da-galerie-detail-btn"
+                    aria-label={`Voir le détail du look ${skin.name}`}
+                >
+                    <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                    Voir le détail
+                </button>
                 <button
                     type="button"
                     onClick={onVote}

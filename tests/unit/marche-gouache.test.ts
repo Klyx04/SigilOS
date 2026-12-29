@@ -4,7 +4,7 @@
  * paliers de potions 10 / 100.
  */
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describeSmithmagicStatus, SMITHMAGIC_POTION_TIERS } from "@/lib/market/smithmagic";
 import { buildMarketStatusLines } from "@/lib/market/discord-payload";
@@ -31,11 +31,21 @@ describe("Marché — en-têtes Gouache et portée DA", () => {
             const src = read(page);
             expect(src, page).toContain("DA_DASHBOARD_SCOPE");
             expect(src, page).toContain("da-portal");
-            expect(src, page).toContain("sceneSrc=");
+            expect(src, page).toContain('sceneSrc="/assets/illustrations/marche/entete-marche.webp"');
             expect(src, page).toContain("gouache");
             expect(src, page).toContain("da-marche-header");
             expect(src, page).not.toContain('iconColor="#');
         }
+    });
+
+    it("la scène peinte Marché existe en WebP léger et propre", () => {
+        const scene = "public/assets/illustrations/marche/entete-marche.webp";
+        expect(existsSync(scene)).toBe(true);
+        const bytes = readFileSync(scene);
+        expect(bytes.subarray(0, 4).toString("ascii")).toBe("RIFF");
+        expect(bytes.subarray(8, 12).toString("ascii")).toBe("WEBP");
+        expect(bytes.length).toBeGreaterThan(8_000);
+        expect(bytes.length).toBeLessThan(120_000);
     });
 
     it("les surfaces UI du Marché sont deslopées et sans emoji", () => {

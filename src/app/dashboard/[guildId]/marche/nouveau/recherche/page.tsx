@@ -80,7 +80,7 @@ export default async function MarketWantedCreatePage({
                 title={id ? "Modifier ma recherche" : "Recherche d'achat"}
                 description="Décris ce que tu veux acheter (objet, budget max, exo / over / forge) : les vendeurs te proposent, tu tranches."
                 icon={Search}
-                sceneSrc="/assets/illustrations/guilde/entete-guilde.webp"
+                sceneSrc="/assets/illustrations/marche/entete-marche.webp"
                 className="da-services-header da-marche-header"
                 gouache
                 backHref={`/dashboard/${guildId}/marche`}

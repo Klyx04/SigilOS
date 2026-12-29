@@ -48,7 +48,7 @@ export default async function MarketPage({ params }: { params: Promise<{ guildId
                     title="Marché"
                     description="Annonces d'équipements forgemagie et de lots de ressources entre membres. L'échange se conclut en jeu : SigilOS ne garantit pas la transaction."
                     icon={Store}
-                    sceneSrc="/assets/illustrations/guilde/entete-guilde.webp"
+                    sceneSrc="/assets/illustrations/marche/entete-marche.webp"
                     className="da-services-header da-marche-header"
                     gouache
                     backHref={`/dashboard/${guildId}`}

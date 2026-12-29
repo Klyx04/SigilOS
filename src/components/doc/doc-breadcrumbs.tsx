@@ -10,28 +10,23 @@ interface BreadcrumbItem {
 
 export function DocBreadcrumbs({ items }: { items: BreadcrumbItem[] }) {
     return (
-        <nav className="flex items-center gap-2 text-xs font-medium text-muted-foreground mb-6 group/breadcrumbs">
-            <Link
-                href="/docs"
-                className="hover:text-foreground transition-colors flex items-center gap-1"
-            >
-                <Home className="w-3 h-3" />
+        <nav className="da-docs-breadcrumbs" aria-label="Fil d'Ariane">
+            <Link href="/docs" className="flex items-center gap-1">
+                <Home className="h-3 w-3" aria-hidden="true" />
                 Docs
             </Link>
 
             {items.map((item, index) => (
-                <div key={item.href} className="flex items-center gap-2">
-                    <ChevronRight className="w-3 h-3 text-muted-foreground" />
+                <span key={item.href} className="flex items-center gap-2">
+                    <ChevronRight className="h-3 w-3 shrink-0" aria-hidden="true" />
                     <Link
                         href={item.href}
-                        className={index === items.length - 1
-                            ? "text-foreground pointer-events-none"
-                            : "hover:text-foreground transition-colors"
-                        }
+                        className={index === items.length - 1 ? "pointer-events-none" : undefined}
+                        aria-current={index === items.length - 1 ? "page" : undefined}
                     >
                         {item.label}
                     </Link>
-                </div>
+                </span>
             ))}
         </nav>
     );

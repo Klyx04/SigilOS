@@ -35,6 +35,8 @@ export function ActivityToaster({ guildId }: { guildId: string }) {
         let cancelled = false;
 
         const poll = async () => {
+            // Onglet caché : aucun appel réseau tant qu'il reste en arrière-plan.
+            if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
             const lines = await getGuildActivityToasts(guildId, 6);
             if (cancelled || !Array.isArray(lines)) return;
 
@@ -67,11 +69,19 @@ export function ActivityToaster({ guildId }: { guildId: string }) {
             }
         };
 
+        const onVisibilityChange = () => {
+            if (document.visibilityState === "visible") void poll();
+        };
+
         void poll();
         const interval = setInterval(() => void poll(), POLL_INTERVAL_MS);
+        document.addEventListener("visibilitychange", onVisibilityChange);
+        window.addEventListener("focus", onVisibilityChange);
         return () => {
             cancelled = true;
             clearInterval(interval);
+            document.removeEventListener("visibilitychange", onVisibilityChange);
+            window.removeEventListener("focus", onVisibilityChange);
         };
     }, [guildId]);
 

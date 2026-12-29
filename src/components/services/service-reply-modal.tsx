@@ -7,7 +7,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Loader2, MessageSquare, Reply } from "lucide-react";
 import { toast } from "sonner";
-import { getUnreadNotifications, markAsRead } from "@/server/actions/notification-actions";
+import { markAsRead } from "@/server/actions/notification-actions";
+import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
 import { sendServiceReplyAction } from "@/server/actions/service-actions";
 import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { NotificationType, NotificationCategory } from "@prisma/client";
@@ -54,10 +55,11 @@ export function ServiceReplyModal({ guildId }: { guildId: string }) {
         }
     }, []);
 
-    const fetchAndQueue = useCallback(async () => {
-        const res = await getUnreadNotifications(guildId);
-        if (!res.success || !res.data) return;
-        const serviceNotifs = (res.data as ServiceNotification[])
+    const { notifications } = useUnreadNotifications(guildId);
+
+    useEffect(() => {
+        if (!isMounted) return;
+        const serviceNotifs = (notifications as ServiceNotification[])
             .filter(n =>
                 (n.type === "SERVICE_REQUEST" || n.type === "SERVICE_REPLY") &&
                 parseLink(n.link) !== null
@@ -69,14 +71,7 @@ export function ServiceReplyModal({ guildId }: { guildId: string }) {
             if (!n.read) markAsRead(n.id, guildId).catch(() => {});
         }
         setNotifs(prev => [...prev, ...serviceNotifs]);
-    }, [guildId, parseLink]);
-
-    useEffect(() => {
-        if (!isMounted) return;
-        fetchAndQueue();
-        const interval = setInterval(fetchAndQueue, 10000);
-        return () => clearInterval(interval);
-    }, [isMounted, fetchAndQueue]);
+    }, [notifications, guildId, isMounted, parseLink]);
 
     useEffect(() => {
         if (notifs.length > 0 && !current) {

@@ -53,6 +53,8 @@ import {
     type TrackerStatusValue,
 } from "@/lib/feedback-ticket-mapping";
 import { cn } from "@/lib/utils";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
+import { FEEDBACK_REPLY_MOODS } from "@/lib/feedback-reply-moods";
 
 export type TrackerStats = {
     total: number;
@@ -119,6 +121,7 @@ export function FeedbackTracker({
     const [selected, setSelected] = useState<TrackerTicketRow | null>(null);
     const [notifyTarget, setNotifyTarget] = useState<TrackerTicketRow | null>(null);
     const [createOpen, setCreateOpen] = useState(false);
+    const [deleteTarget, setDeleteTarget] = useState<TrackerTicketRow | null>(null);
     const [isPending, startTransition] = useTransition();
     const firstRender = useRef(true);
 
@@ -186,10 +189,16 @@ export function FeedbackTracker({
         });
     }
 
-    function handleDelete(ref: string) {
-        if (!confirm("Supprimer définitivement ce signalement ?")) return;
+    function requestDelete(ticket: TrackerTicketRow) {
+        setDeleteTarget(ticket);
+    }
+
+    function confirmDelete() {
+        const ticket = deleteTarget;
+        if (!ticket) return;
+        setDeleteTarget(null);
         startTransition(async () => {
-            const response = await deleteTrackerTicket(ref);
+            const response = await deleteTrackerTicket(ticket.ref);
             if (response.success) {
                 toast.success("Signalement supprimé.");
                 setSelected(null);
@@ -282,7 +291,7 @@ export function FeedbackTracker({
                 </div>
                 <Select value={originFilter} onValueChange={(value) => setOriginFilter(value as typeof originFilter)}>
                     <SelectTrigger aria-label="Filtrer par origine"><SelectValue placeholder="Origine" /></SelectTrigger>
-                    <SelectContent>
+                    <SelectContent {...DA_DASHBOARD_SCOPE} className="da-portal">
                         <SelectItem value="ALL">Toutes origines</SelectItem>
                         <SelectItem value="FEEDBACK">Signalements membres</SelectItem>
                         <SelectItem value="INTERNAL">Notes internes</SelectItem>
@@ -290,7 +299,7 @@ export function FeedbackTracker({
                 </Select>
                 <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as "ALL" | TrackerStatusValue)}>
                     <SelectTrigger aria-label="Filtrer par statut"><SelectValue placeholder="Statut" /></SelectTrigger>
-                    <SelectContent>
+                    <SelectContent {...DA_DASHBOARD_SCOPE} className="da-portal">
                         <SelectItem value="ALL">Tous les statuts</SelectItem>
                         {TRACKER_STATUSES.map((status) => (
                             <SelectItem key={status} value={status}>{TRACKER_STATUS_LABELS[status]}</SelectItem>
@@ -299,7 +308,7 @@ export function FeedbackTracker({
                 </Select>
                 <Select value={typeFilter} onValueChange={setTypeFilter}>
                     <SelectTrigger aria-label="Filtrer par type de retour"><SelectValue placeholder="Type" /></SelectTrigger>
-                    <SelectContent>
+                    <SelectContent {...DA_DASHBOARD_SCOPE} className="da-portal">
                         <SelectItem value="ALL">Tous les types</SelectItem>
                         {FEEDBACK_TYPES.map((type) => (
                             <SelectItem key={type} value={type}>{FEEDBACK_LABELS[type].label}</SelectItem>
@@ -356,7 +365,7 @@ export function FeedbackTracker({
                                         <SelectTrigger className="h-8 w-[160px] text-caption" aria-label={`Statut de ${ticket.ref}`}>
                                             <SelectValue />
                                         </SelectTrigger>
-                                        <SelectContent>
+                                        <SelectContent {...DA_DASHBOARD_SCOPE} className="da-portal">
                                             {TRACKER_STATUSES.map((status) => (
                                                 <SelectItem key={status} value={status}>{TRACKER_STATUS_LABELS[status]}</SelectItem>
                                             ))}
@@ -437,7 +446,7 @@ export function FeedbackTracker({
                 isPending={isPending}
                 onUpdate={handleUpdate}
                 onStatus={handleStatus}
-                onDelete={handleDelete}
+                onDelete={requestDelete}
                 onNotify={(ticket) => setNotifyTarget(ticket)}
             />
 
@@ -447,6 +456,34 @@ export function FeedbackTracker({
                 isPending={isPending}
                 onSend={handleNotify}
             />
+
+            <Dialog open={Boolean(deleteTarget)} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
+                <DialogContent
+                    {...DA_DASHBOARD_SCOPE}
+                    className="da-modal da-portal w-[min(calc(100vw-2rem),28rem)] p-0"
+                >
+                    <DialogHeader className="da-modal-head pr-10">
+                        <DialogTitle className="da-modal-title">Supprimer ce signalement ?</DialogTitle>
+                    </DialogHeader>
+                    <div className="da-modal-body space-y-2 text-sm text-muted-foreground">
+                        <p>Cette action est définitive.</p>
+                        {deleteTarget && (
+                            <p className="break-words text-foreground">
+                                Le signalement <span className="font-mono">{deleteTarget.ref}</span> sera retiré du tracker.
+                            </p>
+                        )}
+                    </div>
+                    <DialogFooter className="da-modal-foot flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                        <Button variant="ghost" onClick={() => setDeleteTarget(null)} disabled={isPending} className="min-h-11">
+                            Annuler
+                        </Button>
+                        <Button onClick={confirmDelete} disabled={isPending} className="min-h-11 gap-2">
+                            <Trash2 className="h-4 w-4" />
+                            Supprimer
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }
@@ -490,18 +527,21 @@ function CreateNoteDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-xl">
-                <DialogHeader>
-                    <DialogTitle>Nouvelle note interne</DialogTitle>
+            <DialogContent
+                {...DA_DASHBOARD_SCOPE}
+                className="da-modal da-portal grid max-h-[calc(100dvh-2rem)] w-[min(calc(100vw-2rem),36rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0"
+            >
+                <DialogHeader className="da-modal-head pr-10">
+                    <DialogTitle className="da-modal-title">Nouvelle note interne</DialogTitle>
                 </DialogHeader>
-
+                <div className="da-modal-body min-h-0 overflow-y-auto">
                 <div className="grid gap-4">
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div className="space-y-1.5">
                             <Label htmlFor="note-type">Type</Label>
                             <Select value={form.type} onValueChange={(value) => setForm({ ...form, type: value as NoteFormPayload["type"] })}>
                                 <SelectTrigger id="note-type"><SelectValue /></SelectTrigger>
-                                <SelectContent>
+                                <SelectContent {...DA_DASHBOARD_SCOPE} className="da-portal">
                                     <SelectItem value="BUG">Bug</SelectItem>
                                     <SelectItem value="AMELIORATION">Amélioration</SelectItem>
                                 </SelectContent>
@@ -521,7 +561,7 @@ function CreateNoteDialog({
                             <Label htmlFor="note-priority">Priorité</Label>
                             <Select value={form.priority} onValueChange={(value) => setForm({ ...form, priority: value })}>
                                 <SelectTrigger id="note-priority"><SelectValue /></SelectTrigger>
-                                <SelectContent>
+                                <SelectContent {...DA_DASHBOARD_SCOPE} className="da-portal">
                                     {PRIORITIES.map((priority) => (
                                         <SelectItem key={priority} value={priority}>{priority}</SelectItem>
                                     ))}
@@ -554,8 +594,9 @@ function CreateNoteDialog({
                     </div>
                 </div>
 
-                <DialogFooter>
-                    <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={isPending}>Annuler</Button>
+                </div>
+                <DialogFooter className="da-modal-foot flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                    <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={isPending} className="min-h-11">Annuler</Button>
                     <Button
                         onClick={() => onCreate({
                             ...form,
@@ -564,6 +605,7 @@ function CreateNoteDialog({
                             forumLink: form.forumLink?.trim() || undefined,
                         })}
                         disabled={isPending || !canSubmit}
+                        className="min-h-11"
                     >
                         Créer la note
                     </Button>
@@ -587,7 +629,7 @@ function TicketDetailDialog({
     isPending: boolean;
     onUpdate: (ref: string, payload: NoteFormPayload) => void;
     onStatus: (ref: string, status: TrackerStatusValue) => void;
-    onDelete: (ref: string) => void;
+    onDelete: (ticket: TrackerTicketRow) => void;
     onNotify: (ticket: TrackerTicketRow) => void;
 }) {
     const [form, setForm] = useState<NoteFormPayload>({
@@ -612,11 +654,14 @@ function TicketDetailDialog({
 
     return (
         <Dialog open={Boolean(ticket)} onOpenChange={(open) => { if (!open) onClose(); }}>
-            <DialogContent className="max-h-[88dvh] overflow-y-auto sm:max-w-2xl">
+            <DialogContent
+                {...DA_DASHBOARD_SCOPE}
+                className="da-modal da-portal max-h-[calc(100dvh-2rem)] w-[min(calc(100vw-2rem),44rem)] overflow-y-auto p-0"
+            >
                 {ticket && (
                     <>
-                        <DialogHeader>
-                            <DialogTitle className="flex flex-wrap items-center gap-2 text-left">
+                        <DialogHeader className="da-modal-head pr-10">
+                            <DialogTitle className="da-modal-title flex flex-wrap items-center gap-2 text-left">
                                 <span className="font-mono text-sm text-muted-foreground">{ticket.ref}</span>
                                 <StatusBadge status={ticket.status} />
                                 <Badge variant="outline" className="rounded-lg border-border px-2 py-0.5 text-caption font-medium text-muted-foreground">
@@ -625,8 +670,8 @@ function TicketDetailDialog({
                             </DialogTitle>
                         </DialogHeader>
 
-                        <div className="space-y-4">
-                            <div className="grid grid-cols-1 gap-2 rounded-xl border border-border bg-surface p-3 text-sm sm:grid-cols-2">
+                        <div className="da-modal-body space-y-4">
+                            <div className="grid grid-cols-1 gap-2 rounded-lg border border-border bg-surface p-3 text-sm sm:grid-cols-2">
                                 <p><span className="text-muted-foreground">Type :</span> {feedbackLabel(ticket.feedbackType)}</p>
                                 <p><span className="text-muted-foreground">Signalé le :</span> {format(new Date(ticket.createdAt), "dd MMMM yyyy", { locale: fr })}</p>
                                 {ticket.memberName && <p className="break-words"><span className="text-muted-foreground">Auteur :</span> {ticket.memberName}</p>}
@@ -639,7 +684,7 @@ function TicketDetailDialog({
                                 <Label htmlFor="detail-status">Statut de suivi</Label>
                                 <Select value={ticket.status} onValueChange={(value) => onStatus(ticket.ref, value as TrackerStatusValue)}>
                                     <SelectTrigger id="detail-status"><SelectValue /></SelectTrigger>
-                                    <SelectContent>
+                                    <SelectContent {...DA_DASHBOARD_SCOPE} className="da-portal">
                                         {TRACKER_STATUSES.map((status) => (
                                             <SelectItem key={status} value={status}>{TRACKER_STATUS_LABELS[status]}</SelectItem>
                                         ))}
@@ -652,7 +697,7 @@ function TicketDetailDialog({
                                     <Label htmlFor="detail-type">Type</Label>
                                     <Select value={form.type} onValueChange={(value) => setForm({ ...form, type: value as NoteFormPayload["type"] })}>
                                         <SelectTrigger id="detail-type"><SelectValue /></SelectTrigger>
-                                        <SelectContent>
+                                        <SelectContent {...DA_DASHBOARD_SCOPE} className="da-portal">
                                             <SelectItem value="BUG">Bug</SelectItem>
                                             <SelectItem value="AMELIORATION">Amélioration</SelectItem>
                                         </SelectContent>
@@ -671,7 +716,7 @@ function TicketDetailDialog({
                                     <Label htmlFor="detail-priority">Priorité</Label>
                                     <Select value={form.priority} onValueChange={(value) => setForm({ ...form, priority: value })}>
                                         <SelectTrigger id="detail-priority"><SelectValue /></SelectTrigger>
-                                        <SelectContent>
+                                        <SelectContent {...DA_DASHBOARD_SCOPE} className="da-portal">
                                             {PRIORITIES.map((priority) => (
                                                 <SelectItem key={priority} value={priority}>{priority}</SelectItem>
                                             ))}
@@ -737,11 +782,11 @@ function TicketDetailDialog({
                             )}
                         </div>
 
-                        <DialogFooter className="flex-col gap-2 sm:flex-row sm:justify-between">
+                        <DialogFooter className="da-modal-foot flex-col gap-2 sm:flex-row sm:justify-between">
                             <Button
                                 variant="ghost"
-                                className="gap-2 text-danger hover:text-danger"
-                                onClick={() => onDelete(ticket.ref)}
+                                className="min-h-11 gap-2 text-danger hover:text-danger"
+                                onClick={() => onDelete(ticket)}
                                 disabled={isPending}
                             >
                                 <Trash2 className="h-4 w-4" />
@@ -775,8 +820,6 @@ function TicketDetailDialog({
     );
 }
 
-const REPLY_EMOJIS = ["🎉", "🏆", "💖", "👏", "👍", "⭐", "🔥", "🎁"];
-
 function NotifyDialog({
     ticket,
     onClose,
@@ -788,25 +831,28 @@ function NotifyDialog({
     isPending: boolean;
     onSend: (ticket: TrackerTicketRow, emoji: string, message: string) => void;
 }) {
-    const [emoji, setEmoji] = useState("🎉");
+    const [mood, setMood] = useState(FEEDBACK_REPLY_MOODS[0]);
     const [message, setMessage] = useState("");
 
     useEffect(() => {
         if (ticket) {
-            setEmoji("🎉");
+            setMood(FEEDBACK_REPLY_MOODS[0]);
             setMessage("");
         }
     }, [ticket]);
 
     return (
         <Dialog open={Boolean(ticket)} onOpenChange={(open) => { if (!open) onClose(); }}>
-            <DialogContent className="sm:max-w-lg">
+            <DialogContent
+                {...DA_DASHBOARD_SCOPE}
+                className="da-modal da-portal grid max-h-[calc(100dvh-2rem)] w-[min(calc(100vw-2rem),32rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0"
+            >
                 {ticket && (
                     <>
-                        <DialogHeader>
-                            <DialogTitle>Répondre à {ticket.memberName ?? "ce membre"}</DialogTitle>
+                        <DialogHeader className="da-modal-head pr-10">
+                            <DialogTitle className="da-modal-title">Répondre à {ticket.memberName ?? "ce membre"}</DialogTitle>
                         </DialogHeader>
-
+                        <div className="da-modal-body min-h-0 overflow-y-auto">
                         <div className="space-y-4">
                             <p className="rounded-lg border border-border bg-surface p-3 text-sm text-muted-foreground">
                                 Référence <span className="font-mono text-foreground">{ticket.ref}</span>. La réponse apparaîtra
@@ -814,25 +860,29 @@ function NotifyDialog({
                             </p>
 
                             <div className="space-y-2">
-                                <Label>Émoji</Label>
+                                <Label>Réaction</Label>
                                 <div className="flex flex-wrap gap-2">
-                                    {REPLY_EMOJIS.map((value) => (
-                                        <button
-                                            key={value}
-                                            type="button"
-                                            onClick={() => setEmoji(value)}
-                                            aria-label={`Choisir l'émoji ${value}`}
-                                            aria-pressed={emoji === value}
-                                            className={cn(
-                                                "h-9 w-9 rounded-lg border text-lg transition-colors",
-                                                emoji === value
-                                                    ? "border-info bg-info/10"
-                                                    : "border-border bg-surface hover:bg-elevated",
-                                            )}
-                                        >
-                                            {value}
-                                        </button>
-                                    ))}
+                                    {FEEDBACK_REPLY_MOODS.map((option) => {
+                                        const MoodIcon = option.icon;
+                                        return (
+                                            <button
+                                                key={option.label}
+                                                type="button"
+                                                onClick={() => setMood(option)}
+                                                aria-label={`Choisir la réaction ${option.label}`}
+                                                title={option.label}
+                                                aria-pressed={mood.label === option.label}
+                                                className={cn(
+                                                    "flex h-11 w-11 items-center justify-center rounded-lg border transition-colors",
+                                                    mood.label === option.label
+                                                        ? "border-border-strong bg-elevated text-foreground"
+                                                        : "border-border bg-surface text-muted-foreground hover:bg-elevated hover:text-foreground",
+                                                )}
+                                            >
+                                                <MoodIcon className="h-4 w-4" aria-hidden="true" />
+                                            </button>
+                                        );
+                                    })}
                                 </div>
                             </div>
 
@@ -849,12 +899,14 @@ function NotifyDialog({
                                 <p className="text-right text-caption text-muted-foreground">{message.length}/1000</p>
                             </div>
                         </div>
+                        </div>
 
-                        <DialogFooter>
-                            <Button variant="ghost" onClick={onClose} disabled={isPending}>Annuler</Button>
+                        <DialogFooter className="da-modal-foot flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                            <Button variant="ghost" onClick={onClose} disabled={isPending} className="min-h-11">Annuler</Button>
                             <Button
-                                onClick={() => onSend(ticket, emoji, message.trim())}
+                                onClick={() => onSend(ticket, mood.value, message.trim())}
                                 disabled={isPending || message.trim().length === 0}
+                                className="min-h-11"
                             >
                                 Envoyer la réponse
                             </Button>

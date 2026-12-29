@@ -85,9 +85,12 @@ export async function sendFeedbackEmbed(input: {
     targetSlug?: string | null;
     memberName: string;
     memberGuildName: string;
-    emoji: string;
+    /** Conservé pour compatibilité d'appel : vide ⇒ titre sans picto emoji. */
+    emoji?: string;
     isBug: boolean;
 }): Promise<string | null> {
+    const emoji = input.emoji?.trim() ?? "";
+    const embedTitle = emoji ? `${emoji} Feedback — ${input.category}` : `Feedback — ${input.category}`;
     try {
         const platformConfig = await db.platformConfig.findUnique({ where: { id: "singleton" } });
         const targetChannel = (platformConfig as any)?.questFeedbackChannelId
@@ -113,13 +116,13 @@ export async function sendFeedbackEmbed(input: {
             const thread = await createForumThread(targetChannel, {
                 name: buildFeedbackForumThreadName({
                     publicRef: input.publicRef,
-                    emoji: input.emoji,
+                    emoji,
                     label: input.category,
                     description: input.description,
                 }),
                 message: {
                     embeds: [{
-                        title: `${input.emoji} Feedback — ${input.category}`,
+                        title: embedTitle,
                         description: sanitizeMentions(input.description),
                         color: input.isBug ? 0xef4444 : 0x10b981,
                         timestamp: new Date().toISOString(),
@@ -136,7 +139,7 @@ export async function sendFeedbackEmbed(input: {
         }
 
         await sendChannelMessage(targetChannel, "", {
-            embedTitle: `${input.emoji} Feedback — ${input.category}`,
+            embedTitle,
             embedDescription: input.description,
             embedColor: input.isBug ? 0xef4444 : 0x10b981,
             embedFooter: `${input.memberName} 🏷️ ${input.memberGuildName} • SigilOS`,

@@ -7,6 +7,14 @@ import { toast } from "sonner";
 import { GameIcon } from "@/components/shared/game-icon";
 import { Button } from "@/components/ui/button";
 import {
+    Dialog,
+    DialogContent,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
+import {
     notificationCategoryIcon,
     notificationCategoryLabel,
 } from "@/lib/notification-categories";
@@ -57,6 +65,7 @@ export function AccountNotificationsClient({
     const [unread, setUnread] = useState(initialUnread);
     const [total, setTotal] = useState(initialTotal);
     const [filter, setFilter] = useState<"ALL" | "UNREAD">("ALL");
+    const [clearOpen, setClearOpen] = useState(false);
 
     const markRead = (id: string) => {
         startTransition(async () => {
@@ -100,10 +109,8 @@ export function AccountNotificationsClient({
         });
     };
 
-    const clearAll = () => {
-        if (typeof window !== "undefined" && !window.confirm("Effacer toutes tes notifications ?")) {
-            return;
-        }
+    const confirmClearAll = () => {
+        setClearOpen(false);
         startTransition(async () => {
             const result = await clearAccountNotifications();
             if (result.success) {
@@ -135,7 +142,7 @@ export function AccountNotificationsClient({
 
     if (items.length === 0) {
         return (
-            <div className="rounded-xl border border-border bg-surface p-6 text-center">
+            <div {...DA_DASHBOARD_SCOPE} className="da-portal da-notif-empty rounded-xl border border-border bg-surface p-6 text-center">
                 <GameIcon
                     src="/assets/dofus/game-icons/bell-off.png"
                     className="mx-auto h-10 w-10 opacity-80"
@@ -153,7 +160,7 @@ export function AccountNotificationsClient({
     const visibleItems = filter === "UNREAD" ? items.filter((n) => !n.read) : items;
 
     return (
-        <div className="space-y-4">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal da-notif-account space-y-4">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-sm text-muted-foreground">
                     {total} notification{total > 1 ? "s" : ""}
@@ -162,15 +169,15 @@ export function AccountNotificationsClient({
                         : " · tout est lu"}
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
-                    <div className="flex items-center gap-1 rounded-lg border border-border p-1">
+                    <div className="flex items-center gap-1 rounded-lg border border-border bg-surface p-1">
                         <button
                             type="button"
                             onClick={() => setFilter("ALL")}
                             aria-pressed={filter === "ALL"}
                             className={cn(
-                                "rounded-md px-2 py-1 text-xs font-semibold transition-colors",
+                                "min-h-11 rounded-md px-3 text-xs font-semibold transition-colors",
                                 filter === "ALL"
-                                    ? "bg-surface text-foreground"
+                                    ? "bg-elevated text-foreground"
                                     : "text-muted-foreground hover:text-foreground"
                             )}
                         >
@@ -181,9 +188,9 @@ export function AccountNotificationsClient({
                             onClick={() => setFilter("UNREAD")}
                             aria-pressed={filter === "UNREAD"}
                             className={cn(
-                                "rounded-md px-2 py-1 text-xs font-semibold transition-colors",
+                                "min-h-11 rounded-md px-3 text-xs font-semibold transition-colors",
                                 filter === "UNREAD"
-                                    ? "bg-surface text-foreground"
+                                    ? "bg-elevated text-foreground"
                                     : "text-muted-foreground hover:text-foreground"
                             )}
                         >
@@ -197,6 +204,7 @@ export function AccountNotificationsClient({
                             size="sm"
                             onClick={markAll}
                             disabled={isPending}
+                            className="min-h-11"
                         >
                             Tout marquer comme lu
                         </Button>
@@ -205,8 +213,9 @@ export function AccountNotificationsClient({
                         type="button"
                         variant="outline"
                         size="sm"
-                        onClick={clearAll}
+                        onClick={() => setClearOpen(true)}
                         disabled={isPending}
+                        className="min-h-11"
                     >
                         Tout effacer
                     </Button>
@@ -214,7 +223,7 @@ export function AccountNotificationsClient({
             </div>
 
             {visibleItems.length === 0 ? (
-                <div className="rounded-xl border border-border bg-surface p-6 text-center">
+                <div className="da-notif-empty rounded-xl border border-border bg-surface p-6 text-center">
                     <p className="text-sm text-muted-foreground">
                         Aucune notification non lue.
                     </p>
@@ -230,8 +239,8 @@ export function AccountNotificationsClient({
                                 key={notification.id}
                                 id={`notification-${notification.id}`}
                                 className={cn(
-                                    "rounded-xl border bg-surface p-4",
-                                    notification.read ? "border-border" : "border-primary/30 bg-primary/5",
+                                    "da-notif-item rounded-xl p-4",
+                                    notification.read ? "border-border" : "border-primary/40",
                                     isFocused && "ring-2 ring-primary ring-offset-2 ring-offset-background"
                                 )}
                             >
@@ -246,7 +255,7 @@ export function AccountNotificationsClient({
                                                 {notification.title}
                                             </p>
                                             {!notification.read && (
-                                                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                                                <span className="rounded-[4px] border border-primary/30 px-2 py-0.5 text-[11px] font-medium text-primary">
                                                     Nouveau
                                                 </span>
                                             )}
@@ -262,7 +271,7 @@ export function AccountNotificationsClient({
                                             {notification.link && !selfLink && (
                                                 <Link
                                                     href={notification.link}
-                                                    className="text-sm font-medium text-primary underline underline-offset-2 hover:text-primary/80"
+                                                    className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-2 hover:underline"
                                                 >
                                                     Ouvrir
                                                 </Link>
@@ -272,7 +281,7 @@ export function AccountNotificationsClient({
                                                     type="button"
                                                     onClick={() => markRead(notification.id)}
                                                     disabled={isPending}
-                                                    className="text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground disabled:opacity-50"
+                                                    className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground disabled:opacity-50"
                                                 >
                                                     Marquer comme lue
                                                 </button>
@@ -281,7 +290,7 @@ export function AccountNotificationsClient({
                                                 type="button"
                                                 onClick={() => removeOne(notification.id)}
                                                 disabled={isPending}
-                                                className="text-sm text-muted-foreground underline underline-offset-2 hover:text-danger disabled:opacity-50"
+                                                className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline underline-offset-2 hover:text-danger disabled:opacity-50"
                                             >
                                                 Supprimer
                                             </button>
@@ -302,11 +311,46 @@ export function AccountNotificationsClient({
                         size="sm"
                         onClick={loadMore}
                         disabled={isPending}
+                        className="min-h-11"
                     >
                         Charger plus
                     </Button>
                 </div>
             )}
+
+            <Dialog open={clearOpen} onOpenChange={setClearOpen}>
+                <DialogContent
+                    {...DA_DASHBOARD_SCOPE}
+                    className="da-modal da-portal w-[min(calc(100vw-2rem),26rem)] p-0"
+                >
+                    <DialogHeader className="da-modal-head pr-10">
+                        <DialogTitle className="da-modal-title">Tout effacer ?</DialogTitle>
+                    </DialogHeader>
+                    <div className="da-modal-body space-y-2 text-sm text-muted-foreground">
+                        <p>Toutes tes notifications seront retirées de ta boîte compte.</p>
+                        <p className="text-foreground">Cette action est définitive.</p>
+                    </div>
+                    <DialogFooter className="da-modal-foot flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            onClick={() => setClearOpen(false)}
+                            disabled={isPending}
+                            className="min-h-11"
+                        >
+                            Annuler
+                        </Button>
+                        <Button
+                            type="button"
+                            onClick={confirmClearAll}
+                            disabled={isPending}
+                            className="min-h-11"
+                        >
+                            Effacer tout
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

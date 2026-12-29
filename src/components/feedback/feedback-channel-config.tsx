@@ -13,6 +13,7 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { FEEDBACK_LABELS, FEEDBACK_TYPES } from "@/lib/feedback-types";
+import { FeedbackTypeIcon } from "@/components/feedback/feedback-type-icon";
 import {
     getFeedbackForumTagSettingsAction,
     setFeedbackForumTagMapAction,
@@ -177,8 +178,9 @@ export function FeedbackChannelConfig({ initialChannelId, initialUrl }: Feedback
                             const meta = FEEDBACK_LABELS[type];
                             return (
                                 <div key={type} className="flex items-center gap-2">
-                                    <span className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground" title={meta.label}>
-                                        {meta.emoji} {meta.label}
+                                    <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-[11px] text-muted-foreground" title={meta.label}>
+                                        <FeedbackTypeIcon type={type} className="h-3.5 w-3.5 shrink-0" />
+                                        {meta.label}
                                     </span>
                                     <label htmlFor={`forum-tag-${type}`} className="sr-only">
                                         Tag du forum pour {meta.label}

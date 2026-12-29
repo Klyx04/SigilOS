@@ -68,6 +68,8 @@ interface RefreshSummary {
     unchanged: number;
     errors: number;
     skipped: number;
+    /** Builds supprimés sur Dofusbook (404) : retirés de la galerie ET du profil. */
+    removed: number;
     breaker: boolean;
     aborted: boolean;
     reason?: string;
@@ -155,7 +157,37 @@ async function persistRefreshedBuild(build: RefreshableBuild, data: ReturnType<t
     return { changed };
 }
 
-async function refreshOneBuild(build: RefreshableBuild, now: Date): Promise<"updated" | "unchanged" | "error" | "blocked" | "skipped"> {
+/**
+ * Build supprimé sur Dofusbook (404) : on ne le garde pas en galerie ni dans le profil.
+ * Supprime la ligne `GalleryBuild` et retire le lien mort de `UserProfile.dofusBookLinks`.
+ */
+async function removeGoneBuild(build: RefreshableBuild): Promise<void> {
+    await db.galleryBuild.deleteMany({ where: { id: build.id } });
+    try {
+        const profile = await db.userProfile.findUnique({
+            where: { id: build.profileId },
+            select: { dofusBookLinks: true },
+        });
+        const links = Array.isArray(profile?.dofusBookLinks) ? (profile.dofusBookLinks as unknown[]) : [];
+        const kept = links.filter((rawLink, index) => {
+            const link = rawLink as { id?: string | null };
+            return galleryBuildExternalId(build.profileId, index, link) !== build.buildId;
+        });
+        if (kept.length !== links.length) {
+            await db.userProfile.update({
+                where: { id: build.profileId },
+                data: { dofusBookLinks: kept.length > 0 ? (kept as Prisma.InputJsonValue) : Prisma.DbNull },
+            });
+        }
+    } catch (error) {
+        logger.warn("[StuffRefresh] retrait du profil impossible après 404", {
+            buildId: build.buildId,
+            error: String(error),
+        });
+    }
+}
+
+async function refreshOneBuild(build: RefreshableBuild, now: Date): Promise<"updated" | "unchanged" | "error" | "blocked" | "skipped" | "removed"> {
     const lockKey = `${BUILD_LOCK_PREFIX}${build.id}`;
     let locked = false;
     try {
@@ -185,10 +217,15 @@ async function refreshOneBuild(build: RefreshableBuild, now: Date): Promise<"upd
                 await openDofusbookBreaker(`stuff-refresh ${build.buildId} → ${fetched.error}`);
                 return "blocked";
             }
+            if (fetched.notFound) {
+                await removeGoneBuild(build);
+                logger.info("[StuffRefresh] build supprimé sur Dofusbook (404) retiré de la galerie", { buildId: build.buildId });
+                return "removed";
+            }
             await db.galleryBuild.update({
                 where: { id: build.id },
                 data: {
-                    syncStatus: fetched.notFound ? "ERROR" : "PENDING",
+                    syncStatus: "PENDING",
                     syncAttempts: { increment: 1 },
                     nextRefreshAt: new Date(now.getTime() + computeRefreshBackoffMs(build.syncAttempts)),
                 },
@@ -227,6 +264,7 @@ async function processStuffRefresh(job: Job): Promise<RefreshSummary> {
         unchanged: 0,
         errors: 0,
         skipped: 0,
+        removed: 0,
         breaker: false,
         aborted: false,
     };
@@ -308,6 +346,7 @@ async function processStuffRefresh(job: Job): Promise<RefreshSummary> {
             const outcome = await refreshOneBuild(batch[index] as RefreshableBuild, new Date());
             if (outcome === "updated") summary.updated += 1;
             else if (outcome === "unchanged") summary.unchanged += 1;
+            else if (outcome === "removed") summary.removed += 1;
             else if (outcome === "skipped") summary.skipped += 1;
             else if (outcome === "blocked") {
                 summary.breaker = true;

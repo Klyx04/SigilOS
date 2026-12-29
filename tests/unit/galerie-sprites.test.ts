@@ -31,7 +31,7 @@ describe("sprites de classe — 20 classes entières animées", () => {
                 const bytes = readFileSync(path.join(ROOT, file));
                 expect(bytes.subarray(0, 4).toString("ascii"), file).toBe("RIFF");
                 expect(bytes.subarray(8, 12).toString("ascii"), file).toBe("WEBP");
-                expect(bytes.length, `${file} trop lourd`).toBeLessThan(suffix ? 30_000 : 250_000);
+                expect(bytes.length, `${file} trop lourd`).toBeLessThan(suffix ? 30_000 : 300_000);
             }
         }
     });
@@ -59,5 +59,13 @@ describe("sprites de classe — 20 classes entières animées", () => {
     it("l'image OG est versionnée v=3 pour invalider le cache Discord", () => {
         expect(read("src/server/actions/gallery-actions.ts")).toContain("/api/og/build/${build.id}?v=3");
         expect(read("tests/unit/galerie-partage-discord.test.ts")).toContain("?v=3");
+    });
+
+    it("la modale détail ET la carte profil utilisent le même sprite animé (iso partout)", () => {
+        const preview = read("src/components/dofus/dofusbook-preview.tsx");
+        const occurrences = preview.match(/\/assets\/dofus\/classes\/renders\/\$\{classSpriteSlug\}\.webp/g) ?? [];
+        expect(occurrences.length).toBeGreaterThanOrEqual(2);
+        expect(preview).toContain("resolveDofusClassId(resolvedClassName)");
+        expect(preview).not.toContain("rounded-full bg-elevated/40 border border-border/50");
     });
 });

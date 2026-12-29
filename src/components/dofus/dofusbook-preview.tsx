@@ -2,14 +2,13 @@
 
 import { useState, useEffect, useMemo, useRef, memo } from "react";
 import { getClassName, processDofusbookRawData, dofusbookItemIconUrl, dofusbookItemIconId, dofusbookCharacteristicRows, isDofusbookNonStatCode, DOFUSBOOK_STAT_LABELS as statLabelMapping, type DofusbookPreviewData, type DofusbookItem } from "@/lib/dofusbook-utils";
-import { dofusClassIconForDofusbookId } from "@/lib/dofus-assets";
+import { dofusClassIconForDofusbookId, resolveDofusClassId } from "@/lib/dofus-assets";
 import { bakeDofusbookFromBrowser } from "@/lib/dofusbook-client-bake";
 import { ExternalLink, Users, Loader2, Zap, Move, Shield, Sparkles, RefreshCw, Copy, X, RotateCcw, Check, AlertTriangle } from "lucide-react";
 import NextImage from "next/image";
 import { cn } from "@/lib/utils";
 import { DO_TAGS } from "@/lib/dofus-tags";
 import { TagWithIcons } from "@/components/gallery/gallery-filters";
-import { getClassColor } from "@/components/shared/class-icon";
 import { resolveDofusStatTheme, dofusStatAssetUrl } from "@/lib/dofus-stats-theme";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
@@ -871,10 +870,9 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
         ? data.className
         : (getClassName(guessedClassId) || "Classe inconnue");
 
-    const classArtColor = useMemo(() => {
-        const name = resolvedClassName.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-        return getClassColor(name);
-    }, [resolvedClassName]);
+    /** Slug du sprite entier animé (même rendu que la carte galerie, profil et modale). */
+    const classSpriteSlug = resolveDofusClassId(resolvedClassName)
+        ?? (guessedClassId ? resolveDofusClassId(getClassName(guessedClassId)) : null);
 
     if (loading) {
         return (
@@ -1067,17 +1065,16 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
                         {hasData && data ? (
                             <div className="grid grid-cols-6 grid-rows-5 gap-1.5 relative z-10 w-full h-full p-1">
                                 {/* Icône de classe centrale */}
-                                {(data?.classId || guessedClassId) > 0 && (
-                                    <div className="absolute top-1 inset-x-0 bottom-11 flex items-center justify-center pointer-events-none z-0">
-                                        <div className="w-20 h-20 rounded-[4px] bg-elevated border border-border flex items-center justify-center relative">
-                                            <NextImage
-                                                src={`/assets/dofus/classes/${getIconId(data?.classId || guessedClassId)}.png`}
-                                                alt={data?.className || "Class"}
-                                                width={58}
-                                                height={58}
-                                                className="object-contain opacity-90"
-                                            />
-                                        </div>
+                                {classSpriteSlug && (
+                                    <div className="absolute top-1 inset-x-0 bottom-14 flex items-center justify-center pointer-events-none z-0">
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img
+                                            src={`/assets/dofus/classes/renders/${classSpriteSlug}.webp`}
+                                            alt={resolvedClassName}
+                                            className="h-full w-auto max-h-[170px] object-contain"
+                                            loading="lazy"
+                                            decoding="async"
+                                        />
                                     </div>
                                 )}
                                 {[
@@ -1101,7 +1098,7 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
                                                 <div
                                                     className={cn(
                                                         "w-[33px] h-[33px] rounded-[4px] flex items-center justify-center p-1 relative group/mini-slot",
-                                                        item ? "bg-elevated border border-border" : "bg-surface border border-border opacity-40",
+                                                        item ? "bg-elevated border border-border" : "border-transparent bg-transparent",
                                                         isVariantSlot && "border-warning/70 bg-warning/10 ring-1 ring-warning/30"
                                                     )}
                                                     style={{ gridColumnStart: slot.c, gridRowStart: slot.r }}
@@ -1589,12 +1586,6 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
                                     {/* ─── COLONNE CENTRALE (4 cols) : Personnage, Slots Symétriques & Vitals ─── */}
                                     <div className="lg:col-span-4 flex flex-col items-center justify-center gap-4 bg-surface/30 backdrop-blur-md p-6 rounded-[2.5rem] border border-border shadow-xl relative overflow-hidden">
                                         
-                                        {/* Podium Glow Background */}
-                                        <div
-                                            className="absolute w-72 h-72 rounded-full blur-[90px] opacity-25 pointer-events-none"
-                                            style={{ backgroundColor: classArtColor }}
-                                        />
-
                                         {/* Titre & Classe Centrés */}
                                         <div className="text-center z-10">
                                             <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-surface border border-border text-caption font-bold text-muted-foreground uppercase tracking-widest mb-1">
@@ -1610,19 +1601,20 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
                                         {/* Grille Symétrique Équipement & Personnage (Style Duffus / DofusDB) */}
                                         <div className="relative w-full max-w-[340px] aspect-[4/3.8] flex items-center justify-center my-2 z-10">
                                             
-                                            {/* Illustration centrale de la classe */}
+                                            {/* Sprite de classe entier animé (idle) — même rendu que la carte galerie */}
                                             <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
-                                                <div className="w-36 h-36 rounded-full bg-elevated/40 border border-border/50 flex items-center justify-center shadow-inner relative">
-                                                    {(data?.classId || guessedClassId) > 0 && (
-                                                        <NextImage
-                                                            src={`/assets/dofus/classes/${getIconId(data?.classId || guessedClassId)}.png`}
-                                                            alt={data?.className || "Class"}
-                                                            width={90}
-                                                            height={90}
-                                                            className="object-contain drop-shadow-[0_0_20px_rgba(255,255,255,0.2)] opacity-80"
-                                                        />
-                                                    )}
-                                                </div>
+                                                {classSpriteSlug ? (
+                                                    // eslint-disable-next-line @next/next/no-img-element
+                                                    <img
+                                                        src={`/assets/dofus/classes/renders/${classSpriteSlug}.webp`}
+                                                        alt={resolvedClassName}
+                                                        className="h-[88%] w-auto object-contain"
+                                                        loading="lazy"
+                                                        decoding="async"
+                                                    />
+                                                ) : (
+                                                    <Users className="w-16 h-16 text-muted-foreground/50" />
+                                                )}
                                             </div>
 
                                             {/* Disposition des 8 slots principaux autour du personnage */}

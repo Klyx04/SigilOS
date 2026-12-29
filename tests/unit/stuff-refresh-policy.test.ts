@@ -107,6 +107,14 @@ describe("worker stuff-refresh — verrous de source", () => {
         expect(worker).toContain("nextRefreshAt");
     });
 
+    it("un build supprimé sur Dofusbook (404) est retiré de la galerie ET du profil (jamais gardé périmé)", () => {
+        expect(worker).toContain("removeGoneBuild");
+        expect(worker).toContain("db.galleryBuild.deleteMany");
+        expect(worker).toContain('if (fetched.notFound)');
+        expect(worker).toContain('return "removed"');
+        expect(worker).toContain("kept.length > 0 ? (kept as Prisma.InputJsonValue) : Prisma.DbNull");
+    });
+
     it("refresh manuel borné (cooldown par build + quota membre) et route worker bornée", () => {
         expect(actions).toContain("gallery:build:manual-refresh:");
         expect(actions).toContain("dofusbook-manual-refresh:");

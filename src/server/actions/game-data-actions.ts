@@ -4,8 +4,10 @@ import { db } from "@/lib/prisma";
 import { isSuperAdmin, canAccessBrick } from "@/server/actions/super-admin-actions";
 import { getUserContext } from "@/server/actions/user-actions";
 import { auth } from "@/auth";
+import { headers } from "next/headers";
 import { rateLimit } from "@/lib/ratelimit";
 import { withCache } from "@/lib/cache";
+import { normalizeClientIp, UNTRUSTED_CLIENT_IP } from "@/lib/client-ip";
 import fs from 'fs';
 import path from 'path';
 import { logger } from "@/lib/logger";
@@ -1947,157 +1949,6 @@ export async function updateGodBountyRecord(bountyId: string, data: {
     }
 }
 
-/**
- * Fetch quests from the Dofus module that are linked to a specific zone/subarea */
-export async function getQuestsByZone(zoneName: string): Promise<ActionResponse<any[]>> {
-    try {
-        const normalized = zoneName.toLowerCase().trim();
-
-        // Fetch quest entries where npcSubArea matches the zone name (fuzzy)
-        const entries = await (db as any).dofusQuestEntry.findMany({
-            where: {
-                OR: [
-                    { npcSubArea: { equals: zoneName, mode: 'insensitive' } },
-                    { zone: { equals: zoneName, mode: 'insensitive' } },
-                    { npcSubArea: { contains: zoneName, mode: 'insensitive' } },
-                    { zone: { contains: zoneName, mode: 'insensitive' } },
-                ]
-            },
-            select: {
-                id: true,
-                name: true,
-                zone: true,
-                npcSubArea: true,
-                questType: true,
-                posX: true,
-                posY: true,
-                isDungeon: true,
-                isOptional: true,
-                chain: {
-                    select: {
-                        sectionName: true,
-                        dofus: {
-                            select: {
-                                id: true,
-                                name: true,
-                                nameShort: true,
-                                imageUrl: true,
-                                color: true,
-                                slug: true,
-                            }
-                        }
-                    }
-                }
-            },
-            take: 50,
-            orderBy: { zone: 'asc' },
-        });
-
-        return { success: true, data: entries };
-    } catch (error) {
-        logger.error('[getQuestsByZone] Error:', error);
-        return { success: false, error: 'Erreur lors de la récupération des quêtes' };
-    }
-}
-
-/** Fetch quests and optimized guide sequences that match a specific [x, y] position */
-export async function getQuestsAndGuidesByPosition(x: number, y: number): Promise<ActionResponse<{
-    quests: any[];
-    guides: any[];
-}>> {
-    try {
-        // 1. Fetch quests at the exact position [x, y]
-        const quests = await (db as any).dofusQuestEntry.findMany({
-            where: {
-                posX: x,
-                posY: y
-            },
-            select: {
-                id: true,
-                name: true,
-                zone: true,
-                npcSubArea: true,
-                questType: true,
-                posX: true,
-                posY: true,
-                isDungeon: true,
-                isOptional: true,
-                chain: {
-                    select: {
-                        sectionName: true,
-                        dofus: {
-                            select: {
-                                id: true,
-                                name: true,
-                                nameShort: true,
-                                imageUrl: true,
-                                color: true,
-                                slug: true,
-                            }
-                        }
-                    }
-                }
-            },
-            take: 50
-        });
-
-        // 2. Fetch sequences with their milestones and guides to filter by mapPositions
-        const sequences = await db.guideSequence.findMany({
-            include: {
-                milestone: {
-                    include: {
-                        guide: true
-                    }
-                }
-            }
-        });
-
-        const guides: any[] = [];
-        for (const seq of sequences) {
-            if (!seq.mapPositions) continue;
-            let positions: any[] = [];
-            try {
-                if (typeof seq.mapPositions === 'string') {
-                    positions = JSON.parse(seq.mapPositions);
-                } else if (Array.isArray(seq.mapPositions)) {
-                    positions = seq.mapPositions as any[];
-                }
-            } catch (e) {
-                continue;
-            }
-
-            if (!Array.isArray(positions)) continue;
-
-            const hasMatch = positions.some(pos => {
-                if (!pos) return false;
-                const px = typeof pos.x === 'string' ? parseInt(pos.x, 10) : pos.x;
-                const py = typeof pos.y === 'string' ? parseInt(pos.y, 10) : pos.y;
-                return px === x && py === y;
-            });
-
-            if (hasMatch) {
-                guides.push({
-                    id: seq.id,
-                    subGuideName: seq.subGuideName,
-                    subGuideRef: seq.subGuideRef,
-                    stepFrom: seq.stepFrom,
-                    stepTo: seq.stepTo,
-                    note: seq.note,
-                    milestoneTitle: seq.milestone?.title,
-                    milestoneSubtitle: seq.milestone?.subtitle,
-                    guideName: seq.milestone?.guide?.name,
-                    guideSlug: seq.milestone?.guide?.slug,
-                });
-            }
-        }
-
-        return { success: true, data: { quests, guides } };
-    } catch (error) {
-        logger.error('[getQuestsAndGuidesByPosition] Error:', error);
-        return { success: false, error: 'Erreur lors de la récupération des quêtes et guides' };
-    }
-}
-
 export async function checkDungeonExists(name: string, dofusdbId?: number | null): Promise<ActionResponse<{ exists: boolean; dungeon?: any }>> {
     try {
         const queryName = name.trim();
@@ -2382,9 +2233,11 @@ function loadWorldmapIndex(): { subareas: any[]; mapsBySubAreaId: Map<number, an
  * 3. Fallback DofusDB UNIQUEMENT si aucun résultat local, avec cache Redis global TTL 24h
  *    → UN SEUL appel réseau par terme de recherche pour TOUTE la plateforme
  * 4. Auto-heal : un monstre trouvé via DofusDB est inséré en local (isOcre=false)
- *    → la prochaine recherche du même terme est 100% locale pour tous
+ *    uniquement pour un appelant authentifié → une recherche publique ne déclenche
+ *    jamais d'écriture en base ; la prochaine recherche du même terme est locale.
  *
- * Rate-limit par utilisateur pour protéger DofusDB en cas de spam.
+ * Rate-limit par utilisateur connecté, par IP pour les anonymes (jamais journalisée),
+ * pour protéger DofusDB en cas de spam.
  */
 export async function searchArchimonstresForMap(
     query: string,
@@ -2403,23 +2256,39 @@ export async function searchArchimonstresForMap(
     worldMapId: number;
     source: 'local' | 'dofusdb';
 }>>> {
-    if (!query || query.trim().length < 2) return { success: true, data: [] };
+    const rawQuery = String(query ?? '').trim();
+    if (rawQuery.length < 2) return { success: true, data: [] };
+    if (rawQuery.length > 60) return { success: false, error: "Recherche trop longue (60 caractères maximum)." };
 
     const normalize = (s: string) =>
         s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
     try {
-        // ── 0. Rate-limit per user (protège le fallback DofusDB en cas de spam) ──
+        // ── 0. Rate-limit : par utilisateur connecté, par IP réelle pour les anonymes ──
+        // (jamais d'IP dans les logs ni de bucket partagé « anonymous » entre visiteurs).
         const session = await auth();
-        const userId = session?.user?.id || 'anonymous';
-        const limiter = await rateLimit(`map:search:${userId}:${filter}`, 30, 10_000); // 30 recherches / 10s
+        const userId = session?.user?.id || null;
+        let rateKey: string;
+        if (userId) {
+            rateKey = `map:search:user:${userId}:${filter}`;
+        } else {
+            let ip = UNTRUSTED_CLIENT_IP;
+            try {
+                const headerList = await headers();
+                ip = normalizeClientIp(headerList.get("x-real-ip"));
+            } catch {
+                ip = UNTRUSTED_CLIENT_IP;
+            }
+            rateKey = `map:search:ip:${ip}:${filter}`;
+        }
+        const limiter = await rateLimit(rateKey, 30, 10_000); // 30 recherches / 10s
         if (!limiter.success) {
             return { success: false, error: "Trop de recherches. Réessaie dans quelques secondes." };
         }
 
         // Build the type/isOcre where clause based on the filter
         const buildLocalWhere = () => {
-            const where: any = { name: { contains: query.trim(), mode: 'insensitive' } };
+            const where: any = { name: { contains: rawQuery, mode: 'insensitive' } };
             switch (filter) {
                 case 'archis': where.type = 'archimonstre'; break;
                 case 'boss': where.type = 'boss'; break;
@@ -2470,7 +2339,7 @@ export async function searchArchimonstresForMap(
         let bountyResults: Array<any> = [];
         if (filter === 'all' || filter === 'boss') {
             const localBounties = await db.bounty.findMany({
-                where: { name: { contains: query.trim(), mode: 'insensitive' } },
+                where: { name: { contains: rawQuery, mode: 'insensitive' } },
                 take: 10,
                 orderBy: { name: 'asc' },
                 select: { id: true, name: true, imageUrl: true, level: true, zoneName: true }
@@ -2503,11 +2372,11 @@ export async function searchArchimonstresForMap(
         const seenNames = new Set(localResults.map(r => normalize(r.name)));
         const dofusDbResults: any[] = [];
 
-        const cacheKey = `dofusdb:mapsearch:${normalize(query.trim())}:${filter}`;
+        const cacheKey = `dofusdb:mapsearch:${normalize(rawQuery)}:${filter}`;
         const fetchAndParse = async () => {
             try {
                 // Use (?i) inline flag — DofusDB rejects $options=i (not whitelisted)
-                const encodedQuery = encodeURIComponent(`(?i)${query.trim()}`);
+                const encodedQuery = encodeURIComponent(`(?i)${rawQuery}`);
                 // Le filtre "boss" interroge le drapeau `isBoss` de DofusDB.
                 // 🐛 Mesure du 27/09/2026 : ce filtre posait `typeId=23` — requête **morte**
                 // (`monsters?typeId=23` → `total: 0`) ⇒ la recherche « boss » du volet Worldmap ne
@@ -2581,8 +2450,9 @@ export async function searchArchimonstresForMap(
                     });
 
                     // ── AUTO-HEAL : insère le monstre en local pour les prochaines recherches ──
-                    // Ignoré silencieusement si doublon (name,type) ou erreur Prisma
-                    if (dofusdbId) {
+                    // Uniquement pour un appelant authentifié : une recherche publique ne doit
+                    // jamais écrire en base. Ignoré silencieusement si doublon ou erreur Prisma.
+                    if (dofusdbId && userId) {
                         try {
                             await db.archimonstre.upsert({
                                 where: { name_type: { name, type: typeDofus } },
@@ -2730,46 +2600,53 @@ export async function getBountiesForMap(query?: string): Promise<ActionResponse<
 
     try {
         const term = String(query ?? '').trim();
-        const rows = await db.bounty.findMany({
-            where: {
-                isBountyMonster: true,
-                ...(term.length >= 2 ? { name: { contains: term, mode: 'insensitive' as const } } : {}),
-            },
-            select: {
-                id: true,
-                name: true,
-                imageUrl: true,
-                dofusdbId: true,
-                level: true,
-                zoneName: true,
-                subareaIds: true,
-                dpnlUrl: true,
-            },
-            orderBy: { name: 'asc' },
-            take: 200,
-        });
+        const loadBounties = async () => {
+            const rows = await db.bounty.findMany({
+                where: {
+                    isBountyMonster: true,
+                    ...(term.length >= 2 ? { name: { contains: term, mode: 'insensitive' as const } } : {}),
+                },
+                select: {
+                    id: true,
+                    name: true,
+                    imageUrl: true,
+                    dofusdbId: true,
+                    level: true,
+                    zoneName: true,
+                    subareaIds: true,
+                    dpnlUrl: true,
+                },
+                orderBy: { name: 'asc' },
+                take: 200,
+            });
 
-        const { subareas, mapsBySubAreaId } = loadWorldmapIndex();
+            const { subareas, mapsBySubAreaId } = loadWorldmapIndex();
 
-        const results = rows.map((b) => {
-            const stored = (Array.isArray(b.subareaIds) ? b.subareaIds : [])
-                .map((value: unknown) => Math.floor(Number(value)))
-                .filter((id: number) => Number.isInteger(id) && id > 0);
-            // Les sous-zones STOCKÉES font foi : le centre est calculé sur elles
-            // (et non sur le nom), sinon la carte se recentrait ailleurs que sur
-            // la zone encadrée — voire sur le tas (0, 0) de `worldmap.json`.
-            const subAreaIds = stored.length > 0 ? stored : matchZoneSubAreaIds(b.zoneName, subareas, normalize);
-            return {
-                id: b.id,
-                name: b.name,
-                imageUrl: normalizeDofusAssetStoredUrl("monsters", b.imageUrl, b.dofusdbId),
-                level: b.level,
-                zoneName: b.zoneName,
-                subAreaIds,
-                ...centerFromSubAreaIds(subAreaIds, subareas, mapsBySubAreaId),
-                dpnlUrl: b.dpnlUrl,
-            };
-        });
+            return rows.map((b) => {
+                const stored = (Array.isArray(b.subareaIds) ? b.subareaIds : [])
+                    .map((value: unknown) => Math.floor(Number(value)))
+                    .filter((id: number) => Number.isInteger(id) && id > 0);
+                // Les sous-zones STOCKÉES font foi : le centre est calculé sur elles
+                // (et non sur le nom), sinon la carte se recentrait ailleurs que sur
+                // la zone encadrée — voire sur le tas (0, 0) de `worldmap.json`.
+                const subAreaIds = stored.length > 0 ? stored : matchZoneSubAreaIds(b.zoneName, subareas, normalize);
+                return {
+                    id: b.id,
+                    name: b.name,
+                    imageUrl: normalizeDofusAssetStoredUrl("monsters", b.imageUrl, b.dofusdbId),
+                    level: b.level,
+                    zoneName: b.zoneName,
+                    subAreaIds,
+                    ...centerFromSubAreaIds(subAreaIds, subareas, mapsBySubAreaId),
+                    dpnlUrl: b.dpnlUrl,
+                };
+            });
+        };
+
+        // Liste vide / termes courts : jusqu'à 200 lignes partagées, cache Redis 60 s.
+        const results = term.length < 2
+            ? await withCache("worldmap:bounties:all", 60, loadBounties)
+            : await loadBounties();
 
         return { success: true, data: results };
     } catch (error) {

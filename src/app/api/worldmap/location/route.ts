@@ -15,6 +15,9 @@ import type { MinimapWorld } from '@/lib/dungeon-minimap';
  */
 export const dynamic = 'force-dynamic';
 
+/** Borne anti-abus : au-delà, la route répond 400 sans lire `worldmap.json` en boucle. */
+const MAX_LOCATION_IDS = 50;
+
 interface ZoneRow {
     id: number;
     name: string;
@@ -108,12 +111,16 @@ export async function GET(req: NextRequest) {
             return NextResponse.json({ success: false, error: 'Monde inconnu' }, { status: 404 });
         }
 
-        const wanted = new Set<number>();
+        const zoneIds: number[] = [];
         for (const raw of (params.get('zone') ?? '').split(',')) {
             const id = Number(raw);
-            if (Number.isInteger(id) && id > 0) wanted.add(id);
+            if (Number.isInteger(id) && id > 0) zoneIds.push(id);
         }
         const mapIds = (params.get('map') ?? '').split(',').map(Number).filter((id) => Number.isInteger(id) && id > 0);
+        if (zoneIds.length + mapIds.length > MAX_LOCATION_IDS) {
+            return NextResponse.json({ success: false, error: 'Trop d\'identifiants demandés' }, { status: 400 });
+        }
+        const wanted = new Set<number>(zoneIds);
         let mapWorldId: number | null = null;
         for (const mapId of mapIds) {
             const map = maps.get(mapId);

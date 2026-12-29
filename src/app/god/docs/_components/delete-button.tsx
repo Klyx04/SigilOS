@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
 import { Trash } from "lucide-react";
 import { deleteDoc } from "@/server/actions/doc-actions";
 import { toast } from "sonner";
@@ -25,14 +24,16 @@ export function DeleteDocButton({ id }: { id: string }) {
     };
 
     return (
-        <Button
-            size="icon"
-            variant="ghost"
-            className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+        <button
+            type="button"
+            className="da-docs-iconbtn"
+            data-tone="danger"
             onClick={handleDelete}
             disabled={loading}
+            title="Supprimer la page"
+            aria-label="Supprimer la page"
         >
-            <Trash className="w-4 h-4" />
-        </Button>
+            <Trash className="h-4 w-4" aria-hidden="true" />
+        </button>
     );
 }

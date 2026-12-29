@@ -3,12 +3,9 @@
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Edit, ExternalLink, Search, Shield, Users, Globe, FileText, FilePlus2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
 import { getDocMeta, CATEGORY_META } from "@/lib/doc-meta";
 import { groupDocsByCategory, docScopeOf, missingModuleDocSlugs, type DocListItem } from "@/lib/docs-modules";
 import { createMissingModuleDocsAction } from "@/server/actions/doc-actions";
@@ -26,21 +23,21 @@ const SCOPE_TABS: { value: ScopeFilter; label: string }[] = [
 function AccessBadge({ level }: { level: string }) {
     if (level === "ADMIN") {
         return (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-warning/20 bg-warning/5 text-warning font-bold text-[11px] uppercase tracking-wide">
-                <Shield className="w-3 h-3" /> Staff
+            <span className="da-docs-badge" data-tone="staff">
+                <Shield className="h-3 w-3" aria-hidden="true" /> Staff
             </span>
         );
     }
     if (level === "PUBLIC") {
         return (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-border bg-surface/10 text-muted-foreground font-bold text-[11px] uppercase tracking-wide">
-                <Globe className="w-3 h-3" /> Public
+            <span className="da-docs-badge">
+                <Globe className="h-3 w-3" aria-hidden="true" /> Public
             </span>
         );
     }
     return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-success/20 bg-success/5 text-success font-bold text-[11px] uppercase tracking-wide">
-            <Users className="w-3 h-3" /> Membres
+        <span className="da-docs-badge">
+            <Users className="h-3 w-3" aria-hidden="true" /> Membres
         </span>
     );
 }
@@ -93,62 +90,62 @@ export function DocsLibrary({ docs }: { docs: DocPageData[] }) {
     const matchCount = groups.reduce((n, g) => n + g.docs.length, 0);
 
     return (
-        <div className="space-y-8">
+        <div className="space-y-6">
             {/* Compteurs + filtres */}
-            <div className="flex flex-col lg:flex-row lg:items-center gap-4 justify-between">
-                <div className="flex items-center gap-2 text-sm">
-                    <Badge variant="outline" className="px-3 py-1 rounded-full border-border bg-surface/10 text-foreground font-bold">
+            <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+                <div className="flex flex-wrap items-center gap-2">
+                    <span className="da-docs-badge">
                         {stats.total} fiche{stats.total > 1 ? "s" : ""}
-                    </Badge>
-                    <Badge variant="outline" className="px-3 py-1 rounded-full border-success/20 bg-success/5 text-success font-bold">
+                    </span>
+                    <span className="da-docs-badge" data-tone="ok">
                         {stats.online} en ligne
-                    </Badge>
+                    </span>
                     {stats.drafts > 0 && (
-                        <Badge variant="outline" className="px-3 py-1 rounded-full border-warning/20 bg-warning/5 text-warning font-bold">
+                        <span className="da-docs-badge" data-tone="warn">
                             {stats.drafts} brouillon{stats.drafts > 1 ? "s" : ""}
-                        </Badge>
+                        </span>
                     )}
                 </div>
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
                     {missing.length > 0 && (
-                        <Button
+                        <button
+                            type="button"
                             onClick={handleCreateMissing}
                             disabled={isCreating}
-                            className="h-10 px-4 rounded-xl bg-warning hover:bg-warning text-warning-foreground font-bold text-xs uppercase tracking-wide"
+                            className="da-docs-btn"
+                            data-variant="warn"
                             title={`Pages sans fiche : ${missing.map((m) => m.slug).join(", ")}`}
                         >
                             {isCreating ? (
-                                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                             ) : (
-                                <FilePlus2 className="w-4 h-4 mr-2" />
+                                <FilePlus2 className="h-4 w-4" aria-hidden="true" />
                             )}
                             {missing.length} page{missing.length > 1 ? "s" : ""} manquante{missing.length > 1 ? "s" : ""}
-                        </Button>
+                        </button>
                     )}
-                    <div className="flex items-center gap-1 p-1 rounded-xl border border-border bg-background/40">
+                    <div className="da-docs-tabs" role="group" aria-label="Filtrer par portée">
                         {SCOPE_TABS.map((tab) => (
                             <button
                                 key={tab.value}
                                 type="button"
                                 onClick={() => setScope(tab.value)}
-                                className={cn(
-                                    "px-4 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wide transition-colors",
-                                    scope === tab.value
-                                        ? "bg-success text-success-foreground"
-                                        : "text-muted-foreground hover:text-foreground"
-                                )}
+                                className="da-docs-tab"
+                                data-active={scope === tab.value ? "true" : "false"}
+                                aria-pressed={scope === tab.value}
                             >
                                 {tab.label}
                             </button>
                         ))}
                     </div>
                     <div className="relative">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                         <Input
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
                             placeholder="Titre, slug, catégorie…"
-                            className="bg-background/40 border-border h-10 pl-9 w-full sm:w-64 rounded-xl text-sm focus:border-success/50"
+                            aria-label="Rechercher une fiche documentaire"
+                            className="da-docs-input da-docs-input-search h-10 w-full sm:w-64"
                         />
                     </div>
                 </div>
@@ -156,22 +153,21 @@ export function DocsLibrary({ docs }: { docs: DocPageData[] }) {
 
             {/* Groupes par module */}
             {groups.length === 0 && (
-                <div className="bg-surface/40 border border-border rounded-xl px-8 py-20 text-center">
-                    <FileText className="w-8 h-8 mx-auto mb-4 text-muted-foreground" />
-                    <p className="text-muted-foreground font-medium">
+                <div className="da-docs-empty">
+                    <FileText className="mx-auto mb-4 h-8 w-8" aria-hidden="true" />
+                    <p className="font-medium">
                         {docs.length === 0
                             ? "Aucune archive documentaire détectée dans la base."
                             : "Aucune fiche ne correspond à cette recherche."}
                     </p>
                     {docs.length > 0 && (
-                        <Button
-                            variant="ghost"
-                            size="sm"
+                        <button
+                            type="button"
                             onClick={() => { setQuery(""); setScope("all"); }}
-                            className="mt-4 text-success hover:text-success"
+                            className="da-docs-btn mt-4"
                         >
                             Réinitialiser les filtres
-                        </Button>
+                        </button>
                     )}
                 </div>
             )}
@@ -180,56 +176,61 @@ export function DocsLibrary({ docs }: { docs: DocPageData[] }) {
                 const catMeta = CATEGORY_META[group.category];
                 const CategoryIcon = catMeta?.icon ?? FileText;
                 return (
-                    <section key={group.category} className="bg-surface/40 border border-border rounded-xl overflow-hidden shadow-sm">
-                        <header className="flex items-center justify-between gap-4 px-6 md:px-8 py-5 bg-elevated/[0.03] border-b border-border">
-                            <div className="flex items-center gap-3 min-w-0">
-                                <div className="w-9 h-9 rounded-xl bg-success/10 border border-success/20 flex items-center justify-center shrink-0">
-                                    <CategoryIcon className="w-4 h-4 text-success" />
+                    <section key={group.category} className="da-docs-cat">
+                        <header className="da-docs-cat-head">
+                            <div className="flex min-w-0 items-center gap-3">
+                                <div className="da-docs-icon-tile da-docs-icon-tile-sm" aria-hidden="true">
+                                    <CategoryIcon className="h-4 w-4" />
                                 </div>
-                                <h2 className="text-base md:text-lg font-semibold text-foreground uppercase tracking-tight truncate">
+                                <h2 className="da-docs-cat-title">
                                     {group.category}
                                 </h2>
                             </div>
-                            <span className="text-xs font-mono text-muted-foreground shrink-0">
+                            <span className="da-docs-count">
                                 {group.docs.length} fiche{group.docs.length > 1 ? "s" : ""}
                             </span>
                         </header>
-                        <ul className="divide-y divide-border">
+                        <ul>
                             {group.docs.map((doc) => {
                                 const DocIcon = getDocMeta(doc.slug).icon;
                                 return (
-                                    <li key={doc.id} className="group flex flex-col md:flex-row md:items-center gap-3 md:gap-4 px-6 md:px-8 py-4 hover:bg-elevated/[0.02] transition-colors">
-                                        <div className="flex items-center gap-3 min-w-0 flex-1">
-                                            <div className="w-9 h-9 rounded-xl bg-surface/10 border border-border flex items-center justify-center shrink-0">
-                                                <DocIcon className="w-4 h-4 text-muted-foreground group-hover:text-success transition-colors" />
+                                    <li key={doc.id} className="da-docs-row da-docs-row-stack">
+                                        <div className="flex min-w-0 flex-1 items-center gap-3">
+                                            <div className="da-docs-icon-tile da-docs-icon-tile-sm" aria-hidden="true">
+                                                <DocIcon className="h-4 w-4" />
                                             </div>
                                             <div className="min-w-0">
-                                                <div className="flex items-center gap-2 flex-wrap">
-                                                    <span className="font-bold text-foreground truncate">{doc.title}</span>
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <span className="truncate font-bold text-foreground">{doc.title}</span>
                                                     {!doc.isPublished && (
-                                                        <span className="text-[10px] bg-warning/10 text-warning px-2 py-0.5 rounded-full border border-warning/20 font-semibold tracking-wide uppercase">
+                                                        <span className="da-docs-badge" data-tone="warn">
                                                             Brouillon
                                                         </span>
                                                     )}
                                                 </div>
-                                                <p className="font-mono text-[11px] text-muted-foreground truncate">/docs/{doc.slug}</p>
+                                                <p className="truncate font-mono text-[11px] text-muted-foreground">/docs/{doc.slug}</p>
                                             </div>
                                         </div>
-                                        <div className="flex items-center gap-2 pl-12 md:pl-0 shrink-0">
+                                        <div className="flex shrink-0 items-center gap-2 pl-11 md:pl-0">
                                             <AccessBadge level={doc.accessLevel} />
-                                            <Button size="icon" variant="ghost" className="h-9 w-9 rounded-xl bg-surface/10 text-muted-foreground hover:text-foreground border border-transparent hover:border-border" asChild>
-                                                <Link href={`/docs/${doc.slug}`} target="_blank" title="Voir le rendu">
-                                                    <ExternalLink className="w-4 h-4" />
-                                                </Link>
-                                            </Button>
-                                            <Button size="icon" variant="ghost" className="h-9 w-9 rounded-xl bg-surface/10 text-success hover:text-warning hover:bg-success/10 border border-transparent hover:border-success/20" asChild>
-                                                <Link href={`/god/docs/${doc.id}`} title="Modifier">
-                                                    <Edit className="w-4 h-4" />
-                                                </Link>
-                                            </Button>
-                                            <div className="scale-100 grayscale opacity-40 hover:grayscale-0 hover:opacity-100 transition-all">
-                                                <DeleteDocButton id={doc.id} />
-                                            </div>
+                                            <Link
+                                                href={`/docs/${doc.slug}`}
+                                                target="_blank"
+                                                title="Voir le rendu"
+                                                aria-label={`Voir le rendu de ${doc.title}`}
+                                                className="da-docs-iconbtn"
+                                            >
+                                                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                                            </Link>
+                                            <Link
+                                                href={`/god/docs/${doc.id}`}
+                                                title="Modifier"
+                                                aria-label={`Modifier ${doc.title}`}
+                                                className="da-docs-iconbtn"
+                                            >
+                                                <Edit className="h-4 w-4" aria-hidden="true" />
+                                            </Link>
+                                            <DeleteDocButton id={doc.id} />
                                         </div>
                                     </li>
                                 );
@@ -240,7 +241,7 @@ export function DocsLibrary({ docs }: { docs: DocPageData[] }) {
             })}
 
             {matchCount > 0 && (
-                <p className="text-center text-xs text-muted-foreground font-mono">
+                <p className="da-docs-count text-center">
                     {matchCount} fiche{matchCount > 1 ? "s" : ""} affichée{matchCount > 1 ? "s" : ""}
                 </p>
             )}

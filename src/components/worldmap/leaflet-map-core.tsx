@@ -1,5 +1,4 @@
 'use client';
-// dark-locked — module volontairement sombre (V2 Dual-Theme Phase 2C) : ne PAS utiliser les tokens thème-aware ici (voir memo 21/08 + prompt 22/08).
 
 import React, { useEffect, useMemo, useRef, useCallback } from 'react';
 import { MapContainer, Rectangle, Marker, Tooltip, useMap, useMapEvents, Polyline } from 'react-leaflet';
@@ -51,10 +50,10 @@ function getDungeonIcon(isOcre: boolean, dCount: number): L.DivIcon {
     if (!icon) {
         icon = new L.DivIcon({
             html: `
-            <div class="w-7 h-7 rounded-full bg-surface/90 border-2 border-amber-500/80 flex items-center justify-center group-hover:scale-125 group-hover:border-amber-400 transition-all duration-200 relative">
-                <img src="/assets/worldmap/dungeon-boss.png" alt="Donjon" class="w-5 h-5 object-contain" draggable="false" />
-                ${isOcre ? `<img src="/module-dofus/Dofus_Ocre.png" alt="Quête Ocre" class="absolute -top-5 left-1/2 -translate-x-1/2 w-6 h-6 rounded-full object-contain border border-border-strong bg-background" title="Donjon Quête Ocre" />` : ''}
-                ${dCount > 1 ? `<div class="absolute -top-2 -right-2 bg-amber-500 text-warning-foreground text-caption font-bold w-4 h-4 rounded-full flex items-center justify-center border border-slate-900">${dCount}</div>` : ''}
+            <div class="da-map-dungeon-marker">
+                <img src="/assets/worldmap/dungeon-boss.png" alt="Donjon" class="da-map-dungeon-icon" draggable="false" />
+                ${isOcre ? `<img src="/module-dofus/Dofus_Ocre.png" alt="Quête Ocre" class="da-map-dungeon-ocre" title="Donjon Quête Ocre" />` : ''}
+                ${dCount > 1 ? `<div class="da-map-dungeon-count">${dCount}</div>` : ''}
             </div>`,
             className: 'dungeon-icon-marker',
             iconSize: [28, 28],
@@ -63,6 +62,43 @@ function getDungeonIcon(isOcre: boolean, dCount: number): L.DivIcon {
         dungeonIconCache.set(key, icon);
     }
     return icon;
+}
+
+/** Jetons Gouache lus sur le conteneur Leaflet (le canvas ne connaît pas le CSS). */
+function readLeafletTokens(map: L.Map) {
+    const style = getComputedStyle(map.getContainer());
+    const read = (token: string, fallback: string) =>
+        style.getPropertyValue(token).trim() || style.getPropertyValue(fallback).trim() || style.color;
+    return {
+        ink: read('--da-ink', '--da-ink'),
+        outline: read('--da-outline', '--da-ink'),
+        acc: read('--da-acc', '--da-ink'),
+        acc2: read('--da-acc2', '--da-acc'),
+        amber: read('--da-amber', '--da-ink'),
+        ok: read('--da-ok', '--da-ink'),
+        warn: read('--da-warn', '--da-ink'),
+        bg: read('--da-bg', '--da-ink'),
+        field: read('--da-field', '--da-bg'),
+        panel: read('--da-panel', '--da-bg'),
+        muted: read('--da-muted', '--da-ink'),
+    };
+}
+
+/** Ajoute une opacité à une couleur de jeton (hex ou rgb), sans couleur en dur. */
+function withAlpha(color: string, alpha: number): string {
+    const value = color.trim();
+    const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value);
+    if (hex) {
+        let h = hex[1];
+        if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+        const n = parseInt(h, 16);
+        return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+    }
+    const rgb = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/i.exec(value);
+    if (rgb) {
+        return `rgba(${rgb[1]}, ${rgb[2]}, ${rgb[3]}, ${alpha})`;
+    }
+    return value;
 }
 
 // -------------------------------------------------------------------------------------
@@ -260,6 +296,7 @@ function MapGridOverlay({ activeWorld, mapsByCoords, mapsBySubAreaId, subAreasBy
         const canvas = canvasRef.current;
         const world = activeWorld;
         if (!canvas || !world) return;
+        const tokens = readLeafletTokens(map);
         // POC : le shape officiel de la sous-zone 76 (Village des Brigandins) est décalé →
         // on force le fallback "cellules des maps" pour couvrir toutes les maps.
         const forceCellFallback = world?.id === 38;
@@ -309,9 +346,9 @@ function MapGridOverlay({ activeWorld, mapsByCoords, mapsBySubAreaId, subAreasBy
             const mapsInZone = mapsBySubAreaId.get(subAreaId);
             
             ctx.save();
-            // Rendu clean style Dofus / Duffus : voile sombre transparent + contour noir franc
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
-            ctx.strokeStyle = 'rgba(15, 23, 42, 0.95)';
+            // Rendu clean style Dofus / Duffus : voile sombre transparent + contour franc
+            ctx.fillStyle = withAlpha(tokens.outline, 0.32);
+            ctx.strokeStyle = withAlpha(tokens.outline, 0.95);
             ctx.lineWidth = 2;
             ctx.lineJoin = 'round';
             ctx.shadowBlur = 0;
@@ -375,7 +412,7 @@ function MapGridOverlay({ activeWorld, mapsByCoords, mapsBySubAreaId, subAreasBy
             // Quadrillage fin interne à la zone (exactement comme le concurrent Duffus)
             if (mapsInZone && mapsInZone.length > 0) {
                 ctx.beginPath();
-                ctx.strokeStyle = 'rgba(15, 23, 42, 0.25)';
+                ctx.strokeStyle = withAlpha(tokens.outline, 0.25);
                 ctx.lineWidth = 1;
                 for (const m of mapsInZone) {
                     const ctl = toCP(m.x, m.y);
@@ -427,17 +464,16 @@ function MapGridOverlay({ activeWorld, mapsByCoords, mapsBySubAreaId, subAreasBy
                 if (taken.some((r) => !(rect.x2 < r.x1 || rect.x1 > r.x2 || rect.y2 < r.y1 || rect.y1 > r.y2))) continue;
                 taken.push(rect);
 
-                // Halo clair sous un texte sombre : lisible sur les tuiles vertes
-                // comme sur les zones d'océan (aucune pastille opaque pour masquer la carte).
-                ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+                // Halo de fond sous le texte : lisible sur les tuiles comme sur l'océan.
+                ctx.strokeStyle = withAlpha(tokens.bg, 0.9);
                 ctx.lineWidth = 3;
                 ctx.strokeText(zone.name, cx, cy - 6);
-                ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
+                ctx.fillStyle = withAlpha(tokens.ink, 0.95);
                 ctx.fillText(zone.name, cx, cy - 6);
 
                 ctx.font = 'bold 10px Inter, sans-serif';
                 ctx.strokeText(levelLabel, cx, cy + 8);
-                ctx.fillStyle = 'rgba(71, 85, 105, 0.98)';
+                ctx.fillStyle = withAlpha(tokens.muted, 0.98);
                 ctx.fillText(levelLabel, cx, cy + 8);
             }
             ctx.restore();
@@ -472,7 +508,7 @@ function MapGridOverlay({ activeWorld, mapsByCoords, mapsBySubAreaId, subAreasBy
             
             // Dessin des crochets (brackets) aux 4 coins
             const len = 6;
-            ctx.strokeStyle = 'rgba(0, 0, 0, 0.95)';
+            ctx.strokeStyle = withAlpha(tokens.outline, 0.95);
             ctx.lineWidth = 3;
             ctx.beginPath();
             
@@ -488,7 +524,7 @@ function MapGridOverlay({ activeWorld, mapsByCoords, mapsBySubAreaId, subAreasBy
             ctx.stroke();
             
             // Légère surbrillance intérieure
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+            ctx.fillStyle = withAlpha(tokens.ink, 0.08);
             ctx.fillRect(Math.round(tl.x), Math.round(tl.y), Math.round(br.x - tl.x), Math.round(br.y - tl.y));
 
             // Badge de coordonnées noir flottant style Duffus
@@ -501,14 +537,14 @@ function MapGridOverlay({ activeWorld, mapsByCoords, mapsBySubAreaId, subAreasBy
             const badgeY = Math.round(tl.y - badgeH - 6);
 
             ctx.save();
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
+            ctx.fillStyle = withAlpha(tokens.panel, 0.95);
             ctx.beginPath();
             ctx.roundRect(badgeX, badgeY, badgeW, badgeH, 5);
             ctx.fill();
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+            ctx.strokeStyle = withAlpha(tokens.ink, 0.25);
             ctx.lineWidth = 1;
             ctx.stroke();
-            ctx.fillStyle = '#ffffff';
+            ctx.fillStyle = tokens.ink;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(coordLabel, badgeX + badgeW / 2, badgeY + badgeH / 2 + 1);
@@ -522,7 +558,7 @@ function MapGridOverlay({ activeWorld, mapsByCoords, mapsBySubAreaId, subAreasBy
             
             // Dessin des crochets (brackets) aux 4 coins
             const len = 5; // longueur du crochet
-            ctx.strokeStyle = 'rgba(0, 0, 0, 0.9)';
+            ctx.strokeStyle = withAlpha(tokens.outline, 0.9);
             ctx.lineWidth = 3;
             ctx.beginPath();
             
@@ -537,7 +573,7 @@ function MapGridOverlay({ activeWorld, mapsByCoords, mapsBySubAreaId, subAreasBy
             
             ctx.stroke();
 
-            ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+            ctx.fillStyle = withAlpha(tokens.acc2, 0.25);
             ctx.fillRect(Math.round(tl.x), Math.round(tl.y), Math.round(br.x - tl.x), Math.round(br.y - tl.y));
         }
 
@@ -554,8 +590,8 @@ function MapGridOverlay({ activeWorld, mapsByCoords, mapsBySubAreaId, subAreasBy
 
             const markerSize = isMiniMap ? 12 : 2;
             ctx.shadowBlur = 15;
-            ctx.shadowColor = 'rgba(239, 68, 68, 0.9)';
-            ctx.strokeStyle = '#ef4444';
+            ctx.shadowColor = withAlpha(tokens.warn, 0.9);
+            ctx.strokeStyle = tokens.warn;
             ctx.lineWidth = isMiniMap ? 4 : 2;
 
             if (isMiniMap) {
@@ -569,21 +605,21 @@ function MapGridOverlay({ activeWorld, mapsByCoords, mapsBySubAreaId, subAreasBy
                 ctx.beginPath(); ctx.arc(p1.x, p1.y, sz * 0.7, 0, Math.PI * 2); ctx.stroke();
             } else {
                 ctx.strokeRect(Math.round(targetTL.x), Math.round(targetTL.y), Math.round(targetBR.x - targetTL.x), Math.round(targetBR.y - targetTL.y));
-                ctx.fillStyle = 'rgba(239, 68, 68, 0.2)';
+                ctx.fillStyle = withAlpha(tokens.warn, 0.2);
                 ctx.fillRect(Math.round(targetTL.x), Math.round(targetTL.y), Math.round(targetBR.x - targetTL.x), Math.round(targetBR.y - targetTL.y));
             }
 
             ctx.font = 'bold 10px Inter, sans-serif';
             const tLabel = `(${t.x}, ${t.y})`;
             const tTw = ctx.measureText(tLabel).width;
-            ctx.shadowBlur = 5; ctx.shadowColor = 'black';
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+            ctx.shadowBlur = 5; ctx.shadowColor = tokens.outline;
+            ctx.fillStyle = withAlpha(tokens.panel, 0.9);
             const tMargin = isMiniMap ? 14 : Math.round((targetBR.y - targetTL.y) / 2) + 4;
             const tDrawBelow = (p1.y + tMargin + 18) <= size.y - 10;
             const tRectY = tDrawBelow ? p1.y + tMargin : p1.y - tMargin - 18;
             ctx.beginPath(); ctx.roundRect(p1.x - tTw / 2 - 6, tRectY, tTw + 12, 18, 4); ctx.fill();
-            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 1; ctx.stroke();
-            ctx.fillStyle = '#ef4444'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.strokeStyle = tokens.warn; ctx.lineWidth = 1; ctx.stroke();
+            ctx.fillStyle = tokens.warn; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
             ctx.fillText(tLabel, p1.x, tRectY + 9);
 
             const drawGuessLine = (g: any, isMe: boolean, playerName?: string) => {
@@ -598,10 +634,10 @@ function MapGridOverlay({ activeWorld, mapsByCoords, mapsBySubAreaId, subAreasBy
                     // Ligne dorée et badge de distance uniquement pour le joueur local (évite la toile d'araignée)
                     ctx.save();
                     ctx.shadowBlur = 20;
-                    ctx.shadowColor = 'rgba(251, 191, 36, 0.9)';
+                    ctx.shadowColor = withAlpha(tokens.amber, 0.9);
                     ctx.beginPath();
                     ctx.setLineDash([6, 4]);
-                    ctx.strokeStyle = '#fbbf24';
+                    ctx.strokeStyle = tokens.amber;
                     ctx.lineWidth = 4;
                     ctx.moveTo(p1.x, p1.y);
                     ctx.lineTo(p2.x, p2.y);
@@ -609,9 +645,9 @@ function MapGridOverlay({ activeWorld, mapsByCoords, mapsBySubAreaId, subAreasBy
                     ctx.restore();
 
                     // Point central & marqueur
-                    ctx.fillStyle = '#10b981';
+                    ctx.fillStyle = tokens.ok;
                     ctx.beginPath(); ctx.arc(p2.x, p2.y, 6, 0, Math.PI * 2); ctx.fill();
-                    ctx.strokeStyle = 'white'; ctx.lineWidth = 2; ctx.stroke();
+                    ctx.strokeStyle = tokens.ink; ctx.lineWidth = 2; ctx.stroke();
 
                     // Badge de distance au milieu de la ligne
                     const dist = Math.round(g.distance || 0);
@@ -620,11 +656,11 @@ function MapGridOverlay({ activeWorld, mapsByCoords, mapsBySubAreaId, subAreasBy
                     const tw = ctx.measureText(label).width;
                     const mx = (p1.x + p2.x) / 2;
                     const my = (p1.y + p2.y) / 2;
-                    ctx.shadowBlur = 10; ctx.shadowColor = 'black';
-                    ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
+                    ctx.shadowBlur = 10; ctx.shadowColor = tokens.outline;
+                    ctx.fillStyle = withAlpha(tokens.panel, 0.95);
                     ctx.beginPath(); ctx.roundRect(mx - tw / 2 - 8, my - 12, tw + 16, 24, 6); ctx.fill();
-                    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.5; ctx.stroke();
-                    ctx.fillStyle = '#fbbf24'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                    ctx.strokeStyle = tokens.amber; ctx.lineWidth = 1.5; ctx.stroke();
+                    ctx.fillStyle = tokens.amber; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
                     ctx.fillText(label, mx, my + 1);
 
                     // Coordonnées du choix
@@ -634,29 +670,29 @@ function MapGridOverlay({ activeWorld, mapsByCoords, mapsBySubAreaId, subAreasBy
                     const gMargin = isMiniMap ? 14 : Math.round((guessBR.y - guessTL.y) / 2) + 4;
                     const gDrawBelow = (p2.y + gMargin + 18) <= size.y - 10;
                     const gRectY = gDrawBelow ? p2.y + gMargin : p2.y - gMargin - 18;
-                    ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
+                    ctx.fillStyle = withAlpha(tokens.panel, 0.95);
                     ctx.beginPath(); ctx.roundRect(p2.x - gTw / 2 - 6, gRectY, gTw + 12, 18, 4); ctx.fill();
-                    ctx.strokeStyle = '#10b981'; ctx.lineWidth = 1; ctx.stroke();
-                    ctx.fillStyle = '#10b981'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                    ctx.strokeStyle = tokens.ok; ctx.lineWidth = 1; ctx.stroke();
+                    ctx.fillStyle = tokens.ok; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
                     ctx.fillText(gLabel, p2.x, gRectY + 9);
                 } else {
                     // Autres joueurs : pastille élégante avec nom sans tracer de ligne traversante
                     ctx.save();
-                    ctx.fillStyle = 'rgba(99, 102, 241, 0.9)';
+                    ctx.fillStyle = withAlpha(tokens.acc2, 0.9);
                     ctx.shadowBlur = 8;
-                    ctx.shadowColor = 'rgba(99, 102, 241, 0.6)';
+                    ctx.shadowColor = withAlpha(tokens.acc2, 0.6);
                     ctx.beginPath(); ctx.arc(p2.x, p2.y, 5, 0, Math.PI * 2); ctx.fill();
-                    ctx.strokeStyle = 'white'; ctx.lineWidth = 1.5; ctx.stroke();
+                    ctx.strokeStyle = tokens.ink; ctx.lineWidth = 1.5; ctx.stroke();
                     ctx.restore();
 
                     const otherLabel = playerName ? `${playerName} (${g.x}, ${g.y})` : `(${g.x}, ${g.y})`;
                     ctx.font = 'bold 9px Inter, sans-serif';
                     const oTw = ctx.measureText(otherLabel).width;
                     const oRectY = p2.y - 20;
-                    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+                    ctx.fillStyle = withAlpha(tokens.panel, 0.9);
                     ctx.beginPath(); ctx.roundRect(p2.x - oTw / 2 - 5, oRectY, oTw + 10, 16, 4); ctx.fill();
-                    ctx.strokeStyle = 'rgba(99, 102, 241, 0.6)'; ctx.lineWidth = 1; ctx.stroke();
-                    ctx.fillStyle = '#a5b4fc'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                    ctx.strokeStyle = withAlpha(tokens.acc2, 0.6); ctx.lineWidth = 1; ctx.stroke();
+                    ctx.fillStyle = tokens.acc2; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
                     ctx.fillText(otherLabel, p2.x, oRectY + 8);
                 }
             };
@@ -702,7 +738,7 @@ function MapGridOverlay({ activeWorld, mapsByCoords, mapsBySubAreaId, subAreasBy
         const maxGY = Math.ceil(Math.max(g1Y, g2Y)) + 1;
 
         ctx.beginPath();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.strokeStyle = withAlpha(tokens.ink, 0.55);
         ctx.lineWidth = 1.5;
 
         for (let gx = minGX; gx <= maxGX + 1; gx++) {
@@ -1015,14 +1051,8 @@ function MapNarrativeGPS({ activeWorld, triggerCoords, triggerWorldId, currentWo
     const lng = activeWorld.origineX + triggerCoords.x * activeWorld.mapWidth + activeWorld.mapWidth / 2;
 
     const icon = L.divIcon({
-        className: 'gps-pulse-marker',
-        html: `
-            <div class="relative flex items-center justify-center w-12 h-12">
-                <div class="absolute w-12 h-12 bg-emerald-500/40 rounded-full gps-pulse-outer"></div>
-                <div class="absolute w-8 h-8 bg-emerald-500/60 rounded-full animate-pulse blur-sm"></div>
-                <div class="relative w-3.5 h-3.5 bg-emerald-400 rounded-full border-2 border-border "></div>
-            </div>
-        `,
+        className: 'da-map-gps-pulse',
+        html: `<div class="da-map-gps-pulse"><div class="da-map-gps-pulse-core"></div></div>`,
         iconSize: [48, 48],
         iconAnchor: [24, 24]
     });
@@ -1054,7 +1084,7 @@ function MapViewHandler({ isMiniMap, guessResult, activeWorld, minimapZoomLevel,
         window.addEventListener('resize', handleResize);
 
         // ResizeObserver : recalcule la taille de la carte dès que son conteneur change de
-        // dimensions (bascule plein écran ↔ mode normal de #worldmap-page, panneau latéral
+        // dimensions (bascule plein écran  mode normal de #worldmap-page, panneau latéral
         // Opti-Farm qui s'ouvre/ferme, etc.). Sans cela, Leaflet conserve les tuiles
         // dimensionnées pour l'ancien conteneur → fragments « micro aperçu » / tuiles
         // décalées après avoir quitté le plein écran.
@@ -1247,7 +1277,7 @@ function MapInteractionHandler({ activeWorld, mapsByCoords, subAreasById, dungeo
                     toast.error("Position hors carte — Veuillez viser une zone valide du monde !", {
                         id: "geoguesser-void-click",
                         duration: 2000,
-                        icon: <Flag className="w-4 h-4 text-rose-500" />
+                        icon: <Flag className="w-4 h-4 text-danger" />
                     });
                     return;
                 }
@@ -1289,7 +1319,6 @@ function MapInteractionHandler({ activeWorld, mapsByCoords, subAreasById, dungeo
                     .then(() => {
                         if (isOverlay) {
                             toast.success(`${command}`, {
-                                icon: '📍',
                                 duration: 1200,
                                 position: 'bottom-right',
                                 className: 'text-xs !py-2 !px-3 !min-h-0',
@@ -1297,7 +1326,6 @@ function MapInteractionHandler({ activeWorld, mapsByCoords, subAreasById, dungeo
                             });
                         } else {
                             toast.success(`${command} copié !`, {
-                                icon: <Rocket className="w-4 h-4 text-emerald-400" />,
                                 duration: 1500
                             });
                         }
@@ -1373,24 +1401,28 @@ function ZoomControls() {
     return (
         <div className="absolute bottom-6 right-6 z-[1000] flex flex-col gap-2">
             <button 
+                type="button"
                 onClick={(e) => {
                     e.stopPropagation();
                     map.setZoom(Math.min(map.getZoom() + 1, map.getMaxZoom()), { animate: true });
                 }}
-                className="w-10 h-10 rounded-xl bg-surface/80 backdrop-blur-md border border-border flex items-center justify-center text-foreground/40 hover:text-foreground hover:bg-elevated transition-all shadow-xl active:scale-95 group pointer-events-auto"
+                aria-label="Zoomer (x2)"
+                className="da-map-icon-btn pointer-events-auto"
                 title="Zoomer (x2)"
             >
-                <Plus size={18} className="group- transition-transform" />
+                <Plus size={18} className="transition-transform" aria-hidden="true" />
             </button>
             <button 
+                type="button"
                 onClick={(e) => {
                     e.stopPropagation();
                     map.setZoom(Math.max(map.getZoom() - 1, map.getMinZoom()), { animate: true });
                 }}
-                className="w-10 h-10 rounded-xl bg-surface/80 backdrop-blur-md border border-border flex items-center justify-center text-foreground/40 hover:text-foreground hover:bg-elevated transition-all shadow-xl active:scale-95 group pointer-events-auto"
+                aria-label="Dézoomer (/2)"
+                className="da-map-icon-btn pointer-events-auto"
                 title="Dézoomer (/2)"
             >
-                <Minus size={18} className="group- transition-transform" />
+                <Minus size={18} className="transition-transform" aria-hidden="true" />
             </button>
         </div>
     );
@@ -1507,7 +1539,11 @@ export default function LeafletMapCore(props: LeafletMapCoreProps) {
     const mouseoutTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     return (
-        <div className={cn("w-full h-full relative map-core-wrapper", isMiniMap && "cursor-crosshair")}>
+        <div
+            data-da="wakfu"
+            data-block="emeraude"
+            className={cn("da-portal da-map-root map-core-wrapper relative h-full w-full", isMiniMap && "cursor-crosshair")}
+        >
             {/* L'UI de la zone survolée / fixée est mise à jour manuellement pour des raisons de perfs absolues sans re-render */}
             {/* Grand bandeau HD centré en bas : aperçu tuile HD + Zaap proche + infos + Analyser */}
             {!isMiniMap && !hideUI && !isOverlay && (
@@ -1537,13 +1573,11 @@ export default function LeafletMapCore(props: LeafletMapCoreProps) {
                             if (hud) hud.style.display = 'none';
                         }
                     }}
-                    className={cn(
-                        "absolute bottom-5 left-1/2 -translate-x-1/2 z-[1000] pointer-events-auto flex max-w-[96vw] items-center gap-2.5 rounded-xl border border-white/10 bg-[#05070f]/95 p-2.5 shadow-[0_16px_40px_rgba(0,0,0,0.85)] backdrop-blur-xl"
-                    )}
+                    className="da-map-panel pointer-events-auto absolute bottom-5 left-1/2 z-[1000] flex max-w-[96vw] -translate-x-1/2 items-center gap-2.5 p-2.5"
                 >
                     {/* 1. Aperçu HD de la tuile survolée (clic = Analyser) */}
                     <div
-                        className="relative h-24 w-36 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-white/10 bg-black/60 hover:border-white/25 sm:h-28 sm:w-44"
+                        className="relative h-24 w-36 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-border/10 bg-background/60 hover:border-border/25 sm:h-28 sm:w-44"
                         title="Cliquer pour analyser cette tuile"
                         onClick={() => {
                             const btn = document.getElementById('sigil-map-hover-analyze-btn') as HTMLButtonElement | null;
@@ -1558,43 +1592,43 @@ export default function LeafletMapCore(props: LeafletMapCoreProps) {
                                 (e.target as HTMLImageElement).src = '/assets/dofus/map-layers/icon-dungeon-bright.png';
                             }}
                         />
-                        <span className="absolute bottom-1 left-1 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-medium text-white/70">
+                        <span className="absolute bottom-1 left-1 rounded bg-background/70 px-1.5 py-0.5 text-[10px] font-medium text-foreground/70">
                             Aperçu HD
                         </span>
                     </div>
 
-                    <div className="h-8 w-px shrink-0 bg-white/10" />
+                    <div className="h-8 w-px shrink-0 bg-surface/10" />
 
                     {/* 2. Une seule rangée : zone, monde, coordonnées, case fixée, Zaap */}
                     <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                        <span id="sigil-map-hover-zone" className="max-w-[220px] truncate text-sm font-semibold text-white" />
-                        <span className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 text-[11px] font-medium text-white/60">
+                        <span id="sigil-map-hover-zone" className="max-w-[220px] truncate text-sm font-semibold text-foreground" />
+                        <span className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-border/10 bg-surface/5 px-2 text-[11px] font-medium text-foreground/60">
                             <Compass size={11} className="shrink-0 opacity-70" />
                             <span id="sigil-map-hover-world" />
                         </span>
-                        <span className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 text-[11px] font-medium text-white/60">
+                        <span className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-border/10 bg-surface/5 px-2 text-[11px] font-medium text-foreground/60">
                             <Rocket size={11} className="shrink-0 opacity-70" />
-                            <span id="sigil-map-hover-coords" className="font-mono text-white/90" />
+                            <span id="sigil-map-hover-coords" className="font-mono text-foreground/90" />
                         </span>
                         <span
                             id="sigil-map-hover-pinned-badge"
                             style={{ display: 'none' }}
-                            className="h-7 shrink-0 items-center gap-1 rounded-md border border-white/15 bg-white/10 px-2 text-[11px] font-medium text-white/80"
+                            className="h-7 shrink-0 items-center gap-1 rounded-md border border-border/15 bg-surface/10 px-2 text-[11px] font-medium text-foreground/80"
                         >
                             <Pin size={11} className="shrink-0" />
                             Case fixée
                         </span>
                         <div id="sigil-map-hover-zaap-container" className="flex shrink-0 items-center gap-1.5">
-                            <span className="inline-flex h-7 items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-2 text-[11px] font-medium text-white/60">
+                            <span className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border/10 bg-surface/5 px-2 text-[11px] font-medium text-foreground/60">
                                 <img src="/assets/dofus/map-layers/icon-zaap-bright.png" alt="Zaap" className="h-3.5 w-3.5 shrink-0 object-contain" />
-                                <span className="text-white/45">Zaap</span>
-                                <span id="sigil-map-hover-zaap-name" className="max-w-[160px] truncate text-white/90" />
-                                <span id="sigil-map-hover-zaap-dist" className="text-white/45" />
+                                <span className="text-foreground/45">Zaap</span>
+                                <span id="sigil-map-hover-zaap-name" className="max-w-[160px] truncate text-foreground/90" />
+                                <span id="sigil-map-hover-zaap-dist" className="text-foreground/45" />
                             </span>
                             <button
                                 id="sigil-map-hover-zaap-btn"
                                 type="button"
-                                className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 text-[11px] font-medium text-white/70 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+                                className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-border/10 bg-surface/5 px-2 text-[11px] font-medium text-foreground/70 transition-colors hover:bg-surface/10 hover:text-foreground cursor-pointer"
                                 title="Copier la commande /travel vers ce Zaap"
                                 onClick={(e) => {
                                     e.stopPropagation();
@@ -1604,7 +1638,7 @@ export default function LeafletMapCore(props: LeafletMapCoreProps) {
                                     if (zx && zy) {
                                         const cmd = `/travel ${zx} ${zy}`;
                                         navigator.clipboard.writeText(cmd);
-                                        toast.success(`${cmd} copié !`, { icon: '📍' });
+                                        toast.success(`${cmd} copié !`);
                                     }
                                 }}
                             >
@@ -1614,13 +1648,14 @@ export default function LeafletMapCore(props: LeafletMapCoreProps) {
                         </div>
                     </div>
 
-                    <div className="h-8 w-px shrink-0 bg-white/10" />
+                    <div className="h-8 w-px shrink-0 bg-surface/10" />
 
                     {/* 3. Action primaire : la seule couleur de l'encart */}
                     <button
                         id="sigil-map-hover-analyze-btn"
                         type="button"
-                        className="inline-flex h-8 shrink-0 items-center gap-2 rounded-lg bg-amber-500 px-4 text-xs font-semibold text-black transition-colors hover:bg-amber-400 active:scale-[0.98] cursor-pointer"
+                        className="da-map-cta shrink-0"
+                        data-variant="amber"
                         title="Analyser les détails de la zone"
                         onClick={(e) => {
                             e.stopPropagation();
@@ -1644,7 +1679,8 @@ export default function LeafletMapCore(props: LeafletMapCoreProps) {
                         type="button"
                         style={{ display: 'none' }}
                         title="Déverrouiller la case (ou appuyer sur Échap)"
-                        className="ml-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-white/10 text-white/50 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+                        aria-label="Déverrouiller la case (ou appuyer sur Échap)"
+                        className="da-map-icon-btn ml-0.5"
                         onClick={(e) => {
                             e.stopPropagation();
                             if (setSelectedPosition) setSelectedPosition(null);
@@ -1657,21 +1693,21 @@ export default function LeafletMapCore(props: LeafletMapCoreProps) {
                 </div>
             )}
 
-            {/* 🌟 Composant discret en mode Overlay : position en temps réel + nom de zone */}
+            {/* Composant discret en mode Overlay : position en temps réel + nom de zone */}
             {!isMiniMap && !hideUI && isOverlay && (
                 <div
                     id="sigil-overlay-hover-hud"
                     style={{ display: 'none' }}
-                    className="absolute bottom-3 left-1/2 -translate-x-1/2 z-[1000] pointer-events-none flex items-center gap-2 px-3 py-1 rounded-full bg-[#030712]/85 backdrop-blur-md border border-white/15 shadow-[0_4px_20px_rgba(0,0,0,0.8)] select-none transition-all duration-150 animate-in fade-in zoom-in-95"
+                    className="da-map-panel pointer-events-none absolute bottom-3 left-1/2 z-[1000] flex -translate-x-1/2 items-center gap-2 px-3 py-1 select-none transition-all duration-150 animate-in fade-in zoom-in-95"
                 >
-                    <span id="sigil-overlay-hover-pin" style={{ display: 'none' }} className="text-amber-400 text-xs">
-                        📌
+                    <span id="sigil-overlay-hover-pin" style={{ display: 'none' }} className="text-warning">
+                        <Pin size={11} aria-hidden="true" />
                     </span>
-                    <span id="sigil-overlay-hover-coords" className="font-mono font-black text-xs text-emerald-400 tracking-tight">
+                    <span id="sigil-overlay-hover-coords" className="font-mono font-bold text-xs text-success tracking-tight">
                         [0, 0]
                     </span>
-                    <span className="text-white/30 text-[10px]">•</span>
-                    <span id="sigil-overlay-hover-zone" className="text-xs font-semibold text-white/90 truncate max-w-[240px]">
+                    <span className="text-foreground/30 text-[10px]">•</span>
+                    <span id="sigil-overlay-hover-zone" className="text-xs font-semibold text-foreground/90 truncate max-w-[240px]">
                         Zone
                     </span>
                 </div>
@@ -1699,18 +1735,6 @@ export default function LeafletMapCore(props: LeafletMapCoreProps) {
                 .leaflet-container {
                     background: ${MAP_OCEAN_TONE} !important;
                 }
-                .custom-leaflet-tooltip {
-                    background: #111822 !important;
-                    border: 1px solid rgba(255, 255, 255, 0.05) !important;
-                    color: white !important;
-                    font-family: inherit;
-                    font-size: 12px;
-                    border-radius: 8px;
-                    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
-                    padding: 6px 12px;
-                    white-space: nowrap;
-                    pointer-events: none;
-                }
                 .leaflet-tooltip-left::before, .leaflet-tooltip-right::before { display: none; }
                 .dungeon-icon-marker { background: none; border: none; }
                 .sigil-grid-canvas { pointer-events: none; }
@@ -1720,21 +1744,6 @@ export default function LeafletMapCore(props: LeafletMapCoreProps) {
                     object-position: center;
                     border: none !important;
                     image-rendering: auto;
-                }
-                
-                /* ── GPS Pulse Animation ── */
-                @keyframes gps-ping {
-                    0% { transform: scale(1); opacity: 0.8; }
-                    100% { transform: scale(2.5); opacity: 0; }
-                }
-                .gps-pulse-outer {
-                    animation: gps-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
-                }
-                .gps-pulse-marker {
-                    background: none !important;
-                    border: none !important;
-                }
-                
                 }
             `}</style>
 
@@ -1875,8 +1884,8 @@ export default function LeafletMapCore(props: LeafletMapCoreProps) {
                             {...(interactive ? { eventHandlers: { click: (e: any) => { e.originalEvent.stopPropagation(); setSelectedDungeon((group.dungeons as any[]).map((d: any) => ({ ...d, __isOcreQuest: isOcre }))); } } } : {})}
                         >
                             {interactive && (
-                                <Tooltip direction="top" offset={[0, -10]} opacity={1}>
-                                    <div className="text-amber-500 font-bold text-xs">
+                                <Tooltip direction="top" offset={[0, -10]} opacity={1} className="da-map-leaflet-tooltip">
+                                    <div className="text-warning font-bold text-xs">
                                         {logicalCount > 1
                                             ? `${logicalCount} Donjons`
                                             : (() => {

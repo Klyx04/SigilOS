@@ -29,8 +29,12 @@ export function WorldmapLanding({ guildId }: { guildId: string }) {
         );
     };
     return (
-        <div className="fixed top-[64px] md:top-[88px] bottom-[76px] left-0 md:left-[280px] right-0 z-[40] bg-background flex flex-col overflow-hidden rounded-b-3xl border-b border-border mx-2">
-            <div className="worldmap-header flex-shrink-0 px-3 md:px-5 py-2 border-b border-border bg-surface/60 backdrop-blur-md">
+        <div
+            data-da="wakfu"
+            data-block="emeraude"
+            className="da-portal da-map-page da-worldmap-landing fixed top-[64px] md:top-[88px] bottom-[76px] left-0 right-0 z-[40] mx-2 flex flex-col overflow-hidden md:left-[280px]"
+        >
+            <div className="da-map-chrome worldmap-header flex-shrink-0 px-3 py-2 md:px-5">
                 <UnifiedModuleHeader
                     title="Carte du Monde"
                     description="Explorez le monde des Douze"
@@ -43,79 +47,81 @@ export function WorldmapLanding({ guildId }: { guildId: string }) {
             </div>
 
             <div className="flex-1 overflow-y-auto">
-                <div className="lg:h-full flex flex-col lg:flex-row gap-5 p-4 md:p-6">
-                    {/* Colonne gauche : intro + fonctionnalités + CTA */}
-                    <div className="flex flex-col gap-5 lg:flex-1 lg:justify-center">
-                        <div className="space-y-2">
-                            <div className="flex items-center gap-2 text-muted-foreground">
-                                <Maximize2 className="h-4 w-4" />
-                                <span className="text-xs font-semibold uppercase tracking-wide">Explorer le monde des Douze</span>
-                            </div>
-                            <h1 className="text-2xl md:text-3xl font-bold text-foreground tracking-tight">
-                                Bienvenue sur la Carte du Monde
-                            </h1>
-                            <p className="text-sm text-muted-foreground leading-relaxed max-w-2xl">
-                                Retrouvez d&apos;un seul coup d&apos;œil toutes les cartes du jeu, les zaaps, les donjons, les
-                                archimonstres et les ressources récoltables. Ouvrez la carte en plein écran pour une navigation
-                                fluide sur tous les mondes disponibles.
-                            </p>
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            {FEATURES.map((f) => (
-                                <div
-                                    key={f.title}
-                                    className="rounded-xl border border-border bg-card px-3.5 py-3 flex flex-col gap-1 hover:border-border-strong transition-colors"
-                                >
-                                    <div className="flex items-center gap-2">
-                                        <Image src={f.icon} alt="" width={22} height={22} className="w-[22px] h-[22px] object-contain shrink-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]" />
-                                        <h2 className="text-sm font-semibold text-foreground">{f.title}</h2>
-                                    </div>
-                                    <p className="text-xs text-muted-foreground leading-relaxed">{f.text}</p>
+                <div className="da-worldmap-shell">
+                    <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,42%)] lg:items-stretch">
+                        {/* Colonne gauche : intro + fonctionnalités + CTA */}
+                        <div className="flex min-w-0 flex-col gap-4 lg:justify-center">
+                            <div className="da-worldmap-hero">
+                                <div className="da-worldmap-kicker">
+                                    <Maximize2 className="h-4 w-4" aria-hidden="true" />
+                                    <span>Explorer le monde des Douze</span>
                                 </div>
-                            ))}
+                                <h1 className="da-worldmap-title">
+                                    Bienvenue sur la Carte du Monde
+                                </h1>
+                                <p className="da-worldmap-lead">
+                                    Retrouvez d&apos;un seul coup d&apos;œil toutes les cartes du jeu, les zaaps, les donjons, les
+                                    archimonstres et les ressources récoltables. Ouvrez la carte en plein écran pour une navigation
+                                    fluide sur tous les mondes disponibles.
+                                </p>
+                            </div>
+
+                            <div className="da-worldmap-grid">
+                                {FEATURES.map((f) => (
+                                    <div key={f.title} className="da-worldmap-card">
+                                        <div className="da-worldmap-card-head">
+                                            <span className="da-worldmap-icon-frame">
+                                                <Image src={f.icon} alt="" width={22} height={22} className="da-worldmap-icon" />
+                                            </span>
+                                            <h2 className="da-worldmap-card-title">{f.title}</h2>
+                                        </div>
+                                        <p className="da-worldmap-card-text">{f.text}</p>
+                                    </div>
+                                ))}
+                            </div>
+
+                            <div className="da-worldmap-cta-box">
+                                <div className="space-y-0.5">
+                                    <h2 className="da-worldmap-card-title">Prêt à explorer ?</h2>
+                                    <p className="da-worldmap-note">La croix vous ramène à cet accueil.</p>
+                                </div>
+                                <div className="da-worldmap-cta-actions">
+                                    <button
+                                        onClick={handleOpenOverlay}
+                                        type="button"
+                                        className="da-map-cta"
+                                        title="Ouvrir la carte dans une fenêtre overlay autonome"
+                                    >
+                                        <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                                        Ouvrir l&apos;overlay
+                                    </button>
+                                    <Link
+                                        href={`/dashboard/${guildId}/worldmap?play=1`}
+                                        className="da-map-cta"
+                                        data-variant="main"
+                                    >
+                                        <Maximize2 className="h-4 w-4" aria-hidden="true" />
+                                        Ouvrir la carte en plein écran
+                                    </Link>
+                                </div>
+                            </div>
                         </div>
 
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
-                            <div className="space-y-0.5">
-                                <h2 className="text-base font-bold text-foreground">Prêt à explorer ?</h2>
-                                <p className="text-xs text-muted-foreground">La croix vous ramène à cet accueil.</p>
+                        {/* Colonne droite : aperçu HD (Astrub, cité) */}
+                        <div className="flex min-w-0 flex-col lg:min-h-0">
+                            <div className="da-worldmap-preview flex-1 overflow-hidden lg:min-h-0">
+                                <Image
+                                    src="/assets/worldmap/astrub-apercu.webp"
+                                    alt="Aperçu HD de la carte : la cité d'Astrub"
+                                    fill
+                                    loading="lazy"
+                                    sizes="(max-width: 1024px) 100vw, 42vw"
+                                    className="object-cover"
+                                />
+                                <span className="da-worldmap-caption">
+                                    Astrub — cartes HD
+                                </span>
                             </div>
-                            <div className="flex flex-wrap items-center gap-2.5">
-                                <button
-                                    onClick={handleOpenOverlay}
-                                    type="button"
-                                    className="inline-flex items-center gap-2 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-400 hover:text-sky-300 border border-sky-500/30 hover:border-sky-400/60 text-sm font-semibold px-4 py-2.5 transition-all cursor-pointer shadow-sm active:scale-95"
-                                    title="Ouvrir la carte dans une fenêtre overlay autonome"
-                                >
-                                    <ExternalLink className="h-4 w-4" />
-                                    Ouvrir l&apos;overlay
-                                </button>
-                                <Link
-                                    href={`/dashboard/${guildId}/worldmap?play=1`}
-                                    className="inline-flex items-center gap-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold px-5 py-2.5 hover:bg-primary/90 transition-colors cursor-pointer shadow-sm"
-                                >
-                                    <Maximize2 className="h-4 w-4" />
-                                    Ouvrir la carte en plein écran
-                                </Link>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Colonne droite : aperçu HD (Astrub, cité) */}
-                    <div className="lg:w-[42%] flex flex-col lg:min-h-0">
-                        <div className="relative flex-1 rounded-xl border border-border bg-surface overflow-hidden lg:min-h-0 min-h-[240px]">
-                            <Image
-                                src="/assets/worldmap/astrub-apercu.webp"
-                                alt="Aperçu HD de la carte : la cité d'Astrub"
-                                fill
-                                loading="lazy"
-                                sizes="(max-width: 1024px) 100vw, 42vw"
-                                className="object-cover"
-                            />
-                            <span className="absolute left-3 bottom-3 px-2.5 py-1 rounded-lg text-xs font-semibold bg-black/60 text-zinc-100 border border-white/10">
-                                Astrub — cartes HD
-                            </span>
                         </div>
                     </div>
                 </div>

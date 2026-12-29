@@ -3,11 +3,13 @@
 import { useState, useMemo, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
-    Compass, X, Sparkles, Check, ChevronRight, ChevronDown, ChevronUp,
-    Layers, Sliders, MapPin, Eye, EyeOff, RotateCcw, CheckSquare, Square
+    Compass, X, Check, ChevronDown, ChevronUp,
+    Sliders, MapPin, RotateCcw, CheckSquare,
+    Globe, Map as MapIcon, Play, ArrowUpRight
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { MapOverlayCloseButton, MapOverlaySearch } from "./map-overlay-panel";
 
 export interface HarvestSpot {
     x: number;
@@ -212,68 +214,71 @@ export function HarvestOptiFarmPanel({
 
     return (
         <motion.div
+            data-da="wakfu"
+            data-block="emeraude"
             initial={{ opacity: 0, x: -50, scale: 0.96 }}
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={{ opacity: 0, x: -50, scale: 0.96 }}
             transition={{ duration: 0.2 }}
-            className="fixed top-16 sm:top-20 left-2 sm:left-4 z-[1000] w-[310px] max-w-[calc(100vw-16px)] max-h-[calc(100vh-90px)] flex flex-col bg-card/95 backdrop-blur-xl border border-primary/20 rounded-2xl shadow-2xl overflow-hidden text-xs"
+            className="da-portal da-map-panel fixed left-2 top-16 z-[1000] flex max-h-[calc(100dvh-90px)] w-[min(310px,calc(100vw-16px))] flex-col overflow-hidden text-xs sm:left-4 sm:top-20"
         >
             {/* Header */}
-            <div className="p-2.5 sm:p-3 border-b border-border/50 bg-gradient-to-r from-primary/10 via-background/40 to-background flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                    <div className="w-7 h-7 rounded-lg bg-primary/20 border border-primary/30 flex items-center justify-center text-primary shadow-inner shrink-0">
-                        <Compass className="w-3.5 h-3.5 animate-spin-slow" />
+            <div className="da-map-head">
+                <span className="da-map-head-emblem">
+                    <Compass className="w-3.5 h-3.5" aria-hidden="true" />
+                </span>
+                <div className="da-map-head-copy">
+                    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                        <h3 className="da-map-title">Récolte Opti-Farm</h3>
+                        <span className="da-map-badge max-w-[120px] truncate" data-tone="ok" title={getWorldName(activeWorldId)}>
+                            {getWorldName(activeWorldId)}
+                        </span>
                     </div>
-                    <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                            <h3 className="text-xs font-bold text-foreground truncate">Récolte Opti-Farm</h3>
-                            <span className="text-[9px] bg-emerald-500/20 text-emerald-300 px-1 py-0.2 rounded font-bold border border-emerald-500/30 truncate max-w-[120px]" title={getWorldName(activeWorldId)}>
-                                {getWorldName(activeWorldId)}
-                            </span>
-                        </div>
-                        <p className="text-[10px] text-muted-foreground truncate">
-                            {isLoading && jobsData.length === 0
-                                ? "Chargement des ressources…"
-                                : `${filteredResources.length} ressource(s) disponibles`}
-                        </p>
-                    </div>
+                    <p className="da-map-subtitle">
+                        {isLoading && jobsData.length === 0
+                            ? "Chargement des ressources…"
+                            : `${filteredResources.length} ressource(s) disponibles`}
+                    </p>
                 </div>
 
-                <div className="flex items-center gap-1 shrink-0">
+                <div className="flex shrink-0 items-center gap-1">
                     <button
+                        type="button"
                         onClick={() => setIsResourcesCollapsed(prev => !prev)}
                         title={isResourcesCollapsed ? "Afficher les ressources" : "Replier les ressources"}
-                        className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+                        aria-label={isResourcesCollapsed ? "Afficher les ressources" : "Replier les ressources"}
+                        aria-expanded={!isResourcesCollapsed}
+                        className="da-map-icon-btn"
                     >
-                        {isResourcesCollapsed ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
+                        {isResourcesCollapsed ? <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" /> : <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />}
                     </button>
 
-                    <button
-                        onClick={onClose}
-                        className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-                    >
-                        <X className="w-3.5 h-3.5" />
-                    </button>
+                    <MapOverlayCloseButton
+                        onClose={onClose}
+                        label="Fermer le panneau de récolte"
+                    />
                 </div>
             </div>
 
             {/* Helper Banner when on a sub-world (e.g. Château de Harebourg, Incarnam) */}
             {activeWorldId !== 1 && (
-                <div className="px-3 py-1.5 bg-sky-500/10 border-b border-sky-500/20 flex items-center justify-between gap-2 text-xs">
-                    <span className="text-sky-300 font-medium truncate text-[11px]">
+                <div className="da-map-banner">
+                    <span className="truncate text-[11px] font-medium">
                         Carte secondaire ({getWorldName(activeWorldId)})
                     </span>
                     <button
+                        type="button"
                         onClick={() => onSelectWorld && onSelectWorld(1)}
-                        className="px-2 py-0.5 rounded-md bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-500/30 font-bold text-[10px] uppercase shrink-0 transition-colors"
+                        className="da-map-chip shrink-0"
                     >
-                        🗺️ Monde Principal
+                        <MapIcon className="h-3 w-3" aria-hidden="true" />
+                        Monde Principal
                     </button>
                 </div>
             )}
 
             {/* Sélecteur de Métier (Grille compacte 5 colonnes sans débordement avec badges de disponibilité) */}
-            <div className="p-2 bg-muted/20 border-b border-border/40 grid grid-cols-5 gap-1">
+            <div className="grid grid-cols-5 gap-1 border-b border-border/40 bg-muted/20 p-2">
                 {jobsData.map(job => {
                     const isSelected = job.id === selectedJobId;
                     const countInWorld = jobWorldResourceCounts.get(job.id) || 0;
@@ -281,27 +286,30 @@ export function HarvestOptiFarmPanel({
                     return (
                         <button
                             key={job.id}
+                            type="button"
                             onClick={() => {
                                 onSelectJobId(job.id);
                                 onClearResources();
                                 onSelectCircuit(null);
                             }}
+                            aria-pressed={isSelected}
                             className={cn(
-                                "flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl text-[10px] font-bold transition-all border text-center relative",
+                                "relative flex flex-col items-center justify-center rounded-lg border px-0.5 py-1.5 text-center text-[10px] font-bold transition-all",
                                 isSelected
-                                    ? "bg-primary text-primary-foreground border-primary shadow-sm scale-[1.02]"
+                                    ? "scale-[1.02] border-primary bg-primary text-primary-foreground"
                                     : countInWorld === 0
-                                        ? "bg-card/30 text-muted-foreground/40 border-border/20 hover:bg-muted/30"
-                                        : "bg-card/60 text-muted-foreground border-border/40 hover:bg-muted/60 hover:text-foreground"
+                                        ? "border-border/20 bg-surface/30 text-muted-foreground/40 hover:bg-muted/30"
+                                        : "border-border/40 bg-surface/60 text-muted-foreground hover:bg-muted/60 hover:text-foreground"
                             )}
                             title={`${job.name} (${countInWorld} ressource(s) ici)`}
                         >
-                            <span className="text-sm leading-none mb-0.5">{job.icon || "⛏️"}</span>
-                            <span className="truncate w-full text-center">{shortName}</span>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={job.img} alt="" loading="lazy" className="mb-0.5 h-4 w-4 object-contain" />
+                            <span className="w-full truncate text-center">{shortName}</span>
                             {countInWorld > 0 && (
                                 <span className={cn(
-                                    "absolute -top-1 -right-1 min-w-[14px] h-3.5 px-0.5 rounded-full text-[8px] font-black flex items-center justify-center border",
-                                    isSelected ? "bg-background text-primary border-primary" : "bg-primary/20 text-primary border-primary/40"
+                                    "absolute -right-1 -top-1 flex h-3.5 min-w-[14px] items-center justify-center rounded-full border px-0.5 text-[8px] font-bold",
+                                    isSelected ? "border-primary bg-background text-primary" : "border-primary/40 bg-primary/20 text-primary"
                                 )}>
                                     {countInWorld}
                                 </span>
@@ -314,17 +322,18 @@ export function HarvestOptiFarmPanel({
             {/* Filtres & Slider de Niveau + Liste des ressources (Repliable) */}
             {!isResourcesCollapsed && (
                 <>
-                    <div className="p-3 bg-muted/10 border-b border-border/30 space-y-2.5">
+                    <div className="da-map-tools">
                 <div className="flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground flex items-center gap-1.5">
-                        <Sliders className="w-3.5 h-3.5 text-primary" />
+                    <span className="flex items-center gap-1.5 text-muted-foreground">
+                        <Sliders className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                         Niveau max : <strong className="text-foreground">{levelFilter}</strong>
                     </span>
                     <button
+                        type="button"
                         onClick={() => onSelectAllUpToLevel(levelFilter)}
-                        className="text-[11px] text-primary hover:underline font-medium flex items-center gap-1"
+                        className="flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
                     >
-                        <CheckSquare className="w-3 h-3" />
+                        <CheckSquare className="h-3 w-3" aria-hidden="true" />
                         Cocher tout ≤ {levelFilter}
                     </button>
                 </div>
@@ -337,16 +346,17 @@ export function HarvestOptiFarmPanel({
                         step="10"
                         value={levelFilter}
                         onChange={(e) => setLevelFilter(Number(e.target.value))}
-                        className="w-full h-3 cursor-pointer accent-primary"
+                        aria-label="Niveau maximum des ressources"
+                        className="da-map-range"
                         style={{
-                            background: `linear-gradient(to right, hsl(var(--primary)) 0%, hsl(var(--primary)) ${((levelFilter - 1) / 199) * 100}%, hsl(var(--muted)) ${((levelFilter - 1) / 199) * 100}%, hsl(var(--muted)) 100%)`
+                            background: `linear-gradient(to right, var(--da-acc) 0%, var(--da-acc) ${((levelFilter - 1) / 199) * 100}%, var(--da-field) ${((levelFilter - 1) / 199) * 100}%, var(--da-field) 100%)`
                         }}
                     />
                     {/* Tick marks */}
-                    <div className="flex justify-between mt-0.5 px-1">
+                    <div className="mt-0.5 flex justify-between px-1">
                         {[1,50,100,150,200].map(v => (
                             <span key={v} className={cn(
-                                "text-[8px] font-mono transition-colors",
+                                "font-mono text-[8px] transition-colors",
                                 levelFilter >= v ? "text-primary" : "text-muted-foreground/50"
                             )}>{v}</span>
                         ))}
@@ -354,58 +364,60 @@ export function HarvestOptiFarmPanel({
                 </div>
 
                 <div className="flex items-center gap-2">
-                    <input
-                        type="text"
-                        placeholder="Rechercher une ressource..."
+                    <MapOverlaySearch
                         value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="flex-1 bg-background/80 border border-border/50 rounded-xl px-2.5 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50"
+                        onChange={setSearchQuery}
+                        placeholder="Rechercher une ressource..."
+                        ariaLabel="Rechercher une ressource"
+                        className="flex-1"
                     />
                     {selectedResourceIds.size > 0 && (
                         <button
+                            type="button"
                             onClick={onClearResources}
                             title="Tout désélectionner"
-                            className="p-1.5 rounded-lg bg-muted text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors text-xs"
+                            aria-label="Tout désélectionner"
+                            className="da-map-icon-btn"
                         >
-                            <RotateCcw className="w-3.5 h-3.5" />
+                            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>
                     )}
                 </div>
             </div>
 
             {/* Content Body */}
-            <div className="flex-1 overflow-y-auto p-3 space-y-2 divide-y divide-border/20 max-h-[420px]">
+            <div className="da-map-list max-h-[420px] gap-2 p-2">
                 {isLoading && jobsData.length === 0 ? (
-                    <div className="p-6 flex flex-col items-center gap-2 text-center text-xs text-muted-foreground">
-                        <div className="w-5 h-5 border-2 border-primary/20 border-t-primary rounded-full animate-spin" />
+                    <div className="da-map-empty flex flex-col items-center gap-2">
+                        <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary/20 border-t-primary" />
                         <span>Chargement des ressources de récolte…</span>
                     </div>
                 ) : filteredResources.length === 0 ? (
                         otherWorldMatches.length > 0 ? (
                             <div className="space-y-2 pt-1">
-                                <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs space-y-1">
-                                    <div className="font-bold text-amber-400 flex items-center gap-1.5">
-                                        <Compass className="w-3.5 h-3.5" />
+                                <div className="da-map-card space-y-1 text-xs">
+                                    <div className="da-map-badge" data-tone="amber">
+                                        <Compass className="h-3 w-3" aria-hidden="true" />
                                         <span>Non disponible sur cette carte</span>
                                     </div>
-                                    <p className="text-[11px] text-muted-foreground">
+                                    <p className="da-map-hint">
                                         Cette ressource existe dans un autre sous-monde. Clique pour ouvrir directement sa carte :
                                     </p>
                                 </div>
 
                                 {otherWorldMatches.map(({ resource, jobName, jobId, availableWorlds }) => (
-                                    <div key={resource.id} className="p-2.5 rounded-xl bg-card/80 border border-border/50 space-y-2 shadow-sm">
+                                    <div key={resource.id} className="da-map-card space-y-2">
                                         <div className="flex items-center gap-2.5">
                                             {/* eslint-disable-next-line @next/next/no-img-element */}
                                             <img
                                                 src={resource.img}
                                                 alt={resource.name}
-                                                className="w-7 h-7 object-contain rounded-md bg-muted/40 p-0.5"
+                                                className="da-map-thumb"
                                             />
-                                            <div className="flex-1">
-                                                <div className="text-xs font-semibold text-foreground flex items-center justify-between">
-                                                    <span>{resource.name}</span>
-                                                    <span className="text-[10px] text-muted-foreground font-mono">Niv.{resource.level}</span>
+                                            <div className="min-w-0 flex-1">
+                                                <div className="flex items-center justify-between text-xs font-semibold text-foreground">
+                                                    <span className="truncate">{resource.name}</span>
+                                                    <span className="font-mono text-[10px] text-muted-foreground">Niv.{resource.level}</span>
                                                 </div>
                                                 <div className="text-[10px] text-muted-foreground">
                                                     Métier : {jobName}
@@ -413,25 +425,27 @@ export function HarvestOptiFarmPanel({
                                             </div>
                                         </div>
 
-                                        <div className="space-y-1.5 pt-1 border-t border-border/30">
+                                        <div className="space-y-1.5 border-t border-border/30 pt-1">
                                             {availableWorlds.map(aw => (
                                                 <button
                                                     key={aw.worldId}
+                                                    type="button"
                                                     onClick={() => {
                                                         onSelectJobId(jobId);
                                                         if (onSelectWorld) onSelectWorld(aw.worldId);
                                                         onToggleResource(resource.id);
                                                         toast.success(`Carte ouverte : ${aw.worldName} (${resource.name})`, { duration: 2000 });
                                                     }}
-                                                    className="w-full py-1.5 px-2.5 rounded-lg bg-primary/10 hover:bg-primary/20 border border-primary/30 hover:border-primary/60 text-xs font-bold text-primary flex items-center justify-between transition-all group"
+                                                    className="da-map-chip flex w-full justify-between normal-case tracking-normal"
                                                 >
-                                                    <span className="flex items-center gap-1.5 truncate">
-                                                        <span>🗺️</span>
+                                                    <span className="flex min-w-0 items-center gap-1.5">
+                                                        <MapIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
                                                         <span className="truncate">{aw.worldName}</span>
-                                                        <span className="text-[10px] opacity-80 font-normal">({aw.spotCount} spots)</span>
+                                                        <span className="text-[10px] font-normal opacity-80">({aw.spotCount} spots)</span>
                                                     </span>
-                                                    <span className="text-[10px] underline flex items-center gap-0.5 group-hover:translate-x-0.5 transition-transform">
-                                                        Ouvrir 🚀
+                                                    <span className="flex shrink-0 items-center gap-0.5 text-[10px] underline">
+                                                        Ouvrir
+                                                        <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
                                                     </span>
                                                 </button>
                                             ))}
@@ -440,7 +454,7 @@ export function HarvestOptiFarmPanel({
                                 ))}
                             </div>
                         ) : (
-                            <div className="p-6 text-center text-xs text-muted-foreground">
+                            <div className="da-map-empty">
                                 Aucune ressource trouvée pour ce filtre.
                             </div>
                         )
@@ -453,27 +467,25 @@ export function HarvestOptiFarmPanel({
                                     const displaySpots = worldSpots > 0 ? worldSpots : res.totalSpots;
 
                                     return (
-                                        <div
+                                        <button
                                             key={res.id}
+                                            type="button"
                                             onClick={() => onToggleResource(res.id)}
-                                            className={cn(
-                                                "flex items-center justify-between p-2 rounded-xl border cursor-pointer transition-all",
-                                                isChecked
-                                                    ? "bg-primary/10 border-primary/40 shadow-sm"
-                                                    : "bg-card/50 border-border/30 hover:bg-muted/40"
-                                            )}
+                                            aria-pressed={isChecked}
+                                            data-active={isChecked ? "true" : undefined}
+                                            className="da-map-row rounded-lg px-2 py-1.5"
                                         >
-                                            <div className="flex items-center gap-2.5">
+                                            <div className="flex min-w-0 items-center gap-2.5">
                                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                                 <img
                                                     src={res.img}
                                                     alt={res.name}
-                                                    className="w-7 h-7 object-contain rounded-md bg-muted/40 p-0.5"
+                                                    className="da-map-thumb"
                                                 />
-                                                <div>
-                                                    <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                                                        {res.name}
-                                                        <span className="text-[10px] text-muted-foreground font-mono">Niv.{res.level}</span>
+                                                <div className="min-w-0">
+                                                    <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                                                        <span className="truncate">{res.name}</span>
+                                                        <span className="font-mono text-[10px] text-muted-foreground">Niv.{res.level}</span>
                                                     </div>
                                                     <div className="text-[10px] text-muted-foreground">
                                                         {displaySpots} spot{displaySpots > 1 ? "s" : ""}
@@ -482,23 +494,23 @@ export function HarvestOptiFarmPanel({
                                             </div>
 
                                             <div className={cn(
-                                                "w-5 h-5 rounded-md border flex items-center justify-center transition-all",
+                                                "flex h-5 w-5 items-center justify-center rounded-md border transition-all",
                                                 isChecked 
-                                                    ? "bg-primary border-primary text-primary-foreground" 
+                                                    ? "border-primary bg-primary text-primary-foreground" 
                                                     : "border-muted-foreground/40 bg-background"
                                             )}>
-                                                {isChecked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                                                {isChecked && <Check className="h-3.5 w-3.5 stroke-[3]" aria-hidden="true" />}
                                             </div>
-                                        </div>
+                                        </button>
                                     );
                                 })}
                             </div>
 
                             {/* Section additionnelle si d'autres mondes ont aussi cette ressource */}
                             {otherWorldMatches.length > 0 && (
-                                <div className="pt-2 border-t border-border/30 space-y-1.5">
-                                    <div className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
-                                        <span>🌍</span>
+                                <div className="space-y-1.5 border-t border-border/30 pt-2">
+                                    <div className="flex items-center gap-1 text-[11px] font-bold text-muted-foreground">
+                                        <Globe className="h-3 w-3" aria-hidden="true" />
                                         <span>Aussi présent dans d&apos;autres mondes :</span>
                                     </div>
                                     {otherWorldMatches.map(({ resource, jobId, availableWorlds }) => (
@@ -506,16 +518,20 @@ export function HarvestOptiFarmPanel({
                                             {availableWorlds.map(aw => (
                                                 <button
                                                     key={aw.worldId}
+                                                    type="button"
                                                     onClick={() => {
                                                         onSelectJobId(jobId);
                                                         if (onSelectWorld) onSelectWorld(aw.worldId);
                                                         onToggleResource(resource.id);
                                                         toast.success(`Carte ouverte : ${aw.worldName} (${resource.name})`, { duration: 2000 });
                                                     }}
-                                                    className="w-full py-1 px-2 rounded-lg bg-muted/30 hover:bg-primary/10 border border-border/30 hover:border-primary/40 text-[11px] font-semibold text-foreground/80 hover:text-primary flex items-center justify-between transition-all"
+                                                    className="flex w-full items-center justify-between rounded-lg border border-border/30 bg-muted/30 px-2 py-1 text-[11px] font-semibold text-foreground/80 transition-all hover:border-primary/40 hover:bg-primary/10 hover:text-primary"
                                                 >
                                                     <span className="truncate">{aw.worldName} ({aw.spotCount} spots)</span>
-                                                    <span className="text-[10px] opacity-75">Ouvrir ↗</span>
+                                                    <span className="flex items-center gap-0.5 text-[10px] opacity-75">
+                                                        Ouvrir
+                                                        <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                                                    </span>
                                                 </button>
                                             ))}
                                         </div>
@@ -531,72 +547,68 @@ export function HarvestOptiFarmPanel({
             {/* ── Section Circuits Opti-Farm (Routes farm indisponibles selon consigne) ── */}
             {false && availableCircuits.length > 0 && (
                 <div className="border-t border-border/40 bg-muted/10">
-                    <div className="px-3 py-2 flex items-center justify-between">
-                        <span className="text-[11px] font-bold text-primary flex items-center gap-1.5">
-                            <Compass className="w-3 h-3" />
+                    <div className="flex items-center justify-between px-3 py-2">
+                        <span className="flex items-center gap-1.5 text-[11px] font-bold text-primary">
+                            <Compass className="h-3 w-3" aria-hidden="true" />
                             Circuits Opti-Farm
-                            <span className="bg-primary/20 text-primary px-1.5 py-0.5 rounded-full text-[9px] font-black border border-primary/30">
-                                {availableCircuits.length}
-                            </span>
+                            <span className="da-map-count">{availableCircuits.length}</span>
                         </span>
                         {activeCircuit && (
                             <button
+                                type="button"
                                 onClick={() => onSelectCircuit(null)}
-                                className="text-[10px] text-destructive/80 hover:text-destructive flex items-center gap-1 font-bold transition-colors"
+                                className="flex items-center gap-1 text-[10px] font-bold text-destructive/80 transition-colors hover:text-destructive"
                             >
-                                <X className="w-3 h-3" />
+                                <X className="h-3 w-3" aria-hidden="true" />
                                 Arrêter
                             </button>
                         )}
                     </div>
 
-                    <div className="px-2 pb-2 space-y-1 max-h-[200px] overflow-y-auto">
+                    <div className="max-h-[200px] space-y-1 overflow-y-auto px-2 pb-2">
                         {availableCircuits.map(({ circuit, resourceName, resourceImg }, idx) => {
                             const isActive = activeCircuit === circuit;
                             return (
                                 <button
                                     key={`${circuit.zaapId}-${resourceName}-${idx}`}
+                                    type="button"
                                     onClick={() => onSelectCircuit(isActive ? null : circuit)}
-                                    className={cn(
-                                        "w-full p-2 rounded-xl border text-left transition-all flex items-center gap-2",
-                                        isActive
-                                            ? "bg-emerald-500/20 border-emerald-500/50 shadow shadow-emerald-500/10"
-                                            : "bg-card/60 border-border/30 hover:bg-muted/40 hover:border-primary/30"
-                                    )}
+                                    data-active={isActive ? "true" : undefined}
+                                    className="da-map-row flex items-center gap-2 rounded-lg p-2"
                                 >
                                     {/* eslint-disable-next-line @next/next/no-img-element */}
                                     <img
                                         src={resourceImg}
                                         alt={resourceName}
-                                        className="w-6 h-6 object-contain rounded bg-muted/40 p-0.5 shrink-0"
+                                        className="da-map-thumb h-6 w-6 shrink-0"
                                     />
-                                    <div className="flex-1 min-w-0">
-                                        <div className="text-[11px] font-semibold text-foreground truncate flex items-center gap-1.5">
+                                    <div className="min-w-0 flex-1">
+                                        <div className="flex items-center gap-1.5 truncate text-[11px] font-semibold text-foreground">
                                             <span className="truncate">{resourceName}</span>
                                             {circuit.zoneName && (
-                                                <span className="text-[10px] font-bold text-emerald-400 bg-emerald-950/60 px-1.5 py-0.2 rounded border border-emerald-500/30 truncate">
+                                                <span className="da-map-badge truncate" data-tone="ok">
                                                     {circuit.zoneName}
                                                 </span>
                                             )}
                                         </div>
-                                        <div className="text-[10px] text-muted-foreground flex items-center gap-1.5 flex-wrap mt-0.5">
+                                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground">
                                             <span className="flex items-center gap-0.5">
-                                                <MapPin className="w-2.5 h-2.5 text-amber-400" />
+                                                <MapPin className="h-2.5 w-2.5 text-warning" aria-hidden="true" />
                                                 Zaap {circuit.zaapName}
                                             </span>
                                             <span className="opacity-50">·</span>
                                             <span>{circuit.mapCount} maps</span>
                                             <span className="opacity-50">·</span>
-                                            <span className="text-emerald-400 font-bold">{circuit.totalResources} res.</span>
+                                            <span className="font-bold text-success">{circuit.totalResources} res.</span>
                                         </div>
                                     </div>
                                     <div className={cn(
-                                        "shrink-0 px-2.5 py-1.5 rounded-xl text-[10px] font-black border transition-all shadow-sm",
-                                        isActive
-                                            ? "bg-emerald-500 border-emerald-400 text-white shadow-emerald-500/30"
-                                            : "bg-primary/10 border-primary/30 text-primary hover:bg-primary/20"
-                                    )}>
-                                        {isActive ? "✓ En cours" : "▶ Lancer"}
+                                        "da-map-badge shrink-0",
+                                        isActive ? "bg-success text-foreground" : "bg-primary/10 text-primary"
+                                    )}
+                                        data-tone={isActive ? "ok" : "acc"}>
+                                        {isActive ? <Check className="h-3 w-3" aria-hidden="true" /> : <Play className="h-3 w-3" aria-hidden="true" />}
+                                        {isActive ? "En cours" : "Lancer"}
                                     </div>
                                 </button>
                             );

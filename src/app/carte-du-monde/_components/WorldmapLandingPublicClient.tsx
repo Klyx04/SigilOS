@@ -88,7 +88,11 @@ export function WorldmapLandingPublicClient({
   // Mode plein écran interactif
   if (showMap) {
     return (
-      <div className="fixed inset-0 top-[60px] bg-[#080a10] z-50">
+      <div
+        data-da="wakfu"
+        data-block="emeraude"
+        className="da-portal da-map-root da-map-shell fixed inset-0 top-[60px] z-50"
+      >
         <MapViewer
           initialTab="map"
           initialX={initialX}
@@ -105,29 +109,27 @@ export function WorldmapLandingPublicClient({
     );
   }
 
-  // Mode page publique
+  // Mode page publique — même socle Gouache que la landing interne.
   return (
-    <>
-      <section className="reg-section reg-section-tight" aria-labelledby="carte-titre">
-        <div className="reg-shell">
-          <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-start lg:gap-12">
-            <div>
-              <h1
-                id="carte-titre"
-                className="max-w-[30ch] text-[clamp(1.75rem,3.2vw,2.5rem)] font-bold leading-[1.12] tracking-tight text-foreground"
-              >
+    <div data-da="wakfu" data-block="emeraude" className="da-portal da-map-page da-worldmap-landing">
+      <section className="da-worldmap-section" aria-labelledby="carte-titre">
+        <div className="da-worldmap-shell">
+          <div className="da-worldmap-split">
+            <div className="da-worldmap-hero">
+              <h1 id="carte-titre" className="da-worldmap-title">
                 {t.worldmapPage.title}
               </h1>
-              <p className="mt-4 max-w-[62ch] text-base text-muted-foreground leading-relaxed">
+              <p className="da-worldmap-lead">
                 {t.worldmapPage.subtitle}
               </p>
 
-              <div className="mt-8 flex flex-wrap items-center gap-3">
+              <div className="da-worldmap-cta-actions mt-1">
                 <button
                   id="btn-open-fullscreen"
                   type="button"
                   onClick={() => setShowMap(true)}
-                  className="reg-btn reg-btn-primary cursor-pointer"
+                  className="da-map-cta"
+                  data-variant="main"
                 >
                   <Maximize2 className="h-4 w-4" aria-hidden="true" />
                   {t.worldmapPage.openFullscreen}
@@ -136,14 +138,14 @@ export function WorldmapLandingPublicClient({
                   id="btn-open-overlay"
                   type="button"
                   onClick={handleOpenOverlay}
-                  className="reg-btn reg-btn-secondary cursor-pointer"
+                  className="da-map-cta"
                 >
                   <ExternalLink className="h-4 w-4" aria-hidden="true" />
                   {t.worldmapPage.openOverlay}
                 </button>
               </div>
 
-              <p className="mt-4 text-xs text-muted-foreground">
+              <p className="da-worldmap-note">
                 {locale === "en"
                   ? "The cross button closes fullscreen and returns here. The overlay opens in a detached mini-window over your game."
                   : "La croix ferme le plein écran et vous ramène ici. L'overlay s'ouvre dans une petite fenêtre indépendante."}
@@ -151,11 +153,11 @@ export function WorldmapLandingPublicClient({
             </div>
 
             {/* Aperçu HD */}
-            <figure className="m-0">
+            <figure className="m-0 min-w-0">
               <button
                 type="button"
                 onClick={() => setShowMap(true)}
-                className="reg-screen block w-full cursor-pointer"
+                className="da-worldmap-preview block w-full cursor-pointer"
                 aria-label={locale === "en" ? "Open interactive map from Astrub preview" : "Ouvrir la carte interactive depuis l'aperçu d'Astrub"}
               >
                 <Image
@@ -167,7 +169,7 @@ export function WorldmapLandingPublicClient({
                   className="aspect-[5/3] w-full object-cover"
                 />
               </button>
-              <figcaption className="mt-2 text-xs text-muted-foreground">
+              <figcaption className="da-worldmap-note mt-2">
                 {t.worldmapPage.astrubPreviewCaption}
               </figcaption>
             </figure>
@@ -176,22 +178,19 @@ export function WorldmapLandingPublicClient({
       </section>
 
       {/* Couches de la carte */}
-      <section className="reg-section" aria-labelledby="carte-couches-titre">
-        <div className="reg-shell">
-          <h2
-            id="carte-couches-titre"
-            className="text-[clamp(1.25rem,2vw,1.5rem)] font-bold tracking-tight text-foreground"
-          >
+      <section className="da-worldmap-section" aria-labelledby="carte-couches-titre">
+        <div className="da-worldmap-shell">
+          <h2 id="carte-couches-titre" className="da-worldmap-section-title">
             {t.worldmapPage.featuresTitle}
           </h2>
-          <p className="mt-3 max-w-[68ch] text-sm text-muted-foreground leading-relaxed">
+          <p className="da-worldmap-lead mt-2">
             {locale === "en"
               ? "A complete, high-definition interactive map, accessible free of charge to all Dofus Unity players."
               : "Une carte complète, interactive et en haute définition, disponible gratuitement pour tous les joueurs Dofus Unity."}
           </p>
 
-          <div className="mt-8 overflow-x-auto">
-            <table className="reg-table">
+          <div className="da-worldmap-table-wrap mt-4">
+            <table className="da-worldmap-table">
               <thead>
                 <tr>
                   <th scope="col" className="w-[16rem]">{t.worldmapPage.repereCol}</th>
@@ -202,24 +201,21 @@ export function WorldmapLandingPublicClient({
               <tbody>
                 {features.map((feature) => (
                   <tr key={feature.title}>
-                    <th
-                      scope="row"
-                      className="border-b border-border py-[0.85rem] pr-4 text-left align-top text-sm font-semibold normal-case tracking-normal text-foreground"
-                    >
-                      <span className="flex items-start gap-3">
+                    <th scope="row">
+                      <span className="flex items-start gap-2.5">
                         <Image
                           src={feature.image}
                           alt=""
                           width={22}
                           height={22}
                           aria-hidden="true"
-                          className="mt-0.5 h-[22px] w-[22px] shrink-0 object-contain"
+                          className="da-worldmap-icon mt-0.5"
                         />
                         <span>{feature.title}</span>
                       </span>
                     </th>
-                    <td className="hidden text-xs text-muted-foreground sm:table-cell">{feature.tag}</td>
-                    <td className="text-sm text-muted-foreground">{feature.text}</td>
+                    <td className="hidden text-[11px] text-muted-foreground sm:table-cell">{feature.tag}</td>
+                    <td>{feature.text}</td>
                   </tr>
                 ))}
               </tbody>
@@ -229,26 +225,26 @@ export function WorldmapLandingPublicClient({
       </section>
 
       {/* CTA bas de page */}
-      <section className="reg-section reg-section-tight" aria-labelledby="carte-cta-titre">
-        <div className="reg-shell">
-          <div className="reg-panel p-6 md:p-8">
-            <h2
-              id="carte-cta-titre"
-              className="text-[clamp(1.25rem,2vw,1.5rem)] font-bold tracking-tight text-foreground"
-            >
-              {locale === "en" ? "Ready to explore the World of Twelve?" : "Prêt à explorer le monde des Douze ?"}
-            </h2>
-            <p className="mt-3 max-w-[62ch] text-sm text-muted-foreground leading-relaxed">
-              {locale === "en"
-                ? "The map is completely free. No account required. Open it directly or in overlay over your game client."
-                : "La carte est entièrement gratuite. Pas de compte requis. Ouvrez-la directement ou en overlay par-dessus votre client de jeu."}
-            </p>
-            <div className="mt-6 flex flex-wrap items-center gap-3">
+      <section className="da-worldmap-section" aria-labelledby="carte-cta-titre">
+        <div className="da-worldmap-shell">
+          <div className="da-worldmap-cta-box">
+            <div className="min-w-0 space-y-1.5">
+              <h2 id="carte-cta-titre" className="da-worldmap-section-title">
+                {locale === "en" ? "Ready to explore the World of Twelve?" : "Prêt à explorer le monde des Douze ?"}
+              </h2>
+              <p className="da-worldmap-lead">
+                {locale === "en"
+                  ? "The map is completely free. No account required. Open it directly or in overlay over your game client."
+                  : "La carte est entièrement gratuite. Pas de compte requis. Ouvrez-la directement ou en overlay par-dessus votre client de jeu."}
+              </p>
+            </div>
+            <div className="da-worldmap-cta-actions">
               <button
                 id="btn-open-fullscreen-bottom"
                 type="button"
                 onClick={() => setShowMap(true)}
-                className="reg-btn reg-btn-primary cursor-pointer"
+                className="da-map-cta"
+                data-variant="main"
               >
                 <Maximize2 className="h-4 w-4" aria-hidden="true" />
                 {t.worldmapPage.openFullscreen}
@@ -257,7 +253,7 @@ export function WorldmapLandingPublicClient({
                 id="btn-open-overlay-bottom"
                 type="button"
                 onClick={handleOpenOverlay}
-                className="reg-btn reg-btn-secondary cursor-pointer"
+                className="da-map-cta"
               >
                 <ExternalLink className="h-4 w-4" aria-hidden="true" />
                 {t.worldmapPage.openOverlay}
@@ -268,9 +264,9 @@ export function WorldmapLandingPublicClient({
       </section>
 
       {/* Lien SigilOS */}
-      <section className="pb-12">
-        <div className="reg-shell">
-          <p className="text-xs text-muted-foreground">
+      <section className="da-worldmap-section">
+        <div className="da-worldmap-shell">
+          <p className="da-worldmap-note">
             {locale === "en" ? "Are you a Dofus Unity guild leader? " : "Vous êtes chef de guilde Dofus Unity ? "}
             <Link href="/guilds" className="reg-link">
               {locale === "en" ? "Join SigilOS" : "Rejoignez SigilOS"}
@@ -281,6 +277,6 @@ export function WorldmapLandingPublicClient({
           </p>
         </div>
       </section>
-    </>
+    </div>
   );
 }

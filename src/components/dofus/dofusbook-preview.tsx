@@ -16,6 +16,7 @@ import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/comp
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { DofusSpellsTab } from "@/components/dofus/dofus-spells-tab";
+import { DofusWeaponTab } from "@/components/dofus/dofus-weapon-tab";
 import type { BuildStatsForSpells } from "@/lib/dofus-spells";
 import { getRuneForStat } from "@/lib/dofus-runes";
 import { ItemVariantModal } from "@/components/dofus/item-variant-modal";
@@ -34,6 +35,7 @@ const BUILD_TABS = [
     { id: "build", label: "Build", icon: "/assets/dofus/game-icons/crossed-swords.png" },
     { id: "sorts", label: "Sorts", icon: "/assets/dofus-ui/pictos/sort.png" },
     { id: "equipement", label: "Équipement", icon: "/assets/dofus/game-icons/chest.png" },
+    { id: "arme", label: "Arme", icon: "/assets/dofus/game-icons/shiny-sword.png" },
 ] as const;
 
 type BuildTabId = (typeof BUILD_TABS)[number]["id"];
@@ -168,6 +170,7 @@ function spellsBuild(data: DofusbookPreviewData): BuildStatsForSpells {
             sorts: data.damages?.sorts ?? 0,
             melee: data.damages?.melee ?? 0,
             distance: data.damages?.distance ?? 0,
+            finaux: data.damages?.finaux ?? 0,
         },
     };
 }
@@ -2025,6 +2028,11 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
                                     </div>
 
                                 </div>
+                            ) : activeTab === "arme" ? (
+                                <DofusWeaponTab
+                                    weapon={effectiveData?.items?.["ar"] ?? null}
+                                    stats={buildForSpells}
+                                />
                             ) : activeTab === "sorts" ? (
                                 <div className="flex flex-col gap-4">
                                     <div className="flex items-center justify-between border-b border-border pb-4">

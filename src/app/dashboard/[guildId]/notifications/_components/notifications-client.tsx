@@ -369,7 +369,7 @@ export function NotificationsClient({ guildId }: { guildId: string }) {
             </div>
 
             <Dialog open={!!replyNotif} onOpenChange={(open) => !open && setReplyNotif(null)}>
-                <DialogContent className="max-w-md bg-background border border-border shadow-2xl rounded-3xl text-foreground p-6 backdrop-blur-xl">
+                <DialogContent className="max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto bg-background border border-border shadow-2xl rounded-3xl text-foreground p-6 backdrop-blur-xl">
                     <DialogHeader>
                         <DialogTitle className="text-lg font-black flex items-center gap-3">
                             <div className="w-8 h-8 rounded-xl bg-info/20 border border-info/30 flex items-center justify-center shrink-0">

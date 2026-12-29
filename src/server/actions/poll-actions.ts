@@ -1156,7 +1156,8 @@ async function notifyPollParticipants(pollId: string, outcome: string) {
             `🏁 Décision prise : ${poll.title}`,
             `L'admin a clôturé le sondage avec la conclusion suivante : "${outcome.length > 60 ? outcome.substring(0, 57) + "..." : outcome}"`,
             link,
-            poll.guild.discordGuildId
+            poll.guild.discordGuildId,
+            "POLL"
         )
     ));
 }

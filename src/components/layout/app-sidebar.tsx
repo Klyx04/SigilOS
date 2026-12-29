@@ -66,7 +66,7 @@ import { signOut } from "next-auth/react";
 import { Separator } from "@/components/ui/separator";
 import { togglePinnedNavItem, toggleHiddenNavItem } from "@/server/actions/profile-actions";
 import { toast } from "sonner";
-import { getUnreadNotifications } from "@/server/actions/notification-actions";
+import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
 import { isNavLockedDuringOnboarding } from "@/lib/onboarding-gating";
 import { navTelemetryId } from "@/lib/telemetry/normalize";
 import { DISCORD_INVITE_LABEL, DISCORD_INVITE_URL } from "@/lib/discord-invite";
@@ -91,7 +91,7 @@ export function AppSidebar({
     const [mounted, setMounted] = useState(false);
     const [localPinnedHrefs, setLocalPinnedHrefs] = useState<string[]>(user.pinnedNavItems || []);
     const [localHiddenHrefs, setLocalHiddenHrefs] = useState<string[]>(user.hiddenNavItems || []);
-    const [notifications, setNotifications] = useState<any[]>([]);
+    const { notifications } = useUnreadNotifications(guildId);
     const pathname = usePathname();
     const searchParams = useSearchParams();
 
@@ -103,19 +103,6 @@ export function AppSidebar({
 
     useEffect(() => {
         setMounted(true);
-        const fetchNotifs = async () => {
-            try {
-                const res = await getUnreadNotifications(guildId);
-                if (res.success && res.data) {
-                    setNotifications(res.data);
-                }
-            } catch (e) {
-                console.error("Failed to fetch sidebar notifications", e);
-            }
-        };
-        fetchNotifs();
-        const interval = setInterval(fetchNotifs, 10000);
-        return () => clearInterval(interval);
     }, []);
 
     const getUnreadCount = (href: string) => {

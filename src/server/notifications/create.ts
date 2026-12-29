@@ -56,19 +56,124 @@ const createNotificationSchema = z.object({
 });
 
 /**
- * Infer category from notification type or content for legacy support
+ * Table **exhaustive** `NotificationType → NotificationCategory` (source unique).
+ *
+ * Avant, la catégorie était devinée par des mots-clés du **titre** (`"sondage"`, `"donjon"`…),
+ * donc une notification métier dont le titre ne contenait pas le mot attendu tombait dans
+ * `SYSTEM` — la seule catégorie qu'un membre ne peut pas couper. Les appelants qui utilisent
+ * un type générique (`SYSTEM_INFO`) passent désormais une `category` explicite ; ici on range
+ * les types dédiés, et le `Record<NotificationType, …>` casse la compilation si un type est
+ * ajouté à l'enum sans être classé.
  */
-function inferCategory(type: NotificationType, title: string): NotificationCategory {
-    if (["MISSION_VALIDATED", "MISSION_REJECTED"].includes(type)) return "MISSION";
-    if (["ACHIEVEMENT_VALIDATED", "ACHIEVEMENT_REJECTED"].includes(type)) return "SUCCESS";
-    if (type === "NEW_SUBMISSION_PENDING") return "ADMIN_ALERT";
-    if (type === "SONGES_JOIN_REQUEST" || title.toLowerCase().includes("songes")) return "SONGES";
-    if (type === "EVENT_REMINDER" || title.toLowerCase().includes("rappel") || title.toLowerCase().includes("event")) return "EVENT";
-    if (type === "POLL_CREATED" || type === "POLL_CLOSED" || title.toLowerCase().includes("sondage")) return "POLL";
-    if (type.startsWith("OCRE_") || title.toLowerCase().includes("ocre")) return "OCRE";
-    if (type.startsWith("FINDER_") || title.toLowerCase().includes("donjon")) return "DONJONS";
-    if (type.startsWith("MARKET_")) return "MARKET";
-    return "SYSTEM";
+export const NOTIFICATION_TYPE_CATEGORY: Record<NotificationType, NotificationCategory> = {
+    MISSION_VALIDATED: NotificationCategory.MISSION,
+    MISSION_REJECTED: NotificationCategory.MISSION,
+    NEW_SUBMISSION_PENDING: NotificationCategory.ADMIN_ALERT,
+    SYSTEM_INFO: NotificationCategory.SYSTEM,
+    CHANGELOG_PUBLISHED: NotificationCategory.SYSTEM,
+    SONGES_JOIN_REQUEST: NotificationCategory.SONGES,
+    EVENT_REMINDER: NotificationCategory.EVENT,
+    POLL_CREATED: NotificationCategory.POLL,
+    POLL_CLOSED: NotificationCategory.POLL,
+    ACHIEVEMENT_VALIDATED: NotificationCategory.SUCCESS,
+    ACHIEVEMENT_REJECTED: NotificationCategory.SUCCESS,
+    OCRE_TRADE_REQUEST: NotificationCategory.OCRE,
+    OCRE_TRADE_ACCEPTED: NotificationCategory.OCRE,
+    OCRE_TRADE_REJECTED: NotificationCategory.OCRE,
+    FINDER_JOIN_REQUEST: NotificationCategory.DONJONS,
+    FINDER_POST_FULL: NotificationCategory.DONJONS,
+    FINDER_POST_CLOSED: NotificationCategory.DONJONS,
+    SERVICE_REQUEST: NotificationCategory.SYSTEM,
+    SERVICE_REPLY: NotificationCategory.SYSTEM,
+    MARKET_OFFER_RECEIVED: NotificationCategory.MARKET,
+    MARKET_RESERVED: NotificationCategory.MARKET,
+    MARKET_RESERVATION_ENDED: NotificationCategory.MARKET,
+    MARKET_OFFER_ANSWERED: NotificationCategory.MARKET,
+    MARKET_SOLD: NotificationCategory.MARKET,
+    MARKET_REMINDER: NotificationCategory.MARKET,
+    MARKET_ARCHIVED: NotificationCategory.MARKET,
+    MARKET_REPORT_OPENED: NotificationCategory.MARKET,
+};
+
+/** Catégorie retenue : l'explicite de l'appelant, sinon la table du type. */
+export function resolveNotificationCategory(
+    type: NotificationType,
+    explicit?: NotificationCategory | null,
+): NotificationCategory {
+    return explicit ?? NOTIFICATION_TYPE_CATEGORY[type] ?? NotificationCategory.SYSTEM;
+}
+
+/**
+ * Clés `notificationPrefs` lues **par type** quand la catégorie est trop large pour choisir
+ * (ex. `SUCCESS` couvre les succès validés (`succes`) et, historiquement, le ladder (`ladder`)).
+ */
+const NOTIFICATION_PREF_KEY_BY_TYPE: Partial<Record<NotificationType, string>> = {
+    MISSION_VALIDATED: "missions",
+    MISSION_REJECTED: "missions",
+    NEW_SUBMISSION_PENDING: "admin_validations",
+    SONGES_JOIN_REQUEST: "songes",
+    EVENT_REMINDER: "events",
+    POLL_CREATED: "polls",
+    POLL_CLOSED: "polls",
+    ACHIEVEMENT_VALIDATED: "succes",
+    ACHIEVEMENT_REJECTED: "succes",
+    OCRE_TRADE_REQUEST: "ocre",
+    OCRE_TRADE_ACCEPTED: "ocre",
+    OCRE_TRADE_REJECTED: "ocre",
+    FINDER_JOIN_REQUEST: "donjons",
+    FINDER_POST_FULL: "donjons",
+    FINDER_POST_CLOSED: "donjons",
+};
+
+/** Repli par catégorie pour les types génériques (`SYSTEM_INFO` + catégorie explicite). */
+const NOTIFICATION_PREF_KEY_BY_CATEGORY: Partial<Record<NotificationCategory, string>> = {
+    MISSION: "missions",
+    SUCCESS: "ladder",
+    SONGES: "songes",
+    EVENT: "events",
+    POLL: "polls",
+    OCRE: "ocre",
+    DONJONS: "donjons",
+    ADMIN_ALERT: "admin_validations",
+};
+
+/**
+ * Règle **pure** des préférences pour une notification de guilde.
+ * Défaut = ON ; seul un `false` explicite coupe (même patron que le Marché §11.9).
+ * `SYSTEM` reste volontairement non filtrable (informatif).
+ * Les clés `objectifs`, `paliers`, `dofus` et `succes` sont portées par l'activité de guilde
+ * (`shouldNotifyGuildActivity`) ; `succes` est aussi la clé des types `ACHIEVEMENT_*`.
+ */
+export function isNotificationAllowedByPreferences(
+    type: NotificationType,
+    category: NotificationCategory,
+    prefs: unknown,
+): boolean {
+    if (!prefs || typeof prefs !== "object" || Array.isArray(prefs)) return true;
+    const map = prefs as Record<string, unknown>;
+
+    if (category === "MARKET") {
+        return isMarketNotificationEnabled(map, type as MarketNotificationType);
+    }
+
+    // La catégorie finale fait foi (un `EVENT_REMINDER` reclassé `DONJONS` suit `donjons`) ;
+    // seuls les `ACHIEVEMENT_*` gardent leur clé dédiée `succes` au sein de `SUCCESS`.
+    const isAchievement = type === "ACHIEVEMENT_VALIDATED" || type === "ACHIEVEMENT_REJECTED";
+    const key = isAchievement
+        ? NOTIFICATION_PREF_KEY_BY_TYPE[type]
+        : NOTIFICATION_PREF_KEY_BY_CATEGORY[category] ?? NOTIFICATION_PREF_KEY_BY_TYPE[type];
+    if (!key) return true;
+    if (map[key] === false) return false;
+
+    // Rétrocompatibilité : un profil antérieur à la clé `succes` n'avait que `ladder`.
+    if (
+        (type === "ACHIEVEMENT_VALIDATED" || type === "ACHIEVEMENT_REJECTED") &&
+        map.succes === undefined &&
+        map.ladder === false
+    ) {
+        return false;
+    }
+    return true;
 }
 
 /**
@@ -143,7 +248,7 @@ export async function createNotification(
     const input = parsed.data;
 
     try {
-        const finalCategory = input.category ?? inferCategory(input.type, input.title);
+        const finalCategory = resolveNotificationCategory(input.type, input.category);
 
         // Résolution de l'ID interne de guilde (snowflake Discord → id interne) avant toute écriture.
         let internalGuildId: string | null = null;
@@ -185,24 +290,11 @@ export async function createNotification(
             select: { notificationPrefs: true }
         });
 
-        if (profile?.notificationPrefs) {
-            const prefs = profile.notificationPrefs as Record<string, unknown>;
-
-            // Stop if preference is explicitly false
-            if (finalCategory === "MISSION" && prefs.missions === false) return;
-            if (finalCategory === "SUCCESS" && prefs.ladder === false) return;
-            if (finalCategory === "SONGES" && prefs.songes === false) return;
-            if (finalCategory === "EVENT" && prefs.events === false) return;
-            if (finalCategory === "POLL" && prefs.polls === false) return;
-            if (finalCategory === "OCRE" && prefs.ocre === false) return;
-            if (finalCategory === "DONJONS" && prefs.donjons === false) return;
-            if (finalCategory === "ADMIN_ALERT" && prefs.admin_validations === false) return;
-            // §11.9 — Marché : un booléen **par type** (`market.<clé>`),
-            // défaut activé ; seul un `false` explicite coupe la notif.
-            if (
-                finalCategory === "MARKET"
-                && !isMarketNotificationEnabled(prefs, input.type as MarketNotificationType)
-            ) return;
+        if (
+            profile?.notificationPrefs &&
+            !isNotificationAllowedByPreferences(input.type, finalCategory, profile.notificationPrefs)
+        ) {
+            return;
         }
 
         // 2. Create Notification

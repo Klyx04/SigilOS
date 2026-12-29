@@ -67,111 +67,136 @@ function readActivityAsset(metadata: unknown): { imageUrl: string | null; imageK
 
 import { redis } from "@/lib/redis";
 
-export async function getUnifiedGuildActivity(guildId: string, limit = 15): Promise<UnifiedLog[]> {
-    const user = await getUserContext(guildId);
-    // Fail-closed avant le cache Redis (clé de guilde non liée à l'appelant) :
-    // un compte authentifié non membre ne doit pas lire le flux d'une autre guilde.
-    if (!user.isAuthenticated || !user.isMember) return [];
+/**
+ * Déduplique les lectures concurrentes de `notificationPrefs` pour un même profil (Map
+ * d'in-flight) : plusieurs montages / onglets qui pollent au même moment ne déclenchent
+ * qu'une requête profil unique.
+ */
+const inFlightProfilePrefs = new Map<string, Promise<unknown>>();
 
+async function loadNotificationPrefs(profileId: string | undefined): Promise<unknown> {
+    if (!profileId) return null;
+    const existing = inFlightProfilePrefs.get(profileId);
+    if (existing) return existing;
+
+    const promise = db.userProfile
+        .findUnique({ where: { id: profileId }, select: { notificationPrefs: true } })
+        .then((row) => row?.notificationPrefs ?? null)
+        .catch(() => null)
+        .finally(() => {
+            if (inFlightProfilePrefs.get(profileId) === promise) {
+                inFlightProfilePrefs.delete(profileId);
+            }
+        });
+    inFlightProfilePrefs.set(profileId, promise);
+    return promise;
+}
+
+async function loadUnifiedGuildActivity(
+    guildId: string,
+    limit: number,
+    preloadedCache?: string | null,
+): Promise<UnifiedLog[]> {
     const cacheKey = `guild:activity:${guildId}:${limit}`;
 
     try {
-        // 1. Try Redis Cache (30s)
-        const cached = await redis.get(cacheKey).catch(() => null);
+        // 1. Try Redis Cache (30s) — l'appelant public l'a déjà lu (contrôle membre avant cache)
+        const cached = preloadedCache === undefined
+            ? await redis.get(cacheKey).catch(() => null)
+            : preloadedCache;
         if (cached) return JSON.parse(cached) as UnifiedLog[];
 
         const internalGuildId = await getInternalGuildId(guildId);
         if (!internalGuildId) return [];
 
-        // Sequential queries or slim selects to avoid pool starvation
-        const serviceLogs = await db.serviceActivityLog.findMany({
-            where: { guildId: internalGuildId },
-            orderBy: { createdAt: "desc" },
-            take: limit,
-            select: {
-                id: true,
-                module: true,
-                summary: true,
-                createdAt: true,
-                // Asset de l'objet annoncé : rangé ici par `emitGuildActivity` (aucune migration).
-                metadata: true,
-                actor: {
-                    select: {
-                        pseudoDofus: true,
-                        discordNickname: true,
-                        user: { select: { image: true } }
+        // Les 4 sources sont indépendantes : Promise.all au lieu de 4 allers-retours séquentiels.
+        const [serviceLogs, missionSubmissions, ocreTrades, donations] = await Promise.all([
+            db.serviceActivityLog.findMany({
+                where: { guildId: internalGuildId },
+                orderBy: { createdAt: "desc" },
+                take: limit,
+                select: {
+                    id: true,
+                    module: true,
+                    summary: true,
+                    createdAt: true,
+                    // Asset de l'objet annoncé : rangé ici par `emitGuildActivity` (aucune migration).
+                    metadata: true,
+                    actor: {
+                        select: {
+                            pseudoDofus: true,
+                            discordNickname: true,
+                            user: { select: { image: true } }
+                        }
                     }
                 }
-            }
-        });
-
-        const missionSubmissions = await db.submission.findMany({
-            where: { 
-                mission: { guildId: internalGuildId },
-                status: "VALIDATED"
-            },
-            orderBy: { updatedAt: "desc" },
-            take: limit,
-            select: {
-                id: true,
-                updatedAt: true,
-                profile: {
-                    select: {
-                        pseudoDofus: true,
-                        discordNickname: true,
-                        user: { select: { image: true } }
-                    }
+            }),
+            db.submission.findMany({
+                where: {
+                    mission: { guildId: internalGuildId },
+                    status: "VALIDATED"
                 },
-                mission: { select: { title: true } }
-            }
-        });
-
-        const ocreTrades = await db.ocreTradeRequest.findMany({
-            where: { 
-                guildId: internalGuildId,
-                status: "ACCEPTED"
-            },
-            orderBy: { updatedAt: "desc" },
-            take: limit,
-            select: {
-                id: true,
-                updatedAt: true,
-                monsterName: true,
-                requester: {
-                    select: {
-                        pseudoDofus: true,
-                        discordNickname: true,
-                        user: { select: { image: true } }
-                    }
+                orderBy: { updatedAt: "desc" },
+                take: limit,
+                select: {
+                    id: true,
+                    updatedAt: true,
+                    profile: {
+                        select: {
+                            pseudoDofus: true,
+                            discordNickname: true,
+                            user: { select: { image: true } }
+                        }
+                    },
+                    mission: { select: { title: true } }
+                }
+            }),
+            db.ocreTradeRequest.findMany({
+                where: {
+                    guildId: internalGuildId,
+                    status: "ACCEPTED"
                 },
-                target: {
-                    select: {
-                        pseudoDofus: true
+                orderBy: { updatedAt: "desc" },
+                take: limit,
+                select: {
+                    id: true,
+                    updatedAt: true,
+                    monsterName: true,
+                    requester: {
+                        select: {
+                            pseudoDofus: true,
+                            discordNickname: true,
+                            user: { select: { image: true } }
+                        }
+                    },
+                    target: {
+                        select: {
+                            pseudoDofus: true
+                        }
                     }
                 }
-            }
-        });
-
-        const donations = await db.kamaDonation.findMany({
-            where: {
-                guildId: internalGuildId,
-                status: "VALIDATED"
-            },
-            orderBy: { updatedAt: "desc" },
-            take: limit,
-            select: {
-                id: true,
-                updatedAt: true,
-                amount: true,
-                profile: {
-                    select: {
-                        pseudoDofus: true,
-                        discordNickname: true,
-                        user: { select: { image: true } }
+            }),
+            db.kamaDonation.findMany({
+                where: {
+                    guildId: internalGuildId,
+                    status: "VALIDATED"
+                },
+                orderBy: { updatedAt: "desc" },
+                take: limit,
+                select: {
+                    id: true,
+                    updatedAt: true,
+                    amount: true,
+                    profile: {
+                        select: {
+                            pseudoDofus: true,
+                            discordNickname: true,
+                            user: { select: { image: true } }
+                        }
                     }
                 }
-            }
-        });
+            }),
+        ]);
 
         const unified: UnifiedLog[] = [];
 
@@ -248,6 +273,18 @@ export async function getUnifiedGuildActivity(guildId: string, limit = 15): Prom
     }
 }
 
+export async function getUnifiedGuildActivity(guildId: string, limit = 15): Promise<UnifiedLog[]> {
+    const user = await getUserContext(guildId);
+    // Fail-closed avant le cache Redis (clé de guilde non liée à l'appelant) :
+    // un compte authentifié non membre ne doit pas lire le flux d'une autre guilde.
+    if (!user.isAuthenticated || !user.isMember) return [];
+
+    const cacheKey = `guild:activity:${guildId}:${limit}`;
+    const cached = await redis.get(cacheKey).catch(() => null);
+    if (cached) return JSON.parse(cached) as UnifiedLog[];
+    return loadUnifiedGuildActivity(guildId, limit, null);
+}
+
 /**
  * Chantier **N**, lot **N-3** — les lignes du flux **visibles pour ce membre**, filtrées par **ses**
  * préférences d'annonce (`UserProfile.notificationPrefs`, règle pure `shouldNotifyGuildActivity`).
@@ -262,15 +299,11 @@ export async function getGuildActivityToasts(guildId: string, limit = 6): Promis
     const user = await getUserContext(guildId);
     if (!user.isAuthenticated || !user.isMember) return [];
 
-    const prefs = user.profileId
-        ? (
-              await db.userProfile
-                  .findUnique({ where: { id: user.profileId }, select: { notificationPrefs: true } })
-                  .catch(() => null)
-          )?.notificationPrefs
-        : null;
-
-    const lines = await getUnifiedGuildActivity(guildId, limit);
+    // Préférences du membre (une requête, dédupliquée par Map) et flux en parallèle.
+    const [prefs, lines] = await Promise.all([
+        loadNotificationPrefs(user.profileId),
+        loadUnifiedGuildActivity(guildId, limit),
+    ]);
     return lines.filter((line) => {
         const kind = resolveGuildActivityKind(line.type);
         if (!kind) return true;

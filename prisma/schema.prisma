@@ -630,12 +630,15 @@ model UserSkin {
   createdAt        DateTime    @default(now())
   updatedAt        DateTime    @default(now()) @updatedAt
   discordMessageId String?     @unique
+  /// Dernier contrôle de santé de l'URL source (404/410 → skin retiré de la galerie).
+  skinHealthCheckedAt DateTime?
   votes            SkinVote[]
   profile          UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
 
   @@index([profileId])
   @@index([url])
   @@index([discordMessageId])
+  @@index([skinHealthCheckedAt])
 }
 
 model SkinVote {

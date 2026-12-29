@@ -96,6 +96,16 @@ export const STUFF_REFRESH_CRON_SCHEDULERS: readonly CronSchedulerSpec[] = [
     },
 ];
 
+/** File `sigilos-skin-cleanup` (skin-cleanup-worker). */
+export const SKIN_CLEANUP_CRON_SCHEDULERS: readonly CronSchedulerSpec[] = [
+    {
+        id: "skin-cleanup",
+        name: "skin-cleanup",
+        pattern: "15 4 * * *",
+        opts: { removeOnComplete: 5, removeOnFail: 3 },
+    },
+];
+
 /**
  * Enregistre (ou met à jour) les schedulers d'une file.
  *

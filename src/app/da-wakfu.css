@@ -9544,3 +9544,129 @@ html.light [data-da="wakfu"] .da-profil-hero::before {
   border-radius: 8px 4px 8px 4px;
   background: var(--da-field);
 }
+
+
+/* ── Galerie Skins — modale détail (visuel animé, palette, équipement local) ── */
+.da-skin-modal-body {
+  background: var(--da-card, var(--surface));
+  color: var(--da-ink, var(--foreground));
+}
+.da-skin-stage {
+  background:
+    radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--da-acc2) 16%, transparent) 0, transparent 62%),
+    var(--da-field, var(--surface));
+  border: 1.5px solid var(--da-outline, var(--border-strong));
+  border-radius: 10px 5px 10px 5px;
+}
+.da-skin-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border: 1px solid var(--da-line, var(--border));
+  border-radius: 7px 4px 7px 4px;
+  background: var(--da-card, var(--surface));
+  color: var(--da-ink, var(--foreground));
+  font-size: 11px;
+  font-weight: 600;
+}
+.da-skin-title {
+  margin: 0;
+  font-family: var(--da-font-title, inherit);
+  font-size: clamp(1.8rem, 3vw, 2.35rem);
+  font-weight: 700;
+  line-height: 1.02;
+  color: var(--da-ink, var(--foreground));
+}
+.da-skin-section-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--da-muted, var(--muted-foreground));
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.da-skin-color {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 1.5px solid var(--da-line, var(--border));
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field, var(--surface));
+  cursor: pointer;
+}
+.da-skin-color:hover { border-color: var(--da-outline, var(--border-strong)); }
+.da-skin-swatch {
+  width: 34px;
+  height: 34px;
+  border-radius: 7px 4px 7px 4px;
+  border: 1.5px solid var(--da-outline, var(--border-strong));
+  flex-shrink: 0;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--da-bg) 35%, transparent);
+}
+.da-skin-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 1.5px solid var(--da-line, var(--border));
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field, var(--surface));
+  text-decoration: none;
+}
+.da-skin-item-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border: 1px solid var(--da-line, var(--border));
+  border-radius: 7px 4px 7px 4px;
+  background: var(--da-card, var(--surface));
+  overflow: hidden;
+}
+.da-skin-action {
+  min-height: 38px;
+  border-color: var(--da-outline, var(--border-strong));
+  background: var(--da-field, var(--surface));
+  color: var(--da-ink, var(--foreground));
+  font-weight: 600;
+}
+.da-skin-action:hover { background: var(--da-card, var(--surface)); }
+.da-skin-discord {
+  background: var(--da-acc2, var(--accent));
+  border-color: var(--da-outline, var(--border-strong));
+  color: var(--da-on, var(--accent-foreground));
+}
+.da-skin-discord:hover { background: color-mix(in srgb, var(--da-acc2, var(--accent)) 86%, var(--da-card, var(--surface))); color: var(--da-on, var(--accent-foreground)); }
+.da-skin-tool {
+  min-height: 36px;
+  border-color: var(--da-line, var(--border));
+  background: var(--da-field, var(--surface));
+  color: var(--da-ink, var(--foreground));
+  font-weight: 600;
+}
+.da-skin-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1.5px solid var(--da-line, var(--border));
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field, var(--surface));
+}
+.da-skin-toggle-btn {
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 6px 3px 6px 3px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--da-muted, var(--muted-foreground));
+  cursor: pointer;
+}
+.da-skin-toggle-btn[aria-pressed="true"] {
+  background: var(--da-card, var(--surface));
+  color: var(--da-ink, var(--foreground));
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline, var(--border-strong)) 35%, transparent);
+}

@@ -21,6 +21,7 @@ import { logger } from "@/lib/logger";
 import { getGameDisplayName } from "@/lib/display-name";
 import { getAppBaseUrl } from "@/lib/utils";
 import { galleryBuildThumbnail } from "@/lib/gallery-build-mappers";
+import { resolveLocalItemIconUrl } from "@/lib/ressources/item-icon-url";
 import {
     ensureGuildGalleryBuilds,
     upsertGalleryBuildFromLink,
@@ -841,24 +842,62 @@ export async function getSkinGalleryPage(
             db.userSkin.count({ where })
         ]);
 
-        const mappedSkins: GallerySkin[] = skins.map(s => ({
-            id: s.id,
-            name: s.name,
-            url: s.url,
-            provider: s.provider,
-            thumbnailUrl: s.thumbnailUrl,
-            equipment: s.equipment,
-            colors: s.colors,
-            metadata: s.metadata,
-            author: {
-                id: s.profile.id,
-                name: getGameDisplayName(s.profile),
-                image: s.profile.user.image
-            },
-            votesCount: s._count.votes,
-            hasVoted: s.votes.length > 0,
-            createdAt: s.createdAt
-        }));
+        /**
+         * Équipements des skins → **base locale `GameItem`** : icône officielle locale (sans
+         * hotlink Barbofus), niveau, type et lien fiche Encyclopédie quand l'objet existe.
+         */
+        const equipmentNames = [...new Set(
+            skins.flatMap((s) =>
+                Array.isArray(s.equipment)
+                    ? (s.equipment as Array<{ name?: string }>).map((eq) => String(eq?.name || "").trim()).filter(Boolean)
+                    : [],
+            ),
+        )].slice(0, 200);
+        const localItems = equipmentNames.length > 0
+            ? await db.gameItem.findMany({
+                where: { name: { in: equipmentNames } },
+                select: { ankamaId: true, name: true, typeName: true, level: true, updatedAt: true },
+            })
+            : [];
+        const localByName = new Map(localItems.map((item) => [item.name.toLowerCase(), item]));
+
+        const mappedSkins: GallerySkin[] = skins.map((s) => {
+            const equipment = Array.isArray(s.equipment)
+                ? (s.equipment as Array<Record<string, unknown>>).map((eq) => {
+                    const name = String(eq?.name || "");
+                    const local = localByName.get(name.toLowerCase());
+                    if (!local) return eq;
+                    return {
+                        ...eq,
+                        local: {
+                            ankamaId: local.ankamaId,
+                            typeName: local.typeName,
+                            level: local.level,
+                            iconUrl: resolveLocalItemIconUrl(local.ankamaId, local.updatedAt),
+                            href: `/dashboard/${guildId}/ressources/encyclopedie/${local.ankamaId}`,
+                        },
+                    };
+                })
+                : s.equipment;
+            return {
+                id: s.id,
+                name: s.name,
+                url: s.url,
+                provider: s.provider,
+                thumbnailUrl: s.thumbnailUrl,
+                equipment,
+                colors: s.colors,
+                metadata: s.metadata,
+                author: {
+                    id: s.profile.id,
+                    name: getGameDisplayName(s.profile),
+                    image: s.profile.user.image,
+                },
+                votesCount: s._count.votes,
+                hasVoted: s.votes.length > 0,
+                createdAt: s.createdAt,
+            };
+        });
 
         const hasMore = offset + PAGE_SIZE < total;
 

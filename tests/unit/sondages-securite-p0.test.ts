@@ -37,7 +37,7 @@ vi.mock("@/server/actions/user-actions", () => ({
 }));
 vi.mock("@/server/actions/module-actions", () => ({ isModuleEnabled: vi.fn() }));
 vi.mock("@/server/actions/audit-actions", () => ({ createAuditLog: vi.fn() }));
-vi.mock("@/server/actions/notification-actions", () => ({ createNotification: vi.fn() }));
+vi.mock("@/server/notifications/create", () => ({ createNotification: vi.fn() }));
 vi.mock("@/server/guards", () => ({ requireGuildConfigAccess: vi.fn() }));
 vi.mock("@/server/guild-id", () => ({ getInternalGuildId: vi.fn() }));
 vi.mock("@/server/discord", () => ({
@@ -94,7 +94,7 @@ import { rateLimit } from "@/lib/ratelimit";
 import { checkGuildPermission, getUserContext } from "@/server/actions/user-actions";
 import { isModuleEnabled } from "@/server/actions/module-actions";
 import { createAuditLog } from "@/server/actions/audit-actions";
-import { createNotification } from "@/server/actions/notification-actions";
+import { createNotification } from "@/server/notifications/create";
 import { requireGuildConfigAccess } from "@/server/guards";
 import { getInternalGuildId } from "@/server/guild-id";
 import { deleteChannelMessage, validateChannelBelongsToGuild } from "@/server/discord";

@@ -1,10 +1,10 @@
 "use client";
-// dark-locked — module volontairement sombre (worldmap V2) : ne PAS utiliser les tokens thème-aware ici.
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { MapOverlayCloseButton } from "./map-overlay-panel";
 import {
-    X, Sword, Users, Trophy, ChevronDown, CheckCircle2, Circle, Info, Loader2,
+    Sword, Users, Trophy, ChevronDown, CheckCircle2, Circle, Info, Loader2,
     MapPin, Crown, ChevronRight, Compass, ArrowUpRight, Copy, Check, Swords, Target, ScrollText,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -43,7 +43,7 @@ interface Dungeon {
 interface AchievementDirectory {
     achievementId: string;
     achievementName: string;
-    /** 🐛 Mécanique réelle du succès (DofusDB) — même contenu que la fiche publique. */
+    /** Mécanique réelle du succès (DofusDB) — même contenu que la fiche publique. */
     description?: string | null;
     iconUrl: string | null;
     points: number;
@@ -95,8 +95,8 @@ function SpellIcon({ spell }: { spell: any }) {
 function MemberPill({ member, isMissing }: { member: any; isMissing?: boolean }) {
     const classInfo = member.classe ? getClass(member.classe) : null;
     return (
-        <div className={`flex min-w-0 items-center gap-2 rounded-lg border px-2 py-1.5 ${isMissing ? "bg-background/60 border-border" : "bg-emerald-500/5 border-emerald-500/10 opacity-80"}`}>
-            <div className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-black/40">
+        <div className={`flex min-w-0 items-center gap-2 rounded-lg border px-2 py-1.5 ${isMissing ? "bg-background/60 border-border" : "bg-success/5 border-success/10 opacity-80"}`}>
+            <div className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-background/40">
                 {member.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={member.imageUrl} alt="" className="h-full w-full object-cover" />
@@ -295,14 +295,17 @@ export function DungeonDetailModal({ isOpen, onClose, dungeons, guildId, isPubli
             <Dialog open={isOpen} onOpenChange={(open) => { if (!open && !monsterFiche) onClose(); }}>
                 <DialogContent
                     showCloseButton={false}
-                    className="flex h-[min(820px,calc(100dvh-1.5rem))] w-[min(70rem,calc(100vw-1.5rem))] max-w-none flex-col gap-0 overflow-hidden rounded-xl border border-border bg-background p-0 text-foreground shadow-xl"
+                    overlayClassName="da-map-scrim"
+                    data-da="wakfu"
+                    data-block="emeraude"
+                    className="da-portal da-map-panel flex h-[min(820px,calc(100dvh-1.5rem))] w-[min(70rem,calc(100vw-1.5rem))] max-w-none flex-col gap-0 overflow-hidden p-0 text-foreground"
                 >
                     <DialogTitle className="sr-only">
                         {title} — {payload?.name ?? rawDungeonName(selectedVariant?.name)}
                     </DialogTitle>
 
                     {/* En-tête */}
-                    <header className="relative shrink-0 border-b border-border bg-surface/60 px-4 py-4 sm:px-6">
+                    <header className="da-map-chrome relative shrink-0 px-4 py-4 sm:px-6">
                         <div className="flex flex-wrap items-start gap-4 pr-10">
                             <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-background p-1.5 sm:h-24 sm:w-24">
                                 {payload?.boss ? (
@@ -318,7 +321,7 @@ export function DungeonDetailModal({ isOpen, onClose, dungeons, guildId, isPubli
                             </div>
                             <div className="min-w-0 flex-1">
                                 <div className="mb-1 flex flex-wrap items-center gap-2">
-                                    <span className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${payload?.kind === "titan" ? "border-amber-500/30 bg-amber-500/10 text-amber-300" : "border-border bg-background text-muted-foreground"}`}>
+                                    <span className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${payload?.kind === "titan" ? "border-warning/30 bg-warning/10 text-warning" : "border-border bg-background text-muted-foreground"}`}>
                                         {payload?.kind === "titan" ? <Crown size={11} aria-hidden="true" /> : null}
                                         {kindLabel}
                                     </span>
@@ -326,7 +329,7 @@ export function DungeonDetailModal({ isOpen, onClose, dungeons, guildId, isPubli
                                         Niv. {payload?.level || "?"}
                                     </span>
                                     {payload?.isAdventure && (
-                                        <span className="rounded-md border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-sky-300">
+                                        <span className="rounded-md border border-info/30 bg-info/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-info">
                                             Mode aventure
                                         </span>
                                     )}
@@ -365,7 +368,7 @@ export function DungeonDetailModal({ isOpen, onClose, dungeons, guildId, isPubli
                                                 title="Copier la commande /travel"
                                             >
                                                 [{payload.location.x}, {payload.location.y}]
-                                                {copiedTravel ? <Check size={11} className="text-emerald-400" aria-hidden="true" /> : <Copy size={11} className="opacity-60" aria-hidden="true" />}
+                                                {copiedTravel ? <Check size={11} className="text-success" aria-hidden="true" /> : <Copy size={11} className="opacity-60" aria-hidden="true" />}
                                             </button>
                                         )}
                                     </div>
@@ -426,14 +429,11 @@ export function DungeonDetailModal({ isOpen, onClose, dungeons, guildId, isPubli
                             </div>
                         )}
 
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            aria-label="Fermer"
-                            className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                            <X size={18} aria-hidden="true" />
-                        </button>
+                        <MapOverlayCloseButton
+                            onClose={onClose}
+                            label="Fermer la fiche du donjon"
+                            className="absolute right-3 top-3"
+                        />
                     </header>
 
                     {/* Corps */}
@@ -479,7 +479,7 @@ export function DungeonDetailModal({ isOpen, onClose, dungeons, guildId, isPubli
                                     {canShowGuildMembers && payload.createGroupHref && (
                                         <Link
                                             href={payload.createGroupHref}
-                                            className="ml-auto inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-amber-600 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                            className="ml-auto inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-warning px-4 py-2 text-xs font-bold text-foreground transition-colors hover:bg-warning focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                         >
                                             Créer un groupe <ChevronRight size={14} aria-hidden="true" />
                                         </Link>
@@ -487,7 +487,7 @@ export function DungeonDetailModal({ isOpen, onClose, dungeons, guildId, isPubli
                                 </div>
 
                                 {/* Onglets */}
-                                <div className="flex items-center gap-1 overflow-x-auto border-b border-border no-scrollbar" role="tablist" aria-label="Sections de la fiche">
+                                <div className="da-map-tabs overflow-x-auto no-scrollbar" role="tablist" aria-label="Sections de la fiche">
                                     {tabs.map((tab) => {
                                         const active = activeTab === tab.id;
                                         return (
@@ -497,7 +497,7 @@ export function DungeonDetailModal({ isOpen, onClose, dungeons, guildId, isPubli
                                                 role="tab"
                                                 aria-selected={active}
                                                 onClick={() => setActiveTab(tab.id)}
-                                                className={`mb-[-1px] flex min-h-10 shrink-0 items-center gap-2 border-b-2 px-3 py-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${active ? "border-foreground/70 text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+                                                className="da-map-tab flex min-h-10 shrink-0 items-center gap-2"
                                             >
                                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                                 <img src={tab.icon} alt="" className={`h-4 w-4 object-contain ${active ? "" : "opacity-60"}`} />
@@ -572,7 +572,7 @@ export function DungeonDetailModal({ isOpen, onClose, dungeons, guildId, isPubli
                                                                             ))}
                                                                         </ul>
                                                                     ) : spell.description ? (
-                                                                        <p className="mt-1 text-[11px] italic leading-relaxed text-muted-foreground">{cleanDofusText(spell.description)}</p>
+                                                                        <p className="mt-1 text-[11px]  leading-relaxed text-muted-foreground">{cleanDofusText(spell.description)}</p>
                                                                     ) : null}
                                                                 </div>
                                                             </article>
@@ -603,7 +603,7 @@ export function DungeonDetailModal({ isOpen, onClose, dungeons, guildId, isPubli
                                                     {img}
                                                     <div className="min-w-0 flex-1">
                                                         <p className="flex items-center gap-1.5 truncate text-xs font-semibold text-foreground">
-                                                            {monster.isBoss && <Crown size={12} className="shrink-0 text-amber-400" aria-hidden="true" />}
+                                                            {monster.isBoss && <Crown size={12} className="shrink-0 text-warning" aria-hidden="true" />}
                                                             {monster.name}
                                                         </p>
                                                         <p className="truncate text-[11px] text-muted-foreground">
@@ -678,7 +678,7 @@ export function DungeonDetailModal({ isOpen, onClose, dungeons, guildId, isPubli
                                         ) : directoryData.length === 0 ? (
                                             <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-surface/40 px-4 py-12 text-center">
                                                 <Trophy size={22} className="text-muted-foreground/50" aria-hidden="true" />
-                                                <p className="text-xs font-medium italic text-muted-foreground">Aucun succès répertorié pour ce donjon.</p>
+                                                <p className="text-xs font-medium  text-muted-foreground">Aucun succès répertorié pour ce donjon.</p>
                                             </div>
                                         ) : (
                                             directoryData.map((achv) => {
@@ -709,7 +709,7 @@ export function DungeonDetailModal({ isOpen, onClose, dungeons, guildId, isPubli
                                                                         </p>
                                                                     )}
                                                                     <div className="mt-1 flex flex-wrap items-center gap-2">
-                                                                        <span className="rounded-md border border-amber-500/20 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
+                                                                        <span className="rounded-md border border-warning/20 bg-warning/10 px-1.5 py-0.5 text-[10px] font-semibold text-warning">
                                                                             {achv.points} PTS
                                                                         </span>
                                                                         {canShowGuildMembers && total > 0 && (
@@ -727,7 +727,7 @@ export function DungeonDetailModal({ isOpen, onClose, dungeons, guildId, isPubli
                                                         {canShowGuildMembers && isExpanded && (
                                                             <div className="grid grid-cols-1 gap-4 border-t border-border px-3 py-3 md:grid-cols-2">
                                                                 <div className="min-w-0 space-y-2">
-                                                                    <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wide text-rose-400">
+                                                                    <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wide text-danger">
                                                                         <span className="flex items-center gap-1"><Circle size={7} fill="currentColor" aria-hidden="true" /> Cherchent encore</span>
                                                                         <span>{achv.missing.length}</span>
                                                                     </div>
@@ -735,12 +735,12 @@ export function DungeonDetailModal({ isOpen, onClose, dungeons, guildId, isPubli
                                                                         {achv.missing.length > 0 ? achv.missing.map((member) => (
                                                                             <MemberPill key={member.id} member={member} isMissing />
                                                                         )) : (
-                                                                            <p className="py-2 text-[11px] italic text-muted-foreground">Tout le monde a validé.</p>
+                                                                            <p className="py-2 text-[11px]  text-muted-foreground">Tout le monde a validé.</p>
                                                                         )}
                                                                     </div>
                                                                 </div>
                                                                 <div className="min-w-0 space-y-2">
-                                                                    <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wide text-emerald-400">
+                                                                    <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wide text-success">
                                                                         <span className="flex items-center gap-1"><CheckCircle2 size={7} fill="currentColor" aria-hidden="true" /> Déjà validé</span>
                                                                         <span>{achv.hasCompleted.length}</span>
                                                                     </div>
@@ -748,7 +748,7 @@ export function DungeonDetailModal({ isOpen, onClose, dungeons, guildId, isPubli
                                                                         {achv.hasCompleted.length > 0 ? achv.hasCompleted.map((member) => (
                                                                             <MemberPill key={member.id} member={member} />
                                                                         )) : (
-                                                                            <p className="py-2 text-[11px] italic text-muted-foreground">Aucun succès validé.</p>
+                                                                            <p className="py-2 text-[11px]  text-muted-foreground">Aucun succès validé.</p>
                                                                         )}
                                                                     </div>
                                                                 </div>
@@ -765,7 +765,7 @@ export function DungeonDetailModal({ isOpen, onClose, dungeons, guildId, isPubli
                     </div>
 
                     {/* Pied */}
-                    <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-surface/60 px-4 py-3 sm:px-6">
+                    <footer className="da-map-footer px-4 py-3 sm:px-6">
                         <p className="flex min-w-0 items-center gap-2 text-[11px] text-muted-foreground">
                             <Users size={13} className="shrink-0 opacity-70" aria-hidden="true" />
                             {canShowGuildMembers
@@ -775,7 +775,7 @@ export function DungeonDetailModal({ isOpen, onClose, dungeons, guildId, isPubli
                         {payload?.dbDungeon && !isPublic && canShowGuildMembers && payload.createGroupHref && (
                             <Link
                                 href={payload.createGroupHref}
-                                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-amber-600 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-warning px-4 py-2 text-xs font-bold text-foreground transition-colors hover:bg-warning focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             >
                                 Créer un groupe <ChevronRight size={14} aria-hidden="true" />
                             </Link>

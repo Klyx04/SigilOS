@@ -5,6 +5,7 @@ import { getAppBaseUrl } from "@/lib/utils";
 import { JsonLd } from "@/components/shared/json-ld";
 import { PublicHeader } from "@/components/layout/public-header";
 import { GalacticFooter } from "@/components/layout/galactic-footer";
+import { DaWakfuFilters } from "@/components/da/DaWakfuFilters";
 import { WorldmapLandingPublicClient } from "./_components/WorldmapLandingPublicClient";
 import { getServerI18n } from "@/lib/i18n/server";
 
@@ -97,25 +98,29 @@ export default async function CarteduMondePage({ searchParams }: Props) {
   ];
 
   return (
-    <>
+    <div
+      data-da="wakfu"
+      data-block="emeraude"
+      className="da-public da-grain da-map-page da-worldmap-page flex min-h-screen flex-col bg-background text-foreground"
+    >
+      <DaWakfuFilters />
       <JsonLd id="json-ld-carte-du-monde" data={jsonLdData} nonce={nonce} />
-      <div className="registre min-h-screen flex flex-col bg-background text-foreground">
-        <PublicHeader
-          activePage="carte-du-monde"
-          user={user ? { name: user.name ?? undefined, image: user.image ?? undefined } : undefined}
+      <PublicHeader
+        activePage="carte-du-monde"
+        surface="wakfu"
+        user={user ? { name: user.name ?? undefined, image: user.image ?? undefined } : undefined}
+      />
+      <main className="flex-1">
+        <WorldmapLandingPublicClient
+          isPlay={isPlay}
+          initialX={xNum}
+          initialY={yNum}
+          initialZoom={zoomNum}
+          initialWorldId={worldIdNum}
+          initialZoneIds={initialZoneIds}
         />
-        <main className="flex-1">
-          <WorldmapLandingPublicClient
-            isPlay={isPlay}
-            initialX={xNum}
-            initialY={yNum}
-            initialZoom={zoomNum}
-            initialWorldId={worldIdNum}
-            initialZoneIds={initialZoneIds}
-          />
-        </main>
-        {!isPlay && <GalacticFooter />}
-      </div>
-    </>
+      </main>
+      {!isPlay && <GalacticFooter />}
+    </div>
   );
 }

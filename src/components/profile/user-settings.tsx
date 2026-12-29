@@ -51,6 +51,7 @@ interface NotificationPrefs {
     donjons: boolean;
     events: boolean;
     ladder: boolean;
+    succes: boolean;
     paliers: boolean;
     objectifs: boolean;
     dofus: boolean;
@@ -78,7 +79,7 @@ function buildMarketPrefs(prefs?: NotificationPrefs | null): Required<MarketNoti
 /* ── Groupes de notifications ─────────────────────────────────────────────── */
 
 const GUILD_NOTIF_KEYS = ["missions", "songes", "donjons", "events", "objectifs", "polls", "ocre"] as const;
-const PROGRESS_NOTIF_KEYS = ["ladder", "paliers", "dofus"] as const;
+const PROGRESS_NOTIF_KEYS = ["ladder", "succes", "paliers", "dofus"] as const;
 
 const NOTIF_LABELS: Record<string, string> = {
     missions: "Missions",
@@ -89,6 +90,7 @@ const NOTIF_LABELS: Record<string, string> = {
     polls: "Sondages",
     ocre: "Quête Ocre",
     ladder: "Succès & Ladder",
+    succes: "Succès validés",
     paliers: "Paliers de points",
     dofus: "Dofus validés",
 };
@@ -140,6 +142,7 @@ export function UserSettings({
         donjons: notificationPrefs?.donjons ?? true,
         events: notificationPrefs?.events ?? true,
         ladder: notificationPrefs?.ladder ?? true,
+        succes: notificationPrefs?.succes ?? true,
         paliers: notificationPrefs?.paliers ?? true,
         objectifs: notificationPrefs?.objectifs ?? true,
         dofus: notificationPrefs?.dofus ?? true,
@@ -420,7 +423,7 @@ export function UserSettings({
                                     onClick={() => toggleExpand("progress")}
                                 >
                                     <p className="text-sm font-semibold text-foreground">Classement & Succès</p>
-                                    <p className="text-caption text-muted-foreground truncate">Ladder, paliers, dofus validés</p>
+                                    <p className="text-caption text-muted-foreground truncate">Ladder, succès, paliers, dofus validés</p>
                                 </button>
                                 <Switch
                                     checked={isGroupOn(PROGRESS_NOTIF_KEYS)}

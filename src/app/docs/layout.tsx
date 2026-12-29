@@ -2,11 +2,13 @@ import { PublicHeader } from "@/components/layout/public-header";
 import { auth } from "@/auth";
 import { GalacticFooter } from "@/components/layout/galactic-footer";
 import Link from "next/link";
-import { FileText } from "lucide-react";
+import { BookOpen, FileText } from "lucide-react";
 import { redirect } from "next/navigation";
 import { DocsSearch } from "@/components/doc/docs-search";
 import { cn } from "@/lib/utils";
 import { getDocMeta, CATEGORY_META } from "@/lib/doc-meta";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
+import { DaWakfuFilters } from "@/components/da/DaWakfuFilters";
 
 export default async function DocsLayout({
     children,
@@ -15,7 +17,7 @@ export default async function DocsLayout({
 }) {
     const session = await auth();
 
-    // 🔒 Security: Require Auth
+    // Security: Require Auth
     if (!session?.user?.id) {
         redirect("/api/auth/signin?callbackUrl=/docs");
     }
@@ -38,24 +40,30 @@ export default async function DocsLayout({
     // Check if user is member of at least one guild
     if (!user.isAuthenticated || userGuilds.length === 0) {
         return (
-            <div className="registre relative min-h-screen landing-theme bg-background selection:bg-success/30 font-sans flex flex-col">
+            <div
+                data-da="wakfu"
+                data-block="emeraude"
+                className="da-public da-grain relative min-h-dvh landing-theme bg-background selection:bg-success/30 font-sans flex flex-col"
+            >
+                <DaWakfuFilters />
                 <PublicHeader
                     user={session?.user ? { ...session.user, emailVerified: null } as any : undefined}
+                    surface="wakfu"
                 />
 
                 {/* État « accès réservé » — un panneau lisible, pas un hero centré. */}
                 <main className="reg-shell flex-1 py-14 sm:py-20">
-                    <div className="reg-panel max-w-2xl p-6 sm:p-8">
-                        <p className="reg-eyebrow">Documentation</p>
-                        <h1 className="mt-3 text-2xl font-semibold text-foreground">Accès réservé</h1>
-                        <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
+                    <div className="da-docs-panel max-w-2xl p-6 sm:p-8">
+                        <p className="da-docs-kicker">Documentation</p>
+                        <h1 className="da-docs-title da-docs-title-sm mt-3">Accès réservé</h1>
+                        <p className="da-docs-lead mt-3">
                             Le centre de documentation est réservé aux membres des guildes partenaires de SigilOS.
                         </p>
                         <div className="mt-6 flex flex-wrap gap-3">
-                            <Link href="/guilds" className="reg-btn reg-btn-primary">
+                            <Link href="/guilds" className="da-docs-btn" data-variant="main">
                                 Explorer l&apos;annuaire des guildes
                             </Link>
-                            <Link href="/" className="reg-btn reg-btn-secondary">
+                            <Link href="/" className="da-docs-btn">
                                 Retour à l&apos;accueil
                             </Link>
                         </div>
@@ -104,8 +112,52 @@ export default async function DocsLayout({
         return a.localeCompare(b);
     });
 
+    const categoryNav = (
+        <nav className="space-y-6" aria-label="Catégories de documentation">
+            {categories.map(category => {
+                const catMeta = CATEGORY_META[category] || {
+                    icon: FileText
+                };
+                const CategoryIcon = catMeta.icon;
+
+                return (
+                    <div key={category} className="da-docs-nav-section">
+                        <div className="da-docs-nav-head">
+                            <CategoryIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            <h4 className="truncate">{category}</h4>
+                        </div>
+
+                        <ul className="da-docs-nav-list">
+                            {groupedDocs[category].map(doc => {
+                                const isSubPage = doc.slug.includes("/");
+                                const docMeta = getDocMeta(doc.slug);
+                                const DocIcon = docMeta.icon;
+
+                                return (
+                                    <li key={doc.id}>
+                                        <Link
+                                            href={`/docs/${doc.slug}`}
+                                            className={cn("da-docs-nav-link", isSubPage && "ml-3")}
+                                            title={doc.title}
+                                        >
+                                            <DocIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                            <span className="min-w-0 leading-snug line-clamp-2">{doc.title}</span>
+                                        </Link>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </div>
+                );
+            })}
+        </nav>
+    );
+
     return (
-        <div className="flex h-screen h-[100dvh] overflow-hidden bg-background font-sans selection:bg-success/30 text-foreground fixed inset-0 landing-theme dashboard-layout">
+        <div
+            {...DA_DASHBOARD_SCOPE}
+            className="da-portal da-grain da-docs-layout flex h-[100dvh] overflow-hidden bg-background font-sans selection:bg-success/30 text-foreground fixed inset-0 landing-theme dashboard-layout"
+        >
             {/* 1. DESKTOP SIDEBAR */}
             <div className="hidden md:flex w-[280px] flex-col fixed inset-y-0 z-50">
                 <AppSidebar
@@ -132,65 +184,38 @@ export default async function DocsLayout({
 
                 {/* Scrollable Content */}
                 <main className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar" id="docs-main-scroll">
-                    {/* La doc est dans le scope du registre ; la coque dashboard (AppSidebar/TopNav) reste hors scope. */}
-                    <div className="registre w-full max-w-[1750px] mx-auto px-4 sm:px-8 py-8 flex flex-col lg:flex-row gap-8 xl:gap-10 relative items-start">
-                        
-                        {/* Docs Category Sidebar (Integrated & Premium) */}
-                        <aside className="hidden lg:block w-72 xl:w-80 shrink-0 sticky top-6 max-h-[calc(100vh-8rem)] overflow-y-auto scrollbar-thin scrollbar-thumb-white/5 pr-1">
-                            <div className="space-y-10">
+                    <div className="da-docs-shell w-full max-w-[1750px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col lg:flex-row gap-6 xl:gap-8 relative items-start">
+
+                        {/* Navigation mobile de la documentation (catégories + recherche) */}
+                        <details className="da-docs-mobile-nav lg:hidden w-full">
+                            <summary>
+                                <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                Parcourir la documentation
+                            </summary>
+                            <div className="da-docs-mobile-body">
+                                <div>
+                                    <p className="da-docs-sidebar-title">Rechercher</p>
+                                    <DocsSearch guildId={guildId} />
+                                </div>
+                                {categoryNav}
+                            </div>
+                        </details>
+
+                        {/* Docs Category Sidebar */}
+                        <aside className="da-docs-sidebar hidden lg:block w-72 xl:w-80 shrink-0 sticky top-6 max-h-[calc(100dvh-8rem)] overflow-y-auto scrollbar-thin pr-1">
+                            <div className="space-y-8">
                                 {/* Search Section */}
                                 <div>
-                                    <h4 className="mb-3 text-[11px] font-semibold text-muted-foreground">Navigation</h4>
+                                    <p className="da-docs-sidebar-title">Navigation</p>
                                     <DocsSearch guildId={guildId} />
                                 </div>
 
                                 {/* Categories Navigation */}
-                                <nav className="space-y-8">
-                                    {categories.map(category => {
-                                        const catMeta = CATEGORY_META[category] || {
-                                            icon: FileText
-                                        };
-                                        const CategoryIcon = catMeta.icon;
-
-                                        return (
-                                            <div key={category} className="space-y-2">
-                                                <div className="flex items-center gap-2 border-b border-border pb-1.5">
-                                                    <CategoryIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                                                    <h4 className="truncate text-[12px] font-semibold text-muted-foreground">{category}</h4>
-                                                </div>
-                                                
-                                                <ul className="space-y-0.5">
-                                                    {groupedDocs[category].map(doc => {
-                                                        const isSubPage = doc.slug.includes("/");
-                                                        const docMeta = getDocMeta(doc.slug);
-                                                        const DocIcon = docMeta.icon;
-
-                                                        return (
-                                                            <li key={doc.id}>
-                                                                <Link
-                                                                    href={`/docs/${doc.slug}`}
-                                                                    className={cn(
-                                                                        "flex items-start gap-2 border-l-2 border-transparent py-1.5 pl-2 pr-1 text-[12px] transition-colors",
-                                                                        "text-muted-foreground hover:border-l-border-strong hover:bg-surface hover:text-foreground",
-                                                                        isSubPage && "ml-3"
-                                                                    )}
-                                                                    title={doc.title}
-                                                                >
-                                                                    <DocIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                                                                    <span className="min-w-0 leading-snug line-clamp-2">{doc.title}</span>
-                                                                </Link>
-                                                            </li>
-                                                        );
-                                                    })}
-                                                </ul>
-                                            </div>
-                                        );
-                                    })}
-                                </nav>
+                                {categoryNav}
                             </div>
                         </aside>
 
-                        <div className="flex-1 min-w-0 bg-surface border border-border rounded-[6px] p-6 sm:p-8 min-h-[600px]">
+                        <div className="da-docs-main flex-1 min-w-0">
                             {children}
                         </div>
                     </div>

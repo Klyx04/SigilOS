@@ -169,7 +169,8 @@ export async function processInactivePostsRemindersAndAutoClose(): Promise<{
                     "Rappel Sortie Donjon/Quête",
                     `Ton annonce **${postTitle}** est inactive depuis 7 jours. Clôture-la si elle n'est plus d'actualité, sinon clôture automatique dans ${daysLeft} jours.`,
                     `/dashboard/${post.guild.discordGuildId}/donjons-et-quetes`,
-                    post.guild.discordGuildId
+                    post.guild.discordGuildId,
+                    "DONJONS"
                 ).catch(() => {});
 
                 djRemindersSent++;
@@ -199,7 +200,8 @@ export async function processInactivePostsRemindersAndAutoClose(): Promise<{
                     "Rappel Sortie Donjon/Quête (2/3)",
                     `Ton annonce **${postTitle}** est sans activité depuis 15 jours. Clôture automatique dans ${daysLeft} jours sans interaction.`,
                     `/dashboard/${post.guild.discordGuildId}/donjons-et-quetes`,
-                    post.guild.discordGuildId
+                    post.guild.discordGuildId,
+                    "DONJONS"
                 ).catch(() => {});
 
                 djRemindersSent++;
@@ -229,7 +231,8 @@ export async function processInactivePostsRemindersAndAutoClose(): Promise<{
                     "⚠️ Dernier Rappel Avant Clôture",
                     `Ton annonce **${postTitle}** sera automatiquement clôturée sous 24h sans nouvelle interaction.`,
                     `/dashboard/${post.guild.discordGuildId}/donjons-et-quetes`,
-                    post.guild.discordGuildId
+                    post.guild.discordGuildId,
+                    "DONJONS"
                 ).catch(() => {});
 
                 djRemindersSent++;
@@ -249,7 +252,8 @@ export async function processInactivePostsRemindersAndAutoClose(): Promise<{
                     "Post DJ/Quête clôturé",
                     `Ton annonce **${postTitle}** a été clôturée automatiquement après 20 jours sans activité.`,
                     `/dashboard/${post.guild.discordGuildId}/donjons-et-quetes`,
-                    post.guild.discordGuildId
+                    post.guild.discordGuildId,
+                    "DONJONS"
                 ).catch(() => {});
 
                 djPostsClosed++;
@@ -338,7 +342,8 @@ export async function processInactivePostsRemindersAndAutoClose(): Promise<{
                     "Run Songes expiré",
                     `Ton run Songes (${run.difficulty}) a été archivé automatiquement après ${SONGES_CLOSE_AFTER_DAYS} jours sans activité.`,
                     `/dashboard/${guildConfig.discordGuildId}/songes`,
-                    guildConfig.discordGuildId
+                    guildConfig.discordGuildId,
+                    "SONGES"
                 ).catch(() => {});
 
                 songesRunsClosed++;

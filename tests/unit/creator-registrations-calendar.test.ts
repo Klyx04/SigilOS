@@ -189,7 +189,8 @@ describe("createCalendarEvent — inscrire des membres pendant la création", ()
       expect.stringContaining("événement"),
       expect.stringContaining("Sortie test"),
       "/dashboard/discord-g1/calendar",
-      "discord-g1"
+      "discord-g1",
+      "EVENT"
     );
   });
 

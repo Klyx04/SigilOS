@@ -1004,7 +1004,8 @@ export async function createCalendarEvent(guildId: string, data: GuildEventInput
                         "Inscription à un événement",
                         `Tu as été inscrit${isReserve ? " en file d'attente" : ""} à l'événement « ${event.title} » par l'organisateur.`,
                         `/dashboard/${guildId}/calendar`,
-                        guildId
+                        guildId,
+                        "EVENT",
                     );
                 }
             } catch (notifyError) {
@@ -2959,7 +2960,8 @@ export async function sendEventReminder(
                 `🔔 Rappel: ${event.title}`,
                 `L'événement commence bientôt (${timeUntil}). N'oublie pas de te connecter !`,
                 `/dashboard/${guildId}/calendar`,
-                guildId
+                guildId,
+                "EVENT",
             );
             sentCount++;
         }

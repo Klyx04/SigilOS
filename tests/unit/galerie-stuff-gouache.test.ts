@@ -68,9 +68,9 @@ describe("DA Gouache — Galerie Stuff", () => {
         expect(card).not.toContain("<DofusbookPreview");
         expect(card).not.toContain('from "@/components/dofus/dofusbook-preview"');
         expect(card).not.toContain("Tooltip");
-        expect(card).toContain("dofusClassHead");
-        expect(card).toContain("da-galerie-stage-head");
-        expect(card).toContain("da-galerie-stage-emblem");
+        expect(card).toContain("/assets/dofus/classes/renders/${cls.id}.webp");
+        expect(card).toContain("da-galerie-stage-sprite");
+        expect(card).not.toContain("da-galerie-stage-base");
         expect(card).toContain("dofusbookItemIconUrl");
         // Une seule occurrence du preview complet : la modale, montée à la demande.
         expect(client.match(/<DofusbookPreview/g)?.length ?? 0).toBe(1);

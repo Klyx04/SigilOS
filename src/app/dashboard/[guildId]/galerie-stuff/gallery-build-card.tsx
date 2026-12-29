@@ -6,7 +6,7 @@ import { Copy, ExternalLink, Loader2, RefreshCw, Share2, Star, Users } from "luc
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { DO_TAGS } from "@/lib/dofus-tags";
-import { dofusClassHead, getDofusClassByDofusbookId } from "@/lib/dofus-assets";
+import { getDofusClassByDofusbookId } from "@/lib/dofus-assets";
 import { canonicalClassId, dofusbookItemIconId, dofusbookItemIconUrl, type DofusbookPreviewData } from "@/lib/dofusbook-utils";
 import { TagWithIcons } from "@/components/gallery/gallery-filters";
 import type { GalleryBuild } from "@/server/actions/gallery-actions";
@@ -162,12 +162,16 @@ export function GalleryBuildCard({
 
                 <div className="da-galerie-slots" aria-hidden="true">
                     {cls && (
-                        <span className="da-galerie-stage">
+                        <span className="da-galerie-stage" aria-hidden="true">
+                            {/* Sprite de classe entier animé (idle), rendu local depuis le client Dofus. */}
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={dofusClassHead(cls.breed)} alt="" className="da-galerie-stage-head" loading="lazy" />
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={cls.icon} alt="" className="da-galerie-stage-emblem" loading="lazy" />
-                            <span className="da-galerie-stage-base" />
+                            <img
+                                src={`/assets/dofus/classes/renders/${cls.id}.webp`}
+                                alt=""
+                                className="da-galerie-stage-sprite"
+                                loading="lazy"
+                                decoding="async"
+                            />
                         </span>
                     )}
                     {SLOTS.map((slot) => {

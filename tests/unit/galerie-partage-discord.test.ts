@@ -42,7 +42,7 @@ describe("partage Discord — build minimal", () => {
         expect(body).toContain("style: 5");
         expect(body).toContain('label: "Voir sur Dofusbook"');
         expect(body).toContain("components,");
-        expect(body).toContain("/api/og/build/${build.id}?v=2");
+        expect(body).toContain("/api/og/build/${build.id}?v=3");
     });
 
     it("l'image OG échappe les textes utilisateur et borne la taille", () => {

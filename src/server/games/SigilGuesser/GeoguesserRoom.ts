@@ -3,6 +3,7 @@ import { db } from "@/lib/prisma";
 import { WorldMapService } from "./WorldMapService";
 import { logger } from "@/lib/logger";
 import { sealRoundMapId } from "@/lib/geoguesser-round-token";
+import { computeCumulativeAverage } from "@/lib/mini-games-ladder";
 
 type GameState = "LOBBY" | "COUNTDOWN" | "IN_PROGRESS" | "RESULT" | "FINISHED";
 type GameMode = "NORMAL" | "SPECIAL";
@@ -16,6 +17,8 @@ interface Player {
     hasGuessed: boolean;
     isConnected: boolean;
     isSpectator: boolean;
+    totalDistance: number;
+    guessesCount: number;
     lastGuess?: {
         x: number;
         y: number;
@@ -44,6 +47,7 @@ export class GeoguesserRoom {
     private currentMapToken: string | null = null;
 
     private roundTimer: NodeJS.Timeout | null = null;
+    private endGameTimeout: NodeJS.Timeout | null = null;
     private timeLeft: number = 0;
 
     constructor(private io: Server, config: any) {
@@ -141,6 +145,8 @@ export class GeoguesserRoom {
                 hasGuessed: false,
                 isConnected: true,
                 isSpectator: !!(playerObj as any).isSpectator,
+                totalDistance: 0,
+                guessesCount: 0,
                 lastGuess: null
             };
             this.players.push(newPlayer);
@@ -257,12 +263,15 @@ export class GeoguesserRoom {
         // SECURITY: Server ALWAYS selects the maps to prevent client-side target manipulation
         this.targetMapIds = WorldMapService.getInstance().getRandomMaps(this.maxRounds, this.gameMode);
         
+        this.clearEndGameTimeout();
         this.currentRound = 0;
         this.currentMapToken = null;
         this.players.forEach(p => {
             p.score = 0;
             p.lastGuess = null;
             p.hasGuessed = false;
+            p.totalDistance = 0;
+            p.guessesCount = 0;
         });
 
         // Update DB status (use updateMany to avoid P2025 if session was already deleted)
@@ -355,6 +364,8 @@ export class GeoguesserRoom {
 
         player.hasGuessed = true;
         player.score += calculatedScore;
+        player.totalDistance = (player.totalDistance ?? 0) + calculatedDist;
+        player.guessesCount = (player.guessesCount ?? 0) + 1;
         player.lastGuess = {
             x: Number(data.x),
             y: Number(data.y),
@@ -400,6 +411,7 @@ export class GeoguesserRoom {
         logger.info(`[GeoRoom:${this.id}] 🏆 Fin du jeu.`);
         this.state = "FINISHED";
         this.stopTimer();
+        this.clearEndGameTimeout();
         this.currentMapToken = null;
         this.timeLeft = 0;
         this.syncState();
@@ -430,6 +442,11 @@ export class GeoguesserRoom {
                     for (const p of validPlayers) {
                         try {
                             logger.info(`[GeoRoom:${this.id}] 💾 Persistance du score pour ${p.userName} (${p.userId}): ${p.score} pts`);
+                            const gameAvgDistance =
+                                (p.guessesCount ?? 0) > 0
+                                    ? (p.totalDistance ?? 0) / p.guessesCount
+                                    : (p.lastGuess?.distance || 0);
+
                             // 1. Sauvegarder le score de cette partie (Historique)
                             await db.geoguesserScore.create({
                                 data: {
@@ -438,7 +455,7 @@ export class GeoguesserRoom {
                                     userName: p.userName || "Inconnu",
                                     userAvatar: p.userAvatar,
                                     score: p.score,
-                                    distance: p.lastGuess?.distance || 0 
+                                    distance: gameAvgDistance
                                 }
                             });
 
@@ -455,7 +472,7 @@ export class GeoguesserRoom {
                                     bestScore: p.score,
                                     totalPoints: p.score,
                                     gamesPlayed: 1,
-                                    avgDistance: p.lastGuess?.distance || 0 
+                                    avgDistance: gameAvgDistance
                                 },
                                 update: {
                                     totalPoints: { increment: p.score },
@@ -464,14 +481,23 @@ export class GeoguesserRoom {
                                     userAvatar: p.userAvatar,
                                 }
                             });
-                            
-                            // Empêcher la régression du bestScore
+
+                            // Moyenne cumulative des distances (et bestScore sans régression).
+                            const nextAvgDistance = computeCumulativeAverage(
+                                rank.avgDistance ?? 0,
+                                Math.max(0, (rank.gamesPlayed ?? 1) - 1),
+                                gameAvgDistance,
+                            );
+                            const rankPatch: { avgDistance: number; bestScore?: number } = {
+                                avgDistance: nextAvgDistance,
+                            };
                             if (p.score > rank.bestScore) {
-                                await db.geoguesserRank.update({
-                                    where: { id: rank.id },
-                                    data: { bestScore: p.score }
-                                });
+                                rankPatch.bestScore = p.score;
                             }
+                            await db.geoguesserRank.update({
+                                where: { id: rank.id },
+                                data: rankPatch
+                            });
                         } catch (err) {
                             logger.error(`[GeoRoom:${this.id}] ❌ Erreur mise à jour Hall of Fame pour ${p.userName}:`, { error: err });
                         }
@@ -486,12 +512,14 @@ export class GeoguesserRoom {
             logger.error(`[GeoRoom:${this.id}] ❌ Erreur DB status END:`, { error: e });
         }
 
-        setTimeout(() => {
+        this.endGameTimeout = setTimeout(() => {
+            this.endGameTimeout = null;
             if (this.state === "FINISHED") {
                 this.state = "LOBBY";
                 this.syncState();
             }
         }, 30000);
+        this.endGameTimeout.unref?.();
     }
 
     private startTimer(onTimeout: () => void) {
@@ -517,12 +545,20 @@ export class GeoguesserRoom {
         }
     }
 
+    private clearEndGameTimeout() {
+        if (this.endGameTimeout) {
+            clearTimeout(this.endGameTimeout);
+            this.endGameTimeout = null;
+        }
+    }
+
     public handlePlayerDisconnect(socketId: string, reason: string) {
         this.removePlayer(socketId);
     }
 
     public async destroy() {
         this.stopTimer();
+        this.clearEndGameTimeout();
         logger.info(`[GeoRoom:${this.id}] 🔥 Salle détruite.`);
         try {
             // SECURITY: Delete session data instead of leaving finished records

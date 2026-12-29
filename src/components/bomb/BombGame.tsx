@@ -70,12 +70,15 @@ export default function BombGame({
     roomId: initialRoomId, 
     guildId, 
     userName: propUserName, 
-    userAvatar: propUserAvatar 
+    userAvatar: propUserAvatar,
+    initialSpectate = false,
 }: { 
     roomId?: string, 
     guildId: string,
     userName?: string,
-    userAvatar?: string
+    userAvatar?: string,
+    /** Lien « Regarder » (`?spectate=true`) : arrive en spectateur, sans input de mot. */
+    initialSpectate?: boolean,
 }) {
     const { data: session, status: sessionStatus } = useSession();
     const [socket, setSocket] = useState<Socket | null>(null);
@@ -187,7 +190,8 @@ export default function BombGame({
                         discordId: (user as any).discordId,
                         userName: propUserName || user.name, 
                         userAvatar: propUserAvatar || user.image, 
-                        guildId 
+                        guildId,
+                        isSpectator: initialSpectate === true,
                     }
                 });
             } else {
@@ -295,7 +299,7 @@ export default function BombGame({
         });
 
         return () => { s.disconnect(); };
-    }, [sessionStatus, session?.user?.id, initialRoomId, guildId]);
+    }, [sessionStatus, session?.user?.id, initialRoomId, initialSpectate, guildId]);
 
     const prevState = useRef<string | null>(null);
     useLayoutEffect(() => {
@@ -396,6 +400,7 @@ export default function BombGame({
         const url = new URL(window.location.href);
         url.searchParams.delete('room'); // legacy
         url.searchParams.delete('roomId');
+        url.searchParams.delete('spectate');
         window.history.replaceState(null, "", url.pathname);
         
         // Hard redirect after short delay to ensure clean state if still stuck
@@ -403,6 +408,7 @@ export default function BombGame({
         setTimeout(doRedirect, 100);
     };
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (initialSpectate) return;
         const val = e.target.value;
         setWordInput(val);
         socket?.emit("bomb:typing", val);
@@ -410,6 +416,7 @@ export default function BombGame({
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+        if (initialSpectate) return;
         const cleaned = wordInput.trim().replace(/\s\s+/g, ' ');
         if (!cleaned) return;
         socket?.emit("bomb:submit-word", cleaned);
@@ -1633,7 +1640,8 @@ export default function BombGame({
                 </AnimatePresence>
             </main>
 
-            {/* INPUT AREA (Fixed at bottom) */}
+            {/* INPUT AREA (Fixed at bottom) — masquée pour les spectateurs */}
+            {!myPlayer?.isSpectator && (
             <footer className="relative z-50 p-2 md:p-4 pt-1 pb-4 md:pb-6 bg-gradient-to-t from-background via-background/90 to-transparent flex flex-col items-center justify-center border-t border-border flex-shrink-0">
                 <div className="w-full max-w-xl space-y-4">
                     
@@ -1794,6 +1802,7 @@ export default function BombGame({
                     </AnimatePresence>
                 </div>
             </footer>
+            )}
 
             <style>{`
                 @keyframes shake {

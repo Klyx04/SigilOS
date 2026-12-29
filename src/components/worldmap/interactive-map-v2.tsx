@@ -33,6 +33,7 @@ import { playSoundEffect } from "@/lib/sounds";
 import { parseZoneShape } from "@/lib/zone-minimap";
 import { hasKnownGameCoords } from "@/lib/worldmap-tiles";
 import { buildDungeonMarkers, findDungeonMarkerAtCoords } from "@/lib/worldmap-dungeons";
+import { buildGuesserRoomShareUrl } from "@/lib/mini-game-room-link";
 
 const LeafletMapCore = dynamic<any>(() => import('./leaflet-map-core'), {
     ssr: false,
@@ -80,6 +81,8 @@ interface InteractiveMapProps {
     isPublic?: boolean;
     /** Sous-zones à activer à l'arrivée (calque « Zones », lien profond des fiches). */
     initialZoneIds?: number[];
+    /** Salon Sigil-Guesser à rejoindre automatiquement au montage (lien `?room=`). */
+    initialRoomId?: string;
 }
 
 // Retourne l'élément plein écran actif (worldmap, mini-jeux ou bomb)
@@ -141,7 +144,8 @@ export default function InteractiveMapV2({
     startFullscreen = false,
     isOverlay = false,
     isPublic = false,
-    initialZoneIds
+    initialZoneIds,
+    initialRoomId
 }: InteractiveMapProps) {
     const { data: sessionData } = useSession();
     const router = useRouter();
@@ -151,6 +155,7 @@ export default function InteractiveMapV2({
     const searchParams = useSearchParams();
     const spectateRoomId = searchParams.get('spectateRoom');
     const autoJoinAttempted = useRef(false);
+    const initialRoomJoinAttempted = useRef(false);
 
     // UI States
     const [showDebugGrid, setShowDebugGrid] = useState(false);
@@ -777,6 +782,38 @@ export default function InteractiveMapV2({
             }
         }
     }, [spectateRoomId, availableSessions, activeSession, activeTab]);
+
+    // Rejoindre automatiquement un salon Sigil-Guesser partagé (`?room=<sessionId>`)
+    useEffect(() => {
+        if (!initialRoomId || !socket || !guildId || activeTab !== 'games' || activeSession || initialRoomJoinAttempted.current) {
+            return;
+        }
+        let cancelled = false;
+        const tryAutoJoin = async () => {
+            if (cancelled || initialRoomJoinAttempted.current) return;
+            initialRoomJoinAttempted.current = true;
+            const res = await joinGeoguesserSession(initialRoomId, false);
+            if (cancelled) return;
+            if (res.success) {
+                setActiveSession({ id: initialRoomId, isSpectator: false, state: 'LOBBY' });
+                setGamePhase('idle');
+                socket.emit("geoguesser:room:join", { roomId: initialRoomId, isSpectator: false });
+                setActiveTab('games');
+                toast.success("Salon rejoint !");
+            } else {
+                toast.error(res.error || "Salon introuvable");
+            }
+        };
+        if (socket.connected) {
+            void tryAutoJoin();
+        } else {
+            socket.once("connect", tryAutoJoin);
+        }
+        return () => {
+            cancelled = true;
+            socket.off("connect", tryAutoJoin);
+        };
+    }, [initialRoomId, socket, guildId, activeTab, activeSession]);
 
     // Refs for socket handlers to avoid stale closures without triggering reconnections
     const mapsByIdRef = useRef<Map<number, any>>(new Map());
@@ -3296,7 +3333,7 @@ export default function InteractiveMapV2({
                                             <span className="text-muted-foreground text-caption font-black uppercase tracking-[0.2em] block mb-3 pl-1">Invitation</span>
                                             <button
                                                 onClick={() => {
-                                                    const url = `${window.location.origin}${window.location.pathname}#mini-jeux`;
+                                                    const url = buildGuesserRoomShareUrl(window.location.origin, guildId, activeSession.id);
                                                     navigator.clipboard.writeText(url);
                                                     toast.success("Lien copié !");
                                                 }}

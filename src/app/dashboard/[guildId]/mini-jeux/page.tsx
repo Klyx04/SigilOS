@@ -10,16 +10,20 @@ import { getMiniGamesStatus } from "@/server/actions/god-mini-games-actions";
 import { MiniGamesImmersive } from "@/components/games/mini-games-immersive";
 import { Trophy } from "lucide-react";
 import { ModuleTourReplayButton } from "@/components/tour/module-tour-replay-button";
+import { sanitizeRoomParam } from "@/lib/mini-game-room-link";
 
 type Props = {
     params: Promise<{ guildId: string }>;
+    searchParams: Promise<{ room?: string }>;
 };
 
-export default async function MiniJeuxPage({ params }: Props) {
+export default async function MiniJeuxPage({ params, searchParams }: Props) {
     const session = await auth();
     if (!session?.user) redirect("/");
 
     const { guildId } = await params;
+    const { room } = await searchParams;
+    const initialRoomId = sanitizeRoomParam(room);
 
     const user = await getUserContext(guildId);
     if (!user.canViewMiniGames) return <AccessDenied />;
@@ -32,7 +36,7 @@ export default async function MiniJeuxPage({ params }: Props) {
 
     const [ladder, gameStatuses] = await Promise.all([
         getGeoguesserLadder(guildId),
-        getMiniGamesStatus()
+        getMiniGamesStatus(guildId)
     ]);
 
     return (
@@ -58,6 +62,7 @@ export default async function MiniJeuxPage({ params }: Props) {
                     userName={user.name!}
                     userAvatar={user.image!}
                     isAdmin={user.isAdmin}
+                    initialRoomId={initialRoomId}
                 />
             </div>
         </div>

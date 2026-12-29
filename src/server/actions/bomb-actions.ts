@@ -4,6 +4,7 @@ import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 import { auth } from "@/auth";
 import { getUserContext } from "./user-actions";
+import { sortLadderEntries } from "@/lib/mini-games-ladder";
 import { z } from "zod";
 
 const ladderQuerySchema = z.object({
@@ -27,7 +28,11 @@ export async function getBombLadder(guildId: string, type: 'all_time' | 'month' 
         if (parsed.data.type === 'all_time') {
             const ranks = await db.bombRank.findMany({
                 where: { guildId: parsed.data.guildId },
-                orderBy: { bestScore: 'desc' },
+                orderBy: [
+                    { bestScore: 'desc' },
+                    { updatedAt: 'asc' },
+                    { userId: 'asc' },
+                ],
                 take: 10
             });
             return ranks.map(r => ({
@@ -55,16 +60,18 @@ export async function getBombLadder(guildId: string, type: 'all_time' | 'month' 
                 _max: {
                     score: 'desc'
                 }
-            },
-            take: 10
+            }
         });
 
-        return monthlyScores.map((s: any) => ({
-            userId: s.userId,
-            userName: s.userName,
-            userAvatar: s.userAvatar,
-            bestScore: s._max?.score || 0
-        }));
+        return sortLadderEntries(
+            monthlyScores.map((s: any) => ({
+                userId: s.userId,
+                userName: s.userName,
+                userAvatar: s.userAvatar,
+                bestScore: s._max?.score || 0
+            })),
+            10,
+        );
     } catch (error) {
         logger.error("Failed to fetch bomb ladder:", error);
         return [];

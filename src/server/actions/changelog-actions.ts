@@ -16,7 +16,7 @@ import { revalidatePath } from 'next/cache';
 import { auth } from '@/auth';
 import { ChangelogCategory } from '@prisma/client';
 import { after } from 'next/server';
-import { notifyChangelogPublished } from '@/server/changelog-notifications';
+import { notifyChangelogPublished, purgeChangelogNotifications } from '@/server/changelog-notifications';
 import { getAppBaseUrl } from '@/lib/utils';
 import { DEFAULT_LOCALE, type Locale } from '@/lib/i18n/types';
 import { getServerLocale } from '@/lib/i18n/server';
@@ -173,6 +173,9 @@ export async function deleteChangelogEntry(id: string) {
         await db.changelogEntry.delete({
             where: { id }
         });
+
+        // Purge les notifications de compte liées à l'entrée supprimée (type + lien).
+        await purgeChangelogNotifications(id);
 
         revalidatePath('/god/changelog');
 

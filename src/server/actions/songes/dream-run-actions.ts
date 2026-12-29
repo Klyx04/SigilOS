@@ -75,7 +75,8 @@ async function cleanupExpiredRequests(guildId: string) {
             "Candidature expirée",
             `Votre candidature pour la run ${req.run.difficulty} a expiré (aucune réponse du leader sous 10 minutes).`,
             `/dashboard/${guildId}/songes`,
-            guildId
+            guildId,
+            "SONGES"
         );
     }
 }
@@ -395,7 +396,8 @@ export async function createDreamRun(guildId: string, data: z.infer<typeof Creat
                     "Inscription à une run Songes",
                     `Tu as été inscrit${waitlisted ? " en file d'attente" : ""} à une run Songes par l'organisateur.`,
                     `/dashboard/${guildId}/songes`,
-                    guildId
+                    guildId,
+                    "SONGES"
                 );
             }
         } catch (notifyError) {
@@ -643,7 +645,8 @@ export async function transferRunLead(
             "Tu es désormais leader d'une run Songes",
             `${ctx.name || "Le leader"} t'a transféré le lead de la run.`,
             `/dashboard/${guildId}/songes`,
-            guildId
+            guildId,
+            "SONGES"
         ).catch(() => { });
 
         try {
@@ -1067,7 +1070,8 @@ export async function addDreamRunMemberByLeader(
                     "Inscription à une run Songes",
                     `Tu as été inscrit${waitlisted ? " en file d'attente" : ""} à une run Songes par le chef de run.`,
                     `/dashboard/${guildId}/songes`,
-                    guildId
+                    guildId,
+                    "SONGES"
                 );
             } catch (notifyError) {
                 logger.warn("[addDreamRunMemberByLeader] notification de la cible échouée (non bloquant)", {
@@ -1734,7 +1738,8 @@ export async function respondToJoinRequest(guildId: string, data: z.infer<typeof
             "Candidature acceptée !",
             `Votre candidature pour la run ${request.run.difficulty} a été acceptée. Bienvenue dans l'équipe !`,
             `/dashboard/${request.run.guildId}/songes`,
-            request.run.guildId
+            request.run.guildId,
+            "SONGES"
         );
 
         // Update Discord embed
@@ -1754,7 +1759,8 @@ export async function respondToJoinRequest(guildId: string, data: z.infer<typeof
             "Candidature refusée",
             `Votre candidature pour la run ${request.run.difficulty} a été refusée.`,
             `/dashboard/${request.run.guildId}/songes`,
-            request.run.guildId
+            request.run.guildId,
+            "SONGES"
         );
     }
 
@@ -1818,7 +1824,8 @@ export async function kickMember(guildId: string, runId: string, targetUserId: s
         "Retiré d'une run Songes",
         `Vous avez été retiré de la run ${run.difficulty} par le leader.`,
         `/dashboard/${ctx.guildId}/songes`,
-        guildId
+        guildId,
+        "SONGES"
     );
 
     // Promote first waitlisted user
@@ -1906,7 +1913,8 @@ export async function getMyJoinRequestStatus(guildId: string, runId: string) {
             "Candidature expirée",
             "Votre candidature a expiré (délai dépassé).",
             `/dashboard/${request.run.guildId}/songes`,
-            request.run.guildId
+            request.run.guildId,
+            "SONGES"
         );
 
         return { success: true, status: "REJECTED" };
@@ -2204,7 +2212,8 @@ export async function triggerRunNotification(guildId: string, runId: string, mes
             "Rappel Songes",
             rdvLabel,
             `/dashboard/${ctx.guildId}/songes`,
-            guildId
+            guildId,
+            "SONGES"
         )
     );
 

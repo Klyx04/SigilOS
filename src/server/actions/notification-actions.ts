@@ -117,28 +117,23 @@ export async function getUnreadNotifications(guildId?: string): Promise<{ succes
     const cacheKey = `notifs:unread:${session.user.id}:${guildId}`;
 
     try {
-        // 1. Cache FIRST — évite le getUserContext lourd (~5s) à chaque poll (sidebar 10s).
-        //    Le cache est scopé user+guilde et n'est peuplé qu'après un contrôle membre réussi
-        //    (TTL 5s) => safe de le lire avant la vérification de membership.
+        // 1. SECURITY (I-XX): guild isolation — appartenance vérifiée AVANT toute lecture du
+        //    cache pour un membre (un seul getUserContext : le même contexte sert au RBAC).
+        const ctx = await getUserContext(guildId);
+        if (!ctx.isMember) {
+            logger.warn(`[Notification] Blocked unread notifications access for user ${session.user.id} on unauthorized guild ${guildId}`);
+            return { success: false, error: "Forbidden: Member access required" };
+        }
+
+        // 2. Cache scoped user + guilde (TTL 10s, aligné sur le polling du hook partagé).
         const cached = await redis.get(cacheKey).catch(() => null);
         if (cached) {
             logger.debug(`[PERF] getUnreadNotifications: Returned from CACHE (${Date.now() - start}ms)`);
             return { success: true, data: JSON.parse(cached) as Notification[] };
         }
 
-        // 2. SECURITY (I-XX): guild isolation — membre requis (fail-closed, docs/SECURITY.md)
-        //    Les notifs système sans guilde restent visibles via le scope OR [guildId, null].
-        let internalGuildId: string | undefined;
-        if (guildId) {
-            const ctx = await getUserContext(guildId);
-            if (!ctx.isMember) {
-                logger.warn(`[Notification] Blocked unread notifications access for user ${session.user.id} on unauthorized guild ${guildId}`);
-                return { success: false, error: "Forbidden: Member access required" };
-            }
-            internalGuildId = await resolveInternalGuildId(guildId);
-        }
-
         // 3. DB query — l'avatar de l'émetteur vient avec la ligne (une jointure, pas N+1).
+        const internalGuildId = await resolveInternalGuildId(guildId);
         const notifications = await db.notification.findMany({
             where: {
                 userId: session.user.id,
@@ -151,10 +146,9 @@ export async function getUnreadNotifications(guildId?: string): Promise<{ succes
         });
 
         // 4. SECURITY RBAC: Filtrer les notifications administratives si l'utilisateur n'a pas la RBAC
-        const ctx = guildId ? await getUserContext(guildId) : null;
         const filtered = notifications.filter(n => {
             if (n.category === "ADMIN_ALERT") {
-                return !!(ctx?.isAdmin || ctx?.canValidateMissions || ctx?.canManageMembers);
+                return !!(ctx.isAdmin || ctx.canValidateMissions || ctx.canManageMembers);
             }
             return true;
         });
@@ -221,14 +215,17 @@ export async function getAllNotifications(guildId?: string, limit = 100): Promis
 }
 
 
-export async function markAsRead(notificationId: string, guildId?: string) {
+export async function markAsRead(
+    notificationId: string,
+    guildId?: string
+): Promise<{ success: boolean; error?: string }> {
     const session = await auth();
-    if (!session?.user?.id) return;
+    if (!session?.user?.id) return { success: false, error: "Unauthorized" };
 
     const parsedId = notificationIdSchema.safeParse(notificationId);
     if (!parsedId.success) {
         logger.warn("[Notification] markAsRead refusé : identifiant invalide");
-        return;
+        return { success: false, error: "Notification invalide" };
     }
 
     // 🛡️ Fail-closed (15/10/2026) : sans guilde, le `updateMany` n'était pas scopé (il ne pouvait
@@ -236,12 +233,12 @@ export async function markAsRead(notificationId: string, guildId?: string) {
     // partout, on ne dépend pas de cette nuance).
     if (!guildId) {
         logger.warn("[Notification] markAsRead refusé : guilde absente");
-        return;
+        return { success: false, error: "Guild required" };
     }
     const parsedGuild = guildIdInputSchema.safeParse(guildId);
     if (!parsedGuild.success) {
         logger.warn("[Notification] markAsRead refusé : guilde invalide");
-        return;
+        return { success: false, error: "Guilde invalide" };
     }
     const scopedGuildId = parsedGuild.data;
 
@@ -249,7 +246,7 @@ export async function markAsRead(notificationId: string, guildId?: string) {
     const ctx = await getUserContext(scopedGuildId);
     if (!ctx.isMember) {
         logger.warn(`[Notification] Blocked mark-read for user ${session.user.id} on unauthorized guild ${scopedGuildId}`);
-        return;
+        return { success: false, error: "Forbidden: Member access required" };
     }
 
     const limited = await rateLimit(
@@ -259,7 +256,7 @@ export async function markAsRead(notificationId: string, guildId?: string) {
     );
     if (!limited.success) {
         logger.warn("[Notification] markAsRead refusé : rate limit");
-        return;
+        return { success: false, error: "Trop de requêtes. Réessaie dans une minute." };
     }
 
     try {
@@ -276,8 +273,10 @@ export async function markAsRead(notificationId: string, guildId?: string) {
         // #28 — purge du cache « unread » (sinon la bulle persiste jusqu'au TTL 10s).
         invalidateUnreadCache(session.user.id, scopedGuildId);
         revalidatePath("/");
+        return { success: true };
     } catch (error) {
         logger.error("Mark Read Error:", error);
+        return { success: false, error: "Mise à jour impossible" };
     }
 }
 
@@ -343,20 +342,22 @@ export async function deleteNotification(
     }
 }
 
-export async function markAllAsRead(guildId?: string) {
+export async function markAllAsRead(
+    guildId?: string
+): Promise<{ success: boolean; error?: string }> {
     const session = await auth();
-    if (!session?.user?.id) return;
+    if (!session?.user?.id) return { success: false, error: "Unauthorized" };
 
     // 🛡️ Fail-closed (15/10/2026) : sans guilde, ce `updateMany` marquait comme lues **toutes** les
     // notifications de la personne, toutes guildes confondues.
     if (!guildId) {
         logger.warn("[Notification] markAllAsRead refusé : guilde absente");
-        return;
+        return { success: false, error: "Guild required" };
     }
     const parsedGuild = guildIdInputSchema.safeParse(guildId);
     if (!parsedGuild.success) {
         logger.warn("[Notification] markAllAsRead refusé : guilde invalide");
-        return;
+        return { success: false, error: "Guilde invalide" };
     }
     const scopedGuildId = parsedGuild.data;
 
@@ -364,7 +365,7 @@ export async function markAllAsRead(guildId?: string) {
     const ctx = await getUserContext(scopedGuildId);
     if (!ctx.isMember) {
         logger.warn(`[Notification] Blocked mark-all-read for user ${session.user.id} on unauthorized guild ${scopedGuildId}`);
-        return;
+        return { success: false, error: "Forbidden: Member access required" };
     }
 
     const limited = await rateLimit(
@@ -374,7 +375,7 @@ export async function markAllAsRead(guildId?: string) {
     );
     if (!limited.success) {
         logger.warn("[Notification] markAllAsRead refusé : rate limit");
-        return;
+        return { success: false, error: "Trop de requêtes. Réessaie dans une minute." };
     }
 
     try {
@@ -390,7 +391,9 @@ export async function markAllAsRead(guildId?: string) {
         // #28 — purge du cache « unread » (sinon la bulle persiste jusqu'au TTL 10s).
         invalidateUnreadCache(session.user.id, scopedGuildId);
         revalidatePath("/");
+        return { success: true };
     } catch (error) {
         logger.error("Mark All Read Error:", error);
+        return { success: false, error: "Mise à jour impossible" };
     }
 }

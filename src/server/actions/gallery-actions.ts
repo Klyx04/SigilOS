@@ -511,6 +511,61 @@ const PruneDeadBuildSchema = z.object({
     buildUrl: z.string().min(1).max(2048),
 });
 
+/** Retire un build (URL) de `GalleryBuild`, des votes et des liens de tous les profils de la guilde. */
+async function removeGalleryBuildFromGuild(
+    guildInternalId: string,
+    url: string,
+): Promise<{ changed: boolean; rows: number; profiles: number }> {
+    const rows = await db.galleryBuild.findMany({
+        where: { guildId: guildInternalId, url },
+        select: { id: true, buildId: true, profileId: true },
+    });
+    const rowProfileIds = [...new Set(rows.map((row) => row.profileId))];
+    const profiles = await db.userProfile.findMany({
+        where: {
+            guildId: guildInternalId,
+            ...(rowProfileIds.length > 0
+                ? { id: { in: rowProfileIds } }
+                : { dofusBookLinks: { not: Prisma.DbNull } }),
+        },
+        select: { id: true, dofusBookLinks: true },
+    });
+    const matchingProfiles = profiles.filter((profile) =>
+        ((profile.dofusBookLinks as Array<{ url?: string }> | null) || []).some((link) => link?.url === url)
+    );
+
+    let changed = false;
+    if (rows.length > 0) {
+        const deleted = await db.galleryBuild.deleteMany({
+            where: { guildId: guildInternalId, id: { in: rows.map((row) => row.id) } },
+        });
+        if (deleted.count > 0) changed = true;
+        for (const row of rows) {
+            await db.buildVote.deleteMany({
+                where: { guildId: guildInternalId, buildId: row.buildId },
+            }).catch(() => undefined);
+        }
+    }
+
+    for (const profile of matchingProfiles) {
+        const links = (profile.dofusBookLinks as unknown[]) || [];
+        const kept = links.filter((link) => (link as { url?: string } | null)?.url !== url);
+        if (kept.length === links.length) continue;
+        const updated = await db.userProfile.updateMany({
+            where: { id: profile.id, guildId: guildInternalId },
+            data: { dofusBookLinks: kept.length > 0 ? (kept as Prisma.InputJsonValue) : Prisma.DbNull },
+        });
+        if (updated.count > 0) changed = true;
+    }
+    return { changed, rows: rows.length, profiles: matchingProfiles.length };
+}
+
+function revalidateGallerySurfaces(guildId: string): void {
+    revalidatePath(`/dashboard/${guildId}/galerie-stuff`);
+    revalidatePath(`/dashboard/${guildId}/members/[slug]`, "page");
+    revalidatePath(`/dashboard/${guildId}/profile`);
+}
+
 export async function pruneDeadDofusbookBuild(
     guildId: string,
     buildUrl: string,
@@ -544,62 +599,63 @@ export async function pruneDeadDofusbookBuild(
         const isAdmin = Boolean(user.isAdmin || user.isSuperAdmin);
         if (!confirmedDead && !isAdmin) return { success: true, data: { removed: false } };
 
-        const rows = await db.galleryBuild.findMany({
-            where: { guildId: guildConfig.id, url },
-            select: { id: true, buildId: true, profileId: true },
-        });
-        const rowProfileIds = [...new Set(rows.map((row) => row.profileId))];
-        const profiles = await db.userProfile.findMany({
-            where: {
-                guildId: guildConfig.id,
-                ...(rowProfileIds.length > 0
-                    ? { id: { in: rowProfileIds } }
-                    : { dofusBookLinks: { not: Prisma.DbNull } }),
-            },
-            select: { id: true, dofusBookLinks: true },
-        });
-        const matchingProfiles = profiles.filter((profile) =>
-            ((profile.dofusBookLinks as Array<{ url?: string }> | null) || []).some((link) => link?.url === url)
-        );
-
-        let changed = false;
-        if (rows.length > 0) {
-            const deleted = await db.galleryBuild.deleteMany({
-                where: { guildId: guildConfig.id, id: { in: rows.map((row) => row.id) } },
-            });
-            if (deleted.count > 0) changed = true;
-            for (const row of rows) {
-                await db.buildVote.deleteMany({
-                    where: { guildId: guildConfig.id, buildId: row.buildId },
-                }).catch(() => undefined);
-            }
-        }
-
-        for (const profile of matchingProfiles) {
-            const links = (profile.dofusBookLinks as unknown[]) || [];
-            const kept = links.filter((link) => (link as { url?: string } | null)?.url !== url);
-            if (kept.length === links.length) continue;
-            const updated = await db.userProfile.updateMany({
-                where: { id: profile.id, guildId: guildConfig.id },
-                data: { dofusBookLinks: kept.length > 0 ? (kept as Prisma.InputJsonValue) : Prisma.DbNull },
-            });
-            if (updated.count > 0) changed = true;
-        }
-
-        if (changed) {
+        const result = await removeGalleryBuildFromGuild(guildConfig.id, url);
+        if (result.changed) {
             logger.info("[Gallery] build 404 retiré", {
                 buildUrl: url,
-                rows: rows.length,
-                profiles: matchingProfiles.length,
+                rows: result.rows,
+                profiles: result.profiles,
             });
-            revalidatePath(`/dashboard/${parsed.data.guildId}/galerie-stuff`);
-            revalidatePath(`/dashboard/${parsed.data.guildId}/members/[slug]`, "page");
-            revalidatePath(`/dashboard/${parsed.data.guildId}/profile`);
+            revalidateGallerySurfaces(parsed.data.guildId);
         }
-        return { success: true, data: { removed: changed } };
+        return { success: true, data: { removed: result.changed } };
     } catch (error) {
         logger.error("[Gallery] prune dead build error:", { error });
         return { success: false, error: "Erreur serveur lors du nettoyage" };
+    }
+}
+
+/**
+ * Suppression manuelle d'un build de la galerie par un **admin** (ex. build supprimé sur
+ * Dofusbook pendant que son WAF Cloudflare bloque toute vérification automatique).
+ * Auth + RBAC fail-closed ; ne touche que la guilde résolue côté serveur.
+ */
+export async function adminDeleteGalleryBuild(
+    guildId: string,
+    buildUrl: string,
+): Promise<ActionResponse<{ removed: boolean }>> {
+    const parsed = PruneDeadBuildSchema.safeParse({ guildId, buildUrl });
+    if (!parsed.success) return { success: false, error: "Paramètres invalides" };
+
+    const user = await getUserContext(parsed.data.guildId);
+    if (!user.isAuthenticated || (!user.isAdmin && !user.isSuperAdmin)) {
+        return { success: false, error: "Réservé aux administrateurs" };
+    }
+
+    const limited = await rateLimit(`gallery-admin-delete:${user.id ?? "anon"}`, 20, 60_000);
+    if (!limited.success) return { success: false, error: "Trop de requêtes — réessaie dans une minute." };
+
+    try {
+        const guildConfig = await db.guildConfig.findUnique({
+            where: { discordGuildId: parsed.data.guildId },
+            select: { id: true },
+        });
+        if (!guildConfig) return { success: false, error: "Guilde introuvable" };
+
+        const url = parsed.data.buildUrl.trim();
+        const result = await removeGalleryBuildFromGuild(guildConfig.id, url);
+        if (result.changed) {
+            logger.info("[Gallery] build supprimé manuellement par admin", {
+                buildUrl: url,
+                rows: result.rows,
+                profiles: result.profiles,
+            });
+            revalidateGallerySurfaces(parsed.data.guildId);
+        }
+        return { success: true, data: { removed: result.changed } };
+    } catch (error) {
+        logger.error("[Gallery] admin delete build error:", { error });
+        return { success: false, error: "Erreur serveur lors de la suppression" };
     }
 }
 

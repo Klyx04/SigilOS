@@ -4264,6 +4264,8 @@ enum ServiceCategory {
   OCRE
   AUTRE
   TUTORAT
+  PACK
+  COMBAT_QUETE
 }
 
 enum ServiceStatus {

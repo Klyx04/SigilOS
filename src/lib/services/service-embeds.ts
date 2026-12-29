@@ -67,6 +67,8 @@ export const SERVICE_CATEGORY_EMOJI: Record<string, string> = {
     PASSAGE_DONJON: "dofus_dungeon",
     FORGEMAGIE: "dofus_hammer",
     METIER: "dofus_metier",
+    PACK: "dofus_metier",
+    COMBAT_QUETE: "dofus_quest",
     QUETE: "dofus_quest",
     OCRE: "dofus_ocre",
     TUTORAT: "dofus_tutorat",
@@ -307,15 +309,15 @@ export function buildServiceListingFields(input: ServiceListingEmbedInput): Serv
                 inline: true,
             });
         }
-    } else if (category === "METIER") {
+    } else if (category === "METIER" || category === "PACK") {
         if (professions.length > 0) {
             fields.push({
-                name: "Métiers / prestations",
+                name: category === "PACK" ? "Packs / prestations" : "Métiers / prestations",
                 value: clamp(`${emoji("dofus_rune")} ${professions.join(" · ")}`, 1024),
                 inline: true,
             });
         }
-    } else if (category === "QUETE") {
+    } else if (category === "QUETE" || category === "COMBAT_QUETE") {
         if (input.questName) {
             fields.push({
                 name: "Quête / Dofus",

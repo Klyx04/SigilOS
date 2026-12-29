@@ -11,6 +11,8 @@ export const SERVICE_CATEGORY_ICONS: Record<string, string> = {
     PASSAGE_DONJON: "/assets/dofus-ui/pictos/donjon.png",
     FORGEMAGIE: "/assets/dofus/game-icons/hammer.png",
     METIER: "/assets/dofus-ui/pictos/metier.png",
+    PACK: "/assets/dofus/game-icons/petsmount.png",
+    COMBAT_QUETE: "/assets/dofus/icons/crossedSwords.png",
     QUETE: "/assets/dofus/icons/quests.png",
     OCRE: "/assets/icons/ocre.png",
     TUTORAT: "/assets/dofus-ui/pictos/plusieurs-personnes.png",

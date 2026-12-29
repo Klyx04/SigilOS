@@ -212,7 +212,7 @@ export function ServiceContactDialog({ listing, guildId, autoOpen = false }: Ser
                                             achievementIcon = getAchievementIconUrl(slug);
                                         }
                                     }
-                                    const professionIcon = (listing.category === "FORGEMAGIE" || listing.category === "METIER")
+                                    const professionIcon = (listing.category === "FORGEMAGIE" || listing.category === "METIER" || listing.category === "PACK")
                                         ? getProfessionIcon(option)
                                         : null;
                                     const ocreIcon = listing.category === "OCRE"

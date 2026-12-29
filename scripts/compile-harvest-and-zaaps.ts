@@ -299,8 +299,8 @@ async function main() {
         }
     }
 
-    // 5. Écrire le fichier final
-    fs.writeFileSync(harvestPath, JSON.stringify(existingData, null, 2), "utf-8");
+    // 5. Écrire le fichier final en JSON compact (minifié : ~1,2 Mo au lieu de ~4,2 Mo en pretty-print)
+    fs.writeFileSync(harvestPath, JSON.stringify(existingData), "utf-8");
     console.log(`\n🎉 Compilation terminée avec succès !`);
     console.log(`   - Circuits générés : ${totalCircuitsCount}`);
     console.log(`   - Circuits 100% continus (case par case) : ${totalContinuousCount}`);

@@ -109,7 +109,7 @@ export function PollCard({ poll, guildId }: PollCardProps) {
 
                     {/* Header bar */}
                     <div className={cn(
-                        "flex items-center justify-between px-6 py-3.5 border-b relative z-10",
+                        "flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 border-b relative z-10",
                         isActive ? "border-border" : "border-border",
                     )}>
                         <div className="flex items-center gap-2.5">
@@ -122,7 +122,7 @@ export function PollCard({ poll, guildId }: PollCardProps) {
                                 </span>
                             )}
                         </div>
-                        <div className="flex items-center gap-4">
+                        <div className="flex flex-wrap items-center gap-4">
                             {poll.allowMultipleVotes && (
                                 <span className="inline-flex items-center gap-1.5 text-caption font-bold uppercase tracking-wider text-info">
                                     <Users className="w-3.5 h-3.5" />
@@ -188,7 +188,14 @@ export function PollCard({ poll, guildId }: PollCardProps) {
                                                 {Math.round(percent)}%
                                             </span>
                                         </div>
-                                        <div className="h-1.5 rounded-full bg-surface border border-border overflow-hidden">
+                                        <div
+                                            role="progressbar"
+                                            aria-label={`Résultat pour ${option.label}`}
+                                            aria-valuemin={0}
+                                            aria-valuemax={100}
+                                            aria-valuenow={Math.round(percent)}
+                                            className="h-1.5 rounded-full bg-surface border border-border overflow-hidden"
+                                        >
                                             <div
                                                 className="h-full rounded-full"
                                                 style={{

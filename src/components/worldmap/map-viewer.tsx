@@ -32,11 +32,14 @@ export function MapViewer({
     interactive,
     startFullscreen,
     isOverlay,
-    isPublic
+    isPublic,
+    initialRoomId
 }: { 
     initialLadder?: any[], 
     initialTab?: 'map' | 'games', 
     gameStatuses?: any[],
+    /** Salon Sigil-Guesser à rejoindre automatiquement (lien de partage `?room=`). */
+    initialRoomId?: string | null,
     initialX?: number,
     initialY?: number,
     initialZoom?: number,
@@ -130,6 +133,7 @@ export function MapViewer({
             startFullscreen={startFullscreen}
             isOverlay={isOverlay}
             isPublic={isPublic}
+            initialRoomId={initialRoomId ?? undefined}
         />
     );
 }

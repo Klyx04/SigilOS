@@ -975,4 +975,10 @@ export class SigilBombRoom {
 
     public getPlayers() { return this.players; }
     public getState()   { return this.state;   }
+
+    /** Libère tous les minuteurs (round, bots, frappe simulée) avant suppression de la salle. */
+    public destroy() {
+        this.stopTimer();
+        this.clearBotTimeouts();
+    }
 }

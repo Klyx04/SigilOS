@@ -29,7 +29,14 @@ import {
     CommandList,
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { createPoll, acquirePollCreatorRole, getMicroStatus, releasePollCreatorRole } from "@/server/actions/poll-actions";
+import {
+    createPoll,
+    acquirePollCreatorRole,
+    getMicroStatus,
+    getPollPublicConfig,
+    getPollSettings,
+    releasePollCreatorRole,
+} from "@/server/actions/poll-actions";
 import { getDiscordRolesAction } from "@/server/actions/user-actions";
 import { getDiscordChannelInfo } from "@/server/actions/discord-actions";
 import { PingEstimate } from "@/components/shared/ping-estimate";
@@ -64,6 +71,11 @@ interface PollCreatorProps {
         isAdmin: boolean;
         isSuperAdmin: boolean;
     } | null;
+    /** Config Discord publique (membre) ou complète (admin), lue côté serveur. */
+    initialPollSettings?: {
+        pollsNotifyChannelId: string | null;
+        pollsPingRoleIds?: string[];
+    } | null;
     editPoll?: any; // Existing poll to edit
     trigger?: React.ReactNode; // Custom trigger button
     onSuccess?: () => void;
@@ -80,6 +92,7 @@ export function PollCreator({
     discordChannels = [],
     discordRoles = [],
     initialMicroStatus,
+    initialPollSettings,
     editPoll,
     trigger,
     onSuccess
@@ -142,37 +155,56 @@ export function PollCreator({
         }
     }, [editPoll]);
 
+    const applyPollSettings = (settings: { pollsNotifyChannelId: string | null }) => {
+        setDiscordSetup({ channelId: settings.pollsNotifyChannelId });
+        if (settings.pollsNotifyChannelId) {
+            setPublishToDiscord(true);
+            // Résoudre le nom du salon configuré par l'admin (lecture seule)
+            getDiscordChannelInfo(guildId, settings.pollsNotifyChannelId).then(chanRes => {
+                if (chanRes.success && chanRes.data) {
+                    setTargetChannelName(chanRes.data.name ?? "Salon masqué");
+                }
+            });
+        } else {
+            setPublishToDiscord(false);
+        }
+    };
+
+    // La config vient du serveur (publique pour un membre, complète pour un admin).
+    // Repli legacy uniquement si le parent ne la fournit pas : jamais d'appel
+    // `getPollSettings` (admin) pour un simple membre.
+    useEffect(() => {
+        if (initialPollSettings !== undefined) {
+            if (initialPollSettings) applyPollSettings(initialPollSettings);
+            return;
+        }
+        let cancelled = false;
+        const isAdminUser = Boolean(initialMicroStatus?.isAdmin || initialMicroStatus?.isSuperAdmin);
+        const load = async () => {
+            const res = isAdminUser
+                ? await getPollSettings(guildId)
+                : await getPollPublicConfig(guildId);
+            if (!cancelled && res.success && res.data) applyPollSettings(res.data);
+        };
+        void load();
+        return () => {
+            cancelled = true;
+        };
+    }, [guildId, initialPollSettings]);
+
+    // Pas d'intervalle ici : `PollList` est le seul composant à poller le micro.
+    // La modale se rafraîchit à l'ouverture et après chaque action micro.
     useEffect(() => {
         if (open) {
             setStep(1);
             refreshMicroStatus();
-            const interval = setInterval(refreshMicroStatus, 10000);
-            return () => clearInterval(interval);
         }
     }, [open]);
 
     const refreshMicroStatus = async () => {
-        const [microRes, settingsRes] = await Promise.all([
-            getMicroStatus(guildId),
-            import("@/server/actions/poll-actions").then(m => m.getPollSettings(guildId))
-        ]);
-
+        const microRes = await getMicroStatus(guildId);
         if (microRes.success && microRes.data) {
             setMicroStatus(microRes.data);
-        }
-        if (settingsRes.success && settingsRes.data) {
-            setDiscordSetup({ channelId: settingsRes.data.pollsNotifyChannelId });
-            if (settingsRes.data.pollsNotifyChannelId) {
-                setPublishToDiscord(true);
-                // Résoudre le nom du salon configuré par l'admin (lecture seule)
-                getDiscordChannelInfo(guildId, settingsRes.data.pollsNotifyChannelId).then(chanRes => {
-                    if (chanRes.success && chanRes.data) {
-                        setTargetChannelName(chanRes.data.name ?? "Salon masqué");
-                    }
-                });
-            } else {
-                setPublishToDiscord(false);
-            }
         }
     };
 

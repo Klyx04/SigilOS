@@ -33,6 +33,7 @@ import { POLL_CATEGORY_OPTIONS } from "./poll-category-tiles";
 import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
 import { getMicroStatus, acquirePollCreatorRole, releasePollCreatorRole } from "@/server/actions/poll-actions";
+import { useMicroStatusPolling } from "@/hooks/use-micro-status-polling";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 
@@ -151,11 +152,9 @@ export function PollList({ polls, guildId, initialStatus = "ACTIVE" }: PollListP
         }
     };
 
-    useEffect(() => {
-        refreshMicroStatus();
-        const interval = setInterval(refreshMicroStatus, 10000); // Refresh every 10s
-        return () => clearInterval(interval);
-    }, [guildId]);
+    // Un seul composant poll le micro (30 s, onglet visible uniquement) ; le
+    // créateur se rafraîchit à l'ouverture de sa modale et après action.
+    useMicroStatusPolling(guildId, refreshMicroStatus);
 
     const handleAcquireMicroStatus = async () => {
         startTransition(async () => {
@@ -346,6 +345,7 @@ export function PollList({ polls, guildId, initialStatus = "ACTIVE" }: PollListP
                 <div className="flex items-center gap-3 flex-wrap">
                     <button
                         onClick={() => setStatusFilter("ACTIVE")}
+                        aria-pressed={statusFilter === "ACTIVE"}
                         className={cn(
                             "group flex items-center gap-2.5 px-4 py-2 rounded-lg transition-all duration-300 border",
                             statusFilter === "ACTIVE"
@@ -358,6 +358,7 @@ export function PollList({ polls, guildId, initialStatus = "ACTIVE" }: PollListP
                     </button>
                     <button
                         onClick={() => setStatusFilter("CLOSED")}
+                        aria-pressed={statusFilter === "CLOSED"}
                         className={cn(
                             "flex items-center gap-2.5 px-4 py-2 rounded-lg transition-all duration-300 border",
                             statusFilter === "CLOSED"
@@ -378,6 +379,8 @@ export function PollList({ polls, guildId, initialStatus = "ACTIVE" }: PollListP
                     <div className="relative">
                         <button
                             onClick={() => { setShowSort(!showSort); setShowFilters(false); }}
+                            aria-expanded={showSort}
+                            aria-haspopup="menu"
                             className={cn(
                                 "flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-medium transition-all",
                                 showSort
@@ -394,6 +397,7 @@ export function PollList({ polls, guildId, initialStatus = "ACTIVE" }: PollListP
                                         <button
                                             key={opt.value}
                                             onClick={() => { setSortKey(opt.value); setShowSort(false); }}
+                                            aria-pressed={sortKey === opt.value}
                                             className={cn(
                                                 "flex items-center gap-2 w-full px-3 py-2 text-xs font-medium text-left transition-all",
                                                 sortKey === opt.value
@@ -412,6 +416,7 @@ export function PollList({ polls, guildId, initialStatus = "ACTIVE" }: PollListP
                     {/* Filter toggle */}
                     <button
                         onClick={() => { setShowFilters(!showFilters); setShowSort(false); }}
+                        aria-expanded={showFilters}
                         className={cn(
                             "flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-medium transition-all",
                             showFilters
@@ -439,6 +444,7 @@ export function PollList({ polls, guildId, initialStatus = "ACTIVE" }: PollListP
                                                 <button
                                                     key={f.value}
                                                     onClick={() => setCategoryFilter(f.value)}
+                                                    aria-pressed={categoryFilter === f.value}
                                                     className={cn(
                                                         "flex items-center gap-2 px-4 py-2.5 rounded-lg text-caption font-semibold uppercase tracking-wider border transition-colors",
                                                         categoryFilter === f.value
@@ -461,6 +467,7 @@ export function PollList({ polls, guildId, initialStatus = "ACTIVE" }: PollListP
                                                 <button
                                                     key={f.value}
                                                     onClick={() => setStatusFilter(f.value)}
+                                                    aria-pressed={statusFilter === f.value}
                                                     className={cn(
                                                         "px-4 py-2.5 rounded-lg text-caption font-semibold uppercase tracking-wider border transition-colors",
                                                         statusFilter === f.value

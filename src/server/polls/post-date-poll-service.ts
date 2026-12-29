@@ -933,22 +933,123 @@ export async function getPostDatePollSourceState(
     return { exists: true, canManage, sourceOpen, targets };
 }
 
+export interface PostDatePollViewerEligibility {
+    eligible: boolean;
+    isCreator: boolean;
+    sourceOpen: boolean;
+}
+
+/**
+ * Éligibilité de l'utilisateur courant pour PLUSIEURS sondages déjà chargés
+ * (UI dashboard) : le profil est lu une seule fois, la participation par source
+ * aussi — plus de rechargement complet du sondage par ligne (N+1).
+ */
+export async function getPostDatePollViewerEligibilities(
+    polls: any[],
+    voterProfileId: string | null | undefined,
+): Promise<Map<string, PostDatePollViewerEligibility>> {
+    const result = new Map<string, PostDatePollViewerEligibility>();
+    if (polls.length === 0) return result;
+    const entries = polls.map((poll) => ({ poll, source: resolveSourceContextFromPoll(poll) }));
+    if (!voterProfileId) {
+        for (const { poll } of entries) {
+            result.set(poll.id, { eligible: false, isCreator: false, sourceOpen: false });
+        }
+        return result;
+    }
+
+    const profile = await (db as any).userProfile.findFirst({
+        where: { id: voterProfileId, guildId: polls[0].guildId, status: "ACTIVE" },
+        select: { id: true, userId: true },
+    });
+    if (!profile) {
+        for (const { poll, source } of entries) {
+            result.set(poll.id, {
+                eligible: false,
+                isCreator: false,
+                sourceOpen: source?.open ?? false,
+            });
+        }
+        return result;
+    }
+
+    // Une seule lecture de participation par source (tous les sondages d'un post
+    // partagent la même source), jamais une requête par sondage.
+    const sourceDataCache = new Map<string, unknown>();
+    const loadSourceParticipation = async (source: PostDatePollSourceContext) => {
+        const key = `${source.type}:${source.id}`;
+        if (sourceDataCache.has(key)) return sourceDataCache.get(key);
+        let data: unknown;
+        if (source.type === "CALENDAR_EVENT") {
+            data = await (db as any).eventParticipant.findUnique({
+                where: { eventId_userId: { eventId: source.id, userId: profile.userId } },
+                select: { status: true },
+            });
+        } else if (source.type === "DJ_POST") {
+            data = await (db as any).djSearchParticipant.findMany({
+                where: { postId: source.id, profileId: voterProfileId },
+                select: { status: true, dungeonIndex: true },
+            });
+        } else {
+            data = await (db as any).dreamRunMember.findUnique({
+                where: { runId_userId: { runId: source.id, userId: profile.userId } },
+                select: { id: true },
+            });
+        }
+        sourceDataCache.set(key, data);
+        return data;
+    };
+
+    for (const { poll, source } of entries) {
+        if (!source) {
+            result.set(poll.id, { eligible: false, isCreator: false, sourceOpen: false });
+            continue;
+        }
+        const isCreator =
+            (source.type === "DJ_POST" && source.creatorProfileId === voterProfileId) ||
+            Boolean(source.creatorUserId && source.creatorUserId === profile.userId);
+
+        let eligible = false;
+        if (source.type === "CALENDAR_EVENT") {
+            const row = (await loadSourceParticipation(source)) as { status?: string | null } | null;
+            eligible = isCalendarParticipantEligible(row?.status);
+        } else if (source.type === "DJ_POST") {
+            if (source.creatorProfileId === voterProfileId) {
+                eligible = true;
+            } else {
+                const rows = (await loadSourceParticipation(source)) as Array<{
+                    status?: string | null;
+                    dungeonIndex?: number | null;
+                }>;
+                const row = (rows ?? []).find(
+                    (candidate) => (candidate.dungeonIndex ?? null) === (poll.dungeonIndex ?? null),
+                );
+                eligible = isDjParticipantEligible(row?.status);
+            }
+        } else {
+            const row = await loadSourceParticipation(source);
+            eligible = Boolean(row) || source.creatorUserId === profile.userId;
+        }
+
+        result.set(poll.id, {
+            eligible: Boolean(isCreator || eligible),
+            isCreator,
+            sourceOpen: source.open,
+        });
+    }
+    return result;
+}
+
 /** Éligibilité de l'utilisateur courant à un sondage (UI dashboard). */
 export async function getPostDatePollViewerEligibility(
     pollId: string,
     voterProfileId: string | null | undefined,
-): Promise<{ eligible: boolean; isCreator: boolean; sourceOpen: boolean }> {
+): Promise<PostDatePollViewerEligibility> {
     if (!voterProfileId) return { eligible: false, isCreator: false, sourceOpen: false };
     const poll = await loadPollWithSource(pollId);
     if (!poll) return { eligible: false, isCreator: false, sourceOpen: false };
-    const source = resolveSourceContextFromPoll(poll);
-    if (!source) return { eligible: false, isCreator: false, sourceOpen: false };
-    const voter = await resolveVoterForPoll(poll, source, voterProfileId);
-    return {
-        eligible: Boolean(voter.profile) && (voter.isCreator || voter.isEligibleParticipant),
-        isCreator: voter.isCreator,
-        sourceOpen: source.open,
-    };
+    const map = await getPostDatePollViewerEligibilities([poll], voterProfileId);
+    return map.get(poll.id) ?? { eligible: false, isCreator: false, sourceOpen: false };
 }
 
 /**

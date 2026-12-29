@@ -7,7 +7,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Star, MessageSquareHeart, Send, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { submitServiceFeedback } from "@/server/actions/service-feedback-actions";
-import { ServiceCategory } from "@prisma/client";
 import { cn } from "@/lib/utils";
 import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
@@ -15,12 +14,10 @@ interface FeedbackModalProps {
     isOpen: boolean;
     onClose: () => void;
     guildId: string;
-    providerProfileId: string;
     providerName: string;
     serviceTitle: string;
-    serviceCategory: ServiceCategory;
-    serviceListingId?: string;
-    serviceRequestId?: string;
+    serviceRequestId: string;
+    feedbackToken: string;
     onSuccess?: () => void;
 }
 
@@ -28,12 +25,10 @@ export function FeedbackModal({
     isOpen,
     onClose,
     guildId,
-    providerProfileId,
     providerName,
     serviceTitle,
-    serviceCategory,
-    serviceListingId,
     serviceRequestId,
+    feedbackToken,
     onSuccess,
 }: FeedbackModalProps) {
     const [rating, setRating] = useState<number>(5);
@@ -43,23 +38,20 @@ export function FeedbackModal({
 
     const handleSubmit = () => {
         if (rating < 1 || rating > 5) {
-            toast.error("Veuillez attribuer une note entre 1 et 5 étoiles.");
+            toast.error("Veuillez attribuer une note entre 1 et 5.");
             return;
         }
 
         startTransition(async () => {
             const res = await submitServiceFeedback(guildId, {
-                providerProfileId,
-                serviceListingId,
                 serviceRequestId,
-                serviceTitle,
-                category: serviceCategory,
+                feedbackToken,
                 rating,
                 comment: comment.trim() || undefined,
             });
 
             if (res.success) {
-                toast.success("⭐ Merci pour votre avis !", {
+                toast.success("Merci pour votre avis", {
                     description: `Votre retour sur la prestation de ${providerName} a bien été enregistré.`,
                 });
                 setComment("");
@@ -126,11 +118,11 @@ export function FeedbackModal({
                             })}
                         </div>
                         <span className="text-sm font-bold text-foreground">
-                            {rating === 5 && "⭐ Parfait, rien à redire !"}
-                            {rating === 4 && "👍 Très bien, prestation rapide"}
-                            {rating === 3 && "👌 Correct"}
-                            {rating === 2 && "⚠️ Mitigé"}
-                            {rating === 1 && "👎 Décevant"}
+                            {rating === 5 && "Parfait, rien à redire"}
+                            {rating === 4 && "Très bien, prestation rapide"}
+                            {rating === 3 && "Correct"}
+                            {rating === 2 && "Mitigé"}
+                            {rating === 1 && "Décevant"}
                         </span>
                     </div>
 
@@ -147,7 +139,7 @@ export function FeedbackModal({
                         <Textarea
                             value={comment}
                             onChange={(e) => setComment(e.target.value.slice(0, 280))}
-                            placeholder="Ex : Super rapide et sympa, donjon passé du premier coup ! Merci beaucoup 🙏"
+                            placeholder="Ex : Super rapide et sympa, donjon passé du premier coup."
                             rows={3}
                             className="bg-surface/60 border-border resize-none text-sm focus:ring-1 focus:ring-warning"
                         />

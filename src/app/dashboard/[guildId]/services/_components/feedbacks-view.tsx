@@ -158,17 +158,17 @@ export function FeedbacksView({
                                         </Avatar>
                                         {idx === 0 && (
                                             <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-warning text-warning-foreground text-[10px] font-bold flex items-center justify-center">
-                                                🥇
+                                                1
                                             </span>
                                         )}
                                         {idx === 1 && (
                                             <span className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-border bg-muted text-[10px] font-bold text-muted-foreground">
-                                                🥈
+                                                2
                                             </span>
                                         )}
                                         {idx === 2 && (
                                             <span className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-border bg-elevated text-[10px] font-bold text-foreground">
-                                                🥉
+                                                3
                                             </span>
                                         )}
                                     </div>

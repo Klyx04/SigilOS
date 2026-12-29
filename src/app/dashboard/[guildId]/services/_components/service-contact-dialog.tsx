@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import {
     Dialog,
     DialogContent,
@@ -10,11 +10,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Loader2, MessageSquare, Swords, ScrollText, CheckCircle2 } from "lucide-react";
 import { contactPasseurAction } from "@/server/actions/service-actions";
 import { type ServiceListingWithProfile } from "@/server/actions/service-actions";
 import { getAchievementIconUrl } from "@/lib/achievement-icon";
+import { getListingContactOptions } from "@/lib/services/contact-options";
+import { resolveDofusClassId, DOFUS_CLASSES } from "@/lib/dofus-assets";
 import { toast } from "sonner";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
@@ -25,10 +26,10 @@ import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 interface ServiceContactDialogProps {
     listing: ServiceListingWithProfile;
     guildId: string;
-    isDiscordConfigured?: boolean;
+    autoOpen?: boolean;
 }
 
-export function ServiceContactDialog({ listing, guildId, isDiscordConfigured = false }: ServiceContactDialogProps) {
+export function ServiceContactDialog({ listing, guildId, autoOpen = false }: ServiceContactDialogProps) {
     const [open, setOpen] = useState(false);
     const [isPending, startTransition] = useTransition();
     const [message, setMessage] = useState("");
@@ -36,7 +37,6 @@ export function ServiceContactDialog({ listing, guildId, isDiscordConfigured = f
 
     const professionsList = (listing.professions as string[] | null) || [];
 
-    // Get icon for a specific profession name
     const getProfessionIcon = (prof: string) => {
         if (listing.category === "FORGEMAGIE") {
             const jobDef = FM_JOBS.find(j => j.name === prof);
@@ -47,63 +47,66 @@ export function ServiceContactDialog({ listing, guildId, isDiscordConfigured = f
         }
     };
 
-    // Determine the available options based on listing data
-    const getAvailableOptions = () => {
-        if (listing.category === "FORGEMAGIE" || listing.category === "METIER") {
-            if (professionsList.length > 1) {
-                return professionsList;
-            }
-            return [];
-        }
-        if (listing.priceTiers && (listing.priceTiers as any[]).length > 0) {
-            return (listing.priceTiers as any[]).map(t => `${t.label} (${t.price})`);
-        }
-        if (listing.category === "PASSAGE_DONJON" && (listing.selectedAchievementNames as string[] | null)?.length) {
-            return (listing.selectedAchievementNames as string[]).map(name => `${name}`);
-        }
-        if (listing.category === "PASSAGE_DONJON") {
-            return ["Passage classique"];
-        }
-        return [];
-    };
+    const options = useMemo(() => getListingContactOptions({
+        category: listing.category,
+        priceTiers: listing.priceTiers,
+        professions: listing.professions,
+        selectedAchievementNames: listing.selectedAchievementNames,
+    }), [listing.category, listing.priceTiers, listing.professions, listing.selectedAchievementNames]);
 
-    const options = getAvailableOptions();
+    const cls = useMemo(() => {
+        const raw = listing.profile.classe;
+        if (!raw) return undefined;
+        const id = resolveDofusClassId(raw);
+        return DOFUS_CLASSES.find((c) => c.id === id);
+    }, [listing.profile.classe]);
 
-    const handleOpen = () => {
+    const resetState = () => {
         setMessage("");
         setSelectedOptions([]);
+    };
+
+    const handleOpen = () => {
+        resetState();
         setOpen(true);
     };
 
+    useEffect(() => {
+        if (autoOpen) {
+            resetState();
+            setOpen(true);
+        }
+    }, [autoOpen]);
+
+    // Nettoie le deep-link `?contact=` après ouverture pour éviter toute réouverture au refresh.
+    useEffect(() => {
+        if (!autoOpen || typeof window === "undefined") return;
+        const url = new URL(window.location.href);
+        if (url.searchParams.has("contact")) {
+            url.searchParams.delete("contact");
+            window.history.replaceState({}, "", url.pathname + (url.search || ""));
+        }
+    }, [autoOpen]);
+
     const handleOptionToggle = (option: string) => {
         setSelectedOptions(prev =>
-            prev.includes(option)
-                ? prev.filter(o => o !== option)
-                : [...prev, option]
+            prev.includes(option) ? prev.filter(o => o !== option) : [...prev, option]
         );
     };
 
     const handleSubmit = () => {
+        if (options.length > 1 && selectedOptions.length === 0) {
+            toast.error("Sélectionne au moins une option pour ce service.");
+            return;
+        }
+        const finalOptions = options.length === 1 ? [options[0]] : selectedOptions;
         startTransition(async () => {
-            // If no options selected, default to the first one (only if options are available)
-            // or if it's a single profession, use that single profession.
-            let finalOptions = selectedOptions;
-            if (finalOptions.length === 0) {
-                if (options.length > 0) {
-                    finalOptions = [options[0]];
-                } else if ((listing.category === "FORGEMAGIE" || listing.category === "METIER") && professionsList.length === 1) {
-                    finalOptions = [professionsList[0]];
-                }
-            }
             const res = await contactPasseurAction(guildId, listing.id, finalOptions, message.trim() || null);
             if (res.success) {
-                // Vérité mesurée : la demande est **enregistrée** dans le module, mais Discord
-                // peut avoir refusé l'annonce (permissions, forum fermé…). On ne prétend plus
-                // au client que le passeur a été notifié quand ce n'est pas le cas.
                 if (res.data?.discordDelivered) {
                     toast.success("Demande envoyée ! Le passeur a été notifié sur Discord.");
                 } else {
-                    toast.warning("Demande enregistrée, mais Discord n'a pas pu être notifié. Le passeur la verra dans le module Services.");
+                    toast.warning("Demande enregistrée. Le passeur la verra dans le module Services.");
                 }
                 setOpen(false);
             } else {
@@ -113,25 +116,17 @@ export function ServiceContactDialog({ listing, guildId, isDiscordConfigured = f
     };
 
     const name = listing.profile.pseudoDofus || listing.profile.discordNickname || listing.profile.user?.name || "Passeur";
-
-    // Resolve profession icon if there's exactly one profession
     const singleProfessionIcon = professionsList.length === 1 ? getProfessionIcon(professionsList[0]) : null;
 
     return (
-        <Dialog open={open && isDiscordConfigured} onOpenChange={isDiscordConfigured ? setOpen : undefined}>
+        <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
                 <Button
-                    onClick={isDiscordConfigured ? handleOpen : undefined}
-                    disabled={!isDiscordConfigured}
-                    className={cn(
-                        "h-9 w-fit shrink-0 rounded-lg px-4 text-caption font-bold transition-all sm:px-5 sm:text-xs",
-                        isDiscordConfigured 
-                            ? "bg-accent text-accent-foreground hover:bg-accent/90" 
-                            : "cursor-not-allowed border border-border/50 bg-elevated text-muted-foreground opacity-60"
-                    )}
+                    onClick={handleOpen}
+                    className="h-9 w-fit shrink-0 rounded-lg bg-accent px-4 text-caption font-bold text-accent-foreground transition-all hover:bg-accent/90 sm:px-5 sm:text-xs"
                 >
                     <MessageSquare className="h-4 w-4 mr-2" />
-                    {isDiscordConfigured ? "Contacter" : "Non configuré"}
+                    Contacter
                 </Button>
             </DialogTrigger>
             <DialogContent
@@ -149,7 +144,6 @@ export function ServiceContactDialog({ listing, guildId, isDiscordConfigured = f
                 </div>
 
                 <div className="da-modal-body space-y-6">
-                    {/* Readonly Context Box */}
                     <div className="space-y-3 rounded-lg border border-border bg-surface p-4">
                         <div className="flex items-center gap-3">
                             {listing.category === "PASSAGE_DONJON" && listing.dungeonImageUrl ? (
@@ -160,6 +154,10 @@ export function ServiceContactDialog({ listing, guildId, isDiscordConfigured = f
                                 <div className="h-10 w-10 rounded-lg shrink-0 bg-info/10 flex items-center justify-center border border-info/20">
                                     <Swords className="h-5 w-5 text-info" />
                                 </div>
+                            ) : cls ? (
+                                <div className="relative h-10 w-10 rounded-lg shrink-0 bg-surface border border-border p-1.5 flex items-center justify-center overflow-hidden">
+                                    <Image src={cls.icon} alt={cls.name} fill className="object-contain p-1" />
+                                </div>
                             ) : singleProfessionIcon ? (
                                 <div className="relative h-10 w-10 rounded-lg shrink-0 bg-surface border border-border p-1.5 flex items-center justify-center overflow-hidden">
                                     <Image src={singleProfessionIcon} alt={professionsList[0]} fill className="object-contain p-1" />
@@ -169,21 +167,36 @@ export function ServiceContactDialog({ listing, guildId, isDiscordConfigured = f
                                     <ScrollText className="h-5 w-5 text-info" />
                                 </div>
                             )}
-                            <div>
+                            <div className="min-w-0">
                                 <p className="text-xs text-muted-foreground font-bold leading-none">Service demandé</p>
                                 <p className="text-sm font-bold text-foreground mt-1 leading-tight">{listing.title}</p>
+                                {cls && (
+                                    <span className="mt-1 inline-flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
+                                        <Image src={cls.icon} alt="" width={14} height={14} className="object-contain" />
+                                        {cls.name}
+                                    </span>
+                                )}
                             </div>
                         </div>
                     </div>
 
-                    {/* Options Selection */}
-                    {options.length > 0 && (
+                    {/* Une seule option réelle : résumé lisible (jamais de fausse case). */}
+                    {options.length === 1 && (
+                        <div className="space-y-2">
+                            <Label className="text-muted-foreground text-xs font-bold">Prestation proposée</Label>
+                            <div className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2.5 text-xs font-semibold text-foreground">
+                                <CheckCircle2 className="h-4 w-4 text-success shrink-0" aria-hidden="true" />
+                                {options[0]}
+                            </div>
+                        </div>
+                    )}
+
+                    {options.length > 1 && (
                         <div className="space-y-3">
-                            <Label className="text-muted-foreground text-xs font-bold">Options du service (Sélectionnez)</Label>
+                            <Label className="text-muted-foreground text-xs font-bold">Options du service (sélection obligatoire)</Label>
                             <div className="grid grid-cols-1 gap-2.5">
                                 {options.map((option) => {
                                     const isChecked = selectedOptions.includes(option);
-                                    // Resolve achievement icon if category is PASSAGE_DONJON
                                     let achievementIcon: string | null = null;
                                     if (listing.category === "PASSAGE_DONJON") {
                                         const matchName = (listing.selectedAchievementNames as string[] | null)?.find(
@@ -191,50 +204,39 @@ export function ServiceContactDialog({ listing, guildId, isDiscordConfigured = f
                                         );
                                         if (matchName) {
                                             const slug = matchName.toLowerCase()
-                                                .normalize("NFD").replace(/[\u0300./\u036f]/g, "")
+                                                .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
                                                 .replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
                                             achievementIcon = getAchievementIconUrl(slug);
                                         }
                                     }
-
-                                    // Resolve profession icon if category is FORGEMAGIE or METIER
                                     const professionIcon = (listing.category === "FORGEMAGIE" || listing.category === "METIER")
                                         ? getProfessionIcon(option)
                                         : null;
-
                                     const displayIcon = achievementIcon || professionIcon;
-
                                     return (
                                         <button
                                             key={option}
                                             type="button"
                                             onClick={() => handleOptionToggle(option)}
+                                            aria-pressed={isChecked}
                                             className={cn(
-                                                "flex items-center gap-3 justify-between rounded-lg border p-3.5 text-left transition-all duration-300",
+                                                "flex items-center gap-3 justify-between rounded-lg border p-3.5 text-left transition-colors",
                                                 isChecked
-                                                    ? "border-info/40 bg-info/5 text-info-foreground"
-                                                    : "border-border bg-surface text-muted-foreground hover:border-border hover:text-foreground"
+                                                    ? "border-info/40 bg-info/5 text-foreground"
+                                                    : "border-border bg-surface text-muted-foreground hover:border-border-strong hover:text-foreground"
                                             )}
                                         >
                                             <div className="flex items-center gap-3 flex-1 min-w-0">
                                                 {displayIcon && (
                                                     <div className="relative h-6 w-6 shrink-0">
-                                                        <Image 
-                                                            src={displayIcon} 
-                                                            alt={option} 
-                                                            fill 
-                                                            className="object-contain"
-                                                            onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                                                        />
+                                                        <Image src={displayIcon} alt="" fill className="object-contain" />
                                                     </div>
                                                 )}
                                                 <span className="text-xs font-bold leading-tight truncate">{option}</span>
                                             </div>
                                             <div className={cn(
-                                                "h-5 w-5 rounded-lg border flex items-center justify-center transition-all shrink-0",
-                                                isChecked
-                                                    ? "border-info bg-info text-info-foreground"
-                                                    : "border-border-strong bg-surface"
+                                                "h-5 w-5 rounded-lg border flex items-center justify-center transition-colors shrink-0",
+                                                isChecked ? "border-info bg-info text-info-foreground" : "border-border-strong bg-surface"
                                             )}>
                                                 {isChecked && <CheckCircle2 className="h-3.5 w-3.5 text-foreground" strokeWidth={3} />}
                                             </div>
@@ -245,13 +247,18 @@ export function ServiceContactDialog({ listing, guildId, isDiscordConfigured = f
                         </div>
                     )}
 
-                    {/* Custom Message */}
+                    {options.length === 0 && (
+                        <div className="rounded-lg border border-border bg-surface px-3 py-2.5 text-xs text-muted-foreground">
+                            Prestation standard — décris ton besoin dans le message ci-dessous.
+                        </div>
+                    )}
+
                     <div className="space-y-2">
-                        <Label className="text-muted-foreground text-xs font-bold">Votre message (Optionnel)</Label>
+                        <Label className="text-muted-foreground text-xs font-bold">Votre message (optionnel)</Label>
                         <Textarea
                             value={message}
                             onChange={(e) => setMessage(e.target.value)}
-                            placeholder="Ex: Salut ! Je suis dispo ce soir à 21h, j'ai mes clés. Merci !"
+                            placeholder="Ex : Salut ! Je suis dispo ce soir à 21h, j'ai mes clés."
                             className="bg-muted/30 border-border text-foreground rounded-lg placeholder:text-muted-foreground focus:border-info/50 resize-none h-24 text-xs leading-relaxed"
                             maxLength={1000}
                         />
@@ -262,14 +269,14 @@ export function ServiceContactDialog({ listing, guildId, isDiscordConfigured = f
                     <Button
                         variant="ghost"
                         onClick={() => setOpen(false)}
-                        className="h-12 flex-1 rounded-lg border border-border bg-surface font-bold text-foreground transition-all hover:bg-surface hover:text-foreground"
+                        className="h-12 flex-1 rounded-lg border border-border bg-surface font-bold text-foreground hover:bg-surface"
                     >
                         Annuler
                     </Button>
                     <Button
                         onClick={handleSubmit}
                         disabled={isPending}
-                        className="h-12 flex-1 rounded-lg bg-accent font-bold text-accent-foreground transition-all hover:bg-accent/90"
+                        className="h-12 flex-1 rounded-lg bg-accent font-bold text-accent-foreground hover:bg-accent/90"
                     >
                         {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Envoyer la demande"}
                     </Button>

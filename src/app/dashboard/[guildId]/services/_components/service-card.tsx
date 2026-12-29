@@ -3,9 +3,9 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, Pause, Play, Swords, MessageSquare, Gamepad2, Crown, GraduationCap, Star, CloudOff, Send } from "lucide-react";
+import { Trash2, Pause, Play, Swords, MessageSquare, Gamepad2, Crown, GraduationCap, Star, CloudOff, Send, Clock, ScrollText, Hammer, Wrench, Sword, Sparkles } from "lucide-react";
 import { type ServiceListingWithProfile } from "@/server/actions/service-actions";
-import { CATEGORY_LABELS, CATEGORY_EMOJIS } from "@/server/actions/services-constants";
+import { CATEGORY_LABELS } from "@/server/actions/services-constants";
 import { deleteServiceListing, toggleServiceStatus, republishServiceListing } from "@/server/actions/service-actions";
 import { ServiceCategory } from "@prisma/client";
 import { ServiceEditDialog } from "./service-edit-dialog";
@@ -49,8 +49,19 @@ const SLOT_COLORS: Record<string, string> = {
     nuit: "bg-info/70",
 };
 const SLOT_ABBR: Record<string, string> = {
-    matin: "🌅", midi: "☀️", soir: "🌙", nuit: "🌃",
+    matin: "Matin", midi: "Midi", soir: "Soir", nuit: "Nuit",
 };
+
+function CategoryGlyph({ category, className }: { category: ServiceCategory; className?: string }) {
+    const common = className || "h-3.5 w-3.5";
+    if (category === "PASSAGE_DONJON") return <Sword className={common} aria-hidden="true" />;
+    if (category === "FORGEMAGIE") return <Hammer className={common} aria-hidden="true" />;
+    if (category === "METIER") return <Wrench className={common} aria-hidden="true" />;
+    if (category === "QUETE") return <ScrollText className={common} aria-hidden="true" />;
+    if (category === "OCRE") return <Crown className={common} aria-hidden="true" />;
+    if (category === "TUTORAT") return <GraduationCap className={common} aria-hidden="true" />;
+    return <Sparkles className={common} aria-hidden="true" />;
+}
 
 function resolveAvailabilityMap(raw: unknown): Record<string, string[]> {
     if (!raw || typeof raw !== "object") return {};
@@ -117,7 +128,7 @@ function PriceLine({ tier }: { tier: { label: string; price: string } }) {
     return (
         <div className="flex items-center justify-between gap-3 py-0.5">
             <span className={`text-xs font-semibold truncate ${isSimple ? "text-foreground" : "text-info"}`}>
-                {isSimple ? "⚪" : "✨"} {tier.label}
+                {tier.label}
             </span>
             <span className="font-bold text-warning whitespace-nowrap flex items-center gap-1.5 shrink-0">
                 <Image src="/assets/icons/kama.png" alt="kamas" width={14} height={14} className="object-contain" />
@@ -131,19 +142,19 @@ function PriceLine({ tier }: { tier: { label: string; price: string } }) {
 // OCRE PACK BADGE — affichage premium pour packs Archi/Boss
 // ---------------------------------------------------------------------------
 
-const PACK_CONFIG: Record<string, { emoji: string; label: string }> = {
-    "pack boss": { emoji: "🐉", label: "Pack Boss" },
-    "pack boss + archi": { emoji: "👑", label: "Pack Boss + Archi" },
-    "pack archi": { emoji: "⚜️", label: "Pack Archi" },
+const PACK_CONFIG: Record<string, { label: string }> = {
+    "pack boss": { label: "Pack Boss" },
+    "pack boss + archi": { label: "Pack Boss + Archi" },
+    "pack archi": { label: "Pack Archi" },
 };
 
 function OcrePackBadge({ packLabel, price }: { packLabel: string; price: string | null }) {
     const key = packLabel.toLowerCase().trim();
-    const config = PACK_CONFIG[key] ?? { emoji: "👑", label: packLabel };
+    const config = PACK_CONFIG[key] ?? { label: packLabel };
     return (
         <div className="relative flex items-center gap-3 overflow-hidden rounded-lg border border-warning/30 bg-warning/10 px-4 py-3">
             <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-warning/20 bg-warning/10">
-                <span className="text-2xl leading-none">{config.emoji}</span>
+                <Crown className="h-5 w-5 text-warning" aria-hidden="true" />
             </div>
             <div className="flex-1 min-w-0">
                 <p className="text-xs font-bold text-warning">{config.label}</p>
@@ -171,11 +182,11 @@ interface ServiceCardProps {
     guildId: string;
     currentProfileId?: string;
     isAdmin?: boolean;
-    servicesDiscordConfigured?: boolean;
+    autoOpenContact?: boolean;
     onFeedbackClick?: (providerName: string) => void;
 }
 
-export const ServiceCard = memo(function ServiceCard({ listing, guildId, currentProfileId, isAdmin, servicesDiscordConfigured = false, onFeedbackClick }: ServiceCardProps) {
+export const ServiceCard = memo(function ServiceCard({ listing, guildId, currentProfileId, isAdmin, autoOpenContact = false, onFeedbackClick }: ServiceCardProps) {
     const router = useRouter();
     const [loading, setLoading] = useState(false);
     const isOwner = listing.profileId === currentProfileId;
@@ -232,7 +243,8 @@ export const ServiceCard = memo(function ServiceCard({ listing, guildId, current
                     "rounded-full border px-2.5 py-0.5 text-caption font-bold transition-all",
                     col
                 )}>
-                    {CATEGORY_EMOJIS[listing.category]} {CATEGORY_LABELS[listing.category]}
+                    <CategoryGlyph category={listing.category} className="h-3.5 w-3.5" />
+                    {CATEGORY_LABELS[listing.category]}
                 </Badge>
                 {isPaused && (
                     <Badge variant="outline" className="border-warning/30 bg-warning/10 text-warning text-caption font-bold px-2 py-0.5">
@@ -260,7 +272,8 @@ export const ServiceCard = memo(function ServiceCard({ listing, guildId, current
             {/* Quête (uniquement Quête) */}
             {listing.category === "QUETE" && listing.questName && (
                 <div className="flex items-center gap-2 text-sm font-bold text-info">
-                    <span>📜</span><span>{listing.questName}</span>
+                    <ScrollText className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{listing.questName}</span>
                 </div>
             )}
 
@@ -274,9 +287,9 @@ export const ServiceCard = memo(function ServiceCard({ listing, guildId, current
                 const hasVolkorne = has("volkorne");
                 const hasEmeraude = has("émeraude") || has("emeraude");
                 const races = [
-                    { race: "Dragodinde", icon: "https://api.dofusdu.de/dofus3/v1/img/item/97016-64.png", active: hasDragodinde },
-                    { race: "Muldo", icon: "https://api.dofusdu.de/dofus3/v1/img/item/97299-64.png", active: hasMuldo },
-                    { race: "Volkorne", icon: "https://api.dofusdu.de/dofus3/v1/img/item/97261-64.png", active: hasVolkorne },
+                    { race: "Dragodinde", icon: "/api/assets-dofus/items/97016?icon=1", active: hasDragodinde },
+                    { race: "Muldo", icon: "/api/assets-dofus/items/97299?icon=1", active: hasMuldo },
+                    { race: "Volkorne", icon: "/api/assets-dofus/items/97261?icon=1", active: hasVolkorne },
                 ].filter(r => r.active);
                 const label = races.length > 0
                     ? races.map(r => r.race).join(", ") + (hasEmeraude ? " (+ Émeraude)" : "")
@@ -292,7 +305,7 @@ export const ServiceCard = memo(function ServiceCard({ listing, guildId, current
                                 ))}
                                 {hasEmeraude && (
                                     <div className="relative h-9 w-9 rounded-lg overflow-hidden bg-surface border border-warning/30">
-                                        <Image src="https://api.dofusdu.de/dofus3/v1/img/item/23002-64.png" alt="Dofus Émeraude" fill className="object-contain p-1" />
+                                        <Image src="/api/assets-dofus/items/23002?icon=1" alt="Dofus Émeraude" fill className="object-contain p-1" />
                                     </div>
                                 )}
                             </div>
@@ -437,9 +450,9 @@ export const ServiceCard = memo(function ServiceCard({ listing, guildId, current
             {/* ── FM craftMeta ── */}
             {listing.category === "FORGEMAGIE" && listing.craftMeta && (
                 <div className="space-y-0.5 text-sm text-muted-foreground">
-                    {listing.craftMeta.fmItems && <div>🔨 Items FM : <span className="text-foreground font-bold">{listing.craftMeta.fmItems}</span></div>}
-                    {listing.craftMeta.passTrans && <div>⚗️ Pass Trans : <span className="text-foreground font-bold">{listing.craftMeta.passTrans}</span></div>}
-                    {listing.craftMeta.commandeExo && <div>✨ Exo/Over : <span className="text-foreground font-bold">{listing.craftMeta.commandeExo}</span></div>}
+                    {listing.craftMeta.fmItems && <div className="flex items-center gap-1.5"><Hammer className="h-3.5 w-3.5 text-warning shrink-0" aria-hidden="true" /> Items FM : <span className="text-foreground font-bold">{listing.craftMeta.fmItems}</span></div>}
+                    {listing.craftMeta.passTrans && <div>Pass Trans : <span className="text-foreground font-bold">{listing.craftMeta.passTrans}</span></div>}
+                    {listing.craftMeta.commandeExo && <div>Exo/Over : <span className="text-foreground font-bold">{listing.craftMeta.commandeExo}</span></div>}
                 </div>
             )}
 
@@ -448,7 +461,7 @@ export const ServiceCard = memo(function ServiceCard({ listing, guildId, current
                 <AvailabilityMini raw={listing.profile.availability} />
             ) : listing.availability ? (
                 <div className="flex items-start gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-muted-foreground">
-                    <span className="text-base leading-none">🕐</span>
+                    <Clock className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
                     <span className="leading-snug">{listing.availability}</span>
                 </div>
             ) : null}
@@ -527,7 +540,7 @@ export const ServiceCard = memo(function ServiceCard({ listing, guildId, current
                                 <Star className="h-3.5 w-3.5 mr-1 fill-warning" /> Avis
                             </Button>
                         )}
-                        <ServiceContactDialog listing={listing} guildId={guildId} isDiscordConfigured={servicesDiscordConfigured} />
+                        <ServiceContactDialog listing={listing} guildId={guildId} autoOpen={autoOpenContact} />
                         {isAdmin && (
                             <Button size="icon" variant="ghost" onClick={handleDelete} disabled={loading} className="h-9 w-9 rounded-lg bg-danger/10 hover:bg-danger/20 text-danger hover:text-danger transition-all">
                                 <Trash2 className="h-4 w-4" />

@@ -52,10 +52,10 @@ const OCRE_PACKS: { value: OcrePack; label: string }[] = [
 const VISIBLE_CATEGORIES: { key: ServiceCategory; label: string; icon: React.ReactNode; accent: string }[] = [
     { key: "PASSAGE_DONJON", label: "Donjon", icon: <Sword className="h-5 w-5" />, accent: "border-info/60 bg-info/15 text-info" },
     { key: "FORGEMAGIE", label: "Forgemagie", icon: <Hammer className="h-5 w-5" />, accent: "border-warning/60 bg-warning/15 text-warning" },
-    { key: "METIER", label: "Métier", icon: <Wrench className="h-5 w-5" />, accent: "border-success/60 bg-success/15 text-success" },
-    { key: "QUETE", label: "Quête", icon: <ScrollText className="h-5 w-5" />, accent: "border-info/60 bg-info/15 text-info" },
-    { key: "OCRE", label: "Quête Ocre", icon: <Crown className="h-5 w-5" />, accent: "border-warning/60 bg-warning/15 text-warning" },
-    { key: "TUTORAT", label: "Tutorat Classe", icon: <GraduationCap className="h-5 w-5" />, accent: "border-success/60 bg-success/15 text-success" },
+    { key: "METIER", label: "Métier / Pack", icon: <Wrench className="h-5 w-5" />, accent: "border-success/60 bg-success/15 text-success" },
+    { key: "QUETE", label: "Combat de quête / Dofus", icon: <ScrollText className="h-5 w-5" />, accent: "border-info/60 bg-info/15 text-info" },
+    { key: "OCRE", label: "Pack Ocre", icon: <Crown className="h-5 w-5" />, accent: "border-warning/60 bg-warning/15 text-warning" },
+    { key: "TUTORAT", label: "Tutorat", icon: <GraduationCap className="h-5 w-5" />, accent: "border-success/60 bg-success/15 text-success" },
 ];
 
 const CATEGORY_ACCENT: Record<ServiceCategory, string> = {
@@ -266,6 +266,10 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
 
     const handleSubmit = async () => {
         if (!title.trim()) { toast.error("Le titre est requis."); return; }
+        if (priceTiers.some((tier) => (tier.label.trim() || tier.price.trim()) && (!tier.label.trim() || !tier.price.trim()))) {
+            toast.error("Chaque palier doit avoir un libellé et un tarif (ou être retiré).");
+            return;
+        }
         
         // Validation for Éleveur (Breeder)
         if (category === "METIER" && selectedMetierJob === "Éleveur") {
@@ -394,7 +398,11 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                     ? toJson([{ label: OCRE_PACKS.find(p => p.value === ocrePack)?.label ?? ocrePack, price: ocrePrice.trim() }]) as unknown as PriceTier[]
                     : finalPriceTiers.length ? toJson(finalPriceTiers) as unknown as PriceTier[] : null,
                 craftMeta: category === "FORGEMAGIE"
-                    ? toJson({ fmItems: undefined, passTrans: undefined, commandeExo: commandeExo ? "oui" : undefined }) as unknown as { fmItems?: string; passTrans?: string; commandeExo?: string }
+                    ? toJson({
+                        ...(fmItem.trim() ? { fmItems: fmItem.trim() } : {}),
+                        ...(passTrans.trim() ? { passTrans: passTrans.trim() } : {}),
+                        ...(commandeExo ? { commandeExo: "oui" } : {}),
+                    }) as unknown as { fmItems?: string; passTrans?: string; commandeExo?: string }
                     : null,
                 professions: category === "FORGEMAGIE"
                     ? (selectedJobs.length ? selectedJobs : null)
@@ -441,7 +449,7 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                     <div className="flex h-full flex-col">
                         <div className="da-modal-head pr-10">
                             <DialogTitle className="da-modal-title flex items-center gap-2">
-                                🚀 Publier un service
+                                Publier un service
                             </DialogTitle>
                             <p className="da-modal-sub mt-1">
                                 Sélectionnez la catégorie de service que vous souhaitez proposer à la guilde pour ouvrir son configurateur dédié.
@@ -592,7 +600,7 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                                             return (
                                                                 <div key={lbl} className="flex gap-2 items-center">
                                                                     <span className={`text-xs font-bold shrink-0 w-44 truncate ${i === 0 ? "text-muted-foreground" : "text-info"}`}>
-                                                                        {i === 0 ? "⚪" : "✨"} {lbl}
+                                                                        {lbl}
                                                                     </span>
                                                                     <Input
                                                                         value={existing?.price ?? ""}
@@ -654,7 +662,7 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                                                                             />
                                                                                             {isOn && (
                                                                                                 <span className="absolute bottom-0 right-0 flex h-2.5 w-2.5 items-center justify-center rounded-full bg-info">
-                                                                                                    <span className="text-caption text-foreground font-bold">✓</span>
+                                                                                                    <span className="text-caption text-foreground font-bold">OK</span>
                                                                                                 </span>
                                                                                             )}
                                                                                         </button>
@@ -757,7 +765,7 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                     <div className="flex items-center justify-between rounded-lg border border-border bg-surface px-4 py-3">
                                         <div>
                                             <p className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                                                ✨ Prendre commandes Exo / Over
+                                                Prendre commandes Exo / Over
                                             </p>
                                             <p className="text-caption text-muted-foreground">Acceptez-vous les commandes exo ou over-stats ?</p>
                                         </div>
@@ -806,7 +814,7 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                                         : "text-muted-foreground hover:text-foreground"
                                                         }`}
                                                 >
-                                                    {mode === "craft" ? "🛠️ Craft sur commande" : "📦 Pack montée 1 → 200"}
+                                                    {mode === "craft" ? "Craft sur commande" : "Pack montée 1 → 200"}
                                                 </button>
                                             ))}
                                         </div>
@@ -1329,7 +1337,7 @@ export function ServiceForm({ open, onOpenChange, guildId }: ServiceFormProps) {
                                         </div>
                                         {tutoratClasses.length > 0 && (
                                             <p className="text-caption font-bold text-success">
-                                                🎓 {tutoratClasses.length} classe{tutoratClasses.length > 1 ? "s" : ""} sélectionnée{tutoratClasses.length > 1 ? "s" : ""}
+                                                {tutoratClasses.length} classe{tutoratClasses.length > 1 ? "s" : ""} sélectionnée{tutoratClasses.length > 1 ? "s" : ""}
                                             </p>
                                         )}
                                     </div>

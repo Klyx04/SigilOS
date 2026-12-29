@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Clock, CheckCircle2, MessageSquare, Star, ArrowRight, UserCheck, ShieldCheck, Search, Filter, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
+import { useRouter } from "next/navigation";
 import { CATEGORY_LABELS } from "@/server/actions/services-constants";
 import { ServiceRequestStatus } from "@prisma/client";
 import { toast } from "sonner";
@@ -45,6 +46,7 @@ export function ServiceRequestsView({
     const [statusFilter, setStatusFilter] = useState<"ALL" | ServiceRequestStatus>("ALL");
     const [roleFilter, setRoleFilter] = useState<"ALL" | "CLIENT" | "PROVIDER">("ALL");
     const [isPending, startTransition] = useTransition();
+    const router = useRouter();
 
     const handleCloseRequest = (requestId: string, serviceTitle: string) => {
         startTransition(async () => {
@@ -53,6 +55,7 @@ export function ServiceRequestsView({
                 toast.success("Demande clôturée avec succès !", {
                     description: `Une invitation à laisser un avis a été envoyée au client pour "${serviceTitle}".`,
                 });
+                router.refresh();
             } else {
                 toast.error(res.error || "Erreur lors de la clôture de la demande");
             }
@@ -60,7 +63,7 @@ export function ServiceRequestsView({
     };
 
     const handleCancelRequest = (requestId: string, serviceTitle: string) => {
-        if (!window.confirm(`Es-tu sûr de vouloir annuler la demande pour "${serviceTitle}" ? Cette action supprimera la demande et le message Discord.`)) {
+        if (!window.confirm(`Es-tu sûr de vouloir annuler la demande pour "${serviceTitle}" ? Son statut passera en « Annulée » et le message Discord sera retiré.`)) {
             return;
         }
         startTransition(async () => {
@@ -68,8 +71,9 @@ export function ServiceRequestsView({
             const res = await cancelServiceRequestAction(guildId, requestId);
             if (res.success) {
                 toast.success("Demande annulée avec succès !", {
-                    description: `La demande pour "${serviceTitle}" a été supprimée.`,
+                    description: `La demande pour "${serviceTitle}" est désormais annulée.`,
                 });
+                router.refresh();
             } else {
                 toast.error(res.error || "Erreur lors de l'annulation de la demande");
             }
@@ -203,6 +207,16 @@ export function ServiceRequestsView({
                         </button>
                         <button
                             type="button"
+                            onClick={() => setStatusFilter(ServiceRequestStatus.REPLIED)}
+                            className={cn(
+                                "px-2.5 py-1 rounded-lg font-bold transition-colors",
+                                statusFilter === ServiceRequestStatus.REPLIED ? "bg-info/20 text-info border border-info/30" : "text-muted-foreground hover:text-foreground"
+                            )}
+                        >
+                            Répondues
+                        </button>
+                        <button
+                            type="button"
                             onClick={() => setStatusFilter(ServiceRequestStatus.CLOSED)}
                             className={cn(
                                 "px-2.5 py-1 rounded-lg font-bold transition-colors",
@@ -210,6 +224,16 @@ export function ServiceRequestsView({
                             )}
                         >
                             Clôturées
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setStatusFilter(ServiceRequestStatus.CANCELLED)}
+                            className={cn(
+                                "px-2.5 py-1 rounded-lg font-bold transition-colors",
+                                statusFilter === ServiceRequestStatus.CANCELLED ? "bg-muted text-muted-foreground border border-border" : "text-muted-foreground hover:text-foreground"
+                            )}
+                        >
+                            Annulées
                         </button>
                     </div>
                 </div>
@@ -262,6 +286,11 @@ export function ServiceRequestsView({
                                                     Prestation terminée
                                                 </Badge>
                                             )}
+                                            {r.status === "CANCELLED" && (
+                                                <Badge className="bg-muted text-muted-foreground border-border text-caption font-bold">
+                                                    Annulée
+                                                </Badge>
+                                            )}
                                         </div>
 
                                         {/* Client ↔ Provider flow */}
@@ -302,7 +331,7 @@ export function ServiceRequestsView({
                                     {/* Right: Actions */}
                                     <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end pt-2 md:pt-0 border-t md:border-t-0 border-border/50">
                                         {/* Client ou Admin : Annuler */}
-                                        {(isClient || isAdmin) && r.status !== "CLOSED" && (
+                                        {(isClient || isAdmin) && (r.status === "PENDING" || r.status === "REPLIED") && (
                                             <Button
                                                 size="sm"
                                                 variant="outline"
@@ -316,7 +345,7 @@ export function ServiceRequestsView({
                                         )}
 
                                         {/* Passeur ou Admin : Clôturer */}
-                                        {(isProvider || isAdmin) && r.status !== "CLOSED" && (
+                                        {(isProvider || isAdmin) && (r.status === "PENDING" || r.status === "REPLIED") && (
                                             <Button
                                                 size="sm"
                                                 variant="default"
@@ -336,7 +365,7 @@ export function ServiceRequestsView({
                                                     <Star className="w-3.5 h-3.5 mr-1 fill-warning" />
                                                     Avis envoyé
                                                 </Badge>
-                                            ) : (
+                                            ) : r.feedbackToken ? (
                                                 <Button
                                                     size="sm"
                                                     disabled={isPending}
@@ -346,7 +375,7 @@ export function ServiceRequestsView({
                                                     <Star className="w-3.5 h-3.5 mr-1.5 fill-warning-foreground" />
                                                     Laisser un avis
                                                 </Button>
-                                            )
+                                            ) : null
                                         )}
                                     </div>
                                 </CardContent>

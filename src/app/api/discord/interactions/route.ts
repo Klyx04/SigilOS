@@ -1219,18 +1219,23 @@ export async function POST(request: NextRequest) {
             }
             } else if (prefix === "svc") {
                 if (action === "contact") {
-                    const { internalContactService } = await import("@/server/actions/service-actions");
-                    result = await internalContactService(entityId, "", account!.userId);
-
-                    if (result?.success && result.data) {
-                        const lines = [`📩 **Prestataire :** ${result.data.pseudo}`];
-                        if (result.data.contactMethod) lines.push(`📌 **Contact :** ${result.data.contactMethod}`);
-                        lines.push(`\n_Envoie-lui un MP Discord ou en jeu pour organiser le service !_`);
-                        return NextResponse.json({
-                            type: 4,
-                            data: { content: lines.join("\n"), flags: 64 },
-                        });
-                    }
+                    const appUrl = getAppBaseUrl();
+                    return NextResponse.json({
+                        type: 4,
+                        data: {
+                            content: "Ouvre la fiche du service sur SigilOS pour choisir les options et envoyer ta demande.",
+                            components: [{
+                                type: 1,
+                                components: [{
+                                    type: 2,
+                                    style: 5,
+                                    label: "Ouvrir la demande sur SigilOS",
+                                    url: `${appUrl}/dashboard/${guild_id}/services?contact=${encodeURIComponent(entityId)}`,
+                                }],
+                            }],
+                            flags: 64,
+                        },
+                    });
                 } else if (action === "reply") {
                     const parts = custom_id.split(":");
                     const requesterUserId = parts[2];
@@ -1288,21 +1293,33 @@ export async function POST(request: NextRequest) {
                         });
                     }
 
-                    const { closeServiceRequestAction } = await import("@/server/actions/service-actions");
-                    const res = await closeServiceRequestAction(guild_id, requestId);
+                    const actor = await findUserByDiscordId(member.user.id);
+                    if (!actor) {
+                        return NextResponse.json({
+                            type: 4,
+                            data: { content: "Tu dois t'être connecté au moins une fois sur le site pour clôturer une demande.", flags: 64 },
+                        });
+                    }
+                    const { closeServiceRequestInternal } = await import("@/server/services/service-requests");
+                    const res = await closeServiceRequestInternal({
+                        guildId: guild_id,
+                        requestId,
+                        actorUserId: actor.userId,
+                        isAdmin: false,
+                    });
 
                     if (res.success) {
                         return NextResponse.json({
                             type: 4,
                             data: {
-                                content: "✅ **Demande clôturée avec succès !** Une notification et une invitation à évaluer la prestation ont été transmises au client.",
+                                content: "Demande clôturée. Une notification et une invitation à évaluer la prestation ont été transmises au client.",
                                 flags: 64,
                             },
                         });
                     } else {
                         return NextResponse.json({
                             type: 4,
-                            data: { content: `❌ ${res.error || "Impossible de clôturer la demande."}`, flags: 64 },
+                            data: { content: res.error || "Impossible de clôturer la demande.", flags: 64 },
                         });
                     }
                 } else if (action === "cancel") {
@@ -1314,21 +1331,33 @@ export async function POST(request: NextRequest) {
                         });
                     }
 
-                    const { cancelServiceRequestAction } = await import("@/server/actions/service-actions");
-                    const res = await cancelServiceRequestAction(guild_id, requestId, member.user.id);
+                    const actor = await findUserByDiscordId(member.user.id);
+                    if (!actor) {
+                        return NextResponse.json({
+                            type: 4,
+                            data: { content: "Tu dois t'être connecté au moins une fois sur le site pour annuler une demande.", flags: 64 },
+                        });
+                    }
+                    const { cancelServiceRequestInternal } = await import("@/server/services/service-requests");
+                    const res = await cancelServiceRequestInternal({
+                        guildId: guild_id,
+                        requestId,
+                        actorUserId: actor.userId,
+                        isAdmin: false,
+                    });
 
                     if (res.success) {
                         return NextResponse.json({
                             type: 4,
                             data: {
-                                content: "🗑️ **Demande de service annulée avec succès !** Le message a été retiré.",
+                                content: "Demande de service annulée. Le message Discord a été retiré.",
                                 flags: 64,
                             },
                         });
                     } else {
                         return NextResponse.json({
                             type: 4,
-                            data: { content: `❌ ${res.error || "Impossible d'annuler la demande."}`, flags: 64 },
+                            data: { content: res.error || "Impossible d'annuler la demande.", flags: 64 },
                         });
                     }
                 }
@@ -2848,18 +2877,24 @@ export async function POST(request: NextRequest) {
                     }
                 }
 
-                const { internalServiceReply } = await import("@/server/actions/service-actions");
-                const res = await internalServiceReply(guild_id, requesterUserId, listingId, replyMessage, account.userId);
+                const { sendServiceReplyInternal } = await import("@/server/services/service-requests");
+                const res = await sendServiceReplyInternal({
+                    guildId: guild_id,
+                    listingId,
+                    replyMessage,
+                    actorUserId: account.userId,
+                    toUserId: requesterUserId,
+                });
 
                 if (res.success) {
                     return NextResponse.json({
                         type: 4,
-                        data: { content: "✅ Votre réponse a été envoyée au client !", flags: 64 },
+                        data: { content: "Votre réponse a été envoyée au client.", flags: 64 },
                     });
                 } else {
                     return NextResponse.json({
                         type: 4,
-                        data: { content: `❌ ${res.error || "Impossible d'envoyer la réponse."}`, flags: 64 },
+                        data: { content: res.error || "Impossible d'envoyer la réponse.", flags: 64 },
                     });
                 }
             } else if (prefix === "userreq" && action === "submit_reply") {

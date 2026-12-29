@@ -287,7 +287,7 @@ export async function createLoan(
                 await createNotification(
                     borrowerProfile.userId,
                     NotificationType.SYSTEM_INFO,
-                    "💳 Nouveau prêt à rembourser",
+                    "Nouveau prêt à rembourser",
                     `${lenderName} t'a accordé un prêt : ${parsed.data.description}${parsed.data.dueDate ? ` (à rendre avant le ${new Date(parsed.data.dueDate).toLocaleDateString("fr-FR")})` : ""}`,
                     `/dashboard/${guildId}/services?tab=prets`,
                     guildId,
@@ -323,18 +323,18 @@ export async function createLoan(
                         const borrowerMention = borrowerDiscordId ? `<@${borrowerDiscordId}>` : borrowerName;
 
                         const fields = [
-                            { name: "📝 Description", value: parsed.data.description, inline: false },
-                            { name: "💰 Montant / Quantité", value: parsed.data.amount || "_Non précisé_", inline: true },
-                            { name: "📅 Échéance", value: parsed.data.dueDate ? new Date(parsed.data.dueDate).toLocaleDateString("fr-FR") : "_Aucune_", inline: true },
-                            { name: "⚖️ Type", value: LOAN_TYPE_LABELS[parsed.data.type] ?? parsed.data.type, inline: true },
-                            { name: "📎 Prêteur", value: lenderMention, inline: true },
-                            { name: "🏦 Emprunteur", value: borrowerMention, inline: true },
+                            { name: "Description", value: parsed.data.description, inline: false },
+                            { name: "Montant / Quantité", value: parsed.data.amount || "_Non précisé_", inline: true },
+                            { name: "Échéance", value: parsed.data.dueDate ? new Date(parsed.data.dueDate).toLocaleDateString("fr-FR") : "_Aucune_", inline: true },
+                            { name: "Type", value: LOAN_TYPE_LABELS[parsed.data.type] ?? parsed.data.type, inline: true },
+                            { name: "Prêteur", value: lenderMention, inline: true },
+                            { name: "Emprunteur", value: borrowerMention, inline: true },
                         ];
 
                         if (parsed.data.linkedItemName) {
-                            fields.push({ name: "📦 Item lié", value: parsed.data.linkedItemName, inline: true });
+                            fields.push({ name: "Item lié", value: parsed.data.linkedItemName, inline: true });
                         }
-                        fields.push({ name: "🔗 Voir sur le dashboard", value: `[Ouvrir SigilOS](${dashboardUrl})`, inline: false });
+                        fields.push({ name: "Voir sur le dashboard", value: `[Ouvrir SigilOS](${dashboardUrl})`, inline: false });
 
                         // #201 — on stocke l'ID du message Discord pour pouvoir supprimer
                         // l'embed à la clôture (évite l'image noire quand le fichier est purgé).
@@ -342,9 +342,9 @@ export async function createLoan(
                             channelId,
                             "",
                             {
-                                embedTitle: `🤝 Nouveau prêt — ${parsed.data.description}`,
+                                embedTitle: `Nouveau prêt — ${parsed.data.description}`,
                                 embedColor: 0xf59e0b,
-                                embedFooter: "SigilOS • Coffre & Prêts",
+                                embedFooter: "SigilOS • Prêts",
                                 embedThumbnail: parsed.data.linkedItemIconUrl || undefined,
                                 embedImage: publicProofUrl,
                                 fields,

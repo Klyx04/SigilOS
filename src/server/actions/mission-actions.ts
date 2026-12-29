@@ -8,7 +8,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 import { checkGuildPermission, getUserContext } from "@/server/actions/user-actions";
 import { MissionCategory, Prisma, NotificationType } from "@prisma/client";
-import { createNotification } from "@/server/actions/notification-actions";
+import { createNotification } from "@/server/notifications/create";
 import { join, dirname } from "path";
 import { writeFile, mkdir } from "fs/promises";
 import sharp from "sharp";

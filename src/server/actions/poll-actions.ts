@@ -30,6 +30,7 @@ import { getGameDisplayName } from "@/lib/display-name";
 import { sanitizeHtml, sanitizeName } from "@/lib/security";
 import { rateLimit } from "@/lib/ratelimit";
 import { computeNonVoters, type PollMember } from "@/lib/polls/participation";
+import { processPollVoteCore } from "@/server/polls/poll-vote-core";
 
 // Durée max d'un sondage : 30 jours (au-delà, valeur plafonnée côté serveur).
 // Un sondage « sans date » (expiresAt null) est fermé automatiquement par le cron close-old-polls après 30 jours.
@@ -115,35 +116,52 @@ export async function getPollPublicConfig(guildId: string): Promise<ActionRespon
 }
 
 
+const UpdatePollSettingsSchema = z.object({
+    guildId: z.string().min(1).max(100),
+    pollsNotifyChannelId: z.string().min(1).max(100).nullable(),
+}).strict();
+
 export async function updatePollSettings(
     guildId: string,
-    data: { pollsNotifyChannelId: string | null }
+    rawData: unknown
 ): Promise<ActionResponse> {
     const session = await auth();
     if (!session?.user?.id) return { success: false, error: "Unauthorized" };
 
+    const validation = UpdatePollSettingsSchema.safeParse({
+        guildId,
+        ...(rawData && typeof rawData === "object" ? rawData : {}),
+    });
+    if (!validation.success) return { success: false, error: "Données invalides" };
+    const data = validation.data;
+
+    const rateLimitResult = await rateLimit(`poll:settings:${session.user.id}:${data.guildId}`, 10, 60_000);
+    if (!rateLimitResult.success) {
+        return { success: false, error: "Trop de modifications, réessaie dans une minute." };
+    }
+
     const { requireGuildConfigAccess } = await import("@/server/guards");
-    const guard = await requireGuildConfigAccess(guildId, "Mise à jour des paramètres de Sondage");
+    const guard = await requireGuildConfigAccess(data.guildId, "Mise à jour des paramètres de Sondage");
     if (!guard.isAuthorized) return { success: false, error: guard.error };
 
     try {
         // SECURITY: Validate channel (if provided)
         if (data.pollsNotifyChannelId) {
             const { validateChannelBelongsToGuild } = await import("@/server/discord");
-            const isValidChannel = await validateChannelBelongsToGuild(data.pollsNotifyChannelId, guildId);
+            const isValidChannel = await validateChannelBelongsToGuild(data.pollsNotifyChannelId, data.guildId);
             if (!isValidChannel) {
                 return { success: false, error: "Ce salon n'appartient pas à votre serveur Discord" };
             }
         }
 
         await (db as any).guildConfig.update({
-            where: { discordGuildId: guildId },
+            where: { discordGuildId: data.guildId },
             data: {
                 pollsNotifyChannelId: data.pollsNotifyChannelId
             }
         });
 
-        revalidatePath(`/dashboard/${guildId}/admin/settings`);
+        revalidatePath(`/dashboard/${data.guildId}/admin/settings`);
         return { success: true };
     } catch (error) {
         logger.error("Update Poll Settings Error:", error);
@@ -175,15 +193,62 @@ const CreatePollSchema = z.object({
 }).strict();
 
 const UpdatePollSchema = z.object({
-    pollId: z.string().min(1),
-    guildId: z.string().min(1),
+    pollId: z.string().min(1).max(100),
+    guildId: z.string().min(1).max(100),
     title: z.string().min(POLL_TITLE_MIN_LENGTH).max(POLL_TITLE_MAX_LENGTH).optional(),
     description: z.string().min(POLL_DESCRIPTION_MIN_LENGTH).max(POLL_DESCRIPTION_MAX_LENGTH).optional().nullable(),
     category: z.enum(["SUGGESTION", "AMELIORATION", "EVENT", "MISSION", "AUTRE"]).optional(),
     allowMultipleVotes: z.boolean().optional(),
     expiresAt: z.string().datetime().optional().nullable(),
-    externalUrl: z.string().url().optional().nullable().or(z.literal("")),
+    externalUrl: z.string().url().max(500).optional().nullable().or(z.literal("")),
+    // Champs éditables envoyés par la modale `poll-creator.tsx` (alignés sur la création).
+    options: z.array(z.object({
+        label: z.string().min(1).max(POLL_OPTION_LABEL_MAX_LENGTH),
+        emoji: z.string().max(10).optional(),
+    })).min(POLL_OPTION_MIN_COUNT).max(POLL_OPTION_MAX_COUNT).optional(),
+    publishToDiscord: z.boolean().optional(),
+    discordChannelId: z.string().max(100).optional(),
+    mentionEveryone: z.boolean().optional(),
+    mentionRoleId: z.string().max(100).optional(),
+    mentionRoleIds: z.array(z.string().max(100)).max(10).optional(),
 }).strict();
+
+const ClosePollSchema = z.object({
+    discordGuildId: z.string().min(1).max(100),
+    pollId: z.string().min(1).max(100),
+    outcome: z.string().max(500).optional().nullable(),
+    shouldNotifyDiscord: z.boolean().default(true),
+}).strict();
+
+const PublishPollEmbedSchema = z.object({
+    discordGuildId: z.string().min(1).max(100),
+    pollId: z.string().min(1).max(100),
+    channelId: z.string().min(1).max(100),
+    mentionEveryone: z.boolean().default(false),
+    mentionRoleId: z.string().max(500).optional(),
+}).strict();
+
+const CastVoteSchema = z.object({
+    discordGuildId: z.string().min(1).max(100),
+    optionId: z.string().min(1).max(100),
+}).strict();
+
+/**
+ * Accès au module Sondages : membre ACTIF + `canViewPolls` (permission
+ * `community:access` + module `polls`) + module explicitement actif pour les
+ * non-superadmins (fail-closed si la lecture du module échoue).
+ */
+async function hasPollModuleAccess(
+    discordGuildId: string,
+    ctx: { isMember?: boolean; canViewPolls?: boolean; isSuperAdmin?: boolean }
+): Promise<{ allowed: boolean; error?: string }> {
+    if (!ctx.isMember || !ctx.canViewPolls) return { allowed: false, error: "Accès refusé" };
+    if (ctx.isSuperAdmin) return { allowed: true };
+    const { isModuleEnabled } = await import("@/server/actions/module-actions");
+    const enabled = await isModuleEnabled(discordGuildId, "polls").catch(() => false);
+    if (!enabled) return { allowed: false, error: "Le module Sondages est désactivé sur cette guilde." };
+    return { allowed: true };
+}
 
 // --- Category Config ---
 // `POLL_CATEGORY_CONFIG` (et `PollCategory`) vivent dans `@/server/polls/publish`
@@ -193,19 +258,21 @@ const UpdatePollSchema = z.object({
 // --- Helpers ---
 
 async function canCreatePoll(guildId: string, userId: string): Promise<boolean> {
+    const session = await auth();
+    if (!session?.user?.id || session.user.id !== userId) return false;
+
     const ctx = await getUserContext(guildId);
     if (!ctx.isAuthenticated || !ctx.isMember) return false;
-    if (ctx.isAdmin || ctx.isAdmin) return true;
+    if (ctx.isAdmin || ctx.isSuperAdmin) return true;
 
-    // Check SigilOS custom roles
-    if (!ctx.profileId) return false;
+    // Check SigilOS custom roles — le profil est celui de `userId` dans CETTE guilde.
     const activeGrants = await db.sigilRoleGrant.findMany({
         where: {
-            profileId: ctx.profileId,
-            role: {
+            profile: {
+                userId,
                 guild: { discordGuildId: guildId },
-                slug: "poll-creator"
             },
+            role: { slug: "poll-creator" },
             revokedAt: null,
             OR: [
                 { expiresAt: null },
@@ -227,12 +294,14 @@ export async function checkUserHasPollRole(guildId: string, userId: string): Pro
  */
 async function checkPollCooldown(guildId: string, profileId: string, category: PollCategory): Promise<{ onCooldown: boolean; resetAt?: Date }> {
     const ctx = await getUserContext(guildId);
-    if (ctx.isAdmin || ctx.isAdmin) return { onCooldown: false };
+    if (ctx.isAdmin || ctx.isSuperAdmin) return { onCooldown: false };
 
     const lastPoll = await db.poll.findFirst({
         where: {
             creatorId: profileId,
             category,
+            // 🔒 Cloisonnement : le cooldown ne compte que les sondages de cette guilde.
+            guild: { discordGuildId: guildId },
             createdAt: { gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) }
         },
         orderBy: { createdAt: "desc" }
@@ -285,42 +354,6 @@ async function lazyClosePollsForGuild(guildConfigId: string): Promise<void> {
     }
 }
 
-/**
- * Cron close-old-polls : clôture des sondages expirés et des sondages « sans date » 
- * de plus de 30 jours (idempotent, sécurisé côté route par verifyCronSecret).
- */
-export async function autoCloseExpiredPolls(): Promise<{ closed: number; deletedEmbeds: number }> {
-    const now = new Date();
-    const cutoff = new Date(Date.now() - MAX_POLL_DURATION_MS);
-
-    const targets = await db.poll.findMany({
-        where: {
-            status: "ACTIVE",
-            OR: [
-                { expiresAt: { lt: now } },
-                { expiresAt: null, createdAt: { lt: cutoff } },
-            ],
-        },
-        select: { id: true, discordChannelId: true, discordMessageId: true },
-    });
-
-    if (targets.length === 0) return { closed: 0, deletedEmbeds: 0 };
-
-    await db.poll.updateMany({
-        where: { id: { in: targets.map((t) => t.id) } },
-        data: { status: "CLOSED", closedAt: now },
-    });
-
-    let deletedEmbeds = 0;
-    for (const t of targets) {
-        if (t.discordChannelId && t.discordMessageId) {
-            await deleteChannelMessage(t.discordChannelId, t.discordMessageId).catch(() => null);
-            deletedEmbeds++;
-        }
-    }
-    return { closed: targets.length, deletedEmbeds };
-}
-
 // --- Actions ---
 
 export async function getPolls(
@@ -330,6 +363,10 @@ export async function getPolls(
     const session = await auth();
     const guard = await checkGuildPermission(session, discordGuildId, PERMISSIONS.COMMUNITY_ACCESS);
     if (!guard.allowed) return { success: false, error: guard.error };
+
+    const ctx = await getUserContext(discordGuildId);
+    const access = await hasPollModuleAccess(discordGuildId, ctx);
+    if (!access.allowed) return { success: false, error: access.error };
 
     try {
         const internalGuildId = await getInternalGuildId(discordGuildId);
@@ -400,6 +437,10 @@ export async function getPoll(
     const guard = await checkGuildPermission(session, discordGuildId, PERMISSIONS.COMMUNITY_ACCESS);
     if (!guard.allowed) return { success: false, error: guard.error };
     if (!session?.user?.id) return { success: false, error: "Unauthorized" };
+
+    const ctx = await getUserContext(discordGuildId);
+    const access = await hasPollModuleAccess(discordGuildId, ctx);
+    if (!access.allowed) return { success: false, error: access.error };
 
     try {
         const guildConfig = await db.guildConfig.findUniqueOrThrow({
@@ -687,6 +728,11 @@ export async function updatePoll(rawData: unknown): Promise<ActionResponse> {
     if (!validation.success) return { success: false, error: "Données invalides" };
     const data = validation.data;
 
+    const rateLimitResult = await rateLimit(`poll:update:${session.user.id}:${data.guildId}`, 10, 60_000);
+    if (!rateLimitResult.success) {
+        return { success: false, error: "Trop de modifications, réessaie dans une minute." };
+    }
+
     try {
         const guildConfig = await db.guildConfig.findUniqueOrThrow({
             where: { discordGuildId: data.guildId },
@@ -712,11 +758,13 @@ export async function updatePoll(rawData: unknown): Promise<ActionResponse> {
 
         if (!profile) return { success: false, error: "Profil introuvable" };
 
+        const isAdmin = ctx.isAdmin || ctx.isSuperAdmin;
+
         // Permission check: Admin or Creator WITH active Micro
         const isCreator = poll.creatorId === profile.id;
         const hasMicro = await checkUserHasPollRole(data.guildId, session.user.id);
 
-        if (!ctx.isAdmin) {
+        if (!isAdmin) {
             if (!isCreator || !hasMicro) {
                 return { success: false, error: "Vous devez avoir le micro pour modifier votre sondage." };
             }
@@ -727,18 +775,91 @@ export async function updatePoll(rawData: unknown): Promise<ActionResponse> {
             return { success: false, error: "Impossible de modifier un sondage fermé ou annulé." };
         }
 
-        await (db as any).poll.update({
-            where: { id: poll.id },
-            data: {
-                title: data.title ? sanitizeName(data.title, 200) : undefined,
-                description: data.description !== undefined ? sanitizeHtml(data.description || null, 2000) : undefined,
-                category: data.category as PollCategory,
-                allowMultipleVotes: data.allowMultipleVotes,
-                // Un sondage anonyme d'avant le retrait perd son anonymat dès sa
-                // première modification (aucun champ client ne peut le maintenir).
-                isAnonymous: false,
-                expiresAt: data.expiresAt ? new Date(Math.min(new Date(data.expiresAt).getTime(), Date.now() + MAX_POLL_DURATION_MS)) : data.expiresAt === null ? null : poll.expiresAt,
-                externalUrl: data.externalUrl !== undefined ? (data.externalUrl || null) : undefined,
+        // 🔒 SECURITY: same Discord rules as creation (configured channel for
+        // non-admins, @everyone admin-only, ping roles whitelisted). The edit
+        // never creates a new embed — an existing embed is refreshed below.
+        const adminChannelId = (guildConfig as any).pollsNotifyChannelId as string | null;
+        if (data.discordChannelId && !isAdmin && data.discordChannelId !== adminChannelId) {
+            logger.error(`[Security] Non-admin tried to update poll with unauthorized channel. User: ${session.user.id}`);
+            return { success: false, error: "Salon non autorisé. Seul l'admin peut choisir un autre salon." };
+        }
+
+        let safeMentionEveryone: boolean | undefined = undefined;
+        if (data.mentionEveryone !== undefined) {
+            safeMentionEveryone = data.mentionEveryone;
+            if (safeMentionEveryone && !isAdmin) {
+                logger.error(`[Security] Non-admin tried to mention @everyone in poll update. User: ${session.user.id}`);
+                safeMentionEveryone = false;
+            }
+        }
+
+        let safeMentionRoleId: string | null | undefined = undefined;
+        if (data.mentionRoleIds !== undefined || data.mentionRoleId !== undefined) {
+            const allowedRoleIds: string[] = (guildConfig as any).pollsPingRoleIds || [];
+            const combinedRoleIds = [
+                ...(data.mentionRoleIds || []),
+                ...(data.mentionRoleId ? [data.mentionRoleId] : []),
+            ];
+            const uniqueRoleIds = [...new Set(combinedRoleIds)];
+            const invalidRoles = uniqueRoleIds.filter((id) => !allowedRoleIds.includes(id));
+            if (invalidRoles.length > 0) {
+                logger.error(`[Security] Ping de rôle(s) non whitelisté(s) ${invalidRoles.join(", ")}. User: ${session.user.id}`);
+            }
+            const safeRoleIds = uniqueRoleIds.filter((id) => allowedRoleIds.includes(id)).slice(0, 10);
+            safeMentionRoleId = safeRoleIds.length > 0 ? safeRoleIds.join(",") : null;
+        }
+
+        await db.$transaction(async (tx) => {
+            await tx.poll.update({
+                where: { id: poll.id },
+                data: {
+                    title: data.title ? (sanitizeName(data.title, 200) || data.title) : undefined,
+                    description: data.description !== undefined ? sanitizeHtml(data.description || null, 2000) : undefined,
+                    category: data.category as PollCategory,
+                    allowMultipleVotes: data.allowMultipleVotes,
+                    // Un sondage anonyme d'avant le retrait perd son anonymat dès sa
+                    // première modification (aucun champ client ne peut le maintenir).
+                    isAnonymous: false,
+                    expiresAt: data.expiresAt ? new Date(Math.min(new Date(data.expiresAt).getTime(), Date.now() + MAX_POLL_DURATION_MS)) : data.expiresAt === null ? null : poll.expiresAt,
+                    externalUrl: data.externalUrl !== undefined ? (data.externalUrl || null) : undefined,
+                    mentionEveryone: safeMentionEveryone,
+                    mentionRoleId: safeMentionRoleId,
+                }
+            });
+
+            // Édition des options : on met à jour par position pour conserver les
+            // votes déjà exprimés sur une option dont seul le libellé/emoji change.
+            if (data.options) {
+                const existingOptions = [...((poll.options as any[]) ?? [])].sort((a, b) => a.order - b.order);
+                const keptIds: string[] = [];
+                for (let index = 0; index < data.options.length; index++) {
+                    const option = data.options[index];
+                    const payload = {
+                        label: sanitizeName(option.label, 200) || option.label,
+                        emoji: option.emoji || null,
+                        order: index,
+                    };
+                    const existing = existingOptions[index];
+                    if (existing) {
+                        const updated = await tx.pollOption.update({
+                            where: { id: existing.id },
+                            data: payload,
+                            select: { id: true },
+                        });
+                        keptIds.push(updated?.id ?? existing.id);
+                    } else {
+                        const created = await tx.pollOption.create({
+                            data: { pollId: poll.id, ...payload },
+                            select: { id: true },
+                        });
+                        keptIds.push(created.id);
+                    }
+                }
+                if (keptIds.length < existingOptions.length) {
+                    await tx.pollOption.deleteMany({
+                        where: { pollId: poll.id, id: { notIn: keptIds } },
+                    });
+                }
             }
         });
 
@@ -761,7 +882,7 @@ export async function updatePoll(rawData: unknown): Promise<ActionResponse> {
                 poll.discordChannelId,
                 false,
                 undefined,
-                true
+                true // Is update
             ).catch(err => logger.error("[Polls] Failed to sync Discord edit", { error: err }));
         }
 
@@ -777,153 +898,31 @@ export async function updatePoll(rawData: unknown): Promise<ActionResponse> {
 export async function castVote(
     discordGuildId: string,
     optionId: string
-): Promise<ActionResponse> {
+): Promise<ActionResponse<{ action: "voted" | "removed" }>> {
     const session = await auth();
     if (!session?.user?.id) return { success: false, error: "Non authentifié" };
 
-    const guard = await checkGuildPermission(session, discordGuildId, PERMISSIONS.COMMUNITY_ACCESS);
+    const validation = CastVoteSchema.safeParse({ discordGuildId, optionId });
+    if (!validation.success) return { success: false, error: "Données invalides" };
+    const input = validation.data;
+
+    const guard = await checkGuildPermission(session, input.discordGuildId, PERMISSIONS.COMMUNITY_ACCESS);
     if (!guard.allowed) return { success: false, error: guard.error };
 
-    // #55 — rate-limit vote (anti-spam de clics, sync WS).
-    const rateLimitResult = await rateLimit(`poll:vote:${session.user.id}:${discordGuildId}`, 30, 60_000);
-    if (!rateLimitResult.success) {
-        return { success: false, error: "Trop de votes, réessaie dans une minute." };
-    }
+    const ctx = await getUserContext(input.discordGuildId);
+    const access = await hasPollModuleAccess(input.discordGuildId, ctx);
+    if (!access.allowed) return { success: false, error: access.error };
 
     try {
-        const guildConfig = await db.guildConfig.findUniqueOrThrow({
-            where: { discordGuildId: discordGuildId },
+        // 🔒 Identité = session uniquement. Le core re-résout le profil ACTIVE en DB
+        // et applique le rate-limit unique (`poll:vote:*`).
+        return await processPollVoteCore({
+            discordGuildId: input.discordGuildId,
+            userId: session.user.id,
+            optionId: input.optionId,
         });
-
-        const profile = await db.userProfile.findUnique({
-            where: { userId_guildId: { userId: session.user.id, guildId: guildConfig.id } },
-        });
-        if (!profile) return { success: false, error: "Profil introuvable" };
-
-        return processPollVote(discordGuildId, profile.id, optionId);
     } catch (error) {
-        logger.error("[Polls] castVote error", { error, optionId });
-        return { success: false, error: "Erreur lors du vote" };
-    }
-}
-
-export async function processPollVote(
-    discordGuildId: string,
-    profileId: string,
-    optionId: string,
-    /**
-     * verifiedUserId — fourni UNIQUEMENT par /api/discord/interactions.
-     * L'identité est déjà prouvée par :
-     *   1. Signature Ed25519 Discord vérifiée cryptographiquement
-     *   2. findUserByDiscordId(member.user.id) → account.userId SigilOS
-     *   3. db.userProfile.findUnique({ userId: account.userId, guildId }) → profil membre
-     * On bypasse auth() (cookie absent dans une requête HTTP bot), mais on re-vérifie
-     * que userId → profil ACTIVE en DB. Zéro confiance sur le paramètre profileId client.
-     */
-    verifiedUserId?: string
-): Promise<ActionResponse<{ action: "voted" | "removed" }>> {
-    // 🔒 Résolution de l'identité :
-    //   - Chemin web  → session NextAuth (cookie)
-    //   - Chemin Discord → verifiedUserId fourni par la route interactions (Ed25519 vérifié)
-    let resolvedUserId: string | undefined;
-    if (verifiedUserId) {
-        resolvedUserId = verifiedUserId;
-    } else {
-        const session = await auth();
-        resolvedUserId = session?.user?.id;
-    }
-    if (!resolvedUserId) return { success: false, error: "Non authentifié" };
-    try {
-        const guildConfig = await db.guildConfig.findUniqueOrThrow({ where: { discordGuildId } });
-
-        // Re-vérification en DB : le profil doit être ACTIVE dans cette guilde.
-        // Le paramètre `profileId` client est ignoré — anti-impersonation.
-        const me = await db.userProfile.findFirst({
-            where: { userId: resolvedUserId, guildId: guildConfig.id, status: "ACTIVE" },
-            select: { id: true },
-        });
-        if (!me) return { success: false, error: "Profil introuvable ou inactif dans cette guilde" };
-        if (profileId !== me.id) {
-            logger.warn("[Polls] processPollVote profileId mismatch — forced to self", { discordGuildId, verifiedUserId: !!verifiedUserId });
-        }
-        const effectiveProfileId = me.id;
-
-        const rl = await rateLimit(`poll:vote:${resolvedUserId}:${discordGuildId}`, 30, 60_000);
-        if (!rl.success) return { success: false, error: "Trop de votes, réessaie dans une minute." };
-
-        // Get option + poll
-        const option = await db.pollOption.findUnique({
-            where: { id: optionId },
-            include: { poll: true },
-        });
-        if (!option) return { success: false, error: "Option introuvable" };
-        if (option.poll.guildId !== guildConfig.id) return { success: false, error: "Access denied" };
-        if (option.poll.status !== "ACTIVE") return { success: false, error: "Ce sondage n'est plus actif" };
-
-        // Check expiry
-        if (option.poll.expiresAt && option.poll.expiresAt < new Date()) {
-            // Fermeture conditionnelle (garde d'état) : deux votes simultanés ne clôturent qu'une fois.
-            const closed = await (db as any).poll.updateMany({
-                where: { id: option.poll.id, status: "ACTIVE" },
-                data: { status: "CLOSED", closedAt: new Date() },
-            });
-            // 🐛 Mesure du 17/11/2026 : ce chemin fermait le sondage SANS supprimer l'embed,
-            // qui restait cliquable et affichait des résultats figés. Les deux autres chemins
-            // (clôture manuelle, cron) supprimaient déjà le message : règle alignée.
-            if (closed?.count > 0 && option.poll.discordChannelId && option.poll.discordMessageId) {
-                await deleteChannelMessage(option.poll.discordChannelId, option.poll.discordMessageId).catch(() => null);
-            }
-            return { success: false, error: "Ce sondage a expiré" };
-        }
-
-        // Check existing vote on this option
-        const existingVote = await db.pollVote.findUnique({
-            where: { optionId_voterId: { optionId, voterId: effectiveProfileId } },
-        });
-
-        if (existingVote) {
-            // Toggle off (unvote)
-            await db.pollVote.delete({ where: { id: existingVote.id } });
-            revalidatePath(`/dashboard/${discordGuildId}/sondages`);
-            revalidatePath(`/dashboard/${discordGuildId}/sondages/${option.poll.id}`);
-            return { success: true, data: { action: "removed" } };
-        }
-
-        // If single vote mode, remove any existing vote on OTHER options
-        if (!option.poll.allowMultipleVotes) {
-            await (db as any).pollVote.deleteMany({
-                where: {
-                    voterId: effectiveProfileId,
-                    option: { pollId: option.poll.id },
-                },
-            });
-        }
-
-        // Cast vote
-        await (db as any).pollVote.create({
-            data: { optionId, voterId: effectiveProfileId },
-        });
-
-        revalidatePath(`/dashboard/${discordGuildId}/sondages`);
-        revalidatePath(`/dashboard/${discordGuildId}/sondages/${option.poll.id}`);
-
-        // Update Discord Message if it exists
-        if (option.poll.discordMessageId && option.poll.discordChannelId) {
-            // We use a delayed execution or direct call to avoid blocking the user response
-            // For stability, we fetch the latest state inside the sync function
-            publishPollToDiscord(
-                discordGuildId,
-                option.poll.id,
-                option.poll.discordChannelId,
-                false, // Don't re-mention
-                undefined,
-                true // Is update
-            ).catch(err => logger.error("[Polls] Failed to sync Discord vote", { error: err }));
-        }
-
-        return { success: true, data: { action: "voted" } };
-    } catch (error) {
-        logger.error("[Polls] processPollVote error", { error, optionId });
+        logger.error("[Polls] castVote error", { error, optionId: input.optionId });
         return { success: false, error: "Erreur lors du vote" };
     }
 }
@@ -1038,33 +1037,53 @@ export async function closePoll(
     const session = await auth();
     if (!session?.user?.id) return { success: false, error: "Non authentifié" };
 
+    const validation = ClosePollSchema.safeParse({
+        discordGuildId,
+        pollId,
+        outcome: outcome ?? null,
+        shouldNotifyDiscord,
+    });
+    if (!validation.success) return { success: false, error: "Données invalides" };
+    const input = validation.data;
+
+    const rateLimitResult = await rateLimit(`poll:close:${session.user.id}:${input.discordGuildId}`, 10, 60_000);
+    if (!rateLimitResult.success) {
+        return { success: false, error: "Trop de clôtures, réessaie dans une minute." };
+    }
+
     try {
-        const guildConfig = await db.guildConfig.findUniqueOrThrow({ where: { discordGuildId } });
-        const ctx = await getUserContext(discordGuildId);
+        const guildConfig = await db.guildConfig.findUniqueOrThrow({ where: { discordGuildId: input.discordGuildId } });
+        const ctx = await getUserContext(input.discordGuildId);
 
         const poll = await db.poll.findUnique({
-            where: { id: pollId },
+            where: { id: input.pollId },
             include: { options: { include: { _count: { select: { votes: true } } } } }
         });
         if (!poll) return { success: false, error: "Sondage introuvable" };
         if (poll.guildId !== guildConfig.id) return { success: false, error: "Access denied" };
 
         // Only admin or poll creator can close
+        const isAdmin = ctx.isAdmin || ctx.isSuperAdmin;
         const isCreator = ctx.profileId === poll.creatorId;
-        if (!ctx.isAdmin && !isCreator) return { success: false, error: "Seul l'admin ou le créateur peut fermer ce sondage" };
+        if (!isAdmin && !isCreator) return { success: false, error: "Seul l'admin ou le créateur peut fermer ce sondage" };
 
-        await (db as any).poll.update({
-            where: { id: pollId },
+        // 🔒 Garde d'état atomique : une seule clôture gagne, les notifications et
+        // le résultat Discord partent uniquement pour celle-ci.
+        const closed = await db.poll.updateMany({
+            where: { id: poll.id, guildId: guildConfig.id, status: "ACTIVE" },
             data: {
                 status: "CLOSED",
                 closedAt: new Date(),
-                outcome: outcome || null
+                outcome: input.outcome || null
             },
         });
+        if (closed.count === 0) {
+            return { success: false, error: "Ce sondage est déjà clôturé." };
+        }
 
         // 1. Send Outcome to Discord if requested
-        if (shouldNotifyDiscord && outcome && poll.discordChannelId) {
-            await sendPollOutcomeToDiscord(discordGuildId, poll.id, outcome);
+        if (input.shouldNotifyDiscord && input.outcome && poll.discordChannelId) {
+            await sendPollOutcomeToDiscord(input.discordGuildId, poll.id, input.outcome);
         }
 
         // 2. Cleanup original Interactive Embed (or update it)
@@ -1073,18 +1092,18 @@ export async function closePoll(
         }
 
         // 3. Notify participants on Dashboard
-        if (outcome) {
-            await notifyPollParticipants(poll.id, outcome);
+        if (input.outcome) {
+            await notifyPollParticipants(poll.id, input.outcome);
         }
 
         await createAuditLog({
-            guildId: discordGuildId,
+            guildId: input.discordGuildId,
             actorUserId: session.user.id,
             actorName: ctx.name || "Admin",
             action: "POLL_CLOSED",
             targetType: "POLL",
             targetId: pollId,
-            metadata: { title: poll.title, hasOutcome: !!outcome },
+            metadata: { title: poll.title, hasOutcome: !!input.outcome },
         });
 
         revalidatePath(`/dashboard/${discordGuildId}/sondages`);
@@ -1114,7 +1133,7 @@ async function sendPollOutcomeToDiscord(
 }
 
 async function notifyPollParticipants(pollId: string, outcome: string) {
-    const { createNotification } = await import("./notification-actions");
+    const { createNotification } = await import("@/server/notifications/create");
     const poll = await (db as any).poll.findUnique({
         where: { id: pollId },
         select: { title: true, guildId: true, guild: { select: { discordGuildId: true } } }
@@ -1195,20 +1214,80 @@ export async function publishPollEmbed(
     const session = await auth();
     if (!session?.user?.id) return { success: false, error: "Non authentifié" };
 
-    const ctx = await getUserContext(discordGuildId);
+    const validation = PublishPollEmbedSchema.safeParse({
+        discordGuildId,
+        pollId,
+        channelId,
+        mentionEveryone,
+        mentionRoleId,
+    });
+    if (!validation.success) return { success: false, error: "Données invalides" };
+    const input = validation.data;
+
+    const rateLimitResult = await rateLimit(`poll:publish:${session.user.id}:${input.discordGuildId}`, 10, 60_000);
+    if (!rateLimitResult.success) {
+        return { success: false, error: "Trop de publications, réessaie dans une minute." };
+    }
+
+    const ctx = await getUserContext(input.discordGuildId);
     if (!ctx.isAuthenticated || !ctx.isMember) return { success: false, error: "Unauthorized" };
+    const isAdmin = ctx.isAdmin || ctx.isSuperAdmin;
 
-    const guildConfig = await db.guildConfig.findUniqueOrThrow({ where: { discordGuildId } });
-    const poll = await db.poll.findUnique({ where: { id: pollId } });
-    if (!poll) return { success: false, error: "Sondage introuvable" };
-    if (poll.guildId !== guildConfig.id) return { success: false, error: "Access denied" };
+    try {
+        const guildConfig = await db.guildConfig.findUniqueOrThrow({ where: { discordGuildId: input.discordGuildId } });
+        const poll = await db.poll.findUnique({ where: { id: input.pollId } });
+        if (!poll) return { success: false, error: "Sondage introuvable" };
+        if (poll.guildId !== guildConfig.id) return { success: false, error: "Access denied" };
 
-    const isCreator = ctx.profileId === poll.creatorId;
-    if (!ctx.isAdmin && !isCreator) return { success: false, error: "Permission refusée" };
+        const isCreator = ctx.profileId === poll.creatorId;
+        if (!isAdmin && !isCreator) return { success: false, error: "Permission refusée" };
 
-    await publishPollToDiscord(discordGuildId, pollId, channelId, mentionEveryone, mentionRoleId);
-    revalidatePath(`/dashboard/${discordGuildId}/sondages`);
-    return { success: true };
+        // 🔒 Mêmes règles que `createPoll` : salon configuré imposé aux non-admins,
+        // salon validé dans CETTE guilde, @everyone admin seulement, rôles whitelistés.
+        const adminChannelId = (guildConfig as any).pollsNotifyChannelId as string | null;
+        if (!isAdmin && (!adminChannelId || input.channelId !== adminChannelId)) {
+            logger.error(`[Security] Non-admin tried to publish poll to unauthorized channel. User: ${session.user.id}`);
+            return { success: false, error: "Salon non autorisé. Seul l'admin peut choisir un autre salon." };
+        }
+
+        if (input.mentionEveryone && !isAdmin) {
+            logger.error(`[Security] Non-admin tried to mention @everyone in poll publish. User: ${session.user.id}`);
+            return { success: false, error: "Seul un administrateur peut mentionner @everyone." };
+        }
+
+        const { validateChannelBelongsToGuild } = await import("@/server/discord");
+        const isValidChannel = await validateChannelBelongsToGuild(input.channelId, input.discordGuildId).catch(() => false);
+        if (!isValidChannel) {
+            return { success: false, error: "Ce salon n'appartient pas à votre serveur Discord" };
+        }
+
+        // Whitelist de ping : le même filtre s'applique aux admins et aux membres.
+        const allowedRoleIds: string[] = (guildConfig as any).pollsPingRoleIds || [];
+        const requestedRoleIds = String(input.mentionRoleId || "")
+            .split(",")
+            .map((id) => id.trim())
+            .filter(Boolean);
+        const uniqueRoleIds = [...new Set(requestedRoleIds)];
+        const invalidRoles = uniqueRoleIds.filter((id) => !allowedRoleIds.includes(id));
+        if (invalidRoles.length > 0) {
+            logger.error(`[Security] Ping de rôle(s) non whitelisté(s) ${invalidRoles.join(", ")}. User: ${session.user.id}`);
+        }
+        const safeRoleIds = uniqueRoleIds.filter((id) => allowedRoleIds.includes(id)).slice(0, 10);
+        const safeMentionRoleId = safeRoleIds.length > 0 ? safeRoleIds.join(",") : undefined;
+
+        await publishPollToDiscord(
+            input.discordGuildId,
+            input.pollId,
+            input.channelId,
+            isAdmin ? input.mentionEveryone : false,
+            safeMentionRoleId
+        );
+        revalidatePath(`/dashboard/${input.discordGuildId}/sondages`);
+        return { success: true };
+    } catch (error) {
+        logger.error("[Polls] publishPollEmbed error", { error, pollId: input.pollId });
+        return { success: false, error: "Erreur lors de la publication" };
+    }
 }
 
 // --- SigilOS Role Check (exported for UI) ---
@@ -1246,7 +1325,9 @@ export async function getMicroStatus(discordGuildId: string): Promise<ActionResp
                 profile: {
                     include: { user: { select: { image: true, name: true } } }
                 }
-            }
+            },
+            // Déterministe : en cas de grants historiques multiples, le plus récent gagne.
+            orderBy: [{ grantedAt: "desc" }, { id: "desc" }]
         });
 
         if (!activeGrant) return { success: true, data: { holder: null, isMicroHolder: false, isAdmin: ctx.isAdmin, isSuperAdmin: ctx.isSuperAdmin } };
@@ -1274,110 +1355,124 @@ export async function acquirePollCreatorRole(discordGuildId: string): Promise<Ac
     const session = await auth();
     if (!session?.user?.id) return { success: false, error: "Non authentifié" };
 
+    const rateLimitResult = await rateLimit(`poll:micro:acquire:${session.user.id}:${discordGuildId}`, 10, 60_000);
+    if (!rateLimitResult.success) {
+        return { success: false, error: "Trop de demandes de micro, réessaie dans une minute." };
+    }
+
     const ctx = await getUserContext(discordGuildId);
-    if (!ctx.profileId) return { success: false, error: "Profil introuvable" };
+    const profileId = ctx.profileId;
+    if (!profileId) return { success: false, error: "Profil introuvable" };
 
     try {
         const guildConfig = await db.guildConfig.findUniqueOrThrow({ where: { discordGuildId } });
 
-        // Ensure role exists
-        let role = await db.sigilRole.findUnique({
-            where: { guildId_slug: { guildId: guildConfig.id, slug: "poll-creator" } }
-        });
-
-        if (!role) {
-            role = await db.sigilRole.create({
-                data: {
+        // 🔒 Acquisition atomique (isolation Serializable) : la vérification du
+        // titulaire, le cooldown et l'écriture du grant ne peuvent pas s'entrelacer
+        // avec une autre acquisition concurrente.
+        const txResult = await db.$transaction(async (tx) => {
+            // Ensure role exists (upsert : deux acquisitions simultanées ne créent pas de doublon)
+            const role = await tx.sigilRole.upsert({
+                where: { guildId_slug: { guildId: guildConfig.id, slug: "poll-creator" } },
+                create: {
                     guildId: guildConfig.id,
                     slug: "poll-creator",
                     label: "Créateur de Sondages",
                     description: "Permet de créer des sondages (Micro de Guilde)",
                     permissions: ["polls:create"],
                     color: "#06b6d4"
-                }
+                },
+                update: {},
             });
-        }
 
-        // Check for active holder
-        const activeGrant = await (db as any).sigilRoleGrant.findFirst({
-            where: {
-                roleId: role.id,
-                revokedAt: null,
-                expiresAt: { gt: new Date() }
-            },
-            include: { profile: true }
-        });
-
-        // Bypass active holder check only for SuperAdmins (GOD Mode)
-        if (!ctx.isSuperAdmin && activeGrant) {
-            if (activeGrant.profileId === ctx.profileId) {
-                return { success: false, error: "Vous avez déjà le micro" };
-            }
-            const name = activeGrant.profile.pseudoDofus || activeGrant.profile.discordNickname || "Membre";
-            return { success: false, error: `Le micro est déjà pris par ${name}` };
-        }
-
-        // --- SECURITY: 24h Cooldown (SuperAdmins bypass this) ---
-        if (!ctx.isSuperAdmin) {
-            const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
-            const recentGrant = await (db as any).sigilRoleGrant.findFirst({
+            // Check for active holder (ordre déterministe)
+            const activeGrant = await tx.sigilRoleGrant.findFirst({
                 where: {
                     roleId: role.id,
-                    profileId: ctx.profileId,
-                    grantedAt: { gt: twentyFourHoursAgo }
+                    revokedAt: null,
+                    expiresAt: { gt: new Date() }
                 },
-                orderBy: { grantedAt: 'desc' }
+                include: { profile: true },
+                orderBy: [{ grantedAt: "desc" }, { id: "desc" }],
             });
 
-            if (recentGrant) {
-                const diff = Date.now() - new Date(recentGrant.grantedAt).getTime();
-                const remainingMs = (24 * 60 * 60 * 1000) - diff;
-                const remainingHours = Math.floor(remainingMs / (1000 * 60 * 60));
-                const remainingMins = Math.floor((remainingMs % (1000 * 60 * 60)) / (1000 * 60));
-
-                const timeStr = remainingHours > 0
-                    ? `${remainingHours}h ${remainingMins}min`
-                    : `${remainingMins}min`;
-
-                return {
-                    success: false,
-                    error: `Sécurité : Cooldown de 24h actif. Disponible dans environ ${timeStr}.`
-                };
-            }
-        }
-        // ------------------------------
-
-        // Exclusivity: Revoke any other grants
-        await db.sigilRoleGrant.updateMany({
-            where: { roleId: role.id, revokedAt: null },
-            data: { revokedAt: new Date() }
-        });
-
-        // Grant role for 1 hour
-        const expiresAt = new Date();
-        expiresAt.setHours(expiresAt.getHours() + 1);
-
-        await (db as any).sigilRoleGrant.upsert({
-            where: {
-                roleId_profileId: {
-                    roleId: role.id,
-                    profileId: ctx.profileId
+            // Bypass active holder check only for SuperAdmins (GOD Mode)
+            if (!ctx.isSuperAdmin && activeGrant) {
+                if (activeGrant.profileId === profileId) {
+                    return { ok: false as const, error: "Vous avez déjà le micro" };
                 }
-            },
-            create: {
-                roleId: role.id,
-                profileId: ctx.profileId,
-                grantedBy: ctx.profileId,
-                expiresAt,
-                revokedAt: null
-            },
-            update: {
-                grantedBy: ctx.profileId,
-                grantedAt: new Date(),
-                expiresAt,
-                revokedAt: null
+                const name = activeGrant.profile.pseudoDofus || activeGrant.profile.discordNickname || "Membre";
+                return { ok: false as const, error: `Le micro est déjà pris par ${name}` };
             }
-        });
+
+            // --- SECURITY: 24h Cooldown (SuperAdmins bypass this) ---
+            if (!ctx.isSuperAdmin) {
+                const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+                const recentGrant = await tx.sigilRoleGrant.findFirst({
+                    where: {
+                        roleId: role.id,
+                        profileId,
+                        grantedAt: { gt: twentyFourHoursAgo }
+                    },
+                    orderBy: [{ grantedAt: "desc" }, { id: "desc" }],
+                });
+
+                if (recentGrant) {
+                    const diff = Date.now() - new Date(recentGrant.grantedAt).getTime();
+                    const remainingMs = (24 * 60 * 60 * 1000) - diff;
+                    const remainingHours = Math.floor(remainingMs / (1000 * 60 * 60));
+                    const remainingMins = Math.floor((remainingMs % (1000 * 60 * 60)) / (1000 * 60));
+
+                    const timeStr = remainingHours > 0
+                        ? `${remainingHours}h ${remainingMins}min`
+                        : `${remainingMins}min`;
+
+                    return {
+                        ok: false as const,
+                        error: `Sécurité : Cooldown de 24h actif. Disponible dans environ ${timeStr}.`
+                    };
+                }
+            }
+            // ------------------------------
+
+            // Exclusivity: Revoke any other grants
+            await tx.sigilRoleGrant.updateMany({
+                where: { roleId: role.id, revokedAt: null },
+                data: { revokedAt: new Date() }
+            });
+
+            // Grant role for 1 hour
+            const expiresAt = new Date();
+            expiresAt.setHours(expiresAt.getHours() + 1);
+
+            await tx.sigilRoleGrant.upsert({
+                where: {
+                    roleId_profileId: {
+                        roleId: role.id,
+                        profileId
+                    }
+                },
+                create: {
+                    roleId: role.id,
+                    profileId,
+                    grantedBy: profileId,
+                    expiresAt,
+                    revokedAt: null
+                },
+                update: {
+                    grantedBy: profileId,
+                    grantedAt: new Date(),
+                    expiresAt,
+                    revokedAt: null
+                }
+            });
+
+            return { ok: true as const, roleId: role.id };
+        }, { isolationLevel: "Serializable" });
+
+        if (!txResult.ok) {
+            return { success: false, error: txResult.error };
+        }
 
         // Audit Log
         const actorName = ctx.name || "Membre";
@@ -1387,7 +1482,7 @@ export async function acquirePollCreatorRole(discordGuildId: string): Promise<Ac
             actorName,
             action: "POLL_CREATOR_ROLE_ACQUIRED",
             targetType: "ROLE",
-            targetId: role.id,
+            targetId: txResult.roleId,
             metadata: {
                 roleSlug: "poll-creator",
                 duration: "1h",
@@ -1406,6 +1501,11 @@ export async function acquirePollCreatorRole(discordGuildId: string): Promise<Ac
 export async function releasePollCreatorRole(discordGuildId: string): Promise<ActionResponse> {
     const session = await auth();
     if (!session?.user?.id) return { success: false, error: "Non authentifié" };
+
+    const rateLimitResult = await rateLimit(`poll:micro:release:${session.user.id}:${discordGuildId}`, 10, 60_000);
+    if (!rateLimitResult.success) {
+        return { success: false, error: "Trop de demandes, réessaie dans une minute." };
+    }
 
     const ctx = await getUserContext(discordGuildId);
     if (!ctx.profileId) return { success: false, error: "Profil introuvable" };

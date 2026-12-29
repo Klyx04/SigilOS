@@ -30,7 +30,7 @@ vi.mock("@/server/discord", () => ({
   createForumPost: vi.fn(),
 }));
 vi.mock("@/server/calendar-service", () => ({ processRegistration: mockProcessRegistration }));
-vi.mock("@/server/actions/notification-actions", () => ({ createNotification: mockCreateNotification }));
+vi.mock("@/server/notifications/create", () => ({ createNotification: mockCreateNotification }));
 vi.mock("@/server/guild-activity-emit", () => ({ emitGuildActivity: mockEmitGuildActivity }));
 
 import { auth } from "@/auth";

@@ -161,6 +161,16 @@ export function DocContent({ content, className }: DocContentProps) {
         });
 
         // F. Guide Chapter Jump-Bar (tous les chapitres restent visibles pour SEO, Ctrl+F et table des matières)
+        const scrollToChapter = (target: HTMLElement) => {
+            const scrollContainer = document.getElementById('docs-main-scroll');
+            if (scrollContainer) {
+                const top = target.getBoundingClientRect().top - scrollContainer.getBoundingClientRect().top + scrollContainer.scrollTop - 120;
+                scrollContainer.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+                return;
+            }
+            const y = target.getBoundingClientRect().top + window.scrollY - 120;
+            window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+        };
         const tabContainers = contentRef.current.querySelectorAll('.guide-tabs');
         tabContainers.forEach((container) => {
             const buttons = Array.from(container.querySelectorAll<HTMLButtonElement>('.guide-tab-btn')).filter(b => b.closest('.guide-tabs') === container);
@@ -192,8 +202,7 @@ export function DocContent({ content, className }: DocContentProps) {
                     setActiveButton(tabId);
                     const target = panes.find((p) => p.getAttribute('data-pane') === tabId);
                     if (target) {
-                        const y = target.getBoundingClientRect().top + window.scrollY - 120;
-                        window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+                        scrollToChapter(target);
                     }
                     if (window.history.replaceState) {
                         window.history.replaceState(null, '', '#tab-' + tabId);
@@ -214,8 +223,7 @@ export function DocContent({ content, className }: DocContentProps) {
                     const target = panes.find((p) => p.getAttribute('data-pane') === initialTab);
                     if (target) {
                         setTimeout(() => {
-                            const y = target.getBoundingClientRect().top + window.scrollY - 120;
-                            window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+                            scrollToChapter(target);
                         }, 80);
                     }
                 }

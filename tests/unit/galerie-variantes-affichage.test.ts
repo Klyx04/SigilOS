@@ -81,8 +81,13 @@ describe("miniature — la variante s'affiche au clic", () => {
     it("la grille d'icônes lit les objets de la variante quand la bascule est active", () => {
         expect(preview).toContain("const cardItems = variantShown && effectiveData ? effectiveData.items : data?.items;");
         expect(preview).toContain("const source = cardItems ?? data.items;");
+        expect(preview).toContain('const item = slot.s === "fa" ? (source?.["fa"] || source?.["mo"]) : source?.[slot.s];');
         // L'ancien chemin (grille figée sur le stuff d'origine) ne doit pas revenir.
         expect(preview).not.toContain("const item = slot.s === 'fa' ? (data.items?.['fa'] || data.items?.['mo']) : data.items?.[slot.s];");
+        // Miniature compacte façon Duffus : slots groupés autour du sprite, tuiles carrées lisibles.
+        expect(preview).toContain("CARD_LEFT_SLOTS");
+        expect(preview).toContain("renderMiniGearSlot");
+        expect(preview).toContain("aspect-square");
     });
 
     it("les slots variés sont signalés et le récapitulatif est visible sans ouvrir la fiche", () => {

@@ -9360,53 +9360,231 @@ html.light [data-da="wakfu"] .da-profil-hero::before {
   line-height: 1.05;
   color: var(--da-ink);
 }
-[data-da="wakfu"].da-galerie-page .da-galerie-slots {
-  position: relative;
+/* Paperdoll façon Duffus : 4 slots à gauche, 4 à droite, sprite HD sur sol au centre
+   (arme/familier dessous), 6 Dofus en bas. Toutes les tuiles partagent `--da-slot`
+   (container query : 30–44 px selon la largeur ; 32 px sur la miniature profil
+   de 320 px) — le bloc Dofus n'est jamais plus gros que les slots latéraux,
+   sur la carte galerie comme sur la miniature profil (`da-gearzone`). */
+[data-da="wakfu"] .da-gearzone {
+  container-type: inline-size;
+  --da-slot: clamp(30px, calc((100cqi - 53px) / 6), 44px);
+  --da-gap: 6px;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-gearzone {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-paperdoll {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  grid-template-rows: repeat(5, minmax(0, 1fr));
-  aspect-ratio: 1;
-  gap: 4px;
-  padding: 6px;
+  grid-template-columns: var(--da-slot) minmax(0, 1fr) var(--da-slot);
+  align-items: stretch;
+  gap: 10px;
+  padding: 10px;
   border: 1.5px solid var(--da-line);
   border-radius: 8px 4px 8px 4px;
   background: var(--da-field);
 }
-[data-da="wakfu"].da-galerie-page .da-galerie-slot {
+[data-da="wakfu"].da-galerie-page .da-galerie-paperdoll-col {
   display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
+  grid-template-rows: repeat(4, var(--da-slot));
+  gap: var(--da-gap);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-paperdoll-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--da-gap);
   min-width: 0;
   min-height: 0;
-  border: 1px solid transparent;
-  border-radius: 6px 3px 6px 3px;
-  background: transparent;
-  overflow: hidden;
-  padding: 4px;
 }
-[data-da="wakfu"].da-galerie-page .da-galerie-slot-filled {
-  border-color: var(--da-line);
-  background: color-mix(in srgb, var(--da-bg) 55%, transparent);
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-stage {
-  grid-column: 2 / 6;
-  grid-row: 1 / 4;
+[data-da="wakfu"].da-galerie-page .da-galerie-paperdoll-stage {
   position: relative;
-  display: grid;
-  place-items: center;
-  min-width: 0;
-  min-height: 0;
-  padding: 2px 4px;
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-stage-sprite {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  height: calc(3 * var(--da-slot) + 2 * var(--da-gap));
   width: 100%;
+  min-height: 0;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-paperdoll-stage .da-sprite-figure {
+  height: 86%;
+  max-height: 128px;
+  --da-ground-w: 120px;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-paperdoll-sprite {
+  position: relative;
+  z-index: 1;
   height: 100%;
-  max-height: 100%;
+  width: auto;
+  max-width: 100%;
   object-fit: contain;
 }
-[data-da="wakfu"].da-galerie-page .da-galerie-slot-filled {
+[data-da="wakfu"].da-galerie-page .da-galerie-paperdoll-hand {
+  display: grid;
+  grid-template-columns: repeat(2, var(--da-slot));
+  gap: var(--da-gap);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-dofus {
+  display: grid;
+  grid-template-columns: repeat(6, var(--da-slot));
+  justify-content: space-between;
+  gap: var(--da-gap);
+  padding: 0 11.5px;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-gear-item {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 4px;
+  border: 1px solid var(--da-line);
+  border-radius: 6px 3px 6px 3px;
   background: var(--da-card);
+  overflow: hidden;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-gear-item-empty {
+  visibility: hidden;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-gear-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* ── Figure sprite + sol isométrique peint (façon Dofusbook / DofusDB) ─────────────
+   Dalle de terre/pierre en perspective, texture Gouache (lavis + aplat) et ombres
+   portées. 100 % jetons `--da-*` : les 6 combinaisons bloc × clair/sombre suivent.
+   Le sol est ancré au niveau des pieds (85 % de la hauteur de la figure) et assez
+   large pour que le sprite reste toujours dessus, même en pose large (Bellaphone). */
+[data-da="wakfu"] .da-sprite-figure {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  height: 100%;
+  max-width: 100%;
+}
+[data-da="wakfu"] .da-sprite-figure > img {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+[data-da="wakfu"] .da-sprite-figure > .da-sprite-ground {
+  top: 85%;
+  bottom: auto;
+  /* Jamais plus étroit que 120 % de la largeur du sprite : même une pose large
+     (Bellaphone) reste posée sur la dalle. */
+  width: max(120%, var(--da-ground-w, 120px));
+  transform: translate(-50%, -40%);
+}
+[data-da="wakfu"] .da-sprite-figure-sm {
+  --da-ground-w: 104px;
+}
+[data-da="wakfu"] .da-sprite-figure-lg {
+  --da-ground-w: 250px;
+}
+[data-da="wakfu"] .da-skin-figure {
+  height: min(50dvh, 420px);
+  max-height: 100%;
+}
+[data-da="wakfu"] .da-sprite-ground {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: var(--da-ground-w, min(92%, 176px));
+  aspect-ratio: 2.4 / 1;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 0;
+}
+[data-da="wakfu"] .da-sprite-ground::before {
+  content: "";
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: -8%;
+  height: 56%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--da-outline) 62%, transparent), transparent 76%);
+  z-index: 0;
+}
+[data-da="wakfu"] .da-sprite-ground-edge,
+[data-da="wakfu"] .da-sprite-ground-top {
+  position: absolute;
+  left: 50%;
+  width: 60%;
+  aspect-ratio: 1;
+  border-radius: 19% 15% 21% 17%;
+  transform: translate(-50%, -50%) scaleY(0.42) rotate(45deg);
+}
+[data-da="wakfu"] .da-sprite-ground-edge {
+  top: 48%;
+  z-index: 1;
+  background: linear-gradient(140deg, color-mix(in srgb, var(--da-outline) 72%, var(--da-line)) 0%, var(--da-outline) 62%, color-mix(in srgb, var(--da-outline) 84%, var(--da-card)) 100%);
+}
+[data-da="wakfu"] .da-sprite-ground-top {
+  top: 40%;
+  z-index: 2;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 30% 34%, color-mix(in srgb, var(--da-acc) 46%, transparent) 0 3%, transparent 6%),
+    radial-gradient(circle at 67% 62%, color-mix(in srgb, var(--da-outline) 50%, transparent) 0 3.5%, transparent 7%),
+    radial-gradient(circle at 55% 24%, color-mix(in srgb, var(--da-ink) 24%, transparent) 0 2.5%, transparent 5%),
+    radial-gradient(85% 85% at 44% 38%, color-mix(in srgb, var(--da-acc2) 24%, var(--da-line)) 0%, transparent 64%),
+    linear-gradient(150deg, color-mix(in srgb, var(--da-line) 56%, var(--da-ink) 14%, var(--da-card) 30%) 0%, color-mix(in srgb, var(--da-line) 72%, var(--da-outline)) 58%, color-mix(in srgb, var(--da-outline) 62%, var(--da-line)) 100%);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--da-ink) 24%, transparent),
+    inset 0 0 12px color-mix(in srgb, var(--da-outline) 40%, transparent);
+}
+[data-da="wakfu"] .da-sprite-ground-grain {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: url("/images/da/lavis.webp"), url("/images/da/aplat.png");
+  background-size: 86px 86px, 130px 42px;
+  background-position: center, 28% 42%;
+  opacity: .5;
+}
+[data-da="wakfu"] .da-sprite-ground::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 41%;
+  width: 34%;
+  height: 26%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--da-outline) 56%, transparent), transparent 78%);
+  z-index: 3;
+}
+/* Affordance explicite : la carte s'ouvre en modale détaillée au clic. */
+[data-da="wakfu"].da-galerie-page .da-galerie-detail-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-detail-btn:hover {
+  border-color: var(--da-acc2);
+  color: var(--da-acc-ink);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-detail-btn svg {
+  color: var(--da-acc2);
 }
 [data-da="wakfu"].da-galerie-page .da-galerie-stat {
   display: inline-flex;

@@ -26,6 +26,7 @@ import { renderDofusbookConstraints } from "@/lib/dofus-criteria";
 import { getVariantItemSets, saveBuildVariant } from "@/server/actions/gallery-actions";
 import { resolveItemPassive } from "@/lib/dofus-passives";
 import { computePods, formatPods } from "@/lib/dofus-pods";
+import { SpriteGround } from "@/components/dofus/sprite-ground";
 import { capActionPoints, capMovementPoints, capRange, capSummons, MAX_AP, MAX_MP, MAX_RANGE, MAX_SUMMONS } from "@/lib/dofus-caps";
 
 /** Icônes des onglets : vrais assets du jeu (aucune illustration IA). */
@@ -176,6 +177,12 @@ const SLOT_LABELS: Record<string, string> = {
     a1: "Anneau 1", a2: "Anneau 2", ar: "Arme", fa: "Familier", mo: "Monture",
     br: "Bouclier", d1: "Dofus 1", d2: "Dofus 2", d3: "Dofus 3", d4: "Dofus 4", d5: "Dofus 5", d6: "Dofus 6",
 };
+
+/** Disposition Duffus de la miniature : 4 slots à gauche, 4 à droite, sprite au centre, 6 Dofus en bas. */
+const CARD_LEFT_SLOTS = ["ch", "ca", "ce", "bo"] as const;
+const CARD_RIGHT_SLOTS = ["am", "a1", "a2", "br"] as const;
+const CARD_HAND_SLOTS = ["ar", "fa"] as const;
+const CARD_DOFUS_SLOTS = ["d1", "d2", "d3", "d4", "d5", "d6"] as const;
 
 /**
  * Icône d'item 100 % interne : proxy auto-siphon (aucun hotlink Dofusbook/DofusDB).
@@ -924,6 +931,62 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
      */
     const cardItems = variantShown && effectiveData ? effectiveData.items : data?.items;
 
+    /** Un slot de la miniature : tuile carrée lisible ou emplacement vide invisible (alignement fixe). */
+    const renderMiniGearSlot = (slot: { s: string }) => {
+        if (!data) return null;
+        const source = cardItems ?? data.items;
+        const originalSource = data.items;
+        const item = slot.s === "fa" ? (source?.["fa"] || source?.["mo"]) : source?.[slot.s];
+        const originalItem = slot.s === "fa"
+            ? (originalSource?.["fa"] || originalSource?.["mo"])
+            : originalSource?.[slot.s];
+        const isVariantSlot = variantShown && !!variants[slot.s];
+
+        if (!item) {
+            return <span key={slot.s} aria-hidden="true" className="w-full aspect-square rounded-[4px] border border-transparent" />;
+        }
+        const iconId = dofusbookItemIconId(item);
+        return (
+            <Tooltip key={slot.s}>
+                <TooltipTrigger asChild>
+                    <div
+                        className={cn(
+                            "w-full aspect-square rounded-[4px] flex items-center justify-center p-1 relative group/mini-slot bg-elevated border border-border",
+                            isVariantSlot && "border-warning/70 bg-warning/10 ring-1 ring-warning/30"
+                        )}
+                    >
+                        {iconId && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                                src={dofusbookItemIconUrl(iconId)}
+                                alt={isVariantSlot ? `Variante — ${item.name}` : item.name}
+                                className="h-full w-full object-contain"
+                                loading="lazy"
+                            />
+                        )}
+                        {isVariantSlot && (
+                            <span
+                                aria-hidden="true"
+                                className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-warning"
+                            />
+                        )}
+                        {/* Exo/over du slot : pastille de rune (comme Dofusbook). */}
+                        <FmBadges stats={data.smithmagic?.[slot.s]} className="-top-1 -left-1" />
+                    </div>
+                </TooltipTrigger>
+                <TooltipContent className="bg-background border-border text-foreground p-2 rounded-lg text-caption shadow-lg max-w-[220px]">
+                    {isVariantSlot && (
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-warning">Variante</p>
+                    )}
+                    <p className="font-bold">{item.name}</p>
+                    {isVariantSlot && originalItem && originalItem.name !== item.name && (
+                        <p className="text-muted-foreground">au lieu de {originalItem.name}</p>
+                    )}
+                </TooltipContent>
+            </Tooltip>
+        );
+    };
+
     /** Récapitulatif des objets remplacés, affiché sous la grille quand la variante est active. */
     const variantDescriptions = describeSavedVariants(variants, data?.items);
 
@@ -1058,86 +1121,65 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
                     </div>
                 </div>
 
-                {/* Mini Equipment Grid Preview */}
-                <div className="relative aspect-square w-full bg-background p-2.5 rounded-[4px] border border-border flex items-center justify-center group-hover:border-border-strong transition-colors">
+                {/* Paperdoll Duffus : 4 slots à gauche, 4 à droite, sprite HD sur sol au centre
+                    (arme/familier dessous), 6 Dofus en bas. Tuiles 38 px lisibles, cadres vides invisibles. */}
+                <div className="relative w-full bg-background p-2.5 rounded-[4px] border border-border group-hover:border-border-strong transition-colors">
 
                     <TooltipProvider>
                         {hasData && data ? (
-                            <div className="grid grid-cols-6 grid-rows-5 gap-1.5 relative z-10 w-full h-full p-1">
-                                {/* Icône de classe centrale */}
-                                {classSpriteSlug && (
-                                    <div className="absolute top-1 inset-x-0 bottom-14 flex items-center justify-center pointer-events-none z-0">
-                                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                                        <img
-                                            src={`/assets/dofus/classes/renders/${classSpriteSlug}.webp`}
-                                            alt={resolvedClassName}
-                                            className="h-full w-auto max-h-[170px] object-contain"
-                                            loading="lazy"
-                                            decoding="async"
-                                        />
-                                    </div>
-                                )}
-                                {[
-                                    { s: 'ch', c: 1, r: 1 }, { s: 'ca', c: 1, r: 2 }, { s: 'ce', c: 1, r: 3 }, { s: 'bo', c: 1, r: 4 },
-                                    { s: 'am', c: 6, r: 1 }, { s: 'a1', c: 6, r: 2 }, { s: 'a2', c: 6, r: 3 }, { s: 'br', c: 6, r: 4 },
-                                    { s: 'ar', c: 3, r: 4 }, { s: 'fa', c: 4, r: 4 },
-                                    { s: 'd1', c: 1, r: 5 }, { s: 'd2', c: 2, r: 5 }, { s: 'd3', c: 3, r: 5 },
-                                    { s: 'd4', c: 4, r: 5 }, { s: 'd5', c: 5, r: 5 }, { s: 'd6', c: 6, r: 5 },
-                                ].map((slot) => {
-                                    const source = cardItems ?? data.items;
-                                    const originalSource = data.items;
-                                    const item = slot.s === 'fa' ? (source?.['fa'] || source?.['mo']) : source?.[slot.s];
-                                    const originalItem = slot.s === 'fa'
-                                        ? (originalSource?.['fa'] || originalSource?.['mo'])
-                                        : originalSource?.[slot.s];
-                                    const isVariantSlot = variantShown && !!variants[slot.s];
-                                    const iconId = dofusbookItemIconId(item);
-                                    return (
-                                        <Tooltip key={slot.s}>
-                                            <TooltipTrigger asChild>
-                                                <div
-                                                    className={cn(
-                                                        "w-[33px] h-[33px] rounded-[4px] flex items-center justify-center p-1 relative group/mini-slot",
-                                                        item ? "bg-elevated border border-border" : "border-transparent bg-transparent",
-                                                        isVariantSlot && "border-warning/70 bg-warning/10 ring-1 ring-warning/30"
-                                                    )}
-                                                    style={{ gridColumnStart: slot.c, gridRowStart: slot.r }}
-                                                >
-                                                    {item && iconId && (
-                                                        // eslint-disable-next-line @next/next/no-img-element
+                            <div className="da-gearzone relative z-10 flex flex-col gap-2 p-1">
+                                <div className="flex flex-col gap-2.5" style={{ padding: "0 11.5px" }}>
+                                    <div
+                                        className="grid items-start gap-2"
+                                        style={{ gridTemplateColumns: "var(--da-slot) minmax(0, 1fr) var(--da-slot)" }}
+                                    >
+                                        <div className="grid gap-1.5" style={{ gridTemplateColumns: "var(--da-slot)" }}>
+                                            {CARD_LEFT_SLOTS.map((s) => renderMiniGearSlot({ s }))}
+                                        </div>
+                                        <div className="flex min-w-0 flex-col items-center justify-between gap-1.5 self-stretch">
+                                            <div
+                                                className="relative flex min-h-0 w-full items-start justify-center"
+                                                style={{ height: "calc(3 * var(--da-slot) + 2 * var(--da-gap))" }}
+                                            >
+                                                {classSpriteSlug ? (
+                                                    <span
+                                                        className="da-sprite-figure da-sprite-figure-sm"
+                                                        style={{ height: "86%", maxHeight: "128px" }}
+                                                    >
+                                                        <SpriteGround />
+                                                        {/* eslint-disable-next-line @next/next/no-img-element */}
                                                         <img
-                                                            src={dofusbookItemIconUrl(iconId)}
-                                                            alt={isVariantSlot ? `Variante — ${item.name}` : item.name}
-                                                            width={30}
-                                                            height={30}
-                                                            className="object-contain"
+                                                            src={`/assets/dofus/classes/renders/${classSpriteSlug}-static.webp`}
+                                                            alt={resolvedClassName}
                                                             loading="lazy"
+                                                            decoding="async"
                                                         />
-                                                    )}
-                                                    {isVariantSlot && (
-                                                        <span
-                                                            aria-hidden="true"
-                                                            className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-warning"
-                                                        />
-                                                    )}
-                                                    {/* Exo/over du slot : pastille de rune (comme Dofusbook). */}
-                                                    <FmBadges stats={data.smithmagic?.[slot.s]} className="-top-1 -left-1" />
-                                                </div>
-                                            </TooltipTrigger>
-                                            {item && (
-                                                <TooltipContent className="bg-background border-border text-foreground p-2 rounded-lg text-caption shadow-lg max-w-[220px]">
-                                                    {isVariantSlot && (
-                                                        <p className="text-[10px] font-semibold uppercase tracking-wide text-warning">Variante</p>
-                                                    )}
-                                                    <p className="font-bold">{item.name}</p>
-                                                    {isVariantSlot && originalItem && originalItem.name !== item.name && (
-                                                        <p className="text-muted-foreground">au lieu de {originalItem.name}</p>
-                                                    )}
-                                                </TooltipContent>
-                                            )}
-                                        </Tooltip>
-                                    );
-                                })}
+                                                    </span>
+                                                ) : (
+                                                    <Users className="relative z-10 w-10 h-10 text-muted-foreground/50" />
+                                                )}
+                                            </div>
+                                            <div
+                                                className="grid gap-1.5"
+                                                style={{ gridTemplateColumns: "repeat(2, var(--da-slot))" }}
+                                            >
+                                                {CARD_HAND_SLOTS.map((s) => renderMiniGearSlot({ s }))}
+                                            </div>
+                                        </div>
+                                        <div className="grid gap-1.5" style={{ gridTemplateColumns: "var(--da-slot)" }}>
+                                            {CARD_RIGHT_SLOTS.map((s) => renderMiniGearSlot({ s }))}
+                                        </div>
+                                    </div>
+                                    <div
+                                        className="grid gap-1.5"
+                                        style={{
+                                            gridTemplateColumns: "repeat(6, var(--da-slot))",
+                                            justifyContent: "space-between",
+                                        }}
+                                    >
+                                        {CARD_DOFUS_SLOTS.map((s) => renderMiniGearSlot({ s }))}
+                                    </div>
+                                </div>
                             </div>
                         ) : (
                             <div className="absolute inset-0 flex flex-col items-center justify-center">
@@ -1601,17 +1643,27 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
                                         {/* Grille Symétrique Équipement & Personnage (Style Duffus / DofusDB) */}
                                         <div className="relative w-full max-w-[340px] aspect-[4/3.8] flex items-center justify-center my-2 z-10">
                                             
-                                            {/* Sprite de classe entier animé (idle) — même rendu que la carte galerie */}
-                                            <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
+                                            {/* Sprite de classe entier animé (idle) sur sol isométrique peint —
+                                                même rendu HD que la carte galerie. Sans modalGouache (modale profil
+                                                legacy), on porte la portée DA le temps du sol pour les jetons. */}
+                                            <div
+                                                {...(!modalGouache ? DA_DASHBOARD_SCOPE : {})}
+                                                className="absolute inset-0 flex items-center justify-center pointer-events-none z-0"
+                                            >
                                                 {classSpriteSlug ? (
-                                                    // eslint-disable-next-line @next/next/no-img-element
-                                                    <img
-                                                        src={`/assets/dofus/classes/renders/${classSpriteSlug}.webp`}
-                                                        alt={resolvedClassName}
-                                                        className="h-[88%] w-auto object-contain"
-                                                        loading="lazy"
-                                                        decoding="async"
-                                                    />
+                                                    <span
+                                                        className="da-sprite-figure da-sprite-figure-lg"
+                                                        style={{ height: "88%" }}
+                                                    >
+                                                        <SpriteGround />
+                                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                        <img
+                                                            src={`/assets/dofus/classes/renders/${classSpriteSlug}.webp`}
+                                                            alt={resolvedClassName}
+                                                            loading="lazy"
+                                                            decoding="async"
+                                                        />
+                                                    </span>
                                                 ) : (
                                                     <Users className="w-16 h-16 text-muted-foreground/50" />
                                                 )}

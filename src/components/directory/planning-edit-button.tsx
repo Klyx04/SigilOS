@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
@@ -31,11 +31,12 @@ interface PlanningEditButtonProps {
  */
 export function PlanningEditButton({ guildId, initialAvailability, vacationStart, vacationEnd }: PlanningEditButtonProps) {
     const [open, setOpen] = useState(false);
-    const [isPending, startTransition] = useTransition();
+    const [isSaving, setIsSaving] = useState(false);
     const router = useRouter();
 
-    const handleSave = (availability: GlobalAvailability) => {
-        startTransition(async () => {
+    const handleSave = async (availability: GlobalAvailability) => {
+        setIsSaving(true);
+        try {
             const res = await updateAvailability({ guildId, availability });
             if (res.success) {
                 toast.success("Disponibilités mises à jour");
@@ -43,19 +44,22 @@ export function PlanningEditButton({ guildId, initialAvailability, vacationStart
                 router.refresh();
             } else {
                 toast.error(res.error || "Erreur lors de la sauvegarde");
+                throw new Error(res.error || "Erreur lors de la sauvegarde");
             }
-        });
+        } finally {
+            setIsSaving(false);
+        }
     };
 
     return (
         <>
             <Button
                 onClick={() => setOpen(true)}
-                disabled={isPending}
+                disabled={isSaving}
                 variant="outline"
                 className="h-9 rounded-xl border-border bg-surface hover:bg-surface text-xs font-semibold text-muted-foreground hover:text-foreground gap-2 px-3 transition-colors"
             >
-                {isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CalendarClock className="w-3.5 h-3.5 text-success" />}
+                {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CalendarClock className="w-3.5 h-3.5 text-success" />}
                 Éditer mon planning
             </Button>
 

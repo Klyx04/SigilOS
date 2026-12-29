@@ -1,7 +1,8 @@
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { getUserContext } from "@/server/actions/user-actions";
-import { getGuildMembers, getUserProfile } from "@/server/actions/profile-actions";
+import { getUserProfile } from "@/server/actions/profile-actions";
+import { getPlanningMembers } from "@/server/actions/planning-actions";
 import { isModuleEnabled } from "@/server/actions/module-actions";
 import { GuildAbsenceCalendar } from "@/components/directory/guild-absence-calendar";
 import { PlanningEditButton } from "@/components/directory/planning-edit-button";
@@ -32,7 +33,7 @@ export default async function PlanningPage({ params }: Props) {
     // (le `bypass` de getUserContext s'applique aux pages internes, pas à celle-ci).
     const [moduleEnabled, membersRes, profileRes] = await Promise.all([
         isModuleEnabled(guildId, "availability"),
-        getGuildMembers(guildId),
+        getPlanningMembers(guildId),
         getUserProfile(guildId),
     ]);
     if (!moduleEnabled) return <AccessDenied />;
@@ -41,7 +42,8 @@ export default async function PlanningPage({ params }: Props) {
         return <AccessDenied />;
     }
 
-    const members = JSON.parse(JSON.stringify(membersRes.data || []));
+    // DTO déjà sérialisable (dates ISO, aucun BigInt) : pas de JSON.parse/stringify.
+    const members = membersRes.data ?? [];
     // #132 — le bouton « Éditer mon planning » pré-charge la disponibilité du membre courant.
     const myAvailability = profileRes.success && profileRes.data
         ? (profileRes.data.availability as any)

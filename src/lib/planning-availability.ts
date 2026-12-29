@@ -303,6 +303,62 @@ export function summarizeDayStates(
     return summaries;
 }
 
+export type BestSlot = {
+    day: DayOfWeek;
+    slot: TimeSlot;
+    /** Nombre de membres disponibles sur ce créneau (hors congés). */
+    count: number;
+};
+
+/**
+ * Meilleurs créneaux de la semaine, en une passe O(n) sur les états préparés :
+ * compte chaque créneau coché par les membres affichés (les congés ne comptent
+ * jamais), puis retourne les `limit` premiers (départage stable jour → créneau).
+ */
+export function computeBestSlots(
+    states: readonly Pick<MemberWeekState, "days">[],
+    limit = 3,
+): BestSlot[] {
+    const dayCount = DAYS_OF_WEEK.length;
+    const slotCount = TIME_SLOTS.length;
+    const counts = new Array<number>(dayCount * slotCount).fill(0);
+
+    for (const state of states) {
+        for (let dayIdx = 0; dayIdx < dayCount; dayIdx += 1) {
+            const dayState = state.days[DAYS_OF_WEEK[dayIdx]];
+            if (!dayState || dayState.vacation) continue;
+            for (const slot of dayState.slots) {
+                const slotIdx = TIME_SLOTS.indexOf(slot);
+                if (slotIdx === -1) continue;
+                counts[dayIdx * slotCount + slotIdx] += 1;
+            }
+        }
+    }
+
+    const results: BestSlot[] = [];
+    for (let dayIdx = 0; dayIdx < dayCount; dayIdx += 1) {
+        for (let slotIdx = 0; slotIdx < slotCount; slotIdx += 1) {
+            const count = counts[dayIdx * slotCount + slotIdx];
+            if (count <= 0) continue;
+            results.push({
+                day: DAYS_OF_WEEK[dayIdx],
+                slot: TIME_SLOTS[slotIdx],
+                count,
+            });
+        }
+    }
+
+    results.sort((a, b) => {
+        if (b.count !== a.count) return b.count - a.count;
+        const dayDiff = DAYS_OF_WEEK.indexOf(a.day) - DAYS_OF_WEEK.indexOf(b.day);
+        if (dayDiff !== 0) return dayDiff;
+        return TIME_SLOTS.indexOf(a.slot) - TIME_SLOTS.indexOf(b.slot);
+    });
+
+    const safeLimit = Number.isFinite(limit) ? Math.max(0, Math.floor(limit)) : 3;
+    return results.slice(0, safeLimit);
+}
+
 export type MemberFilter = "ALL" | "AVAILABLE" | "VACATION";
 
 export function matchesMemberFilter(

@@ -16,7 +16,10 @@ vi.mock("@/lib/logger", () => ({
     logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 vi.mock("@/server/actions/super-admin-actions", () => ({ isSuperAdmin: vi.fn() }));
-vi.mock("@/server/changelog-notifications", () => ({ notifyChangelogPublished: vi.fn() }));
+vi.mock("@/server/changelog-notifications", () => ({
+    notifyChangelogPublished: vi.fn(),
+    purgeChangelogNotifications: vi.fn(),
+}));
 
 const { mockDb } = vi.hoisted(() => ({
     mockDb: {

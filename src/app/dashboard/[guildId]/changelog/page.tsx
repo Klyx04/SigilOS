@@ -79,7 +79,7 @@ export default async function GuildChangelogPage({
                             </div>
                             <div className="space-y-4">
                                 {monthEntries.map((entry) => (
-                                    <article key={entry.id} className="reg-panel p-5 sm:p-6">
+                                    <article key={entry.id} id={`entry-${entry.id}`} className="reg-panel p-5 sm:p-6">
                                         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                                             <span className="reg-mono text-[12px] font-bold text-accent">
                                                 {entry.version}

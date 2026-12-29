@@ -545,7 +545,7 @@ async function notifyDjPresetTargets(input: {
                 `Tu as été inscrit${waitlisted ? " en file d'attente" : ""} au groupe « ${input.title} »${suffix} par l'organisateur.`,
                 `/dashboard/${input.guildId}/donjons-et-quetes`,
                 input.guildId,
-                undefined,
+                "DONJONS",
                 input.imageUrl ?? null,
                 "DUNGEON"
             );
@@ -2801,7 +2801,8 @@ export async function transferDjLead(
             "Tu es désormais lead d'un groupe",
             `${user.name || "Le créateur"} t'a transféré le lead du groupe **${postLabel}**.`,
             `/dashboard/${guildId}/donjons-et-quetes`,
-            guildId
+            guildId,
+            "DONJONS"
         ).catch(() => { });
 
         updateDjDiscordEmbed(guildId, postId).catch(() => { });
@@ -3460,7 +3461,7 @@ export async function joinDjPost(
                     msg,
                     `/dashboard/${guildId}/donjons-et-quetes`,
                     guildId,
-                    undefined,
+                    "DONJONS",
                     post.dungeon?.imageUrl ?? null,
                     "DUNGEON"
                 );
@@ -3658,7 +3659,7 @@ export async function addDjParticipantByCreator(
                     `Tu as été inscrit${onWaitlist ? " en file d'attente" : ""} au groupe « ${postTitle} »${suffix} par l'organisateur.`,
                     `/dashboard/${guildId}/donjons-et-quetes`,
                     guildId,
-                    undefined,
+                    "DONJONS",
                     post.dungeon?.imageUrl ?? null,
                     "DUNGEON"
                 );
@@ -3825,7 +3826,8 @@ export async function leaveDjPost(
                 "Place disponible dans un groupe DJ",
                 `Une place s'est libérée${promoted.dungeonName ? ` sur **${promoted.dungeonName}**` : ""} dans ton groupe en attente — tu es maintenant **inscrit** !`,
                 `/dashboard/${guildId}/donjons-et-quetes`,
-                guildId
+                guildId,
+                "DONJONS"
             );
         }
 
@@ -3975,7 +3977,7 @@ export async function internalJoinDjPost(
                 // 🛡️ `undefined` (et non `""`) quand la guilde est introuvable : `createNotification`
                 // est fail-closed, une chaîne vide serait résolue en « pas de guilde » par accident.
                 joinGuildId,
-                undefined,
+                "DONJONS",
                 (joinPostForEmbed as any).dungeon?.imageUrl ?? null,
                 "DUNGEON"
             );

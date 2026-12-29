@@ -11,7 +11,7 @@ import { DofusbookPreview } from "@/components/dofus/dofusbook-preview";
 import type { DofusbookPreviewData } from "@/lib/dofusbook-utils";
 import { DO_TAGS } from "@/lib/dofus-tags";
 import { DOFUS_CLASSES } from "@/lib/dofus-assets";
-import { getStuffGalleryPage, getSkinGalleryPage, toggleSkinVote, type GalleryBuild, type GallerySkin } from "@/server/actions/gallery-actions";
+import { adminDeleteGalleryBuild, getStuffGalleryPage, getSkinGalleryPage, toggleSkinVote, type GalleryBuild, type GallerySkin } from "@/server/actions/gallery-actions";
 import { bakeDofusbookFromBrowser } from "@/lib/dofusbook-client-bake";
 import { toggleBuildVote } from "@/server/actions/vote-actions";
 import { useDebounce } from "@/hooks/use-debounce";
@@ -34,6 +34,7 @@ interface GalleryClientProps {
     initialSkinTotal: number;
     guildId: string;
     currentProfileId?: string;
+    isAdmin?: boolean;
 }
 
 type Tab = "STUFF" | "SKIN";
@@ -56,6 +57,7 @@ export function GalleryClient({
     initialSkinTotal,
     guildId,
     currentProfileId,
+    isAdmin = false,
 }: GalleryClientProps) {
     const [activeTab, setActiveTab] = useState<Tab>("STUFF");
 
@@ -258,6 +260,25 @@ export function GalleryClient({
                 next.delete(build.id);
                 return next;
             });
+        }
+    };
+
+    const handleAdminDelete = async (build: GalleryBuild) => {
+        const confirmed = typeof window !== "undefined"
+            && window.confirm(`Supprimer définitivement « ${build.name} » de la galerie et du profil de son auteur ?`);
+        if (!confirmed) return;
+        try {
+            const res = await adminDeleteGalleryBuild(guildId, build.url);
+            if (res.success && res.data?.removed) {
+                toast.success(`« ${build.name} » supprimé de la galerie`);
+                void loadPage(stuffPage, filters);
+            } else if (res.success) {
+                toast.info("Ce build n'est plus présent dans la galerie");
+            } else {
+                toast.error(res.error || "Erreur lors de la suppression");
+            }
+        } catch {
+            toast.error("Erreur serveur lors de la suppression");
         }
     };
 
@@ -500,6 +521,7 @@ export function GalleryClient({
                                         onRefresh={() => void handleRefresh(build)}
                                         onVote={() => void handleVoteStuff(build)}
                                         onShare={() => void handleShare(build.id, "STUFF", build.author.id)}
+                                        onDelete={isAdmin ? () => void handleAdminDelete(build) : undefined}
                                     />
                                 </div>
                             );

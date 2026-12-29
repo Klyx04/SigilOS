@@ -77,12 +77,30 @@ describe("nettoyage 404 — liens courts et longs", () => {
         expect(body).toContain("if (!confirmedDead && !isAdmin) return { success: true, data: { removed: false } }");
         expect(body).toContain("const isAdmin = Boolean(user.isAdmin || user.isSuperAdmin);");
         expect(body).not.toContain("isOwner");
-        expect(body).toContain("where: { guildId: guildConfig.id, id: { in:");
-        expect(body).toContain('revalidatePath(`/dashboard/${parsed.data.guildId}/members/[slug]`, "page")');
+        expect(body).toContain("removeGalleryBuildFromGuild(guildConfig.id, url)");
+        expect(body).toContain("revalidateGallerySurfaces(parsed.data.guildId)");
+        const helperStart = actions.indexOf("async function removeGalleryBuildFromGuild");
+        const helperEnd = actions.indexOf("function revalidateGallerySurfaces");
+        const helper = actions.slice(helperStart, helperEnd);
+        expect(helper).toContain("where: { guildId: guildInternalId, id: { in:");
+        expect(helper).toContain("where: { id: profile.id, guildId: guildInternalId }");
+        expect(actions).toContain('revalidatePath(`/dashboard/${guildId}/members/[slug]`, "page")');
     });
 
     it("le refresh manuel d'un skin vérifie le propriétaire (isolation profil)", () => {
         const skinActions = read("src/server/actions/skin-actions.ts");
         expect(skinActions).toContain("where: { id: existingSkinId, profileId: ctx.profileId }");
+    });
+
+    it("un admin peut supprimer manuellement un build (fallback quand le WAF Dofusbook bloque)", () => {
+        expect(actions).toContain("export async function adminDeleteGalleryBuild");
+        expect(actions).toContain("!user.isAdmin && !user.isSuperAdmin");
+        expect(actions).toContain("gallery-admin-delete:");
+        expect(actions).toContain("removeGalleryBuildFromGuild(guildConfig.id, url)");
+        const galleryPage = read("src/app/dashboard/[guildId]/galerie-stuff/page.tsx");
+        expect(galleryPage).toContain("isAdmin={Boolean(user.isAdmin || user.isSuperAdmin)}");
+        const client = read("src/app/dashboard/[guildId]/galerie-stuff/gallery-client.tsx");
+        expect(client).toContain("adminDeleteGalleryBuild");
+        expect(client).toContain("onDelete={isAdmin ? () => void handleAdminDelete(build) : undefined}");
     });
 });

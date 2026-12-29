@@ -58,6 +58,7 @@ export default async function GalleryStuffPage({ params }: { params: Promise<{ g
                     initialSkinTotal={skinRes.data.total}
                     guildId={guildId}
                     currentProfileId={user.profileId}
+                    isAdmin={Boolean(user.isAdmin || user.isSuperAdmin)}
                 />
             </div>
         </div>

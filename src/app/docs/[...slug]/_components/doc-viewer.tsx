@@ -25,7 +25,7 @@ export function DocViewer({
 }: {
     content: string,
     title: string,
-    lastUpdate: string,
+    lastUpdate?: string | null,
     prev?: { title: string, slug: string } | null,
     next?: { title: string, slug: string } | null,
     breadcrumbs?: { label: string, href: string }[],
@@ -36,6 +36,8 @@ export function DocViewer({
     const [headings, setHeadings] = React.useState<{ id: string; text: string; level: number }[]>([]);
     const [activeId, setActiveId] = React.useState<string | null>(null);
     const [scrollProgress, setScrollProgress] = React.useState(0);
+    const lastUpdateDate = lastUpdate ? new Date(lastUpdate) : null;
+    const hasLastUpdate = Boolean(lastUpdateDate && !Number.isNaN(lastUpdateDate.getTime()));
 
     // Module route link
     const moduleRoute = slug ? getModuleRoute(slug) : null;
@@ -121,7 +123,9 @@ export function DocViewer({
                         </div>
                     </div>
                     <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
-                        <span className="reg-mono">Mis à jour le {format(new Date(lastUpdate), "d MMMM yyyy", { locale: fr })}</span>
+                        {hasLastUpdate && (
+                            <span className="reg-mono">Mis à jour le {format(lastUpdateDate!, "d MMMM yyyy", { locale: fr })}</span>
+                        )}
                         {accessLevel === "ADMIN" && (
                             <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-amber-400">
                                 Staff

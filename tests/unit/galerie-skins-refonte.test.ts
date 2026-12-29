@@ -20,7 +20,10 @@ describe("Galerie Skins — modale détail", () => {
         expect(modal).toContain("Retourner");
         expect(modal).toContain("-scale-x-100");
         expect(modal).toContain("Pause");
-        expect(modal).toContain("Classe animée");
+        expect(modal).toContain("Classe (sans tenue)");
+        // La tenue réelle (rendu du skin) est l'aperçu par défaut quand la miniature existe.
+        expect(modal).toContain('useState<"tenue" | "sprite">("tenue")');
+        expect(modal).toContain('const effectiveMode = hasThumbnail ? viewMode : "sprite"');
     });
 
     it("affiche la palette (swatches + copie hex), l'équipement local et un lien fiche", () => {

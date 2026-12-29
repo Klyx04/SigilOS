@@ -47,7 +47,7 @@ function proxyImage(url?: string | null): string | null {
 export function GallerySkinModal({ skin, isOwner, shareConfigured, sharing, onClose, onShare }: GallerySkinModalProps) {
     const [flipped, setFlipped] = useState(false);
     const [paused, setPaused] = useState(false);
-    const [viewMode, setViewMode] = useState<"tenue" | "sprite">("sprite");
+    const [viewMode, setViewMode] = useState<"tenue" | "sprite">("tenue");
     const [thumbnailFailed, setThumbnailFailed] = useState(false);
     const [spriteFallback, setSpriteFallback] = useState(false);
 
@@ -55,7 +55,7 @@ export function GallerySkinModal({ skin, isOwner, shareConfigured, sharing, onCl
     useEffect(() => {
         setFlipped(false);
         setPaused(false);
-        setViewMode("sprite");
+        setViewMode("tenue");
         setThumbnailFailed(false);
         setSpriteFallback(false);
     }, [skin?.id]);
@@ -156,7 +156,7 @@ export function GallerySkinModal({ skin, isOwner, shareConfigured, sharing, onCl
                                         Tenue
                                     </button>
                                     <button type="button" aria-pressed={viewMode === "sprite"} onClick={() => setViewMode("sprite")} className="da-skin-toggle-btn">
-                                        Classe animée
+                                        Classe (sans tenue)
                                     </button>
                                 </div>
                             )}
@@ -173,6 +173,11 @@ export function GallerySkinModal({ skin, isOwner, shareConfigured, sharing, onCl
                                 </>
                             )}
                         </div>
+                        {effectiveMode === "sprite" && (
+                            <p className="text-center text-[11px] text-muted-foreground">
+                                Sprite de classe de base : la tenue, les couleurs et les objets réels du skin sont dans l&apos;aperçu « Tenue ».
+                            </p>
+                        )}
                     </section>
 
                     {/* ── Informations, couleurs, équipement ── */}

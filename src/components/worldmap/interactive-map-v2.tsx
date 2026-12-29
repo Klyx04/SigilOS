@@ -1,5 +1,4 @@
 'use client';
-// dark-locked — module volontairement sombre (V2 Dual-Theme Phase 2C) : ne PAS utiliser les tokens thème-aware ici (voir memo 21/08 + prompt 22/08).
 
 import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
@@ -7,7 +6,7 @@ import dynamic from 'next/dynamic';
 import {
     Map as MapIcon, Loader2, Target, Eye, EyeOff, Trophy,
     Clock, ZoomIn, Compass, ChevronDown, ChevronLeft, ChevronRight, Plus, Minus, Users, Trash2, X, CheckCircle2, Copy,
-    Crown, Play, Palette, Smartphone, HelpCircle, LogOut, RotateCcw, Flag, Rocket, Bomb, Lock, Shield, Mic, Zap, MapPin, FileText
+    Crown, Play, Palette, Smartphone, HelpCircle, LogOut, RotateCcw, Flag, Rocket, Bomb, Lock, Shield, Mic, Zap, MapPin, FileText, Pickaxe
 } from 'lucide-react';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { MemberAvatar } from '@/components/shared/member-avatar';
@@ -41,7 +40,7 @@ const LeafletMapCore = dynamic<any>(() => import('./leaflet-map-core'), {
         <div className="w-full h-full bg-background flex items-center justify-center">
             <div className="flex flex-col items-center gap-4">
                 <div className="w-12 h-12 border-4 border-success/20 border-t-success rounded-full animate-spin" />
-                <p className="text-success/50 font-black text-xs uppercase tracking-widest italic">Chargement du Monde...</p>
+                <p className="text-success/50 font-bold text-xs uppercase tracking-wide ">Chargement du Monde...</p>
             </div>
         </div>
     )
@@ -113,7 +112,7 @@ function ForceFullscreen() {
             el.style.position = 'fixed';
             el.style.inset = '0';
             el.style.width = '100vw';
-            el.style.height = '100vh';
+            el.style.height = '100dvh';
             el.style.margin = '0';
             el.style.border = 'none';
             el.style.borderRadius = '0';
@@ -438,7 +437,7 @@ export default function InteractiveMapV2({
         const status = gameStatuses?.find(s => s.gameId === gameId);
         return {
             isEnabled: status?.isEnabled ?? true,
-            message: status?.maintenanceMsg || "🔧 Ce jeu est temporairement indisponible pour maintenance."
+            message: status?.maintenanceMsg || "Ce jeu est temporairement indisponible pour maintenance."
         };
     };
 
@@ -471,7 +470,7 @@ export default function InteractiveMapV2({
      * Focus d'une cible sur la carte (avis de recherche **ou** archimonstre) :
      * recentre, encadre la zone et y fait clignoter l'icône de la cible.
      *
-     * 🎯 Un seul comportement partagé par les deux panneaux, et volontairement
+     * Un seul comportement partagé par les deux panneaux, et volontairement
      * **sans minuterie** : l'encadrement reste tant que la cible est sélectionnée
      * (avant, tout s'effaçait au bout de 8 s — ressenti « ça disparaît tout seul »).
      * L'aplat orange « pulsé » qui recouvrait la zone est supprimé : l'encadrement
@@ -719,7 +718,7 @@ export default function InteractiveMapV2({
             el.style.right = fs ? '0px' : '';
             el.style.bottom = fs ? '0px' : '';
             el.style.width = fs ? '100vw' : '';
-            el.style.height = fs ? '100vh' : '';
+            el.style.height = fs ? '100dvh' : '';
             el.style.margin = fs ? '0px' : '';
             el.style.borderRadius = fs ? '0px' : '';
             el.style.border = fs ? 'none' : '';
@@ -907,27 +906,9 @@ export default function InteractiveMapV2({
         newSocket.on("geoguesser:player:joined", (data: any) => {
             if (data.userId !== currentUserId) {
                 if (data.isSpectator) {
-                    toast.info(`${data.userName} regarde la partie`, {
-                        icon: "👀",
-                        style: {
-                            background: 'rgba(59, 130, 246, 0.1)',
-                            border: '1px solid rgba(59, 130, 246, 0.2)',
-                            color: '#3b82f6',
-                            borderRadius: '1rem',
-                            backdropFilter: 'blur(10px)'
-                        }
-                    });
+                    toast.info(`${data.userName} regarde la partie`);
                 } else {
-                    toast.success(`${data.userName} a rejoint le salon !`, {
-                        icon: "👋",
-                        style: {
-                            background: 'rgba(16, 185, 129, 0.1)',
-                            border: '1px solid rgba(16, 185, 129, 0.2)',
-                            color: '#10b981',
-                            borderRadius: '1rem',
-                            backdropFilter: 'blur(10px)'
-                        }
-                    });
+                    toast.success(`${data.userName} a rejoint le salon !`);
                 }
                 fetchLobbiesRef.current();
             }
@@ -943,14 +924,14 @@ export default function InteractiveMapV2({
                 // Use local variable currentUserId from state
                 if (state.hostId === currentUserId) {
                     toast.success("Vous êtes maintenant l'hôte du salon !", {
-                        icon: <Crown className="text-yellow-400" />,
+                        icon: <Crown className="text-warning" />,
                         description: "Vous pouvez maintenant lancer la partie."
                     });
                     playSoundEffect("success");
                 } else {
                     const newHost = state.participants?.find((p: any) => p.userId === state.hostId);
                     if (newHost) {
-                        toast.info(`${newHost.userName} est le nouvel hôte.`, { icon: "👑" });
+                        toast.info(`${newHost.userName} est le nouvel hôte.`);
                     }
                 }
             }
@@ -1067,14 +1048,14 @@ export default function InteractiveMapV2({
         newSocket.on("geoguesser:player:joined", (data) => {
             if (data.userId !== currentUserIdRef.current && activeTab === 'games') {
                 const msg = data.isSpectator ? `${data.userName} regarde votre partie.` : `${data.userName} a rejoint le salon.`;
-                toast.info(msg, { icon: data.isSpectator ? '👁️' : '🎮' });
+                toast.info(msg);
                 if (data.isSpectator) playSoundEffect('ding'); // Subtle ping
             }
         });
 
         newSocket.on("geoguesser:player:left", (data) => {
             if (data.userId !== currentUserIdRef.current && activeTab === 'games') {
-                toast.info(`${data.userName} a quitté le salon.`, { icon: '🚪' });
+                toast.info(`${data.userName} a quitté le salon.`);
                 // #126 : en partie à 2 joueurs, si l'un part en pleine partie → gros popup rassurant
                 // (la map en cours continue, les rounds suivants partent quand même).
                 const sess = activeSessionRef.current;
@@ -1282,7 +1263,7 @@ export default function InteractiveMapV2({
                 mapId: selectedPosition.mapId
             });
             const isSolo = isSoloMode || (activeSession?.participants?.filter((p: any) => !p.isSpectator).length || 1) <= 1;
-            toast.success(isSolo ? "Position validée !" : "Position validée ! En attente des autres joueurs...", { icon: "📍" });
+            toast.success(isSolo ? "Position validée !" : "Position validée ! En attente des autres joueurs...");
         }
     };
 
@@ -1332,18 +1313,27 @@ export default function InteractiveMapV2({
         socket.emit("geoguesser:game:next-round");
     };
 
-    if (!activeWorld) return <div className="p-20 text-center text-foreground/20">Initialisation de la carte...</div>;
+    if (!activeWorld) return <div className="da-portal da-map-root p-20 text-center text-foreground/20">Initialisation de la carte...</div>;
 
     return (
-        <div className="w-full h-full flex flex-col bg-[#080b12] relative overflow-hidden">
+        <div
+            data-da="wakfu"
+            data-block="emeraude"
+            className="da-portal da-map-root da-map-shell relative flex h-full w-full flex-col overflow-hidden"
+        >
             {/* World Selection Dropdown — porté dans document.body pour passer AU-DESSUS de la navbar */}
             {worldDropdownOpen && worldDropdownPos && typeof document !== 'undefined' && createPortal(
                 <>
                     {/* Overlay plein écran pour fermer au clic extérieur */}
                     <div className="fixed inset-0 z-[4999]" onClick={() => setWorldDropdownOpen(false)} />
                     {/* Panel ancré exactement sous le bouton */}
-                    <div className="fixed z-[5000] w-60" style={{ top: worldDropdownPos.top, left: Math.max(8, worldDropdownPos.left) }}>
-                        <div className="bg-surface border border-border rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.7)] p-2 max-h-[50vh] overflow-y-auto">
+                    <div
+                        data-da="wakfu"
+                        data-block="emeraude"
+                        className="da-portal fixed z-[5000] w-60"
+                        style={{ top: worldDropdownPos.top, left: Math.max(8, worldDropdownPos.left) }}
+                    >
+                        <div className="da-map-panel max-h-[50dvh] overflow-y-auto p-2">
                             {visibleWorlds.map(w => (
                                 <button
                                     key={w.id}
@@ -1358,13 +1348,13 @@ export default function InteractiveMapV2({
             )}
             {/* Header & Controls (Hidden in focused games mode and overlay mode) */}
             {!hideUI && !isOverlay && (activeTab === 'map' || !initialTab) && (
-                <div className="flex-shrink-0 bg-background/90 backdrop-blur-md border-b border-border px-8 flex items-center justify-between h-[64px] z-[600]">
+                <div className="da-map-chrome z-[600] flex h-[64px] flex-shrink-0 items-center justify-between px-8">
                     {/* Left: Navigation Tabs (Only if not in focused mode) */}
                     {!initialTab ? (
-                        <div className="flex items-center bg-surface p-1 rounded-2xl border border-border h-10">
+                        <div className="flex items-center bg-surface p-1 rounded-lg border border-border h-10">
                             <button
                                 onClick={() => setActiveTab('map')}
-                                className={`h-full px-6 text-caption font-black uppercase tracking-widest italic transition-all relative flex items-center gap-2 rounded-xl ${activeTab === 'map' ? 'text-success' : 'text-foreground/40 hover:text-foreground/70 hover:bg-surface'}`}
+                                className={`h-full px-6 text-caption font-bold uppercase tracking-wide  transition-all relative flex items-center gap-2 rounded-xl ${activeTab === 'map' ? 'text-success' : 'text-foreground/40 hover:text-foreground/70 hover:bg-surface'}`}
                             >
                                 {activeTab === 'map' && <motion.div layoutId="tab-pill" className="absolute inset-0 bg-success rounded-xl " />}
                                 <MapIcon size={12} className={`relative z-10 ${activeTab === 'map' ? 'text-success' : 'text-foreground/20'}`} />
@@ -1372,7 +1362,7 @@ export default function InteractiveMapV2({
                             </button>
                             <button
                                 onClick={() => setActiveTab('games')}
-                                className={`h-full px-6 text-caption font-black uppercase tracking-widest italic transition-all relative flex items-center gap-2 rounded-xl ${activeTab === 'games' ? 'text-success' : 'text-foreground/40 hover:text-foreground/70 hover:bg-surface'}`}
+                                className={`h-full px-6 text-caption font-bold uppercase tracking-wide  transition-all relative flex items-center gap-2 rounded-xl ${activeTab === 'games' ? 'text-success' : 'text-foreground/40 hover:text-foreground/70 hover:bg-surface'}`}
                             >
                                 {activeTab === 'games' && <motion.div layoutId="tab-pill" className="absolute inset-0 bg-success rounded-xl " />}
                                 <Trophy size={12} className={`relative z-10 ${activeTab === 'games' ? 'text-success' : 'text-foreground/20'}`} />
@@ -1382,7 +1372,7 @@ export default function InteractiveMapV2({
                     ) : showGameEntry ? (
                         <button 
                             onClick={() => router.push(`/dashboard/${guildId}/mini-jeux`)}
-                            className="group flex items-center gap-4 bg-surface hover:bg-elevated px-6 py-2.5 rounded-2xl border border-border transition-all  active:scale-95"
+                            className="group flex items-center gap-4 bg-surface hover:bg-elevated px-6 py-2.5 rounded-lg border border-border transition-all  active:scale-95"
                         >
                             <div className="text-success transition-transform group-hover:rotate-12">
                                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6">
@@ -1392,7 +1382,7 @@ export default function InteractiveMapV2({
                                     <rect x="3" y="14" width="7" height="7" />
                                 </svg>
                             </div>
-                            <span className="text-caption font-black uppercase text-muted-foreground tracking-widest italic">Choix du Jeu</span>
+                            <span className="text-caption font-bold uppercase text-muted-foreground tracking-wide ">Choix du Jeu</span>
                         </button>
                     ) : null}
 
@@ -1414,7 +1404,7 @@ export default function InteractiveMapV2({
                                             <button
                                                 ref={worldDropdownBtnRef}
                                                 onClick={() => { setWorldDropdownPos(null); setWorldDropdownOpen(o => !o); }}
-                                                className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-surface/90 hover:bg-elevated border border-border text-foreground font-bold text-caption uppercase tracking-wider transition-all shadow-sm backdrop-blur-md"
+                                                className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-surface/90 hover:bg-elevated border border-border text-foreground font-bold text-caption uppercase tracking-wider transition-all  "
                                                 title="Changer de Monde ou de Carte"
                                             >
                                                 <MapIcon size={13} className="text-success shrink-0" />
@@ -1424,19 +1414,19 @@ export default function InteractiveMapV2({
                                         </div>
                                     )}
 
-                                    {/* 🗡️ Bouton Strat Raid — uniquement mondes 37 (Gigalodon) et 40 (Sanctuaire) */}
+                                    {/* ️ Bouton Strat Raid — uniquement mondes 37 (Gigalodon) et 40 (Sanctuaire) */}
                                     {isRaidWorld && (
                                         <button
                                             onClick={() => setShowStratPanel(v => !v)}
                                             className={cn(
-                                                "flex items-center gap-2 px-3 py-1.5 rounded-xl font-black text-caption uppercase tracking-wider transition-all border",
+                                                "flex items-center gap-2 px-3 py-1.5 rounded-xl font-bold text-caption uppercase tracking-wider transition-all border",
                                                 showStratPanel
-                                                    ? "bg-cyan-500/20 text-cyan-300 border-cyan-400/40 shadow-[0_0_15px_rgba(6,182,212,0.25)]"
+                                                    ? "bg-info/20 text-info border-info/40 "
                                                     : "bg-surface/90 hover:bg-elevated border-border text-muted-foreground hover:text-foreground"
                                             )}
                                             title="Afficher la stratégie du raid et lancer l'overlay in-game"
                                         >
-                                            <FileText size={13} className="shrink-0 text-cyan-400" />
+                                            <FileText size={13} className="shrink-0 text-info" />
                                             <span className="hidden sm:inline">Stratégie</span>
                                         </button>
                                     )}
@@ -1467,7 +1457,7 @@ export default function InteractiveMapV2({
                                                         whileHover={{ scale: 1.05 }}
                                                         whileTap={{ scale: 0.95 }}
                                                         onClick={() => setSelectedDungeon(posDungeons)}
-                                                        className="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30 font-black text-caption uppercase italic flex items-center gap-1.5 transition-all"
+                                                        className="px-3 py-1.5 rounded-xl bg-warning/20 text-warning border border-warning/30 font-bold text-caption uppercase  flex items-center gap-1.5 transition-all"
                                                         title="Voir ce boss"
                                                     >
                                                         <Crown size={12} />
@@ -1490,7 +1480,7 @@ export default function InteractiveMapV2({
                                                             icon: <Rocket className="w-4 h-4 text-success" />
                                                         });
                                                     }}
-                                                    className="px-3 sm:px-4 py-1.5 rounded-xl bg-success text-success-foreground font-black text-caption uppercase italic flex items-center gap-1.5 shadow-[0_10px_20px_rgba(16,185,129,0.25)] border-b-2 border-success transition-all origin-right"
+                                                    className="px-3 sm:px-4 py-1.5 rounded-xl bg-success text-success-foreground font-bold text-caption uppercase  flex items-center gap-1.5  border-b-2 border-success transition-all origin-right"
                                                 >
                                                     <Rocket size={12} className="fill-success-foreground" />
                                                     <span className="hidden sm:inline">Copier [ {selectedPosition.x}, {selectedPosition.y} ]</span>
@@ -1508,7 +1498,7 @@ export default function InteractiveMapV2({
                                         <Plus size={16} />
                                     </button>
                                     <div className="absolute top-full right-0 pt-2 w-48 opacity-0 scale-95 pointer-events-none group-hover:opacity-100 group-hover:scale-100 group-hover:pointer-events-auto transition-all z-[700]">
-                                        <div className="bg-surface border border-border rounded-xl shadow-2xl p-2 space-y-1">
+                                        <div className="bg-surface border border-border rounded-xl  p-2 space-y-1">
                                             <button onClick={() => setShowDebugGrid(!showDebugGrid)} className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-caption font-bold uppercase text-muted-foreground hover:bg-elevated">
                                                 {showDebugGrid ? <Eye size={14} className="text-success" /> : <EyeOff size={14} />}
                                                 Grille
@@ -1522,7 +1512,7 @@ export default function InteractiveMapV2({
                                 </div>
 
 
-                                {/* 🏷️ DofusDB Attribution — tout à droite */}
+                                {/* ️ DofusDB Attribution — tout à droite */}
                                 {!hideUI && (
                                     <div className="hidden 2xl:flex items-center gap-1.5 ml-1 pl-3 border-l border-border text-caption text-muted-foreground">
                                         <img src="/assets/icons/dofusdb.png" alt="DofusDB" className="w-3.5 h-3.5 rounded-sm object-contain opacity-80" />
@@ -1558,7 +1548,7 @@ export default function InteractiveMapV2({
                         </div>
                         <button
                             onClick={handleLeaveSession}
-                            className="fixed top-4 right-4 z-[10001] px-4 py-2.5 rounded-full bg-danger/90 border border-danger text-danger-foreground font-black uppercase text-xs italic flex items-center gap-2 shadow-2xl hover:bg-danger transition-colors cursor-pointer"
+                            className="fixed top-4 right-4 z-[10001] px-4 py-2.5 rounded-full bg-danger/90 border border-danger text-danger-foreground font-bold uppercase text-xs  flex items-center gap-2  hover:bg-danger transition-colors cursor-pointer"
                             title="Quitter la partie"
                         >
                             <LogOut size={16} />
@@ -1568,39 +1558,39 @@ export default function InteractiveMapV2({
                 )}
 
 
-                {/* 🎯 MODE SIGIL GUESSER - ACTIVE GAMEPLAY */}
+                {/*  MODE SIGIL GUESSER - ACTIVE GAMEPLAY */}
                 {activeTab === 'games' && gamePhase === 'playing' && (
                     <div className="flex flex-col lg:flex-row w-full h-full relative overflow-hidden bg-background">
-                        {/* 🖼️ ZONE CIBLE À GAUCHE (CARTE HD NON-ROGNÉE ET MAXIMISÉE) */}
-                        <div className="h-[45vh] lg:h-full lg:w-3/5 lg:flex-none relative bg-black/90 overflow-hidden flex items-center justify-center border-b lg:border-b-0 lg:border-r border-border shrink-0 min-h-0 p-1 sm:p-2">
+                        {/* ️ ZONE CIBLE À GAUCHE (CARTE HD NON-ROGNÉE ET MAXIMISÉE) */}
+                        <div className="h-[45vh] lg:h-full lg:w-3/5 lg:flex-none relative bg-background/90 overflow-hidden flex items-center justify-center border-b lg:border-b-0 lg:border-r border-border shrink-0 min-h-0 p-1 sm:p-2">
                             {currentMapToken ? (
                                 showHDMap ? (
                                     <motion.div
                                         key={currentMapToken}
-                                        className="w-full h-full relative geoguesser-image-container group/hdmap flex items-center justify-center overflow-hidden rounded-2xl"
+                                        className="w-full h-full relative geoguesser-image-container group/hdmap flex items-center justify-center overflow-hidden rounded-lg"
                                         initial={{ scale: 1.02, opacity: 0 }}
                                         animate={{ scale: 1, opacity: 1 }}
                                     >
                                         <img
                                             src={`/api/games/geoguesser/round/${currentMapToken}`}
-                                            className="w-full h-full object-contain rounded-xl shadow-2xl transition-all duration-300 ease-out"
+                                            className="w-full h-full object-contain rounded-xl  transition-all duration-300 ease-out"
                                             alt="Target Map HD"
                                         />
 
                                         {/* Discreet vignette to cover the bottom-right "dofusdb" watermark */}
-                                        <div className="absolute bottom-0 right-0 w-28 h-10 bg-gradient-to-tl from-black/95 via-black/60 to-transparent rounded-br-xl pointer-events-none z-10" />
+                                        <div className="absolute bottom-0 right-0 w-28 h-10 bg-gradient-to-tl from-background/95 via-background/60 to-transparent rounded-br-xl pointer-events-none z-10" />
 
                                         {/* Close button for HD Map */}
                                         <button 
                                             onClick={() => setShowHDMap(false)}
-                                            className="absolute top-3 right-3 z-50 w-8 h-8 rounded-full bg-black/70 backdrop-blur-md border border-border text-muted-foreground flex items-center justify-center opacity-0 group-hover/hdmap:opacity-100 transition-all hover:bg-danger hover:text-danger-foreground"
+                                            className="absolute top-3 right-3 z-50 w-8 h-8 rounded-full bg-background/70  border border-border text-muted-foreground flex items-center justify-center opacity-0 group-hover/hdmap:opacity-100 transition-all hover:bg-danger hover:text-danger-foreground"
                                             title="Masquer l'aperçu"
                                         >
                                             <X size={16} />
                                         </button>
 
                                         {/* Hint Overlay (Sobre & Lisible) */}
-                                        <div className="absolute bottom-3 left-3 flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-black/80 backdrop-blur-md border border-border shadow-lg z-20">
+                                        <div className="absolute bottom-3 left-3 flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-background/80  border border-border  z-20">
                                             <div className="w-7 h-7 rounded-lg bg-success/20 border border-success/30 flex items-center justify-center">
                                                 <Target className="w-4 h-4 text-success" />
                                             </div>
@@ -1612,7 +1602,7 @@ export default function InteractiveMapV2({
                                     </motion.div>
                                 ) : (
                                     <div className="flex flex-col items-center justify-center gap-4 text-center p-6 bg-background/40 w-full h-full">
-                                        <div className="w-16 h-16 rounded-2xl bg-surface border border-border flex items-center justify-center text-muted-foreground shadow-xl">
+                                        <div className="w-16 h-16 rounded-lg bg-surface border border-border flex items-center justify-center text-muted-foreground ">
                                             <EyeOff size={28} />
                                         </div>
                                         <div>
@@ -1630,41 +1620,41 @@ export default function InteractiveMapV2({
                                     </div>
                                 )
                             ) : (
-                                <div className="flex flex-col items-center gap-4 text-foreground/10 uppercase font-black italic">
+                                <div className="flex flex-col items-center gap-4 text-foreground/10 uppercase font-bold ">
                                     <Loader2 className="animate-spin" size={32} />
-                                    <p className="tracking-widest text-caption">Initialisation...</p>
+                                    <p className="tracking-wide text-caption">Initialisation...</p>
                                 </div>
                             )}
 
                         </div>
 
-                        {/* 🗺️ PANEL INTERACTIF À DROITE (CARTE COMPLÈTE) */}
-                        <div className="flex-1 lg:flex-none lg:w-1/2 border-l border-border bg-[#080b0e] flex flex-col relative z-20 shadow-[-20px_0_50px_rgba(0,0,0,0.5)] min-h-0">
+                        {/* ️ PANEL INTERACTIF À DROITE (CARTE COMPLÈTE) */}
+                        <div className="flex-1 lg:flex-none lg:w-1/2 border-l border-border bg-background flex flex-col relative z-20  min-h-0">
 
                             {/* Integrated Multi-Leaderboard */}
                             {!isSoloMode && (
                                 <div className={cn(
-                                    "flex flex-col shrink-0 bg-black/40 border-b border-border transition-all duration-300",
+                                    "flex flex-col shrink-0 bg-background/40 border-b border-border transition-all duration-300",
                                     "lg:h-[280px] lg:flex", // Desktop fixed height
                                     activePanelTab === 'scores' ? "flex-1 h-full" : "hidden lg:flex" // Mobile toggle
                                 )}>
                                     <div className="flex items-center justify-between p-4 md:p-6 pb-2 md:pb-4">
-                                        <h4 className="text-muted-foreground text-caption font-black uppercase tracking-widest flex items-center gap-2 italic">
+                                        <h4 className="text-muted-foreground text-caption font-bold uppercase tracking-wide flex items-center gap-2 ">
                                             <Users size={14} /> Joueurs du Salon
                                         </h4>
-                                        <span className="text-success/40 text-caption font-black uppercase tracking-widest italic">{activeSession?.participants?.length || 1} Connectés</span>
+                                        <span className="text-success/40 text-caption font-bold uppercase tracking-wide ">{activeSession?.participants?.length || 1} Connectés</span>
                                     </div>
                                     <div className="flex-1 overflow-y-auto px-4 md:px-6 pb-4 md:pb-6 space-y-2 custom-scrollbar list-none">
                                         {[...(activeSession?.participants || [])].sort((a: any, b: any) => (b.score || 0) - (a.score || 0)).map((p: any, i: number) => {
                                             const isMe = p.userId === currentUserId;
                                             return (
-                                                <div key={p.userId} className={`flex items-center justify-between p-3 rounded-2xl transition-all ${isMe ? 'bg-success/10 border border-success/20' : 'bg-surface'}`}>
+                                                <div key={p.userId} className={`flex items-center justify-between p-3 rounded-lg transition-all ${isMe ? 'bg-success/10 border border-success/20' : 'bg-surface'}`}>
                                                     <div className="flex items-center gap-3">
                                                         <div className="w-8 h-8 rounded-lg bg-surface border border-border flex items-center justify-center overflow-hidden">
                                                             {p.userAvatar ? (
                                                                 <MemberAvatar src={p.userAvatar} name={p.userName} />
                                                             ) : (
-                                                                <div className={`w-full h-full flex items-center justify-center text-caption font-black italic ${i === 0 && p.score > 0 ? 'bg-warning text-warning-foreground' : 'bg-surface text-warning-foreground/40'}`}>
+                                                                <div className={`w-full h-full flex items-center justify-center text-caption font-bold  ${i === 0 && p.score > 0 ? 'bg-warning text-warning-foreground' : 'bg-surface text-warning-foreground/40'}`}>
                                                                     {i === 0 && p.score > 0 ? (
                                                                         <img src="/assets/dofus/game-icons/crown.png" alt="1er" className="w-4 h-4 object-contain" />
                                                                     ) : i + 1}
@@ -1673,22 +1663,22 @@ export default function InteractiveMapV2({
                                                         </div>
                                                         <div className="flex flex-col">
                                                             <div className="flex items-center gap-2">
-                                                                <span className="text-foreground text-caption font-black uppercase italic tracking-wider">{p.userName}</span>
-                                                                {isMe && <span className="px-1 py-0.5 rounded bg-success text-caption text-success-foreground font-black uppercase italic">Toi</span>}
+                                                                <span className="text-foreground text-caption font-bold uppercase  tracking-wider">{p.userName}</span>
+                                                                {isMe && <span className="px-1 py-0.5 rounded bg-success text-caption text-success-foreground font-bold uppercase ">Toi</span>}
                                                             </div>
                                                             {!p.hasGuessed ? (
-                                                                <span className="text-caption text-muted-foreground font-bold uppercase italic flex items-center gap-1">
+                                                                <span className="text-caption text-muted-foreground font-bold uppercase  flex items-center gap-1">
                                                                     <Clock size={8} className="animate-spin-slow" /> Réfléchit...
                                                                 </span>
                                                             ) : (
-                                                                <span className="text-caption text-success font-bold uppercase italic flex items-center gap-1">
+                                                                <span className="text-caption text-success font-bold uppercase  flex items-center gap-1">
                                                                     <CheckCircle2 size={8} /> Prêt !
                                                                 </span>
                                                             )}
                                                         </div>
                                                     </div>
                                                     <div className="flex items-center gap-3">
-                                                        <span className="text-lg font-black text-success italic leading-none">{p.score}</span>
+                                                        <span className="text-lg font-bold text-success  leading-none">{p.score}</span>
                                                     </div>
                                                 </div>
                                             );
@@ -1698,14 +1688,14 @@ export default function InteractiveMapV2({
                             )}
 
                             {/* Panel Header */}
-                            <div className="h-14 shrink-0 px-4 md:px-6 flex items-center justify-between border-b border-border bg-black/20">
+                            <div className="h-14 shrink-0 px-4 md:px-6 flex items-center justify-between border-b border-border bg-background/20">
                                 <div className="flex items-center gap-2 md:gap-3">
                                     <div className="lg:hidden flex bg-surface p-1 rounded-xl border border-border">
                                         <button 
                                             onClick={() => setActivePanelTab('map')}
                                             className={cn(
                                                 "p-1.5 rounded-lg transition-all",
-                                                activePanelTab === 'map' ? "bg-success text-success-foreground shadow-lg" : "text-muted-foreground hover:text-foreground"
+                                                activePanelTab === 'map' ? "bg-success text-success-foreground " : "text-muted-foreground hover:text-foreground"
                                             )}
                                         >
                                             <MapIcon size={12} />
@@ -1714,14 +1704,14 @@ export default function InteractiveMapV2({
                                             onClick={() => setActivePanelTab('scores')}
                                             className={cn(
                                                 "p-1.5 rounded-lg transition-all",
-                                                activePanelTab === 'scores' ? "bg-success text-success-foreground shadow-lg" : "text-muted-foreground hover:text-foreground"
+                                                activePanelTab === 'scores' ? "bg-success text-success-foreground " : "text-muted-foreground hover:text-foreground"
                                             )}
                                         >
                                             <Trophy size={12} />
                                         </button>
                                     </div>
                                     <div className="hidden md:block w-2 h-2 rounded-full bg-success " />
-                                    <h3 className="hidden sm:block text-foreground font-black text-caption uppercase tracking-widest italic">Carte Tactique</h3>
+                                    <h3 className="hidden sm:block text-foreground font-bold text-caption uppercase tracking-wide ">Carte Tactique</h3>
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <div className="flex items-center gap-1 mr-2 border-r border-border pr-3">
@@ -1745,7 +1735,7 @@ export default function InteractiveMapV2({
                                         className="px-3 md:px-4 py-1.5 rounded-lg bg-surface hover:bg-elevated text-muted-foreground hover:text-foreground border border-border transition-all flex items-center gap-2 active:scale-95"
                                     >
                                         <Compass size={12} />
-                                        <span className="hidden sm:inline text-caption font-black uppercase italic">Recentrer</span>
+                                        <span className="hidden sm:inline text-caption font-bold uppercase ">Recentrer</span>
                                     </button>
 
                                     {/* Minimize / Toggle UI button - user request */}
@@ -1798,7 +1788,7 @@ export default function InteractiveMapV2({
                                     <div className="absolute bottom-6 inset-x-6 z-[1000] animate-in slide-in-from-bottom-6 duration-300">
                                         <button
                                             onClick={handleSubmitGuess}
-                                            className="w-full py-5 rounded-2xl bg-success hover:bg-success text-success-foreground font-black uppercase text-xs italic tracking-widest shadow-[0_20px_40px_rgba(16,185,129,0.3)] border border-success/50 transition-all active:scale-95 flex items-center justify-center gap-4 cursor-pointer"
+                                            className="w-full py-5 rounded-lg bg-success hover:bg-success text-success-foreground font-bold uppercase text-xs  tracking-wide  border border-success/50 transition-all active:scale-95 flex items-center justify-center gap-4 cursor-pointer"
                                         >
                                             Confirmer ma position <Target size={20} />
                                         </button>
@@ -1808,10 +1798,10 @@ export default function InteractiveMapV2({
                                 {/* Floating "Waiting for other players" overlay inside tactical map */}
                                 {gamePhase === 'playing' && !isCurrentUserSpectator && activeSession?.participants?.find((p: any) => p.userId === currentUserId)?.hasGuessed && (
                                     <div className="absolute bottom-6 inset-x-6 z-[1000] animate-in slide-in-from-bottom-6 duration-300">
-                                        <div className="w-full py-4 px-6 rounded-2xl bg-success/15 backdrop-blur-xl border border-success/40 text-success shadow-[0_20px_40px_rgba(16,185,129,0.25)] flex items-center justify-center gap-3">
+                                        <div className="w-full py-4 px-6 rounded-lg bg-success/15  border border-success/40 text-success  flex items-center justify-center gap-3">
                                             <CheckCircle2 className="text-success w-5 h-5 shrink-0" />
                                             <div className="flex flex-col sm:flex-row sm:items-center sm:gap-2 text-center sm:text-left">
-                                                <span className="font-black uppercase text-xs tracking-wider">Position validée !</span>
+                                                <span className="font-bold uppercase text-xs tracking-wider">Position validée !</span>
                                                 <span className="text-success/80 text-caption font-medium">
                                                     {(activeSession?.participants?.filter((p: any) => !p.isSpectator).length || 1) > 1
                                                         ? "En attente des autres joueurs..."
@@ -1824,9 +1814,9 @@ export default function InteractiveMapV2({
 
                                 {isCurrentUserSpectator && gamePhase === 'playing' && (
                                     <div className="absolute top-6 inset-x-6 z-[1000] animate-in slide-in-from-top-6 duration-300">
-                                        <div className="w-full py-4 rounded-2xl bg-[#a78bfa]/10 backdrop-blur-xl border border-[#a78bfa]/20 flex items-center justify-center gap-3 shadow-[0_10px_30px_rgba(167,139,250,0.1)]">
-                                            <div className="w-2 h-2 rounded-full bg-[#a78bfa] animate-pulse" />
-                                            <span className="text-[#a78bfa] font-black uppercase text-caption tracking-[0.2em] italic drop-shadow-sm">Mode Spectateur — Observation seule</span>
+                                        <div className="w-full py-4 rounded-lg bg-background  border border-border flex items-center justify-center gap-3 ">
+                                            <div className="w-2 h-2 rounded-full bg-background animate-pulse" />
+                                            <span className="text-foreground font-bold uppercase text-caption tracking-[0.2em]  ">Mode Spectateur — Observation seule</span>
                                         </div>
                                     </div>
                                 )}
@@ -1835,7 +1825,7 @@ export default function InteractiveMapV2({
                     </div>
                 )}
 
-                {/* 🗺️ MODE NAVIGATION CARTE CLASSIQUE */}
+                {/* ️ MODE NAVIGATION CARTE CLASSIQUE */}
                 {activeTab === 'map' && (
                     <div className="relative w-full h-full">
                         {/* Croix propre : quitter le plein écran et revenir à la page explicative du module — masquée en overlay */}
@@ -1849,7 +1839,7 @@ export default function InteractiveMapV2({
                                         window.location.href = `/dashboard/${guildId}/worldmap`;
                                     }
                                 }}
-                                className="absolute top-3 right-3 z-[1200] w-9 h-9 rounded-full bg-surface/90 border border-border hover:bg-danger/20 hover:text-danger hover:border-danger/50 text-foreground backdrop-blur-md shadow-lg flex items-center justify-center transition-all active:scale-90 cursor-pointer"
+                                className="absolute top-3 right-3 z-[1200] w-9 h-9 rounded-full bg-surface/90 border border-border hover:bg-danger/20 hover:text-danger hover:border-danger/50 text-foreground   flex items-center justify-center transition-all active:scale-90 cursor-pointer"
                                 title="Quitter la carte et revenir à la présentation"
                                 aria-label="Quitter la carte et revenir à la présentation"
                             >
@@ -1857,15 +1847,15 @@ export default function InteractiveMapV2({
                             </button>
                         )}
 
-                        {/* 🎛️ Panel de Calques Flottant — Style DofusDB */}
+                        {/* ️ Panel de Calques Flottant — Style DofusDB */}
                         {!hideUI && (
                             <div className={cn(
                                 "absolute z-[1100] flex flex-col pointer-events-auto transition-all",
                                 isOverlay ? "right-1.5 top-1/2 -translate-y-1/2 scale-[0.72] origin-right" : "right-4 top-1/2 -translate-y-1/2 gap-1.5"
                             )}>
                                 <div className={cn(
-                                    "flex flex-col bg-[#030712]/90 backdrop-blur-xl border border-white/10 shadow-[0_12px_40px_rgba(0,0,0,0.85)]",
-                                    isOverlay ? "gap-1 p-1 rounded-2xl" : "gap-1.5 p-2 rounded-2xl"
+                                    "da-map-panel flex flex-col",
+                                    isOverlay ? "gap-1 p-1" : "gap-1.5 p-2"
                                 )}>
                                     {/* Sélecteur de Monde (Mode Overlay uniquement) */}
                                     {isOverlay && (
@@ -1876,12 +1866,12 @@ export default function InteractiveMapV2({
                                                 className={cn(
                                                     "w-10 h-10 rounded-xl flex items-center justify-center transition-all border relative group",
                                                     overlayWorldDropdownOpen
-                                                        ? "bg-emerald-500/30 border-emerald-400/80 shadow-[0_0_16px_rgba(16,185,129,0.5)] scale-105"
-                                                        : "bg-emerald-500/10 border-emerald-500/30 hover:bg-emerald-500/20 hover:border-emerald-500/60 shadow-sm"
+                                                        ? "bg-success/30 border-success/80  scale-105"
+                                                        : "bg-success/10 border-success/30 hover:bg-success/20 hover:border-success/60 "
                                                 )}
                                             >
-                                                <MapIcon size={18} className="text-emerald-400 drop-shadow-[0_0_6px_rgba(16,185,129,0.6)]" />
-                                                <span className="absolute right-full mr-2.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-black/95 text-white text-[10px] font-black uppercase tracking-widest whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none border border-white/10 shadow-xl">
+                                                <MapIcon size={18} className="text-success " />
+                                                <span className="absolute right-full mr-2.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-background/95 text-foreground text-[10px] font-bold uppercase tracking-wide whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none border border-border/10 ">
                                                     Monde ({activeWorld.name.fr})
                                                 </span>
                                             </button>
@@ -1890,8 +1880,8 @@ export default function InteractiveMapV2({
                                             {overlayWorldDropdownOpen && (
                                                 <>
                                                     <div className="fixed inset-0 z-[1200]" onClick={() => setOverlayWorldDropdownOpen(false)} />
-                                                    <div className="absolute right-full mr-2 top-0 z-[1250] w-56 bg-[#030712]/95 backdrop-blur-xl border border-white/10 rounded-xl shadow-[0_12px_40px_rgba(0,0,0,0.9)] p-1.5 max-h-[60vh] overflow-y-auto no-scrollbar">
-                                                        <div className="text-[10px] font-black uppercase tracking-wider text-emerald-300/70 px-2 py-1 border-b border-white/10 mb-1">
+                                                    <div className="da-map-panel absolute right-full top-0 z-[1250] mr-2 max-h-[60vh] w-56 overflow-y-auto p-1.5 no-scrollbar">
+                                                        <div className="text-[10px] font-bold uppercase tracking-wider text-success/70 px-2 py-1 border-b border-border/10 mb-1">
                                                             Changer de monde
                                                         </div>
                                                         {visibleWorlds.map(w => (
@@ -1904,8 +1894,8 @@ export default function InteractiveMapV2({
                                                                 className={cn(
                                                                     "w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all truncate block",
                                                                     selectedWorldId === w.id
-                                                                        ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
-                                                                        : "text-white/70 hover:bg-white/10 hover:text-white"
+                                                                        ? "bg-success/20 text-success border border-success/40"
+                                                                        : "text-foreground/70 hover:bg-surface/10 hover:text-foreground"
                                                                 )}
                                                             >
                                                                 {w.name.fr}
@@ -1924,12 +1914,12 @@ export default function InteractiveMapV2({
                                         className={cn(
                                             "w-10 h-10 rounded-xl flex items-center justify-center transition-all border relative group",
                                             showDebugGrid
-                                                ? "bg-emerald-500/30 border-emerald-400/80 shadow-[0_0_16px_rgba(16,185,129,0.5)] scale-105"
-                                                : "bg-emerald-500/10 border-emerald-500/30 hover:bg-emerald-500/20 hover:border-emerald-500/60 shadow-sm"
+                                                ? "bg-success/30 border-success/80  scale-105"
+                                                : "bg-success/10 border-success/30 hover:bg-success/20 hover:border-success/60 "
                                         )}
                                     >
-                                        <img src="/assets/dofus/map-layers/icon-grid.png" alt="Grille" className="w-5 h-5 object-contain brightness-125 drop-shadow-[0_0_6px_rgba(16,185,129,0.6)]" />
-                                        <span className="absolute right-full mr-2.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-black/95 text-white text-[10px] font-black uppercase tracking-widest whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none border border-white/10 shadow-xl">Grille</span>
+                                        <img src="/assets/dofus/map-layers/icon-grid.png" alt="Grille" className="w-5 h-5 object-contain brightness-125 " />
+                                        <span className="absolute right-full mr-2.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-background/95 text-foreground text-[10px] font-bold uppercase tracking-wide whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none border border-border/10 ">Grille</span>
                                     </button>
 
                                     {/* Zones */}
@@ -1939,12 +1929,12 @@ export default function InteractiveMapV2({
                                         className={cn(
                                             "w-10 h-10 rounded-xl flex items-center justify-center transition-all border relative group",
                                             zoneHighlight
-                                                ? "bg-sky-500/30 border-sky-400/80 shadow-[0_0_16px_rgba(56,189,248,0.5)] scale-105"
-                                                : "bg-sky-500/10 border-sky-500/30 hover:bg-sky-500/20 hover:border-sky-500/60 shadow-sm"
+                                                ? "bg-info/30 border-info/80  scale-105"
+                                                : "bg-info/10 border-info/30 hover:bg-info/20 hover:border-info/60 "
                                         )}
                                     >
-                                        <img src={zoneHighlight ? "/assets/dofus/map-layers/icon-zones-on.png" : "/assets/dofus/map-layers/icon-zones.png"} alt="Zones" className="w-5 h-5 object-contain drop-shadow-[0_0_6px_rgba(56,189,248,0.6)]" />
-                                        <span className="absolute right-full mr-2.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-black/95 text-white text-[10px] font-black uppercase tracking-widest whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none border border-white/10 shadow-xl">Zones</span>
+                                        <img src={zoneHighlight ? "/assets/dofus/map-layers/icon-zones-on.png" : "/assets/dofus/map-layers/icon-zones.png"} alt="Zones" className="w-5 h-5 object-contain " />
+                                        <span className="absolute right-full mr-2.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-background/95 text-foreground text-[10px] font-bold uppercase tracking-wide whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none border border-border/10 ">Zones</span>
                                     </button>
 
 
@@ -1955,16 +1945,16 @@ export default function InteractiveMapV2({
                                         className={cn(
                                             "w-10 h-10 rounded-xl flex items-center justify-center transition-all border relative group",
                                             showDungeons
-                                                ? "bg-red-500/30 border-red-400/80 shadow-[0_0_16px_rgba(239,68,68,0.5)] scale-105"
-                                                : "bg-red-500/10 border-red-500/30 hover:bg-red-500/20 hover:border-red-500/60 shadow-sm"
+                                                ? "bg-danger/30 border-danger/80  scale-105"
+                                                : "bg-danger/10 border-danger/30 hover:bg-danger/20 hover:border-danger/60 "
                                         )}
                                     >
-                                        <img src="/assets/dofus/map-layers/icon-dungeon-bright.png" alt="Donjons" className="w-6 h-6 object-contain drop-shadow-[0_0_6px_rgba(239,68,68,0.6)]" />
-                                        <span className="absolute right-full mr-2.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-black/95 text-white text-[10px] font-black uppercase tracking-widest whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none border border-white/10 shadow-xl">Donjons</span>
+                                        <img src="/assets/dofus/map-layers/icon-dungeon-bright.png" alt="Donjons" className="w-6 h-6 object-contain " />
+                                        <span className="absolute right-full mr-2.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-background/95 text-foreground text-[10px] font-bold uppercase tracking-wide whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none border border-border/10 ">Donjons</span>
                                     </button>
 
                                     {/* Séparateur */}
-                                    <div className="w-full h-px bg-white/10 my-0.5" />
+                                    <div className="w-full h-px bg-surface/10 my-0.5" />
 
                                     {/* Moyens de transport */}
                                     <button
@@ -1973,12 +1963,12 @@ export default function InteractiveMapV2({
                                         className={cn(
                                             "w-10 h-10 rounded-xl flex items-center justify-center transition-all border relative group",
                                             showPassages
-                                                ? "bg-amber-500/30 border-amber-400/80 shadow-[0_0_16px_rgba(245,158,11,0.5)] scale-105"
-                                                : "bg-amber-500/10 border-amber-500/30 hover:bg-amber-500/20 hover:border-amber-500/60 shadow-sm"
+                                                ? "bg-warning/30 border-warning/80  scale-105"
+                                                : "bg-warning/10 border-warning/30 hover:bg-warning/20 hover:border-warning/60 "
                                         )}
                                     >
-                                        <img src="/assets/dofus/map-layers/icon-zaap-bright.png" alt="Moyens de transport" className="w-6 h-6 object-contain drop-shadow-[0_0_6px_rgba(245,158,11,0.6)]" />
-                                        <span className="absolute right-full mr-2.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-black/95 text-white text-[10px] font-black uppercase tracking-widest whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none border border-white/10 shadow-xl">Moyens de transport</span>
+                                        <img src="/assets/dofus/map-layers/icon-zaap-bright.png" alt="Moyens de transport" className="w-6 h-6 object-contain " />
+                                        <span className="absolute right-full mr-2.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-background/95 text-foreground text-[10px] font-bold uppercase tracking-wide whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none border border-border/10 ">Moyens de transport</span>
                                     </button>
 
                                     {/* Récolte & Métiers */}
@@ -1988,17 +1978,17 @@ export default function InteractiveMapV2({
                                         className={cn(
                                             "w-10 h-10 rounded-xl flex items-center justify-center transition-all border relative group",
                                             showHarvestPanel || selectedHarvestResourceIds.size > 0
-                                                ? "bg-emerald-500/30 border-emerald-400/80 shadow-[0_0_16px_rgba(16,185,129,0.5)] scale-105"
-                                                : "bg-emerald-500/10 border-emerald-500/30 hover:bg-emerald-500/20 hover:border-emerald-500/60 shadow-sm"
+                                                ? "bg-success/30 border-success/80  scale-105"
+                                                : "bg-success/10 border-success/30 hover:bg-success/20 hover:border-success/60 "
                                         )}
                                     >
-                                        <img src="/assets/dofus/map-layers/icon-harvest-bright.png" alt="Récolte" className="w-6 h-6 object-contain drop-shadow-[0_0_6px_rgba(16,185,129,0.6)]" />
+                                        <img src="/assets/dofus/map-layers/icon-harvest-bright.png" alt="Récolte" className="w-6 h-6 object-contain " />
                                         {selectedHarvestResourceIds.size > 0 && (
-                                            <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 text-black text-[9px] font-black flex items-center justify-center">
+                                            <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-success text-foreground text-[9px] font-bold flex items-center justify-center">
                                                 {selectedHarvestResourceIds.size}
                                             </span>
                                         )}
-                                        <span className="absolute right-full mr-2.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-black/95 text-white text-[10px] font-black uppercase tracking-widest whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none border border-white/10 shadow-xl">Récolte</span>
+                                        <span className="absolute right-full mr-2.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-background/95 text-foreground text-[10px] font-bold uppercase tracking-wide whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none border border-border/10 ">Récolte</span>
                                     </button>
 
                                     {/* Avis de recherche (liste + zones de traque) — picto « avis », jamais
@@ -2009,12 +1999,12 @@ export default function InteractiveMapV2({
                                         className={cn(
                                             "w-10 h-10 rounded-xl flex items-center justify-center transition-all border relative group",
                                             showBountyPanel
-                                                ? "bg-rose-500/30 border-rose-400/80 shadow-[0_0_16px_rgba(244,63,94,0.5)] scale-105"
-                                                : "bg-rose-500/10 border-rose-500/30 hover:bg-rose-500/20 hover:border-rose-500/60 shadow-sm"
+                                                ? "bg-danger/30 border-danger/80  scale-105"
+                                                : "bg-danger/10 border-danger/30 hover:bg-danger/20 hover:border-danger/60 "
                                         )}
                                     >
-                                        <img src="/assets/avis/avitons.png" alt="Avis" className="w-5 h-5 object-contain drop-shadow-[0_0_6px_rgba(244,63,94,0.6)]" />
-                                        <span className="absolute right-full mr-2.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-black/95 text-white text-[10px] font-black uppercase tracking-widest whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none border border-white/10 shadow-xl">Avis de recherche</span>
+                                        <img src="/assets/avis/avitons.png" alt="Avis" className="w-5 h-5 object-contain " />
+                                        <span className="absolute right-full mr-2.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-background/95 text-foreground text-[10px] font-bold uppercase tracking-wide whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none border border-border/10 ">Avis de recherche</span>
                                     </button>
 
                                     {/* Archimonstres — recherche + filtres, un clic ouvre la zone de la cible. */}
@@ -2024,12 +2014,12 @@ export default function InteractiveMapV2({
                                         className={cn(
                                             "w-10 h-10 rounded-xl flex items-center justify-center transition-all border relative group",
                                             showArchiPanel
-                                                ? "bg-amber-500/30 border-amber-400/80 shadow-[0_0_16px_rgba(245,158,11,0.5)] scale-105"
-                                                : "bg-amber-500/10 border-amber-500/30 hover:bg-amber-500/20 hover:border-amber-500/60 shadow-sm"
+                                                ? "bg-warning/30 border-warning/80  scale-105"
+                                                : "bg-warning/10 border-warning/30 hover:bg-warning/20 hover:border-warning/60 "
                                         )}
                                     >
-                                        <img src="/assets/nav/archimonster.png" alt="Archimonstres" className="w-5 h-5 object-contain drop-shadow-[0_0_6px_rgba(245,158,11,0.6)]" />
-                                        <span className="absolute right-full mr-2.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-black/95 text-white text-[10px] font-black uppercase tracking-widest whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none border border-white/10 shadow-xl">Archimonstres</span>
+                                        <img src="/assets/nav/archimonster.png" alt="Archimonstres" className="w-5 h-5 object-contain " />
+                                        <span className="absolute right-full mr-2.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-background/95 text-foreground text-[10px] font-bold uppercase tracking-wide whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none border border-border/10 ">Archimonstres</span>
                                     </button>
                                 </div>
                             </div>
@@ -2089,7 +2079,7 @@ export default function InteractiveMapV2({
                             }}
                         />
 
-                        {/* 🪓 Panneau Récolte — plein en mode normal, barre compacte en overlay */}
+                        {/*  Panneau Récolte — plein en mode normal, barre compacte en overlay */}
                         {isOverlay ? (
                             // ── Barre compacte overlay avec navigation explicite (flèches) ──
                             <AnimatePresence>
@@ -2118,15 +2108,15 @@ export default function InteractiveMapV2({
                                             animate={{ opacity: 1, y: 0 }}
                                             exit={{ opacity: 0, y: -10 }}
                                             transition={{ duration: 0.15 }}
-                                            className="absolute top-0 left-0 right-0 z-[1100] bg-[#030712]/97 backdrop-blur-xl border-b border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.9)] pointer-events-auto"
+                                            className="absolute top-0 left-0 right-0 z-[1100] bg-background  border-b border-border/10  pointer-events-auto"
                                         >
                                             {/* ── Ligne 1 : Sélection du Métier ── */}
-                                            <div className="flex items-center gap-1 px-2 pt-1.5 pb-1 border-b border-white/[0.06]">
+                                            <div className="flex items-center gap-1 px-2 pt-1.5 pb-1 border-b border-border/[0.06]">
                                                 {/* Flèche précédent métier */}
                                                 <button
                                                     onClick={() => prevJob && setSelectedHarvestJobId(prevJob.id)}
                                                     disabled={!prevJob}
-                                                    className="w-5 h-5 flex items-center justify-center rounded-md bg-white/5 border border-white/10 text-white/40 hover:bg-white/15 hover:text-white disabled:opacity-20 disabled:cursor-not-allowed transition-all shrink-0"
+                                                    className="w-5 h-5 flex items-center justify-center rounded-md bg-surface/5 border border-border/10 text-foreground/40 hover:bg-surface/15 hover:text-foreground disabled:opacity-20 disabled:cursor-not-allowed transition-all shrink-0"
                                                     title={prevJob ? `← ${prevJob.name}` : undefined}
                                                 >
                                                     <ChevronLeft size={12} />
@@ -2139,7 +2129,7 @@ export default function InteractiveMapV2({
                                                     className="flex items-center gap-1 overflow-x-auto no-scrollbar flex-1 min-w-0 overscroll-x-contain touch-pan-x"
                                                 >
                                                     {harvestJobs.length === 0 ? (
-                                                        <span className="text-[10px] text-white/40 italic px-1">
+                                                        <span className="text-[10px] text-foreground/40  px-1">
                                                             {isHarvestLoading ? "Chargement des métiers…" : "Aucun métier disponible"}
                                                         </span>
                                                     ) : harvestJobs.map((job: any) => {
@@ -2154,8 +2144,8 @@ export default function InteractiveMapV2({
                                                                 className={cn(
                                                                     "flex items-center gap-1.5 px-2 py-0.5 rounded-lg transition-all border shrink-0 text-[11px] font-bold",
                                                                     isSelected
-                                                                        ? "bg-emerald-500/25 border-emerald-400 text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.35)]"
-                                                                        : "bg-white/5 border-white/10 text-white/60 hover:bg-white/10 hover:text-white"
+                                                                        ? "bg-success/25 border-success text-success "
+                                                                        : "bg-surface/5 border-border/10 text-foreground/60 hover:bg-surface/10 hover:text-foreground"
                                                                 )}
                                                                 title={`${job.name} (${jobCount} ressources)`}
                                                             >
@@ -2167,7 +2157,7 @@ export default function InteractiveMapV2({
                                                                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                                                                     />
                                                                 ) : (
-                                                                    <span className="text-xs">{job.icon || "⛏️"}</span>
+                                                                    <Pickaxe size={14} aria-hidden="true" />
                                                                 )}
                                                                 <span className="whitespace-nowrap">{job.name}</span>
                                                             </button>
@@ -2179,18 +2169,18 @@ export default function InteractiveMapV2({
                                                 <button
                                                     onClick={() => nextJob && setSelectedHarvestJobId(nextJob.id)}
                                                     disabled={!nextJob}
-                                                    className="w-5 h-5 flex items-center justify-center rounded-md bg-white/5 border border-white/10 text-white/40 hover:bg-white/15 hover:text-white disabled:opacity-20 disabled:cursor-not-allowed transition-all shrink-0"
+                                                    className="w-5 h-5 flex items-center justify-center rounded-md bg-surface/5 border border-border/10 text-foreground/40 hover:bg-surface/15 hover:text-foreground disabled:opacity-20 disabled:cursor-not-allowed transition-all shrink-0"
                                                     title={nextJob ? `${nextJob.name} →` : undefined}
                                                 >
                                                     <ChevronRight size={12} />
                                                 </button>
 
                                                 {/* Divider + Effacer + Fermer */}
-                                                <div className="flex items-center gap-1 shrink-0 pl-1 border-l border-white/10">
+                                                <div className="flex items-center gap-1 shrink-0 pl-1 border-l border-border/10">
                                                     {selectedHarvestResourceIds.size > 0 && (
                                                         <button
                                                             onClick={handleClearHarvestResources}
-                                                            className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-red-500/20 border border-red-500/40 text-red-400 text-[9px] font-black uppercase hover:bg-red-500/30 transition-all shrink-0"
+                                                            className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-danger/20 border border-danger/40 text-danger text-[9px] font-bold uppercase hover:bg-danger/30 transition-all shrink-0"
                                                             title="Tout désélectionner"
                                                         >
                                                             <X size={9} />
@@ -2199,7 +2189,7 @@ export default function InteractiveMapV2({
                                                     )}
                                                     <button
                                                         onClick={() => setShowHarvestPanel(false)}
-                                                        className="w-5 h-5 rounded-md bg-white/5 hover:bg-white/15 border border-white/10 flex items-center justify-center text-white/40 hover:text-white transition-all shrink-0"
+                                                        className="w-5 h-5 rounded-md bg-surface/5 hover:bg-surface/15 border border-border/10 flex items-center justify-center text-foreground/40 hover:text-foreground transition-all shrink-0"
                                                         title="Fermer"
                                                     >
                                                         <X size={10} />
@@ -2218,7 +2208,7 @@ export default function InteractiveMapV2({
                                                         handleToggleHarvestResource(availableResources[newIdx].id);
                                                     }}
                                                     disabled={availableResources.length === 0}
-                                                    className="w-5 h-5 flex items-center justify-center rounded-md bg-white/5 border border-white/10 text-white/40 hover:bg-white/15 hover:text-white disabled:opacity-20 disabled:cursor-not-allowed transition-all shrink-0"
+                                                    className="w-5 h-5 flex items-center justify-center rounded-md bg-surface/5 border border-border/10 text-foreground/40 hover:bg-surface/15 hover:text-foreground disabled:opacity-20 disabled:cursor-not-allowed transition-all shrink-0"
                                                     title="Ressource précédente"
                                                 >
                                                     <ChevronLeft size={12} />
@@ -2231,7 +2221,7 @@ export default function InteractiveMapV2({
                                                     className="flex items-center gap-1 overflow-x-auto no-scrollbar flex-1 min-w-0 py-0.5 overscroll-x-contain touch-pan-x"
                                                 >
                                                     {availableResources.length === 0 ? (
-                                                        <span className="text-[10px] text-white/30 italic px-1">
+                                                        <span className="text-[10px] text-foreground/30  px-1">
                                                             {isHarvestLoading ? "Chargement des ressources…" : "Aucune ressource disponible ici"}
                                                         </span>
                                                     ) : (
@@ -2248,8 +2238,8 @@ export default function InteractiveMapV2({
                                                                     className={cn(
                                                                         "flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-bold transition-all shrink-0 whitespace-nowrap",
                                                                         active
-                                                                            ? "bg-emerald-500/30 border-emerald-400 text-emerald-200 shadow-[0_0_8px_rgba(16,185,129,0.4)] ring-1 ring-emerald-400/50"
-                                                                            : "bg-white/5 border-white/10 text-white/55 hover:bg-white/10 hover:text-white"
+                                                                            ? "bg-success/30 border-success text-success  ring-1 ring-success/50"
+                                                                            : "bg-surface/5 border-border/10 text-foreground/55 hover:bg-surface/10 hover:text-foreground"
                                                                     )}
                                                                     title={`${res.name} (Niv. ${res.level}) — ${spotsCount} spots`}
                                                                 >
@@ -2264,7 +2254,7 @@ export default function InteractiveMapV2({
                                                                     <span>{res.name}</span>
                                                                     <span className={cn(
                                                                         "text-[9px] px-1 rounded-full font-mono",
-                                                                        active ? "bg-emerald-400/20 text-emerald-300" : "bg-white/10 text-white/35"
+                                                                        active ? "bg-success/20 text-success" : "bg-surface/10 text-foreground/35"
                                                                     )}>
                                                                         {spotsCount}
                                                                     </span>
@@ -2283,7 +2273,7 @@ export default function InteractiveMapV2({
                                                         handleToggleHarvestResource(availableResources[newIdx].id);
                                                     }}
                                                     disabled={availableResources.length === 0}
-                                                    className="w-5 h-5 flex items-center justify-center rounded-md bg-white/5 border border-white/10 text-white/40 hover:bg-white/15 hover:text-white disabled:opacity-20 disabled:cursor-not-allowed transition-all shrink-0"
+                                                    className="w-5 h-5 flex items-center justify-center rounded-md bg-surface/5 border border-border/10 text-foreground/40 hover:bg-surface/15 hover:text-foreground disabled:opacity-20 disabled:cursor-not-allowed transition-all shrink-0"
                                                     title="Ressource suivante"
                                                 >
                                                     <ChevronRight size={12} />
@@ -2319,7 +2309,7 @@ export default function InteractiveMapV2({
                             </AnimatePresence>
                         )}
 
-                        {/* 🎯 Panneau Avis de recherche (public + interne) */}
+                        {/*  Panneau Avis de recherche (public + interne) */}
                         <BountyMapPanel
                             isOpen={showBountyPanel}
                             onClose={() => { setShowBountyPanel(false); setActiveBountyId(null); }}
@@ -2331,7 +2321,7 @@ export default function InteractiveMapV2({
                             onSelect={handleBountySelect}
                         />
 
-                        {/* 🎯 Modale Archimonstres (public + interne) : recherche + filtres,
+                        {/*  Modale Archimonstres (public + interne) : recherche + filtres,
                             un clic ouvre la zone de la cible — même focus que le panneau Avis. */}
                         <ArchimonsterMapModal
                             isOpen={showArchiPanel}
@@ -2346,7 +2336,7 @@ export default function InteractiveMapV2({
                             })}
                         />
 
-                        {/* 🏷️ DofusDB Attribution Badge — déplacé dans le bandeau du haut */}
+                        {/* ️ DofusDB Attribution Badge — déplacé dans le bandeau du haut */}
 
                     </div>
                 )}
@@ -2386,7 +2376,7 @@ export default function InteractiveMapV2({
                             createPortal(
                                 <button
                                     onClick={handleLeaveSession}
-                                    className="px-4 py-2 sm:px-6 sm:py-3 rounded-lg sm:rounded-xl bg-danger hover:bg-danger/90 text-danger-foreground font-black uppercase text-caption sm:text-xs italic border-b-[4px] border-black/20 transition-all flex items-center gap-2 shadow-[0_10px_20px_rgba(255,71,87,0.2)] active:translate-y-1 active:border-b-0 "
+                                    className="px-4 py-2 sm:px-6 sm:py-3 rounded-lg sm:rounded-xl bg-danger hover:bg-danger/90 text-danger-foreground font-bold uppercase text-caption sm:text-xs  border-b-[4px] border-border/20 transition-all flex items-center gap-2  active:translate-y-1 active:border-b-0 "
                                 >
                                     <LogOut size={16} />
                                     <span>Quitter la partie</span>
@@ -2397,7 +2387,7 @@ export default function InteractiveMapV2({
                             <div className="absolute top-4 left-4 sm:top-6 sm:left-8 pointer-events-auto z-[800] flex flex-col gap-2">
                                 <button
                                     onClick={handleLeaveSession}
-                                    className="px-5 py-3 sm:px-8 sm:py-4 rounded-xl sm:rounded-2xl bg-danger hover:bg-danger/90 text-danger-foreground font-black uppercase text-caption sm:text-xs italic border-b-[4px] sm:border-b-[8px] border-black/20 transition-all flex items-center gap-3 shadow-[0_20px_40px_rgba(255,71,87,0.3)] active:translate-y-1 active:border-b-0 "
+                                    className="px-5 py-3 sm:px-8 sm:py-4 rounded-xl sm:rounded-lg bg-danger hover:bg-danger/90 text-danger-foreground font-bold uppercase text-caption sm:text-xs  border-b-[4px] sm:border-b-[8px] border-border/20 transition-all flex items-center gap-3  active:translate-y-1 active:border-b-0 "
                                 >
                                     <LogOut size={18} className="sm:w-5 sm:h-5" />
                                     <span>Quitter la partie</span>
@@ -2414,40 +2404,40 @@ export default function InteractiveMapV2({
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
-                            className="absolute inset-0 z-[1100] bg-black/60 backdrop-blur-md pointer-events-auto flex flex-col items-center justify-center p-4 md:p-8"
+                            className="absolute inset-0 z-[1100] bg-background/60  pointer-events-auto flex flex-col items-center justify-center p-4 md:p-8"
                         >
                         <motion.div
                             initial={{ y: 50, opacity: 0, scale: 0.95 }}
                             animate={{ y: 0, opacity: 1, scale: 1 }}
-                            className="w-full h-full max-h-full max-w-[1600px] bg-elevated/95 backdrop-blur-[40px] border border-border rounded-[2rem] md:rounded-[3rem] shadow-[0_50px_100px_rgba(0,0,0,0.9)] p-4 sm:p-6 md:p-10 pointer-events-auto relative overflow-y-auto overflow-x-hidden flex flex-col custom-scrollbar"
+                            className="w-full h-full max-h-full max-w-[1600px] bg-elevated/95  border border-border rounded-lg md:rounded-lg  p-4 sm:p-6 md:p-10 pointer-events-auto relative overflow-y-auto overflow-x-hidden flex flex-col custom-scrollbar"
                         >
-                                <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-success/[0.03] rounded-full blur-[120px] -translate-y-1/2 translate-x-1/4 pointer-events-none" />
+                                <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-success/[0.03] rounded-full  -translate-y-1/2 translate-x-1/4 pointer-events-none" />
 
                                 {/* Header: More compact for horizontal layout */}
                                 <div className="flex items-center justify-between mb-8 gap-6 border-b border-border pb-8 relative z-10">
                                     <div className="flex items-center gap-5">
-                                        <div className="w-14 h-14 rounded-2xl bg-success/10 flex items-center justify-center text-success border border-success/20 ">
+                                        <div className="w-14 h-14 rounded-lg bg-success/10 flex items-center justify-center text-success border border-success/20 ">
                                             <Trophy size={28} />
                                         </div>
                                         <div>
                                             <div className="flex items-center gap-3 mb-1">
-                                                <h3 className="text-foreground font-black text-3xl uppercase italic leading-none tracking-tighter">Round {activeSession.currentRound}</h3>
-                                                <span className={`px-3 py-1 rounded-full text-caption font-black uppercase tracking-wider ${activeSession.state === 'IN_PROGRESS' ? 'bg-warning/20 text-warning' : 'bg-success/20 text-success'}`}>
+                                                <h3 className="text-foreground font-bold text-3xl uppercase  leading-none tracking-tighter">Round {activeSession.currentRound}</h3>
+                                                <span className={`px-3 py-1 rounded-full text-caption font-bold uppercase tracking-wider ${activeSession.state === 'IN_PROGRESS' ? 'bg-warning/20 text-warning' : 'bg-success/20 text-success'}`}>
                                                     {activeSession.state === 'IN_PROGRESS' ? 'En attente des joueurs' : 'Terminé'}
                                                 </span>
                                             </div>
-                                            <p className="text-muted-foreground text-caption font-black uppercase tracking-widest italic">Analyse des Précisions Géographiques</p>
+                                            <p className="text-muted-foreground text-caption font-bold uppercase tracking-wide ">Analyse des Précisions Géographiques</p>
                                         </div>
                                     </div>
 
                                     <div className="flex items-center gap-6 flex-wrap">
                                         <div className={cn(
-                                            "px-5 py-3 rounded-2xl border flex flex-col items-center min-w-[110px] transition-colors",
+                                            "px-5 py-3 rounded-lg border flex flex-col items-center min-w-[110px] transition-colors",
                                             timeLeft <= 3 ? "bg-warning/15 border-warning/30" : "bg-surface border-border"
                                         )}>
-                                            <span className="text-muted-foreground text-caption font-bold uppercase tracking-widest mb-1">Prochaine map dans</span>
+                                            <span className="text-muted-foreground text-caption font-bold uppercase tracking-wide mb-1">Prochaine map dans</span>
                                             <span className={cn(
-                                                "font-black text-3xl leading-none tabular-nums",
+                                                "font-bold text-3xl leading-none tabular-nums",
                                                 timeLeft <= 3 ? "text-warning animate-pulse" : "text-foreground"
                                             )}>
                                                 {timeLeft}s
@@ -2458,13 +2448,13 @@ export default function InteractiveMapV2({
                                                 whileHover={{ scale: 1.02, y: -2 }}
                                                 whileTap={{ scale: 0.98 }}
                                                 onClick={handleNextRound}
-                                                className="px-8 py-4 rounded-2xl bg-success text-success-foreground font-black uppercase text-xs italic transition-all flex items-center gap-3 border-b-4 border-success shadow-[0_20px_40px_rgba(16,185,129,0.2)] hover:shadow-[0_25px_50px_rgba(16,185,129,0.3)]"
+                                                className="px-8 py-4 rounded-lg bg-success text-success-foreground font-bold uppercase text-xs  transition-all flex items-center gap-3 border-b-4 border-success"
                                             >
                                                 <span>Suivant</span>
                                                 <ChevronRight size={18} />
                                             </motion.button>
                                         ) : (
-                                            <div className="px-5 py-4 rounded-2xl bg-surface border border-border flex items-center gap-2 text-muted-foreground text-caption font-bold uppercase tracking-wider">
+                                            <div className="px-5 py-4 rounded-lg bg-surface border border-border flex items-center gap-2 text-muted-foreground text-caption font-bold uppercase tracking-wider">
                                                 <Loader2 size={14} className="animate-spin text-success" />
                                                 <span>En attente de l'hôte...</span>
                                             </div>
@@ -2477,24 +2467,24 @@ export default function InteractiveMapV2({
                                     <div className="flex-1 flex flex-col gap-6">
                                         {guessResult && (
                                             <>
-                                                <div className="p-4 sm:p-6 rounded-[2rem] sm:rounded-[2.5rem] bg-surface border border-border flex flex-col sm:flex-row sm:items-center gap-4 sm:justify-between overflow-hidden relative group shrink-0">
+                                                <div className="p-4 sm:p-6 rounded-lg sm:rounded-lg bg-surface border border-border flex flex-col sm:flex-row sm:items-center gap-4 sm:justify-between overflow-hidden relative group shrink-0">
                                                     <div className="flex items-center gap-4 sm:gap-6 relative z-10">
-                                                        <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-xl sm:rounded-2xl bg-success/10 flex items-center justify-center border border-success/20 shrink-0">
+                                                        <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-xl sm:rounded-lg bg-success/10 flex items-center justify-center border border-success/20 shrink-0">
                                                             <Target className="text-success w-6 h-6 sm:w-8 sm:h-8" />
                                                         </div>
                                                         <div>
-                                                            <div className="text-success/80 text-caption sm:text-caption font-black uppercase tracking-[0.2em] mb-1 italic">Score Précision</div>
-                                                            <div className="text-foreground font-black text-3xl sm:text-4xl italic flex items-baseline gap-2 sm:gap-3">
+                                                            <div className="text-success/80 text-caption sm:text-caption font-bold uppercase tracking-[0.2em] mb-1 ">Score Précision</div>
+                                                            <div className="text-foreground font-bold text-3xl sm:text-4xl  flex items-baseline gap-2 sm:gap-3">
                                                                 {Math.round(guessResult.distance)} Maps
-                                                                <span className="text-success/40 text-caption sm:text-body font-bold uppercase tracking-widest break-words leading-tight">de distance</span>
+                                                                <span className="text-success/40 text-caption sm:text-body font-bold uppercase tracking-wide break-words leading-tight">de distance</span>
                                                             </div>
                                                         </div>
                                                     </div>
 
                                                     {/* Points gagnés au round */}
                                                     <div className="flex flex-col sm:items-end justify-center shrink-0 border-t sm:border-t-0 sm:border-l border-border pt-3 sm:pt-0 sm:pl-6">
-                                                        <div className="text-muted-foreground text-caption font-black uppercase tracking-widest italic">Gain du Round</div>
-                                                        <div className="text-success font-black text-2xl sm:text-3xl italic flex items-baseline gap-1.5">
+                                                        <div className="text-muted-foreground text-caption font-bold uppercase tracking-wide ">Gain du Round</div>
+                                                        <div className="text-success font-bold text-2xl sm:text-3xl  flex items-baseline gap-1.5">
                                                             +{(guessResult.guess?.score || 0).toLocaleString()}
                                                             <span className="text-caption text-success/60 font-bold uppercase">pts</span>
                                                         </div>
@@ -2505,7 +2495,7 @@ export default function InteractiveMapV2({
                                                     {/* Your Choice */}
                                                     <div className="flex flex-col gap-2 sm:gap-3 h-full">
                                                         <div className="flex items-center justify-between px-2">
-                                                            <div className="text-caption font-black text-muted-foreground uppercase tracking-[0.2em] italic flex items-center gap-2">
+                                                            <div className="text-caption font-bold text-muted-foreground uppercase tracking-[0.2em]  flex items-center gap-2">
                                                                 <div className="w-1.5 h-1.5 rounded-full bg-success" />
                                                                 Ton Choix
                                                             </div>
@@ -2521,7 +2511,7 @@ export default function InteractiveMapV2({
                                                                     const sa = subAreasById.get(mObj?.subAreaId);
                                                                     const saName = sa ? (typeof sa.name === 'string' ? sa.name : sa.name?.fr || sa.name?.en || "") : "";
                                                                     return (
-                                                                        <span className="text-caption font-black text-success/70 uppercase tracking-widest italic truncate max-w-[150px]">
+                                                                        <span className="text-caption font-bold text-success/70 uppercase tracking-wide  truncate max-w-[150px]">
                                                                             {saName ? `${saName} · ` : ""} [{mObj?.x || 0}, {mObj?.y || 0}]
                                                                         </span>
                                                                     );
@@ -2529,7 +2519,7 @@ export default function InteractiveMapV2({
                                                                 return null;
                                                             })()}
                                                         </div>
-                                                        <div className="flex-1 min-h-[120px] sm:min-h-[200px] bg-surface rounded-[1.5rem] sm:rounded-[2rem] border border-border overflow-hidden shadow-2xl relative group">
+                                                        <div className="flex-1 min-h-[120px] sm:min-h-[200px] bg-surface rounded-lg sm:rounded-lg border border-border overflow-hidden  relative group">
                                                             {(() => {
                                                                 const me = activeSession.participants?.find((p: any) =>
                                                                     String(p.userId) === String(currentUserId) ||
@@ -2565,7 +2555,7 @@ export default function InteractiveMapV2({
                                                                                 <MapIcon className="text-success/50" size={24} />
                                                                             </div>
                                                                             <div className="text-center">
-                                                                                <span className="text-caption uppercase font-black italic tracking-widest text-success/50">Position Validée</span>
+                                                                                <span className="text-caption uppercase font-bold  tracking-wide text-success/50">Position Validée</span>
                                                                                 <p className="text-caption font-mono text-muted-foreground mt-1">[{bestGuess.x}, {bestGuess.y}]</p>
                                                                             </div>
                                                                         </div>
@@ -2576,19 +2566,19 @@ export default function InteractiveMapV2({
                                                                             <div className="w-12 h-12 rounded-full border-2 border-dashed border-border flex items-center justify-center">
                                                                                 <div className="w-2 h-2 rounded-full bg-surface" />
                                                                             </div>
-                                                                            <span className="text-caption uppercase font-black italic tracking-widest">Aucune décision prise</span>
+                                                                            <span className="text-caption uppercase font-bold  tracking-wide">Aucune décision prise</span>
                                                                         </div>
                                                                     );
                                                                 }
                                                             })()}
-                                                            <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/60 to-transparent pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity" />
+                                                            <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-background/60 to-transparent pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity" />
                                                         </div>
                                                     </div>
 
                                                     {/* Solution */}
                                                     <div className="flex flex-col gap-3 h-full">
                                                         <div className="flex items-center justify-between px-2">
-                                                            <div className="text-caption font-black text-danger/60 uppercase tracking-[0.2em] italic flex items-center gap-2">
+                                                            <div className="text-caption font-bold text-danger/60 uppercase tracking-[0.2em]  flex items-center gap-2">
                                                                 <div className="w-1.5 h-1.5 rounded-full bg-danger " />
                                                                 La Solution
                                                             </div>
@@ -2602,10 +2592,10 @@ export default function InteractiveMapV2({
                                                                     
                                                                     return (
                                                                         <>
-                                                                            <span className="text-caption font-black text-danger uppercase tracking-widest italic bg-danger/10 px-2 py-0.5 rounded-md border border-danger/20">
+                                                                            <span className="text-caption font-bold text-danger uppercase tracking-wide  bg-danger/10 px-2 py-0.5 rounded-md border border-danger/20">
                                                                                 [{targetMapObj?.x || 0}, {targetMapObj?.y || 0}]
                                                                             </span>
-                                                                            <span className="text-caption font-black text-danger/60 uppercase tracking-widest italic">
+                                                                            <span className="text-caption font-bold text-danger/60 uppercase tracking-wide ">
                                                                                 {subAreaName}
                                                                             </span>
                                                                         </>
@@ -2613,7 +2603,7 @@ export default function InteractiveMapV2({
                                                                 })()}
                                                             </div>
                                                         </div>
-                                                        <div className="flex-1 min-h-[120px] sm:min-h-[200px] bg-surface rounded-[1.5rem] sm:rounded-[2rem] border border-danger/20 overflow-hidden shadow-2xl relative group ring-1 ring-danger/10">
+                                                        <div className="flex-1 min-h-[120px] sm:min-h-[200px] bg-surface rounded-lg sm:rounded-lg border border-danger/20 overflow-hidden  relative group ring-1 ring-danger/10">
                                                             {activeSession.state !== 'IN_PROGRESS' ? (
                                                                 <>
                                                                     <button
@@ -2631,7 +2621,7 @@ export default function InteractiveMapV2({
                                                                                 toast.success("Carte signalée !");
                                                                             }
                                                                         }}
-                                                                        className="absolute top-4 right-4 z-[500] flex items-center gap-2 px-4 py-2 rounded-xl bg-danger hover:bg-danger text-danger-foreground font-black uppercase tracking-widest italic text-caption border border-danger/50 shadow-[0_10px_30px_rgba(244,63,94,0.3)] transition-all active:scale-95 group"
+                                                                        className="absolute top-4 right-4 z-[500] flex items-center gap-2 px-4 py-2 rounded-xl bg-danger hover:bg-danger text-danger-foreground font-bold uppercase tracking-wide  text-caption border border-danger/50  transition-all active:scale-95 group"
                                                                     >
                                                                         <Flag size={12} className="group-hover:rotate-12 transition-transform" />
                                                                         Signaler cette Map
@@ -2644,12 +2634,12 @@ export default function InteractiveMapV2({
                                                                     <div className="absolute inset-0 bg-danger/5 pointer-events-none" />
                                                                     <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-danger/40 to-transparent pointer-events-none" />
                                                                     {/* Watermark mask for solution preview */}
-                                                                    <div className="absolute bottom-0 right-0 w-28 h-10 bg-gradient-to-tl from-black/95 via-black/60 to-transparent rounded-br-2xl pointer-events-none z-10" />
+                                                                    <div className="absolute bottom-0 right-0 w-28 h-10 bg-gradient-to-tl from-background/95 via-background/60 to-transparent rounded-br-2xl pointer-events-none z-10" />
                                                                 </>
                                                             ) : (
-                                                                <div className="w-full h-full flex flex-col items-center justify-center gap-4 bg-background/50 backdrop-blur-sm px-6">
+                                                                <div className="w-full h-full flex flex-col items-center justify-center gap-4 bg-background/50  px-6">
                                                                     <div className="w-12 h-12 border-4 border-danger/20 border-t-danger rounded-full animate-spin" />
-                                                                    <p className="text-danger/50 text-caption font-black uppercase italic tracking-widest text-center">
+                                                                    <p className="text-danger/50 text-caption font-bold uppercase  tracking-wide text-center">
                                                                         Analyse en cours...<br />
                                                                         La solution sera révélée dès que tout le monde aura joué.
                                                                     </p>
@@ -2677,7 +2667,7 @@ export default function InteractiveMapV2({
                                             const myGuess = guessResult?.guess || me?.lastGuess;
 
                                             return (
-                                                <div className="h-[350px] xl:h-[450px] shrink-0 bg-surface rounded-[2.5rem] border border-border overflow-hidden relative group shadow-2xl">
+                                                <div className="h-[350px] xl:h-[450px] shrink-0 bg-surface rounded-lg border border-border overflow-hidden relative group ">
                                                     {targetWorld && (
                                                         <LeafletMapCore
                                                             activeWorld={targetWorld}
@@ -2706,30 +2696,30 @@ export default function InteractiveMapV2({
                                                     )}
                                                     
                                                     {/* Legend Overlay for the map */}
-                                                    <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
-                                                    <div className="absolute top-4 left-4 z-[1000] flex items-center gap-2 px-3 py-1.5 bg-black/60 backdrop-blur-md rounded-xl border border-border">
+                                                    <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-background/60 to-transparent pointer-events-none" />
+                                                    <div className="absolute top-4 left-4 z-[1000] flex items-center gap-2 px-3 py-1.5 bg-background/60  rounded-xl border border-border">
                                                         <div className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
-                                                        <span className="text-caption font-black text-muted-foreground uppercase italic tracking-widest">Analyse Géographique</span>
+                                                        <span className="text-caption font-bold text-muted-foreground uppercase  tracking-wide">Analyse Géographique</span>
                                                     </div>
                                                     
                                                     <div className="absolute bottom-4 left-4 z-[1000] flex items-center gap-3">
                                                         <div className="flex items-center gap-1.5">
                                                             <div className="w-2 h-2 rounded-full bg-danger" />
-                                                            <span className="text-caption font-black text-muted-foreground uppercase italic">Solution</span>
+                                                            <span className="text-caption font-bold text-muted-foreground uppercase ">Solution</span>
                                                         </div>
                                                         <div className="flex items-center gap-1.5">
                                                             <div className="w-2 h-2 rounded-full bg-success" />
-                                                            <span className="text-caption font-black text-muted-foreground uppercase italic">Ton Choix</span>
+                                                            <span className="text-caption font-bold text-muted-foreground uppercase ">Ton Choix</span>
                                                         </div>
                                                     </div>
                                                 </div>
                                             );
                                         })()}
 
-                                        <div className="flex flex-col flex-1 min-h-0 bg-surface border border-border rounded-3xl p-4">
+                                        <div className="flex flex-col flex-1 min-h-0 bg-surface border border-border rounded-xl p-4">
                                             <div className="flex items-center justify-between mb-5 px-4 shrink-0">
-                                                <div className="text-muted-foreground text-caption font-black uppercase tracking-widest italic">Classement Round</div>
-                                                <div className="px-3 py-1 bg-elevated rounded-lg text-muted-foreground text-caption font-black italic tracking-widest">
+                                                <div className="text-muted-foreground text-caption font-bold uppercase tracking-wide ">Classement Round</div>
+                                                <div className="px-3 py-1 bg-elevated rounded-lg text-muted-foreground text-caption font-bold  tracking-wide">
                                                     {activeSession.participants?.filter((p: any) => !p.isSpectator).length} / 8 JOUEURS
                                                 </div>
                                             </div>
@@ -2744,31 +2734,31 @@ export default function InteractiveMapV2({
                                                         animate={{ opacity: 1, x: 0 }}
                                                         transition={{ delay: i * 0.05 }}
                                                         key={p.userId}
-                                                        className={`flex items-center justify-between p-4 rounded-3xl border transition-all ${isMe ? 'bg-success/10 border-success/30 shadow-[0_10px_30px_rgba(16,185,129,0.05)]' : 'bg-surface border-border hover:bg-surface'}`}
+                                                        className={`flex items-center justify-between p-4 rounded-xl border transition-all ${isMe ? 'bg-success/10 border-success/30 ' : 'bg-surface border-border hover:bg-surface'}`}
                                                     >
                                                         <div className="flex items-center gap-4">
                                                             <div className="relative shrink-0">
-                                                                <div className="w-12 h-12 rounded-2xl bg-surface border border-border flex items-center justify-center overflow-hidden">
+                                                                <div className="w-12 h-12 rounded-lg bg-surface border border-border flex items-center justify-center overflow-hidden">
                                                                     <MemberAvatar
                                                                         src={p.userAvatar}
                                                                         name={p.userName}
-                                                                        fallbackClassName="bg-elevated text-foreground/10 font-black text-caption uppercase"
+                                                                        fallbackClassName="bg-elevated text-foreground/10 font-bold text-caption uppercase"
                                                                     />
                                                                 </div>
-                                                                <div className={`absolute -top-1.5 -left-1.5 w-6 h-6 rounded-lg flex items-center justify-center text-caption font-black italic shadow-2xl z-10 ${i === 0 ? 'bg-warning text-warning-foreground shadow-warning/30' : i === 1 ? 'bg-surface text-warning-foreground' : i === 2 ? 'bg-warning text-warning-foreground' : 'bg-surface text-warning-foreground/40'}`}>
+                                                                <div className={`absolute -top-1.5 -left-1.5 w-6 h-6 rounded-lg flex items-center justify-center text-caption font-bold   z-10 ${i === 0 ? 'bg-warning text-warning-foreground ' : i === 1 ? 'bg-surface text-warning-foreground' : i === 2 ? 'bg-warning text-warning-foreground' : 'bg-surface text-warning-foreground/40'}`}>
                                                                     {i + 1}
                                                                 </div>
                                                             </div>
 
                                                             <div className="flex flex-col min-w-0">
-                                                                <span className={`text-xs font-black uppercase tracking-tight italic truncate max-w-[120px] ${isMe ? 'text-success' : 'text-foreground/80'}`}>
+                                                                <span className={`text-xs font-bold uppercase tracking-tight  truncate max-w-[120px] ${isMe ? 'text-success' : 'text-foreground/80'}`}>
                                                                     {p.userName}
                                                                 </span>
                                                                 <div className="flex items-center gap-2">
                                                                     {dist !== null ? (
-                                                                        <span className="text-caption font-black text-warning italic leading-none">{dist} <span className="text-caption opacity-40 uppercase">Maps</span></span>
+                                                                        <span className="text-caption font-bold text-warning  leading-none">{dist} <span className="text-caption opacity-40 uppercase">Maps</span></span>
                                                                     ) : (
-                                                                        <span className="text-caption font-black text-foreground/10 uppercase tracking-widest italic">Absent</span>
+                                                                        <span className="text-caption font-bold text-foreground/10 uppercase tracking-wide ">Absent</span>
                                                                     )}
                                                                 </div>
                                                             </div>
@@ -2776,13 +2766,13 @@ export default function InteractiveMapV2({
 
                                                         <div className="flex flex-col items-end gap-0.5">
                                                             <div className="flex items-center gap-2">
-                                                                <span className={`font-black text-2xl italic leading-none ${isMe ? 'text-success' : 'text-foreground'} ${(p.lastGuess?.score || 0) > 4000 ? 'text-warning drop-shadow-[0_0_10px_rgba(251,191,36,0.2)]' : ''}`}>
+                                                                <span className={`font-bold text-2xl  leading-none ${isMe ? 'text-success' : 'text-foreground'} ${(p.lastGuess?.score || 0) > 4000 ? 'text-warning ' : ''}`}>
                                                                     +{p.lastGuess?.score || 0}
                                                                 </span>
                                                                 {i === 0 && <img src="/assets/dofus/game-icons/crown.png" alt="1er" className="w-3.5 h-3.5 object-contain" />}
                                                             </div>
                                                             {p.lastGuess?.mapId && (
-                                                                <span className="text-caption font-black text-muted-foreground uppercase tracking-[0.1em] italic truncate max-w-[90px]">
+                                                                <span className="text-caption font-bold text-muted-foreground uppercase tracking-[0.1em]  truncate max-w-[90px]">
                                                                     {subAreasById.get(allMapsById.get(p.lastGuess.mapId)?.subAreaId)?.name?.fr || "Zone Cache"}
                                                                 </span>
                                                             )}
@@ -2806,35 +2796,35 @@ export default function InteractiveMapV2({
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
-                            className="absolute inset-0 z-[2000] bg-background/90 backdrop-blur-xl flex items-center justify-center p-4 md:p-8 overflow-y-auto"
+                            className="absolute inset-0 z-[2000] bg-background/90  flex items-center justify-center p-4 md:p-8 overflow-y-auto"
                         >
                             <motion.div
                                 initial={{ scale: 0.9, y: 20 }}
                                 animate={{ scale: 1, y: 0 }}
-                                className="max-w-2xl w-full bg-elevated border border-border rounded-3xl md:rounded-[3rem] p-6 md:p-12 shadow-[0_50px_100px_rgba(0,0,0,0.8)] flex flex-col items-center my-auto"
+                                className="max-w-2xl w-full bg-elevated border border-border rounded-xl md:rounded-lg p-6 md:p-12  flex flex-col items-center my-auto"
                             >
-                                <div className="w-16 h-16 md:w-24 md:h-24 rounded-[1.5rem] md:rounded-[2rem] bg-info/5 flex items-center justify-center mb-4 md:mb-8 shrink-0">
+                                <div className="w-16 h-16 md:w-24 md:h-24 rounded-lg md:rounded-lg bg-info/5 flex items-center justify-center mb-4 md:mb-8 shrink-0">
                                     <img src="/assets/dofus/game-icons/trophy-1.png" alt="Partie terminée" className="w-10 h-10 md:w-14 md:h-14 object-contain" />
                                 </div>
 
-                                <h2 className="text-foreground font-black text-2xl md:text-5xl uppercase italic tracking-tighter mb-2 text-center">Partie Terminée</h2>
-                                <p className="text-muted-foreground font-black uppercase tracking-widest text-caption md:text-caption mb-6 md:mb-12 italic">Stats Globales SigilGuesser</p>
+                                <h2 className="text-foreground font-bold text-2xl md:text-5xl uppercase  tracking-tighter mb-2 text-center">Partie Terminée</h2>
+                                <p className="text-muted-foreground font-bold uppercase tracking-wide text-caption md:text-caption mb-6 md:mb-12 ">Stats Globales SigilGuesser</p>
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8 w-full mb-6 md:mb-12">
-                                    <div className="p-4 md:p-8 rounded-[1.5rem] md:rounded-[2rem] bg-info/5 border border-info/10 flex flex-col items-center">
-                                        <span className="text-info text-caption md:text-caption font-black uppercase tracking-widest mb-1 md:mb-2">Score Total</span>
-                                        <span className="text-foreground font-black text-2xl md:text-4xl italic tracking-tight">{score}</span>
+                                    <div className="p-4 md:p-8 rounded-lg md:rounded-lg bg-info/5 border border-info/10 flex flex-col items-center">
+                                        <span className="text-info text-caption md:text-caption font-bold uppercase tracking-wide mb-1 md:mb-2">Score Total</span>
+                                        <span className="text-foreground font-bold text-2xl md:text-4xl  tracking-tight">{score}</span>
                                     </div>
-                                    <div className="p-4 md:p-8 rounded-[1.5rem] md:rounded-[2rem] bg-success/5 border border-success/10 flex flex-col items-center">
-                                        <span className="text-success text-caption md:text-caption font-black uppercase tracking-widest mb-1 md:mb-2">Résultat</span>
-                                        <span className="text-foreground font-black text-2xl md:text-4xl italic tracking-tight">Fin</span>
+                                    <div className="p-4 md:p-8 rounded-lg md:rounded-lg bg-success/5 border border-success/10 flex flex-col items-center">
+                                        <span className="text-success text-caption md:text-caption font-bold uppercase tracking-wide mb-1 md:mb-2">Résultat</span>
+                                        <span className="text-foreground font-bold text-2xl md:text-4xl  tracking-tight">Fin</span>
                                     </div>
                                 </div>
 
                                 <div className="w-full space-y-3 mb-12 max-h-60 overflow-y-auto pr-2 scrollbar-hide">
                                     {activeSession.participants?.filter((p: any) => !p.isSpectator).sort((a: any, b: any) => b.score - a.score).map((p: any, i: number) => (
-                                        <div key={p.userId} className={`flex items-center gap-4 p-4 rounded-2xl border ${p.userId === currentUserId ? 'bg-info/10 border-info/30' : 'bg-surface border-border'}`}>
-                                            <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-black italic ${i === 0 ? 'bg-warning text-warning-foreground' : i === 1 ? 'bg-surface text-warning-foreground' : i === 2 ? 'bg-warning text-warning-foreground' : 'bg-surface text-warning-foreground/40'}`}>
+                                        <div key={p.userId} className={`flex items-center gap-4 p-4 rounded-lg border ${p.userId === currentUserId ? 'bg-info/10 border-info/30' : 'bg-surface border-border'}`}>
+                                            <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold  ${i === 0 ? 'bg-warning text-warning-foreground' : i === 1 ? 'bg-surface text-warning-foreground' : i === 2 ? 'bg-warning text-warning-foreground' : 'bg-surface text-warning-foreground/40'}`}>
                                                 {i + 1}
                                             </div>
                                             <div className="w-10 h-10 rounded-xl bg-surface border border-border flex items-center justify-center overflow-hidden">
@@ -2845,9 +2835,9 @@ export default function InteractiveMapV2({
                                                 />
                                             </div>
                                             <div className="flex flex-col">
-                                                <span className="text-foreground font-black text-xs uppercase italic">{p.userName}</span>
+                                                <span className="text-foreground font-bold text-xs uppercase ">{p.userName}</span>
                                             </div>
-                                            <div className="ml-auto text-foreground font-black italic">{p.score} <span className="text-caption text-muted-foreground font-normal">pts</span> </div>
+                                            <div className="ml-auto text-foreground font-bold ">{p.score} <span className="text-caption text-muted-foreground font-normal">pts</span> </div>
                                         </div>
                                     ))}
                                 </div>
@@ -2855,14 +2845,14 @@ export default function InteractiveMapV2({
                                 <div className="flex gap-4">
                                     <button
                                         onClick={handleReplay}
-                                        className="px-10 py-5 rounded-2xl bg-success text-success-foreground font-black uppercase text-sm italic shadow-2xl shadow-success/20 hover:scale-[1.05] transition-all active:scale-[0.98] flex items-center gap-2"
+                                        className="px-10 py-5 rounded-lg bg-success text-success-foreground font-bold uppercase text-sm    hover:scale-[1.05] transition-all active:scale-[0.98] flex items-center gap-2"
                                     >
                                         <RotateCcw size={18} />
                                         Rejouer
                                     </button>
                                     <button
                                         onClick={handleLeaveSession}
-                                        className="px-10 py-5 rounded-2xl bg-info text-info-foreground font-black uppercase text-sm italic shadow-2xl shadow-info/20 hover:scale-[1.05] transition-all active:scale-[0.98]"
+                                        className="px-10 py-5 rounded-lg bg-info text-info-foreground font-bold uppercase text-sm    hover:scale-[1.05] transition-all active:scale-[0.98]"
                                     >
                                         Retour au Menu
                                     </button>
@@ -2886,26 +2876,33 @@ export default function InteractiveMapV2({
                         if (isOverlay) {
                             return (
                                 <Dialog open={showZoneDetail} onOpenChange={(open) => !open && setShowZoneDetail(false)}>
-                                    <DialogContent className="max-w-[92vw] sm:max-w-2xl bg-[#030712]/95 backdrop-blur-2xl border border-white/10 p-4 rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.9)] text-white overflow-hidden">
-                                        <div className="flex items-center justify-between pb-2 mb-2 border-b border-white/10">
+                                    <DialogContent
+                                        overlayClassName="da-map-scrim"
+                                        data-da="wakfu"
+                                        data-block="emeraude"
+                                        className="da-portal da-map-panel max-w-[92vw] overflow-hidden p-4 text-foreground sm:max-w-2xl"
+                                    >
+                                        <div className="mb-2 flex items-center justify-between border-b border-border/10 pb-2">
                                             <div className="flex items-center gap-2">
-                                                <span className="font-mono font-black text-xs text-emerald-400 bg-emerald-500/15 px-2 py-0.5 rounded-md border border-emerald-500/30">
+                                                <span className="rounded-md border border-success/30 bg-success/15 px-2 py-0.5 font-mono text-xs font-bold text-success">
                                                     [{selectedPosition.x}, {selectedPosition.y}]
                                                 </span>
-                                                <span className="text-sm font-bold text-white/90 truncate">
+                                                <span className="truncate text-sm font-bold text-foreground/90">
                                                     {resolvedZoneName}
                                                 </span>
                                             </div>
                                             <button
+                                                type="button"
                                                 onClick={() => setShowZoneDetail(false)}
-                                                className="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/15 text-white/60 hover:text-white flex items-center justify-center transition-all"
+                                                className="da-map-icon-btn"
                                                 title="Fermer"
+                                                aria-label="Fermer l'aperçu de la zone"
                                             >
-                                                <X size={14} />
+                                                <X size={14} aria-hidden="true" />
                                             </button>
                                         </div>
 
-                                        <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-white/10 bg-black/60 shadow-inner flex items-center justify-center">
+                                        <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-border/10 bg-background/60  flex items-center justify-center">
                                             {exactMapId ? (
                                                 <img
                                                     src={`/game-data/hd_maps/${exactMapId}.webp`}
@@ -2919,7 +2916,7 @@ export default function InteractiveMapV2({
                                                     }}
                                                 />
                                             ) : null}
-                                            <div className="hd-fallback hidden flex-col items-center justify-center gap-2 text-white/40 text-xs font-semibold p-6 text-center">
+                                            <div className="hd-fallback hidden flex-col items-center justify-center gap-2 text-foreground/40 text-xs font-semibold p-6 text-center">
                                                 <span>Aperçu HD non disponible pour cette carte</span>
                                             </div>
                                         </div>
@@ -2963,7 +2960,7 @@ export default function InteractiveMapV2({
                         />
                     )}
 
-                    {/* 🗡️ Panneau Strat Raid — aligné à gauche dans le style Registre avec bouton Overlay PiP */}
+                    {/* ️ Panneau Strat Raid — aligné à gauche dans le style Registre avec bouton Overlay PiP */}
                     {!isOverlay && isRaidWorld && (
                         <RaidStratDrawer
                             isOpen={showStratPanel}
@@ -2976,11 +2973,11 @@ export default function InteractiveMapV2({
 
                 {/* --- GAMES TAB --- */}
                 {activeTab === 'games' && !activeSession && gamePhase === 'idle' && (
-                    <div className="absolute inset-0 bg-background/95 backdrop-blur-xl z-[500] overflow-y-auto pt-8 md:pt-12 pb-20 scrollbar-hide">
+                    <div className="absolute inset-0 bg-background/95  z-[500] overflow-y-auto pt-8 md:pt-12 pb-20 scrollbar-hide">
                         {/* Background Decorative Elements */}
                         <div className="absolute top-0 left-0 w-full h-64 bg-gradient-to-b from-success/5 to-transparent pointer-events-none" />
-                        <div className="absolute top-1/4 -left-20 w-80 h-80 bg-success/10 rounded-full blur-[120px] pointer-events-none" />
-                        <div className="absolute top-1/2 -right-20 w-80 h-80 bg-info/10 rounded-full blur-[120px] pointer-events-none" />
+                        <div className="absolute top-1/4 -left-20 w-80 h-80 bg-success/10 rounded-full  pointer-events-none" />
+                        <div className="absolute top-1/2 -right-20 w-80 h-80 bg-info/10 rounded-full  pointer-events-none" />
 
                         <motion.div
                             initial={{ opacity: 0, y: 20 }}
@@ -2989,23 +2986,23 @@ export default function InteractiveMapV2({
                         >
                             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 md:ml-10">
                                 <div className="flex flex-col gap-1.5">
-                                    <h2 className="text-foreground font-black text-2xl md:text-3xl lg:text-4xl uppercase italic tracking-tighter flex items-center gap-3 lg:gap-4 leading-tight">
+                                    <h2 className="text-foreground font-bold text-2xl md:text-3xl lg:text-4xl uppercase  tracking-tighter flex items-center gap-3 lg:gap-4 leading-tight">
                                         <div className="w-6 lg:w-8 h-1 bg-gradient-to-r from-info to-transparent rounded-full shrink-0" />
                                         L'Arène des Sigils
                                     </h2>
-                                    <p className="text-muted-foreground text-caption md:text-xs font-medium uppercase tracking-widest leading-relaxed max-w-2xl">
+                                    <p className="text-muted-foreground text-caption md:text-xs font-medium uppercase tracking-wide leading-relaxed max-w-2xl">
                                         Défiez vos alliés dans des épreuves légendaires.
                                     </p>
                                 </div>
 
                                 {/* Games Sub-Tabs Selector */}
-                                <div className="flex p-1.5 bg-surface border border-border rounded-2xl md:min-w-[340px] shadow-xl backdrop-blur-xl">
+                                <div className="flex p-1.5 bg-surface border border-border rounded-lg md:min-w-[340px]  ">
                                     <button
                                         onClick={() => setGamesSubTab('arena')}
                                         className={cn(
-                                            "flex-1 px-6 py-3 rounded-xl text-caption font-black uppercase italic tracking-widest transition-all gap-2 flex items-center justify-center",
+                                            "flex-1 px-6 py-3 rounded-xl text-caption font-bold uppercase  tracking-wide transition-all gap-2 flex items-center justify-center",
                                             gamesSubTab === 'arena' 
-                                                ? "bg-success text-success-foreground shadow-lg shadow-success/20" 
+                                                ? "bg-success text-success-foreground  " 
                                                 : "text-foreground/70 hover:text-foreground hover:bg-elevated"
                                         )}
                                     >
@@ -3015,9 +3012,9 @@ export default function InteractiveMapV2({
                                     <button
                                         onClick={() => setGamesSubTab('ladder')}
                                         className={cn(
-                                            "flex-1 px-6 py-3 rounded-xl text-caption font-black uppercase italic tracking-widest transition-all gap-2 flex items-center justify-center",
+                                            "flex-1 px-6 py-3 rounded-xl text-caption font-bold uppercase  tracking-wide transition-all gap-2 flex items-center justify-center",
                                             gamesSubTab === 'ladder' 
-                                                ? "bg-warning text-warning-foreground shadow-lg shadow-warning/20" 
+                                                ? "bg-warning text-warning-foreground  " 
                                                 : "text-foreground/70 hover:text-foreground hover:bg-elevated"
                                         )}
                                     >
@@ -3033,13 +3030,13 @@ export default function InteractiveMapV2({
                                     <div className="md:ml-10">
                                 <div className="flex items-center gap-4 mb-4 lg:mb-6">
                                     <div className="w-2 h-2 rounded-full bg-success animate-pulse" />
-                                    <h4 className="text-muted-foreground font-black uppercase text-xs tracking-[0.2em]">Salons en attente de joueurs</h4>
+                                    <h4 className="text-muted-foreground font-bold uppercase text-xs tracking-[0.2em]">Salons en attente de joueurs</h4>
                                     <div className="flex-1 h-px bg-border" />
                                 </div>
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 lg:gap-4 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
                                     {(availableSessions.length === 0 && bombRooms.length === 0) ? (
-                                        <div className="col-span-full h-16 lg:h-20 flex items-center justify-center border border-dashed border-border rounded-2xl bg-surface/60 text-muted-foreground italic font-black uppercase text-caption tracking-[0.2em] text-center px-4">
+                                        <div className="col-span-full h-16 lg:h-20 flex items-center justify-center border border-dashed border-border rounded-lg bg-surface/60 text-muted-foreground  font-bold uppercase text-caption tracking-[0.2em] text-center px-4">
                                             Aucun salon actif • Créez le vôtre pour commencer
                                         </div>
                                     ) : (
@@ -3047,23 +3044,23 @@ export default function InteractiveMapV2({
                                             {availableSessions.map(room => (
                                                 <div key={room.id} className="p-4 bg-surface border border-success/10 rounded-xl flex items-center justify-between group/lobby hover:bg-success/5 transition-all">
                                                     <div className="flex flex-col min-w-0 pr-2">
-                                                        <span className="text-foreground font-bold text-xs uppercase italic truncate">{room.hostName}</span>
-                                                        <span className="text-success/40 text-caption font-black uppercase mt-0.5 whitespace-nowrap">Guesser • {room.playerCount}/8</span>
+                                                        <span className="text-foreground font-bold text-xs uppercase  truncate">{room.hostName}</span>
+                                                        <span className="text-success/40 text-caption font-bold uppercase mt-0.5 whitespace-nowrap">Guesser • {room.playerCount}/8</span>
                                                     </div>
                                                     <div className="flex items-center gap-2">
                                                         {room.state === 'IN_PROGRESS' || room.state === 'COUNTDOWN' ? (
-                                                             <div className="px-3 lg:px-4 py-1.5 lg:py-2 rounded-lg bg-success/10 border border-success/20 text-success/50 font-black uppercase text-caption cursor-not-allowed italic">
+                                                             <div className="px-3 lg:px-4 py-1.5 lg:py-2 rounded-lg bg-success/10 border border-success/20 text-success/50 font-bold uppercase text-caption cursor-not-allowed ">
                                                                  En cours
                                                              </div>
                                                          ) : room.state === 'RESULT' || room.state === 'FINISHED' ? (
-                                                             <div className="px-3 lg:px-4 py-1.5 lg:py-2 rounded-lg bg-warning/10 border border-warning/20 text-warning/50 font-black uppercase text-caption cursor-not-allowed italic">
+                                                             <div className="px-3 lg:px-4 py-1.5 lg:py-2 rounded-lg bg-warning/10 border border-warning/20 text-warning/50 font-bold uppercase text-caption cursor-not-allowed ">
                                                                  Fini
                                                              </div>
                                                          ) : (
                                                             <button 
                                                                 onClick={() => handleJoinRoom(room)} 
                                                                 disabled={joiningId === room.id}
-                                                                className="px-3 lg:px-4 py-1.5 lg:py-2 rounded-lg bg-success text-success-foreground font-black uppercase text-caption shadow-md shadow-success/20 opacity-90 hover:opacity-100 transition-all disabled:opacity-50"
+                                                                className="px-3 lg:px-4 py-1.5 lg:py-2 rounded-lg bg-success text-success-foreground font-bold uppercase text-caption   opacity-90 hover:opacity-100 transition-all disabled:opacity-50"
                                                             >
                                                                 {joiningId === room.id ? <Loader2 className="w-3 h-3 animate-spin" /> : "Rejoindre"}
                                                             </button>
@@ -3071,7 +3068,7 @@ export default function InteractiveMapV2({
                                                         <button 
                                                             onClick={() => handleJoinRoom(room, true)} 
                                                             disabled={joiningId === room.id}
-                                                            className="px-2 lg:px-3 py-1.5 lg:py-2 rounded-lg bg-surface text-foreground/80 hover:bg-elevated hover:text-foreground font-black uppercase text-caption transition-all"
+                                                            className="px-2 lg:px-3 py-1.5 lg:py-2 rounded-lg bg-surface text-foreground/80 hover:bg-elevated hover:text-foreground font-bold uppercase text-caption transition-all"
                                                         >
                                                             Regarder
                                                         </button>
@@ -3081,18 +3078,18 @@ export default function InteractiveMapV2({
                                             {bombRooms.map(room => (
                                                 <div key={room.roomId} className="p-4 bg-surface border border-danger/10 rounded-xl flex items-center justify-between group/lobby hover:bg-danger/5 transition-all">
                                                     <div className="flex flex-col min-w-0 pr-2">
-                                                        <span className="text-foreground font-bold text-xs uppercase italic truncate">{room.roomId}</span>
-                                                        <span className="text-danger/40 text-caption font-black uppercase mt-0.5 whitespace-nowrap">Bomb • {room.playerCount}/8</span>
+                                                        <span className="text-foreground font-bold text-xs uppercase  truncate">{room.roomId}</span>
+                                                        <span className="text-danger/40 text-caption font-bold uppercase mt-0.5 whitespace-nowrap">Bomb • {room.playerCount}/8</span>
                                                     </div>
                                                     <div className="flex items-center gap-2">
                                                         {room.state !== 'LOBBY' ? (
-                                                            <div className="px-3 lg:px-4 py-1.5 lg:py-2 rounded-lg bg-danger/10 border border-danger/20 text-danger/50 font-black uppercase text-caption cursor-not-allowed italic">
+                                                            <div className="px-3 lg:px-4 py-1.5 lg:py-2 rounded-lg bg-danger/10 border border-danger/20 text-danger/50 font-bold uppercase text-caption cursor-not-allowed ">
                                                                 Lancé
                                                             </div>
                                                         ) : (
-                                                            <a href={`/dashboard/${guildId}/mini-jeux/sigil-bomb?room=${room.roomId}`} className="px-3 lg:px-4 py-1.5 lg:py-2 rounded-lg bg-danger text-danger-foreground font-black uppercase text-caption shadow-md shadow-red-600/20 opacity-90 hover:opacity-100 transition-all text-center">Rejoindre</a>
+                                                            <a href={`/dashboard/${guildId}/mini-jeux/sigil-bomb?room=${room.roomId}`} className="px-3 lg:px-4 py-1.5 lg:py-2 rounded-lg bg-danger text-danger-foreground font-bold uppercase text-caption   opacity-90 hover:opacity-100 transition-all text-center">Rejoindre</a>
                                                         )}
-                                                        <a href={`/dashboard/${guildId}/mini-jeux/sigil-bomb?room=${room.roomId}&spectate=true`} className="px-2 lg:px-3 py-1.5 lg:py-2 rounded-lg bg-surface text-foreground/80 hover:bg-elevated hover:text-foreground font-black uppercase text-caption transition-all text-center">Regarder</a>
+                                                        <a href={`/dashboard/${guildId}/mini-jeux/sigil-bomb?room=${room.roomId}&spectate=true`} className="px-2 lg:px-3 py-1.5 lg:py-2 rounded-lg bg-surface text-foreground/80 hover:bg-elevated hover:text-foreground font-bold uppercase text-caption transition-all text-center">Regarder</a>
                                                     </div>
                                                 </div>
                                             ))}
@@ -3107,13 +3104,13 @@ export default function InteractiveMapV2({
                                     <motion.div
                                         whileHover={getGameStatus('guesser').isEnabled ? { y: -3 } : {}}
                                         className={cn(
-                                            "group relative bg-surface/90 backdrop-blur-2xl border rounded-2xl p-6 md:p-8 flex flex-col transition-all shadow-xl overflow-hidden h-full",
+                                            "group relative bg-surface/90  border rounded-lg p-6 md:p-8 flex flex-col transition-all  overflow-hidden h-full",
                                             getGameStatus('guesser').isEnabled 
                                                 ? "hover:border-success/50 hover:bg-surface border-border" 
                                                 : "border-danger/20 grayscale opacity-70"
                                         )}
                                     >
-                                        <div className="absolute top-0 right-0 w-36 h-36 bg-success/5 rounded-full blur-[60px] group-hover:bg-success/10 transition-all duration-300" />
+                                        <div className="absolute top-0 right-0 w-36 h-36 bg-success/5 rounded-full  group-hover:bg-success/10 transition-all duration-300" />
 
                                         <div className="relative z-10 flex flex-col h-full justify-between">
                                             <div>
@@ -3126,7 +3123,7 @@ export default function InteractiveMapV2({
                                                     </div>
                                                 </div>
 
-                                                <h3 className="text-foreground font-black text-2xl md:text-3xl uppercase tracking-tight mb-1 group-hover:text-success transition-colors">Sigil-Guesser</h3>
+                                                <h3 className="text-foreground font-bold text-2xl md:text-3xl uppercase tracking-tight mb-1 group-hover:text-success transition-colors">Sigil-Guesser</h3>
                                                 <div className="mb-4">
                                                     <span className="text-success/70 text-xs font-bold uppercase tracking-wider">"Où suis-je ? Le Zaap est cassé !"</span>
                                                 </div>
@@ -3143,7 +3140,7 @@ export default function InteractiveMapV2({
                                                         <button
                                                             onClick={handleCreateRoom}
                                                             disabled={isCreating || joiningId !== null}
-                                                            className="w-full py-3.5 rounded-xl bg-success hover:bg-success text-success-foreground font-bold uppercase text-xs tracking-wider shadow-lg shadow-success/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50 active:scale-95"
+                                                            className="w-full py-3.5 rounded-xl bg-success hover:bg-success text-success-foreground font-bold uppercase text-xs tracking-wider   transition-all flex items-center justify-center gap-2 disabled:opacity-50 active:scale-95"
                                                         >
                                                             {isCreating ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Plus size={16} /> Créer un Salon</>}
                                                         </button>
@@ -3167,13 +3164,13 @@ export default function InteractiveMapV2({
                                     <motion.div
                                         whileHover={getGameStatus('bomb').isEnabled ? { y: -3 } : {}}
                                         className={cn(
-                                            "group relative bg-surface/90 backdrop-blur-2xl border rounded-2xl p-6 md:p-8 flex flex-col transition-all shadow-xl overflow-hidden h-full",
+                                            "group relative bg-surface/90  border rounded-lg p-6 md:p-8 flex flex-col transition-all  overflow-hidden h-full",
                                             getGameStatus('bomb').isEnabled 
                                                 ? "hover:border-danger/50 hover:bg-surface border-border" 
                                                 : "border-danger/20 grayscale opacity-70"
                                         )}
                                     >
-                                        <div className="absolute top-0 right-0 w-36 h-36 bg-danger/5 rounded-full blur-[60px] group-hover:bg-danger/10 transition-all duration-300" />
+                                        <div className="absolute top-0 right-0 w-36 h-36 bg-danger/5 rounded-full  group-hover:bg-danger/10 transition-all duration-300" />
                                         
                                         <div className="relative z-10 flex flex-col h-full justify-between">
                                             <div>
@@ -3186,7 +3183,7 @@ export default function InteractiveMapV2({
                                                     </div>
                                                 </div>
 
-                                                <h3 className="text-foreground font-black text-2xl md:text-3xl uppercase tracking-tight mb-1 group-hover:text-danger transition-colors">Sigil-Bomb</h3>
+                                                <h3 className="text-foreground font-bold text-2xl md:text-3xl uppercase tracking-tight mb-1 group-hover:text-danger transition-colors">Sigil-Bomb</h3>
                                                 <div className="mb-4">
                                                     <span className="text-danger/70 text-xs font-bold uppercase tracking-wider">"L'art explosif des Roublards"</span>
                                                 </div>
@@ -3201,7 +3198,7 @@ export default function InteractiveMapV2({
                                                 {getGameStatus('bomb').isEnabled ? (
                                                     <a 
                                                         href={`/dashboard/${guildId}/mini-jeux/sigil-bomb`}
-                                                        className="w-full py-3.5 rounded-xl bg-danger hover:bg-danger text-danger-foreground font-bold uppercase text-xs tracking-wider shadow-lg shadow-red-600/20 transition-all flex items-center justify-center gap-2 text-center active:scale-95"
+                                                        className="w-full py-3.5 rounded-xl bg-danger hover:bg-danger text-danger-foreground font-bold uppercase text-xs tracking-wider   transition-all flex items-center justify-center gap-2 text-center active:scale-95"
                                                     >
                                                         <Plus size={16} /> Créer un Salon
                                                     </a>
@@ -3220,26 +3217,26 @@ export default function InteractiveMapV2({
                                 <motion.div
                                     initial={{ opacity: 0, scale: 0.98 }}
                                     animate={{ opacity: 1, scale: 1 }}
-                                    className="md:ml-10 bg-[#0a0f18]/80 backdrop-blur-3xl border border-border rounded-[2.5rem] p-8 flex flex-col shadow-2xl relative overflow-hidden min-h-[600px]"
+                                    className="md:ml-10 bg-background  border border-border rounded-lg p-8 flex flex-col  relative overflow-hidden min-h-[600px]"
                                 >
-                                    <div className="absolute top-0 right-0 w-64 h-64 bg-warning/5 rounded-full blur-[150px] pointer-events-none" />
+                                    <div className="absolute top-0 right-0 w-64 h-64 bg-warning/5 rounded-full  pointer-events-none" />
 
                                     <div className="flex flex-col md:flex-row items-center justify-between gap-6 mb-10 pb-10 border-b border-border">
                                         <div className="flex flex-col">
-                                            <h3 className="text-foreground font-black text-3xl md:text-4xl uppercase italic tracking-tighter mb-2">L'Élite des Sigils</h3>
+                                            <h3 className="text-foreground font-bold text-3xl md:text-4xl uppercase  tracking-tighter mb-2">L'Élite des Sigils</h3>
                                             <div className="px-4 py-1.5 rounded-full bg-warning/10 border border-warning/20 flex items-center justify-center gap-2 self-start">
                                                 <Trophy size={14} className="text-warning" />
-                                                <span className="text-warning text-caption font-black uppercase tracking-widest">Hall of Fame</span>
+                                                <span className="text-warning text-caption font-bold uppercase tracking-wide">Hall of Fame</span>
                                             </div>
                                         </div>
 
-                                        <div className="flex gap-2 p-1.5 bg-black/40 rounded-2xl border border-border">
+                                        <div className="flex gap-2 p-1.5 bg-background/40 rounded-lg border border-border">
                                             <button
                                                 onClick={() => setLadderGame('guesser')}
                                                 className={cn(
-                                                    "px-6 py-2.5 rounded-xl text-xs font-black uppercase italic transition-all flex items-center gap-2",
+                                                    "px-6 py-2.5 rounded-xl text-xs font-bold uppercase  transition-all flex items-center gap-2",
                                                     ladderGame === 'guesser' 
-                                                        ? "bg-success text-success-foreground shadow-lg shadow-success/20" 
+                                                        ? "bg-success text-success-foreground  " 
                                                         : "text-muted-foreground hover:text-foreground"
                                                 )}
                                             >
@@ -3249,9 +3246,9 @@ export default function InteractiveMapV2({
                                             <button
                                                 onClick={() => setLadderGame('bomb')}
                                                 className={cn(
-                                                    "px-6 py-2.5 rounded-xl text-xs font-black uppercase italic transition-all flex items-center gap-2",
+                                                    "px-6 py-2.5 rounded-xl text-xs font-bold uppercase  transition-all flex items-center gap-2",
                                                     ladderGame === 'bomb' 
-                                                        ? "bg-danger text-danger-foreground shadow-lg shadow-danger/20" 
+                                                        ? "bg-danger text-danger-foreground  " 
                                                         : "text-muted-foreground hover:text-foreground"
                                                 )}
                                             >
@@ -3260,11 +3257,11 @@ export default function InteractiveMapV2({
                                             </button>
                                         </div>
 
-                                        <div className="flex gap-2 p-1.5 bg-black/40 rounded-2xl border border-border">
+                                        <div className="flex gap-2 p-1.5 bg-background/40 rounded-lg border border-border">
                                             <button
                                                 onClick={() => setLadderType('all_time')}
                                                 className={cn(
-                                                    "px-6 py-2.5 rounded-xl text-caption font-black uppercase transition-all",
+                                                    "px-6 py-2.5 rounded-xl text-caption font-bold uppercase transition-all",
                                                     ladderType === 'all_time' ? 'bg-elevated text-foreground' : 'text-muted-foreground hover:text-foreground'
                                                 )}
                                             >
@@ -3273,7 +3270,7 @@ export default function InteractiveMapV2({
                                             <button
                                                 onClick={() => setLadderType('month')}
                                                 className={cn(
-                                                    "px-6 py-2.5 rounded-xl text-caption font-black uppercase transition-all",
+                                                    "px-6 py-2.5 rounded-xl text-caption font-bold uppercase transition-all",
                                                     ladderType === 'month' ? 'bg-elevated text-foreground' : 'text-muted-foreground hover:text-foreground'
                                                 )}
                                             >
@@ -3284,7 +3281,7 @@ export default function InteractiveMapV2({
 
                                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6 overflow-y-auto pr-2 custom-scrollbar flex-1 pb-10">
                                          {isLoadingLadder ? (
-                                            <div className="col-span-full h-64 flex flex-col items-center justify-center text-muted-foreground font-black uppercase text-sm animate-pulse gap-4">
+                                            <div className="col-span-full h-64 flex flex-col items-center justify-center text-muted-foreground font-bold uppercase text-sm animate-pulse gap-4">
                                                 <div className="w-12 h-12 border-4 border-warning/20 border-t-warning rounded-full animate-spin" />
                                                 Chargement du Panthéon...
                                             </div>
@@ -3296,33 +3293,33 @@ export default function InteractiveMapV2({
                                                     transition={{ delay: index * 0.05 }}
                                                     key={entry.userId || entry.id} 
                                                     className={cn(
-                                                        "p-6 rounded-[2rem] flex items-center justify-between group transition-all relative overflow-hidden",
+                                                        "p-6 rounded-lg flex items-center justify-between group transition-all relative overflow-hidden",
                                                         index === 0 
-                                                            ? "bg-gradient-to-br from-warning/20 to-transparent border border-warning/30 shadow-[0_20px_40px_-10px_rgba(245,158,11,0.1)]" 
+                                                            ? "bg-gradient-to-br from-warning/20 to-transparent border border-warning/30 " 
                                                             : "bg-surface border border-border hover:bg-surface hover:border-border"
                                                     )}
                                                 >
                                                     <div className="flex items-center gap-5 min-w-0 pr-2">
                                                         <div className={cn(
-                                                            "w-12 h-12 rounded-2xl flex items-center justify-center font-black text-lg italic shrink-0",
-                                                            index === 0 ? "bg-warning text-warning-foreground shadow-xl shadow-warning/40" :
-                                                            index === 1 ? "bg-surface text-foreground shadow-xl shadow-muted/20" :
-                                                            index === 2 ? "bg-warning text-warning-foreground shadow-xl shadow-warning/20" :
+                                                            "w-12 h-12 rounded-lg flex items-center justify-center font-bold text-lg  shrink-0",
+                                                            index === 0 ? "bg-warning text-warning-foreground  " :
+                                                            index === 1 ? "bg-surface text-foreground" :
+                                                            index === 2 ? "bg-warning text-warning-foreground  " :
                                                             "text-muted-foreground bg-surface border border-border"
                                                         )}>
                                                             {index === 0 ? <img src="/assets/dofus/game-icons/crown.png" alt="1er" className="w-5 h-5 object-contain" /> : index + 1}
                                                         </div>
                                                         <div className="flex flex-col min-w-0">
                                                             <div className="flex items-center gap-2">
-                                                                <span className="text-foreground font-black text-sm uppercase italic truncate">{entry.userName}</span>
+                                                                <span className="text-foreground font-bold text-sm uppercase  truncate">{entry.userName}</span>
                                                                 {index < 3 && <div className="w-1.5 h-1.5 rounded-full bg-warning animate-pulse shrink-0" />}
                                                             </div>
-                                                            <span className="text-muted-foreground text-caption font-black uppercase tracking-[0.2em]">{ladderGame === 'guesser' ? 'Explorateur' : 'Artificier'}</span>
+                                                            <span className="text-muted-foreground text-caption font-bold uppercase tracking-[0.2em]">{ladderGame === 'guesser' ? 'Explorateur' : 'Artificier'}</span>
                                                         </div>
                                                     </div>
                                                     <div className="text-right shrink-0">
                                                         <div className={cn(
-                                                            "font-black text-lg italic whitespace-nowrap",
+                                                            "font-bold text-lg  whitespace-nowrap",
                                                             index === 0 ? "text-warning" : "text-muted-foreground"
                                                         )}>
                                                             {entry.bestScore || 0} 
@@ -3332,7 +3329,7 @@ export default function InteractiveMapV2({
                                                 </motion.div>
                                             ))
                                         ) : (
-                                            <div className="col-span-full h-64 flex flex-col items-center justify-center text-foreground/5 font-black uppercase text-sm italic text-center p-10 gap-4">
+                                            <div className="col-span-full h-64 flex flex-col items-center justify-center text-foreground/5 font-bold uppercase text-sm  text-center p-10 gap-4">
                                                 <Trophy size={48} className="opacity-10" />
                                                 Le Panthéon est encore vide...
                                             </div>
@@ -3347,31 +3344,31 @@ export default function InteractiveMapV2({
 
                 {/* --- ACTIVE SESSION LOBBY --- */}
                 {activeSession && activeTab === 'games' && gamePhase === 'idle' && (
-                    <div className="absolute inset-0 z-[950] bg-black/80 backdrop-blur-xl flex items-center justify-center p-4 md:p-6 overflow-hidden">
+                    <div className="absolute inset-0 z-[950] bg-background/80  flex items-center justify-center p-4 md:p-6 overflow-hidden">
                         <motion.div
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}
-                            className="max-w-6xl w-full h-full md:max-h-full md:aspect-video bg-elevated border border-border rounded-[2rem] md:rounded-[3rem] flex flex-col md:flex-row shadow-[0_50px_100px_rgba(0,0,0,0.8)] overflow-hidden relative"
+                            className="max-w-6xl w-full h-full md:max-h-full md:aspect-video bg-elevated border border-border rounded-lg md:rounded-lg flex flex-col md:flex-row  overflow-hidden relative"
                         >
                             {/* Lobby Sidebar */}
-                            <div className="w-full md:w-80 h-1/2 md:h-full border-b md:border-b-0 md:border-r border-border p-6 md:p-10 bg-black/40 flex flex-col justify-between relative shrink-0">
+                            <div className="w-full md:w-80 h-1/2 md:h-full border-b md:border-b-0 md:border-r border-border p-6 md:p-10 bg-background/40 flex flex-col justify-between relative shrink-0">
                                 <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-success/5 to-transparent pointer-events-none" />
                                 <div className="relative z-10">
                                     <div className="flex items-center gap-3 mb-8">
                                         <div className="w-3 h-3 rounded-full bg-success " />
-                                        <h2 className="text-foreground font-black text-3xl uppercase italic leading-none tracking-tight">Salon</h2>
+                                        <h2 className="text-foreground font-bold text-3xl uppercase  leading-none tracking-tight">Salon</h2>
                                     </div>
 
                                     {!isSoloMode && (
                                         <div className="mb-8">
-                                            <span className="text-muted-foreground text-caption font-black uppercase tracking-[0.2em] block mb-3 pl-1">Invitation</span>
+                                            <span className="text-muted-foreground text-caption font-bold uppercase tracking-[0.2em] block mb-3 pl-1">Invitation</span>
                                             <button
                                                 onClick={() => {
                                                     const url = buildGuesserRoomShareUrl(window.location.origin, guildId, activeSession.id);
                                                     navigator.clipboard.writeText(url);
                                                     toast.success("Lien copié !");
                                                 }}
-                                                className="group flex items-center gap-3 px-5 py-4 rounded-2xl bg-surface border border-border hover:bg-elevated hover:border-success/30 transition-all w-full"
+                                                className="group flex items-center gap-3 px-5 py-4 rounded-lg bg-surface border border-border hover:bg-elevated hover:border-success/30 transition-all w-full"
                                             >
                                                 <Copy size={14} className="text-success" />
                                                 <span className="text-muted-foreground font-bold text-caption uppercase truncate">Copié le lien</span>
@@ -3381,10 +3378,10 @@ export default function InteractiveMapV2({
 
                                     <div className="space-y-6 flex-1 overflow-y-auto pr-2 custom-scrollbar">
                                         <div className="flex flex-wrap gap-2">
-                                            <div className="px-4 py-2 bg-success/10 border border-success/20 rounded-xl text-success text-caption font-black uppercase italic">
+                                            <div className="px-4 py-2 bg-success/10 border border-success/20 rounded-xl text-success text-caption font-bold uppercase ">
                                                 {isSoloMode ? "Mode Solo" : `${activeSession.participants?.filter((p: any) => !p.isSpectator).length || 0} / 8 Joueurs`}
                                             </div>
-                                            <div className="px-4 py-2 bg-info/10 border border-info/20 rounded-xl text-info text-caption font-black uppercase italic flex items-center gap-2">
+                                            <div className="px-4 py-2 bg-info/10 border border-info/20 rounded-xl text-info text-caption font-bold uppercase  flex items-center gap-2">
                                                 {(activeSession.gameMode === 'SPECIAL') ? 'Mode Spécial' : 'Mode Normal'}
                                                 {(activeSession.gameMode === 'SPECIAL') && <Clock size={10} className="text-info" />}
                                             </div>
@@ -3392,7 +3389,7 @@ export default function InteractiveMapV2({
                                         {activeSession.hostId === currentUserId && (
                                             <div className="space-y-6">
                                                 <div className="pt-6 border-t border-border">
-                                                    <span className="text-muted-foreground text-caption font-black uppercase tracking-[0.2em] block mb-4 pl-1">Rounds</span>
+                                                    <span className="text-muted-foreground text-caption font-bold uppercase tracking-[0.2em] block mb-4 pl-1">Rounds</span>
                                                     <div className="grid grid-cols-4 gap-2">
                                                         {[3, 5, 10, 20].map(r => (
                                                             <button
@@ -3402,7 +3399,7 @@ export default function InteractiveMapV2({
                                                                     socket?.emit("geoguesser:room:settings", { maxRounds: r });
                                                                     setActiveSession({ ...activeSession, maxRounds: r });
                                                                 }}
-                                                                className={`py-2 rounded-xl text-caption font-black transition-colors ${activeSession.maxRounds === r ? 'bg-success text-success-foreground' : 'bg-surface text-foreground/70 hover:bg-elevated'}`}
+                                                                className={`py-2 rounded-xl text-caption font-bold transition-colors ${activeSession.maxRounds === r ? 'bg-success text-success-foreground' : 'bg-surface text-foreground/70 hover:bg-elevated'}`}
                                                             >
                                                                 {r}
                                                             </button>
@@ -3410,7 +3407,7 @@ export default function InteractiveMapV2({
                                                     </div>
                                                 </div>
                                                 <div className="pt-6 border-t border-border">
-                                                    <span className="text-muted-foreground text-caption font-black uppercase tracking-[0.2em] block mb-4 pl-1">Mode de Jeu</span>
+                                                    <span className="text-muted-foreground text-caption font-bold uppercase tracking-[0.2em] block mb-4 pl-1">Mode de Jeu</span>
                                                     <div className="grid grid-cols-2 gap-2">
                                                         <button
                                                             onClick={(e) => {
@@ -3419,7 +3416,7 @@ export default function InteractiveMapV2({
                                                                 socket?.emit("geoguesser:room:settings", { gameMode: m });
                                                                 setActiveSession({ ...activeSession, gameMode: m });
                                                             }}
-                                                            className={`py-3 rounded-xl text-caption font-black uppercase transition-colors ${(!activeSession.gameMode || activeSession.gameMode === 'NORMAL') ? 'bg-info text-info-foreground' : 'bg-surface text-foreground/70 hover:bg-elevated'}`}
+                                                            className={`py-3 rounded-xl text-caption font-bold uppercase transition-colors ${(!activeSession.gameMode || activeSession.gameMode === 'NORMAL') ? 'bg-info text-info-foreground' : 'bg-surface text-foreground/70 hover:bg-elevated'}`}
                                                         >
                                                             Normal
                                                         </button>
@@ -3430,7 +3427,7 @@ export default function InteractiveMapV2({
                                                                 socket?.emit("geoguesser:room:settings", { gameMode: m });
                                                                 setActiveSession({ ...activeSession, gameMode: m });
                                                             }}
-                                                            className={`py-3 rounded-xl text-caption font-black uppercase transition-colors ${activeSession.gameMode === 'SPECIAL' ? 'bg-info text-info-foreground' : 'bg-surface text-foreground/70 hover:bg-elevated'}`}
+                                                            className={`py-3 rounded-xl text-caption font-bold uppercase transition-colors ${activeSession.gameMode === 'SPECIAL' ? 'bg-info text-info-foreground' : 'bg-surface text-foreground/70 hover:bg-elevated'}`}
                                                         >
                                                             Spécial
                                                         </button>
@@ -3439,7 +3436,7 @@ export default function InteractiveMapV2({
                                                         <motion.p
                                                             initial={{ opacity: 0, x: -10 }}
                                                             animate={{ opacity: 1, x: 0 }}
-                                                            className="mt-4 text-caption text-warning font-black uppercase italic tracking-[0.2em] pl-1 flex items-center gap-2"
+                                                            className="mt-4 text-caption text-warning font-bold uppercase  tracking-[0.2em] pl-1 flex items-center gap-2"
                                                         >
                                                             <Clock size={10} className="animate-bounce" />
                                                             Défi : 10 secondes par round
@@ -3454,7 +3451,7 @@ export default function InteractiveMapV2({
                                 <div className="flex items-center gap-2 mt-6">
                                     <button
                                         onClick={handleLeaveSession}
-                                        className="flex-1 py-5 rounded-2xl bg-danger/10 text-danger font-black uppercase text-caption italic hover:bg-danger hover:text-danger-foreground transition-all border border-danger/10 shadow-lg active:scale-95 flex items-center justify-center gap-2"
+                                        className="flex-1 py-5 rounded-lg bg-danger/10 text-danger font-bold uppercase text-caption  hover:bg-danger hover:text-danger-foreground transition-all border border-danger/10  active:scale-95 flex items-center justify-center gap-2"
                                     >
                                         <LogOut size={14} />
                                         <span>{activeSession.hostId === currentUserId ? 'Dissoudre' : 'Quitter'}</span>
@@ -3466,10 +3463,10 @@ export default function InteractiveMapV2({
                             <div className="flex-1 p-6 lg:p-10 flex flex-col relative bg-background h-full overflow-hidden">
                                 <div className="flex flex-col sm:flex-row items-center justify-between mb-6 gap-4 border-b border-border pb-6 shrink-0">
                                     <div className="flex flex-col w-full sm:w-auto">
-                                        <h3 className="text-muted-foreground font-black uppercase text-caption tracking-widest">Participants connectés</h3>
+                                        <h3 className="text-muted-foreground font-bold uppercase text-caption tracking-wide">Participants connectés</h3>
                                         <div className="flex items-center gap-2 mt-1">
                                             <div className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
-                                            <span className="text-success/60 text-caption font-black uppercase tracking-widest italic">
+                                            <span className="text-success/60 text-caption font-bold uppercase tracking-wide ">
                                                 {activeSession.participants?.filter((p: any) => !p.isSpectator).length || 0} / 8 Places occupées
                                             </span>
                                         </div>
@@ -3479,10 +3476,10 @@ export default function InteractiveMapV2({
                                             onClick={handleStartRoomGame}
                                             disabled={!isSoloMode && (activeSession.participants?.filter((p: any) => !p.isSpectator).length || 0) < 2}
                                             className={cn(
-                                                "w-full sm:w-auto px-10 py-4 rounded-2xl text-foreground font-black uppercase text-xs sm:text-sm italic shadow-[0_15px_30px_-5px_rgba(16,185,129,0.5)] transition-all active:scale-95 flex items-center justify-center gap-3 border shrink-0",
+                                                "w-full sm:w-auto px-10 py-4 rounded-lg text-foreground font-bold uppercase text-xs sm:text-sm   transition-all active:scale-95 flex items-center justify-center gap-3 border shrink-0",
                                                 (!isSoloMode && (activeSession.participants?.filter((p: any) => !p.isSpectator).length || 0) < 2)
                                                     ? "bg-elevated border-border opacity-50 cursor-not-allowed grayscale"
-                                                    : "bg-success border-success hover:-translate-y-1 hover:shadow-[0_25px_45px_-5px_rgba(16,185,129,0.6)]"
+                                                    : "bg-success border-success hover:-translate-y-1"
                                             )}
                                         >
                                             <Play size={16} fill="currentColor" className="shrink-0" />
@@ -3493,12 +3490,12 @@ export default function InteractiveMapV2({
 
                                 {/* Spectators Section */}
                                 {activeSession.participants?.filter((p: any) => p.isSpectator && p.isConnected).length > 0 && (
-                                    <div className="mb-8 flex items-center gap-4 bg-success/5 border border-success/20 p-4 rounded-3xl animate-in fade-in slide-in-from-top-2 duration-300">
+                                    <div className="mb-8 flex items-center gap-4 bg-success/5 border border-success/20 p-4 rounded-xl animate-in fade-in slide-in-from-top-2 duration-300">
                                         <div className="flex flex-col shrink-0 pr-4 border-r border-success/10">
-                                            <span className="text-success font-black uppercase text-caption tracking-widest mb-0.5 mt-0.5">
+                                            <span className="text-success font-bold uppercase text-caption tracking-wide mb-0.5 mt-0.5">
                                                 En observation
                                             </span>
-                                            <span className="text-success/40 text-caption font-bold uppercase italic whitespace-nowrap">
+                                            <span className="text-success/40 text-caption font-bold uppercase  whitespace-nowrap">
                                                 {activeSession.participants?.filter((p: any) => p.isSpectator && p.isConnected).length} spectateur(s)
                                             </span>
                                         </div>
@@ -3509,11 +3506,11 @@ export default function InteractiveMapV2({
                                                     className="relative group shrink-0"
                                                     title={`${s.userName} regarde la partie`}
                                                 >
-                                                    <div className="w-10 h-10 rounded-2xl border-2 border-background bg-surface flex items-center justify-center overflow-hidden  hover:-translate-y-1 transition-all z-10 hover:z-20 relative shadow-xl">
+                                                    <div className="w-10 h-10 rounded-lg border-2 border-background bg-surface flex items-center justify-center overflow-hidden  hover:-translate-y-1 transition-all z-10 hover:z-20 relative ">
                                                         <MemberAvatar
                                                             src={s.userAvatar}
                                                             name={s.userName}
-                                                            fallbackClassName="text-muted-foreground font-black text-caption uppercase italic"
+                                                            fallbackClassName="text-muted-foreground font-bold text-caption uppercase "
                                                         />
                                                         <div className="absolute inset-0 bg-success/10" />
                                                     </div>
@@ -3521,7 +3518,7 @@ export default function InteractiveMapV2({
                                             ))}
                                         </div>
                                         <div className="flex-1 text-right">
-                                            <span className="text-success/30 text-caption font-black uppercase italic tracking-tighter">Ils guettent vos faits et gestes...</span>
+                                            <span className="text-success/30 text-caption font-bold uppercase  tracking-tighter">Ils guettent vos faits et gestes...</span>
                                         </div>
                                     </div>
                                 )}
@@ -3532,21 +3529,21 @@ export default function InteractiveMapV2({
                                             initial={{ opacity: 0, x: -10 }}
                                             animate={{ opacity: 1, x: 0 }}
                                             key={p.userId}
-                                            className="p-6 rounded-[2.5rem] bg-surface border border-border flex items-center gap-5 hover:bg-surface hover:border-success/30 transition-all group"
+                                            className="p-6 rounded-lg bg-surface border border-border flex items-center gap-5 hover:bg-surface hover:border-success/30 transition-all group"
                                         >
-                                            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-success/20 to-success/5 flex items-center justify-center border border-success/20 group- transition-transform overflow-hidden">
+                                            <div className="w-14 h-14 rounded-lg bg-gradient-to-br from-success/20 to-success/5 flex items-center justify-center border border-success/20 group- transition-transform overflow-hidden">
                                                 <MemberAvatar
                                                     src={p.userAvatar}
                                                     name={p.userName}
-                                                    fallbackClassName="text-success font-black text-lg italic"
+                                                    fallbackClassName="text-success font-bold text-lg "
                                                 />
                                             </div>
                                             <div className="flex flex-col">
                                                 <div className="flex items-center gap-2">
-                                                    <span className="text-foreground font-black text-sm uppercase italic tracking-tight">{p.userName}</span>
+                                                    <span className="text-foreground font-bold text-sm uppercase  tracking-tight">{p.userName}</span>
                                                 </div>
                                                 {p.userId === activeSession.hostId && (
-                                                    <span className="text-success text-caption font-black uppercase tracking-widest mt-1 flex items-center gap-2">
+                                                    <span className="text-success text-caption font-bold uppercase tracking-wide mt-1 flex items-center gap-2">
                                                         <Crown size={10} /> Maitre du Salon
                                                     </span>
                                                 )}
@@ -3555,12 +3552,12 @@ export default function InteractiveMapV2({
                                     ))}
 
                                     {(!isSoloMode && Array.from({ length: Math.max(0, 8 - (activeSession.participants?.filter((p: any) => !p.isSpectator).length || 0)) }).map((_, i) => (
-                                        <div key={`empty-${i}`} className="p-6 rounded-[2.5rem] bg-surface border border-dashed border-border flex items-center gap-5 opacity-40">
-                                            <div className="w-14 h-14 rounded-2xl border border-dashed border-border flex items-center justify-center">
+                                        <div key={`empty-${i}`} className="p-6 rounded-lg bg-surface border border-dashed border-border flex items-center gap-5 opacity-40">
+                                            <div className="w-14 h-14 rounded-lg border border-dashed border-border flex items-center justify-center">
                                                 <div className="w-2 h-2 rounded-full bg-surface" />
                                             </div>
                                             <div className="flex flex-col">
-                                                <span className="text-muted-foreground font-black uppercase text-caption tracking-widest italic">Libre</span>
+                                                <span className="text-muted-foreground font-bold uppercase text-caption tracking-wide ">Libre</span>
                                             </div>
                                         </div>
                                     )))}
@@ -3573,7 +3570,7 @@ export default function InteractiveMapV2({
                                             onClick={handleStartRoomGame}
                                             disabled={!isSoloMode && (activeSession.participants?.filter((p: any) => !p.isSpectator).length || 0) < 2}
                                             className={cn(
-                                                "w-full py-5 rounded-[2rem] text-foreground font-black uppercase text-sm italic shadow-2xl transition-all active:scale-95 flex items-center justify-center gap-4 border",
+                                                "w-full py-5 rounded-lg text-foreground font-bold uppercase text-sm   transition-all active:scale-95 flex items-center justify-center gap-4 border",
                                                 (!isSoloMode && (activeSession.participants?.filter((p: any) => !p.isSpectator).length || 0) < 2)
                                                     ? "bg-elevated border-border opacity-50 grayscale cursor-not-allowed"
                                                     : "bg-success border-success"
@@ -3599,7 +3596,7 @@ export default function InteractiveMapV2({
                             transition={{ duration: 0.25 }}
                             className="fixed inset-x-0 top-6 z-[2600] flex justify-center px-4 pointer-events-none"
                         >
-                            <div className="pointer-events-auto bg-elevated border border-warning/30 rounded-2xl px-5 py-4 shadow-2xl flex items-center gap-4 max-w-lg w-full">
+                            <div className="pointer-events-auto bg-elevated border border-warning/30 rounded-lg px-5 py-4  flex items-center gap-4 max-w-lg w-full">
                                 <div className="w-10 h-10 rounded-full bg-warning/15 border border-warning/30 flex items-center justify-center shrink-0">
                                     <Users size={18} className="text-warning" />
                                 </div>
@@ -3630,7 +3627,7 @@ export default function InteractiveMapV2({
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
-                            className="absolute inset-0 z-[2500] bg-black/80 backdrop-blur-3xl flex items-center justify-center"
+                            className="absolute inset-0 z-[2500] bg-background/80  flex items-center justify-center"
                         >
                             <motion.div
                                 key={timeLeft}
@@ -3640,10 +3637,10 @@ export default function InteractiveMapV2({
                                 transition={{ duration: 0.5, ease: "backOut" }}
                                 className="flex flex-col items-center"
                             >
-                                <span className="text-[180px] font-black italic text-success drop-shadow-[0_0_50px_rgba(16,185,129,0.5)] leading-none">
+                                <span className="text-[180px] font-bold  text-success  leading-none">
                                     {timeLeft}
                                 </span>
-                                <span className="text-muted-foreground font-black uppercase tracking-widest text-xl mt-4 italic">
+                                <span className="text-muted-foreground font-bold uppercase tracking-wide text-xl mt-4 ">
                                     Préparez-vous
                                 </span>
                             </motion.div>
@@ -3659,17 +3656,17 @@ export default function InteractiveMapV2({
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
                             onClick={() => setShowRules(false)}
-                            className="fixed inset-0 z-[3000] bg-black/90 backdrop-blur-2xl flex items-center justify-center p-8"
+                            className="fixed inset-0 z-[3000] bg-background/90  flex items-center justify-center p-8"
                         >
                             <motion.div
                                 initial={{ scale: 0.9, y: 30 }}
                                 animate={{ scale: 1, y: 0 }}
                                 exit={{ scale: 0.9, y: 30 }}
                                 onClick={e => e.stopPropagation()}
-                                className="max-w-xl w-full bg-elevated border border-border rounded-[3rem] p-12 relative overflow-hidden"
+                                className="max-w-xl w-full bg-elevated border border-border rounded-lg p-12 relative overflow-hidden"
                             >
-                                <div className="absolute top-0 right-0 w-32 h-32 bg-info/10 rounded-full blur-[100px] pointer-events-none" />
-                                <h2 className="text-foreground font-black text-4xl uppercase italic mb-8 tracking-tighter">Règles du SigilGuesser</h2>
+                                <div className="absolute top-0 right-0 w-32 h-32 bg-info/10 rounded-full  pointer-events-none" />
+                                <h2 className="text-foreground font-bold text-4xl uppercase  mb-8 tracking-tighter">Règles du SigilGuesser</h2>
                                 <div className="space-y-6">
                                     {[
                                         { t: "Objectif", d: "Trouvez l'emplacement exact de l'image affichée sur la carte." },
@@ -3678,11 +3675,11 @@ export default function InteractiveMapV2({
                                         { t: "Multi-Mondes", d: "Attention ! La cible peut être sur Incarnam, Pandala ou d'autres mondes." }
                                     ].map((rule, i) => (
                                         <div key={i} className="flex gap-5">
-                                            <div className="w-8 h-8 rounded-lg bg-info/10 flex items-center justify-center text-info font-black italic shrink-0">
+                                            <div className="w-8 h-8 rounded-lg bg-info/10 flex items-center justify-center text-info font-bold  shrink-0">
                                                 {i + 1}
                                             </div>
                                             <div>
-                                                <h4 className="text-foreground font-black text-xs uppercase italic mb-1">{rule.t}</h4>
+                                                <h4 className="text-foreground font-bold text-xs uppercase  mb-1">{rule.t}</h4>
                                                 <p className="text-muted-foreground text-caption font-medium leading-relaxed">{rule.d}</p>
                                             </div>
                                         </div>
@@ -3690,7 +3687,7 @@ export default function InteractiveMapV2({
                                 </div>
                                 <button
                                     onClick={() => setShowRules(false)}
-                                    className="mt-12 w-full py-5 rounded-2xl bg-surface text-muted-foreground font-black uppercase text-xs italic hover:bg-elevated hover:text-foreground transition-all border border-border"
+                                    className="mt-12 w-full py-5 rounded-lg bg-surface text-muted-foreground font-bold uppercase text-xs  hover:bg-elevated hover:text-foreground transition-all border border-border"
                                 >
                                     J'ai compris
                                 </button>
@@ -3739,12 +3736,12 @@ export default function InteractiveMapV2({
                                     y: 0
                                 }}
                                 exit={{ scale: 0, opacity: 0, y: 100 }}
-                                className="bg-elevated/95 backdrop-blur-3xl border-4 border-success/50 rounded-[4rem] px-24 py-20 flex flex-col items-center gap-10 shadow-[0_60px_120px_rgba(16,185,129,0.4)] relative"
+                                className="bg-elevated/95  border-4 border-success/50 rounded-lg px-24 py-20 flex flex-col items-center gap-10  relative"
                             >
                                 {/* Bouton fermer — ferme la célébration immédiatement */}
                                 <button
                                     onClick={() => setShowPerfectCelebration(false)}
-                                    className="absolute top-5 right-5 z-10 w-12 h-12 rounded-full bg-surface border border-border-strong text-success-foreground flex items-center justify-center hover:bg-success hover:text-success-foreground hover:border-success shadow-lg active:scale-90 pointer-events-auto transition-all"
+                                    className="absolute top-5 right-5 z-10 w-12 h-12 rounded-full bg-surface border border-border-strong text-success-foreground flex items-center justify-center hover:bg-success hover:text-success-foreground hover:border-success  active:scale-90 pointer-events-auto transition-all"
                                     title="Fermer"
                                     aria-label="Fermer la célébration"
                                 >
@@ -3762,10 +3759,10 @@ export default function InteractiveMapV2({
                                 </motion.div>
                                 
                                 <div className="text-center">
-                                    <h1 className="text-7xl font-black text-foreground uppercase italic tracking-tighter mb-3 drop-shadow-[0_10px_10px_rgba(0,0,0,1)]">
+                                    <h1 className="text-7xl font-bold text-foreground uppercase  tracking-tighter mb-3 ">
                                         MAP EXACTE !
                                     </h1>
-                                    <p className="text-success font-black text-2xl uppercase tracking-widest animate-pulse">
+                                    <p className="text-success font-bold text-2xl uppercase tracking-wide animate-pulse">
                                         +250 PTS BONUS
                                     </p>
                                 </div>
@@ -3773,10 +3770,10 @@ export default function InteractiveMapV2({
                                 <motion.div
                                     animate={{ y: [0, -12, 0] }}
                                     transition={{ repeat: Infinity, duration: 1.5 }}
-                                    className="flex items-center gap-4 bg-surface border border-border px-8 py-4 rounded-full shadow-2xl"
+                                    className="flex items-center gap-4 bg-surface border border-border px-8 py-4 rounded-full "
                                 >
                                     <Trophy className="text-warning" size={32} />
-                                    <span className="text-foreground font-black text-2xl italic tracking-tight">LE GÉNIE D'AMAKNA</span>
+                                    <span className="text-foreground font-bold text-2xl  tracking-tight">LE GÉNIE D'AMAKNA</span>
                                 </motion.div>
                             </motion.div>
                         </motion.div>

@@ -36,6 +36,12 @@ interface HarvestRouteOverlayProps {
 // ── Cache de pathfinding mémoire pour garantir 120 FPS ──
 const pathCache = new Map<string, [number, number][]>();
 
+/** Lit un jeton de la DA Gouache sur le conteneur Leaflet (jamais de couleur en dur). */
+function readMapToken(map: L.Map, token: string, fallbackToken: string): string {
+    const style = getComputedStyle(map.getContainer());
+    return style.getPropertyValue(token).trim() || style.getPropertyValue(fallbackToken).trim() || style.color;
+}
+
 /**
  * Routeur A* orthogonal sur la grille officielle Dofus.
  * Garantit que la route ne coupe jamais l'eau, les gouffres ou les murailles fermées.
@@ -218,16 +224,11 @@ export function HarvestRouteOverlay({
                 const isDimmed = !!activeCircuit;
 
                 const iconHtml = `
-                    <div class="relative flex items-center justify-center cursor-pointer group hover:scale-115 transition-all ${
-                        isDimmed ? 'opacity-40 hover:opacity-90' : 'opacity-100'
-                    }" title="${cell.resources.map(r => `${r.count}x ${r.name}`).join(', ')} [${cell.x}, ${cell.y}]">
-                        <div class="${isDimmed ? 'w-5 h-5' : 'w-6 h-6'} rounded-full bg-black/85 border ${isDimmed ? 'border-white/30' : 'border-white/60'} shadow flex items-center justify-center p-0.5">
-                            <img src="${mainRes.img}" class="${isDimmed ? 'w-3 h-3' : 'w-4 h-4'} object-contain" alt="" />
+                    <div class="da-map-marker ${isDimmed ? 'da-map-marker--dim' : ''}" title="${cell.resources.map(r => `${r.count}x ${r.name}`).join(', ')} [${cell.x}, ${cell.y}]">
+                        <div class="da-map-pin ${isDimmed ? 'da-map-pin--dim' : ''}">
+                            <img src="${mainRes.img}" alt="" />
                         </div>
-                        ${!isDimmed ? `
-                        <span class="absolute -bottom-1 -right-1 min-w-[14px] h-3.5 px-0.5 rounded-full bg-amber-500 text-black text-[8px] font-black flex items-center justify-center shadow border border-white leading-none">
-                            ${cell.total}
-                        </span>` : ''}
+                        ${!isDimmed ? `<span class="da-map-marker-count">${cell.total}</span>` : ''}
                     </div>
                 `;
 
@@ -244,7 +245,6 @@ export function HarvestRouteOverlay({
                     navigator.clipboard.writeText(cmd);
                     if (isOverlay) {
                         toast.success(`${cmd}`, {
-                            icon: '📍',
                             duration: 1200,
                             position: 'bottom-right',
                             className: 'text-xs !py-2 !px-3 !min-h-0'
@@ -321,21 +321,13 @@ export function HarvestRouteOverlay({
             }
         }
 
-        // Polyligne principale (vert émeraude)
+        // Polyligne principale (teinte d'accent de la DA, sans halo)
         if (routePoints.length > 1) {
             L.polyline(routePoints, {
-                color: "#10b981",
+                color: readMapToken(map, "--da-acc", "--da-ink"),
                 weight: 3.5,
                 opacity: 0.85,
                 dashArray: "6 4",
-                lineJoin: "round"
-            }).addTo(circuitLayerRef.current!);
-
-            // Halo lumineux derrière la ligne
-            L.polyline(routePoints, {
-                color: "#34d399",
-                weight: 8,
-                opacity: 0.2,
                 lineJoin: "round"
             }).addTo(circuitLayerRef.current!);
         }
@@ -345,15 +337,13 @@ export function HarvestRouteOverlay({
         if (zaapLatLng) {
             const zaapIcon = L.divIcon({
                 html: `
-                    <div class="flex flex-col items-center">
-                        <div class="w-9 h-9 rounded-full bg-emerald-950/95 border-2 border-emerald-400 flex items-center justify-center shadow-lg shadow-emerald-500/50">
-                            <img src="/assets/dofus/zaap.png" class="w-5 h-5 object-contain drop-shadow-[0_0_6px_rgba(52,211,153,0.9)]" alt="Start" />
+                    <div class="da-map-marker-zaap-wrap">
+                        <div class="da-map-marker-zaap">
+                            <img src="/assets/dofus/zaap.png" alt="Start" />
                         </div>
-                        <div class="mt-0.5 bg-black/90 text-emerald-300 text-[9px] font-black px-1.5 py-0.5 rounded border border-emerald-500/50 whitespace-nowrap shadow">
-                            DÉPART
-                        </div>
+                        <div class="da-map-marker-tag">DÉPART</div>
                     </div>`,
-                className: "circuit-zaap-marker",
+                className: "da-map-passage-marker",
                 iconSize: [36, 50],
                 iconAnchor: [18, 18]
             });
@@ -376,15 +366,11 @@ export function HarvestRouteOverlay({
             const isDone = completedStepIndices.has(i - 1);
 
             const iconHtml = `
-                <div class="flex flex-col items-center cursor-pointer group">
-                    <div class="w-6 h-6 rounded-full flex items-center justify-center shadow-md border-2 transition-all ${
-                        isDone
-                            ? "bg-emerald-600 border-emerald-300 text-white"
-                            : "bg-black/90 border-emerald-500 text-emerald-300 group-hover:border-emerald-300 group-hover:scale-110"
-                    }">
-                        <span class="text-[9px] font-black leading-none">${isDone ? "✓" : stepNum}</span>
+                <div class="da-map-marker-step-wrap">
+                    <div class="da-map-marker-step" data-done="${isDone ? "true" : "false"}">
+                        <span>${isDone ? "\\u2713" : stepNum}</span>
                     </div>
-                    ${step.count ? `<span class="mt-0.5 text-[8px] font-bold text-emerald-400 bg-black/80 px-1 rounded leading-none">${step.count}</span>` : ""}
+                    ${step.count ? `<span class="da-map-marker-step-count">${step.count}</span>` : ""}
                 </div>`;
 
             const icon = L.divIcon({
@@ -401,7 +387,6 @@ export function HarvestRouteOverlay({
                 navigator.clipboard.writeText(cmd);
                 if (isOverlay) {
                     toast.success(`${cmd}`, {
-                        icon: '📍',
                         duration: 1200,
                         position: 'bottom-right',
                         className: 'text-xs !py-2 !px-3 !min-h-0'

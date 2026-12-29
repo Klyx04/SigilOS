@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { getZoneMonsters, getBountiesForZone, getDungeonsForSubArea } from '@/server/actions/game-data-actions';
+import { getMapTileQuests, type MapTileQuest } from '@/server/actions/map-tile-actions';
 import { getZoneArchmonsters, getGuildOcreTrades } from '@/server/actions/ocre-actions';
 import { getBountyFiche, type BountyFichePayload } from '@/server/actions/bounty-actions';
 import { BountyFicheView } from '@/components/succes/BountyFicheView';
@@ -43,6 +44,8 @@ interface ZoneDetailModalProps {
 export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, worldId, subAreaId, mapId: mapIdProp, isPublic = false, onOpenDungeon }: ZoneDetailModalProps) {
     const isGuildMode = !isPublic && !!guildId;
     const resolvedMapId = mapIdProp ?? position?.mapId;
+    const tileX = position?.x;
+    const tileY = position?.y;
     const [activeTab, setActiveTab] = useState<string>("tuile");
     const [loading, setLoading] = useState(false);
     const [monsters, setMonsters] = useState<any>(null);
@@ -56,6 +59,8 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
     const [loadingBountyFiche, setLoadingBountyFiche] = useState(false);
     const [expandedBounties, setExpandedBounties] = useState<Record<string, boolean>>({});
     const [dungeons, setDungeons] = useState<any[]>([]);
+    const [quests, setQuests] = useState<MapTileQuest[]>([]);
+    const [questsLoading, setQuestsLoading] = useState(false);
     const [trades, setTrades] = useState<any[]>([]);
     const [tradesLoading, setTradesLoading] = useState(false);
     /** Fiche monstre interne ouverte depuis la carte (onglet Familles / Archimonstres). */
@@ -100,6 +105,30 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
             setActiveTab("tuile");
             setLoading(true);
             setTradesLoading(true);
+            setQuestsLoading(true);
+            setQuests([]);
+            let cancelled = false;
+
+            // Quêtes de la tuile : chargées en parallèle, sans bloquer les autres onglets.
+            getMapTileQuests({
+                mapId: resolvedMapId,
+                subAreaId,
+                posX: tileX,
+                posY: tileY,
+                guildId: isGuildMode ? guildId : undefined,
+                isPublic: !isGuildMode,
+            })
+                .then((qRes) => {
+                    if (cancelled) return;
+                    setQuests(qRes.success && qRes.data ? qRes.data.quests : []);
+                    setQuestsLoading(false);
+                })
+                .catch(() => {
+                    if (cancelled) return;
+                    setQuests([]);
+                    setQuestsLoading(false);
+                });
+
             // En mode public ou sans guilde, on charge les archis publics de la DB
             const archisPromise = getZoneArchmonsters(isGuildMode ? guildId : null, zoneName, subAreaId);
             const tradesPromise = isGuildMode
@@ -112,6 +141,7 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                 getDungeonsForSubArea(subAreaId),
                 tradesPromise,
             ]).then(([mRes, aRes, bRes, dRes, tRes]) => {
+                if (cancelled) return;
                 // Les avis viennent de la **sous-zone réelle** (dataset souverain, siphon
                 // DofusDB) : plus aucune fusion par nom de famille — c'est exactement ce qui
                 // faisait apparaître « Qil Bil » (Cimetière des Torturés) dans « Cimetière ».
@@ -144,12 +174,15 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                 setLoading(false);
                 setTradesLoading(false);
             }).catch(() => {
+                if (cancelled) return;
                 setError("Erreur de connexion");
                 setLoading(false);
                 setTradesLoading(false);
             });
+
+            return () => { cancelled = true; };
         }
-    }, [isOpen, zoneName, guildId, isGuildMode]);
+    }, [isOpen, zoneName, guildId, isGuildMode, subAreaId, resolvedMapId, tileX, tileY]);
 
     // Fiche de l'avis sélectionné dans l'onglet « Avis de recherche » (lecture locale
     // du siphon, aucun appel sortant) — rendue ensuite par `BountyFicheView`.
@@ -225,9 +258,12 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex flex-col gap-5">
                                 {/* Barre d'onglets : un seul segment (verre dépoli), aucune couleur pleine. */}
                                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
-                                    <TabsList className="h-auto bg-surface border border-border p-1 gap-0.5">
+                                    <TabsList className="h-auto flex-wrap bg-surface border border-border p-1 gap-0.5">
                                         <TabsTrigger value="tuile" className="rounded-md px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm flex items-center gap-2">
                                             <img src="/assets/dofus/map-layers/icon-zones-on.png" alt="" className="w-3.5 h-3.5 object-contain" /> Tuile HD
+                                        </TabsTrigger>
+                                        <TabsTrigger value="quetes" className="rounded-md px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm flex items-center gap-2">
+                                            <img src="/assets/dofus/icons/quest.png" alt="" className="w-3.5 h-3.5 object-contain" /> Quêtes
                                         </TabsTrigger>
                                         <TabsTrigger value="archis" className="rounded-md px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm flex items-center gap-2">
                                             <img src="/assets/icons/ocre.png" alt="" className="w-3.5 h-3.5 object-contain" /> Archimonstres
@@ -314,6 +350,12 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                         </span>
                                                         <span className="text-sm font-semibold tabular-nums text-foreground">{dungeons.length}</span>
                                                     </div>
+                                                    <div className="flex items-center justify-between">
+                                                        <span className="text-xs text-muted-foreground flex items-center gap-2">
+                                                            <img src="/assets/dofus/icons/quest.png" alt="" className="w-4 h-4 object-contain" /> Quêtes
+                                                        </span>
+                                                        <span className="text-sm font-semibold tabular-nums text-foreground">{questsLoading ? "…" : quests.length}</span>
+                                                    </div>
                                                 </div>
                                             </div>
 
@@ -351,9 +393,10 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                             )}
 
                                             {/* Accès rapide aux autres onglets — même grammaire sobre partout. */}
-                                            <div className="grid grid-cols-3 gap-2">
+                                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                                                 {([
                                                     { tab: "archis", label: "Archis", icon: "/assets/icons/ocre.png" },
+                                                    { tab: "quetes", label: "Quêtes", icon: "/assets/dofus/icons/quest.png" },
                                                     { tab: "bounties", label: "Avis", icon: "/assets/avis/avitons.png" },
                                                     { tab: "families", label: "Familles", icon: "/assets/dofus/game-icons/crossed-swords.png" },
                                                 ] as const).map((shortcut) => (
@@ -371,6 +414,101 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                             </div>
                                         </div>
                                     </div>
+                                </TabsContent>
+
+                                {/* TAB: QUÊTES DE LA TUILE */}
+                                <TabsContent value="quetes" className="m-0 space-y-4">
+                                    <div className="flex items-center justify-between border-b border-border/40 pb-2">
+                                        <span className="text-xs font-semibold text-muted-foreground flex items-center gap-2">
+                                            <img src="/assets/dofus/icons/quest.png" alt="" className="w-4 h-4 object-contain" />
+                                            Quêtes de la tuile ({questsLoading ? "…" : quests.length})
+                                        </span>
+                                    </div>
+                                    {questsLoading ? (
+                                        <div className="flex items-center justify-center gap-2 py-12 text-xs text-muted-foreground">
+                                            <Loader2 size={16} className="animate-spin" /> Chargement des quêtes…
+                                        </div>
+                                    ) : quests.length === 0 ? (
+                                        <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border py-14 text-center">
+                                            <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-surface">
+                                                <img src="/assets/dofus/icons/quest.png" alt="" className="h-6 w-6 object-contain opacity-60" />
+                                            </div>
+                                            <p className="text-sm font-semibold text-foreground">Aucune quête référencée sur cette tuile</p>
+                                            <p className="max-w-md text-xs text-muted-foreground">
+                                                Les quêtes dont le départ ou un objectif est localisé sur cette tuile apparaîtront ici.
+                                            </p>
+                                        </div>
+                                    ) : (
+                                        <div className="space-y-3">
+                                            {quests.map((quest) => {
+                                                const dofus = quest.chain?.dofus ?? null;
+                                                const href = isGuildMode && guildId
+                                                    ? (dofus?.slug ? `/dashboard/${guildId}/quetes-dofus/${dofus.slug}` : `/dashboard/${guildId}/quetes-dofus`)
+                                                    : null;
+                                                const metaParts = [
+                                                    dofus?.name || null,
+                                                    quest.chain?.sectionName || null,
+                                                    quest.questType || null,
+                                                    quest.stepOrder > 0 ? `Étape ${quest.stepOrder}` : null,
+                                                ].filter((part): part is string => Boolean(part));
+                                                return (
+                                                    <article key={quest.id} className="rounded-2xl border border-border/60 bg-surface/50 p-4 space-y-2">
+                                                        <div className="flex items-start gap-3">
+                                                            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border/60 bg-black/40">
+                                                                {dofus?.imageUrl ? (
+                                                                    <img src={dofus.imageUrl} alt="" className="h-7 w-7 object-contain" />
+                                                                ) : (
+                                                                    <img src="/assets/dofus/icons/quest.png" alt="" className="h-5 w-5 object-contain opacity-70" />
+                                                                )}
+                                                            </div>
+                                                            <div className="min-w-0 flex-1 space-y-1">
+                                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                                    {href ? (
+                                                                        <Link
+                                                                            href={href}
+                                                                            title={`Ouvrir ${dofus?.name || quest.name} dans les quêtes Dofus`}
+                                                                            className="rounded text-xs font-bold text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                                        >
+                                                                            {quest.name}
+                                                                        </Link>
+                                                                    ) : (
+                                                                        <span className="text-xs font-bold text-foreground">{quest.name}</span>
+                                                                    )}
+                                                                    {quest.isDungeon && (
+                                                                        <span className="rounded border border-amber-500/20 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-400">
+                                                                            Donjon
+                                                                        </span>
+                                                                    )}
+                                                                    {quest.isOptional && (
+                                                                        <span className="rounded border border-border/60 bg-white/5 px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                                                                            Optionnelle
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                                {metaParts.length > 0 && (
+                                                                    <p className="truncate text-[11px] text-muted-foreground">
+                                                                        {metaParts.join(" · ")}
+                                                                    </p>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                        {quest.objectives.length > 0 && (
+                                                            <ul className="space-y-1 border-t border-border/40 pt-2">
+                                                                {quest.objectives.map((objective, index) => (
+                                                                    <li key={`${quest.id}-obj-${index}`} className="flex items-start gap-1.5 text-[11px] text-muted-foreground">
+                                                                        <span className="mt-[5px] h-1 w-1 shrink-0 rounded-full bg-muted-foreground/60" />
+                                                                        <span className="min-w-0 break-words">
+                                                                            {objective.title ? `${objective.title} — ${objective.text}` : objective.text}
+                                                                        </span>
+                                                                    </li>
+                                                                ))}
+                                                            </ul>
+                                                        )}
+                                                    </article>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
                                 </TabsContent>
 
                                 {/* TAB: ARCHIMONSTRES */}

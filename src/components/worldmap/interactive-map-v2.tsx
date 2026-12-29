@@ -2901,6 +2901,7 @@ export default function InteractiveMapV2({
                                 position={selectedPosition}
                                 zoneName={resolvedZoneName}
                                 subAreaId={currentSubAreaId}
+                                mapId={exactMapId}
                                 worldId={selectedWorldId}
                                 onOpenDungeon={(dungeon: any) => {
                                     if (!dungeon?.id) return;

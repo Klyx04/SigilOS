@@ -33,7 +33,7 @@ export type ServiceForumTagKey = (typeof SERVICE_FORUM_TAG_KEYS)[number];
 export const SERVICE_FORUM_TAG_LABELS: Record<ServiceForumTagKey, string> = {
     PASSAGE_DONJON: "Donjon",
     FORGEMAGIE: "Forgemagie",
-    METIER: "Métier / artisanat",
+    METIER: "Métier / Pack",
     QUETE: "Combat de quête / Dofus",
     OCRE: "Ocre",
     TUTORAT: "Tutorat",

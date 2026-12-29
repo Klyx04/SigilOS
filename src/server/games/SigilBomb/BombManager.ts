@@ -2,7 +2,11 @@ import { Server, Socket } from "socket.io";
 import { z } from "zod";
 import { SigilBombRoom } from "./SigilBombRoom";
 import { logger } from "@/lib/logger";
+import { rateLimit } from "@/lib/ratelimit";
 import { resolveGameIdentity } from "../game-identity";
+import { getMiniGameAvailability, MINI_GAME_IDS } from "../mini-games-status";
+
+const RATE_LIMIT_MESSAGE = "Trop de requêtes. Veuillez réessayer dans un instant.";
 
 const JoinSchema = z.object({
     roomId: z.string().trim().min(3).max(64).regex(/^[A-Za-z0-9_-]+$/),
@@ -31,23 +35,51 @@ export class BombManager {
     private rooms: Map<string, SigilBombRoom> = new Map();
     private socketToRoom: Map<string, string> = new Map(); // socketId -> roomId
     private userToRoom: Map<string, string> = new Map();   // userId (serveur) -> roomId
+    private cleanupTimers = new Set<NodeJS.Timeout>();
 
     constructor(private io: Server) {}
+
+    /** Refuse l'action si le jeu est en maintenance (cache process 30 s). */
+    private async isUnderMaintenance(socket: Socket): Promise<boolean> {
+        const availability = await getMiniGameAvailability(MINI_GAME_IDS.BOMB);
+        if (!availability.isEnabled) {
+            socket.emit("bomb:word-error", { message: availability.message });
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Rate limit par identité serveur (`socket.data.userId`), jamais par socket.id.
+     * Le helper `rateLimit` est fail-closed (dépassement ou panne Redis).
+     */
+    private async isRateLimited(
+        socket: Socket,
+        identifier: string,
+        limit: number,
+        windowMs: number,
+    ): Promise<boolean> {
+        const userId = typeof socket.data?.userId === "string" ? socket.data.userId : null;
+        if (!userId) {
+            socket.emit("bomb:word-error", { message: "Session invalide." });
+            return true;
+        }
+        const result = await rateLimit(`${identifier}:${userId}`, limit, windowMs);
+        if (!result.success) {
+            socket.emit("bomb:word-error", { message: RATE_LIMIT_MESSAGE });
+            return true;
+        }
+        return false;
+    }
 
     public registerSocket(socket: Socket) {
         socket.on("bomb:room:join",     (data) => { void this.joinRoom(socket, data); });
         socket.on("bomb:room:leave",    ()     => this.leaveRoom(socket));
         socket.on("bomb:room:list",     ()     => { void this.listRooms(socket); });
-        socket.on("bomb:start-game",    ()     => this.startGame(socket));
+        socket.on("bomb:start-game",    ()     => { void this.startGame(socket); });
         socket.on("bomb:toggle-ready",  ()     => this.toggleReady(socket));
-        socket.on("bomb:update-config", (cfg)  => {
-            const parsed = ConfigSchema.safeParse(cfg ?? {});
-            if (parsed.success) this.updateConfig(socket, parsed.data);
-        });
-        socket.on("bomb:submit-word",   (word) => {
-            const parsed = WordSchema.safeParse(word);
-            if (parsed.success) this.submitWord(socket, parsed.data);
-        });
+        socket.on("bomb:update-config", (cfg)  => { void this.handleUpdateConfig(socket, cfg); });
+        socket.on("bomb:submit-word",   (word) => { void this.handleSubmitWord(socket, word); });
         socket.on("bomb:typing",        (text) => {
             const parsed = TypingSchema.safeParse(text);
             if (parsed.success) this.getRoom(socket)?.handleTyping(socket.id, parsed.data);
@@ -73,6 +105,8 @@ export class BombManager {
             socket.emit("bomb:word-error", { message: "Accès refusé : vous n'êtes pas membre de cette guilde." });
             return;
         }
+        if (await this.isRateLimited(socket, "bomb:room:join", 10, 10_000)) return;
+        if (await this.isUnderMaintenance(socket)) return;
 
         const { roomId } = parsed.data;
         const userId = identity.userId;
@@ -139,7 +173,8 @@ export class BombManager {
 
         const activePlayers = room.getPlayers().filter(p => !p.isBot && p.isConnected);
         if (activePlayers.length === 0) {
-            setTimeout(() => {
+            const timer = setTimeout(() => {
+                this.cleanupTimers.delete(timer);
                 const r = this.rooms.get(roomId);
                 if (r) {
                     const stillEmpty = r.getPlayers().filter(p => !p.isBot && p.isConnected).length === 0;
@@ -147,12 +182,15 @@ export class BombManager {
                         r.getPlayers().forEach(p => {
                             if (p.userId) this.userToRoom.delete(p.userId);
                         });
+                        r.destroy();
                         this.rooms.delete(roomId);
                         logger.info(`[SigilBomb] Room Destroyed: ${roomId}`);
                         this.broadcastRoomList(guildId);
                     }
                 }
             }, 10000);
+            timer.unref?.();
+            this.cleanupTimers.add(timer);
         }
 
         this.broadcastRoomList(guildId);
@@ -162,16 +200,25 @@ export class BombManager {
         this.getRoom(socket)?.toggleReady(socket.id);
     }
 
-    private updateConfig(socket: Socket, cfg: any) {
-        this.getRoom(socket)?.updateConfig(socket.id, cfg);
+    private async handleUpdateConfig(socket: Socket, cfg: unknown) {
+        const parsed = ConfigSchema.safeParse(cfg ?? {});
+        if (!parsed.success) return;
+        if (await this.isRateLimited(socket, "bomb:update-config", 10, 10_000)) return;
+        this.getRoom(socket)?.updateConfig(socket.id, parsed.data);
     }
 
-    private startGame(socket: Socket) {
-        this.getRoom(socket)?.startGame(socket.id);
+    private async startGame(socket: Socket) {
+        const room = this.getRoom(socket);
+        if (!room) return;
+        if (await this.isUnderMaintenance(socket)) return;
+        room.startGame(socket.id);
     }
 
-    private submitWord(socket: Socket, word: string) {
-        this.getRoom(socket)?.submitWord(socket.id, word);
+    private async handleSubmitWord(socket: Socket, word: unknown) {
+        const parsed = WordSchema.safeParse(word);
+        if (!parsed.success) return;
+        if (await this.isRateLimited(socket, "bomb:submit-word", 10, 5_000)) return;
+        this.getRoom(socket)?.submitWord(socket.id, parsed.data);
     }
 
     private getRoom(socket: Socket): SigilBombRoom | undefined {
@@ -193,6 +240,17 @@ export class BombManager {
     private async listRooms(socket: Socket) {
         const identity = await resolveGameIdentity(socket, socket.handshake.query.guildId);
         if (!identity) return;
+        if (await this.isRateLimited(socket, "bomb:room:list", 30, 10_000)) return;
         socket.emit("bomb:room:list", this.publicRoomsForGuild(identity.guildId));
+    }
+
+    /** Libère les minuteurs de nettoyage et les timers internes des salles. */
+    public destroy() {
+        for (const timer of this.cleanupTimers) clearTimeout(timer);
+        this.cleanupTimers.clear();
+        for (const room of this.rooms.values()) room.destroy();
+        this.rooms.clear();
+        this.socketToRoom.clear();
+        this.userToRoom.clear();
     }
 }

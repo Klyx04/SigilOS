@@ -4,10 +4,11 @@ import AccessDenied from "@/components/access-denied";
 import { getUserContext } from "@/server/actions/user-actions";
 import { isModuleEnabled } from "@/server/actions/module-actions";
 import BombGame from "@/components/bomb/BombGame";
+import { isSpectateParam, sanitizeRoomParam } from "@/lib/mini-game-room-link";
 
 type Props = {
     params: Promise<{ guildId: string }>;
-    searchParams: Promise<{ room?: string }>;
+    searchParams: Promise<{ room?: string; spectate?: string }>;
 };
 
 export default async function SigilBombPage({ params, searchParams }: Props) {
@@ -15,7 +16,9 @@ export default async function SigilBombPage({ params, searchParams }: Props) {
     if (!session?.user) redirect("/");
 
     const { guildId } = await params;
-    const { room: roomId } = await searchParams;
+    const { room: roomParam, spectate } = await searchParams;
+    const roomId = sanitizeRoomParam(roomParam) ?? undefined;
+    const initialSpectate = isSpectateParam(spectate);
 
     const user = await getUserContext(guildId);
     if (!user.canViewMiniGames) return <AccessDenied />;
@@ -30,6 +33,7 @@ export default async function SigilBombPage({ params, searchParams }: Props) {
                 guildId={guildId}
                 userName={user.name}
                 userAvatar={user.image}
+                initialSpectate={initialSpectate}
             />
         </div>
     );

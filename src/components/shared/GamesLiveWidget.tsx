@@ -14,8 +14,7 @@ interface LiveRoom {
     hostName?: string;
     playerCount: number;
     maxPlayers: number;
-    // Only Geoguesser remains after Gartic/Skribbl removal
-    gameType: 'guesser';
+    gameType: 'guesser' | 'bomb';
 }
 
 interface GamesLiveWidgetProps {
@@ -41,6 +40,7 @@ export function GamesLiveWidget({ isOpen, onOpenChange, onRoomCountChange, guild
 
         const s = io(getWsUrl(), {
             path: "/socket.io/",
+            withCredentials: true,
             transports: ["websocket", "polling"],
             reconnectionAttempts: 5,
             query: { guildId }
@@ -48,20 +48,26 @@ export function GamesLiveWidget({ isOpen, onOpenChange, onRoomCountChange, guild
 
         const refreshRooms = () => {
             s.emit("geoguesser:room:list");
+            s.emit("bomb:room:list");
         };
 
         s.on("connect", refreshRooms);
 
-        const handleRoomUpdate = (type: 'guesser') => (data: any[]) => {
+        const handleRoomUpdate = (type: LiveRoom['gameType']) => (data: any[]) => {
             setRooms(prev => {
                 const other = prev.filter(r => r.gameType !== type);
-                const next = (data || []).map(r => ({ ...r, gameType: type }));
+                const next = (data || []).map(r => ({
+                    ...r,
+                    maxPlayers: r.maxPlayers ?? 8,
+                    gameType: type,
+                }));
                 const updated = [...other, ...next];
                 return updated;
             });
         };
 
         s.on("geoguesser:room:list", handleRoomUpdate('guesser'));
+        s.on("bomb:room:list", handleRoomUpdate('bomb'));
 
         setSocket(s);
         const timer = setInterval(refreshRooms, 5000);
@@ -82,7 +88,11 @@ export function GamesLiveWidget({ isOpen, onOpenChange, onRoomCountChange, guild
 
         onOpenChange(false);
 
-        router.push(`/dashboard/${guildId}/mini-jeux?spectateRoom=${rid}`);
+        if (room.gameType === 'bomb') {
+            router.push(`/dashboard/${guildId}/mini-jeux/sigil-bomb?room=${encodeURIComponent(rid)}&spectate=true`);
+            return;
+        }
+        router.push(`/dashboard/${guildId}/mini-jeux?spectateRoom=${encodeURIComponent(rid)}`);
     };
 
     return (
@@ -130,9 +140,11 @@ export function GamesLiveWidget({ isOpen, onOpenChange, onRoomCountChange, guild
                                             <div className="flex items-center gap-1.5">
                                                 <span className={cn(
                                                     "px-1 py-0.5 rounded-[4px] text-caption font-black uppercase italic",
-                                                    "bg-success/20 text-success"
+                                                    room.gameType === 'bomb'
+                                                        ? "bg-danger/20 text-danger"
+                                                        : "bg-success/20 text-success"
                                                 )}>
-                                                    Guesser
+                                                    {room.gameType === 'bomb' ? 'Bomb' : 'Guesser'}
                                                 </span>
                                                 <span className="text-foreground/40 text-caption font-black italic">{room.playerCount}/{room.maxPlayers}</span>
                                             </div>

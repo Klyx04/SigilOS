@@ -7,6 +7,7 @@ import { ScheduledPollBoard } from "@/components/sondages/programmes/scheduled-p
 import { UnifiedModuleHeader } from "@/components/layout/unified-module-header";
 import { ModuleHelpActions } from "@/components/doc/module-help-actions";
 import AccessDenied from "@/components/access-denied";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 /**
  * **Sondages programmés** — module **staff**, qui vit dans le **Centre de
@@ -44,13 +45,14 @@ export default async function ScheduledPollsPage({ params }: { params: Promise<{
     const result = await getScheduledPolls(guildId);
 
     return (
-        <div className="space-y-6 pb-12">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal da-sondages-page space-y-6 pb-12">
             <UnifiedModuleHeader
                 title="Sondages programmés"
                 description="Programmez un sondage (date, heure et minute) : il partira automatiquement dans le salon choisi, avec les mêmes options et la même fiche que les sondages classiques."
                 icon={CalendarClock}
-                iconColor="#06b6d4"
                 backHref={`/dashboard/${guildId}/admin`}
+                gouache
+                className="da-sondages-header"
                 actions={
                     <div className="flex flex-wrap items-center gap-2">
                         <ModuleHelpActions

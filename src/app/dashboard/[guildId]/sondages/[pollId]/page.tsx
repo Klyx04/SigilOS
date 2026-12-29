@@ -5,6 +5,7 @@ import { isModuleEnabled } from "@/server/actions/module-actions";
 import { getPoll, checkUserHasPollRole, getPollSettings, getPollPublicConfig } from "@/server/actions/poll-actions";
 import { PollDetail } from "@/components/sondages/poll-detail";
 import { auth } from "@/auth";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 export default async function PollDetailPage({
     params,
@@ -37,7 +38,7 @@ export default async function PollDetailPage({
     }
 
     return (
-        <div className="pb-12">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal da-sondages-page pb-12">
             <PollDetail
                 poll={result.data as any}
                 guildId={guildId}

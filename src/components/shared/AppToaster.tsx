@@ -9,11 +9,9 @@ import { Toaster } from "sonner";
  *   pour ne pas envahir la petite fenêtre de jeu.
  * - Ailleurs : même matière, en bas à droite.
  *
- * DA « Gouache Wakfu » (19/11/2026) : les toasts portaient encore `bg-card/90`,
- * `rounded-2xl`, `backdrop-blur-xl` et une ombre — trois interdits de la DA, et une
- * matière qui ne suivait ni `--da-panel` ni `--da-ink`. Les Toaster vivent maintenant
- * sous la portée `[data-da="wakfu"]` (les jetons héritent) et portent `.da-toaster`,
- * que `da-wakfu.css` style.
+ * DA « Gouache Wakfu » : les Toaster vivent sous la portée `[data-da="wakfu"]`
+ * (les jetons héritent, le thème suit `html.light` / `html.dark` sans le figer)
+ * et portent `.da-toaster`, que `da-wakfu.css` style.
  */
 export function AppToaster() {
   const pathname = usePathname();
@@ -21,7 +19,7 @@ export function AppToaster() {
 
   if (isOverlay) {
     return (
-      <div data-da="wakfu" data-theme="dark" className="contents">
+      <div data-da="wakfu" data-block="emeraude" className="da-portal contents">
         <Toaster
           className="da-toaster"
           position="bottom-right"
@@ -38,7 +36,7 @@ export function AppToaster() {
   }
 
   return (
-    <div data-da="wakfu" data-theme="dark" className="contents">
+    <div data-da="wakfu" data-block="emeraude" className="da-portal contents">
       {/* Bulles d'**activité de guilde** (chantier N, lot N-3) : **en haut à droite**, sous le
           profil, pour tout le monde. Elles ne doivent pas se mélanger aux toasts d'action du bas :
           d'où un Toaster **dédié** (`id`), alimenté uniquement via `toasterId` par `ActivityToaster`. */}

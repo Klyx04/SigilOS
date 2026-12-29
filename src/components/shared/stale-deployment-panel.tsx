@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { RefreshCw, Rocket } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { reloadForStaleDeployment } from "@/lib/stale-deployment";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 /**
  * Panneau de **décalage de build** — rendu par les frontières d'erreur
@@ -21,17 +22,17 @@ export function StaleDeploymentPanel() {
     }, []);
 
     return (
-        <div className="min-h-[70vh] flex flex-col items-center justify-center p-4">
-            <div className="relative z-10 max-w-lg w-full animate-in fade-in zoom-in-95 duration-300 mt-8">
-                <div className="bg-black/40 backdrop-blur-3xl border border-border p-8 md:p-12 rounded-[2.5rem] shadow-2xl text-center ring-1 ring-white/5">
-                    <div className="mx-auto w-20 h-20 bg-info/10 rounded-[1.5rem] flex items-center justify-center mb-8 border border-info/20">
-                        <Rocket className="w-10 h-10 text-info" />
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal da-stale-panel flex min-h-[70dvh] flex-col items-center justify-center p-4">
+            <div className="relative z-10 mt-8 w-full max-w-lg animate-in fade-in duration-300">
+                <div className="da-notif-panel p-6 text-center md:p-10">
+                    <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-xl border border-border bg-surface">
+                        <Rocket className="h-8 w-8 text-foreground" aria-hidden="true" />
                     </div>
 
-                    <h2 className="text-2xl md:text-3xl font-black tracking-tighter text-foreground mb-4 drop-shadow-md">
+                    <h2 className="da-title mb-4 text-2xl md:text-3xl">
                         Nouvelle version déployée
                     </h2>
-                    <p className="text-muted-foreground text-sm leading-relaxed mb-8 max-w-[95%] mx-auto">
+                    <p className="mx-auto mb-8 max-w-[95%] text-sm leading-relaxed text-muted-foreground">
                         Cet onglet utilise encore la version précédente de SigilOS (mise à jour ou
                         redémarrage en cours). Le rechargement est automatique ; s&apos;il ne part
                         pas, lancez-le ci-dessous.
@@ -40,16 +41,16 @@ export function StaleDeploymentPanel() {
                     <Button
                         onClick={() => reloadForStaleDeployment() || window.location.reload()}
                         variant="sigil-destructive"
-                        className="w-full sm:w-auto h-12 px-8"
+                        className="min-h-11 w-full px-8 sm:w-auto"
                     >
-                        <RefreshCw className="w-4 h-4 mr-2" />
+                        <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />
                         <span>Recharger la page</span>
                     </Button>
                 </div>
             </div>
 
-            <div className="mt-8 text-center opacity-40">
-                <span className="text-caption font-black uppercase tracking-widest text-muted-foreground">
+            <div className="mt-8 text-center opacity-60">
+                <span className="text-caption text-muted-foreground">
                     SigilOS • Mise à jour en attente
                 </span>
             </div>

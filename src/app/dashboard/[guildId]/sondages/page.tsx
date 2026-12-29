@@ -8,6 +8,7 @@ import { PollList } from "@/components/sondages/poll-list";
 import { PollCreator } from "@/components/sondages/poll-creator";
 import { UnifiedModuleHeader } from "@/components/layout/unified-module-header";
 import { ModuleTourReplayButton } from "@/components/tour/module-tour-replay-button";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 export default async function PollsPage({ params }: { params: Promise<{ guildId: string }> }) {
     const { guildId } = await params;
@@ -51,14 +52,15 @@ export default async function PollsPage({ params }: { params: Promise<{ guildId:
         : null;
 
     return (
-        <div className="space-y-6 pb-12">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal da-sondages-page space-y-6 pb-12">
             <div data-tour="sondages-header">
                 <UnifiedModuleHeader
                     title="Sondages"
                     description="Votez et donnez votre avis sur les décisions de la guilde."
                     icon={Activity}
-                    iconColor="#06b6d4"
                     backHref={`/dashboard/${guildId}`}
+                    gouache
+                    className="da-sondages-header"
                     actions={
                         <div className="flex flex-wrap items-center gap-2">
                             {canCreate && (

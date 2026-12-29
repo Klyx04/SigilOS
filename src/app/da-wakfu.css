@@ -65,7 +65,7 @@ html.light [data-da="wakfu"] {
   --da-tint: #34452f; --da-on: #1c250d; --da-outline: #0f1410;
 }
 [data-da="wakfu"][data-block="cauchemar"] {
-  --da-acc: var(--da-acc2); --da-acc2: #3a8fa0; --da-acc-ink: #79c7d4;
+  --da-acc: #79c7d4; --da-acc2: #3a8fa0; --da-acc-ink: #79c7d4;
   --da-tint: #123e4b; --da-on: #06212a; --da-outline: #07141a;
 }
 [data-da="wakfu"][data-block="ocre"] {
@@ -79,7 +79,7 @@ html.light [data-da="wakfu"][data-block="emeraude"] {
 }
 [data-da="wakfu"][data-theme="light"][data-block="cauchemar"],
 html.light [data-da="wakfu"][data-block="cauchemar"] {
-  --da-acc: #4fb6c8; --da-acc2: var(--da-acc2); --da-acc-ink: #0d5666;
+  --da-acc: #4fb6c8; --da-acc2: #177a8e; --da-acc-ink: #0d5666;
   --da-tint: #c2e2ea; --da-on: #04222a; --da-outline: #224654;
 }
 [data-da="wakfu"][data-theme="light"][data-block="ocre"],
@@ -6827,569 +6827,1242 @@ html.light [data-da="wakfu"].da-dj-header .da-title, html.light [data-da="wakfu"
   .da-side-pin { opacity: .85; pointer-events: auto; }
 }
 
-/* ── Galerie Stuff — passation Gouache (cartes légères, filtres, modale) ── */
-[data-da="wakfu"].da-galerie-page .da-galerie-headbar {
-  border: 1.5px solid var(--da-line);
-  border-radius: 11px 6px 11px 6px;
-  background: var(--da-card);
-  color: var(--da-ink);
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 38%, transparent);
-  padding: 10px 12px;
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-tabs {
-  border: 1.5px solid var(--da-line);
-  border-radius: 9px 5px 9px 5px;
-  background: var(--da-field);
-  padding: 3px;
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 38px;
-  padding: 0 12px;
-  border: 1.5px solid transparent;
-  border-radius: 7px 4px 7px 4px;
-  color: var(--da-muted);
-  font-family: var(--da-font-text);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-tab[data-active="true"] {
-  border-color: var(--da-outline);
-  background: var(--da-card);
-  color: var(--da-ink);
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 40%, transparent);
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-toolbar {
-  border-color: var(--da-line);
-  background: var(--da-card);
-  color: var(--da-ink);
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 38%, transparent);
-  border-radius: 10px 5px 10px 5px !important;
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-toolbar :is(input) {
-  border: 1.5px solid var(--da-line);
-  border-radius: 8px 4px 8px 4px;
-  background: var(--da-field);
-  color: var(--da-ink);
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-toolbar :is(input)::placeholder {
-  color: var(--da-muted);
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-card {
-  border: 1.5px solid var(--da-line);
-  border-radius: 10px 5px 10px 5px;
-  background: var(--da-card);
-  color: var(--da-ink);
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 38%, transparent);
-  overflow: hidden;
-  transition: border-color .15s ease;
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-card:hover {
-  border-color: var(--da-outline);
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-card:focus-within {
-  outline: 2px solid var(--da-acc2);
-  outline-offset: 2px;
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-buildname {
-  margin: 0;
-  font-family: var(--da-font-title);
-  font-size: clamp(1.15rem, 2vw, 1.45rem);
-  font-weight: 700;
-  line-height: 1.05;
-  color: var(--da-ink);
-}
-/* Paperdoll façon Duffus : 4 slots à gauche, 4 à droite, sprite HD sur sol au centre
-   (arme/familier dessous), 6 Dofus en bas. Toutes les tuiles partagent `--da-slot`
-   (container query : 30–44 px selon la largeur ; 32 px sur la miniature profil
-   de 320 px) — le bloc Dofus n'est jamais plus gros que les slots latéraux,
-   sur la carte galerie comme sur la miniature profil (`da-gearzone`). */
-[data-da="wakfu"] .da-gearzone {
-  container-type: inline-size;
-  --da-slot: clamp(30px, calc((100cqi - 53px) / 6), 44px);
-  --da-gap: 6px;
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-gearzone {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-paperdoll {
-  display: grid;
-  grid-template-columns: var(--da-slot) minmax(0, 1fr) var(--da-slot);
-  align-items: stretch;
-  gap: 10px;
-  padding: 10px;
-  border: 1.5px solid var(--da-line);
-  border-radius: 8px 4px 8px 4px;
-  background: var(--da-field);
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-paperdoll-col {
-  display: grid;
-  grid-template-rows: repeat(4, var(--da-slot));
-  gap: var(--da-gap);
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-paperdoll-center {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--da-gap);
-  min-width: 0;
-  min-height: 0;
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-paperdoll-stage {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  height: calc(3 * var(--da-slot) + 2 * var(--da-gap));
-  width: 100%;
-  min-height: 0;
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-paperdoll-stage .da-sprite-figure {
-  height: 86%;
-  max-height: 128px;
-  --da-ground-w: 120px;
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-paperdoll-sprite {
-  position: relative;
-  z-index: 1;
-  height: 100%;
-  width: auto;
-  max-width: 100%;
-  object-fit: contain;
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-paperdoll-hand {
-  display: grid;
-  grid-template-columns: repeat(2, var(--da-slot));
-  gap: var(--da-gap);
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-dofus {
-  display: grid;
-  grid-template-columns: repeat(6, var(--da-slot));
-  justify-content: space-between;
-  gap: var(--da-gap);
-  padding: 0 11.5px;
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-gear-item {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  aspect-ratio: 1;
-  min-width: 0;
-  min-height: 0;
-  padding: 4px;
-  border: 1px solid var(--da-line);
-  border-radius: 6px 3px 6px 3px;
-  background: var(--da-card);
-  overflow: hidden;
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-gear-item-empty {
-  visibility: hidden;
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-gear-item img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
 
-/* ── Figure sprite + sol isométrique peint (façon Dofusbook / DofusDB) ─────────────
-   Dalle de terre/pierre en perspective, texture Gouache (lavis + aplat) et ombres
-   portées. 100 % jetons `--da-*` : les 6 combinaisons bloc × clair/sombre suivent.
-   Le sol est ancré au niveau des pieds (85 % de la hauteur de la figure) et assez
-   large pour que le sprite reste toujours dessus, même en pose large (Bellaphone). */
-[data-da="wakfu"] .da-sprite-figure {
+/* ═══ PILOTE DA — CARNET DE GUILDE : coque dashboard + Donjons & Quêtes ═══
+   Maquette validée : barre latérale « carnet de guilde », barre du haut
+   peinte, en-tête de module avec scène + coup de pinceau, cartes et boutons
+   à double filet. Jetons `--da-*` uniquement, rayons ≤ 12 px, aucune ombre
+   molle, aucun flou d'arrière-plan. */
+
+/* ── 1. Barre latérale ─────────────────────────────────────────────────── */
+[data-da="wakfu"].da-sidebar {
   position: relative;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  height: 100%;
-  max-width: 100%;
-}
-[data-da="wakfu"] .da-sprite-figure > img {
-  position: relative;
-  z-index: 1;
-  height: 100%;
-  width: auto;
-  max-width: 100%;
-  object-fit: contain;
-}
-[data-da="wakfu"] .da-sprite-figure > .da-sprite-ground {
-  top: 85%;
-  bottom: auto;
-  /* Jamais plus étroit que 120 % de la largeur du sprite : même une pose large
-     (Bellaphone) reste posée sur la dalle. */
-  width: max(120%, var(--da-ground-w, 120px));
-  transform: translate(-50%, -40%);
-}
-[data-da="wakfu"] .da-sprite-figure-sm {
-  --da-ground-w: 104px;
-}
-[data-da="wakfu"] .da-sprite-figure-lg {
-  --da-ground-w: 250px;
-}
-[data-da="wakfu"] .da-skin-figure {
-  height: min(50dvh, 420px);
-  max-height: 100%;
-}
-[data-da="wakfu"] .da-sprite-ground {
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  width: var(--da-ground-w, min(92%, 176px));
-  aspect-ratio: 2.4 / 1;
-  transform: translateX(-50%);
-  pointer-events: none;
-  z-index: 0;
-}
-[data-da="wakfu"] .da-sprite-ground::before {
-  content: "";
-  position: absolute;
-  left: 4%;
-  right: 4%;
-  bottom: -8%;
-  height: 56%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--da-outline) 62%, transparent), transparent 76%);
-  z-index: 0;
-}
-[data-da="wakfu"] .da-sprite-ground-edge,
-[data-da="wakfu"] .da-sprite-ground-top {
-  position: absolute;
-  left: 50%;
-  width: 60%;
-  aspect-ratio: 1;
-  border-radius: 19% 15% 21% 17%;
-  transform: translate(-50%, -50%) scaleY(0.42) rotate(45deg);
-}
-[data-da="wakfu"] .da-sprite-ground-edge {
-  top: 48%;
-  z-index: 1;
-  background: linear-gradient(140deg, color-mix(in srgb, var(--da-outline) 72%, var(--da-line)) 0%, var(--da-outline) 62%, color-mix(in srgb, var(--da-outline) 84%, var(--da-card)) 100%);
-}
-[data-da="wakfu"] .da-sprite-ground-top {
-  top: 40%;
-  z-index: 2;
+  isolation: isolate;
   overflow: hidden;
-  background:
-    radial-gradient(circle at 30% 34%, color-mix(in srgb, var(--da-acc) 46%, transparent) 0 3%, transparent 6%),
-    radial-gradient(circle at 67% 62%, color-mix(in srgb, var(--da-outline) 50%, transparent) 0 3.5%, transparent 7%),
-    radial-gradient(circle at 55% 24%, color-mix(in srgb, var(--da-ink) 24%, transparent) 0 2.5%, transparent 5%),
-    radial-gradient(85% 85% at 44% 38%, color-mix(in srgb, var(--da-acc2) 24%, var(--da-line)) 0%, transparent 64%),
-    linear-gradient(150deg, color-mix(in srgb, var(--da-line) 56%, var(--da-ink) 14%, var(--da-card) 30%) 0%, color-mix(in srgb, var(--da-line) 72%, var(--da-outline)) 58%, color-mix(in srgb, var(--da-outline) 62%, var(--da-line)) 100%);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--da-ink) 24%, transparent),
-    inset 0 0 12px color-mix(in srgb, var(--da-outline) 40%, transparent);
+  background: var(--da-bg);
+  color: var(--da-ink);
+  border-right: 2px solid var(--da-outline);
+  font-family: var(--da-font-text);
 }
-[data-da="wakfu"] .da-sprite-ground-grain {
+[data-da="wakfu"].da-sidebar::before {
+  content: "";
   position: absolute;
   inset: 0;
-  border-radius: inherit;
-  background-image: url("/images/da/lavis.webp"), url("/images/da/aplat.png");
-  background-size: 86px 86px, 130px 42px;
-  background-position: center, 28% 42%;
-  opacity: .5;
+  z-index: -2;
+  pointer-events: none;
+  background-image: url("/images/da/lavis.webp");
+  background-size: 300px 300px;
+  opacity: .24;
+  mix-blend-mode: soft-light;
 }
-[data-da="wakfu"] .da-sprite-ground::after {
+[data-da="wakfu"].da-sidebar::after {
   content: "";
   position: absolute;
-  left: 50%;
-  top: 41%;
-  width: 34%;
-  height: 26%;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--da-outline) 56%, transparent), transparent 78%);
-  z-index: 3;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(130% 55% at 0% 0%, color-mix(in srgb, var(--da-acc) 10%, transparent), transparent 62%),
+    linear-gradient(180deg, transparent 62%, color-mix(in srgb, var(--da-outline) 30%, transparent));
 }
-/* Affordance explicite : la carte s'ouvre en modale détaillée au clic. */
-[data-da="wakfu"].da-galerie-page .da-galerie-detail-btn {
+
+.da-side-head {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 0 2px;
+}
+.da-side-brandrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+}
+.da-side-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  color: var(--da-ink);
+  text-decoration: none;
+  border-radius: 8px;
+}
+.da-side-gem {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background: var(--da-acc);
+  border: 2px solid var(--da-outline);
+  border-radius: 3px;
+  transform: rotate(45deg);
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--da-outline) 55%, transparent);
+}
+.da-side-wordmark {
+  display: inline-flex;
+  font-family: var(--da-font-title);
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--da-ink);
+}
+.da-side-wordmark b {
+  font-weight: 700;
+  color: var(--da-acc-ink);
+}
+.da-side-switch-btn {
+  margin-left: auto;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 8px 5px 8px 5px;
+  background: var(--da-panel);
+  color: var(--da-muted);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 55%, transparent);
+  cursor: pointer;
+}
+.da-side-switch-btn:hover { color: var(--da-acc-ink); }
+
+[data-da="wakfu"].da-side-menu {
+  border: 1.5px solid var(--da-outline);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-panel);
+  box-shadow: 0 4px 0 var(--da-outline);
+  color: var(--da-ink);
+}
+
+.da-side-banner {
+  position: relative;
+  flex: none;
+  height: 134px;
+  margin: 2px 11px 8px;
+  overflow: hidden;
+  border: 2px solid var(--da-outline);
+  border-radius: 12px 5px 12px 5px;
+  background: var(--da-field);
+  box-shadow: 0 4px 0 var(--da-outline), 0 0 0 1px color-mix(in srgb, var(--da-acc2) 42%, transparent);
+}
+.da-side-banner-scene { object-fit: cover; object-position: center 58%; }
+.da-side-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--da-outline) 8%, transparent) 0%,
+      color-mix(in srgb, var(--da-outline) 52%, transparent) 52%,
+      color-mix(in srgb, var(--da-outline) 94%, transparent) 100%),
+    linear-gradient(90deg, color-mix(in srgb, var(--da-outline) 52%, transparent), transparent 58%);
+}
+.da-side-tag {
+  position: absolute;
+  z-index: 3;
+  left: 9px;
+  top: 9px;
+  padding: 2px 8px;
+  background: var(--da-plank);
+  color: var(--da-plank-ink);
+  border: 1.5px solid var(--da-outline);
+  border-radius: 3px 7px 3px 7px;
+  font: 700 11px/1.35 var(--da-font-text);
+  transform: rotate(-1.3deg);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 55%, transparent);
+}
+.da-side-online {
+  position: absolute;
+  z-index: 3;
+  right: 8px;
+  top: 9px;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 44px;
-  padding: 0 12px;
+  padding: 3px 7px;
+  background: color-mix(in srgb, var(--da-outline) 80%, transparent);
   border: 1.5px solid var(--da-outline);
-  border-radius: 8px 4px 8px 4px;
-  background: var(--da-card);
-  color: var(--da-ink);
-  font-size: 12px;
+  border-radius: 6px 3px 6px 3px;
+  font: 600 9.5px/1.2 var(--da-font-mono);
+  letter-spacing: .02em;
+  color: var(--da-plank);
+}
+.da-side-online i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--da-ok);
+  box-shadow: 0 0 0 1px var(--da-outline);
+}
+.da-side-guild {
+  position: absolute;
+  z-index: 2;
+  left: 10px;
+  right: 9px;
+  bottom: 9px;
+  display: flex;
+  align-items: flex-end;
+  gap: 9px;
+}
+.da-side-emblem {
+  flex: none;
+  width: 48px;
+  height: 52px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--da-outline);
+  border-radius: 11px 5px 11px 5px;
+  background: linear-gradient(155deg, var(--da-acc), var(--da-acc2));
+  box-shadow: 3px 4px 0 color-mix(in srgb, var(--da-outline) 55%, transparent);
+  color: var(--da-on);
+}
+.da-side-emblem img { width: 100%; height: 100%; object-fit: cover; }
+.da-side-emblem-fallback {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font: 700 20px/1 var(--da-font-title);
+  color: var(--da-on);
+}
+.da-side-guildname {
+  margin: 0;
+  font-family: var(--da-font-title);
   font-weight: 700;
-  cursor: pointer;
+  font-size: 20px;
+  line-height: .94;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  color: var(--da-plank);
+  text-shadow: 0 2px 0 var(--da-outline);
+  text-wrap: balance;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
-[data-da="wakfu"].da-galerie-page .da-galerie-detail-btn:hover {
-  border-color: var(--da-acc2);
+.da-side-guildmeta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 5px 0 0;
+  font: 600 9.5px/1.2 var(--da-font-mono);
+  letter-spacing: .04em;
+  color: var(--da-plank);
+}
+
+.da-side-scroll > div {
+  padding: 0 10px 4px 12px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--da-line) transparent;
+}
+[data-da="wakfu"].da-sidebar .da-side-nav {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0 0 4px;
+  list-style: none;
+}
+[data-da="wakfu"].da-sidebar .da-side-nav::before {
+  content: "";
+  position: absolute;
+  left: 15px;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  background: linear-gradient(to bottom, transparent, var(--da-line) 6%, var(--da-line) 94%, transparent);
+  opacity: .85;
+  pointer-events: none;
+}
+[data-da="wakfu"].da-sidebar .da-side-nav > div {
+  position: relative;
+  margin: 0;
+  padding: 0;
+}
+[data-da="wakfu"].da-sidebar .da-side-items {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+}
+.da-side-section-title {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 18px;
+  margin: 8px 4px 4px 0;
+  padding: 0;
+}
+.da-side-section-diamond {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-left: 11px;
+  transform: rotate(45deg);
+  background: var(--da-bg);
+  border: 1.5px solid var(--da-acc2);
+  box-shadow: 0 0 0 2px var(--da-bg);
+  position: relative;
+  z-index: 1;
+}
+.da-side-section-label {
+  margin: 0;
+  font-family: var(--da-font-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 12.5px;
+  line-height: 1.1;
+  letter-spacing: .01em;
+  text-transform: none;
   color: var(--da-acc-ink);
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-detail-btn svg {
-  color: var(--da-acc2);
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-stat {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 7px;
-  border: 1px solid var(--da-line);
-  border-radius: 6px 3px 6px 3px;
-  background: var(--da-field);
-  font-size: 11px;
-  color: var(--da-muted);
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 7px;
-  border: 1px solid var(--da-line);
-  border-radius: 6px 3px 6px 3px;
-  background: var(--da-field);
-  color: var(--da-muted);
-  font-size: 11px;
-  font-weight: 600;
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-chip {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 0 10px;
-  border: 1.5px solid var(--da-line);
-  border-radius: 8px 4px 8px 4px;
-  background: var(--da-field);
-  color: var(--da-muted);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
   white-space: nowrap;
 }
-[data-da="wakfu"].da-galerie-page .da-galerie-chip:hover {
+.da-side-section-line {
+  flex: 1;
+  height: 1.5px;
+  margin-left: 2px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--da-acc2) 55%, transparent), transparent);
+}
+.da-side-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 5px 9px 5px 0;
+  border: 0;
+  border-radius: 9px 4px 9px 4px;
+  background: none;
   color: var(--da-ink);
+  text-decoration: none;
+  isolation: isolate;
+  transition: background-color .15s, color .15s;
+}
+.da-side-item > * { position: relative; z-index: 1; }
+.da-side-medallion {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  background: var(--da-field);
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 5px 8px 5px;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--da-plank) 8%, transparent),
+    0 2px 0 color-mix(in srgb, var(--da-outline) 55%, transparent);
+  transition: border-color .15s, background-color .15s;
+}
+.da-side-medallion-img {
+  width: 21px;
+  height: 21px;
+  object-fit: contain;
+  display: block;
+}
+.da-side-medallion-glyph {
+  width: 18px;
+  height: 18px;
+  color: var(--da-plank);
+}
+html.light [data-da="wakfu"].da-sidebar .da-side-medallion {
+  background: color-mix(in srgb, var(--da-outline) 86%, var(--da-bg));
   border-color: var(--da-outline);
 }
-[data-da="wakfu"].da-galerie-page .da-galerie-chip-active {
-  border-color: var(--da-outline);
-  background: var(--da-card);
-  color: var(--da-ink);
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 40%, transparent);
+.da-side-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 600 14.5px/1.15 var(--da-font-text);
+  color: inherit;
 }
-[data-da="wakfu"].da-galerie-page .da-galerie-iconbtn {
+.da-side-item:not(.is-active):hover { background: color-mix(in srgb, var(--da-acc) 10%, transparent); }
+.da-side-item:not(.is-active):hover .da-side-label { color: var(--da-acc-ink); }
+.da-side-item:not(.is-active):hover .da-side-medallion { border-color: var(--da-acc2); }
+.da-side-item.is-active { color: var(--da-on); }
+.da-side-item.is-active::before {
+  content: "";
+  position: absolute;
+  inset: 1px 0;
+  z-index: 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--da-acc) 94%, var(--da-plank) 6%), var(--da-acc));
+  -webkit-mask: url("/images/da/aplat.png") center / 100% 100% no-repeat;
+  mask: url("/images/da/aplat.png") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 2px 0 var(--da-outline));
+}
+.da-side-item.is-active .da-side-label {
+  color: var(--da-on);
+  font-weight: 700;
+}
+.da-side-item.is-active .da-side-medallion {
+  background: var(--da-outline);
+  border-color: var(--da-outline);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--da-acc) 50%, transparent);
+}
+.da-side-badge {
+  margin-left: auto;
+  min-width: 20px;
+  padding: 1px 5px;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 5px 3px 5px 3px;
+  background: var(--da-amber);
+  color: var(--da-on);
+  font: 700 10px/1.35 var(--da-font-mono);
+  text-align: center;
+  box-shadow: 0 1.5px 0 var(--da-outline);
+}
+.da-side-pin {
+  margin-left: auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 8px;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--da-muted);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity .15s, color .15s, background-color .15s;
+}
+.da-side-item:hover .da-side-pin,
+.da-side-item:focus-within .da-side-pin,
+.da-side-pin.is-pinned { opacity: 1; }
+.da-side-pin:hover { background: color-mix(in srgb, var(--da-acc) 12%, transparent); color: var(--da-acc-ink); }
+.da-side-pin.is-pinned { color: var(--da-amber-ink); }
+.da-side-badge + .da-side-pin { margin-left: 2px; }
+
+.da-side-foot {
+  flex: none;
+  padding: 8px 12px 10px;
+  border-top: 1.5px solid color-mix(in srgb, var(--da-line) 80%, transparent);
+  background: color-mix(in srgb, var(--da-panel) 55%, transparent);
+}
+.da-side-search { padding: 0; margin: 0; }
+.da-side-searchbtn {
+  width: 100%;
+  min-height: 42px;
   border: 1.5px solid var(--da-line);
-  border-radius: 8px 4px 8px 4px;
+  border-radius: 8px 5px 8px 5px;
   background: var(--da-field);
   color: var(--da-muted);
-  cursor: pointer;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--da-plank) 6%, transparent);
 }
-[data-da="wakfu"].da-galerie-page .da-galerie-iconbtn:hover:not(:disabled) {
-  border-color: var(--da-outline);
+.da-side-searchbtn:hover {
+  border-color: var(--da-acc2);
   color: var(--da-ink);
 }
-[data-da="wakfu"].da-galerie-page .da-galerie-iconbtn:disabled {
-  opacity: .45;
-  cursor: not-allowed;
+.da-side-searchbtn kbd {
+  border: 1px solid var(--da-line);
+  border-radius: 4px;
+  background: var(--da-panel);
+  color: var(--da-muted);
+  font-family: var(--da-font-mono);
 }
-[data-da="wakfu"].da-galerie-page .da-galerie-iconbtn-active {
-  border-color: var(--da-outline);
-  background: var(--da-acc2);
-  color: var(--da-on);
+.da-side-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  margin-top: 4px;
+  font: 600 10.5px/1.2 var(--da-font-text);
 }
-[data-da="wakfu"].da-galerie-page .da-galerie-btn {
+.da-side-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 4px;
+  border-radius: 5px;
+  color: var(--da-muted);
+  text-decoration: none;
+}
+.da-side-links a:hover { color: var(--da-acc-ink); }
+.da-side-links svg { display: inline-block; flex: none; }
+.da-side-resize:hover { background: color-mix(in srgb, var(--da-acc) 55%, transparent); }
+
+[data-da="wakfu"].da-sidebar :focus-visible,
+[data-da="wakfu"].da-topnav :focus-visible {
+  outline: 2px solid var(--da-acc);
+  outline-offset: 2px;
+}
+
+/* ── 2. Barre du haut ──────────────────────────────────────────────────── */
+[data-da="wakfu"].da-topnav {
+  height: 56px;
+  background: color-mix(in srgb, var(--da-panel) 62%, var(--da-bg));
+  border-bottom: 1.5px solid var(--da-outline);
+  color: var(--da-ink);
+  font-family: var(--da-font-text);
+}
+.da-topnav-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--da-font-mono);
+  font-size: 10.5px;
+  letter-spacing: .04em;
+  color: var(--da-muted);
+}
+.da-topnav-crumbs a {
+  border-radius: 6px 4px 6px 4px;
+  padding: 4px 8px;
+  color: var(--da-muted);
+  text-decoration: none;
+}
+.da-topnav-crumbs a:last-child,
+.da-topnav-crumbs > div:last-child a {
+  background: var(--da-field);
+  border: 1.5px solid var(--da-line);
+  color: var(--da-ink);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 45%, transparent);
+}
+.da-topnav-crumbs a:hover { color: var(--da-acc-ink); }
+.da-topnav-burger {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 8px 5px 8px 5px;
+  background: var(--da-panel);
+  color: var(--da-ink);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 45%, transparent);
+}
+.da-topnav-theme button {
+  width: 36px;
+  height: 36px;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 8px 5px 8px 5px;
+  background: var(--da-panel);
+  color: var(--da-muted);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 45%, transparent);
+}
+.da-topnav-theme button:hover {
+  background: var(--da-field);
+  color: var(--da-ink);
+}
+.da-topnav-userbtn {
+  min-height: 44px;
+  border-radius: 10px 5px 10px 5px;
+  padding: 3px 8px;
+  gap: 9px;
+  color: var(--da-ink);
+}
+.da-topnav-userbtn:hover { background: color-mix(in srgb, var(--da-acc) 8%, transparent); }
+.da-topnav-avatar {
+  border: 2px solid var(--da-outline);
+  border-radius: 9px 5px 9px 5px;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 45%, transparent);
+}
+.da-topnav-right { gap: 4px; }
+.da-topnav-user { margin-left: 2px; }
+@media (min-width: 640px) {
+  .da-topnav-right { gap: 8px; }
+  .da-topnav-user { margin-left: 8px; }
+}
+
+/* ── 3. En-tête de module (Donjons & Quêtes) ───────────────────────────── */
+[data-da="wakfu"].da-dj-header,
+[data-da="wakfu"].da-pilotage-header,
+[data-da="wakfu"].da-succes-header,
+[data-da="wakfu"].da-encyclo-header,
+[data-da="wakfu"].da-defis-header,
+[data-da="wakfu"].da-commandes-header,
+[data-da="wakfu"].da-songes-header,
+[data-da="wakfu"].da-planning-header,
+[data-da="wakfu"].da-galerie-header,
+[data-da="wakfu"].da-ladder-header,
+[data-da="wakfu"].da-admin-header,
+[data-da="wakfu"].da-services-header,
+[data-da="wakfu"].da-changelog-header,
+[data-da="wakfu"].da-tracker-header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-bottom: 4px;
+  padding: 18px 20px 15px;
+  border: 2px solid var(--da-outline);
+  border-radius: 12px 6px 12px 6px;
+  background: var(--da-bg);
+  box-shadow: 0 4px 0 var(--da-outline), 0 0 0 1px color-mix(in srgb, var(--da-acc2) 35%, transparent);
+}
+[data-da="wakfu"].da-module-header {
+  isolation: isolate;
+}
+[data-da="wakfu"].da-module-header .da-module-scene {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+[data-da="wakfu"].da-dj-header .da-module-scene::after,
+[data-da="wakfu"].da-pilotage-header .da-module-scene::after,
+[data-da="wakfu"].da-succes-header .da-module-scene::after,
+[data-da="wakfu"].da-encyclo-header .da-module-scene::after,
+[data-da="wakfu"].da-defis-header .da-module-scene::after,
+[data-da="wakfu"].da-commandes-header .da-module-scene::after,
+[data-da="wakfu"].da-songes-header .da-module-scene::after,
+[data-da="wakfu"].da-planning-header .da-module-scene::after,
+[data-da="wakfu"].da-galerie-header .da-module-scene::after,
+[data-da="wakfu"].da-ladder-header .da-module-scene::after,
+[data-da="wakfu"].da-admin-header .da-module-scene::after,
+[data-da="wakfu"].da-services-header .da-module-scene::after,
+[data-da="wakfu"].da-changelog-header .da-module-scene::after,
+[data-da="wakfu"].da-tracker-header .da-module-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom,
+      color-mix(in srgb, var(--da-bg) 26%, transparent) 0,
+      color-mix(in srgb, var(--da-bg) 72%, transparent) 58%,
+      var(--da-bg) 97%),
+    linear-gradient(90deg, color-mix(in srgb, var(--da-bg) 55%, transparent), transparent 62%);
+}
+html.light [data-da="wakfu"].da-dj-header .da-module-scene::after,
+html.light [data-da="wakfu"].da-pilotage-header .da-module-scene::after,
+html.light [data-da="wakfu"].da-succes-header .da-module-scene::after,
+html.light [data-da="wakfu"].da-encyclo-header .da-module-scene::after,
+html.light [data-da="wakfu"].da-defis-header .da-module-scene::after,
+html.light [data-da="wakfu"].da-commandes-header .da-module-scene::after,
+html.light [data-da="wakfu"].da-songes-header .da-module-scene::after,
+html.light [data-da="wakfu"].da-planning-header .da-module-scene::after,
+html.light [data-da="wakfu"].da-galerie-header .da-module-scene::after,
+html.light [data-da="wakfu"].da-ladder-header .da-module-scene::after,
+html.light [data-da="wakfu"].da-admin-header .da-module-scene::after,
+html.light [data-da="wakfu"].da-services-header .da-module-scene::after,
+html.light [data-da="wakfu"].da-changelog-header .da-module-scene::after,
+html.light [data-da="wakfu"].da-tracker-header .da-module-scene::after {
+  background:
+    linear-gradient(to bottom,
+      color-mix(in srgb, var(--da-bg) 62%, transparent) 0,
+      color-mix(in srgb, var(--da-bg) 86%, transparent) 58%,
+      var(--da-bg) 98%),
+    linear-gradient(90deg, color-mix(in srgb, var(--da-bg) 68%, transparent), transparent 62%);
+}
+[data-da="wakfu"].da-dj-header .da-module-icon,
+[data-da="wakfu"].da-pilotage-header .da-module-icon,
+[data-da="wakfu"].da-succes-header .da-module-icon,
+[data-da="wakfu"].da-encyclo-header .da-module-icon,
+[data-da="wakfu"].da-defis-header .da-module-icon,
+[data-da="wakfu"].da-commandes-header .da-module-icon,
+[data-da="wakfu"].da-songes-header .da-module-icon,
+[data-da="wakfu"].da-planning-header .da-module-icon,
+[data-da="wakfu"].da-galerie-header .da-module-icon,
+[data-da="wakfu"].da-ladder-header .da-module-icon,
+[data-da="wakfu"].da-admin-header .da-module-icon,
+[data-da="wakfu"].da-services-header .da-module-icon,
+[data-da="wakfu"].da-changelog-header .da-module-icon,
+[data-da="wakfu"].da-tracker-header .da-module-icon {
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--da-outline);
+  border-radius: 12px 5px 12px 5px;
+  background: var(--da-field);
+  box-shadow: 0 3px 0 var(--da-outline), inset 0 0 0 1px color-mix(in srgb, var(--da-acc2) 40%, transparent);
+}
+[data-da="wakfu"].da-dj-header .da-module-icon img,
+[data-da="wakfu"].da-pilotage-header .da-module-icon img,
+[data-da="wakfu"].da-succes-header .da-module-icon img,
+[data-da="wakfu"].da-encyclo-header .da-module-icon img,
+[data-da="wakfu"].da-defis-header .da-module-icon img,
+[data-da="wakfu"].da-commandes-header .da-module-icon img,
+[data-da="wakfu"].da-songes-header .da-module-icon img,
+[data-da="wakfu"].da-planning-header .da-module-icon img,
+[data-da="wakfu"].da-galerie-header .da-module-icon img,
+[data-da="wakfu"].da-ladder-header .da-module-icon img,
+[data-da="wakfu"].da-admin-header .da-module-icon img,
+[data-da="wakfu"].da-services-header .da-module-icon img,
+[data-da="wakfu"].da-changelog-header .da-module-icon img,
+[data-da="wakfu"].da-tracker-header .da-module-icon img {
+  padding: 7px;
+}
+[data-da="wakfu"].da-dj-header .da-title,
+[data-da="wakfu"].da-pilotage-header .da-title,
+[data-da="wakfu"].da-succes-header .da-title,
+[data-da="wakfu"].da-encyclo-header .da-title,
+[data-da="wakfu"].da-defis-header .da-title,
+[data-da="wakfu"].da-commandes-header .da-title,
+[data-da="wakfu"].da-songes-header .da-title,
+[data-da="wakfu"].da-planning-header .da-title,
+[data-da="wakfu"].da-galerie-header .da-title,
+[data-da="wakfu"].da-ladder-header .da-title,
+[data-da="wakfu"].da-admin-header .da-title,
+[data-da="wakfu"].da-services-header .da-title,
+[data-da="wakfu"].da-changelog-header .da-title,
+[data-da="wakfu"].da-tracker-header .da-title {
+  margin: 0;
+  font-family: var(--da-font-title);
+  font-weight: 700;
+  font-size: clamp(2.4rem, 5vw, 4.25rem);
+  line-height: .92;
+  letter-spacing: .012em;
+  text-transform: uppercase;
+  color: var(--da-ink);
+  text-shadow: 0 2px 0 var(--da-outline);
+}
+html.light [data-da="wakfu"].da-dj-header .da-title, html.light [data-da="wakfu"].da-pilotage-header .da-title, html.light [data-da="wakfu"].da-succes-header .da-title, html.light [data-da="wakfu"].da-encyclo-header .da-title, html.light [data-da="wakfu"].da-defis-header .da-title, html.light [data-da="wakfu"].da-commandes-header .da-title, html.light [data-da="wakfu"].da-songes-header .da-title, html.light [data-da="wakfu"].da-planning-header .da-title, html.light [data-da="wakfu"].da-ladder-header .da-title, html.light [data-da="wakfu"].da-admin-header .da-title, html.light [data-da="wakfu"].da-services-header .da-title, html.light [data-da="wakfu"].da-dj-header .da-title, html.light [data-da="wakfu"].da-pilotage-header .da-title, html.light [data-da="wakfu"].da-succes-header .da-title, html.light [data-da="wakfu"].da-encyclo-header .da-title, html.light [data-da="wakfu"].da-defis-header .da-title, html.light [data-da="wakfu"].da-commandes-header .da-title, html.light [data-da="wakfu"].da-songes-header .da-title, html.light [data-da="wakfu"].da-galerie-header .da-title, html.light [data-da="wakfu"].da-ladder-header .da-title, html.light [data-da="wakfu"].da-admin-header .da-title,
+html.light [data-da="wakfu"].da-changelog-header .da-title,
+html.light [data-da="wakfu"].da-tracker-header .da-title { text-shadow: none; }
+[data-da="wakfu"].da-dj-header .da-title::after,
+[data-da="wakfu"].da-pilotage-header .da-title::after,
+[data-da="wakfu"].da-succes-header .da-title::after,
+[data-da="wakfu"].da-encyclo-header .da-title::after,
+[data-da="wakfu"].da-defis-header .da-title::after,
+[data-da="wakfu"].da-commandes-header .da-title::after,
+[data-da="wakfu"].da-songes-header .da-title::after,
+[data-da="wakfu"].da-planning-header .da-title::after,
+[data-da="wakfu"].da-galerie-header .da-title::after,
+[data-da="wakfu"].da-ladder-header .da-title::after,
+[data-da="wakfu"].da-admin-header .da-title::after,
+[data-da="wakfu"].da-services-header .da-title::after,
+[data-da="wakfu"].da-changelog-header .da-title::after,
+[data-da="wakfu"].da-tracker-header .da-title::after {
+  content: "";
+  display: block;
+  width: 215px;
+  max-width: 70%;
+  height: 11px;
+  margin-top: 5px;
+  background: var(--da-acc);
+  -webkit-mask: url("/images/da/trait.png") left center / 100% 100% no-repeat;
+  mask: url("/images/da/trait.png") left center / 100% 100% no-repeat;
+}
+[data-da="wakfu"].da-dj-header p,
+[data-da="wakfu"].da-pilotage-header p,
+[data-da="wakfu"].da-succes-header p,
+[data-da="wakfu"].da-encyclo-header p,
+[data-da="wakfu"].da-defis-header p,
+[data-da="wakfu"].da-commandes-header p,
+[data-da="wakfu"].da-songes-header p,
+[data-da="wakfu"].da-planning-header p,
+[data-da="wakfu"].da-galerie-header p,
+[data-da="wakfu"].da-ladder-header p,
+[data-da="wakfu"].da-admin-header p,
+[data-da="wakfu"].da-services-header p,
+[data-da="wakfu"].da-changelog-header p,
+[data-da="wakfu"].da-tracker-header p {
+  max-width: 62ch;
+  border-left-color: var(--da-acc2);
+  color: var(--da-muted);
+}
+[data-da="wakfu"].da-dj-header > div:last-child,
+[data-da="wakfu"].da-pilotage-header > div:last-child,
+[data-da="wakfu"].da-succes-header > div:last-child,
+[data-da="wakfu"].da-encyclo-header > div:last-child,
+[data-da="wakfu"].da-defis-header > div:last-child,
+[data-da="wakfu"].da-commandes-header > div:last-child,
+[data-da="wakfu"].da-songes-header > div:last-child,
+[data-da="wakfu"].da-planning-header > div:last-child,
+[data-da="wakfu"].da-galerie-header > div:last-child,
+[data-da="wakfu"].da-ladder-header > div:last-child,
+[data-da="wakfu"].da-admin-header > div:last-child,
+[data-da="wakfu"].da-services-header > div:last-child,
+[data-da="wakfu"].da-changelog-header > div:last-child,
+[data-da="wakfu"].da-tracker-header > div:last-child { border-color: var(--da-line); }
+
+
+/* ── 4. Barre d'outils, filtres et recherche ───────────────────────────── */
+[data-da="wakfu"].da-dj-page .da-dj-toolbar {
+  top: 64px;
+  padding: 10px;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 11px 6px 11px 6px;
+  background: var(--da-panel);
+  box-shadow: 0 4px 0 var(--da-outline), 0 0 0 1px color-mix(in srgb, var(--da-acc2) 30%, transparent);
+}
+.da-dj-primary {
   min-height: 44px;
   border: 1.5px solid var(--da-outline);
   border-radius: 9px 4px 9px 4px;
-  background: var(--da-card);
-  color: var(--da-ink);
+  background: var(--da-acc);
+  color: var(--da-on);
   font-family: var(--da-font-title);
   font-weight: 700;
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 40%, transparent);
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-btn:hover:not(:disabled) {
-  background: var(--da-field);
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-btn:disabled {
-  opacity: .45;
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-empty {
-  border: 1.5px dashed var(--da-line);
-  border-radius: 10px 5px 10px 5px;
-  background: var(--da-card);
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-skin-frame {
-  border: 1.5px solid var(--da-line);
-  border-radius: 8px 4px 8px 4px;
-  background: var(--da-field);
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-skin-class {
-  position: absolute;
-  left: 8px;
-  bottom: 8px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 7px;
-  border: 1px solid var(--da-outline);
-  border-radius: 6px 3px 6px 3px;
-  background: var(--da-card);
-  color: var(--da-ink);
-  font-size: 11px;
-  font-weight: 600;
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-color {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px;
-  border: 1.5px solid var(--da-line);
-  border-radius: 8px 4px 8px 4px;
-  background: var(--da-field);
-  cursor: pointer;
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-swatch {
-  width: 32px;
-  height: 32px;
-  border-radius: 6px 3px 6px 3px;
-  border: 1px solid var(--da-outline);
-  flex-shrink: 0;
-}
-[data-da="wakfu"].da-galerie-page .da-galerie-equiprow {
-  border: 1.5px solid var(--da-line);
-  border-radius: 8px 4px 8px 4px;
-  background: var(--da-field);
-}
-
-
-/* ── Galerie Skins — modale détail (visuel animé, palette, équipement local) ── */
-.da-skin-modal-body {
-  background: var(--da-card, var(--surface));
-  color: var(--da-ink, var(--foreground));
-}
-.da-skin-stage {
-  background:
-    radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--da-acc2) 16%, transparent) 0, transparent 62%),
-    var(--da-field, var(--surface));
-  border: 1.5px solid var(--da-outline, var(--border-strong));
-  border-radius: 10px 5px 10px 5px;
-}
-.da-skin-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 8px;
-  border: 1px solid var(--da-line, var(--border));
-  border-radius: 7px 4px 7px 4px;
-  background: var(--da-card, var(--surface));
-  color: var(--da-ink, var(--foreground));
-  font-size: 11px;
-  font-weight: 600;
-}
-.da-skin-title {
-  margin: 0;
-  font-family: var(--da-font-title, inherit);
-  font-size: clamp(1.8rem, 3vw, 2.35rem);
-  font-weight: 700;
-  line-height: 1.02;
-  color: var(--da-ink, var(--foreground));
-}
-.da-skin-section-title {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--da-muted, var(--muted-foreground));
-  text-transform: uppercase;
+  font-size: 14px;
   letter-spacing: .04em;
+  text-transform: uppercase;
+  box-shadow: 0 3px 0 var(--da-outline), inset 0 1px 0 color-mix(in srgb, var(--da-plank) 35%, transparent);
 }
-.da-skin-color {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px;
-  border: 1.5px solid var(--da-line, var(--border));
-  border-radius: 8px 4px 8px 4px;
-  background: var(--da-field, var(--surface));
-  cursor: pointer;
+.da-dj-primary:hover { background: color-mix(in srgb, var(--da-acc) 88%, var(--da-plank)); }
+.da-dj-primary:disabled {
+  border-color: var(--da-line);
+  background: var(--da-field);
+  color: var(--da-muted);
+  font-family: var(--da-font-text);
+  text-transform: none;
+  letter-spacing: 0;
+  opacity: .6;
+  box-shadow: none;
 }
-.da-skin-color:hover { border-color: var(--da-outline, var(--border-strong)); }
-.da-skin-swatch {
-  width: 34px;
-  height: 34px;
+.da-dj-iconbtn {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 9px 4px 9px 4px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 55%, transparent);
+}
+.da-dj-iconbtn:hover { color: var(--da-acc-ink); border-color: var(--da-acc2); }
+[data-da="wakfu"].da-dj-page .da-dj-search {
+  min-height: 44px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 5px 8px 5px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-size: 13.5px;
+}
+[data-da="wakfu"].da-dj-page .da-dj-search::placeholder { color: var(--da-muted); }
+[data-da="wakfu"].da-dj-page .da-dj-search:focus {
+  border-color: var(--da-acc);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--da-acc) 25%, transparent);
+  outline: none;
+}
+.da-dj-seg {
+  min-height: 44px;
+  border: 1.5px solid transparent;
+  border-radius: 7px 5px 7px 5px;
+  background: transparent;
+  color: var(--da-muted);
+  font-family: var(--da-font-text);
+  font-weight: 700;
+  font-size: 11px;
+  box-shadow: none;
+}
+.da-dj-seg:hover { background: color-mix(in srgb, var(--da-acc) 8%, transparent); color: var(--da-ink); }
+.da-dj-seg[aria-pressed="true"] {
+  border-color: var(--da-outline);
+  background: var(--da-acc);
+  color: var(--da-on);
+  box-shadow: 0 2px 0 var(--da-outline);
+}
+.da-dj-filterbtn,
+.da-dj-reset {
+  border: 1.5px solid var(--da-line);
+  background: var(--da-field);
+  color: var(--da-muted);
+}
+.da-dj-filterbtn[aria-expanded="true"],
+.da-dj-filterbtn:hover { border-color: var(--da-acc2); color: var(--da-ink); }
+.da-dj-filterbtn span { background: var(--da-amber); color: var(--da-on); }
+.da-dj-clear:hover { background: var(--da-field); color: var(--da-ink); }
+.da-dj-advanced {
+  border: 1.5px solid var(--da-line);
+  border-radius: 9px 5px 9px 5px;
+  background: color-mix(in srgb, var(--da-field) 70%, transparent);
+}
+.da-dj-preset,
+.da-dj-toggle {
+  min-height: 36px;
+  border: 1.5px solid transparent;
+  border-radius: 6px 4px 6px 4px;
+  color: var(--da-muted);
+}
+.da-dj-preset[aria-pressed="true"],
+.da-dj-toggle[aria-pressed="true"] {
+  border-color: var(--da-outline);
+  background: color-mix(in srgb, var(--da-acc) 22%, var(--da-panel));
+  color: var(--da-ink);
+}
+.da-dj-hint {
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 5px 8px 5px;
+  background: color-mix(in srgb, var(--da-panel) 75%, transparent);
+}
+
+/* ── 5. Cartes de posts Donjons & Quêtes ───────────────────────────────── */
+[data-da="wakfu"].da-dj-page .da-dj-card {
+  position: relative;
+  background: var(--da-card);
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 6px 10px 6px;
+  box-shadow:
+    0 3px 0 var(--da-outline),
+    inset 0 0 0 1px color-mix(in srgb, var(--da-acc2) 28%, transparent);
+  color: var(--da-ink);
+  transition: border-color .15s, background-color .15s;
+}
+[data-da="wakfu"].da-dj-page .da-dj-card[data-open="false"] { opacity: .78; }
+[data-da="wakfu"].da-dj-page .da-dj-card:hover { border-color: var(--da-acc2); }
+.da-dj-card .da-dj-card-icon {
+  width: 46px;
+  height: 46px;
+  padding: 4px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 6px 10px 6px;
+  background: var(--da-field);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--da-plank) 8%, transparent),
+    0 2px 0 color-mix(in srgb, var(--da-outline) 50%, transparent);
+}
+.da-dj-card h3 {
+  font-family: var(--da-font-title);
+  font-weight: 700;
+  font-size: 19px;
+  line-height: 1;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  color: var(--da-ink);
+}
+.da-dj-status {
+  padding: 3px 8px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 6px 3px 6px 3px;
+  background: var(--da-field);
+  font-family: var(--da-font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  box-shadow: 0 1.5px 0 color-mix(in srgb, var(--da-outline) 45%, transparent);
+}
+.da-dj-chip {
+  border: 1.5px solid var(--da-line);
+  border-radius: 5px 7px 4px 6px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-family: var(--da-font-mono);
+  font-size: 9.5px;
+  padding: 3px 8px;
+}
+.da-dj-chip strong { color: var(--da-acc-ink); }
+.da-dj-card .da-dj-chip { opacity: 1; }
+.da-dj-card .da-dj-spots { border-color: color-mix(in srgb, var(--da-acc2) 45%, var(--da-line)); }
+.da-dj-date {
+  border: 1.5px solid var(--da-line);
   border-radius: 7px 4px 7px 4px;
-  border: 1.5px solid var(--da-outline, var(--border-strong));
-  flex-shrink: 0;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--da-bg) 35%, transparent);
+  background: color-mix(in srgb, var(--da-field) 75%, transparent);
+  font-family: var(--da-font-mono);
+  font-size: 11px;
+  color: var(--da-muted);
 }
-.da-skin-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px;
-  border: 1.5px solid var(--da-line, var(--border));
+.da-dj-card .da-dj-quote {
+  border: 0;
+  border-left: 3px solid var(--da-acc2);
+  border-radius: 3px 6px 6px 3px;
+  background: color-mix(in srgb, var(--da-field) 70%, transparent);
+  padding: 8px 10px;
+  color: var(--da-ink);
+  font-family: var(--da-font-serif);
+  font-style: italic;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+.da-dj-card .da-dj-link {
+  border: 1.5px solid var(--da-line);
+  border-radius: 5px 6px 4px 6px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  font-family: var(--da-font-mono);
+  font-size: 9.5px;
+  padding: 3px 8px;
+}
+.da-dj-card .da-dj-link:hover {
+  border-color: var(--da-acc2);
+  background: var(--da-panel);
+  color: var(--da-ink);
+}
+.da-dj-foot { border-top: 1.5px solid var(--da-line); }
+.da-dj-actions { gap: 7px; }
+.da-dj-btn {
+  min-height: 44px;
+  border: 1.5px solid var(--da-outline);
   border-radius: 8px 4px 8px 4px;
-  background: var(--da-field, var(--surface));
-  text-decoration: none;
+  font-family: var(--da-font-text);
+  font-weight: 700;
+  font-size: 11px;
+  box-shadow: 0 2px 0 var(--da-outline), inset 0 1px 0 color-mix(in srgb, var(--da-plank) 10%, transparent);
 }
-.da-skin-item-icon {
+.da-dj-btn-ghost {
+  background: var(--da-field);
+  color: var(--da-ink);
+}
+.da-dj-btn-ghost:hover { border-color: var(--da-acc2); background: var(--da-panel); }
+.da-dj-btn-main {
+  background: var(--da-acc);
+  color: var(--da-on);
+  border-color: var(--da-outline);
+  font-family: var(--da-font-title);
+  font-size: 13px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.da-dj-btn-main:hover { background: color-mix(in srgb, var(--da-acc) 88%, var(--da-plank)); }
+.da-dj-btn-danger {
+  background: color-mix(in srgb, var(--da-warn) 12%, var(--da-field));
+  color: var(--da-warn);
+}
+.da-dj-btn-danger:hover {
+  background: var(--da-warn);
+  color: var(--da-on);
+}
+.da-dj-card .da-dj-foot > div:first-child {
+  color: var(--da-muted);
+  font-family: var(--da-font-mono);
+  font-size: 10px;
+}
+[data-da="wakfu"].da-dj-page .da-dj-empty {
+  border: 1.5px dashed var(--da-line);
+  border-radius: 10px 6px 10px 6px;
+  background: color-mix(in srgb, var(--da-panel) 45%, transparent);
+}
+
+/* Ajustements pilote (icônes d'en-tête, cibles tactiles, pied de barre) */
+.da-side-foot > :not([hidden]) ~ :not([hidden]) { margin-top: 8px; }
+.da-side-switch-btn { width: 44px; height: 44px; }
+.da-side-searchbtn { min-height: 44px; }
+
+/* Ajustements pilote 2 (tiroir mobile, épingle au survol) */
+[data-da="wakfu"].da-topnav-sheet {
+  width: min(320px, calc(100vw - 2rem));
+  max-width: calc(100vw - 2rem);
+  gap: 0;
+  background: var(--da-bg);
+  border-right: 1.5px solid var(--da-outline);
+}
+[data-da="wakfu"].da-topnav-sheet > .da-sidebar {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+[data-da="wakfu"].da-topnav-sheet .da-side-brandrow { padding-right: 48px; }
+[data-da="wakfu"].da-topnav-sheet > button[aria-label="Fermer"] {
+  top: 10px;
+  right: 10px;
+  width: 36px;
+  height: 36px;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  border: 1px solid var(--da-line, var(--border));
-  border-radius: 7px 4px 7px 4px;
-  background: var(--da-card, var(--surface));
-  overflow: hidden;
+  padding: 0;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 8px 5px 8px 5px;
+  background: var(--da-panel);
+  color: var(--da-ink);
+  box-shadow: 0 2px 0 var(--da-outline);
+  opacity: 1;
 }
-.da-skin-action {
-  min-height: 38px;
-  border-color: var(--da-outline, var(--border-strong));
-  background: var(--da-field, var(--surface));
-  color: var(--da-ink, var(--foreground));
-  font-weight: 600;
-}
-.da-skin-action:hover { background: var(--da-card, var(--surface)); }
-.da-skin-discord {
-  background: var(--da-acc2, var(--accent));
-  border-color: var(--da-outline, var(--border-strong));
-  color: var(--da-on, var(--accent-foreground));
-}
-.da-skin-discord:hover { background: color-mix(in srgb, var(--da-acc2, var(--accent)) 86%, var(--da-card, var(--surface))); color: var(--da-on, var(--accent-foreground)); }
-.da-skin-tool {
-  min-height: 36px;
-  border-color: var(--da-line, var(--border));
-  background: var(--da-field, var(--surface));
-  color: var(--da-ink, var(--foreground));
-  font-weight: 600;
-}
-.da-skin-toggle {
-  display: inline-flex;
+.da-side-pin { pointer-events: none; }
+.da-side-item:hover .da-side-pin,
+.da-side-item:focus-within .da-side-pin,
+.da-side-pin.is-pinned { pointer-events: auto; }
+
+/* Ajustements pilote 3 (épingle hors lien, accès tactile) */
+.da-side-item-wrap {
+  position: relative;
+  display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 2px;
+  width: 100%;
+}
+.da-side-item.has-pin { padding-right: 36px; }
+.da-side-pin {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  z-index: 3;
+  margin-left: 0;
+  transform: translateY(-50%);
+}
+.da-side-item-wrap:hover .da-side-pin,
+.da-side-item-wrap:focus-within .da-side-pin,
+.da-side-pin.is-pinned {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (hover: none) {
+  .da-side-pin { opacity: .85; pointer-events: auto; }
+}
+
+/* ── Sondages — DA Gouache Wakfu ────────────────────────────────────────────
+   En-tête, cartes, tuiles, filtres, champs et aperçu Discord : jetons `--da-*`
+   (repli sur les jetons produit hors portée), coins courts asymétriques,
+   filets 1,5 px, aucune ombre molle ni flou. Les modales passent par `.da-modal`
+   et les portails Radix par `.da-portal` + `DA_DASHBOARD_SCOPE`. */
+[data-da="wakfu"].da-sondages-header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-bottom: 4px;
+  padding: 18px 20px 15px;
+  border: 2px solid var(--da-outline);
+  border-radius: 12px 6px 12px 6px;
+  background: var(--da-bg);
+  box-shadow: 0 4px 0 var(--da-outline), 0 0 0 1px color-mix(in srgb, var(--da-acc2) 35%, transparent);
+}
+[data-da="wakfu"].da-sondages-header .da-module-icon {
+  width: 52px;
+  height: 52px;
+  border: 2px solid var(--da-outline);
+  border-radius: 12px 5px 12px 5px;
+  background: var(--da-field);
+  box-shadow: 0 3px 0 var(--da-outline);
+}
+[data-da="wakfu"].da-sondages-header .da-title {
+  font-size: clamp(2.1rem, 5vw, 3.6rem);
+  text-shadow: 0 2px 0 var(--da-outline);
+}
+html.light [data-da="wakfu"].da-sondages-header .da-title { text-shadow: none; }
+[data-da="wakfu"].da-sondages-header p {
+  max-width: 62ch;
+  border-left-color: var(--da-acc2);
+  color: var(--da-muted);
+}
+.da-sondages-panel {
+  border: 1.5px solid var(--da-ln, var(--border-strong));
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card, var(--surface));
+  color: var(--da-ink, var(--foreground));
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline, var(--border-strong)) 32%, transparent);
+}
+.da-sondages-card {
+  position: relative;
   border: 1.5px solid var(--da-line, var(--border));
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card, var(--surface));
+  color: var(--da-ink, var(--foreground));
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline, var(--border-strong)) 32%, transparent);
+  transition: border-color .15s, background-color .15s;
+}
+.da-sondages-card:hover,
+.da-sondages-card[data-active="true"] {
+  border-color: var(--da-acc2, var(--border-strong));
+}
+.da-sondages-card-foot {
+  border-top: 1.5px solid var(--da-line, var(--border));
+  background: color-mix(in srgb, var(--da-field, var(--surface)) 72%, var(--da-card, var(--surface)));
+}
+.da-sondages-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border: 1.5px solid var(--da-outline, var(--border-strong));
   border-radius: 8px 4px 8px 4px;
   background: var(--da-field, var(--surface));
+  color: var(--da-acc-ink, var(--accent));
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline, var(--border-strong)) 42%, transparent);
 }
-.da-skin-toggle-btn {
-  min-height: 32px;
-  padding: 0 10px;
-  border-radius: 6px 3px 6px 3px;
-  font-size: 12px;
+.da-sondages-tile {
+  border: 1.5px solid var(--da-line, var(--border));
+  border-radius: 9px 5px 9px 5px;
+  background: var(--da-field, var(--surface));
+  color: var(--da-ink, var(--foreground));
+  transition: border-color .15s, background-color .15s;
+}
+.da-sondages-tile:hover {
+  border-color: var(--da-acc2, var(--border-strong));
+  background: var(--da-card, var(--surface));
+}
+.da-sondages-tile[aria-pressed="true"] {
+  border-color: var(--da-outline, var(--border-strong));
+  background: color-mix(in srgb, var(--da-acc) 16%, var(--da-card, var(--surface)));
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline, var(--border-strong)) 45%, transparent);
+  opacity: 1;
+}
+.da-sondages-input {
+  border: 1.5px solid var(--da-line, var(--border));
+  border-radius: 7px 5px 7px 5px;
+  background: var(--da-field, var(--surface));
+  color: var(--da-ink, var(--foreground));
+}
+.da-sondages-input::placeholder { color: var(--da-muted, var(--muted-foreground)); }
+.da-sondages-input:focus-visible,
+.da-sondages-input:focus {
+  border-color: var(--da-acc, var(--accent));
+  outline: 2px solid color-mix(in srgb, var(--da-acc, var(--accent)) 35%, transparent);
+  outline-offset: 1px;
+}
+.da-sondages-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  border: 1.5px solid var(--da-outline, var(--border-strong));
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field, var(--surface));
+  color: var(--da-ink, var(--foreground));
+  font-family: var(--da-font-text, inherit);
   font-weight: 600;
-  color: var(--da-muted, var(--muted-foreground));
-  cursor: pointer;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline, var(--border-strong)) 42%, transparent);
+  transition: border-color .15s, background-color .15s;
 }
-.da-skin-toggle-btn[aria-pressed="true"] {
+.da-sondages-btn:hover {
+  border-color: var(--da-acc2, var(--border-strong));
+  background: var(--da-panel, var(--surface));
+}
+.da-sondages-btn-main {
+  border-color: var(--da-outline, var(--border-strong));
+  background: var(--da-acc, var(--accent));
+  color: var(--da-on, var(--accent-foreground));
+  font-family: var(--da-font-title, inherit);
+  box-shadow: 0 2px 0 var(--da-outline, var(--border-strong));
+}
+.da-sondages-btn-main:hover {
+  background: color-mix(in srgb, var(--da-acc, var(--accent)) 86%, var(--da-card, var(--surface)));
+}
+.da-sondages-btn-danger {
+  border-color: var(--da-outline, var(--border-strong));
+  background: color-mix(in srgb, var(--da-warn, var(--danger)) 12%, var(--da-field, var(--surface)));
+  color: var(--da-warn, var(--danger));
+}
+.da-sondages-btn-danger:hover {
+  background: color-mix(in srgb, var(--da-warn, var(--danger)) 22%, var(--da-field, var(--surface)));
+}
+.da-sondages-popover[data-slot="popover-content"],
+.da-sondages-popover {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1.5px solid var(--da-ln, var(--border-strong));
+  border-radius: 9px 5px 9px 5px;
   background: var(--da-card, var(--surface));
   color: var(--da-ink, var(--foreground));
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline, var(--border-strong)) 35%, transparent);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline, var(--border-strong)) 35%, transparent);
 }
+.da-sondages-discord-preview {
+  border: 1.5px solid var(--da-line, var(--border));
+  border-radius: 10px 5px 10px 5px;
+  background: color-mix(in srgb, var(--da-field, var(--surface)) 72%, var(--da-panel, var(--surface)));
+  color: var(--da-ink, var(--foreground));
+}
+.da-sondages-discord-preview-body {
+  min-width: 0;
+  padding-left: .75rem;
+  border-left: 4px solid var(--da-acc2, var(--accent));
+}
+.da-sondages-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  padding: 2.5rem 1rem;
+  border: 1.5px dashed var(--da-line, var(--border));
+  border-radius: 10px 5px 10px 5px;
+  background: color-mix(in srgb, var(--da-panel, var(--surface)) 55%, transparent);
+  color: var(--da-muted, var(--muted-foreground));
+  text-align: center;
+}
+
+
+
 
 /* ═══ Carte du monde — DA Gouache Wakfu (lot W-2) ══════════════════════════
    Socle commun des surfaces : Avis, Archimonstres, Récolte, Stratégie,
@@ -8665,1203 +9338,587 @@ html.light [data-da="wakfu"].da-dj-header .da-title, html.light [data-da="wakfu"
   background: color-mix(in srgb, var(--da-amber) 60%, transparent);
 }
 
-/* ═══ Documentation — passation DA Gouache Wakfu ═══════════════════════════
-   Lot D-4 : hub /docs, article, drawer contextuel et console God /god/docs.
-   Que des tokens --da-* : panneaux en planches, filets francs, accent en
-   texte via --da-*-ink, aucun flou, aucune ombre molle, rayons ≤ 12 px.
-   Les classes sont posées sous les racines `data-da="wakfu"` (layout docs,
-   drawer, modales portées, console God) : un écran hors portée n'est pas
-   repeint par accident. */
-.da-docs-layout {
-  background: var(--da-page);
-  color: var(--da-ink);
-}
-
-.da-docs-shell {
-  color: var(--da-ink);
-}
-
-.da-docs-panel {
-  border: 1.5px solid var(--da-line);
-  border-radius: 10px 5px 10px 5px;
-  background: var(--da-card);
-  color: var(--da-ink);
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 38%, transparent);
-}
-
-.da-docs-hero {
-  position: relative;
-  isolation: isolate;
-  padding: clamp(1.1rem, 3vw, 1.75rem);
-  border: 2px solid var(--da-outline);
-  border-radius: 12px 6px 12px 6px;
+/* ==========================================================================
+   L'ATELIER DE KERUBIM — plateau « établi » (mini-jeu, bloc autonome)
+   Tokens --da-* uniquement, rayons <= 12 px, aucun filtre.
+   ========================================================================== */
+[data-da="wakfu"] .da-atelier-root {
+  --da-atelier-paper: color-mix(in srgb, var(--da-card) 88%, var(--da-plank) 12%);
+  --da-atelier-wood: color-mix(in srgb, var(--da-acc2) 18%, var(--da-card));
+  --da-atelier-wood-line: color-mix(in srgb, var(--da-acc2) 46%, var(--da-outline));
   background: var(--da-bg);
   color: var(--da-ink);
-  box-shadow: 0 4px 0 var(--da-outline), 0 0 0 1px color-mix(in srgb, var(--da-acc2) 35%, transparent);
 }
 
-.da-docs-kicker {
+[data-da="wakfu"] .da-atelier-header {
+  flex-shrink: 0;
+  padding: .65rem .85rem;
+  border-bottom: 1.5px solid var(--da-outline);
+  background: var(--da-atelier-wood);
+}
+
+[data-da="wakfu"] .da-atelier-header .da-title,
+[data-da="wakfu"] .da-atelier-panel .da-title {
+  color: var(--da-ink);
+}
+
+[data-da="wakfu"] .da-atelier-main {
+  width: 100%;
+  padding: .75rem;
+  gap: .75rem;
+}
+
+[data-da="wakfu"] .da-atelier-panel {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: .65rem;
+  padding: .9rem;
+  border: 1.5px solid var(--da-atelier-wood-line);
+  border-radius: 10px 4px 10px 4px;
+  background: var(--da-atelier-paper);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 55%, transparent);
+}
+
+[data-da="wakfu"] .da-atelier-eyebrow {
+  margin: 0;
+  color: var(--da-muted);
+  font-family: var(--da-font-mono);
+  font-size: .6875rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-atelier-muted {
+  margin: 0;
+  color: var(--da-muted);
+  font-size: .875rem;
+  line-height: 1.45;
+}
+
+[data-da="wakfu"] .da-atelier-strong {
+  color: var(--da-ink);
+  font-weight: 700;
+}
+
+[data-da="wakfu"] .da-atelier-chip {
   display: inline-flex;
   align-items: center;
-  gap: .4rem;
-  margin: 0;
-  color: var(--da-acc-ink);
-  font-family: var(--da-font-mono);
-  font-size: .7rem;
-  font-weight: 600;
-  letter-spacing: .14em;
-  text-transform: uppercase;
+  gap: .35rem;
+  padding: .25rem .5rem;
+  border: 1px solid var(--da-atelier-wood-line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--da-field) 55%, var(--da-card));
+  color: var(--da-ink);
+  font-size: .75rem;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
-.da-docs-title {
-  margin: .45rem 0 0;
+[data-da="wakfu"] .da-atelier-chip[data-low="true"] {
+  border-color: var(--da-warn);
+  color: var(--da-warn);
+}
+
+[data-da="wakfu"] .da-atelier-chip[data-answered="true"] {
+  border-color: var(--da-ok);
+  color: var(--da-ok);
+}
+
+[data-da="wakfu"] .da-atelier-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  min-height: 2.5rem;
+  padding: .5rem .85rem;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-acc);
+  color: var(--da-on);
+  font: 700 .8125rem var(--da-font-text);
+  letter-spacing: .02em;
+  cursor: pointer;
+  transition: transform .12s ease, background-color .12s ease, border-color .12s ease;
+}
+
+[data-da="wakfu"] .da-atelier-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: color-mix(in srgb, var(--da-acc) 84%, var(--da-ink));
+}
+
+[data-da="wakfu"] .da-atelier-btn:disabled {
+  opacity: .48;
+  cursor: not-allowed;
+}
+
+[data-da="wakfu"] .da-atelier-btn-ghost {
+  background: color-mix(in srgb, var(--da-field) 45%, var(--da-card));
+  color: var(--da-ink);
+  border-color: var(--da-atelier-wood-line);
+}
+
+[data-da="wakfu"] .da-atelier-btn-ghost:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--da-acc) 18%, var(--da-card));
+}
+
+[data-da="wakfu"] .da-atelier-error {
+  flex-shrink: 0;
+  margin: .5rem .75rem 0;
+  padding: .5rem .7rem;
+  border: 1.5px solid var(--da-warn);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--da-warn) 14%, var(--da-card));
+  color: var(--da-warn);
+  font-size: .8125rem;
+  font-weight: 700;
+}
+
+[data-da="wakfu"] .da-atelier-seve-wrap {
+  flex-shrink: 0;
+  height: 8px;
+  margin: 0 .75rem;
+  overflow: hidden;
+  border: 1px solid var(--da-atelier-wood-line);
+  border-radius: 6px;
+  background: var(--da-field);
+}
+
+[data-da="wakfu"] .da-atelier-seve {
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--da-acc2), var(--da-acc));
+  transition: width .1s linear;
+}
+
+[data-da="wakfu"] .da-atelier-seve[data-low="true"] {
+  background: var(--da-warn);
+}
+
+[data-da="wakfu"] .da-atelier-item-card {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-width: 0;
+  padding: .65rem;
+  border: 1.5px solid var(--da-atelier-wood-line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--da-field) 40%, var(--da-card));
+}
+
+[data-da="wakfu"] .da-atelier-item-icon {
+  width: 4rem;
+  height: 4rem;
+  flex-shrink: 0;
+  object-fit: contain;
+  border: 1px solid var(--da-atelier-wood-line);
+  border-radius: 8px;
+  background: var(--da-field);
+  padding: .2rem;
+}
+
+[data-da="wakfu"] .da-atelier-item-name {
+  margin: 0;
   color: var(--da-ink);
   font-family: var(--da-font-title);
-  font-size: clamp(1.9rem, 4.4vw, 3.2rem);
+  font-size: 1.15rem;
   font-weight: 700;
-  line-height: .95;
-  letter-spacing: .02em;
-  text-transform: uppercase;
-  text-wrap: balance;
-}
-
-.da-docs-title-sm {
-  font-size: clamp(1.45rem, 3vw, 2.2rem);
-  line-height: 1.02;
+  line-height: 1.1;
   overflow-wrap: anywhere;
 }
 
-.da-docs-lead {
-  margin: .7rem 0 0;
-  max-width: 68ch;
+[data-da="wakfu"] .da-atelier-meta {
+  margin: .2rem 0 0;
   color: var(--da-muted);
-  font-family: var(--da-font-text);
-  font-size: .94rem;
-  font-weight: 500;
-  line-height: 1.65;
+  font-size: .78rem;
+  line-height: 1.35;
 }
 
-.da-docs-accent {
-  color: var(--da-acc-ink);
-}
-
-.da-docs-icon-tile {
+[data-da="wakfu"] .da-atelier-recipe {
   display: grid;
-  flex: none;
-  width: 46px;
-  height: 46px;
-  place-items: center;
-  border: 2px solid var(--da-outline);
-  border-radius: 10px 5px 10px 5px;
-  background: var(--da-field);
-  color: var(--da-acc-ink);
-  box-shadow: 0 3px 0 var(--da-outline);
-}
-
-.da-docs-icon-tile-sm {
-  width: 32px;
-  height: 32px;
-  border-width: 1.5px;
-  border-radius: 7px 4px 7px 4px;
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 60%, transparent);
-}
-
-.da-docs-search-trigger {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  gap: .55rem;
-  padding: .55rem .7rem;
-  border: 1.5px solid var(--da-ln);
-  border-radius: 6px;
-  background: var(--da-field);
-  color: var(--da-muted);
-  font: 600 12.5px var(--da-font-text);
-  text-align: left;
-  cursor: pointer;
-  transition: border-color .15s, color .15s;
-}
-
-.da-docs-search-trigger:hover {
-  border-color: var(--da-acc2);
-  color: var(--da-ink);
-}
-
-.da-docs-kbd {
-  display: inline-flex;
-  align-items: center;
-  height: 1.3rem;
-  padding: 0 .35rem;
-  border: 1.5px solid var(--da-ln);
-  border-radius: 4px;
-  background: var(--da-card);
-  color: var(--da-muted);
-  font: 700 10px var(--da-font-mono);
-  white-space: nowrap;
-}
-
-.da-docs-cat {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  overflow: hidden;
-  border: 1.5px solid var(--da-line);
-  border-radius: 10px 5px 10px 5px;
-  background: var(--da-card);
-  color: var(--da-ink);
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 36%, transparent);
-}
-
-.da-docs-cat-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: .75rem;
-  padding: .75rem .95rem;
-  border-bottom: 1.5px solid var(--da-ln);
-  background: color-mix(in srgb, var(--da-field) 55%, var(--da-card));
-}
-
-.da-docs-cat-title {
+  grid-template-columns: minmax(0, 1fr);
+  gap: .4rem;
   margin: 0;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--da-ink);
-  font-family: var(--da-font-title);
-  font-size: 1.05rem;
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: .025em;
-  text-overflow: ellipsis;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.da-docs-count {
-  flex: none;
-  color: var(--da-muted);
-  font: 600 10.5px var(--da-font-mono);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.da-docs-row {
-  display: flex;
-  align-items: center;
-  gap: .65rem;
-  min-width: 0;
-  padding: .62rem .95rem;
-  color: var(--da-muted);
-  font: 500 13px/1.35 var(--da-font-text);
-  text-decoration: none;
-  transition: background-color .15s, color .15s;
-}
-
-.da-docs-row + .da-docs-row {
-  border-top: 1px solid color-mix(in srgb, var(--da-line) 75%, transparent);
-}
-
-.da-docs-row:hover {
-  background: color-mix(in srgb, var(--da-acc) 9%, var(--da-field));
-  color: var(--da-ink);
-}
-
-.da-docs-row-icon {
-  flex: none;
-  color: var(--da-muted);
-  transition: color .15s;
-}
-
-.da-docs-row:hover .da-docs-row-icon {
-  color: var(--da-acc-ink);
-}
-
-.da-docs-row-label {
-  min-width: 0;
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.da-docs-row-arrow {
-  flex: none;
-  color: var(--da-muted);
-  opacity: 0;
-  transition: opacity .15s;
-}
-
-.da-docs-row:hover .da-docs-row-arrow {
-  opacity: 1;
-}
-
-.da-docs-row-stack {
-  flex-direction: column;
-  align-items: stretch;
-  gap: .75rem;
-}
-
-@media (min-width: 768px) {
-  .da-docs-row-stack {
-    flex-direction: row;
-    align-items: center;
-  }
-}
-
-.da-docs-empty {
-  padding: 2.5rem 1rem;
-  border: 1.5px dashed var(--da-ln);
-  border-radius: 10px 5px 10px 5px;
-  background: color-mix(in srgb, var(--da-field) 55%, var(--da-card));
-  color: var(--da-muted);
-  text-align: center;
-}
-
-.da-docs-sidebar-title {
-  margin: 0 0 .55rem;
-  color: var(--da-acc-ink);
-  font: 700 10.5px var(--da-font-mono);
-  letter-spacing: .14em;
-  text-transform: uppercase;
-}
-
-.da-docs-nav-section {
-  min-width: 0;
-}
-
-.da-docs-nav-head {
-  display: flex;
-  align-items: center;
-  gap: .5rem;
-  padding-bottom: .4rem;
-  border-bottom: 1.5px solid var(--da-ln);
-  color: var(--da-muted);
-  font: 700 11px var(--da-font-text);
-  letter-spacing: .06em;
-  text-transform: uppercase;
-}
-
-.da-docs-nav-list {
-  display: flex;
-  flex-direction: column;
-  gap: .1rem;
-  margin: .5rem 0 0;
   padding: 0;
   list-style: none;
 }
 
-.da-docs-nav-link {
-  display: flex;
-  align-items: flex-start;
-  gap: .5rem;
-  padding: .38rem .5rem;
-  border-left: 2px solid transparent;
-  color: var(--da-muted);
-  font: 500 12px/1.4 var(--da-font-text);
-  text-decoration: none;
-  transition: background-color .15s, color .15s, border-color .15s;
-}
-
-.da-docs-nav-link:hover {
-  border-left-color: var(--da-acc2);
-  background: color-mix(in srgb, var(--da-field) 70%, transparent);
-  color: var(--da-ink);
-}
-
-.da-docs-mobile-nav {
-  border: 1.5px solid var(--da-line);
-  border-radius: 10px 5px 10px 5px;
-  background: var(--da-card);
-}
-
-.da-docs-mobile-nav > summary {
-  display: flex;
-  align-items: center;
-  gap: .5rem;
-  padding: .7rem .9rem;
-  color: var(--da-ink);
-  font: 700 11.5px var(--da-font-text);
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  cursor: pointer;
-  list-style: none;
-}
-
-.da-docs-mobile-nav > summary::-webkit-details-marker {
-  display: none;
-}
-
-.da-docs-mobile-nav > summary::after {
-  content: "+";
-  margin-left: auto;
-  color: var(--da-muted);
-  font-size: 15px;
-  line-height: 1;
-}
-
-.da-docs-mobile-nav[open] > summary::after {
-  content: "\2212";
-}
-
-.da-docs-mobile-body {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  padding: .75rem .9rem 1rem;
-  border-top: 1.5px solid var(--da-ln);
-}
-
-.da-docs-article {
-  min-width: 0;
-  padding: clamp(1rem, 2.4vw, 1.6rem);
-}
-
-.da-docs-article-head {
-  padding-bottom: 1rem;
-  border-bottom: 1.5px solid var(--da-ln);
-}
-
-.da-docs-breadcrumbs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: .4rem;
-  margin: 0 0 1rem;
-  color: var(--da-muted);
-  font: 500 11.5px var(--da-font-text);
-}
-
-.da-docs-breadcrumbs a {
-  color: inherit;
-  text-decoration: none;
-}
-
-.da-docs-breadcrumbs a:hover {
-  color: var(--da-ink);
-}
-
-.da-docs-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: .3rem;
-  padding: .12rem .45rem;
-  border: 1.5px solid var(--da-ln);
-  border-radius: 4px;
-  background: var(--da-field);
-  color: var(--da-muted);
-  font: 700 9.5px var(--da-font-mono);
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.da-docs-badge[data-tone="staff"],
-.da-docs-badge[data-tone="warn"] {
-  border-color: var(--da-amber);
-  background: var(--da-amber-soft);
-  color: var(--da-amber-ink);
-}
-
-.da-docs-badge[data-tone="ok"] {
-  border-color: var(--da-ok);
-  background: var(--da-ok-soft);
-  color: var(--da-ok);
-}
-
-.da-docs-toc-chips {
-  display: flex;
-  gap: .4rem;
-  margin: 0 0 1.25rem;
-  padding-bottom: .25rem;
-  overflow-x: auto;
-}
-
-.da-docs-chip {
-  flex: none;
-  padding: .3rem .55rem;
-  border: 1.5px solid var(--da-ln);
-  border-radius: 6px 3px 6px 3px;
-  background: var(--da-field);
-  color: var(--da-muted);
-  font: 600 11px var(--da-font-text);
-  text-decoration: none;
-  white-space: nowrap;
-  transition: border-color .15s, color .15s, background-color .15s;
-}
-
-.da-docs-chip:hover {
-  color: var(--da-ink);
-}
-
-.da-docs-chip[data-active="true"] {
-  border-color: var(--da-acc2);
-  background: color-mix(in srgb, var(--da-acc) 14%, var(--da-card));
-  color: var(--da-ink);
-}
-
-.da-docs-toc-title {
-  margin: 0 0 .5rem;
-  padding: 0 .5rem;
-  color: var(--da-acc-ink);
-  font: 700 10.5px var(--da-font-mono);
-  letter-spacing: .14em;
-  text-transform: uppercase;
-}
-
-.da-docs-toc-link {
-  display: block;
-  padding: .36rem .55rem;
-  border-left: 2px solid transparent;
-  color: var(--da-muted);
-  font: 500 11.5px/1.4 var(--da-font-text);
-  text-decoration: none;
-  transition: border-color .15s, background-color .15s, color .15s;
-}
-
-.da-docs-toc-link:hover {
-  color: var(--da-ink);
-}
-
-.da-docs-toc-link[data-active="true"] {
-  border-left-color: var(--da-acc);
-  background: var(--da-field);
-  color: var(--da-ink);
-  font-weight: 600;
-}
-
-.da-docs-aside-link {
-  display: flex;
-  align-items: center;
-  gap: .6rem;
-  padding: .55rem .65rem;
-  border: 1.5px solid var(--da-ln);
-  border-radius: 8px 4px 8px 4px;
-  background: var(--da-field);
-  color: var(--da-ink);
-  text-decoration: none;
-  transition: border-color .15s, background-color .15s;
-}
-
-.da-docs-aside-link:hover {
-  border-color: var(--da-acc2);
-  background: var(--da-card);
-}
-
-.da-docs-aside-label {
-  display: block;
-  color: var(--da-ink);
-  font: 700 12px var(--da-font-text);
-}
-
-.da-docs-aside-sub {
-  display: block;
-  margin-top: .1rem;
-  color: var(--da-muted);
-  font: 500 10.5px var(--da-font-text);
-}
-
-.da-docs-link {
-  color: var(--da-acc-ink);
-  font-weight: 700;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: .24em;
-}
-
-.da-docs-link:hover {
-  color: var(--da-ink);
-}
-
-.da-docs-pagination {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: .6rem;
-  margin-top: 2rem;
-  padding-top: 1.25rem;
-  border-top: 1.5px solid var(--da-ln);
-}
-
-@media (min-width: 640px) {
-  .da-docs-pagination {
+@media (min-width: 560px) {
+  [data-da="wakfu"] .da-atelier-recipe {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-.da-docs-page-link {
+[data-da="wakfu"] .da-atelier-recipe-item {
   display: flex;
-  align-items: flex-start;
-  gap: .6rem;
+  align-items: center;
+  gap: .5rem;
   min-width: 0;
-  padding: .75rem .85rem;
-  border: 1.5px solid var(--da-line);
-  border-radius: 8px 4px 8px 4px;
-  background: var(--da-field);
-  color: var(--da-ink);
-  text-decoration: none;
-  transition: border-color .15s, background-color .15s;
-}
-
-.da-docs-page-link:hover {
-  border-color: var(--da-acc2);
-  background: var(--da-card);
-}
-
-.da-docs-page-link[data-dir="next"] {
-  justify-content: flex-end;
-  text-align: right;
-}
-
-.da-docs-page-dir {
-  display: block;
-  color: var(--da-muted);
-  font: 700 9.5px var(--da-font-mono);
-  letter-spacing: .1em;
-  text-transform: uppercase;
-}
-
-.da-docs-page-title {
-  display: block;
-  margin-top: .15rem;
-  color: var(--da-ink);
-  font: 700 13px/1.3 var(--da-font-text);
-}
-
-.da-docs-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: .45rem;
-  min-height: 38px;
-  padding: .5rem .9rem;
-  border: 1.5px solid var(--da-outline);
-  border-radius: 8px 4px 8px 4px;
-  background: var(--da-field);
-  color: var(--da-ink);
-  font: 700 12px var(--da-font-text);
-  letter-spacing: .03em;
-  text-decoration: none;
-  cursor: pointer;
-  transition: border-color .15s, background-color .15s, color .15s;
-}
-
-.da-docs-btn:hover {
-  border-color: var(--da-acc2);
-  background: var(--da-panel);
-}
-
-.da-docs-btn[data-variant="main"] {
-  border-color: var(--da-outline);
-  background: var(--da-acc);
-  color: var(--da-on);
-  box-shadow: 0 3px 0 var(--da-outline), inset 0 1px 0 color-mix(in srgb, var(--da-plank) 35%, transparent);
-}
-
-.da-docs-btn[data-variant="main"]:hover {
-  background: color-mix(in srgb, var(--da-acc) 88%, var(--da-plank));
-  color: var(--da-on);
-}
-
-.da-docs-btn[data-variant="warn"] {
-  border-color: var(--da-amber);
-  background: var(--da-amber-soft);
-  color: var(--da-amber-ink);
-}
-
-.da-docs-btn:disabled {
-  opacity: .5;
-  cursor: default;
-}
-
-.da-docs-iconbtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  flex: none;
-  border: 1.5px solid var(--da-line);
-  border-radius: 7px 4px 7px 4px;
-  background: var(--da-field);
-  color: var(--da-muted);
-  cursor: pointer;
-  transition: border-color .15s, color .15s, background-color .15s;
-}
-
-.da-docs-iconbtn:hover {
-  border-color: var(--da-acc2);
-  background: var(--da-card);
-  color: var(--da-ink);
-}
-
-.da-docs-iconbtn[data-tone="danger"] {
-  color: var(--da-warn);
-}
-
-.da-docs-iconbtn[data-tone="danger"]:hover {
-  border-color: var(--da-warn);
-  background: color-mix(in srgb, var(--da-warn) 10%, var(--da-field));
-  color: var(--da-warn);
-}
-
-.da-docs-input {
-  width: 100%;
-  min-height: 38px;
-  padding: .45rem .65rem;
-  border: 1.5px solid var(--da-line);
-  border-radius: 8px 4px 8px 4px;
-  background: var(--da-field);
-  color: var(--da-ink);
-  font: 500 12.5px var(--da-font-text);
-}
-
-.da-docs-input::placeholder {
-  color: var(--da-muted);
-}
-
-.da-docs-input:focus-visible {
-  outline: none;
-  border-color: var(--da-acc2);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--da-acc2) 35%, transparent);
-}
-
-.da-docs-input-search {
-  padding-left: 2rem;
-}
-
-.da-docs-slug-field {
-  padding-left: 3.7rem;
-}
-
-.da-docs-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .25rem;
-  padding: .25rem;
-  border: 1.5px solid var(--da-ln);
-  border-radius: 8px 4px 8px 4px;
-  background: var(--da-field);
-}
-
-.da-docs-tab {
-  padding: .4rem .7rem;
-  border: 1.5px solid transparent;
-  border-radius: 6px 3px 6px 3px;
-  background: transparent;
-  color: var(--da-muted);
-  font: 700 10.5px var(--da-font-text);
-  letter-spacing: .07em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-
-.da-docs-tab:hover {
-  color: var(--da-ink);
-}
-
-.da-docs-tab[data-active="true"] {
-  border-color: var(--da-acc2);
-  background: color-mix(in srgb, var(--da-acc) 16%, var(--da-card));
-  color: var(--da-ink);
-}
-
-.da-docs-drawer {
-  background: var(--da-panel);
-  color: var(--da-ink);
-  border-left: 2px solid var(--da-outline);
-  box-shadow: none;
-}
-
-.da-docs-drawer-backdrop {
-  background-color: color-mix(in srgb, var(--da-outline) 76%, transparent);
-}
-
-.da-docs-drawer-head {
-  background: var(--da-field);
-  border-bottom: 1.5px solid var(--da-ln);
-}
-
-.da-docs-drawer-toc {
-  background: var(--da-card);
-  border-bottom: 1.5px solid var(--da-ln);
-}
-
-.da-docs-drawer-cta {
-  border: 1.5px solid var(--da-acc2);
-  border-radius: 8px 4px 8px 4px;
-  background: color-mix(in srgb, var(--da-acc) 10%, var(--da-card));
-}
-
-.da-docs-lightbox {
-  background-color: color-mix(in srgb, var(--da-outline) 82%, transparent);
-}
-
-.da-docs-lightbox-close {
-  border: 1.5px solid var(--da-outline, var(--border-strong));
-  border-radius: 6px;
-  background: var(--da-panel, var(--surface));
-  color: var(--da-ink, var(--foreground));
-}
-
-.da-docs-lightbox-img {
-  border: 1.5px solid var(--da-ln, var(--border-strong));
+  padding: .4rem .5rem;
+  border: 1px solid var(--da-atelier-wood-line);
   border-radius: 8px;
-  box-shadow: none;
+  background: color-mix(in srgb, var(--da-card) 70%, var(--da-field));
 }
 
-.da-docs-search-dialog {
-  border: 1.5px solid var(--da-ln);
-  border-radius: 12px;
-  background: var(--da-panel);
+[data-da="wakfu"] .da-atelier-recipe-hidden {
+  border-style: dashed;
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc) 12%, var(--da-card));
+}
+
+[data-da="wakfu"] .da-atelier-ing-icon {
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+[data-da="wakfu"] .da-atelier-ing-name {
+  min-width: 0;
+  flex: 1;
   color: var(--da-ink);
-  box-shadow: 0 0 0 2px var(--da-outline);
+  font-size: .8rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
-.da-docs-search-dialog [cmdk-group-heading] {
+[data-da="wakfu"] .da-atelier-qty {
+  flex-shrink: 0;
   color: var(--da-muted);
-  font: 700 10px var(--da-font-mono);
-  letter-spacing: .12em;
-  text-transform: uppercase;
-}
-
-.da-docs-search-dialog [cmdk-item] {
-  border-radius: 6px;
-  color: var(--da-muted);
-}
-
-.da-docs-search-dialog [cmdk-item][data-selected="true"] {
-  background: color-mix(in srgb, var(--da-acc) 14%, var(--da-field));
-  color: var(--da-ink);
-}
-
-.da-docs-search-dialog [cmdk-input] {
-  color: var(--da-ink);
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-.da-docs-search-dialog [cmdk-input]::placeholder {
-  color: var(--da-muted);
-}
-
-.da-docs-extended {
-  margin: 3rem 0 1rem;
-  padding-top: 1rem;
-  border-top: 1.5px solid var(--da-ln);
-}
-
-.da-docs-extended p {
-  margin: 0;
-  color: var(--da-muted);
-  font: 700 11px var(--da-font-mono);
-  letter-spacing: .12em;
-  text-transform: uppercase;
-}
-
-/* Contenu HTML rendu (article, drawer, aperçu God) — remplace le registre gris. */
-[data-da="wakfu"] .da-docs-doc {
-  color: var(--da-muted);
-  font-size: .9375rem;
-  line-height: 1.7;
-}
-
-[data-da="wakfu"] .da-docs-doc > * + * {
-  margin-top: .85rem;
-}
-
-[data-da="wakfu"] .da-docs-doc h1,
-[data-da="wakfu"] .da-docs-doc h2,
-[data-da="wakfu"] .da-docs-doc h3,
-[data-da="wakfu"] .da-docs-doc h4 {
-  color: var(--da-ink);
-  font-family: var(--da-font-title);
-  font-weight: 700;
-  letter-spacing: .025em;
-  text-transform: uppercase;
-}
-
-[data-da="wakfu"] .da-docs-doc h1 {
-  margin-top: 2rem;
-  font-size: 1.75rem;
-  line-height: 1.05;
-}
-
-[data-da="wakfu"] .da-docs-doc h2 {
-  margin-top: 2.1rem;
-  padding-bottom: .45rem;
-  border-bottom: 1.5px solid var(--da-ln);
-  font-size: 1.35rem;
-  line-height: 1.1;
-  scroll-margin-top: 5.5rem;
-}
-
-[data-da="wakfu"] .da-docs-doc h3 {
-  margin-top: 1.55rem;
-  font-size: 1.05rem;
-  line-height: 1.15;
-  scroll-margin-top: 5.5rem;
-}
-
-[data-da="wakfu"] .da-docs-doc h4 {
-  margin-top: 1.25rem;
-  font-size: .95rem;
-}
-
-[data-da="wakfu"] .da-docs-doc p {
-  margin: 0;
-  line-height: 1.7;
-}
-
-[data-da="wakfu"] .da-docs-doc strong {
-  color: var(--da-ink);
-  font-weight: 700;
-}
-
-[data-da="wakfu"] .da-docs-doc a {
-  color: var(--da-acc-ink);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: .24em;
-}
-
-[data-da="wakfu"] .da-docs-doc a:hover {
-  color: var(--da-ink);
-}
-
-[data-da="wakfu"] .da-docs-doc a.anchor-link {
-  margin-left: .4rem;
-  color: var(--da-muted);
-  text-decoration: none;
-  opacity: 0;
-  transition: opacity .15s;
-}
-
-[data-da="wakfu"] .da-docs-doc :is(h2, h3, h4):hover .anchor-link,
-[data-da="wakfu"] .da-docs-doc .anchor-link:focus-visible {
-  opacity: 1;
-}
-
-[data-da="wakfu"] .da-docs-doc ul {
-  padding-left: 0;
-  list-style: none;
-}
-
-[data-da="wakfu"] .da-docs-doc ol {
-  padding-left: 1.35rem;
-  list-style: decimal;
-}
-
-[data-da="wakfu"] .da-docs-doc ul > li {
-  position: relative;
-  margin-top: .45rem;
-  padding-left: 1rem;
-}
-
-[data-da="wakfu"] .da-docs-doc ul > li::before {
-  content: "";
-  position: absolute;
-  top: .55em;
-  left: 0;
-  width: 6px;
-  height: 6px;
-  border-radius: 6px 0 6px 0;
-  background: var(--da-acc);
-  transform: rotate(45deg);
-}
-
-[data-da="wakfu"] .da-docs-doc ol > li {
-  margin-top: .45rem;
-}
-
-[data-da="wakfu"] .da-docs-doc code {
-  padding: .1rem .3rem;
-  border: 1px solid var(--da-ln);
-  border-radius: 4px;
-  background: var(--da-field);
-  color: var(--da-ink);
   font-family: var(--da-font-mono);
-  font-size: .85em;
-}
-
-[data-da="wakfu"] .da-docs-doc pre {
-  position: relative;
-  margin-block: 1.5rem;
-  padding: 1rem 1.1rem;
-  overflow-x: auto;
-  border: 1.5px solid var(--da-ln);
-  border-radius: 8px 4px 8px 4px;
-  background: var(--da-field);
-  color: var(--da-ink);
-  font-size: .8125rem;
-  line-height: 1.6;
-}
-
-[data-da="wakfu"] .da-docs-doc pre code {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--da-ink);
-  font-size: inherit;
-}
-
-[data-da="wakfu"] .da-docs-doc blockquote {
-  padding-left: 1rem;
-  border-left: 3px solid var(--da-acc2);
-  color: var(--da-muted);
-}
-
-[data-da="wakfu"] .da-docs-doc hr {
-  margin-block: 2rem;
-  border: 0;
-  border-top: 1.5px solid var(--da-ln);
-}
-
-[data-da="wakfu"] .da-docs-doc img {
-  max-width: 100%;
-  height: auto;
-  border: 1.5px solid var(--da-ln);
-  border-radius: 8px 4px 8px 4px;
-}
-
-[data-da="wakfu"] .da-docs-doc table {
-  width: 100%;
-  margin-block: 1.5rem;
-  border-collapse: collapse;
-  font-size: .875rem;
-  text-align: left;
-}
-
-[data-da="wakfu"] .da-docs-doc thead th {
-  padding: .5rem .75rem .5rem 0;
-  border-bottom: 1.5px solid var(--da-ln);
-  color: var(--da-muted);
-  font: 700 .68rem var(--da-font-mono);
-  letter-spacing: .08em;
-  text-transform: uppercase;
-}
-
-[data-da="wakfu"] .da-docs-doc tbody td {
-  padding: .65rem .75rem .65rem 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--da-line) 75%, transparent);
-  color: var(--da-muted);
-  vertical-align: top;
-}
-
-[data-da="wakfu"] .da-docs-doc tbody tr:last-child td {
-  border-bottom: 0;
-}
-
-[data-da="wakfu"] .da-docs-doc details {
-  margin-block: 1.25rem;
-  border-bottom: 1.5px solid var(--da-ln);
-}
-
-[data-da="wakfu"] .da-docs-doc summary {
-  padding-block: .75rem;
-  color: var(--da-ink);
-  font-weight: 700;
-  cursor: pointer;
-  list-style: none;
-}
-
-[data-da="wakfu"] .da-docs-doc summary::-webkit-details-marker {
-  display: none;
-}
-
-[data-da="wakfu"] .da-docs-doc .callout {
-  margin-block: 1.5rem;
-  padding: .85rem 1rem;
-  border: 1.5px solid var(--da-ln);
-  border-left: 3px solid var(--da-acc2);
-  border-radius: 6px;
-  background: var(--da-card);
-  color: var(--da-muted);
-}
-
-[data-da="wakfu"] .da-docs-doc .callout > * + * {
-  margin-top: .5rem;
-}
-
-[data-da="wakfu"] .da-docs-doc .callout-info,
-[data-da="wakfu"] .da-docs-doc .callout-abstract,
-[data-da="wakfu"] .da-docs-doc .callout-question,
-[data-da="wakfu"] .da-docs-doc .callout-note {
-  border-left-color: var(--da-acc2);
-}
-
-[data-da="wakfu"] .da-docs-doc .callout-tip,
-[data-da="wakfu"] .da-docs-doc .callout-success,
-[data-da="wakfu"] .da-docs-doc .callout-todo {
-  border-left-color: var(--da-ok);
-}
-
-[data-da="wakfu"] .da-docs-doc .callout-warning,
-[data-da="wakfu"] .da-docs-doc .callout-important {
-  border-left-color: var(--da-amber);
-}
-
-[data-da="wakfu"] .da-docs-doc .callout-caution,
-[data-da="wakfu"] .da-docs-doc .callout-danger,
-[data-da="wakfu"] .da-docs-doc .callout-error,
-[data-da="wakfu"] .da-docs-doc .callout-bug {
-  border-left-color: var(--da-warn);
-}
-
-[data-da="wakfu"] .da-docs-doc .callout > strong:first-child,
-[data-da="wakfu"] .da-docs-doc .callout > .callout-title {
-  display: flex;
-  align-items: center;
-  gap: .45rem;
-  margin-bottom: .4rem;
-  color: var(--da-ink);
-  font: 700 .78rem var(--da-font-text);
-  letter-spacing: .04em;
-  text-transform: uppercase;
-}
-
-[data-da="wakfu"] .da-docs-doc .callout p strong {
-  display: inline;
-  margin-bottom: 0;
-  color: var(--da-ink);
+  font-size: .72rem;
   font-weight: 700;
 }
 
-[data-da="wakfu"] .da-docs-doc .callout-icon {
+[data-da="wakfu"] .da-atelier-question {
   display: inline-flex;
-  color: var(--da-acc-ink);
-}
-
-[data-da="wakfu"] .da-docs-doc .steps {
-  padding-left: 0;
-  list-style: none;
-}
-
-[data-da="wakfu"] .da-docs-doc .step-item {
-  position: relative;
-  margin-top: 1.05rem;
-  padding-left: 2.2rem;
-}
-
-[data-da="wakfu"] .da-docs-doc .step-item::before {
-  content: none;
-}
-
-[data-da="wakfu"] .da-docs-doc .step-number {
-  position: absolute;
-  top: .05rem;
-  left: 0;
-  display: grid;
-  width: 1.55rem;
-  height: 1.55rem;
-  place-items: center;
-  border: 1.5px solid var(--da-outline);
-  border-radius: 6px 3px 6px 3px;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  border: 1.5px dashed var(--da-acc2);
+  border-radius: 8px;
   background: var(--da-field);
   color: var(--da-acc-ink);
-  font: 700 .72rem var(--da-font-mono);
+  font-family: var(--da-font-title);
+  font-size: 1.15rem;
+  font-weight: 700;
 }
 
-[data-da="wakfu"] .da-docs-doc .copy-button {
-  position: absolute;
-  top: .55rem;
-  right: .55rem;
-  padding: .3rem;
-  border: 1.5px solid var(--da-ln);
-  border-radius: 4px;
-  background: var(--da-card);
-  color: var(--da-muted);
-  opacity: 0;
-  transition: opacity .15s, color .15s;
+[data-da="wakfu"] .da-atelier-options {
+  align-items: stretch;
 }
 
-[data-da="wakfu"] .da-docs-doc pre:hover .copy-button,
-[data-da="wakfu"] .da-docs-doc .copy-button:focus-visible {
-  opacity: 1;
-}
-
-[data-da="wakfu"] .da-docs-doc .copy-button:hover {
-  color: var(--da-ink);
-}
-
-[data-da="wakfu"] .da-docs-doc .guide-image-container {
+[data-da="wakfu"] .da-atelier-option {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: .5rem;
-  margin-block: 1.75rem;
+  justify-content: center;
+  gap: .35rem;
+  min-width: 0;
+  min-height: 5.5rem;
+  padding: .55rem .4rem;
+  border: 2px solid var(--da-atelier-wood-line);
+  border-radius: 10px 4px 10px 4px;
+  background: color-mix(in srgb, var(--da-field) 35%, var(--da-card));
+  color: var(--da-ink);
+  cursor: pointer;
+  transition: transform .12s ease, border-color .12s ease, background-color .12s ease;
 }
 
-[data-da="wakfu"] .da-docs-doc .guide-image {
-  width: auto;
-  max-height: 420px;
-  background: var(--da-card);
+[data-da="wakfu"] .da-atelier-option:hover:not(:disabled),
+[data-da="wakfu"] .da-atelier-option:focus-visible {
+  border-color: var(--da-acc);
+  background: color-mix(in srgb, var(--da-acc) 14%, var(--da-card));
+  transform: translateY(-2px);
 }
 
-[data-da="wakfu"] .da-docs-doc .guide-caption {
+[data-da="wakfu"] .da-atelier-option:disabled {
+  cursor: default;
+  opacity: .72;
+}
+
+[data-da="wakfu"] .da-atelier-option.is-static {
+  cursor: default;
+}
+
+[data-da="wakfu"] .da-atelier-option.is-selected {
+  border-color: var(--da-acc);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--da-acc) 35%, transparent);
+}
+
+[data-da="wakfu"] .da-atelier-option.is-correct {
+  border-color: var(--da-ok);
+  background: color-mix(in srgb, var(--da-ok) 16%, var(--da-card));
+  opacity: 1;
+}
+
+[data-da="wakfu"] .da-atelier-option.is-wrong {
+  border-color: var(--da-warn);
+  background: color-mix(in srgb, var(--da-warn) 14%, var(--da-card));
+  opacity: 1;
+}
+
+[data-da="wakfu"] .da-atelier-option-icon {
+  width: 3rem;
+  height: 3rem;
+  object-fit: contain;
+}
+
+[data-da="wakfu"] .da-atelier-option-key {
+  position: absolute;
+  top: .25rem;
+  right: .35rem;
   color: var(--da-muted);
-  font-size: .8125rem;
+  font-family: var(--da-font-mono);
+  font-size: .65rem;
+  font-weight: 700;
+}
+
+[data-da="wakfu"] .da-atelier-option-name {
+  color: var(--da-ink);
+  font-size: .68rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+[data-da="wakfu"] .da-atelier-icon-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--da-muted);
+  border: 1px dashed var(--da-atelier-wood-line);
+  border-radius: 8px;
+  background: var(--da-field);
+}
+
+[data-da="wakfu"] .da-atelier-help,
+[data-da="wakfu"] .da-atelier-wait {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  margin: 0;
+  font-size: .78rem;
+}
+
+[data-da="wakfu"] .da-atelier-help {
+  color: var(--da-muted);
+}
+
+[data-da="wakfu"] .da-atelier-wait {
+  color: var(--da-acc-ink);
+  font-weight: 700;
+}
+
+[data-da="wakfu"] .da-atelier-players,
+[data-da="wakfu"] .da-atelier-progress,
+[data-da="wakfu"] .da-atelier-leaderboard,
+[data-da="wakfu"] .da-atelier-room-list {
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-da="wakfu"] .da-atelier-progress {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+[data-da="wakfu"] .da-atelier-player,
+[data-da="wakfu"] .da-atelier-leaderboard-row,
+[data-da="wakfu"] .da-atelier-room-row {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  min-width: 0;
+  padding: .45rem .55rem;
+  border: 1px solid var(--da-atelier-wood-line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--da-card) 72%, var(--da-field));
+}
+
+[data-da="wakfu"] .da-atelier-room-row {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+[data-da="wakfu"] .da-atelier-room-name {
+  margin: 0;
+  color: var(--da-ink);
+  font-family: var(--da-font-mono);
+  font-size: .82rem;
+  font-weight: 700;
+}
+
+[data-da="wakfu"] .da-atelier-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 1px solid var(--da-atelier-wood-line);
+  border-radius: 8px;
+  background: var(--da-field);
+}
+
+[data-da="wakfu"] .da-atelier-player-name {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  min-width: 0;
+  flex: 1;
+  color: var(--da-ink);
+  font-size: .82rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+[data-da="wakfu"] .da-atelier-ready {
+  flex-shrink: 0;
+  padding: .15rem .45rem;
+  border: 1px solid var(--da-atelier-wood-line);
+  border-radius: 6px;
+  color: var(--da-muted);
+  font-family: var(--da-font-mono);
+  font-size: .66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+[data-da="wakfu"] .da-atelier-ready[data-ready="true"] {
+  border-color: var(--da-ok);
+  color: var(--da-ok);
+}
+
+[data-da="wakfu"] .da-atelier-settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .5rem;
+}
+
+@media (min-width: 560px) {
+  [data-da="wakfu"] .da-atelier-settings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+[data-da="wakfu"] .da-atelier-field {
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+  min-width: 0;
+  color: var(--da-muted);
+  font-size: .75rem;
+  font-weight: 700;
+}
+
+[data-da="wakfu"] .da-atelier-field select {
+  min-height: 2.35rem;
+  padding: .35rem .5rem;
+  border: 1.5px solid var(--da-atelier-wood-line);
+  border-radius: 8px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font: 600 .8rem var(--da-font-text);
+}
+
+[data-da="wakfu"] .da-atelier-verdict {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .6rem .7rem;
+  border: 1.5px solid var(--da-atelier-wood-line);
+  border-radius: 10px 4px 10px 4px;
+  background: color-mix(in srgb, var(--da-field) 40%, var(--da-card));
+}
+
+[data-da="wakfu"] .da-atelier-verdict[data-correct="true"] {
+  border-color: var(--da-ok);
+  background: color-mix(in srgb, var(--da-ok) 14%, var(--da-card));
+  color: var(--da-ok);
+}
+
+[data-da="wakfu"] .da-atelier-verdict[data-correct="false"] {
+  border-color: var(--da-warn);
+  background: color-mix(in srgb, var(--da-warn) 12%, var(--da-card));
+  color: var(--da-warn);
+}
+
+[data-da="wakfu"] .da-atelier-verdict-title {
+  margin: 0;
+  color: inherit;
+  font-family: var(--da-font-title);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+[data-da="wakfu"] .da-atelier-rank {
+  flex-shrink: 0;
+  width: 1.4rem;
+  color: var(--da-muted);
+  font-size: .78rem;
+  font-weight: 700;
   text-align: center;
 }
 
-/* Console God — édition et bibliothèque documentaire (habillage ciblé). */
-.da-docs-editor-bar {
-  background: var(--da-field);
-  border-bottom: 1.5px solid var(--da-ln);
-}
-
-.da-docs-editor-panel {
-  border: 1.5px solid var(--da-line);
-  border-radius: 10px 5px 10px 5px;
-  background: color-mix(in srgb, var(--da-field) 35%, var(--da-card));
-}
-
-.da-docs-label {
-  color: var(--da-muted);
-  font: 700 10.5px var(--da-font-mono);
-  letter-spacing: .12em;
-  text-transform: uppercase;
-}
-
-.da-docs-switch {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  width: 36px;
-  height: 20px;
-  padding: 2px;
-  border: 1.5px solid var(--da-outline);
-  border-radius: 10px;
-  background: var(--da-field);
-  cursor: pointer;
-}
-
-.da-docs-switch[data-on="true"] {
-  background: var(--da-acc);
-}
-
-.da-docs-switch-knob {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  border-radius: 6px;
-  background: var(--da-panel);
-  transition: transform .15s;
-}
-
-.da-docs-switch[data-on="true"] .da-docs-switch-knob {
-  transform: translateX(16px);
-}
-
-.da-docs-resize {
-  background: var(--da-ln);
-}
-
-.da-docs-scale-icon {
+[data-da="wakfu"] .da-atelier-score {
+  flex-shrink: 0;
   color: var(--da-acc-ink);
+  font-size: .82rem;
+  font-weight: 700;
 }
 
+[data-da="wakfu"] .da-atelier-leaderboard-row[data-me="true"] {
+  border-color: var(--da-acc);
+  background: color-mix(in srgb, var(--da-acc) 12%, var(--da-card));
+}
 
+[data-da="wakfu"] .da-atelier-finished {
+  max-width: 720px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+@keyframes da-atelier-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+[data-da="wakfu"] .da-atelier-panel {
+  animation: da-atelier-rise .18s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-da="wakfu"] .da-atelier-root .da-atelier-panel,
+  [data-da="wakfu"] .da-atelier-root .da-atelier-btn,
+  [data-da="wakfu"] .da-atelier-root .da-atelier-option,
+  [data-da="wakfu"] .da-atelier-root .da-atelier-seve {
+    animation: none;
+    transition: none;
+  }
+}
+
+[data-da="wakfu"] .da-atelier-root[data-reduced="true"] .da-atelier-btn:hover:not(:disabled),
+[data-da="wakfu"] .da-atelier-root[data-reduced="true"] .da-atelier-option:hover:not(:disabled) {
+  transform: none;
+}
 /* ── 6. MODALES — même carnet de guilde ─────────────────────────────────── */
 [data-da="wakfu"].da-modal,
 .da-modal[data-da="wakfu"] {
@@ -12577,3 +12634,2110 @@ html.light [data-da="wakfu"] .da-profil-hero::before {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--da-acc2) 35%, transparent);
 }
 
+
+/* ── Galerie Stuff — passation Gouache (cartes légères, filtres, modale) ── */
+[data-da="wakfu"].da-galerie-page .da-galerie-headbar {
+  border: 1.5px solid var(--da-line);
+  border-radius: 11px 6px 11px 6px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 38%, transparent);
+  padding: 10px 12px;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-tabs {
+  border: 1.5px solid var(--da-line);
+  border-radius: 9px 5px 9px 5px;
+  background: var(--da-field);
+  padding: 3px;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1.5px solid transparent;
+  border-radius: 7px 4px 7px 4px;
+  color: var(--da-muted);
+  font-family: var(--da-font-text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-tab[data-active="true"] {
+  border-color: var(--da-outline);
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 40%, transparent);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-toolbar {
+  border-color: var(--da-line);
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 38%, transparent);
+  border-radius: 10px 5px 10px 5px !important;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-toolbar :is(input) {
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-toolbar :is(input)::placeholder {
+  color: var(--da-muted);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-card {
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 38%, transparent);
+  overflow: hidden;
+  transition: border-color .15s ease;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-card:hover {
+  border-color: var(--da-outline);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-card:focus-within {
+  outline: 2px solid var(--da-acc2);
+  outline-offset: 2px;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-buildname {
+  margin: 0;
+  font-family: var(--da-font-title);
+  font-size: clamp(1.15rem, 2vw, 1.45rem);
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--da-ink);
+}
+/* Paperdoll façon Duffus : 4 slots à gauche, 4 à droite, sprite HD sur sol au centre
+   (arme/familier dessous), 6 Dofus en bas. Toutes les tuiles partagent `--da-slot`
+   (container query : 30–44 px selon la largeur ; 32 px sur la miniature profil
+   de 320 px) — le bloc Dofus n'est jamais plus gros que les slots latéraux,
+   sur la carte galerie comme sur la miniature profil (`da-gearzone`). */
+[data-da="wakfu"] .da-gearzone {
+  container-type: inline-size;
+  --da-slot: clamp(30px, calc((100cqi - 53px) / 6), 44px);
+  --da-gap: 6px;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-gearzone {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-paperdoll {
+  display: grid;
+  grid-template-columns: var(--da-slot) minmax(0, 1fr) var(--da-slot);
+  align-items: stretch;
+  gap: 10px;
+  padding: 10px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-paperdoll-col {
+  display: grid;
+  grid-template-rows: repeat(4, var(--da-slot));
+  gap: var(--da-gap);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-paperdoll-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--da-gap);
+  min-width: 0;
+  min-height: 0;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-paperdoll-stage {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  height: calc(3 * var(--da-slot) + 2 * var(--da-gap));
+  width: 100%;
+  min-height: 0;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-paperdoll-stage .da-sprite-figure {
+  height: 86%;
+  max-height: 128px;
+  --da-ground-w: 120px;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-paperdoll-sprite {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-paperdoll-hand {
+  display: grid;
+  grid-template-columns: repeat(2, var(--da-slot));
+  gap: var(--da-gap);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-dofus {
+  display: grid;
+  grid-template-columns: repeat(6, var(--da-slot));
+  justify-content: space-between;
+  gap: var(--da-gap);
+  padding: 0 11.5px;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-gear-item {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 4px;
+  border: 1px solid var(--da-line);
+  border-radius: 6px 3px 6px 3px;
+  background: var(--da-card);
+  overflow: hidden;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-gear-item-empty {
+  visibility: hidden;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-gear-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* ── Figure sprite + sol isométrique peint (façon Dofusbook / DofusDB) ─────────────
+   Dalle de terre/pierre en perspective, texture Gouache (lavis + aplat) et ombres
+   portées. 100 % jetons `--da-*` : les 6 combinaisons bloc × clair/sombre suivent.
+   Le sol est ancré au niveau des pieds (85 % de la hauteur de la figure) et assez
+   large pour que le sprite reste toujours dessus, même en pose large (Bellaphone). */
+[data-da="wakfu"] .da-sprite-figure {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  height: 100%;
+  max-width: 100%;
+}
+[data-da="wakfu"] .da-sprite-figure > img {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+[data-da="wakfu"] .da-sprite-figure > .da-sprite-ground {
+  top: 85%;
+  bottom: auto;
+  /* Jamais plus étroit que 120 % de la largeur du sprite : même une pose large
+     (Bellaphone) reste posée sur la dalle. */
+  width: max(120%, var(--da-ground-w, 120px));
+  transform: translate(-50%, -40%);
+}
+[data-da="wakfu"] .da-sprite-figure-sm {
+  --da-ground-w: 104px;
+}
+[data-da="wakfu"] .da-sprite-figure-lg {
+  --da-ground-w: 250px;
+}
+[data-da="wakfu"] .da-skin-figure {
+  height: min(50dvh, 420px);
+  max-height: 100%;
+}
+[data-da="wakfu"] .da-sprite-ground {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: var(--da-ground-w, min(92%, 176px));
+  aspect-ratio: 2.4 / 1;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 0;
+}
+[data-da="wakfu"] .da-sprite-ground::before {
+  content: "";
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: -8%;
+  height: 56%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--da-outline) 62%, transparent), transparent 76%);
+  z-index: 0;
+}
+[data-da="wakfu"] .da-sprite-ground-edge,
+[data-da="wakfu"] .da-sprite-ground-top {
+  position: absolute;
+  left: 50%;
+  width: 60%;
+  aspect-ratio: 1;
+  border-radius: 19% 15% 21% 17%;
+  transform: translate(-50%, -50%) scaleY(0.42) rotate(45deg);
+}
+[data-da="wakfu"] .da-sprite-ground-edge {
+  top: 48%;
+  z-index: 1;
+  background: linear-gradient(140deg, color-mix(in srgb, var(--da-outline) 72%, var(--da-line)) 0%, var(--da-outline) 62%, color-mix(in srgb, var(--da-outline) 84%, var(--da-card)) 100%);
+}
+[data-da="wakfu"] .da-sprite-ground-top {
+  top: 40%;
+  z-index: 2;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 30% 34%, color-mix(in srgb, var(--da-acc) 46%, transparent) 0 3%, transparent 6%),
+    radial-gradient(circle at 67% 62%, color-mix(in srgb, var(--da-outline) 50%, transparent) 0 3.5%, transparent 7%),
+    radial-gradient(circle at 55% 24%, color-mix(in srgb, var(--da-ink) 24%, transparent) 0 2.5%, transparent 5%),
+    radial-gradient(85% 85% at 44% 38%, color-mix(in srgb, var(--da-acc2) 24%, var(--da-line)) 0%, transparent 64%),
+    linear-gradient(150deg, color-mix(in srgb, var(--da-line) 56%, var(--da-ink) 14%, var(--da-card) 30%) 0%, color-mix(in srgb, var(--da-line) 72%, var(--da-outline)) 58%, color-mix(in srgb, var(--da-outline) 62%, var(--da-line)) 100%);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--da-ink) 24%, transparent),
+    inset 0 0 12px color-mix(in srgb, var(--da-outline) 40%, transparent);
+}
+[data-da="wakfu"] .da-sprite-ground-grain {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: url("/images/da/lavis.webp"), url("/images/da/aplat.png");
+  background-size: 86px 86px, 130px 42px;
+  background-position: center, 28% 42%;
+  opacity: .5;
+}
+[data-da="wakfu"] .da-sprite-ground::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 41%;
+  width: 34%;
+  height: 26%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--da-outline) 56%, transparent), transparent 78%);
+  z-index: 3;
+}
+/* Affordance explicite : la carte s'ouvre en modale détaillée au clic. */
+[data-da="wakfu"].da-galerie-page .da-galerie-detail-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-detail-btn:hover {
+  border-color: var(--da-acc2);
+  color: var(--da-acc-ink);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-detail-btn svg {
+  color: var(--da-acc2);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border: 1px solid var(--da-line);
+  border-radius: 6px 3px 6px 3px;
+  background: var(--da-field);
+  font-size: 11px;
+  color: var(--da-muted);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border: 1px solid var(--da-line);
+  border-radius: 6px 3px 6px 3px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-chip:hover {
+  color: var(--da-ink);
+  border-color: var(--da-outline);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-chip-active {
+  border-color: var(--da-outline);
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 40%, transparent);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-iconbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 8px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  cursor: pointer;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-iconbtn:hover:not(:disabled) {
+  border-color: var(--da-outline);
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-iconbtn:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-iconbtn-active {
+  border-color: var(--da-outline);
+  background: var(--da-acc2);
+  color: var(--da-on);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-btn {
+  min-height: 44px;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 9px 4px 9px 4px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  font-family: var(--da-font-title);
+  font-weight: 700;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 40%, transparent);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-btn:hover:not(:disabled) {
+  background: var(--da-field);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-btn:disabled {
+  opacity: .45;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-empty {
+  border: 1.5px dashed var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-skin-frame {
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-skin-class {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border: 1px solid var(--da-outline);
+  border-radius: 6px 3px 6px 3px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  font-size: 11px;
+  font-weight: 600;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-color {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  cursor: pointer;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-swatch {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px 3px 6px 3px;
+  border: 1px solid var(--da-outline);
+  flex-shrink: 0;
+}
+[data-da="wakfu"].da-galerie-page .da-galerie-equiprow {
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+}
+
+
+/* ── Galerie Skins — modale détail (visuel animé, palette, équipement local) ── */
+.da-skin-modal-body {
+  background: var(--da-card, var(--surface));
+  color: var(--da-ink, var(--foreground));
+}
+.da-skin-stage {
+  background:
+    radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--da-acc2) 16%, transparent) 0, transparent 62%),
+    var(--da-field, var(--surface));
+  border: 1.5px solid var(--da-outline, var(--border-strong));
+  border-radius: 10px 5px 10px 5px;
+}
+.da-skin-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border: 1px solid var(--da-line, var(--border));
+  border-radius: 7px 4px 7px 4px;
+  background: var(--da-card, var(--surface));
+  color: var(--da-ink, var(--foreground));
+  font-size: 11px;
+  font-weight: 600;
+}
+.da-skin-title {
+  margin: 0;
+  font-family: var(--da-font-title, inherit);
+  font-size: clamp(1.8rem, 3vw, 2.35rem);
+  font-weight: 700;
+  line-height: 1.02;
+  color: var(--da-ink, var(--foreground));
+}
+.da-skin-section-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--da-muted, var(--muted-foreground));
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.da-skin-color {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 1.5px solid var(--da-line, var(--border));
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field, var(--surface));
+  cursor: pointer;
+}
+.da-skin-color:hover { border-color: var(--da-outline, var(--border-strong)); }
+.da-skin-swatch {
+  width: 34px;
+  height: 34px;
+  border-radius: 7px 4px 7px 4px;
+  border: 1.5px solid var(--da-outline, var(--border-strong));
+  flex-shrink: 0;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--da-bg) 35%, transparent);
+}
+.da-skin-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 1.5px solid var(--da-line, var(--border));
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field, var(--surface));
+  text-decoration: none;
+}
+.da-skin-item-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border: 1px solid var(--da-line, var(--border));
+  border-radius: 7px 4px 7px 4px;
+  background: var(--da-card, var(--surface));
+  overflow: hidden;
+}
+.da-skin-action {
+  min-height: 38px;
+  border-color: var(--da-outline, var(--border-strong));
+  background: var(--da-field, var(--surface));
+  color: var(--da-ink, var(--foreground));
+  font-weight: 600;
+}
+.da-skin-action:hover { background: var(--da-card, var(--surface)); }
+.da-skin-discord {
+  background: var(--da-acc2, var(--accent));
+  border-color: var(--da-outline, var(--border-strong));
+  color: var(--da-on, var(--accent-foreground));
+}
+.da-skin-discord:hover { background: color-mix(in srgb, var(--da-acc2, var(--accent)) 86%, var(--da-card, var(--surface))); color: var(--da-on, var(--accent-foreground)); }
+.da-skin-tool {
+  min-height: 36px;
+  border-color: var(--da-line, var(--border));
+  background: var(--da-field, var(--surface));
+  color: var(--da-ink, var(--foreground));
+  font-weight: 600;
+}
+.da-skin-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1.5px solid var(--da-line, var(--border));
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field, var(--surface));
+}
+.da-skin-toggle-btn {
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 6px 3px 6px 3px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--da-muted, var(--muted-foreground));
+  cursor: pointer;
+}
+.da-skin-toggle-btn[aria-pressed="true"] {
+  background: var(--da-card, var(--surface));
+  color: var(--da-ink, var(--foreground));
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline, var(--border-strong)) 35%, transparent);
+}
+
+/* ── Notifications, centre, signalements, changelog, soutien ─────────────── */
+[data-da="wakfu"].da-notif-page .da-notif-panel,
+[data-da="wakfu"].da-changelog-page .da-changelog-entry,
+[data-da="wakfu"].da-notif-account .da-notif-item,
+[data-da="wakfu"].da-notif-account .da-notif-empty,
+[data-da="wakfu"].da-stale-panel .da-notif-panel {
+/* ═══ Documentation — passation DA Gouache Wakfu ═══════════════════════════
+   Lot D-4 : hub /docs, article, drawer contextuel et console God /god/docs.
+   Que des tokens --da-* : panneaux en planches, filets francs, accent en
+   texte via --da-*-ink, aucun flou, aucune ombre molle, rayons ≤ 12 px.
+   Les classes sont posées sous les racines `data-da="wakfu"` (layout docs,
+   drawer, modales portées, console God) : un écran hors portée n'est pas
+   repeint par accident. */
+.da-docs-layout {
+  background: var(--da-page);
+  color: var(--da-ink);
+}
+
+.da-docs-shell {
+  color: var(--da-ink);
+}
+
+.da-docs-panel {
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 70%, transparent);
+}
+[data-da="wakfu"].da-notif-page .da-notif-item,
+[data-da="wakfu"].da-notif-page .da-notif-empty {
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-notif-page .da-notif-chip {
+  border: 1.5px solid var(--da-line);
+  background: var(--da-field);
+  color: var(--da-muted);
+}
+[data-da="wakfu"].da-notif-page .da-notif-chip:hover {
+  border-color: var(--da-acc2);
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-notif-page .da-notif-chip[aria-pressed="true"] {
+  border-color: var(--da-outline);
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 70%, transparent);
+}
+[data-da="wakfu"].da-notif-account .da-notif-item {
+  background: var(--da-card);
+}
+[data-da="wakfu"].da-notif-account .da-notif-item:focus-within {
+  border-color: var(--da-acc2);
+}
+[data-da="wakfu"].da-changelog-page .da-changelog-entry {
+  background: var(--da-card);
+}
+.support-orb {
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  right: max(1rem, env(safe-area-inset-right));
+}
+.support-orb .da-btn {
+  min-height: 44px;
+  text-decoration: none;
+}
+body:has([data-sonner-toast]) .support-orb,
+body:has([data-pwa-install]) .support-orb {
+  display: none;
+}
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 38%, transparent);
+}
+
+.da-docs-hero {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(1.1rem, 3vw, 1.75rem);
+  border: 2px solid var(--da-outline);
+  border-radius: 12px 6px 12px 6px;
+  background: var(--da-bg);
+  color: var(--da-ink);
+  box-shadow: 0 4px 0 var(--da-outline), 0 0 0 1px color-mix(in srgb, var(--da-acc2) 35%, transparent);
+}
+
+.da-docs-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  margin: 0;
+  color: var(--da-acc-ink);
+  font-family: var(--da-font-mono);
+  font-size: .7rem;
+  font-weight: 600;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.da-docs-title {
+  margin: .45rem 0 0;
+  color: var(--da-ink);
+  font-family: var(--da-font-title);
+  font-size: clamp(1.9rem, 4.4vw, 3.2rem);
+  font-weight: 700;
+  line-height: .95;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.da-docs-title-sm {
+  font-size: clamp(1.45rem, 3vw, 2.2rem);
+  line-height: 1.02;
+  overflow-wrap: anywhere;
+}
+
+.da-docs-lead {
+  margin: .7rem 0 0;
+  max-width: 68ch;
+  color: var(--da-muted);
+  font-family: var(--da-font-text);
+  font-size: .94rem;
+  font-weight: 500;
+  line-height: 1.65;
+}
+
+.da-docs-accent {
+  color: var(--da-acc-ink);
+}
+
+.da-docs-icon-tile {
+  display: grid;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border: 2px solid var(--da-outline);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-field);
+  color: var(--da-acc-ink);
+  box-shadow: 0 3px 0 var(--da-outline);
+}
+
+.da-docs-icon-tile-sm {
+  width: 32px;
+  height: 32px;
+  border-width: 1.5px;
+  border-radius: 7px 4px 7px 4px;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 60%, transparent);
+}
+
+.da-docs-search-trigger {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: .55rem;
+  padding: .55rem .7rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 6px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  font: 600 12.5px var(--da-font-text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s, color .15s;
+}
+
+.da-docs-search-trigger:hover {
+  border-color: var(--da-acc2);
+  color: var(--da-ink);
+}
+
+.da-docs-kbd {
+  display: inline-flex;
+  align-items: center;
+  height: 1.3rem;
+  padding: 0 .35rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px;
+  background: var(--da-card);
+  color: var(--da-muted);
+  font: 700 10px var(--da-font-mono);
+  white-space: nowrap;
+}
+
+.da-docs-cat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline) 36%, transparent);
+}
+
+.da-docs-cat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .75rem .95rem;
+  border-bottom: 1.5px solid var(--da-ln);
+  background: color-mix(in srgb, var(--da-field) 55%, var(--da-card));
+}
+
+.da-docs-cat-title {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--da-ink);
+  font-family: var(--da-font-title);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: .025em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.da-docs-count {
+  flex: none;
+  color: var(--da-muted);
+  font: 600 10.5px var(--da-font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.da-docs-row {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  min-width: 0;
+  padding: .62rem .95rem;
+  color: var(--da-muted);
+  font: 500 13px/1.35 var(--da-font-text);
+  text-decoration: none;
+  transition: background-color .15s, color .15s;
+}
+
+.da-docs-row + .da-docs-row {
+  border-top: 1px solid color-mix(in srgb, var(--da-line) 75%, transparent);
+}
+
+.da-docs-row:hover {
+  background: color-mix(in srgb, var(--da-acc) 9%, var(--da-field));
+  color: var(--da-ink);
+}
+
+.da-docs-row-icon {
+  flex: none;
+  color: var(--da-muted);
+  transition: color .15s;
+}
+
+.da-docs-row:hover .da-docs-row-icon {
+  color: var(--da-acc-ink);
+}
+
+.da-docs-row-label {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.da-docs-row-arrow {
+  flex: none;
+  color: var(--da-muted);
+  opacity: 0;
+  transition: opacity .15s;
+}
+
+.da-docs-row:hover .da-docs-row-arrow {
+  opacity: 1;
+}
+
+.da-docs-row-stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: .75rem;
+}
+
+@media (min-width: 768px) {
+  .da-docs-row-stack {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+.da-docs-empty {
+  padding: 2.5rem 1rem;
+  border: 1.5px dashed var(--da-ln);
+  border-radius: 10px 5px 10px 5px;
+  background: color-mix(in srgb, var(--da-field) 55%, var(--da-card));
+  color: var(--da-muted);
+  text-align: center;
+}
+
+.da-docs-sidebar-title {
+  margin: 0 0 .55rem;
+  color: var(--da-acc-ink);
+  font: 700 10.5px var(--da-font-mono);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.da-docs-nav-section {
+  min-width: 0;
+}
+
+.da-docs-nav-head {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding-bottom: .4rem;
+  border-bottom: 1.5px solid var(--da-ln);
+  color: var(--da-muted);
+  font: 700 11px var(--da-font-text);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.da-docs-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: .1rem;
+  margin: .5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.da-docs-nav-link {
+  display: flex;
+  align-items: flex-start;
+  gap: .5rem;
+  padding: .38rem .5rem;
+  border-left: 2px solid transparent;
+  color: var(--da-muted);
+  font: 500 12px/1.4 var(--da-font-text);
+  text-decoration: none;
+  transition: background-color .15s, color .15s, border-color .15s;
+}
+
+.da-docs-nav-link:hover {
+  border-left-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-field) 70%, transparent);
+  color: var(--da-ink);
+}
+
+.da-docs-mobile-nav {
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+}
+
+.da-docs-mobile-nav > summary {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .7rem .9rem;
+  color: var(--da-ink);
+  font: 700 11.5px var(--da-font-text);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  list-style: none;
+}
+
+.da-docs-mobile-nav > summary::-webkit-details-marker {
+  display: none;
+}
+
+.da-docs-mobile-nav > summary::after {
+  content: "+";
+  margin-left: auto;
+  color: var(--da-muted);
+  font-size: 15px;
+  line-height: 1;
+}
+
+.da-docs-mobile-nav[open] > summary::after {
+  content: "\2212";
+}
+
+.da-docs-mobile-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: .75rem .9rem 1rem;
+  border-top: 1.5px solid var(--da-ln);
+}
+
+.da-docs-article {
+  min-width: 0;
+  padding: clamp(1rem, 2.4vw, 1.6rem);
+}
+
+.da-docs-article-head {
+  padding-bottom: 1rem;
+  border-bottom: 1.5px solid var(--da-ln);
+}
+
+.da-docs-breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem;
+  margin: 0 0 1rem;
+  color: var(--da-muted);
+  font: 500 11.5px var(--da-font-text);
+}
+
+.da-docs-breadcrumbs a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.da-docs-breadcrumbs a:hover {
+  color: var(--da-ink);
+}
+
+.da-docs-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  padding: .12rem .45rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  font: 700 9.5px var(--da-font-mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.da-docs-badge[data-tone="staff"],
+.da-docs-badge[data-tone="warn"] {
+  border-color: var(--da-amber);
+  background: var(--da-amber-soft);
+  color: var(--da-amber-ink);
+}
+
+.da-docs-badge[data-tone="ok"] {
+  border-color: var(--da-ok);
+  background: var(--da-ok-soft);
+  color: var(--da-ok);
+}
+
+.da-docs-toc-chips {
+  display: flex;
+  gap: .4rem;
+  margin: 0 0 1.25rem;
+  padding-bottom: .25rem;
+  overflow-x: auto;
+}
+
+.da-docs-chip {
+  flex: none;
+  padding: .3rem .55rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 6px 3px 6px 3px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  font: 600 11px var(--da-font-text);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color .15s, color .15s, background-color .15s;
+}
+
+.da-docs-chip:hover {
+  color: var(--da-ink);
+}
+
+.da-docs-chip[data-active="true"] {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc) 14%, var(--da-card));
+  color: var(--da-ink);
+}
+
+.da-docs-toc-title {
+  margin: 0 0 .5rem;
+  padding: 0 .5rem;
+  color: var(--da-acc-ink);
+  font: 700 10.5px var(--da-font-mono);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.da-docs-toc-link {
+  display: block;
+  padding: .36rem .55rem;
+  border-left: 2px solid transparent;
+  color: var(--da-muted);
+  font: 500 11.5px/1.4 var(--da-font-text);
+  text-decoration: none;
+  transition: border-color .15s, background-color .15s, color .15s;
+}
+
+.da-docs-toc-link:hover {
+  color: var(--da-ink);
+}
+
+.da-docs-toc-link[data-active="true"] {
+  border-left-color: var(--da-acc);
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-weight: 600;
+}
+
+.da-docs-aside-link {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .55rem .65rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  text-decoration: none;
+  transition: border-color .15s, background-color .15s;
+}
+
+.da-docs-aside-link:hover {
+  border-color: var(--da-acc2);
+  background: var(--da-card);
+}
+
+.da-docs-aside-label {
+  display: block;
+  color: var(--da-ink);
+  font: 700 12px var(--da-font-text);
+}
+
+.da-docs-aside-sub {
+  display: block;
+  margin-top: .1rem;
+  color: var(--da-muted);
+  font: 500 10.5px var(--da-font-text);
+}
+
+.da-docs-link {
+  color: var(--da-acc-ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .24em;
+}
+
+.da-docs-link:hover {
+  color: var(--da-ink);
+}
+
+.da-docs-pagination {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .6rem;
+  margin-top: 2rem;
+  padding-top: 1.25rem;
+  border-top: 1.5px solid var(--da-ln);
+}
+
+@media (min-width: 640px) {
+  .da-docs-pagination {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.da-docs-page-link {
+  display: flex;
+  align-items: flex-start;
+  gap: .6rem;
+  min-width: 0;
+  padding: .75rem .85rem;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  text-decoration: none;
+  transition: border-color .15s, background-color .15s;
+}
+
+.da-docs-page-link:hover {
+  border-color: var(--da-acc2);
+  background: var(--da-card);
+}
+
+.da-docs-page-link[data-dir="next"] {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.da-docs-page-dir {
+  display: block;
+  color: var(--da-muted);
+  font: 700 9.5px var(--da-font-mono);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.da-docs-page-title {
+  display: block;
+  margin-top: .15rem;
+  color: var(--da-ink);
+  font: 700 13px/1.3 var(--da-font-text);
+}
+
+.da-docs-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  min-height: 38px;
+  padding: .5rem .9rem;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font: 700 12px var(--da-font-text);
+  letter-spacing: .03em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color .15s, background-color .15s, color .15s;
+}
+
+.da-docs-btn:hover {
+  border-color: var(--da-acc2);
+  background: var(--da-panel);
+}
+
+.da-docs-btn[data-variant="main"] {
+  border-color: var(--da-outline);
+  background: var(--da-acc);
+  color: var(--da-on);
+  box-shadow: 0 3px 0 var(--da-outline), inset 0 1px 0 color-mix(in srgb, var(--da-plank) 35%, transparent);
+}
+
+.da-docs-btn[data-variant="main"]:hover {
+  background: color-mix(in srgb, var(--da-acc) 88%, var(--da-plank));
+  color: var(--da-on);
+}
+
+.da-docs-btn[data-variant="warn"] {
+  border-color: var(--da-amber);
+  background: var(--da-amber-soft);
+  color: var(--da-amber-ink);
+}
+
+.da-docs-btn:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
+.da-docs-iconbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border: 1.5px solid var(--da-line);
+  border-radius: 7px 4px 7px 4px;
+  background: var(--da-field);
+  color: var(--da-muted);
+  cursor: pointer;
+  transition: border-color .15s, color .15s, background-color .15s;
+}
+
+.da-docs-iconbtn:hover {
+  border-color: var(--da-acc2);
+  background: var(--da-card);
+  color: var(--da-ink);
+}
+
+.da-docs-iconbtn[data-tone="danger"] {
+  color: var(--da-warn);
+}
+
+.da-docs-iconbtn[data-tone="danger"]:hover {
+  border-color: var(--da-warn);
+  background: color-mix(in srgb, var(--da-warn) 10%, var(--da-field));
+  color: var(--da-warn);
+}
+
+.da-docs-input {
+  width: 100%;
+  min-height: 38px;
+  padding: .45rem .65rem;
+  border: 1.5px solid var(--da-line);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font: 500 12.5px var(--da-font-text);
+}
+
+.da-docs-input::placeholder {
+  color: var(--da-muted);
+}
+
+.da-docs-input:focus-visible {
+  outline: none;
+  border-color: var(--da-acc2);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--da-acc2) 35%, transparent);
+}
+
+.da-docs-input-search {
+  padding-left: 2rem;
+}
+
+.da-docs-slug-field {
+  padding-left: 3.7rem;
+}
+
+.da-docs-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem;
+  padding: .25rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+}
+
+.da-docs-tab {
+  padding: .4rem .7rem;
+  border: 1.5px solid transparent;
+  border-radius: 6px 3px 6px 3px;
+  background: transparent;
+  color: var(--da-muted);
+  font: 700 10.5px var(--da-font-text);
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.da-docs-tab:hover {
+  color: var(--da-ink);
+}
+
+.da-docs-tab[data-active="true"] {
+  border-color: var(--da-acc2);
+  background: color-mix(in srgb, var(--da-acc) 16%, var(--da-card));
+  color: var(--da-ink);
+}
+
+.da-docs-drawer {
+  background: var(--da-panel);
+  color: var(--da-ink);
+  border-left: 2px solid var(--da-outline);
+  box-shadow: none;
+}
+
+.da-docs-drawer-backdrop {
+  background-color: color-mix(in srgb, var(--da-outline) 76%, transparent);
+}
+
+.da-docs-drawer-head {
+  background: var(--da-field);
+  border-bottom: 1.5px solid var(--da-ln);
+}
+
+.da-docs-drawer-toc {
+  background: var(--da-card);
+  border-bottom: 1.5px solid var(--da-ln);
+}
+
+.da-docs-drawer-cta {
+  border: 1.5px solid var(--da-acc2);
+  border-radius: 8px 4px 8px 4px;
+  background: color-mix(in srgb, var(--da-acc) 10%, var(--da-card));
+}
+
+.da-docs-lightbox {
+  background-color: color-mix(in srgb, var(--da-outline) 82%, transparent);
+}
+
+.da-docs-lightbox-close {
+  border: 1.5px solid var(--da-outline, var(--border-strong));
+  border-radius: 6px;
+  background: var(--da-panel, var(--surface));
+  color: var(--da-ink, var(--foreground));
+}
+
+.da-docs-lightbox-img {
+  border: 1.5px solid var(--da-ln, var(--border-strong));
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.da-docs-search-dialog {
+  border: 1.5px solid var(--da-ln);
+  border-radius: 12px;
+  background: var(--da-panel);
+  color: var(--da-ink);
+  box-shadow: 0 0 0 2px var(--da-outline);
+}
+
+.da-docs-search-dialog [cmdk-group-heading] {
+  color: var(--da-muted);
+  font: 700 10px var(--da-font-mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.da-docs-search-dialog [cmdk-item] {
+  border-radius: 6px;
+  color: var(--da-muted);
+}
+
+.da-docs-search-dialog [cmdk-item][data-selected="true"] {
+  background: color-mix(in srgb, var(--da-acc) 14%, var(--da-field));
+  color: var(--da-ink);
+}
+
+.da-docs-search-dialog [cmdk-input] {
+  color: var(--da-ink);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.da-docs-search-dialog [cmdk-input]::placeholder {
+  color: var(--da-muted);
+}
+
+.da-docs-extended {
+  margin: 3rem 0 1rem;
+  padding-top: 1rem;
+  border-top: 1.5px solid var(--da-ln);
+}
+
+.da-docs-extended p {
+  margin: 0;
+  color: var(--da-muted);
+  font: 700 11px var(--da-font-mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+/* Contenu HTML rendu (article, drawer, aperçu God) — remplace le registre gris. */
+[data-da="wakfu"] .da-docs-doc {
+  color: var(--da-muted);
+  font-size: .9375rem;
+  line-height: 1.7;
+}
+
+[data-da="wakfu"] .da-docs-doc > * + * {
+  margin-top: .85rem;
+}
+
+[data-da="wakfu"] .da-docs-doc h1,
+[data-da="wakfu"] .da-docs-doc h2,
+[data-da="wakfu"] .da-docs-doc h3,
+[data-da="wakfu"] .da-docs-doc h4 {
+  color: var(--da-ink);
+  font-family: var(--da-font-title);
+  font-weight: 700;
+  letter-spacing: .025em;
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-docs-doc h1 {
+  margin-top: 2rem;
+  font-size: 1.75rem;
+  line-height: 1.05;
+}
+
+[data-da="wakfu"] .da-docs-doc h2 {
+  margin-top: 2.1rem;
+  padding-bottom: .45rem;
+  border-bottom: 1.5px solid var(--da-ln);
+  font-size: 1.35rem;
+  line-height: 1.1;
+  scroll-margin-top: 5.5rem;
+}
+
+[data-da="wakfu"] .da-docs-doc h3 {
+  margin-top: 1.55rem;
+  font-size: 1.05rem;
+  line-height: 1.15;
+  scroll-margin-top: 5.5rem;
+}
+
+[data-da="wakfu"] .da-docs-doc h4 {
+  margin-top: 1.25rem;
+  font-size: .95rem;
+}
+
+[data-da="wakfu"] .da-docs-doc p {
+  margin: 0;
+  line-height: 1.7;
+}
+
+[data-da="wakfu"] .da-docs-doc strong {
+  color: var(--da-ink);
+  font-weight: 700;
+}
+
+[data-da="wakfu"] .da-docs-doc a {
+  color: var(--da-acc-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .24em;
+}
+
+[data-da="wakfu"] .da-docs-doc a:hover {
+  color: var(--da-ink);
+}
+
+[data-da="wakfu"] .da-docs-doc a.anchor-link {
+  margin-left: .4rem;
+  color: var(--da-muted);
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity .15s;
+}
+
+[data-da="wakfu"] .da-docs-doc :is(h2, h3, h4):hover .anchor-link,
+[data-da="wakfu"] .da-docs-doc .anchor-link:focus-visible {
+  opacity: 1;
+}
+
+[data-da="wakfu"] .da-docs-doc ul {
+  padding-left: 0;
+  list-style: none;
+}
+
+[data-da="wakfu"] .da-docs-doc ol {
+  padding-left: 1.35rem;
+  list-style: decimal;
+}
+
+[data-da="wakfu"] .da-docs-doc ul > li {
+  position: relative;
+  margin-top: .45rem;
+  padding-left: 1rem;
+}
+
+[data-da="wakfu"] .da-docs-doc ul > li::before {
+  content: "";
+  position: absolute;
+  top: .55em;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 6px 0 6px 0;
+  background: var(--da-acc);
+  transform: rotate(45deg);
+}
+
+[data-da="wakfu"] .da-docs-doc ol > li {
+  margin-top: .45rem;
+}
+
+[data-da="wakfu"] .da-docs-doc code {
+  padding: .1rem .3rem;
+  border: 1px solid var(--da-ln);
+  border-radius: 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-family: var(--da-font-mono);
+  font-size: .85em;
+}
+
+[data-da="wakfu"] .da-docs-doc pre {
+  position: relative;
+  margin-block: 1.5rem;
+  padding: 1rem 1.1rem;
+  overflow-x: auto;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 8px 4px 8px 4px;
+  background: var(--da-field);
+  color: var(--da-ink);
+  font-size: .8125rem;
+  line-height: 1.6;
+}
+
+[data-da="wakfu"] .da-docs-doc pre code {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--da-ink);
+  font-size: inherit;
+}
+
+[data-da="wakfu"] .da-docs-doc blockquote {
+  padding-left: 1rem;
+  border-left: 3px solid var(--da-acc2);
+  color: var(--da-muted);
+}
+
+[data-da="wakfu"] .da-docs-doc hr {
+  margin-block: 2rem;
+  border: 0;
+  border-top: 1.5px solid var(--da-ln);
+}
+
+[data-da="wakfu"] .da-docs-doc img {
+  max-width: 100%;
+  height: auto;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 8px 4px 8px 4px;
+}
+
+[data-da="wakfu"] .da-docs-doc table {
+  width: 100%;
+  margin-block: 1.5rem;
+  border-collapse: collapse;
+  font-size: .875rem;
+  text-align: left;
+}
+
+[data-da="wakfu"] .da-docs-doc thead th {
+  padding: .5rem .75rem .5rem 0;
+  border-bottom: 1.5px solid var(--da-ln);
+  color: var(--da-muted);
+  font: 700 .68rem var(--da-font-mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-docs-doc tbody td {
+  padding: .65rem .75rem .65rem 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--da-line) 75%, transparent);
+  color: var(--da-muted);
+  vertical-align: top;
+}
+
+[data-da="wakfu"] .da-docs-doc tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+[data-da="wakfu"] .da-docs-doc details {
+  margin-block: 1.25rem;
+  border-bottom: 1.5px solid var(--da-ln);
+}
+
+[data-da="wakfu"] .da-docs-doc summary {
+  padding-block: .75rem;
+  color: var(--da-ink);
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+[data-da="wakfu"] .da-docs-doc summary::-webkit-details-marker {
+  display: none;
+}
+
+[data-da="wakfu"] .da-docs-doc .callout {
+  margin-block: 1.5rem;
+  padding: .85rem 1rem;
+  border: 1.5px solid var(--da-ln);
+  border-left: 3px solid var(--da-acc2);
+  border-radius: 6px;
+  background: var(--da-card);
+  color: var(--da-muted);
+}
+
+[data-da="wakfu"] .da-docs-doc .callout > * + * {
+  margin-top: .5rem;
+}
+
+[data-da="wakfu"] .da-docs-doc .callout-info,
+[data-da="wakfu"] .da-docs-doc .callout-abstract,
+[data-da="wakfu"] .da-docs-doc .callout-question,
+[data-da="wakfu"] .da-docs-doc .callout-note {
+  border-left-color: var(--da-acc2);
+}
+
+[data-da="wakfu"] .da-docs-doc .callout-tip,
+[data-da="wakfu"] .da-docs-doc .callout-success,
+[data-da="wakfu"] .da-docs-doc .callout-todo {
+  border-left-color: var(--da-ok);
+}
+
+[data-da="wakfu"] .da-docs-doc .callout-warning,
+[data-da="wakfu"] .da-docs-doc .callout-important {
+  border-left-color: var(--da-amber);
+}
+
+[data-da="wakfu"] .da-docs-doc .callout-caution,
+[data-da="wakfu"] .da-docs-doc .callout-danger,
+[data-da="wakfu"] .da-docs-doc .callout-error,
+[data-da="wakfu"] .da-docs-doc .callout-bug {
+  border-left-color: var(--da-warn);
+}
+
+[data-da="wakfu"] .da-docs-doc .callout > strong:first-child,
+[data-da="wakfu"] .da-docs-doc .callout > .callout-title {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  margin-bottom: .4rem;
+  color: var(--da-ink);
+  font: 700 .78rem var(--da-font-text);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+[data-da="wakfu"] .da-docs-doc .callout p strong {
+  display: inline;
+  margin-bottom: 0;
+  color: var(--da-ink);
+  font-weight: 700;
+}
+
+[data-da="wakfu"] .da-docs-doc .callout-icon {
+  display: inline-flex;
+  color: var(--da-acc-ink);
+}
+
+[data-da="wakfu"] .da-docs-doc .steps {
+  padding-left: 0;
+  list-style: none;
+}
+
+[data-da="wakfu"] .da-docs-doc .step-item {
+  position: relative;
+  margin-top: 1.05rem;
+  padding-left: 2.2rem;
+}
+
+[data-da="wakfu"] .da-docs-doc .step-item::before {
+  content: none;
+}
+
+[data-da="wakfu"] .da-docs-doc .step-number {
+  position: absolute;
+  top: .05rem;
+  left: 0;
+  display: grid;
+  width: 1.55rem;
+  height: 1.55rem;
+  place-items: center;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 6px 3px 6px 3px;
+  background: var(--da-field);
+  color: var(--da-acc-ink);
+  font: 700 .72rem var(--da-font-mono);
+}
+
+[data-da="wakfu"] .da-docs-doc .copy-button {
+  position: absolute;
+  top: .55rem;
+  right: .55rem;
+  padding: .3rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px;
+  background: var(--da-card);
+  color: var(--da-muted);
+  opacity: 0;
+  transition: opacity .15s, color .15s;
+}
+
+[data-da="wakfu"] .da-docs-doc pre:hover .copy-button,
+[data-da="wakfu"] .da-docs-doc .copy-button:focus-visible {
+  opacity: 1;
+}
+
+[data-da="wakfu"] .da-docs-doc .copy-button:hover {
+  color: var(--da-ink);
+}
+
+[data-da="wakfu"] .da-docs-doc .guide-image-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .5rem;
+  margin-block: 1.75rem;
+}
+
+[data-da="wakfu"] .da-docs-doc .guide-image {
+  width: auto;
+  max-height: 420px;
+  background: var(--da-card);
+}
+
+[data-da="wakfu"] .da-docs-doc .guide-caption {
+  color: var(--da-muted);
+  font-size: .8125rem;
+  text-align: center;
+}
+
+/* Console God — édition et bibliothèque documentaire (habillage ciblé). */
+.da-docs-editor-bar {
+  background: var(--da-field);
+  border-bottom: 1.5px solid var(--da-ln);
+}
+
+.da-docs-editor-panel {
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: color-mix(in srgb, var(--da-field) 35%, var(--da-card));
+}
+
+.da-docs-label {
+  color: var(--da-muted);
+  font: 700 10.5px var(--da-font-mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.da-docs-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 36px;
+  height: 20px;
+  padding: 2px;
+  border: 1.5px solid var(--da-outline);
+  border-radius: 10px;
+  background: var(--da-field);
+  cursor: pointer;
+}
+
+.da-docs-switch[data-on="true"] {
+  background: var(--da-acc);
+}
+
+.da-docs-switch-knob {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--da-panel);
+  transition: transform .15s;
+}
+
+.da-docs-switch[data-on="true"] .da-docs-switch-knob {
+  transform: translateX(16px);
+}
+
+.da-docs-resize {
+  background: var(--da-ln);
+}
+
+.da-docs-scale-icon {
+  color: var(--da-acc-ink);
+}
+
+/* ── Sigil-Guesser public — DA Gouache Wakfu (lot M-2) ─────────────────────
+   Le jeu reprend le socle de la landing carte (`.da-worldmap-*`, `.da-map-cta`)
+   et n'ajoute que la grille tuile + carte, les états de round et l'historique.
+   Jetons `--da-*` uniquement, filets 1,5 px, rayons ≤ 12 px, aucun flou. */
+
+[data-da="wakfu"].da-guesser-page {
+  color: var(--da-ink);
+  font-family: var(--da-font-text);
+}
+
+.da-guesser-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .da-guesser-head {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+}
+
+.da-guesser-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.da-guesser-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2rem;
+  padding: 0.2rem 0.55rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 6px 3px 6px 3px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  font: 600 11px/1.3 var(--da-font-mono);
+  white-space: nowrap;
+}
+
+.da-guesser-chip[data-tone="warn"] {
+  border-color: var(--da-warn);
+  background: color-mix(in srgb, var(--da-warn) 12%, var(--da-card));
+  color: var(--da-warn);
+}
+
+.da-guesser-landing .da-map-cta {
+  min-height: 44px;
+}
+
+.da-guesser-landing :is(button, a):focus-visible {
+  outline: 2px solid var(--da-acc);
+  outline-offset: 2px;
+}
+
+.da-guesser-intro {
+  margin-top: 1rem;
+}
+
+.da-guesser-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-width: 0;
+  padding: 0.85rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 12px 4px 12px;
+  background: var(--da-card);
+  color: var(--da-ink);
+}
+
+.da-guesser-loading {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--da-muted);
+  font: 600 12px/1.4 var(--da-font-text);
+}
+
+.da-guesser-error {
+  margin: 0;
+  color: var(--da-warn);
+  font: 600 11.5px/1.5 var(--da-font-text);
+}
+
+.da-guesser-error-panel .da-worldmap-lead {
+  color: var(--da-muted);
+}
+
+.da-guesser-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem;
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  .da-guesser-board {
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.1fr);
+    gap: 1rem;
+  }
+}
+
+.da-guesser-tile-frame {
+  overflow: hidden;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 12px 4px 12px;
+  background: var(--da-field);
+}
+
+.da-guesser-tile-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: contain;
+  background: var(--da-field);
+}
+
+.da-guesser-timerbar {
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 2px 4px 2px;
+  background: var(--da-field);
+}
+
+.da-guesser-timerfill {
+  display: block;
+  height: 100%;
+  background: var(--da-acc);
+  transition: width 0.25s linear;
+}
+
+.da-guesser-result-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.5rem;
+}
+
+.da-guesser-result-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.6rem 0.7rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 10px 4px 10px;
+  background: var(--da-field);
+}
+
+.da-guesser-result-card[data-kind="guess"] {
+  border-color: color-mix(in srgb, var(--da-ok) 55%, var(--da-ln));
+  background: color-mix(in srgb, var(--da-ok) 10%, var(--da-card));
+}
+
+.da-guesser-result-card[data-kind="target"] {
+  border-color: color-mix(in srgb, var(--da-warn) 55%, var(--da-ln));
+  background: color-mix(in srgb, var(--da-warn) 10%, var(--da-card));
+}
+
+.da-guesser-coords {
+  color: var(--da-ink);
+  font: 600 12px/1.4 var(--da-font-mono);
+  overflow-wrap: anywhere;
+}
+
+.da-guesser-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.da-guesser-stats > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.6rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 8px 4px 8px;
+  background: var(--da-field);
+}
+
+.da-guesser-stats dt {
+  color: var(--da-muted);
+  font: 700 10px/1.3 var(--da-font-text);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.da-guesser-stats dd {
+  margin: 0;
+  color: var(--da-ink);
+  font: 700 13px/1.3 var(--da-font-mono);
+}
+
+.da-guesser-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.da-guesser-map-panel {
+  min-width: 0;
+}
+
+.da-guesser-map {
+  position: relative;
+  width: 100%;
+  height: clamp(280px, 52dvh, 560px);
+  overflow: hidden;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 12px 4px 12px;
+  background: var(--da-field);
+}
+
+.da-guesser-map-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  height: 100%;
+  color: var(--da-muted);
+  font: 600 12px/1.4 var(--da-font-text);
+}
+
+.da-guesser-history {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.da-guesser-history-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 0.6rem;
+  align-items: center;
+  padding: 0.45rem 0.6rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 8px 4px 8px;
+  background: var(--da-field);
+}
+
+@media (min-width: 560px) {
+  .da-guesser-history-row {
+    grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+  }
+}
+
+.da-guesser-history-round {
+  color: var(--da-muted);
+  font: 700 10px/1.3 var(--da-font-text);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.da-guesser-history-score {
+  color: var(--da-acc-ink);
+  font: 700 12px/1.3 var(--da-font-mono);
+  text-align: right;
+}
+
+.da-guesser-footnote {
+  margin-top: 0.85rem;
+}
+
+[data-reduced-motion="true"] .da-guesser-timerfill {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .da-guesser-timerfill {
+    transition: none;
+  }
+
+  .da-guesser-landing .animate-spin {
+    animation: none;
+  }
+}

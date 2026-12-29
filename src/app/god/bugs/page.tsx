@@ -7,6 +7,7 @@ import {
 } from "@/server/feedback-screenshot-channel";
 import { isSuperAdmin } from "@/server/actions/super-admin-actions";
 import { redirect } from "next/navigation";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 export const metadata = {
     title: "Signalements — GOD SigilOS",
@@ -48,9 +49,9 @@ export default async function GodBugsPage({ searchParams }: Props) {
         : { total: 0, open: 0, resolved: 0, ignored: 0, internal: 0, feedback: 0 };
 
     return (
-        <div className="flex-1 space-y-4 p-4 pt-6 md:p-8">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal da-feedback-page flex-1 space-y-4 p-4 pt-6 md:p-8">
             <div className="flex flex-col gap-2">
-                <h1 className="text-2xl font-semibold tracking-tight text-foreground">Tracker des signalements</h1>
+                <h1 className="da-title text-2xl">Tracker des signalements</h1>
                 <p className="text-sm text-muted-foreground">
                     Suivez les bugs et améliorations signalés par les membres, répondez-leur et tenez vos notes internes.
                 </p>

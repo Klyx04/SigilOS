@@ -9,6 +9,7 @@ import { changelogCategoryLabel } from "@/lib/changelog-meta";
 import { History } from "lucide-react";
 import { format } from "date-fns";
 import { fr, enUS } from "date-fns/locale";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 export const metadata: Metadata = {
     title: "Mises à jour — SigilOS",
@@ -50,17 +51,19 @@ export default async function GuildChangelogPage({
     }
 
     return (
-        <div className="space-y-6 pb-12">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal da-changelog-page mx-auto max-w-6xl space-y-6 pb-12">
             <UnifiedModuleHeader
                 title="Mises à jour"
                 description="Le journal des versions SigilOS : ce qui a changé, corrigé ou été sécurisé."
                 icon={History}
-                iconColor="#f59e0b"
                 backHref={`/dashboard/${guildId}`}
+                gouache
+                sceneSrc="/assets/landing/communaute-camp.webp"
+                className="da-changelog-header"
             />
 
             {entries.length === 0 ? (
-                <section className="reg-panel p-6">
+                <section className="da-changelog-entry p-6">
                     <p className="text-[15px] font-semibold text-foreground">Aucune mise à jour pour le moment</p>
                     <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
                         Les nouveautés SigilOS apparaîtront ici dès leur publication.
@@ -72,19 +75,19 @@ export default async function GuildChangelogPage({
                         <section key={month} aria-label={month}>
                             <div className="mb-4 flex items-center gap-4">
                                 <div className="h-px flex-1 bg-border" />
-                                <span className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+                                <span className="da-mono text-caption font-semibold text-muted-foreground">
                                     {month}
                                 </span>
                                 <div className="h-px flex-1 bg-border" />
                             </div>
                             <div className="space-y-4">
                                 {monthEntries.map((entry) => (
-                                    <article key={entry.id} id={`entry-${entry.id}`} className="reg-panel p-5 sm:p-6">
+                                    <article key={entry.id} id={`entry-${entry.id}`} className="da-changelog-entry p-5 sm:p-6">
                                         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                                            <span className="reg-mono text-[12px] font-bold text-accent">
+                                            <span className="da-mono text-[12px] font-semibold text-primary">
                                                 {entry.version}
                                             </span>
-                                            <span className="inline-flex items-center rounded-full border border-border bg-surface px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                                            <span className="inline-flex items-center rounded-[4px] border border-border bg-surface px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
                                                 {changelogCategoryLabel(entry.category)}
                                             </span>
                                             <time

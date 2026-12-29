@@ -6720,7 +6720,8 @@ html.light [data-da="wakfu"].da-sondages-header .da-title { text-shadow: none; }
   border-radius: 9px 5px 9px 5px;
   background: var(--da-card, var(--surface));
   color: var(--da-ink, var(--foreground));
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline, var(--border-strong)) 35%, transparent);  -webkit-}
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--da-outline, var(--border-strong)) 35%, transparent);
+}
 .da-sondages-discord-preview {
   border: 1.5px solid var(--da-line, var(--border));
   border-radius: 10px 5px 10px 5px;

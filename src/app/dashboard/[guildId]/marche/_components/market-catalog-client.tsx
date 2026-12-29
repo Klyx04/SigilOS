@@ -53,6 +53,9 @@ type SerializedListing = {
     quantity: number | null;
     unitLabel: string | null;
     minQuantity: number | null;
+    dracoruneType?: string | null;
+    dracoruneLabel?: string | null;
+    dracoruneTo?: string | null;
     publishedAt: string | null;
     expiresAt: string | null;
     /** S7.9 — échéance de la réservation en cours (annonce `RESERVED`). */
@@ -119,6 +122,7 @@ export function MarketCatalogClient({
     const [status, setStatus] = useState<string>("ALL");
     const [sort, setSort] = useState<string>("recent");
     const [hideTerminal, setHideTerminal] = useState(true);
+    const [dracoruneOnly, setDracoruneOnly] = useState(false);
     const [view, setView] = useState<"cards" | "table">("cards");
 
     const filtered = useMemo(() => {
@@ -127,6 +131,7 @@ export function MarketCatalogClient({
             if (type !== "ALL" && listing.type !== type) return false;
             if (status !== "ALL" && listing.status !== status) return false;
             if (hideTerminal && ["SOLD", "EXPIRED", "WITHDRAWN"].includes(listing.status)) return false;
+            if (dracoruneOnly && !listing.dracoruneType) return false;
             if (term) {
                 const haystack = `${listing.title} ${listing.itemName ?? ""} ${listing.profile?.pseudoDofus ?? ""}`.toLowerCase();
                 if (!haystack.includes(term)) return false;
@@ -145,7 +150,7 @@ export function MarketCatalogClient({
             );
         }
         return sorted;
-    }, [listings, search, type, status, sort, hideTerminal]);
+    }, [listings, search, type, status, sort, hideTerminal, dracoruneOnly]);
 
     return (
         <div className="space-y-6" data-tour="marche-catalog">
@@ -211,7 +216,7 @@ export function MarketCatalogClient({
                 )}
             </div>
 
-            {/* Filtres — 🎛️ **une seule barre d'outils** (constat beta du 14/09 :
+            {/* Filtres —  **une seule barre d'outils** (constat beta du 14/09 :
                 « les boutons sont éparpillés un peu partout »). Tout est aligné :
                 recherche → filtres → bascule d'affichage ; les options secondaires
                 (masquage, compteur, réinitialisation) vivent sur une 2ᵉ ligne
@@ -272,7 +277,7 @@ export function MarketCatalogClient({
 
                         {/* Bascule d'affichage : collée à droite de la barre, plus
                             perdue au milieu de la carte. */}
-                        <div className="flex items-center gap-1 lg:ml-auto rounded-xl border border-border p-1">
+                        <div className="flex items-center gap-1 lg:ml-auto rounded-lg border border-border p-1">
                             <Button
                                 variant={view === "cards" ? "secondary" : "ghost"}
                                 size="sm"
@@ -301,6 +306,10 @@ export function MarketCatalogClient({
                             <Switch checked={hideTerminal} onCheckedChange={setHideTerminal} />
                             Masquer vendues / expirées
                         </label>
+                        <label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+                            <Switch checked={dracoruneOnly} onCheckedChange={setDracoruneOnly} />
+                            Draconisé (Dracorune 3.8)
+                        </label>
                         <p className="text-[11px] text-muted-foreground" aria-live="polite">
                             {filtered.length} annonce{filtered.length > 1 ? "s" : ""}
                         </p>
@@ -314,6 +323,7 @@ export function MarketCatalogClient({
                                 setStatus("ALL");
                                 setSort("recent");
                                 setHideTerminal(true);
+                                setDracoruneOnly(false);
                             }}
                         >
                             Réinitialiser les filtres
@@ -346,7 +356,7 @@ export function MarketCatalogClient({
 /** Badge de statut — tokens uniquement (DoD visuelle §10.6). */
 function StatusBadge({ status }: { status: SerializedListing["status"] }) {
     return (
-        <Badge variant="outline" className={cn("text-[10px] font-black uppercase tracking-wider", MARKET_STATUS_CLASSES[status])}>
+        <Badge variant="outline" className={cn("text-[10px] font-bold ", MARKET_STATUS_CLASSES[status])}>
             {MARKET_STATUS_LABELS[status]}
         </Badge>
     );
@@ -365,7 +375,7 @@ function MarketListingCard({ guildId, listing }: { guildId: string; listing: Ser
         <Card className="cv-auto bg-surface/60 border-border hover:border-border-strong transition-colors overflow-hidden">
             <CardContent className="p-4 space-y-3">
                 <div className="flex items-start gap-3">
-                    <div className="h-12 w-12 shrink-0 rounded-xl border border-border bg-background/60 flex items-center justify-center overflow-hidden">
+                    <div className="h-12 w-12 shrink-0 rounded-lg border border-border bg-background/60 flex items-center justify-center overflow-hidden">
                         <MarketItemIcon
                             src={listing.itemIconUrl ?? firstComponent?.iconUrl ?? null}
                             ankamaId={listing.dofusDbItemId ?? firstComponent?.dofusDbItemId ?? null}
@@ -387,8 +397,9 @@ function MarketListingCard({ guildId, listing }: { guildId: string; listing: Ser
                 </div>
 
                 <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-black text-gold tabular-nums">{formatKamas(effectivePrice(listing))}</span>
+                    <span className="text-sm font-bold text-gold tabular-nums">{formatKamas(effectivePrice(listing))}</span>
                     <span className="text-[11px] text-muted-foreground truncate">
+                        {listing.dracoruneType ? `${listing.dracoruneLabel ?? "Draconisé"} · ` : ""}
                         {listing.negotiable ? "Négociable" : "Prix ferme"}
                         {listing.acceptsTrade ? " · Troc accepté" : ""}
                     </span>
@@ -431,7 +442,7 @@ function MarketTable({ guildId, listings }: { guildId: string; listings: Seriali
             <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                     <thead>
-                        <tr className="border-b border-border text-[11px] uppercase tracking-wider text-muted-foreground">
+                        <tr className="border-b border-border text-[11px] text-muted-foreground">
                             <th className="text-left font-bold px-4 py-3">Objet</th>
                             <th className="text-left font-bold px-4 py-3">Type</th>
                             <th className="text-left font-bold px-4 py-3">Contenu / Jet</th>
@@ -481,7 +492,7 @@ function MarketTable({ guildId, listings }: { guildId: string; listings: Seriali
                                             ? `${listing.stats.length} stat(s) déclarée(s)`
                                             : "—"}
                                 </td>
-                                <td className="px-4 py-3 text-right font-black text-gold tabular-nums">
+                                <td className="px-4 py-3 text-right font-bold text-gold tabular-nums">
                                     {formatKamas(effectivePrice(listing))}
                                 </td>
                                 <td className="px-4 py-3 text-muted-foreground truncate max-w-[140px]">

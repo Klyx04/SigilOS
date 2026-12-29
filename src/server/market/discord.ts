@@ -348,6 +348,9 @@ function buildPayload(
         // vaut « Transcendé » (aucun booléen redondant en base).
         transcended: listing.transcendenceRuneId !== null,
         transcendenceLabel: listing.transcendenceLabel,
+        dracoruneType: listing.dracoruneType,
+        dracoruneLabel: listing.dracoruneLabel,
+        dracoruneTo: listing.dracoruneTo,
         strikeElement: listing.strikeElement,
         elementPotionTier: listing.elementPotionTier,
         huntingWeapon: listing.huntingWeapon,

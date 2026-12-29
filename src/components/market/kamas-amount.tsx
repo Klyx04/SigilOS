@@ -1,5 +1,5 @@
 /**
- * 🪙 Marché — **montant en kamas** avec l'icône officielle du jeu.
+ *  Marché — **montant en kamas** avec l'icône officielle du jeu.
  *
  * Deux usages, une seule source (`public/assets/dofus/icons/kamas.png`) :
  * `KamasIcon` seul (libellés, en-têtes) et `KamasAmount` (icône + montant

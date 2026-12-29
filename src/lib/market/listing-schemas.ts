@@ -20,6 +20,7 @@ import { MARKET_LIMITS } from "@/server/actions/market-constants";
 import { KAMAS_MAX } from "@/lib/market/kamas";
 import { bundleItemSchema, MARKET_BUNDLE_MAX_ITEMS } from "@/lib/market/bundle";
 import { marketForgeFieldsSchema } from "@/lib/market/forge-guards";
+import { marketDracoruneFieldsSchema } from "@/lib/market/dracorunes";
 
 /** Ligne de lot de ressources (lot simple / composite). */
 export const marketComponentSchema = z.object({
@@ -232,6 +233,8 @@ export const marketListingBaseSchema = z.object({
     criteria: z.array(marketWantedCriterionSchema).max(MARKET_LIMITS.WANTED_MAX_CRITERIA).default([]),
     // S8.10 — forge réelle déclarée (source unique : `forge-guards.ts`).
     ...marketForgeFieldsSchema.shape,
+    // Lot 4b — Dracorune 3.8 (4 colonnes nullables, garde serveur `dracorunes.ts`).
+    ...marketDracoruneFieldsSchema.shape,
 });
 
 export type MarketListingPayload = z.input<typeof marketListingBaseSchema>;

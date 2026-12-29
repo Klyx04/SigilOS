@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import fs from "fs";
 import path from "path";
 import { getUserContext } from "@/server/actions/user-actions";
@@ -24,7 +25,7 @@ export default async function MarketCreatePage({ params }: { params: Promise<{ g
     }
 
     /**
-     * 🎨 **Vrais assets du module** : les vignettes des natures sont des **objets
+     *  **Vrais assets du module** : les vignettes des natures sont des **objets
      * réellement siphonnés** dans le catalogue local Dofus (`GameItem`), servis
      * par le proxy d'assets — aucune illustration inventée, aucune icône
      * générique. Une famille vide ⇒ repli sur l'icône lucide côté assistant.
@@ -42,7 +43,7 @@ export default async function MarketCreatePage({ params }: { params: Promise<{ g
         return url ? [url] : [];
     };
     /**
-     * 🎨 Une famille peut être **vide** en base (ex. cosmétique pas encore
+     *  Une famille peut être **vide** en base (ex. cosmétique pas encore
      * siphonné) : on ne laisse jamais une carte sans vignette — on retombe sur
      * une autre famille réelle plutôt que sur une icône générique.
      */
@@ -52,7 +53,7 @@ export default async function MarketCreatePage({ params }: { params: Promise<{ g
     const anyIcon = [...equipmentIcons, ...resourceIcons, ...cosmeticIcons];
 
     /**
-     * 🎨 **Tes assets priment** (retour user 15/09/2026) : dépose
+     *  **Tes assets priment** (retour user 15/09/2026) : dépose
      * `equipment.png`, `cosmetic.png`, `resource.png` (et `bundle.png`) dans
      * `public/assets/dofus/natures/` — ils sont utilisés **dès le rechargement**,
      * sans toucher au code. À défaut, la vignette est un **objet réel** du
@@ -82,12 +83,14 @@ export default async function MarketCreatePage({ params }: { params: Promise<{ g
     };
 
     return (
-        <div className="space-y-6 pb-12">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal space-y-6 pb-12">
             <UnifiedModuleHeader
                 title="Publier une annonce"
                 description="Comme à l'hôtel des ventes : tu exposes ton objet ou ton lot, tu fixes ton prix, et l'échange se conclut en jeu."
                 icon={Store}
-                iconColor="#eab308"
+                sceneSrc="/assets/illustrations/guilde/entete-guilde.webp"
+                className="da-services-header da-marche-header"
+                gouache
                 backHref={`/dashboard/${guildId}/marche`}
                 backLabel="Marché"
             />

@@ -13,8 +13,8 @@ import { marketStatusLabelFor } from "@/server/actions/market-constants";
  */
 describe("lot M1 — libellés de recherche", () => {
     it("pastilles EXO / OVER / NATIVE", () => {
-        expect(describeWantedCriterion({ label: "PA", minValue: 1, tag: "EXO" })).toBe("✦ Exo +1 PA min");
-        expect(describeWantedCriterion({ label: "Force", minValue: 60, tag: "OVER" })).toBe("⤴ Over +60 Force min");
+        expect(describeWantedCriterion({ label: "PA", minValue: 1, tag: "EXO" })).toBe("Exo +1 PA min");
+        expect(describeWantedCriterion({ label: "Force", minValue: 60, tag: "OVER" })).toBe("Over +60 Force min");
         expect(describeWantedCriterion({ label: "Force", minValue: 50, tag: "NATIVE" })).toBe("+50 Force min");
     });
 
@@ -50,7 +50,7 @@ describe("lot M1 — embed de recherche", () => {
             listingType: "WANTED",
             itemName: "Anneau",
             wantedQuantity: 1,
-            wantedCriteria: ["+50 Force min", "✦ Exo +1 PA min"],
+            wantedCriteria: ["+50 Force min", "Exo +1 PA min"],
             wantedTranscendenceLabel: "Non-transcendé exigé (à forgemager)",
         });
         expect(payload.embedColor).toBe(0x3b82f6);

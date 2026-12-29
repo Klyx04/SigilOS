@@ -94,16 +94,16 @@ interface OfferRowProps {
 
 function OfferRow({ guildId, offer, isPending, onRespond, onCounter, onCancel }: OfferRowProps) {
     return (
-        <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface/60 p-3 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface/60 p-3 sm:flex-row sm:items-center">
             <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="outline" className="text-[10px] font-black uppercase tracking-wider">
+                    <Badge variant="outline" className="text-[10px] font-bold">
                         {roleLabel(offer)}
                     </Badge>
                     <Badge
                         variant="outline"
                         className={cn(
-                            "text-[10px] font-black uppercase tracking-wider",
+                            "text-[10px] font-bold ",
                             MARKET_OFFER_STATUS_CLASSES[offer.status]
                         )}
                     >
@@ -264,11 +264,11 @@ export function MarketNegotiationPanel({ guildId, received, sent }: MarketNegoti
         <section className="space-y-4" data-tour="marche-negotiation">
             <div className="flex flex-wrap items-center gap-2">
                 <Handshake className="h-4 w-4 text-gold" />
-                <h2 className="text-sm font-black uppercase tracking-wider text-foreground">Centre de négociation</h2>
+                <h2 className="text-sm font-bold text-foreground">Centre de négociation</h2>
                 {pendingCount > 0 && (
                     <Badge
                         variant="outline"
-                        className="text-[10px] font-black uppercase tracking-wider text-warning border-warning/30 bg-warning/10"
+                        className="text-[10px] font-bold text-warning border-warning/30 bg-warning/10"
                     >
                         {pendingCount} à traiter
                     </Badge>
@@ -286,7 +286,7 @@ export function MarketNegotiationPanel({ guildId, received, sent }: MarketNegoti
                     {received.length > 0 && (
                         <Card className="border-border bg-surface/60">
                             <CardContent className="space-y-3 p-4">
-                                <p className="text-xs font-black uppercase tracking-wider text-muted-foreground">
+                                <p className="text-xs font-bold text-muted-foreground">
                                     Offres reçues ({received.length})
                                 </p>
                                 <div className="space-y-2">
@@ -308,7 +308,7 @@ export function MarketNegotiationPanel({ guildId, received, sent }: MarketNegoti
                     {sent.length > 0 && (
                         <Card className="border-border bg-surface/60">
                             <CardContent className="space-y-3 p-4">
-                                <p className="text-xs font-black uppercase tracking-wider text-muted-foreground">
+                                <p className="text-xs font-bold text-muted-foreground">
                                     Mes offres ({sent.length})
                                 </p>
                                 <div className="space-y-2">
@@ -330,7 +330,7 @@ export function MarketNegotiationPanel({ guildId, received, sent }: MarketNegoti
                     {counterFor && (
                         <Card className="border-gold/40 bg-surface/60">
                             <CardContent className="space-y-3 p-4">
-                                <p className="text-xs font-black uppercase tracking-wider text-gold">
+                                <p className="text-xs font-bold text-gold">
                                     Contre-offre sur « {counterFor.listingTitle} »
                                 </p>
                                 <div className="grid gap-3 sm:grid-cols-3">

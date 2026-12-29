@@ -71,6 +71,9 @@ export type MarketItemCardData = {
      */
     transcended?: boolean;
     transcendenceLabel?: string | null;
+    dracoruneType?: string | null;
+    dracoruneLabel?: string | null;
+    dracoruneTo?: string | null;
     strikeElement?: string | null;
     huntingWeapon?: string | null;
     stats?: MarketItemCardStat[];
@@ -83,7 +86,7 @@ function statValueClass(stat: MarketItemCardStat): string {
     if ([1, 23, 19].includes(stat.characteristic ?? -1)) return "text-info"; // PA / PM / PO
     switch (stat.quality) {
         case "PERFECT":
-            return "text-foreground font-black";
+            return "text-foreground font-bold";
         case "OVER":
             return "text-info font-bold";
         case "GOOD":
@@ -119,6 +122,7 @@ function formatRange(stat: MarketItemCardStat): string {
  */
 function StatusLineIcon({ kind }: { kind: SmithmagicStatusKind }) {
     if (kind === "TRANSCENDED") return <Sparkles className="h-3.5 w-3.5 shrink-0 text-gold" />;
+    if (kind === "DRACORUNE") return <Sparkles className="h-3.5 w-3.5 shrink-0 text-gold" />;
     if (kind === "STRIKE_ELEMENT") return <Sword className="h-3.5 w-3.5 shrink-0 text-info" />;
     return <Target className="h-3.5 w-3.5 shrink-0 text-success" />;
 }
@@ -127,7 +131,7 @@ export function MarketItemCard({ data, className }: { data: MarketItemCardData; 
     const stats = data.stats ?? [];
     const components = data.components ?? [];
     /**
-     * 📐 BUG-3 + constat beta : une annonce de **lot** n'a pas d'`itemIconUrl`,
+     *  BUG-3 + constat beta : une annonce de **lot** n'a pas d'`itemIconUrl`,
      * la carte restait donc sur un cube gris. Repli : l'icône du **premier
      * composant** du lot, normalisée vers le proxy auto-siphon (jamais 404).
      * Correctif 10/10/2026 — un lot montre **toutes** ses icônes (une par objet,
@@ -142,6 +146,9 @@ export function MarketItemCard({ data, className }: { data: MarketItemCardData; 
     const statusLines: SmithmagicStatusLine[] = describeSmithmagicStatus({
         transcended: data.transcended,
         transcendenceLabel: data.transcendenceLabel,
+        dracoruneType: data.dracoruneType,
+        dracoruneLabel: data.dracoruneLabel,
+        dracoruneTo: data.dracoruneTo,
         strikeElement: data.strikeElement,
         huntingWeapon: data.huntingWeapon,
     });
@@ -160,7 +167,7 @@ export function MarketItemCard({ data, className }: { data: MarketItemCardData; 
     return (
         <div
             className={cn(
-                "rounded-2xl border border-border-strong bg-elevated/80 p-5 shadow-inner",
+                "rounded-lg border border-border-strong bg-elevated/80 p-5",
                 className
             )}
         >
@@ -180,7 +187,7 @@ export function MarketItemCard({ data, className }: { data: MarketItemCardData; 
                 <div
                     className={cn(
                         "relative shrink-0 border border-border-strong bg-background/60",
-                        compact ? "h-16 w-16 rounded-xl" : "h-28 w-28 rounded-2xl"
+                        compact ? "h-16 w-16 rounded-lg" : "h-28 w-28 rounded-lg"
                     )}
                 >
                     {bundleIcons.length > 0 ? (
@@ -224,7 +231,7 @@ export function MarketItemCard({ data, className }: { data: MarketItemCardData; 
                 <div className="min-w-0 flex-1">
                     <h3
                         className={cn(
-                            "font-black text-foreground truncate",
+                            "font-bold text-foreground truncate",
                             compact ? "text-title" : "text-body"
                         )}
                     >
@@ -247,7 +254,7 @@ export function MarketItemCard({ data, className }: { data: MarketItemCardData; 
                     )}
                     {components.length > 0 && (
                         <div className={cn(compact ? "mt-2" : "mt-4")}>
-                            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">
+                            <p className="text-[10px] font-bold text-muted-foreground">
                                 Contenu du lot
                             </p>
                             <ul className="mt-1 space-y-0.5">
@@ -259,7 +266,7 @@ export function MarketItemCard({ data, className }: { data: MarketItemCardData; 
                                             compact ? "text-body" : "text-label"
                                         )}
                                     >
-                                        <span className="font-black tabular-nums text-gold">
+                                        <span className="font-bold tabular-nums text-gold">
                                             ×{formatGroupedInteger(component.quantity)}
                                         </span>
                                         <span className="min-w-0 flex-1 truncate">{component.name}</span>
@@ -304,21 +311,25 @@ export function MarketItemCard({ data, className }: { data: MarketItemCardData; 
 
             {/* 9 — Variante légendaire / familier */}
             {data.isLegendary && (
-                <div className="mt-3 rounded-xl border border-gold/30 bg-gold/10 px-3 py-1.5 text-label font-bold text-gold">
+                <div className="mt-3 rounded-lg border border-gold/30 bg-gold/10 px-3 py-1.5 text-label font-bold text-gold">
                     Objet légendaire
                 </div>
             )}
 
             {/* 9bis — S8.4 : bloc STATUT de forge réelle (D40), juste avant EFFETS */}
             {statusLines.length > 0 && (
-                <div className="mt-3 rounded-xl border border-border-strong bg-elevated/60 px-3 py-2">
-                    <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">
+                <div className="mt-3 rounded-lg border border-border-strong bg-elevated/60 px-3 py-2">
+                    <p className="text-[10px] font-bold text-muted-foreground">
                         Statut
                     </p>
                     <ul className="mt-1 space-y-1">
                         {statusLines.map((line) => (
                             <li key={line.kind} className="flex items-center gap-2 text-label">
-                                <StatusLineIcon kind={line.kind} />
+                                {line.iconUrl ? (
+                                    <Image src={line.iconUrl} alt="" width={16} height={16} className="h-4 w-4 shrink-0 object-contain" />
+                                ) : (
+                                    <StatusLineIcon kind={line.kind} />
+                                )}
                                 <span className="min-w-0 flex-1 truncate text-foreground/90">
                                     {line.label}
                                 </span>
@@ -336,7 +347,7 @@ export function MarketItemCard({ data, className }: { data: MarketItemCardData; 
             {/* 3 — Bandeau EFFETS */}
             {stats.length > 0 && (
                 <div className="mt-4">
-                    <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">
+                    <p className="text-[10px] font-bold text-muted-foreground">
                         Effets
                     </p>
                     <ul className="mt-2 space-y-1">
@@ -376,7 +387,7 @@ export function MarketItemCard({ data, className }: { data: MarketItemCardData; 
                 vignette (constat beta « vide immense au milieu »). */}
             {!compact && components.length > 0 && (
                 <div className="mt-4">
-                    <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">
+                    <p className="text-[10px] font-bold text-muted-foreground">
                         Contenu du lot
                     </p>
                     <ul className="mt-2 space-y-1">
@@ -388,7 +399,7 @@ export function MarketItemCard({ data, className }: { data: MarketItemCardData; 
                                     compact ? "text-body-sm" : "text-label"
                                 )}
                             >
-                                <span className="font-black tabular-nums text-gold">
+                                <span className="font-bold tabular-nums text-gold">
                                     {/* BUG-9 — formatage déterministe (pas de `toLocaleString`) :
                                         le rendu serveur et l'hydratation produisent la même chaîne. */}
                                     ×{formatGroupedInteger(component.quantity)}
@@ -428,7 +439,7 @@ export function MarketItemCard({ data, className }: { data: MarketItemCardData; 
             )}
 
             {/* 6 — Séparateur ornemental */}
-            <div className={cn("h-px bg-gradient-to-r from-transparent via-border-strong to-transparent", compact ? "my-3" : "my-4")} />
+            <div className={cn("h-px bg-border-strong", compact ? "my-3" : "my-4")} />
 
             {/* 7 — Pied : pods · prix moyen · prix */}
             <div className={cn("flex flex-wrap items-center gap-x-5 gap-y-2", compact ? "text-body-sm" : "text-caption")}>
@@ -449,7 +460,7 @@ export function MarketItemCard({ data, className }: { data: MarketItemCardData; 
                 )}
                 <span className="inline-flex items-center gap-1.5 text-muted-foreground">
                     PRIX
-                    <span className="font-black tabular-nums text-gold">{formatKamas(data.priceKamas ?? null)}</span>
+                    <span className="font-bold tabular-nums text-gold">{formatKamas(data.priceKamas ?? null)}</span>
                     {data.unitLabel ? <span className="text-caption">{data.unitLabel}</span> : null}
                 </span>
             </div>

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { getUserContext } from "@/server/actions/user-actions";
 import { isModuleEnabled } from "@/server/actions/module-actions";
 import { getMarketListing, getMarketPriceStats, getMarketListingDiscordState } from "@/server/actions/market-actions";
@@ -87,7 +88,7 @@ export default async function MarketListingPage({
         listing.type === "EQUIPMENT" && listing.stats.length > 0 && (itemPolicy?.statEditorAllowed ?? true);
 
     return (
-        <div className="space-y-6 pb-12">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal space-y-6 pb-12">
             <UnifiedModuleHeader
                 title={listing.title}
                 description={
@@ -96,7 +97,9 @@ export default async function MarketListingPage({
                         : `Annonce ${listing.type === "RESOURCE" ? "de ressources" : "d'équipement"} · publiée sur le marché de la guilde`
                 }
                 icon={Store}
-                iconColor="#eab308"
+                sceneSrc="/assets/illustrations/guilde/entete-guilde.webp"
+                className="da-services-header da-marche-header"
+                gouache
                 backHref={`/dashboard/${guildId}/marche`}
                 backLabel="Marché"
                 compact
@@ -111,7 +114,7 @@ export default async function MarketListingPage({
                 itemSetName={catalogEntry?.itemSetName ?? null}
                 realWeight={catalogEntry?.realWeight ?? null}
                 itemDescription={catalogEntry?.description ?? null}
-                /** 🏅 Constat beta 14/09 — « objet légendaire » dérivé de la
+                /**  Constat beta 14/09 — « objet légendaire » dérivé de la
                  * capacité légendaire du catalogue (DofusDB n'expose pas le
                  * drapeau : la donnée réelle est la ligne `effectId` 1175). */
                 isLegendary={catalogEntry?.isLegendary ?? false}
@@ -119,7 +122,7 @@ export default async function MarketListingPage({
                 itemName={catalogEntry?.name ?? listing.itemName ?? null}
                 itemFamilyLabel={itemPolicy ? MARKET_ITEM_FAMILY_LABELS[itemPolicy.family] : null}
                 declaredJet={declaredJet}
-                /** 🕒 Timeline des offres — statut + date seuls (§13.7). */
+                /**  Timeline des offres — statut + date seuls (§13.7). */
                 offerHistory={listing.offerHistory ?? []}
                 discordState={discordState}
             />

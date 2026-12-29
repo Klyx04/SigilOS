@@ -25,25 +25,33 @@ export function WorldmapPublicOverlayClient({
 
   if (!mounted) {
     return (
-      <div className="w-screen h-screen bg-[#080a10] flex items-center justify-center text-white/50 text-xs uppercase tracking-widest font-bold">
-        Chargement de l&apos;overlay...
+      <div
+        data-da="wakfu"
+        data-block="emeraude"
+        className="da-portal da-map-overlay-root items-center justify-center"
+      >
+        <p className="da-map-empty">Chargement de l&apos;overlay...</p>
       </div>
     );
   }
 
   return (
-    <div className="w-screen h-screen flex flex-col bg-[#080a10] text-foreground font-sans select-none overflow-hidden isolate">
+    <div
+      data-da="wakfu"
+      data-block="emeraude"
+      className="da-portal da-map-overlay-root da-map-root select-none"
+    >
       {/* Header Overlay Compact */}
-      <header className="h-10 shrink-0 px-3 bg-[#0d111c] border-b border-white/10 flex items-center justify-between z-30 select-none">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-5 h-5 rounded-md bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center shrink-0">
-            <Compass size={12} className="text-emerald-400" />
+      <header className="da-map-overlay-head z-30 select-none">
+        <div className="da-map-overlay-brand">
+          <div className="da-map-overlay-emblem">
+            <Compass size={12} aria-hidden="true" />
           </div>
-          <span className="text-xs font-black uppercase tracking-wider text-emerald-200 truncate">
+          <span className="da-map-overlay-title">
             Carte du Monde — Overlay
           </span>
           {initialX !== undefined && initialY !== undefined && (
-            <span className="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-[10px] font-mono font-bold text-amber-300">
+            <span className="da-map-overlay-coords">
               [{initialX}, {initialY}]
             </span>
           )}
@@ -51,7 +59,7 @@ export function WorldmapPublicOverlayClient({
       </header>
 
       {/* Carte interactive plein écran autonome — mode public */}
-      <main className="flex-1 relative w-full h-full min-h-0 overflow-hidden">
+      <main className="da-map-overlay-body">
         <MapViewer
           initialTab="map"
           initialX={initialX}

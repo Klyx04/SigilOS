@@ -280,7 +280,7 @@ export function PwaInstallBanner() {
     return (
         <>
             {phase === "banner" && (
-                <div className="fixed bottom-24 right-6 z-50 max-w-sm p-3.5 rounded-3xl bg-surface/95 border border-warning/30 backdrop-blur-xl shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-bottom-5">
+                <div data-pwa-install="true" className="fixed bottom-24 right-6 z-50 max-w-sm p-3.5 rounded-3xl bg-surface/95 border border-warning/30 backdrop-blur-xl shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-bottom-5">
                     <div className="w-10 h-10 rounded-2xl bg-warning/10 border border-warning/30 flex items-center justify-center shrink-0">
                         <Smartphone className="w-5 h-5 text-warning" />
                     </div>
@@ -328,6 +328,7 @@ export function PwaInstallBanner() {
                     onClick={handleMiniClick}
                     aria-label="Installer SigilOS App"
                     title="Installer SigilOS App"
+                    data-pwa-install="true"
                     className="fixed bottom-24 right-6 z-50 h-10 w-10 rounded-full bg-surface/95 border border-warning/30 backdrop-blur-xl shadow-xl flex items-center justify-center hover:border-warning/60 transition-colors"
                 >
                     <Smartphone className="w-5 h-5 text-warning" />

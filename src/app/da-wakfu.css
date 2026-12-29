@@ -6000,7 +6000,7 @@ html.light [data-da="wakfu"].da-sidebar .da-side-medallion {
   text-decoration: none;
 }
 .da-side-links a:hover { color: var(--da-acc-ink); }
-.da-side-links svg { display: none; }
+.da-side-links svg { display: inline-block; flex: none; }
 .da-side-resize:hover { background: color-mix(in srgb, var(--da-acc) 55%, transparent); }
 
 [data-da="wakfu"].da-sidebar :focus-visible,
@@ -6094,7 +6094,9 @@ html.light [data-da="wakfu"].da-sidebar .da-side-medallion {
 [data-da="wakfu"].da-galerie-header,
 [data-da="wakfu"].da-ladder-header,
 [data-da="wakfu"].da-admin-header,
-[data-da="wakfu"].da-services-header {
+[data-da="wakfu"].da-services-header,
+[data-da="wakfu"].da-changelog-header,
+[data-da="wakfu"].da-tracker-header {
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -6126,7 +6128,9 @@ html.light [data-da="wakfu"].da-sidebar .da-side-medallion {
 [data-da="wakfu"].da-galerie-header .da-module-scene::after,
 [data-da="wakfu"].da-ladder-header .da-module-scene::after,
 [data-da="wakfu"].da-admin-header .da-module-scene::after,
-[data-da="wakfu"].da-services-header .da-module-scene::after {
+[data-da="wakfu"].da-services-header .da-module-scene::after,
+[data-da="wakfu"].da-changelog-header .da-module-scene::after,
+[data-da="wakfu"].da-tracker-header .da-module-scene::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -6148,7 +6152,9 @@ html.light [data-da="wakfu"].da-planning-header .da-module-scene::after,
 html.light [data-da="wakfu"].da-galerie-header .da-module-scene::after,
 html.light [data-da="wakfu"].da-ladder-header .da-module-scene::after,
 html.light [data-da="wakfu"].da-admin-header .da-module-scene::after,
-html.light [data-da="wakfu"].da-services-header .da-module-scene::after {
+html.light [data-da="wakfu"].da-services-header .da-module-scene::after,
+html.light [data-da="wakfu"].da-changelog-header .da-module-scene::after,
+html.light [data-da="wakfu"].da-tracker-header .da-module-scene::after {
   background:
     linear-gradient(to bottom,
       color-mix(in srgb, var(--da-bg) 62%, transparent) 0,
@@ -6167,7 +6173,9 @@ html.light [data-da="wakfu"].da-services-header .da-module-scene::after {
 [data-da="wakfu"].da-galerie-header .da-module-icon,
 [data-da="wakfu"].da-ladder-header .da-module-icon,
 [data-da="wakfu"].da-admin-header .da-module-icon,
-[data-da="wakfu"].da-services-header .da-module-icon {
+[data-da="wakfu"].da-services-header .da-module-icon,
+[data-da="wakfu"].da-changelog-header .da-module-icon,
+[data-da="wakfu"].da-tracker-header .da-module-icon {
   width: 58px;
   height: 58px;
   padding: 0;
@@ -6189,7 +6197,9 @@ html.light [data-da="wakfu"].da-services-header .da-module-scene::after {
 [data-da="wakfu"].da-galerie-header .da-module-icon img,
 [data-da="wakfu"].da-ladder-header .da-module-icon img,
 [data-da="wakfu"].da-admin-header .da-module-icon img,
-[data-da="wakfu"].da-services-header .da-module-icon img {
+[data-da="wakfu"].da-services-header .da-module-icon img,
+[data-da="wakfu"].da-changelog-header .da-module-icon img,
+[data-da="wakfu"].da-tracker-header .da-module-icon img {
   padding: 7px;
 }
 [data-da="wakfu"].da-dj-header .da-title,
@@ -6203,7 +6213,9 @@ html.light [data-da="wakfu"].da-services-header .da-module-scene::after {
 [data-da="wakfu"].da-galerie-header .da-title,
 [data-da="wakfu"].da-ladder-header .da-title,
 [data-da="wakfu"].da-admin-header .da-title,
-[data-da="wakfu"].da-services-header .da-title {
+[data-da="wakfu"].da-services-header .da-title,
+[data-da="wakfu"].da-changelog-header .da-title,
+[data-da="wakfu"].da-tracker-header .da-title {
   margin: 0;
   font-family: var(--da-font-title);
   font-weight: 700;
@@ -6214,7 +6226,9 @@ html.light [data-da="wakfu"].da-services-header .da-module-scene::after {
   color: var(--da-ink);
   text-shadow: 0 2px 0 var(--da-outline);
 }
-html.light [data-da="wakfu"].da-dj-header .da-title, html.light [data-da="wakfu"].da-pilotage-header .da-title, html.light [data-da="wakfu"].da-succes-header .da-title, html.light [data-da="wakfu"].da-encyclo-header .da-title, html.light [data-da="wakfu"].da-defis-header .da-title, html.light [data-da="wakfu"].da-commandes-header .da-title, html.light [data-da="wakfu"].da-songes-header .da-title, html.light [data-da="wakfu"].da-planning-header .da-title, html.light [data-da="wakfu"].da-ladder-header .da-title, html.light [data-da="wakfu"].da-admin-header .da-title, html.light [data-da="wakfu"].da-services-header .da-title, html.light [data-da="wakfu"].da-dj-header .da-title, html.light [data-da="wakfu"].da-pilotage-header .da-title, html.light [data-da="wakfu"].da-succes-header .da-title, html.light [data-da="wakfu"].da-encyclo-header .da-title, html.light [data-da="wakfu"].da-defis-header .da-title, html.light [data-da="wakfu"].da-commandes-header .da-title, html.light [data-da="wakfu"].da-songes-header .da-title, html.light [data-da="wakfu"].da-galerie-header .da-title, html.light [data-da="wakfu"].da-ladder-header .da-title, html.light [data-da="wakfu"].da-admin-header .da-title { text-shadow: none; }
+html.light [data-da="wakfu"].da-dj-header .da-title, html.light [data-da="wakfu"].da-pilotage-header .da-title, html.light [data-da="wakfu"].da-succes-header .da-title, html.light [data-da="wakfu"].da-encyclo-header .da-title, html.light [data-da="wakfu"].da-defis-header .da-title, html.light [data-da="wakfu"].da-commandes-header .da-title, html.light [data-da="wakfu"].da-songes-header .da-title, html.light [data-da="wakfu"].da-planning-header .da-title, html.light [data-da="wakfu"].da-ladder-header .da-title, html.light [data-da="wakfu"].da-admin-header .da-title, html.light [data-da="wakfu"].da-services-header .da-title, html.light [data-da="wakfu"].da-dj-header .da-title, html.light [data-da="wakfu"].da-pilotage-header .da-title, html.light [data-da="wakfu"].da-succes-header .da-title, html.light [data-da="wakfu"].da-encyclo-header .da-title, html.light [data-da="wakfu"].da-defis-header .da-title, html.light [data-da="wakfu"].da-commandes-header .da-title, html.light [data-da="wakfu"].da-songes-header .da-title, html.light [data-da="wakfu"].da-galerie-header .da-title, html.light [data-da="wakfu"].da-ladder-header .da-title, html.light [data-da="wakfu"].da-admin-header .da-title,
+html.light [data-da="wakfu"].da-changelog-header .da-title,
+html.light [data-da="wakfu"].da-tracker-header .da-title { text-shadow: none; }
 [data-da="wakfu"].da-dj-header .da-title::after,
 [data-da="wakfu"].da-pilotage-header .da-title::after,
 [data-da="wakfu"].da-succes-header .da-title::after,
@@ -6226,7 +6240,9 @@ html.light [data-da="wakfu"].da-dj-header .da-title, html.light [data-da="wakfu"
 [data-da="wakfu"].da-galerie-header .da-title::after,
 [data-da="wakfu"].da-ladder-header .da-title::after,
 [data-da="wakfu"].da-admin-header .da-title::after,
-[data-da="wakfu"].da-services-header .da-title::after {
+[data-da="wakfu"].da-services-header .da-title::after,
+[data-da="wakfu"].da-changelog-header .da-title::after,
+[data-da="wakfu"].da-tracker-header .da-title::after {
   content: "";
   display: block;
   width: 215px;
@@ -6248,7 +6264,9 @@ html.light [data-da="wakfu"].da-dj-header .da-title, html.light [data-da="wakfu"
 [data-da="wakfu"].da-galerie-header p,
 [data-da="wakfu"].da-ladder-header p,
 [data-da="wakfu"].da-admin-header p,
-[data-da="wakfu"].da-services-header p {
+[data-da="wakfu"].da-services-header p,
+[data-da="wakfu"].da-changelog-header p,
+[data-da="wakfu"].da-tracker-header p {
   max-width: 62ch;
   border-left-color: var(--da-acc2);
   color: var(--da-muted);
@@ -6264,7 +6282,9 @@ html.light [data-da="wakfu"].da-dj-header .da-title, html.light [data-da="wakfu"
 [data-da="wakfu"].da-galerie-header > div:last-child,
 [data-da="wakfu"].da-ladder-header > div:last-child,
 [data-da="wakfu"].da-admin-header > div:last-child,
-[data-da="wakfu"].da-services-header > div:last-child { border-color: var(--da-line); }
+[data-da="wakfu"].da-services-header > div:last-child,
+[data-da="wakfu"].da-changelog-header > div:last-child,
+[data-da="wakfu"].da-tracker-header > div:last-child { border-color: var(--da-line); }
 
 
 /* ── 4. Barre d'outils, filtres et recherche ───────────────────────────── */
@@ -9856,4 +9876,60 @@ html.light [data-da="wakfu"] .da-profil-hero::before {
   background: var(--da-card, var(--surface));
   color: var(--da-ink, var(--foreground));
   box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline, var(--border-strong)) 35%, transparent);
+}
+
+/* ── Notifications, centre, signalements, changelog, soutien ─────────────── */
+[data-da="wakfu"].da-notif-page .da-notif-panel,
+[data-da="wakfu"].da-changelog-page .da-changelog-entry,
+[data-da="wakfu"].da-notif-account .da-notif-item,
+[data-da="wakfu"].da-notif-account .da-notif-empty,
+[data-da="wakfu"].da-stale-panel .da-notif-panel {
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 70%, transparent);
+}
+[data-da="wakfu"].da-notif-page .da-notif-item,
+[data-da="wakfu"].da-notif-page .da-notif-empty {
+  border: 1.5px solid var(--da-line);
+  border-radius: 10px 5px 10px 5px;
+  background: var(--da-card);
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-notif-page .da-notif-chip {
+  border: 1.5px solid var(--da-line);
+  background: var(--da-field);
+  color: var(--da-muted);
+}
+[data-da="wakfu"].da-notif-page .da-notif-chip:hover {
+  border-color: var(--da-acc2);
+  color: var(--da-ink);
+}
+[data-da="wakfu"].da-notif-page .da-notif-chip[aria-pressed="true"] {
+  border-color: var(--da-outline);
+  background: var(--da-card);
+  color: var(--da-ink);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--da-outline) 70%, transparent);
+}
+[data-da="wakfu"].da-notif-account .da-notif-item {
+  background: var(--da-card);
+}
+[data-da="wakfu"].da-notif-account .da-notif-item:focus-within {
+  border-color: var(--da-acc2);
+}
+[data-da="wakfu"].da-changelog-page .da-changelog-entry {
+  background: var(--da-card);
+}
+.support-orb {
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  right: max(1rem, env(safe-area-inset-right));
+}
+.support-orb .da-btn {
+  min-height: 44px;
+  text-decoration: none;
+}
+body:has([data-sonner-toast]) .support-orb,
+body:has([data-pwa-install]) .support-orb {
+  display: none;
 }

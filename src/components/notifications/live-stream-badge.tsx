@@ -18,6 +18,7 @@ import { getLiveStreamers } from "@/server/actions/feed-actions";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { TwitchIcon } from "@/components/icons/brand-icons";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 interface LiveStreamer {
     creatorId: string;
@@ -98,7 +99,7 @@ export function LiveStreamBadge({ guildId }: { guildId: string }) {
                             ? `${first.creatorId} est en direct — ouvrir le stream`
                             : `${count} créateurs en direct — voir la liste`
                     }
-                    className="flex h-9 items-center gap-2 pl-1 pr-2.5 rounded-xl bg-danger/10 border border-danger/20 hover:bg-danger/15 transition-colors cursor-pointer"
+                    className="flex min-h-11 items-center gap-2 rounded-lg border border-danger/30 bg-danger/10 pl-1 pr-2.5 transition-colors hover:bg-danger/15"
                 >
                     <span className="relative flex h-6 w-6 items-center justify-center shrink-0">
                         {first.avatarUrl ? (
@@ -127,32 +128,36 @@ export function LiveStreamBadge({ guildId }: { guildId: string }) {
                     type="button"
                     onClick={handleDismiss}
                     aria-label="Masquer les annonces de live pendant 4 heures"
-                    className="absolute -top-1.5 -right-1.5 h-4 w-4 rounded-full bg-surface border border-border text-muted-foreground hover:text-foreground items-center justify-center hidden group-hover/badge:flex"
+                    title="Masquer pendant 4 heures"
+                    className="absolute -right-2 -top-2 z-10 flex h-7 w-7 items-center justify-center rounded-[4px] border border-border bg-surface text-muted-foreground transition-colors after:absolute after:-inset-2 after:content-[''] hover:text-foreground"
                 >
-                    <X className="h-2.5 w-2.5" />
+                    <X className="h-3 w-3" aria-hidden="true" />
                 </button>
             </div>
 
             <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-                <DialogContent className="w-[min(420px,calc(100vw-2rem))] p-0 gap-0 overflow-hidden rounded-xl">
-                    <div className="flex items-center gap-3 p-4 border-b border-border">
-                        <span className="h-9 w-9 rounded-xl bg-danger/10 text-danger flex items-center justify-center shrink-0">
-                            <TwitchIcon className="h-4 w-4" />
+                <DialogContent
+                    {...DA_DASHBOARD_SCOPE}
+                    className="da-modal da-portal grid max-h-[calc(100dvh-2rem)] w-[min(calc(100vw-2rem),26rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0"
+                >
+                    <div className="da-modal-head flex-row items-center gap-3 pr-10">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-danger">
+                            <TwitchIcon className="h-4 w-4" aria-hidden="true" />
                         </span>
                         <div className="min-w-0 flex-1">
-                            <DialogTitle className="text-sm font-semibold text-foreground">Créateurs en direct</DialogTitle>
-                            <p className="text-caption text-muted-foreground">Choisis le stream à regarder</p>
+                            <DialogTitle className="da-modal-title text-sm">Créateurs en direct</DialogTitle>
+                            <p className="da-modal-sub">Choisis le stream à regarder</p>
                         </div>
                     </div>
 
-                    <div className="p-2 max-h-[320px] overflow-y-auto">
+                    <div className="da-modal-body min-h-0 max-h-[min(320px,60dvh)] overflow-y-auto p-2">
                         {liveStreamers.map((streamer) => (
                             <a
                                 key={streamer.creatorId}
                                 href={streamer.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-elevated/50 transition-colors group"
+                                className="group flex min-h-11 items-center gap-3 rounded-lg p-2.5 transition-colors hover:bg-elevated/50"
                             >
                                 <div className="relative shrink-0">
                                     <Avatar className="h-9 w-9">
@@ -167,7 +172,7 @@ export function LiveStreamBadge({ guildId }: { guildId: string }) {
                                 <div className="flex-1 min-w-0">
                                     <p className="text-sm font-semibold text-foreground truncate flex items-center gap-1.5">
                                         {streamer.creatorId}
-                                        <TwitchIcon className="h-3 w-3 text-[#9146FF] shrink-0" />
+                                        <TwitchIcon className="h-3 w-3 shrink-0 text-danger" aria-hidden="true" />
                                     </p>
                                     <p className="text-caption text-muted-foreground truncate">{streamer.title || "En direct"}</p>
                                     {(streamer.gameName || typeof streamer.viewers === "number") && (
@@ -189,10 +194,10 @@ export function LiveStreamBadge({ guildId }: { guildId: string }) {
                     </div>
 
                     {liveStreamers.length > 1 && (
-                        <div className="px-2 pb-2">
+                        <div className="border-t border-border p-2">
                             <a
                                 href={`/dashboard/${guildId}/ressources?tab=creators`}
-                                className="block w-full text-center py-2 rounded-lg bg-elevated/50 hover:bg-elevated text-muted-foreground hover:text-foreground text-xs font-semibold transition-colors"
+                                className="flex min-h-11 w-full items-center justify-center rounded-lg border border-border bg-surface px-2 text-center text-xs font-semibold text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
                             >
                                 Voir tous les créateurs
                             </a>

@@ -114,7 +114,8 @@ export function buildFeedbackForumThreadName(input: {
     label: string;
     description: string;
 }): string {
-    const prefix = `[${input.publicRef}] ${input.emoji} ${input.label}`.trim();
+    const emoji = input.emoji.trim();
+    const prefix = `[${input.publicRef}] ${[emoji, input.label].filter(Boolean).join(" ")}`.trim();
     const oneLine = input.description.replace(/\s+/g, " ").trim();
     const room = FORUM_THREAD_NAME_MAX - prefix.length - 3; // " — "
     const excerpt = room > 0 ? oneLine.slice(0, room).trimEnd() : "";

@@ -1,19 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { Link2, Trash2, Pencil, Plus, RefreshCw, Copy, Calendar } from "lucide-react";
-import { DiscordIcon } from "@/components/shared/icons";
+import { Link2, Plus } from "lucide-react";
 import NextImage from "next/image";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { updateDofusBookLinks } from "@/server/actions/profile-actions";
 import { shareGalleryItemOnDiscord } from "@/server/actions/gallery-actions";
 import { DofusbookPreview } from "@/components/dofus/dofusbook-preview";
+import { GalleryBuildCard } from "@/app/dashboard/[guildId]/galerie-stuff/gallery-build-card";
+import type { GalleryBuild } from "@/server/actions/gallery-actions";
 import { DOFUS_CLASSES as DOFUS_CLASS_REFERENCE } from "@/lib/dofus-assets";
 import { AddBuildModal } from "@/components/profile/add-build-modal";
 import { DO_TAGS } from "@/lib/dofus-tags";
@@ -121,12 +121,35 @@ interface BuildsCardProps {
     readOnly?: boolean;
     guildId: string;
     targetUserId?: string;
+    author?: { id: string; name: string; image: string | null };
 }
 
-export function BuildsCard({ links = [], onSave, readOnly = false, guildId, targetUserId }: BuildsCardProps) {
+export function BuildsCard({ links = [], onSave, readOnly = false, guildId, targetUserId, author }: BuildsCardProps) {
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [refreshingId, setRefreshingId] = useState<string | null>(null);
+    const [sharingId, setSharingId] = useState<string | null>(null);
+    const [selectedLink, setSelectedLink] = useState<DofusBookLink | null>(null);
     const [editingLink, setEditingLink] = useState<DofusBookLink | null>(null);
     const [selectedTagFilter, setSelectedTagFilter] = useState<string | null>(null);
+
+    const cardAuthor = author || { id: "me", name: "Moi", image: null };
+
+    const toGalleryBuild = (link: DofusBookLink): GalleryBuild => ({
+        id: link.id,
+        name: link.name,
+        url: link.url,
+        tags: link.tags,
+        classId: link.classId,
+        previewData: link.previewData,
+        variants: (link as any).variants,
+        itemSets: (link as any).itemSets,
+        source: "dofusbook",
+        author: cardAuthor,
+        votesCount: 0,
+        hasVoted: false,
+        createdAt: link.createdAt ?? null,
+        updatedAt: link.updatedAt ?? null,
+    });
 
 
 
@@ -184,6 +207,7 @@ export function BuildsCard({ links = [], onSave, readOnly = false, guildId, targ
 
     const handleForceBake = async (link: DofusBookLink) => {
         setIsSubmitting(true);
+        setRefreshingId(link.id);
         toast.info(`Synchronisation en cours...`);
         
         // Clear previewData to force re-fetch on next server bake
@@ -202,12 +226,22 @@ export function BuildsCard({ links = [], onSave, readOnly = false, guildId, targ
             toast.error("Erreur serveur");
         } finally {
             setIsSubmitting(false);
+            setRefreshingId(null);
         }
     };
 
-    const handleCopyLink = (url: string) => {
-        navigator.clipboard.writeText(url);
-        toast.success("Lien copié !");
+    const handleShareLink = async (link: DofusBookLink) => {
+        setSharingId(link.id);
+        try {
+            // `authorProfileId` attend l'id du **profil** (pas l'id User) ; `author?.id` vient de ProfileBentoGrid.
+            const res = await shareGalleryItemOnDiscord(guildId, link.id, "STUFF", author?.id);
+            if (res.success) toast.success("Partagé sur Discord !");
+            else toast.error(res.error || "Erreur lors du partage");
+        } catch {
+            toast.error("Erreur serveur lors du partage");
+        } finally {
+            setSharingId(null);
+        }
     };
 
     if (readOnly && links.length === 0) return null;
@@ -314,111 +348,27 @@ export function BuildsCard({ links = [], onSave, readOnly = false, guildId, targ
                 </div>
             )}
 
-            {/* List or Grid */}
+            {/* Cartes iso avec la galerie de guilde (`GalleryBuildCard` + modale `DofusbookPreview`). */}
             <div className={cn(
-                "grid gap-6 w-full",
+                "grid gap-4 w-full",
                 filteredLinks.length > 0 ? "grid-cols-1 md:grid-cols-2 xl:grid-cols-3" : "grid-cols-1"
             )}>
                 {filteredLinks.length > 0 ? (
                     filteredLinks.map(link => (
-                        <div key={link.id} className="relative group/card h-full flex flex-col justify-between gap-2">
-                            <DofusbookPreview
-                                url={link.url}
-                                title={link.name}
-                                tags={link.tags}
-                                classId={link.classId}
-                                initialData={(link as any).previewData}
-                                guildId={guildId}
-                                savedVariants={(link as any).variants}
-                                itemSets={(link as any).itemSets}
-                                variantBuildId={link.id}
-                                // Écriture réservée au propriétaire : un profil consulté en
-                                // lecture seule ne propose ni édition ni publication de variante.
-                                canPersistVariant={!readOnly}
+                        <div key={link.id} className="cv-auto h-full">
+                            <GalleryBuildCard
+                                build={toGalleryBuild(link)}
+                                previewData={(link as any).previewData}
+                                isOwner={!readOnly}
+                                shareConfigured
+                                refreshing={isSubmitting && refreshingId === link.id}
+                                sharing={sharingId === link.id}
+                                onOpen={() => setSelectedLink(link)}
+                                onRefresh={readOnly ? undefined : () => void handleForceBake(link)}
+                                onShare={readOnly ? undefined : () => void handleShareLink(link)}
+                                onEdit={readOnly ? undefined : () => setEditingLink({ ...link })}
+                                onDelete={readOnly ? undefined : () => void handleDeleteLink(link.id)}
                             />
-
-                            {/* Upload / Update Date Bar (Gallery parity) */}
-                            <div className="flex items-center justify-between px-2 pt-1 text-caption text-muted-foreground border-t border-border">
-                                <div className="flex items-center gap-1.5">
-                                    <Calendar className="w-3 h-3 text-muted-foreground" />
-                                    {link.createdAt ? (
-                                        <TooltipProvider>
-                                            <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                    <span className="text-caption text-muted-foreground font-medium cursor-default">
-                                                        {new Date(link.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}
-                                                    </span>
-                                                </TooltipTrigger>
-                                                <TooltipContent side="top" className="bg-surface border-border text-caption text-foreground">
-                                                    <p>Ajouté le {new Date(link.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}</p>
-                                                    {link.updatedAt && link.updatedAt !== link.createdAt && (
-                                                        <p className="text-muted-foreground mt-0.5">Mis à jour le {new Date(link.updatedAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}</p>
-                                                    )}
-                                                </TooltipContent>
-                                            </Tooltip>
-                                        </TooltipProvider>
-                                    ) : (
-                                        <span className="text-caption text-muted-foreground italic">Importé</span>
-                                    )}
-                                </div>
-
-                                {link.updatedAt && link.updatedAt !== link.createdAt && (
-                                    <span className="text-caption text-success/90 font-bold bg-success/10 px-1.5 py-0.5 rounded border border-success/20">
-                                        MAJ {new Date(link.updatedAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}
-                                    </span>
-                                )}
-                            </div>
-
-                            <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 z-30 opacity-0 group-hover/card:opacity-100 translate-y-2 group-hover/card:translate-y-0 transition-all duration-300 pointer-events-none">
-                                <div className="flex items-center gap-1.5 bg-background/95 border border-border p-1.5 rounded-xl pointer-events-auto shrink-0 w-max">
-                                    <button
-                                        onClick={() => handleCopyLink(link.url)}
-                                        className="p-2 bg-surface/80 hover:bg-success text-muted-foreground hover:text-success-foreground rounded-xl border border-border hover:border-border transition-all"
-                                        title="Copier le lien"
-                                    >
-                                        <Copy className="w-3.5 h-3.5" />
-                                    </button>
-                                    {!readOnly && (
-                                        <button
-                                            onClick={async () => {
-                                                const res = await shareGalleryItemOnDiscord(guildId, link.id, "STUFF", undefined /*targetUserId || "unknown"*/);
-                                                if (res.success) toast.success("Partagé sur Discord !");
-                                                else toast.error(res.error || "Erreur lors du partage");
-                                            }}
-                                            className="p-2 bg-surface/80 hover:bg-info text-info hover:text-info-foreground rounded-xl border border-border hover:border-border transition-all"
-                                            title="Partager sur Discord"
-                                        >
-                                            <DiscordIcon className="w-3.5 h-3.5" />
-                                        </button>
-                                    )}
-                                    {!readOnly && (
-                                        <>
-                                            <button
-                                                onClick={() => handleForceBake(link)}
-                                                disabled={isSubmitting}
-                                                className="p-2 bg-surface/80 hover:bg-success text-muted-foreground hover:text-success-foreground rounded-xl border border-border hover:border-border transition-all disabled:opacity-50"
-                                                title="Mettre à jour les données du build"
-                                            >
-                                                <RefreshCw className={cn("w-3.5 h-3.5", isSubmitting && "animate-spin")} />
-                                            </button>
-                                            <button
-                                                onClick={() => setEditingLink({ ...link })}
-                                                className="p-2 bg-surface/80 hover:bg-info text-muted-foreground hover:text-info-foreground rounded-xl border border-border hover:border-border transition-all"
-                                                title="Modifier ce build"
-                                            >
-                                                <Pencil className="w-3.5 h-3.5" strokeWidth={2.5} />
-                                            </button>
-                                            <button
-                                                onClick={() => handleDeleteLink(link.id)}
-                                                className="p-2 bg-danger/10 hover:bg-danger text-danger hover:text-danger-foreground rounded-xl border border-danger/20 transition-all"
-                                                title="Supprimer ce build"
-                                            >
-                                                <Trash2 className="w-3.5 h-3.5" />
-                                            </button>
-                                        </>
-                                    )}
-                                </div>
-                            </div>
                         </div>
                     ))
                 ) : (
@@ -460,6 +410,28 @@ export function BuildsCard({ links = [], onSave, readOnly = false, guildId, targ
                     </div>
                 )}
             </div>
+
+            {/* Modale détail build — même fiche que la galerie de guilde (Build / Sorts / Équipement). */}
+            {selectedLink && (
+                <DofusbookPreview
+                    modalOnly
+                    modalGouache
+                    open={!!selectedLink}
+                    onOpenChange={(open) => { if (!open) setSelectedLink(null); }}
+                    url={selectedLink.url}
+                    title={selectedLink.name}
+                    tags={selectedLink.tags}
+                    classId={selectedLink.classId}
+                    initialData={(selectedLink as any).previewData}
+                    guildId={guildId}
+                    savedVariants={(selectedLink as any).variants}
+                    itemSets={(selectedLink as any).itemSets}
+                    variantBuildId={selectedLink.id}
+                    // Écriture réservée au propriétaire : un profil consulté en
+                    // lecture seule ne propose ni édition ni publication de variante.
+                    canPersistVariant={!readOnly}
+                />
+            )}
 
             {/* Edit Dialog */}
             <Dialog open={!!editingLink} onOpenChange={(open) => !open && setEditingLink(null)}>

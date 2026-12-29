@@ -1,5 +1,5 @@
 import { getDofusbookClientFetchUrl } from "@/server/actions/dofusbook-actions";
-import { storeClientDofusbookPreview } from "@/server/actions/gallery-actions";
+import { pruneDeadDofusbookBuild, storeClientDofusbookPreview } from "@/server/actions/gallery-actions";
 import {
     DOFUSBOOK_BLOCKED_MESSAGE,
     isDofusbookBlockResponse,
@@ -21,7 +21,7 @@ import {
  */
 export type ClientBakeResult =
     | { ok: true; data: DofusbookPreviewData; persisted: boolean; changed?: boolean }
-    | { ok: false; status?: number; error: string };
+    | { ok: false; status?: number; error: string; removed?: boolean };
 
 export async function bakeDofusbookFromBrowser(
     buildUrl: string,
@@ -44,9 +44,18 @@ export async function bakeDofusbookFromBrowser(
 
     if (!response.ok) {
         const blocked = isDofusbookBlockResponse(response.status, response.headers.get("content-type"), text);
+        let removed = false;
+        if ((response.status === 404 || response.status === 410) && guildId) {
+            // Build supprimé à la source : nettoyage immédiat (galerie + profils) sans
+            // attendre le prochain passage du worker `stuff-refresh`. L'action serveur
+            // re-vérifie le 404 auprès du relais (fail-closed).
+            const pruned = await pruneDeadDofusbookBuild(guildId, buildUrl).catch(() => null);
+            removed = Boolean(pruned?.success && pruned.data?.removed);
+        }
         return {
             ok: false,
             status: response.status,
+            removed,
             error: blocked ? DOFUSBOOK_BLOCKED_MESSAGE : `Dofusbook a répondu ${response.status}`,
         };
     }

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Copy, ExternalLink, Eye, Loader2, RefreshCw, Share2, Shirt, Star, Users } from "lucide-react";
+import { Copy, ExternalLink, Eye, Loader2, Pencil, RefreshCw, Share2, Shirt, Star, Trash2, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { DO_TAGS } from "@/lib/dofus-tags";
@@ -96,14 +96,16 @@ interface GalleryBuildCardProps {
     previewData?: DofusbookPreviewData | null;
     isOwner: boolean;
     shareConfigured: boolean;
-    refreshing: boolean;
-    voting: boolean;
+    refreshing?: boolean;
+    voting?: boolean;
     sharing: boolean;
     variantToggle?: VariantToggle;
     onOpen: () => void;
-    onRefresh: () => void;
-    onVote: () => void;
-    onShare: () => void;
+    onRefresh?: () => void;
+    onVote?: () => void;
+    onShare?: () => void;
+    onEdit?: () => void;
+    onDelete?: () => void;
 }
 
 export function GalleryBuildCard({
@@ -111,14 +113,16 @@ export function GalleryBuildCard({
     previewData,
     isOwner,
     shareConfigured,
-    refreshing,
-    voting,
+    refreshing = false,
+    voting = false,
     sharing,
     variantToggle,
     onOpen,
     onRefresh,
     onVote,
     onShare,
+    onEdit,
+    onDelete,
 }: GalleryBuildCardProps) {
     const cls = resolveBuildClass(build.classId, previewData);
     const level = Number(previewData?.level) || null;
@@ -269,28 +273,32 @@ export function GalleryBuildCard({
                     </button>
                 )}
                 <span className="ml-auto flex items-center gap-1">
-                    <button
-                        type="button"
-                        onClick={onRefresh}
-                        disabled={refreshing}
-                        className="da-galerie-iconbtn"
-                        title="Actualiser depuis Dofusbook"
-                        aria-label="Actualiser les données du build"
-                    >
-                        <RefreshCw className={cn("h-4 w-4", refreshing && "animate-spin")} aria-hidden="true" />
-                    </button>
-                    <button
-                        type="button"
-                        onClick={onVote}
-                        disabled={voting}
-                        className={cn("da-galerie-iconbtn gap-1", build.hasVoted && "da-galerie-iconbtn-active")}
-                        title={build.hasVoted ? "Retirer mon vote" : "Voter pour ce build"}
-                        aria-label={build.hasVoted ? "Retirer mon vote pour ce build" : "Voter pour ce build"}
-                        aria-pressed={build.hasVoted}
-                    >
-                        <Star className={cn("h-4 w-4", build.hasVoted && "fill-current")} aria-hidden="true" />
-                        {build.votesCount > 0 && <span className="text-[11px] font-bold tabular-nums">{build.votesCount}</span>}
-                    </button>
+                    {onRefresh && (
+                        <button
+                            type="button"
+                            onClick={onRefresh}
+                            disabled={refreshing}
+                            className="da-galerie-iconbtn"
+                            title="Actualiser depuis Dofusbook"
+                            aria-label="Actualiser les données du build"
+                        >
+                            <RefreshCw className={cn("h-4 w-4", refreshing && "animate-spin")} aria-hidden="true" />
+                        </button>
+                    )}
+                    {onVote && (
+                        <button
+                            type="button"
+                            onClick={onVote}
+                            disabled={voting}
+                            className={cn("da-galerie-iconbtn gap-1", build.hasVoted && "da-galerie-iconbtn-active")}
+                            title={build.hasVoted ? "Retirer mon vote" : "Voter pour ce build"}
+                            aria-label={build.hasVoted ? "Retirer mon vote pour ce build" : "Voter pour ce build"}
+                            aria-pressed={build.hasVoted}
+                        >
+                            <Star className={cn("h-4 w-4", build.hasVoted && "fill-current")} aria-hidden="true" />
+                            {build.votesCount > 0 && <span className="text-[11px] font-bold tabular-nums">{build.votesCount}</span>}
+                        </button>
+                    )}
                     <button
                         type="button"
                         onClick={() => {
@@ -303,7 +311,29 @@ export function GalleryBuildCard({
                     >
                         <Copy className="h-4 w-4" aria-hidden="true" />
                     </button>
-                    {isOwner && (
+                    {onEdit && (
+                        <button
+                            type="button"
+                            onClick={onEdit}
+                            className="da-galerie-iconbtn"
+                            title="Modifier ce build"
+                            aria-label="Modifier ce build"
+                        >
+                            <Pencil className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                    )}
+                    {onDelete && (
+                        <button
+                            type="button"
+                            onClick={onDelete}
+                            className="da-galerie-iconbtn"
+                            title="Supprimer ce build"
+                            aria-label="Supprimer ce build"
+                        >
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                    )}
+                    {isOwner && onShare && (
                         <button
                             type="button"
                             onClick={onShare}

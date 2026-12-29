@@ -25,9 +25,11 @@ import { Prisma } from "@prisma/client";
 import { db } from "../lib/prisma";
 import { redis } from "../lib/redis";
 import { logger } from "../lib/logger";
-import { isDofusbookBlockResponse, processDofusbookRawData } from "../lib/dofusbook-utils";
+import { processDofusbookRawData } from "../lib/dofusbook-utils";
 import { isDofusbookBreakerOpen, openDofusbookBreaker } from "../lib/dofusbook-guard";
-import { computeNextRefreshAt, galleryBuildExternalId, parseDofusbookIdFromUrl } from "../lib/gallery-build-mappers";
+import { fetchDofusbookRawFromRelay } from "../lib/dofusbook-relay";
+import { resolveRefreshBuildId } from "../lib/dofusbook-id";
+import { computeNextRefreshAt, galleryBuildExternalId } from "../lib/gallery-build-mappers";
 import {
     computeRefreshBackoffMs,
     pickFairRefreshBatch,
@@ -75,42 +77,7 @@ interface RefreshSummary {
     reason?: string;
 }
 
-type FetchResult =
-    | { ok: true; raw: unknown }
-    | { ok: false; blocked?: boolean; notFound?: boolean; error: string };
 
-async function fetchRawFromWorker(buildId: string): Promise<FetchResult> {
-    const baseUrl = process.env.DOFUSBOOK_CF_WORKER_URL;
-    const secret = process.env.DOFUSBOOK_WORKER_SECRET;
-    if (!baseUrl || !secret) {
-        return { ok: false, error: "config" };
-    }
-    let response: Response;
-    try {
-        response = await fetch(`${baseUrl.replace(/\/$/, "")}/${encodeURIComponent(buildId)}`, {
-            headers: {
-                Accept: "application/json",
-                "X-SigilOS-Key": secret,
-            },
-            signal: AbortSignal.timeout(15_000),
-        });
-    } catch (error) {
-        return { ok: false, error: `network:${error instanceof Error ? error.message : "unknown"}` };
-    }
-
-    const text = await response.text().catch(() => "");
-    if (!response.ok) {
-        const blocked = isDofusbookBlockResponse(response.status, response.headers.get("content-type"), text);
-        if (blocked) return { ok: false, blocked: true, error: `http:${response.status}` };
-        if (response.status === 404) return { ok: false, notFound: true, error: "notFound" };
-        return { ok: false, error: `http:${response.status}` };
-    }
-    try {
-        return { ok: true, raw: JSON.parse(text) };
-    } catch {
-        return { ok: false, error: "parse" };
-    }
-}
 
 async function persistRefreshedBuild(build: RefreshableBuild, data: ReturnType<typeof processDofusbookRawData>, now: Date): Promise<{ changed: boolean }> {
     const changed = JSON.stringify(build.previewData ?? null) !== JSON.stringify(data);
@@ -163,6 +130,7 @@ async function persistRefreshedBuild(build: RefreshableBuild, data: ReturnType<t
  */
 async function removeGoneBuild(build: RefreshableBuild): Promise<void> {
     await db.galleryBuild.deleteMany({ where: { id: build.id } });
+    await db.buildVote.deleteMany({ where: { guildId: build.guildId, buildId: build.buildId } }).catch(() => undefined);
     try {
         const profile = await db.userProfile.findUnique({
             where: { id: build.profileId },
@@ -198,7 +166,7 @@ async function refreshOneBuild(build: RefreshableBuild, now: Date): Promise<"upd
     if (!locked) return "skipped";
 
     try {
-        const dofusbookId = build.dofusbookId || parseDofusbookIdFromUrl(build.url);
+        const dofusbookId = await resolveRefreshBuildId(build);
         if (!dofusbookId) {
             await db.galleryBuild.update({
                 where: { id: build.id },
@@ -210,8 +178,15 @@ async function refreshOneBuild(build: RefreshableBuild, now: Date): Promise<"upd
             });
             return "error";
         }
+        if (dofusbookId !== build.dofusbookId) {
+            // Persiste l'id numérique résolu (l'URL source peut rester un lien court).
+            await db.galleryBuild.update({
+                where: { id: build.id },
+                data: { dofusbookId },
+            }).catch(() => undefined);
+        }
 
-        const fetched = await fetchRawFromWorker(dofusbookId);
+        const fetched = await fetchDofusbookRawFromRelay(dofusbookId);
         if (!fetched.ok) {
             if (fetched.blocked) {
                 await openDofusbookBreaker(`stuff-refresh ${build.buildId} → ${fetched.error}`);

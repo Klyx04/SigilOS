@@ -12,6 +12,7 @@ import {
     resolveGalleryClassId,
     type GalleryLinkInput,
 } from "@/lib/gallery-build-mappers";
+import { isNumericDofusbookId } from "@/lib/dofusbook-id";
 
 /**
  * Galerie Stuff — synchronisation **table `GalleryBuild` ⇄ JSON `UserProfile.dofusBookLinks`**.
@@ -60,7 +61,15 @@ export async function upsertGalleryBuildFromLink(
     const variants = normalizeSavedVariants(link.variants);
     const tags = normalizeGalleryTags(link.tags);
     const classId = resolveGalleryClassId(link, opts.profileClass);
-    const dofusbookId = parseDofusbookIdFromUrl(link.url);
+    // Un lien court `d-bk.net/fr/d/<code>` n'a pas d'id numérique : ne jamais stocker le code
+    // comme id d'API (le worker `stuff-refresh` résout le lien court et persiste l'id résolu).
+    const parsedDofusbookId = parseDofusbookIdFromUrl(link.url);
+    const dofusbookId = isNumericDofusbookId(parsedDofusbookId) ? parsedDofusbookId : null;
+    const existing = await db.galleryBuild.findUnique({
+        where: { guildId_buildId: { guildId: guildInternalId, buildId } },
+        select: { url: true },
+    });
+    const urlChanged = Boolean(existing && existing.url !== link.url);
     const now = new Date();
     const createdAt = toDate(link.createdAt) ?? now;
     const updatedAt = opts.updatedAt ?? toDate(link.updatedAt) ?? toDate(link.createdAt) ?? now;
@@ -73,7 +82,6 @@ export async function upsertGalleryBuildFromLink(
     const shared = {
         profileId,
         url: link.url,
-        dofusbookId,
         name: link.name.trim(),
         tags,
         classId,
@@ -90,6 +98,7 @@ export async function upsertGalleryBuildFromLink(
             ...shared,
             guildId: guildInternalId,
             buildId,
+            dofusbookId,
             votesCount,
             createdAt,
             updatedAt,
@@ -98,6 +107,9 @@ export async function upsertGalleryBuildFromLink(
         },
         update: {
             ...shared,
+            // Ne pas écraser un id numérique déjà résolu par un lien court (l'URL peut rester
+            // courte) ; en revanche une URL éditée invalide l'ancien id numérique.
+            ...(dofusbookId ? { dofusbookId } : urlChanged ? { dofusbookId: null } : {}),
             votesCount,
             updatedAt,
             lastSyncedAt,

@@ -127,7 +127,7 @@ describe("addDjParticipantByCreator — inscription par le créateur/admin", () 
       expect.stringContaining("groupe"),
       "/dashboard/guild-1/donjons-et-quetes",
       "guild-1",
-      undefined,
+      "DONJONS",
       null,
       "DUNGEON"
     );

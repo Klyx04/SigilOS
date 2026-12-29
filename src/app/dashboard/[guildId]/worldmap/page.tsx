@@ -43,8 +43,14 @@ export default async function WorldMapPage({ params, searchParams }: Props) {
             // Chromium/Opera GX re-peint aussi la navbar voisine → clignotements.
             // Pas d'animate-in ici : animer l'entrée d'une telle surface force un
             // repaint plein écran à chaque frame de l'animation.
-            <div id="worldmap-page" className="fixed top-[64px] md:top-[88px] bottom-[76px] left-0 md:left-[280px] right-0 z-[40] bg-[#0a0d14] flex flex-col shadow-2xl overflow-hidden rounded-b-3xl border-b border-border mx-2 isolate" style={{ contain: 'layout paint' }}>
-                <div className="worldmap-header flex-shrink-0 px-3 md:px-5 py-2 border-b border-border bg-black/20 backdrop-blur-md">
+            <div
+                id="worldmap-page"
+                data-da="wakfu"
+                data-block="emeraude"
+                className="da-portal da-map-page da-map-root da-map-shell da-worldmap-landing fixed top-[64px] md:top-[88px] bottom-[76px] left-0 right-0 z-[40] mx-2 flex flex-col overflow-hidden isolate md:left-[280px]"
+                style={{ contain: 'layout paint' }}
+            >
+                <div className="da-map-chrome worldmap-header flex-shrink-0 px-3 py-2 md:px-5">
                     <UnifiedModuleHeader
                         title="Carte du Monde"
                         description="Explorez le monde des Douze"
@@ -56,7 +62,7 @@ export default async function WorldMapPage({ params, searchParams }: Props) {
                         actions={<ModuleHelpActions docSlug="worldmap" docTitle="Carte Interactive Dofus HD" />}
                     />
                 </div>
-                <div className="flex-1 w-full relative">
+                <div className="relative w-full flex-1">
                     <MapViewer
                         initialTab="map"
                         startFullscreen={play === '1'}

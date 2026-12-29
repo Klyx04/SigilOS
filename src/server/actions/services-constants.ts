@@ -12,7 +12,7 @@ import { logger } from "@/lib/logger";
 export const CATEGORY_LABELS = {
     PASSAGE_DONJON: "Donjon",
     FORGEMAGIE: "Forgemagie",
-    METIER: "Métier",
+    METIER: "Métier / Pack",
     QUETE: "Combat de quête / Dofus",
     OCRE: "Quête Ocre",
     TUTORAT: "Tutorat",

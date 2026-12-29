@@ -72,6 +72,9 @@ const SECTION_EMOJIS: DiscordEmojiEntry[] = [
     { name: "dofus_prism", file: "assets/dofus/game-icons/prism.png", fallback: "🔷" },
     { name: "dofus_shield", file: "assets/dofus/game-icons/shield.png", fallback: "🛡️" },
     { name: "dofus_dofus", file: "assets/dofus/game-icons/dofus.png", fallback: "🥚" },
+    { name: "dofus_ocre", file: "assets/icons/ocre.png", fallback: "" },
+    { name: "dofus_metier", file: "assets/dofus-ui/pictos/metier.png", fallback: "" },
+    { name: "dofus_tutorat", file: "assets/dofus-ui/pictos/plusieurs-personnes.png", fallback: "" },
     { name: "dofus_tick", file: "assets/dofus/game-icons/tick.png", fallback: "✅" },
     { name: "dofus_warning", file: "assets/dofus/game-icons/circle-warning.png", fallback: "⚠️" },
 ];

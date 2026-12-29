@@ -51,7 +51,7 @@ export function ActivityTimeline({ entityId, guildId, trigger }: ActivityTimelin
     return (
         <>
             {trigger ? (
-                <div onClick={() => setOpen(true)} className="cursor-pointer">{trigger}</div>
+                <button type="button" onClick={() => setOpen(true)} className="cursor-pointer text-left" aria-label="Ouvrir le journal d'activité">{trigger}</button>
             ) : (
                 <Button
                     size="sm"

@@ -25,7 +25,9 @@ import {
     serviceAchievementEmoji,
     serviceCategoryEmoji,
     serviceClassIconUrl,
+    serviceOcrePackEmojis,
 } from "@/lib/services/service-embeds";
+import { serviceCategoryIconPath } from "@/lib/services/service-icons";
 import { loadEmojiResolver } from "@/server/discord-app-emojis";
 import {
     cancelServiceRequestInternal,
@@ -210,7 +212,8 @@ async function publishServiceListingToDiscord(
         const categoryLabel = CATEGORY_LABELS[listing.category];
         const classIcon = serviceClassIconUrl(listing.profile?.classe, appUrl);
         const authorAvatar = absoluteServiceAssetUrl(listing.profile?.user?.image, appUrl);
-        const itemImage = absoluteServiceAssetUrl(listing.dungeonImageUrl || listing.dofusItemIconUrl, appUrl);
+        const itemImage = absoluteServiceAssetUrl(listing.dungeonImageUrl || listing.dofusItemIconUrl, appUrl)
+            || (listing.category === "OCRE" ? absoluteServiceAssetUrl(serviceCategoryIconPath("OCRE"), appUrl) : null);
         const emoji = await loadEmojiResolver();
         const providerAccount = await db.account.findFirst({
             where: { userId: listing.profile.userId, provider: "discord" },
@@ -396,6 +399,11 @@ export async function createServiceListing(
             return { success: false, error: "La marketplace est actuellement en maintenance." };
         }
 
+        const serviceCreateLimit = await rateLimit(`service:create:${user.id || "anon"}:${guildId}`, 5, 10 * 60_000);
+        if (!serviceCreateLimit.success) {
+            return { success: false, error: "Trop d'annonces publiées — réessaie dans quelques minutes." };
+        }
+
         // Limit: max 10 active listings per user per guild
         const activeCount = await db.serviceListing.count({
             where: {
@@ -474,9 +482,12 @@ export async function updateServiceListing(
 
         const guildConfig = await db.guildConfig.findUnique({
             where: { discordGuildId: guildId },
-            select: { id: true },
+            select: { id: true, serviceMarketplaceEnabled: true },
         });
         if (!guildConfig) return { success: false, error: "Guilde introuvable" };
+        if (!guildConfig.serviceMarketplaceEnabled && !user.isAdmin && !user.isSuperAdmin) {
+            return { success: false, error: "La marketplace est actuellement en maintenance." };
+        }
 
         const listing = await db.serviceListing.findFirst({
             where: { id: listingId, guildId: guildConfig.id },
@@ -919,9 +930,12 @@ export async function contactPasseurAction(
 
         const guildConfig = await db.guildConfig.findUnique({
             where: { discordGuildId: guildId },
-            select: { servicesRequestsChannelId: true, servicesNotifyChannelId: true, id: true },
+            select: { servicesRequestsChannelId: true, servicesNotifyChannelId: true, id: true, serviceMarketplaceEnabled: true },
         });
         if (!guildConfig) return { success: false, error: "Guilde introuvable" };
+        if (!guildConfig.serviceMarketplaceEnabled && !user.isAdmin && !user.isSuperAdmin) {
+            return { success: false, error: "La marketplace est actuellement en maintenance." };
+        }
 
         const listing = await db.serviceListing.findFirst({
             where: { id: listingId, guildId: guildConfig.id },
@@ -964,6 +978,7 @@ export async function contactPasseurAction(
             priceTiers: listing.priceTiers,
             professions: listing.professions,
             selectedAchievementNames: listing.selectedAchievementNames,
+            price: listing.price,
         });
         const resolvedOptions = resolveContactOptionsForSubmit(allowedOptions, parsedInput.data.options);
         if (!resolvedOptions.ok) return { success: false, error: resolvedOptions.error };
@@ -1032,7 +1047,8 @@ export async function contactPasseurAction(
             const categoryLabel = CATEGORY_LABELS[listing.category];
             const categoryIcon = serviceCategoryEmoji(emoji, listing.category);
             const classIcon = serviceClassIconUrl(listing.profile.classe, appUrl);
-            const bannerImage = absoluteServiceAssetUrl(listing.dungeonImageUrl || listing.dofusItemIconUrl, appUrl);
+            const bannerImage = absoluteServiceAssetUrl(listing.dungeonImageUrl || listing.dofusItemIconUrl, appUrl)
+                || (listing.category === "OCRE" ? absoluteServiceAssetUrl(serviceCategoryIconPath("OCRE"), appUrl) : null);
             const cleanTitle = cleanServiceListingTitle({
                 category: listing.category,
                 title: listing.title,
@@ -1052,6 +1068,10 @@ export async function contactPasseurAction(
                             const matched = achievements.find((name) => name === part.trim());
                             return matched ? serviceAchievementEmoji(emoji, matched) : "";
                         })
+                        .filter(Boolean)
+                        .join(" ");
+                } else if (listing.category === "OCRE") {
+                    icons = [serviceCategoryEmoji(emoji, "OCRE"), serviceOcrePackEmojis(emoji, opt)]
                         .filter(Boolean)
                         .join(" ");
                 }
@@ -1215,14 +1235,16 @@ export async function getServiceRequests(
         });
         if (!guildConfig) return { success: false, error: "Guilde introuvable" };
 
-        // Scope strict par guilde
+        // Scope strict par guilde + confidentialité : un membre ne voit que ses demandes.
         const where: Record<string, unknown> = { guildId: guildConfig.id };
+        const privileged = Boolean(user.isAdmin || user.isSuperAdmin);
         if (filter === "mine") {
             where.clientUserId = user.id;
         } else if (filter === "provider") {
             where.providerUserId = user.id;
+        } else if (!privileged) {
+            where.OR = [{ clientUserId: user.id }, { providerUserId: user.id }];
         }
-        // Par défaut ou filter==="all", tous les membres de la guilde voient l'activité de service de leur guilde
 
         const requests = await db.serviceRequest.findMany({
             where,

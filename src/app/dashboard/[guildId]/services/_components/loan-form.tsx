@@ -79,6 +79,8 @@ export function LoanForm({ open, onOpenChange, guildId, currentProfileId, isDisc
         setAmount("");
         setResourceQty("");
         setDueDate("");
+        setNoDueDate(false);
+        setResourceQty("");
         setNotes("");
         setLinkedItem(null);
         setProofFile(null);
@@ -164,14 +166,18 @@ export function LoanForm({ open, onOpenChange, guildId, currentProfileId, isDisc
                 proofFormData.set("file", proofFile);
             }
 
+            const amountLabel = [
+                amount.trim(),
+                type === "RESSOURCES" && resourceQty.trim() ? `Qté : ${resourceQty.trim()}` : "",
+            ].filter(Boolean).join(" — ") || null;
             const result = await createLoan(
                 guildId,
                 {
                     borrowerProfileId: borrower.id,
                     type,
                     description: description.trim(),
-                    amount: amount.trim() || null,
-                    dueDate: dueDate || null,
+                    amount: amountLabel,
+                    dueDate: noDueDate ? null : dueDate || null,
                     notes: notes.trim() || null,
                     linkedItemName: linkedItem?.name || null,
                     linkedItemIconUrl: linkedItem?.iconUrl || null,

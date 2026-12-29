@@ -12,6 +12,8 @@ export interface ContactOptionListing {
     priceTiers?: unknown;
     professions?: unknown;
     selectedAchievementNames?: unknown;
+    /** Libellé de pack (Quête Ocre) ou tarif simple quand aucun palier n'existe. */
+    price?: unknown;
 }
 
 function cleanArray(raw: unknown): string[] {
@@ -49,6 +51,10 @@ export function getListingContactOptions(listing: ContactOptionListing): string[
     if (listing.category === "PASSAGE_DONJON") {
         const achievements = cleanArray(listing.selectedAchievementNames);
         return [...new Set(["Passage classique", ...achievements])];
+    }
+    if (listing.category === "OCRE") {
+        const pack = typeof listing.price === "string" ? listing.price.trim() : "";
+        return pack ? [pack] : [];
     }
     return [];
 }

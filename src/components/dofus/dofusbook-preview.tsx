@@ -20,6 +20,7 @@ import type { BuildStatsForSpells } from "@/lib/dofus-spells";
 import { getRuneForStat } from "@/lib/dofus-runes";
 import { ItemVariantModal } from "@/components/dofus/item-variant-modal";
 import { applyVariantsToBuild, describeSavedVariants, explainVariantRefusal, hasSavedVariant, normalizeSavedVariants, sameSavedVariant, type SavedVariant, type VariantItemSets, type VariantRefusal } from "@/lib/dofus-variant-utils";
+import { applyDofusbookDracorune } from "@/lib/market/dofusbook-dracorunes";
 import { clearLocalVariant, readLocalVariant, writeLocalVariant } from "@/lib/dofus-variant-storage";
 import { effectiveSlotIds } from "@/lib/dofus-variant-rules";
 import { renderDofusbookConstraints } from "@/lib/dofus-criteria";
@@ -143,6 +144,24 @@ const getIconId = (id: number) => {
     const icon = dofusClassIconForDofusbookId(id);
     return icon ? Number(icon.match(/classes\/(\d+)\.png/)?.[1] ?? id) : id;
 };
+
+/**
+ * Recouvre le build (déjà draconisé) par les variantes locales — même règle
+ * unique `applyVariantsToBuild`, refus motivé conservé si le recalcul est
+ * impossible (panoplies absentes/incohérentes).
+ */
+function applyVariantOverlay(
+    data: DofusbookPreviewData | null,
+    variants: Record<string, DofusbookItem>,
+    resolvedItemSets: VariantItemSets | null,
+): { data: DofusbookPreviewData | null; refusal: VariantRefusal | null } {
+    if (!data || Object.keys(variants).length === 0) return { data, refusal: null };
+    const computed = applyVariantsToBuild(data, variants, resolvedItemSets);
+    return {
+        data: computed ?? data,
+        refusal: computed === null ? explainVariantRefusal(data, variants, resolvedItemSets) : null,
+    };
+}
 
 /** Convertit un `DofusbookPreviewData` en stats exploitables par `computeSpellDamage`. */
 function spellsBuild(data: DofusbookPreviewData): BuildStatsForSpells {
@@ -738,19 +757,22 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
         };
     }, [itemSets, resolvedItemSets, guildId, hasVariant, data?.items, variants]);
 
+    /**
+     * Dracorune 3.8 déclarée sur le build (source unique : module pur
+     * `dofusbook-dracorunes`). Appliquée **avant** les variantes et les sorts ;
+     * sans déclaration exploitable, `baseData === data` (stats inchangées).
+     */
+    const baseData = useMemo(() => applyDofusbookDracorune(data).data, [data]);
+
     /** Build effectif avec les variantes appliquées (données Dofusbook d'origine préservées). */
-    const variantResult = useMemo(() => {
-        if (!data || !hasVariant) return { data, refusal: null as VariantRefusal | null };
+    const variantResult = useMemo(
         // `resolvedItemSets` = panoplies du build : sans elles, un changement de pièce ne peut pas
         // recalculer les bonus ⇒ refus **motivé** (jamais un total faux, jamais un badge muet).
-        const computed = applyVariantsToBuild(data, variants, resolvedItemSets);
-        return {
-            data: computed ?? data,
-            refusal: computed === null ? explainVariantRefusal(data, variants, resolvedItemSets) : null,
-        };
-    }, [data, variants, hasVariant, resolvedItemSets]);
+        () => applyVariantOverlay(baseData, variants, resolvedItemSets),
+        [baseData, variants, resolvedItemSets],
+    );
 
-    const effectiveData = variantShown ? variantResult.data : data;
+    const effectiveData = variantShown ? variantResult.data : baseData;
 
     /**
      * Stats du build pour les sorts — recalculées instantanément avec les variantes.
@@ -928,11 +950,12 @@ export const DofusbookPreview = memo(function DofusbookPreview({ url, title, cla
         }
     };
 
-    // Stats affichées sur la miniature : celles du stuff d'origine, ou celles de la variante quand
-    // la bascule est active (les calculs sont déjà faits par `applyVariantsToBuild`).
+    // Stats affichées sur la miniature : celles du stuff d'origine (Dracorune comprise), ou celles
+    // de la variante quand la bascule est active (les calculs sont déjà faits par `applyVariantsToBuild`).
     // ⚠️ `variantShown` (et non `showVariant`) : en galerie l'affichage est piloté par la carte,
     // sinon les stats resteraient celles de la variante alors que la bascule est sur « Stuff ».
-    const cardStats = (variantShown && effectiveData ? effectiveData.stats : null) ?? data?.stats ?? null;
+    // Le repli sur `effectiveData` couvre le stuff d'origine (Dracorune déjà appliquée).
+    const cardStats = (variantShown && effectiveData ? effectiveData.stats : null) ?? effectiveData?.stats ?? data?.stats ?? null;
 
     /**
      * Objets **affichés** dans la miniature : ceux de la variante quand la bascule est active.

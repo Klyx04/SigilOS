@@ -5,6 +5,9 @@ import { getUserContext, ActionResponse } from "@/server/actions/user-actions";
 import { revalidatePath } from "next/cache";
 import { logger } from "@/lib/logger";
 import { docSlugOrFallback } from "@/lib/doc-slug";
+import { auth } from "@/auth";
+import { rateLimit } from "@/lib/ratelimit";
+import { z } from "zod";
 
 // --- TYPES ---
 
@@ -18,8 +21,8 @@ export type DocPageData = {
     isPublished: boolean;
     accessLevel: "PUBLIC" | "MEMBER" | "ADMIN";
     guildId?: string | null;
-    updatedAt: string;
-    createdAt: string;
+    updatedAt: string | null;
+    createdAt: string | null;
 };
 
 export type CreateDocInput = {
@@ -33,12 +36,155 @@ export type CreateDocInput = {
     guildId?: string | null;
 };
 
+type DocAccessLevel = "PUBLIC" | "MEMBER" | "ADMIN";
+
+const DOC_RATE_WINDOW_MS = 60_000;
+const DOC_SAVE_RATE_LIMIT = 20;
+const DOC_DELETE_RATE_LIMIT = 20;
+const DOC_COVERAGE_RATE_LIMIT = 5;
+
+const docAccessLevelSchema = z.enum(["PUBLIC", "MEMBER", "ADMIN"]);
+
+const saveDocSchema = z.object({
+    id: z.string().trim().min(1).max(64).optional(),
+    slug: z.string().trim().max(120),
+    title: z.string().trim().min(1).max(200),
+    content: z.string().max(5_000_000),
+    category: z.string().trim().min(1).max(100),
+    order: z.number().int().min(-10_000).max(10_000).optional(),
+    isPublished: z.boolean().optional(),
+    accessLevel: docAccessLevelSchema.optional(),
+    guildId: z.string().trim().min(1).max(64).nullable().optional(),
+});
+
+const deleteDocSchema = z.object({
+    id: z.string().trim().min(1).max(64),
+});
+
+/** Aucun paramètre attendu : tout payload inattendu est refusé (fail-closed). */
+const createMissingDocsInputSchema = z.object({}).strict();
+
+// --- HELPERS (internes, jamais exportés) ---
+
+/**
+ * Un contexte est « membre résolu » uniquement s'il est authentifié, membre,
+ * et — quand une guilde est demandée — rattaché à cette guilde précise.
+ */
+function isResolvedGuildMember(ctx: any, guildId?: string): boolean {
+    if (!ctx?.isAuthenticated || !ctx?.isMember) return false;
+    if (guildId && ctx.guildId !== guildId) return false;
+    return true;
+}
+
+/**
+ * Accès aux fiches ADMIN : super-admin (God) ou délégation explicite
+ * `canViewAdminDocs` (permission `staff:content`). Une permission de tickets
+ * ou toute autre permission staff n'ouvre pas la documentation administrateur.
+ */
+async function canReadAdminDocs(ctx: any): Promise<boolean> {
+    if (ctx?.canViewAdminDocs) return true;
+    const { isSuperAdmin } = await import("@/server/actions/super-admin-actions");
+    return Boolean(await isSuperAdmin());
+}
+
+async function allowedLevelsFor(ctx: any, guildId?: string): Promise<DocAccessLevel[]> {
+    if (await canReadAdminDocs(ctx)) return ["PUBLIC", "MEMBER", "ADMIN"];
+    if (isResolvedGuildMember(ctx, guildId)) return ["PUBLIC", "MEMBER"];
+    return ["PUBLIC"];
+}
+
+function buildExcerpt(content?: string | null): string {
+    return (
+        content
+            ?.replace(/<[^>]*>/g, " ") // Strip HTML tags
+            .replace(/#{1,6}\s/g, "")
+            .replace(/(\*\*|__)(.*?)\1/g, "$2")
+            .replace(/(\*|_)(.*?)\1/g, "$2")
+            .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+            .replace(/`{1,3}[^`]*`{1,3}/g, "")
+            .replace(/\n/g, " ")
+            .replace(/\s+/g, " ") // Clean up spaces
+            .trim()
+            .slice(0, 200) || ""
+    );
+}
+
+/** Slug unique : la base prime, on suffixe `-2`, `-3`… en cas de collision. */
+async function resolveUniqueDocSlug(desired: string, excludeId?: string): Promise<string> {
+    let slug = desired;
+    let suffix = 1;
+    while (await db.docPage.findUnique({ where: { slug }, select: { id: true } }).then((existing) => Boolean(existing && existing.id !== excludeId))) {
+        suffix += 1;
+        slug = `${desired}-${suffix}`;
+    }
+    return slug;
+}
+
+/**
+ * Catalogue de secours + base, sans doublon de slug (la base prime).
+ * Les lignes non publiées ou hors niveau restent comptées dans `dbSlugs`
+ * pour ne jamais révéler une fiche de secours à la place d'une fiche masquée.
+ */
+async function loadVisibleDocs(guildId: string | undefined, allowedLevels: DocAccessLevel[]) {
+    const guildScope: any = guildId
+        ? { OR: [{ guildId: null }, { guildId }] }
+        : { guildId: null };
+
+    const rows: any[] = (await (db.docPage as any).findMany({
+        where: guildScope,
+        select: {
+            id: true,
+            slug: true,
+            title: true,
+            content: true,
+            category: true,
+            order: true,
+            isPublished: true,
+            accessLevel: true,
+            guildId: true,
+            updatedAt: true,
+            createdAt: true,
+        },
+        orderBy: [
+            { category: "asc" },
+            { order: "asc" },
+        ],
+    })) || [];
+
+    const dbSlugs = new Set(rows.map((doc) => doc.slug));
+    const visibleDbDocs = rows.filter(
+        (doc) => doc.isPublished === true && allowedLevels.includes(doc.accessLevel),
+    );
+
+    const { OFFICIAL_DOCS } = await import("@/lib/docs-catalog");
+    const catalogDocs = OFFICIAL_DOCS
+        .filter((doc) => {
+            const level = (doc.accessLevel || "ADMIN") as DocAccessLevel;
+            return !dbSlugs.has(doc.slug) && allowedLevels.includes(level);
+        })
+        .map((doc, index) => ({
+            id: `official-${doc.slug}`,
+            slug: doc.slug,
+            title: doc.title,
+            content: doc.content,
+            category: doc.category,
+            order: index,
+            isPublished: true,
+            accessLevel: (doc.accessLevel || "ADMIN") as DocAccessLevel,
+            guildId: null as string | null,
+            updatedAt: null as string | null,
+            createdAt: null as string | null,
+        }));
+
+    return { visibleDbDocs, catalogDocs };
+}
+
 // --- PUBLIC FETCHERS ---
 
 export async function getDocBySlug(slug: string, guildId?: string): Promise<DocPageData | null> {
     try {
         const ctx = await getUserContext(guildId);
-        let doc = await (db.docPage as any).findUnique({
+        let doc: any = await (db.docPage as any).findUnique({
             where: { slug }
         });
 
@@ -52,49 +198,52 @@ export async function getDocBySlug(slug: string, guildId?: string): Promise<DocP
                     title: official.title,
                     content: official.content,
                     category: official.category,
-                    order: 1,
+                    order: 0,
                     isPublished: true,
                     accessLevel: official.accessLevel || "ADMIN",
                     guildId: null,
-                    updatedAt: new Date(),
-                    createdAt: new Date(),
+                    updatedAt: null,
+                    createdAt: null,
                 };
             }
         }
 
         if (!doc || !doc.isPublished) return null;
 
-        // RBAC Check (Admin pages)
-        if ((doc as any).accessLevel === "ADMIN") {
-            // Priority 1: Super Admin (God mode)
+        const accessLevel = (doc.accessLevel || "ADMIN") as DocAccessLevel;
+
+        // RBAC Check (Admin pages) : God ou `canViewAdminDocs` uniquement.
+        if (accessLevel === "ADMIN") {
             const { isSuperAdmin } = await import("@/server/actions/super-admin-actions");
             const isGod = await isSuperAdmin();
-            if (isGod) return doc as unknown as DocPageData;
-
-            // Priority 2: Delegated Admin Access (Guild Admins or specialized roles)
-            if (!ctx.canViewAdminDocs && !ctx.canManageTickets) return null;
+            if (!isGod && !ctx?.canViewAdminDocs) return null;
         }
 
-        // RBAC Check (Member pages) : exige une connexion authentifiée
-        if ((doc as any).accessLevel === "MEMBER") {
-            if (!ctx.isAuthenticated) return null;
+        // RBAC Check (Member pages) : membre authentifié et rattaché à la guilde demandée.
+        if (accessLevel === "MEMBER") {
+            if (!isResolvedGuildMember(ctx, guildId)) return null;
+        }
+
+        if (accessLevel !== "PUBLIC" && accessLevel !== "ADMIN" && accessLevel !== "MEMBER") {
+            // Niveau inconnu : refus par défaut.
+            return null;
         }
 
         // Guild Isolation Check
-        if ((doc as any).guildId && (doc as any).guildId !== guildId) return null;
+        if (doc.guildId && doc.guildId !== guildId) return null;
 
         return {
-            id: (doc as any).id,
-            slug: (doc as any).slug,
-            title: (doc as any).title,
-            content: (doc as any).content,
-            category: (doc as any).category,
-            order: (doc as any).order,
-            isPublished: (doc as any).isPublished,
-            accessLevel: (doc as any).accessLevel,
-            guildId: (doc as any).guildId,
-            updatedAt: (doc as any).updatedAt ? new Date((doc as any).updatedAt).toISOString() : new Date().toISOString(),
-            createdAt: (doc as any).createdAt ? new Date((doc as any).createdAt).toISOString() : new Date().toISOString()
+            id: doc.id,
+            slug: doc.slug,
+            title: doc.title,
+            content: doc.content,
+            category: doc.category,
+            order: doc.order,
+            isPublished: doc.isPublished,
+            accessLevel,
+            guildId: doc.guildId,
+            updatedAt: doc.updatedAt ? new Date(doc.updatedAt).toISOString() : null,
+            createdAt: doc.createdAt ? new Date(doc.createdAt).toISOString() : null,
         };
     } catch (error) {
         logger.error("Error fetching doc:", error);
@@ -103,58 +252,12 @@ export async function getDocBySlug(slug: string, guildId?: string): Promise<DocP
 }
 
 export async function getAllDocs(guildId?: string): Promise<Omit<DocPageData, "content" | "updatedAt" | "createdAt">[]> {
-    const start = performance.now();
     try {
         const ctx = await getUserContext(guildId);
+        const allowedLevels = await allowedLevelsFor(ctx, guildId);
+        const { visibleDbDocs, catalogDocs } = await loadVisibleDocs(guildId, allowedLevels);
 
-        // 🛡️ Build structural WHERE clause
-        const where: any = { isPublished: true };
-
-        // 1. RBAC Check: publics see PUBLIC ; members see PUBLIC + MEMBER ;
-        //    admins/superadmins see all
-        if (!ctx.canViewAdminDocs) {
-            // Check if Super Admin (God mode)
-            const { isSuperAdmin } = await import("@/server/actions/super-admin-actions");
-            const isGod = await isSuperAdmin();
-            if (!isGod) {
-                // Membres connectés : PUBLIC + MEMBER ; visiteurs non connectés : PUBLIC
-                where.accessLevel = ctx.isAuthenticated ? { in: ["PUBLIC", "MEMBER"] } : "PUBLIC";
-            }
-        }
-
-        // 2. Guild Isolation: Global docs (null) + Current Guild
-        if (guildId) {
-            where.OR = [
-                { guildId: null },
-                { guildId: guildId }
-            ];
-        } else {
-            where.guildId = null;
-        }
-
-        const docs = await (db.docPage as any).findMany({
-            where,
-            select: {
-                id: true,
-                slug: true,
-                title: true,
-                category: true,
-                order: true,
-                isPublished: true,
-                accessLevel: true,
-                guildId: true
-            },
-            orderBy: [
-                { category: 'asc' },
-                { order: 'asc' }
-            ]
-        });
-
-        const end = performance.now();
-
-        // Explicit mapping to ensure absolute serialization safety
-        // Prevents any hidden internal Prisma properties from leaking to Client Components
-        return docs.map((doc: any) => ({
+        const dbItems = visibleDbDocs.map((doc: any) => ({
             id: doc.id,
             slug: doc.slug,
             title: doc.title,
@@ -162,8 +265,26 @@ export async function getAllDocs(guildId?: string): Promise<Omit<DocPageData, "c
             order: doc.order,
             isPublished: doc.isPublished,
             accessLevel: doc.accessLevel,
-            guildId: doc.guildId
+            guildId: doc.guildId,
         }));
+
+        const catalogItems = catalogDocs.map((doc) => ({
+            id: doc.id,
+            slug: doc.slug,
+            title: doc.title,
+            category: doc.category,
+            order: doc.order,
+            isPublished: doc.isPublished,
+            accessLevel: doc.accessLevel,
+            guildId: doc.guildId,
+        }));
+
+        return [...dbItems, ...catalogItems].sort(
+            (a, b) =>
+                String(a.category).localeCompare(String(b.category), "fr") ||
+                a.order - b.order ||
+                String(a.title).localeCompare(String(b.title), "fr"),
+        );
     } catch (error) {
         logger.error("Error fetching all docs", { error, guildId });
         return [];
@@ -174,48 +295,26 @@ export async function getAllDocs(guildId?: string): Promise<Omit<DocPageData, "c
 export async function getSearchableDocs(guildId?: string) {
     try {
         const ctx = await getUserContext(guildId);
-        const where: any = { isPublished: true };
+        const allowedLevels = await allowedLevelsFor(ctx, guildId);
+        const { visibleDbDocs, catalogDocs } = await loadVisibleDocs(guildId, allowedLevels);
 
-        if (!ctx.canViewAdminDocs) {
-            // Double check if Super Admin for search
-            const { isSuperAdmin } = await import("@/server/actions/super-admin-actions");
-            const isGod = await isSuperAdmin();
-            if (!isGod) {
-                where.accessLevel = "PUBLIC";
-            }
-        }
-        if (guildId) {
-            where.OR = [{ guildId: null }, { guildId: guildId }];
-        } else {
-            where.guildId = null;
-        }
+        const dbItems = visibleDbDocs.map((doc: any) => ({
+            title: doc.title,
+            slug: doc.slug,
+            category: doc.category,
+            excerpt: buildExcerpt(doc.content),
+        }));
 
-        const docs = await (db.docPage as any).findMany({
-            where,
-            select: { title: true, slug: true, category: true, content: true },
-            orderBy: { title: 'asc' }
-        });
+        const catalogItems = catalogDocs.map((doc) => ({
+            title: doc.title,
+            slug: doc.slug,
+            category: doc.category,
+            excerpt: buildExcerpt(doc.content),
+        }));
 
-        return docs.map((doc: any) => {
-            const plainText = doc.content
-                ?.replace(/<[^>]*>/g, " ") // Strip HTML tags
-                .replace(/#{1,6}\s/g, "")
-                .replace(/(\*\*|__)(.*?)\1/g, "$2")
-                .replace(/(\*|_)(.*?)\1/g, "$2")
-                .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-                .replace(/`{1,3}[^`]*`{1,3}/g, "")
-                .replace(/\n/g, " ")
-                .replace(/\s+/g, " ") // Clean up spaces
-                .trim()
-                .slice(0, 200) || "";
-
-            return {
-                title: doc.title,
-                slug: doc.slug,
-                category: doc.category,
-                excerpt: plainText
-            };
-        });
+        return [...dbItems, ...catalogItems].sort((a, b) =>
+            String(a.title).localeCompare(String(b.title), "fr"),
+        );
     } catch (error) {
         logger.error("Error fetching searchable docs:", error);
         return [];
@@ -231,21 +330,43 @@ export async function saveDoc(data: CreateDocInput & { id?: string }): Promise<A
     if (!isAdmin && !isBrick) return { success: false, error: "Unauthorized: Admins only" };
     const isSubGod = !isAdmin && isBrick;
 
+    const parsed = saveDocSchema.safeParse(data);
+    if (!parsed.success) {
+        return { success: false, error: "Données invalides" };
+    }
+    data = parsed.data;
+
+    const session = await auth();
+    const limited = await rateLimit(
+        `docs:save:${session?.user?.id ?? "system"}`,
+        DOC_SAVE_RATE_LIMIT,
+        DOC_RATE_WINDOW_MS,
+    );
+    if (!limited.success) {
+        return { success: false, error: "Trop de requêtes. Réessaie dans une minute." };
+    }
+
+    // 🔒 La démo PUBLIQUE de la documentation n'existe plus : tout niveau autre
+    // qu'ADMIN est ramené à MEMBER (le staff seul garde ADMIN). Le défaut Prisma
+    // `PUBLIC` reste à migrer (hors lot : migration interdite ici).
+    if (data.accessLevel !== "ADMIN") data.accessLevel = "MEMBER";
+
     const { sanitizeHtml } = await import("@/lib/security");
 
     // Sanitize content (allow rich HTML but strip scripts)
-    // No length limit specified in original (database likely text/varchar)
-    // Default limit in lib is 20000 chars, let's bump it for docs or leave undefined
     const sanitizedContent = sanitizeHtml(data.content, 5000000, false) || "";
 
     try {
         let doc: any;
         if (data.id) {
-            // Update
+            // Update — le slug est recalculé depuis le titre et dédoublonné
+            // hors de la fiche courante (jamais de collision unique constraint).
+            const desired = docSlugOrFallback((data.slug ?? "").trim() || data.title);
+            const slug = await resolveUniqueDocSlug(desired, data.id);
             doc = await (db.docPage as any).update({
                 where: { id: data.id },
                 data: {
-                    slug: data.slug,
+                    slug,
                     title: data.title,
                     content: sanitizedContent,
                     category: data.category,
@@ -259,17 +380,10 @@ export async function saveDoc(data: CreateDocInput & { id?: string }): Promise<A
                 }
             });
         } else {
-            // Create
-            // 🔑 Le slug n'est plus un champ à gérer (demande user du 10/12/2026) : il se déduit
-            // du titre. Une collision n'est pas une erreur pour l'auteur — c'est un doublon de
-            // titre — donc on suffixe (`-2`, `-3`…) au lieu de renvoyer « Slug already exists ».
+            // Create — le slug se déduit du titre et une collision est suffixée
+            // (`-2`, `-3`…) au lieu de renvoyer une erreur à l'auteur.
             const desired = docSlugOrFallback((data.slug ?? "").trim() || data.title);
-            let slug = desired;
-            let suffix = 1;
-            while (await db.docPage.findUnique({ where: { slug }, select: { id: true } })) {
-                suffix += 1;
-                slug = `${desired}-${suffix}`;
-            }
+            const slug = await resolveUniqueDocSlug(desired);
 
             doc = await (db.docPage as any).create({
                 data: {
@@ -310,14 +424,29 @@ export async function deleteDoc(id: string): Promise<ActionResponse<void>> {
     const isBrick = await canAccessBrick("docs");
     if (!isAdmin && !isBrick) return { success: false, error: "Unauthorized" };
 
+    const parsed = deleteDocSchema.safeParse({ id });
+    if (!parsed.success) {
+        return { success: false, error: "Identifiant invalide" };
+    }
+
+    const session = await auth();
+    const limited = await rateLimit(
+        `docs:delete:${session?.user?.id ?? "system"}`,
+        DOC_DELETE_RATE_LIMIT,
+        DOC_RATE_WINDOW_MS,
+    );
+    if (!limited.success) {
+        return { success: false, error: "Trop de requêtes. Réessaie dans une minute." };
+    }
+
     try {
-        await db.docPage.delete({ where: { id } });
+        await db.docPage.delete({ where: { id: parsed.data.id } });
         if (!isAdmin) {
             const { createGodAuditLog } = await import("@/server/actions/audit-actions");
             await createGodAuditLog({
                 action: "GOD_DOC_UPDATE",
                 targetType: "DATA_SYNC",
-                targetId: id,
+                targetId: parsed.data.id,
                 metadata: { op: "delete-doc" },
             });
         }
@@ -350,11 +479,22 @@ export async function getAdminDocs(): Promise<DocPageData[]> {
  * (`MODULE_DOC_COVERAGE`) — création **seule** : un slug existant n'est
  * jamais touché (ni écrasé, ni republié). Idempotente : rejouable sans effet.
  */
-export async function createMissingModuleDocsAction(): Promise<ActionResponse<{ created: string[] }>> {
+export async function createMissingModuleDocsAction(input?: unknown): Promise<ActionResponse<{ created: string[] }>> {
     const { isSuperAdmin, canAccessBrick } = await import("@/server/actions/super-admin-actions");
     const isAdmin = await isSuperAdmin();
     const isBrick = await canAccessBrick("docs");
     if (!isAdmin && !isBrick) return { success: false, error: "Non autorisé" };
+
+    if (!createMissingDocsInputSchema.safeParse(input ?? {}).success) {
+        return { success: false, error: "Données invalides" };
+    }
+    const session = await auth();
+    const limited = await rateLimit(
+        `docs:coverage:${session?.user?.id ?? "system"}`,
+        DOC_COVERAGE_RATE_LIMIT,
+        DOC_RATE_WINDOW_MS,
+    );
+    if (!limited.success) return { success: false, error: "Trop de requêtes. Réessaie dans une minute." };
 
     try {
         const { missingModuleDocSlugs, missingDocStarterContent } = await import("@/lib/docs-modules");

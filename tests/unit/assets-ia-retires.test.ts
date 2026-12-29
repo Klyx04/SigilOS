@@ -136,14 +136,22 @@ describe("assets — anciennes icônes et visuels IA retirés", () => {
         }
     });
 
-    it("l'icône Songes est une nouvelle planche Gouache PNG propre (plus l'ancien JPEG IA 1024 px)", () => {
+    it("l'icône Songes est le picto officiel Dofus (plus de visuel IA)", () => {
         const bytes = readFileSync("public/assets/dofus/modules/songes_run.png");
-        // Signature PNG (et non JPEG déguisé en .png).
+        const official = readFileSync("public/assets/dofus-ui/pictos/songes.png");
         expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
-        // Dimensions 2x compactes (136×136) au lieu de l'ancien 1024×1024.
-        expect(bytes.readUInt32BE(16)).toBe(136);
-        expect(bytes.readUInt32BE(20)).toBe(136);
+        expect(bytes.equals(official)).toBe(true);
         expect(bytes.length).toBeLessThan(50_000);
+    });
+
+    it("les icônes Ocre utilisent l'icône officielle du Dofus Ocre (plus l'œuf IA 200×200)", () => {
+        const ocre = readFileSync("public/assets/icons/ocre.png");
+        const moduleOcre = readFileSync("public/assets/dofus/modules/dofus_ocre.png");
+        expect(ocre.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+        expect(ocre.equals(moduleOcre)).toBe(true);
+        expect(ocre.readUInt32BE(16)).toBe(128);
+        expect(ocre.readUInt32BE(20)).toBe(128);
+        expect(ocre.length).toBeLessThan(40_000);
     });
 
     it("les nouveaux visuels Gouache sont de vrais WebP légers (RIFF/WEBP)", () => {

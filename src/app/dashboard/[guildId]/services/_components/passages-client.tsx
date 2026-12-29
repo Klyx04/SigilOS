@@ -214,96 +214,107 @@ export function PassagesClient({
         <div {...DA_DASHBOARD_SCOPE} className="da-portal space-y-5">
             {/* Navigation unifiée & Actions — barre à dimensions fixes (anti-CLS au switch d'onglet) */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pb-1">
-                {/* Tabs bar */}
-                <div ref={tabsRef} data-tour="services-tabs" className="flex items-center gap-1 p-1 bg-surface/80 rounded-lg border border-border overflow-x-auto no-scrollbar min-h-[40px] sm:max-w-[60%]">
-                    <button
-                        onClick={() => handleTabChange("services")}
-                        className={cn(
-                            "flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shrink-0",
-                            tab === "services"
-                                ? "bg-primary text-primary-foreground"
-                                : "text-muted-foreground hover:text-foreground hover:bg-surface"
-                        )}
+                {/* Deux espaces distincts : Services (marketplace, demandes, avis) puis Prêts */}
+                <div ref={tabsRef} data-tour="services-tabs" className="flex flex-wrap items-center gap-2 min-w-0">
+                    <div
+                        aria-label="Services"
+                        className="flex items-center gap-1 p-1 bg-surface/80 rounded-lg border border-border overflow-x-auto no-scrollbar min-h-[40px]"
                     >
-                        <Key className="w-3.5 h-3.5" />
-                        Marketplace
-                        <span className={cn(
-                            "text-[11px] px-1.5 rounded-full font-bold min-w-[26px] h-4 inline-flex items-center justify-center tabular-nums",
-                            tab === "services" ? "bg-primary-foreground/20 text-primary-foreground" : "bg-muted text-muted-foreground"
-                        )}>
-                            {listings.length}
-                        </span>
-                    </button>
-
-                    <button
-                        onClick={() => handleTabChange("demandes")}
-                        className={cn(
-                            "flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shrink-0",
-                            tab === "demandes"
-                                ? "bg-primary text-primary-foreground"
-                                : "text-muted-foreground hover:text-foreground hover:bg-surface"
-                        )}
-                    >
-                        <Clock className="w-3.5 h-3.5" />
-                        Demandes
-                        <span
-                            aria-hidden={pendingRequestCount === 0}
+                        <button
+                            onClick={() => handleTabChange("services")}
                             className={cn(
-                                "h-4 min-w-[20px] px-1 rounded-full text-[10px] font-bold inline-flex items-center justify-center tabular-nums",
-                                pendingRequestCount > 0
-                                    ? "bg-warning text-warning-foreground"
-                                    : "invisible"
+                                "flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shrink-0",
+                                tab === "services"
+                                    ? "bg-primary text-primary-foreground"
+                                    : "text-muted-foreground hover:text-foreground hover:bg-surface"
                             )}
                         >
-                            {pendingRequestCount}
-                        </span>
-                    </button>
+                            <Key className="w-3.5 h-3.5" aria-hidden="true" />
+                            Marketplace
+                            <span className={cn(
+                                "text-[11px] px-1.5 rounded-full font-bold min-w-[26px] h-4 inline-flex items-center justify-center tabular-nums",
+                                tab === "services" ? "bg-primary-foreground/20 text-primary-foreground" : "bg-muted text-muted-foreground"
+                            )}>
+                                {listings.length}
+                            </span>
+                        </button>
 
-                    <button
-                        onClick={() => handleTabChange("feedbacks")}
-                        className={cn(
-                            "flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shrink-0",
-                            tab === "feedbacks"
-                                ? "bg-primary text-primary-foreground"
-                                : "text-muted-foreground hover:text-foreground hover:bg-surface"
-                        )}
-                    >
-                        <Star className="w-3.5 h-3.5" />
-                        Livre d'or
-                        <span className={cn(
-                            "text-[11px] px-1.5 rounded-full font-bold min-w-[26px] h-4 inline-flex items-center justify-center tabular-nums",
-                            feedbacks.length > 0
-                                ? (tab === "feedbacks" ? "bg-primary-foreground/20 text-primary-foreground" : "bg-muted text-muted-foreground")
-                                : "invisible"
-                        )}>
-                            {feedbacks.length}
-                        </span>
-                    </button>
-
-                    <button
-                        onClick={() => handleTabChange("prets")}
-                        className={cn(
-                            "flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shrink-0",
-                            tab === "prets"
-                                ? "bg-primary text-primary-foreground"
-                                : "text-muted-foreground hover:text-foreground hover:bg-surface"
-                        )}
-                    >
-                        <Handshake className="w-3.5 h-3.5" />
-                        Prêts
-                        <span
-                            aria-hidden={activeLoanCount === 0}
+                        <button
+                            onClick={() => handleTabChange("demandes")}
                             className={cn(
-                                "h-4 min-w-[20px] px-1 rounded-full text-[10px] font-bold inline-flex items-center justify-center tabular-nums",
-                                activeLoanCount > 0
-                                    ? "bg-warning text-warning-foreground"
-                                    : "invisible"
+                                "flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shrink-0",
+                                tab === "demandes"
+                                    ? "bg-primary text-primary-foreground"
+                                    : "text-muted-foreground hover:text-foreground hover:bg-surface"
                             )}
                         >
-                            {activeLoanCount}
-                        </span>
-                    </button>
+                            <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                            Demandes
+                            <span
+                                aria-hidden={pendingRequestCount === 0}
+                                className={cn(
+                                    "h-4 min-w-[20px] px-1 rounded-full text-[10px] font-bold inline-flex items-center justify-center tabular-nums",
+                                    pendingRequestCount > 0
+                                        ? "bg-warning text-warning-foreground"
+                                        : "invisible"
+                                )}
+                            >
+                                {pendingRequestCount}
+                            </span>
+                        </button>
 
+                        <button
+                            onClick={() => handleTabChange("feedbacks")}
+                            className={cn(
+                                "flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shrink-0",
+                                tab === "feedbacks"
+                                    ? "bg-primary text-primary-foreground"
+                                    : "text-muted-foreground hover:text-foreground hover:bg-surface"
+                            )}
+                        >
+                            <Star className="w-3.5 h-3.5" aria-hidden="true" />
+                            Livre d'or
+                            <span className={cn(
+                                "text-[11px] px-1.5 rounded-full font-bold min-w-[26px] h-4 inline-flex items-center justify-center tabular-nums",
+                                feedbacks.length > 0
+                                    ? (tab === "feedbacks" ? "bg-primary-foreground/20 text-primary-foreground" : "bg-muted text-muted-foreground")
+                                    : "invisible"
+                            )}>
+                                {feedbacks.length}
+                            </span>
+                        </button>
+                    </div>
+
+                    <span className="hidden sm:block h-6 w-px bg-border" aria-hidden="true" />
+
+                    <div
+                        aria-label="Prêts"
+                        className="flex items-center gap-1 p-1 bg-surface/80 rounded-lg border border-border min-h-[40px]"
+                    >
+                        <button
+                            onClick={() => handleTabChange("prets")}
+                            className={cn(
+                                "flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shrink-0",
+                                tab === "prets"
+                                    ? "bg-primary text-primary-foreground"
+                                    : "text-muted-foreground hover:text-foreground hover:bg-surface"
+                            )}
+                        >
+                            <Handshake className="w-3.5 h-3.5" aria-hidden="true" />
+                            Prêts
+                            <span
+                                aria-hidden={activeLoanCount === 0}
+                                className={cn(
+                                    "h-4 min-w-[20px] px-1 rounded-full text-[10px] font-bold inline-flex items-center justify-center tabular-nums",
+                                    activeLoanCount > 0
+                                        ? "bg-warning text-warning-foreground"
+                                        : "invisible"
+                                )}
+                            >
+                                {activeLoanCount}
+                            </span>
+                        </button>
+                    </div>
                 </div>
 
                 {/* Right controls: Search & Primary Action — largeurs fixes, hauteur stable */}
@@ -476,6 +487,13 @@ export function PassagesClient({
                     <MaintenanceView label="Prêts" message={maintenance?.serviceLoansMessage} />
                 ) : (
                     <div className="space-y-4 min-h-[420px]">
+                        <div className="flex items-start gap-2.5 border-b border-border pb-3">
+                            <Handshake className="h-5 w-5 shrink-0 text-info mt-0.5" aria-hidden="true" />
+                            <div>
+                                <h2 className="text-base font-bold text-foreground leading-tight">Prêts entre membres</h2>
+                                <p className="text-xs text-muted-foreground mt-0.5">Kamas, stuff et ressources prêtés entre membres de la guilde.</p>
+                            </div>
+                        </div>
                         {maintenance && !maintenance.serviceLoansEnabled && isAdmin && (
                             <div className="flex items-center gap-2 p-2 rounded-lg bg-warning/10 border border-warning/20 text-warning text-xs font-bold mb-3">
                                 <AlertTriangle className="w-3.5 h-3.5" /> Mode maintenance actif (Visible uniquement par l'admin)

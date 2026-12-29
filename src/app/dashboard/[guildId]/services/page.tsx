@@ -12,7 +12,6 @@ import { PassagesClient } from "./_components/passages-client";
 import { db } from "@/lib/prisma";
 import { UnifiedModuleHeader } from "@/components/layout/unified-module-header";
 import { ModuleHelpActions } from "@/components/doc/module-help-actions";
-import { ModuleTourReplayButton } from "@/components/tour/module-tour-replay-button";
 import { ConciergeBell } from "lucide-react";
 import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
@@ -78,10 +77,16 @@ export default async function ServicesPage({ params }: { params: Promise<{ guild
                     description="Commandez des services, empruntez du kamas et partagez vos avis."
                     icon={ConciergeBell}
                     backHref={`/dashboard/${guildId}`}
+                    sceneSrc="/assets/illustrations/guilde/entete-guilde.webp"
+                    className="da-services-header"
                     actions={
-                        <div className="flex items-center gap-2">
-                            <ModuleHelpActions docSlug="services" docTitle="Services & Artisans" tourPhase="services" />
-                            <ModuleTourReplayButton phase="services" />
+                        <div className="flex items-center h-9 overflow-hidden rounded-lg border border-border bg-surface/40">
+                            <ModuleHelpActions
+                                docSlug="services"
+                                docTitle="Services & Artisans"
+                                tourPhase="services"
+                                appearance="grouped"
+                            />
                         </div>
                     }
                     gouache

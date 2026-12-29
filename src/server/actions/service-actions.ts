@@ -18,7 +18,15 @@ import {
     type ServiceForumTagMap,
 } from "@/lib/services/forum-tags";
 import { getListingContactOptions, resolveContactOptionsForSubmit } from "@/lib/services/contact-options";
-import { absoluteServiceAssetUrl, serviceClassIconUrl } from "@/lib/services/service-embeds";
+import {
+    absoluteServiceAssetUrl,
+    buildServiceListingFields,
+    cleanServiceListingTitle,
+    serviceAchievementEmoji,
+    serviceCategoryEmoji,
+    serviceClassIconUrl,
+} from "@/lib/services/service-embeds";
+import { loadEmojiResolver } from "@/server/discord-app-emojis";
 import {
     cancelServiceRequestInternal,
     closeServiceRequestInternal,
@@ -92,7 +100,7 @@ const createServiceSchema = z.object({
     dofusItemAnkamaId: z.number().int().positive().optional().nullable(),
     dofusItemName: z.string().max(200).optional().nullable(),
     dofusItemIconUrl: z.string().max(500).optional().nullable(),
-    priceTiers: z.array(z.object({ label: z.string().max(100), price: z.string().max(100) })).max(6).optional().nullable(),
+    priceTiers: z.array(z.object({ label: z.string().max(100), price: z.string().max(100) })).max(12).optional().nullable(),
     craftMeta: z.object({
         fmItems: z.string().max(100).optional(),
         passTrans: z.string().max(100).optional(),
@@ -101,13 +109,9 @@ const createServiceSchema = z.object({
     professions: z.array(z.string().max(50)).max(10).optional().nullable(),
 });
 
-const updateServiceSchema = z.object({
-    title: z.string().min(3).max(100).optional(),
-    description: z.string().max(2000).optional().nullable(),
-    price: z.string().max(100).optional().nullable(),
-    availability: z.string().max(200).optional().nullable(),
-    contactMethod: z.string().max(100).optional().nullable(),
-});
+// Édition complète : mêmes champs que la création (catégorie, succès, paliers,
+// métiers, craftMeta, etc.), tous optionnels pour compatibilité.
+const updateServiceSchema = createServiceSchema.partial();
 
 const contactPasseurSchema = z.object({
     options: z.array(z.string().trim().min(1).max(120)).max(12).default([]),
@@ -177,9 +181,12 @@ async function publishServiceListingToDiscord(
                     dofusItemIconUrl: true,
                     priceTiers: true,
                     professions: true,
+                    selectedAchievementNames: true,
+                    craftMeta: true,
                     discordMessageId: true,
                     profile: {
                         select: {
+                            userId: true,
                             pseudoDofus: true,
                             discordNickname: true,
                             classe: true,
@@ -204,35 +211,49 @@ async function publishServiceListingToDiscord(
         const classIcon = serviceClassIconUrl(listing.profile?.classe, appUrl);
         const authorAvatar = absoluteServiceAssetUrl(listing.profile?.user?.image, appUrl);
         const itemImage = absoluteServiceAssetUrl(listing.dungeonImageUrl || listing.dofusItemIconUrl, appUrl);
-        const tierLines = Array.isArray(listing.priceTiers)
-            ? (listing.priceTiers as Array<{ label?: string; price?: string }>)
-                .map((tier) => [tier?.label, tier?.price].filter(Boolean).join(" — "))
-                .filter(Boolean)
-            : [];
-        const professions = Array.isArray(listing.professions) ? (listing.professions as string[]).filter(Boolean) : [];
-
-        const fields: Array<{ name: string; value: string; inline?: boolean }> = [
-            { name: "Catégorie", value: categoryLabel, inline: true },
-        ];
-        if (listing.status !== "ACTIVE") {
-            fields.push({ name: "Statut", value: listing.status === "PAUSED" ? "En pause" : "Fermée", inline: true });
-        }
-        if (listing.dungeonName) fields.push({ name: "Donjon", value: listing.dungeonName, inline: true });
-        if (listing.questName) fields.push({ name: "Quête / Dofus", value: listing.questName, inline: true });
-        if (listing.dofusItemName) fields.push({ name: "Objet", value: listing.dofusItemName, inline: true });
-        if (professions.length > 0) fields.push({ name: "Professions / classes", value: professions.join(", ").slice(0, 1024), inline: false });
-        if (tierLines.length > 0) fields.push({ name: "Tarifs", value: tierLines.join("\n").slice(0, 1024), inline: false });
-        else if (listing.price) fields.push({ name: "Tarif", value: listing.price.slice(0, 1024), inline: true });
-        if (listing.availability) fields.push({ name: "Disponibilités", value: listing.availability.slice(0, 1024), inline: true });
-        if (listing.contactMethod) fields.push({ name: "Contact", value: listing.contactMethod.slice(0, 1024), inline: true });
+        const emoji = await loadEmojiResolver();
+        const providerAccount = await db.account.findFirst({
+            where: { userId: listing.profile.userId, provider: "discord" },
+            select: { providerAccountId: true },
+        });
+        const providerDiscordId = providerAccount?.providerAccountId ?? null;
+        const providerMention = providerDiscordId ? `<@${providerDiscordId}>` : null;
+        const cleanTitle = cleanServiceListingTitle({
+            category: listing.category,
+            title: listing.title,
+            dungeonName: listing.dungeonName,
+            price: listing.price,
+        });
+        const fields = buildServiceListingFields({
+            category: listing.category,
+            categoryLabel,
+            status: listing.status,
+            title: cleanTitle,
+            price: listing.price,
+            availability: listing.availability,
+            contactMethod: listing.contactMethod,
+            dungeonName: listing.dungeonName,
+            questName: listing.questName,
+            dofusItemName: listing.dofusItemName,
+            priceTiers: listing.priceTiers,
+            professions: listing.professions,
+            selectedAchievementNames: listing.selectedAchievementNames,
+            craftMeta: listing.craftMeta,
+            providerName: authorName,
+            providerMention,
+            providerClass: listing.profile?.classe ?? null,
+            emoji,
+        });
+        const embedTitle = `${serviceCategoryEmoji(emoji, listing.category)} ${sanitizeMentions(cleanTitle)}`.trim().slice(0, 256);
 
         const embed = {
-            title: listing.title,
-            description: listing.description?.slice(0, 2000) || undefined,
+            title: embedTitle,
+            description: listing.description ? sanitizeMentions(listing.description).slice(0, 2000) : undefined,
             color: CATEGORY_COLORS_HEX[listing.category as keyof typeof CATEGORY_COLORS_HEX],
             fields,
-            footer: { text: `Par ${authorName} • SigilOS Services` },
+            footer: { text: `Par ${sanitizeMentions(authorName)} • SigilOS Services` },
             timestamp: new Date().toISOString(),
+            ...(authorAvatar ? { author: { name: sanitizeMentions(authorName), icon_url: authorAvatar } } : {}),
             ...(itemImage ? { image: { url: itemImage } } : {}),
             ...(classIcon ? { thumbnail: { url: classIcon } } : authorAvatar ? { thumbnail: { url: authorAvatar } } : {}),
         };
@@ -244,12 +265,16 @@ async function publishServiceListingToDiscord(
                 { type: 2, style: 5, label: "Contacter / voir le service", url: `${appUrl}/dashboard/${discordGuildId}/services?contact=${listing.id}` },
             ],
         }];
+        // Seul le passeur peut être mentionné (jamais @everyone/@here ni un tiers).
+        const allowedMentions = providerDiscordId
+            ? { parse: [] as string[], users: [providerDiscordId] }
+            : { parse: [] as string[] };
 
         if (listing.discordMessageId) {
             const patched = await patchServiceMessage(
                 channelId,
                 listing.discordMessageId,
-                { embeds: [embed], components },
+                { embeds: [embed], components, allowed_mentions: allowedMentions },
             );
             if (patched) return "updated";
             logger.warn("[ServiceEmbed] mise à jour de la carte refusée par Discord", { listingId });
@@ -258,8 +283,8 @@ async function publishServiceListingToDiscord(
 
         const target = await postServiceMessage(
             channelId,
-            { embeds: [embed], components },
-            listing.title,
+            { embeds: [embed], components, allowed_mentions: allowedMentions },
+            sanitizeMentions(cleanTitle),
             { appliedTags: resolveServiceForumTags(guildConfig?.servicesForumTags, listing.category) },
         );
         if (!target) {
@@ -467,26 +492,60 @@ export async function updateServiceListing(
             return { success: false, error: parsed.error.issues[0]?.message || "Données invalides" };
         }
 
+        const toJson = (v: unknown) => v as import("@prisma/client").Prisma.InputJsonValue;
+        const jsonField = (value: unknown) =>
+            value === undefined ? undefined : value === null ? Prisma.DbNull : toJson(value);
+        const data = parsed.data;
+
         await db.serviceListing.update({
             where: { id: listingId },
             data: {
-                ...(parsed.data.title && { title: parsed.data.title }),
-                description: parsed.data.description ?? undefined,
-                price: parsed.data.price ?? undefined,
-                availability: parsed.data.availability ?? undefined,
-                contactMethod: parsed.data.contactMethod ?? undefined,
+                ...(data.category !== undefined && { category: data.category }),
+                ...(data.title !== undefined && { title: data.title }),
+                ...(data.description !== undefined && { description: data.description || null }),
+                ...(data.price !== undefined && { price: data.price || null }),
+                ...(data.availability !== undefined && { availability: data.availability || null }),
+                ...(data.contactMethod !== undefined && { contactMethod: data.contactMethod || null }),
+                ...(data.dungeonId !== undefined && { dungeonId: data.dungeonId || null }),
+                ...(data.dungeonName !== undefined && { dungeonName: data.dungeonName || null }),
+                ...(data.dungeonImageUrl !== undefined && { dungeonImageUrl: data.dungeonImageUrl || null }),
+                ...(data.selectedAchievements !== undefined && {
+                    selectedAchievements: jsonField(data.selectedAchievements),
+                }),
+                ...(data.selectedAchievementNames !== undefined && {
+                    selectedAchievementNames: jsonField(data.selectedAchievementNames),
+                }),
+                ...(data.questId !== undefined && { questId: data.questId || null }),
+                ...(data.questName !== undefined && { questName: data.questName || null }),
+                ...(data.dofusItemAnkamaId !== undefined && { dofusItemAnkamaId: data.dofusItemAnkamaId || null }),
+                ...(data.dofusItemName !== undefined && { dofusItemName: data.dofusItemName || null }),
+                ...(data.dofusItemIconUrl !== undefined && { dofusItemIconUrl: data.dofusItemIconUrl || null }),
+                ...(data.priceTiers !== undefined && { priceTiers: jsonField(data.priceTiers) }),
+                ...(data.craftMeta !== undefined && { craftMeta: jsonField(data.craftMeta) }),
+                ...(data.professions !== undefined && { professions: jsonField(data.professions) }),
             },
         });
 
-        // La carte Discord suit l'édition : **PATCH du même message** (jamais un
-        // second sujet). Une annonce jamais publiée le reste (bouton « Publier »).
+        // La carte Discord suit **chaque** édition : PATCH du même message s'il existe,
+        // sinon publication dans le forum configuré (jamais de doublon).
         let discordStatus: ServiceListingPublishStatus = "skipped";
-        const updated = await db.serviceListing.findUnique({
-            where: { id: listingId },
-            select: { discordMessageId: true },
-        });
-        if (updated?.discordMessageId) {
+        if (data.publishToDiscord !== false) {
             discordStatus = await publishServiceListingToDiscord(guildId, listingId);
+        }
+
+        const guildConfigLog = await db.guildConfig.findUnique({
+            where: { discordGuildId: guildId },
+            select: { id: true },
+        });
+        if (guildConfigLog && user.profileId) {
+            await logServiceActivity({
+                guildId: guildConfigLog.id,
+                actorId: user.profileId,
+                module: "SERVICE",
+                action: "UPDATED",
+                entityId: listingId,
+                summary: `Service modifié : ${data.title || "(titre inchangé)"}`,
+            }).catch(() => undefined);
         }
 
         revalidatePath(`/dashboard/${guildId}/services`);
@@ -871,6 +930,7 @@ export async function contactPasseurAction(
                 guildId: true,
                 category: true,
                 title: true,
+                price: true,
                 status: true,
                 contactMethod: true,
                 dungeonName: true,
@@ -968,23 +1028,49 @@ export async function contactPasseurAction(
             const requesterName = user.name || "Membre";
             const requesterMention = requesterAccount?.providerAccountId ? `<@${requesterAccount.providerAccountId}>` : sanitizeMentions(requesterName);
             const appUrl = getAppBaseUrl();
+            const emoji = await loadEmojiResolver();
             const categoryLabel = CATEGORY_LABELS[listing.category];
+            const categoryIcon = serviceCategoryEmoji(emoji, listing.category);
             const classIcon = serviceClassIconUrl(listing.profile.classe, appUrl);
             const bannerImage = absoluteServiceAssetUrl(listing.dungeonImageUrl || listing.dofusItemIconUrl, appUrl);
+            const cleanTitle = cleanServiceListingTitle({
+                category: listing.category,
+                title: listing.title,
+                dungeonName: listing.dungeonName,
+                price: listing.price,
+            });
+            const achievements = Array.isArray(listing.selectedAchievementNames)
+                ? (listing.selectedAchievementNames as unknown[]).filter((v): v is string => typeof v === "string")
+                : [];
+            const optionLines = finalOptions.map((opt) => {
+                let icons = "";
+                if (listing.category === "PASSAGE_DONJON") {
+                    const labelPart = opt.replace(/\s*\([^)]*\)\s*$/, "");
+                    icons = labelPart
+                        .split(/\s+\+\s+/)
+                        .map((part) => {
+                            const matched = achievements.find((name) => name === part.trim());
+                            return matched ? serviceAchievementEmoji(emoji, matched) : "";
+                        })
+                        .filter(Boolean)
+                        .join(" ");
+                }
+                return `${icons ? `${icons} ` : "- "}${sanitizeMentions(opt)}`;
+            });
             const fields: Array<{ name: string; value: string; inline?: boolean }> = [
-                { name: "Service", value: sanitizeMentions(listing.title), inline: true },
-                { name: "Catégorie", value: categoryLabel, inline: true },
+                { name: "Service", value: sanitizeMentions(cleanTitle), inline: true },
+                { name: "Catégorie", value: `${categoryIcon} ${categoryLabel}`.trim(), inline: true },
                 { name: "Client", value: requesterMention, inline: true },
                 { name: "Passeur", value: providerMention, inline: true },
-                { name: "Options", value: finalOptions.length > 0 ? finalOptions.map((opt) => `• ${sanitizeMentions(opt)}`).join("\n").slice(0, 1024) : "• Service standard", inline: false },
+                { name: "Options", value: optionLines.length > 0 ? optionLines.join("\n").slice(0, 1024) : "Service standard", inline: false },
             ];
             if (listing.questName) fields.push({ name: "Quête / Dofus", value: sanitizeMentions(listing.questName), inline: true });
             if (listing.dofusItemName) fields.push({ name: "Objet", value: sanitizeMentions(listing.dofusItemName), inline: true });
             if (cleanMessage) fields.push({ name: "Message du client", value: cleanMessage.slice(0, 1024), inline: false });
 
             const embed: Record<string, unknown> = {
-                title: "Nouvelle demande de service",
-                description: `[${sanitizeMentions(listing.title)}](${appUrl}/dashboard/${guildId}/services)`,
+                title: `${categoryIcon} Nouvelle demande de service`.trim(),
+                description: `[${sanitizeMentions(cleanTitle)}](${appUrl}/dashboard/${guildId}/services?tab=demandes)`,
                 fields,
                 color: CATEGORY_COLORS_HEX[listing.category as keyof typeof CATEGORY_COLORS_HEX] || 0x8b5cf6,
                 timestamp: new Date().toISOString(),
@@ -998,7 +1084,7 @@ export async function contactPasseurAction(
                     { type: 2, style: 1, label: "Répondre", custom_id: `svc:reply:${user.id}:${listing.id}:${serviceRequest.id}` },
                     { type: 2, style: 3, label: "Clôturer", custom_id: `svc:close:${serviceRequest.id}` },
                     { type: 2, style: 4, label: "Annuler", custom_id: `svc:cancel:${serviceRequest.id}` },
-                    { type: 2, style: 5, label: "Voir sur le site", url: `${appUrl}/dashboard/${guildId}/services` },
+                    { type: 2, style: 5, label: "Voir la demande", url: `${appUrl}/dashboard/${guildId}/services?tab=demandes` },
                 ],
             }];
             target = await postServiceMessage(
@@ -1008,7 +1094,7 @@ export async function contactPasseurAction(
                     embeds: [embed],
                     components,
                 },
-                listing.title,
+                sanitizeMentions(cleanTitle),
             );
             if (target) {
                 await db.serviceRequest.update({

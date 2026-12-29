@@ -43,7 +43,7 @@ export function ProofThumbnail({ src, alt = "Preuve", size = "sm" }: ProofThumbn
                 <DialogContent
                     {...DA_DASHBOARD_SCOPE}
                     overlayClassName="da-modal-scrim"
-                    className="da-modal da-portal w-[min(95vw,48rem)] max-w-2xl gap-0 p-2"
+                    className="da-modal da-portal max-h-[calc(100dvh-2rem)] w-[min(95vw,48rem)] max-w-2xl gap-0 overflow-hidden p-2"
                 >
                     <DialogTitle className="sr-only">{alt}</DialogTitle>
                     <div className="relative aspect-video w-full">

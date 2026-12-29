@@ -68,7 +68,7 @@ export function ActivityTimeline({ entityId, guildId, trigger }: ActivityTimelin
                 <DialogContent
                     {...DA_DASHBOARD_SCOPE}
                     overlayClassName="da-modal-scrim"
-                    className="da-modal da-portal w-[min(95vw,28rem)] max-w-md gap-0 p-0"
+                    className="da-modal da-portal max-h-[calc(100dvh-2rem)] w-[min(95vw,28rem)] max-w-md gap-0 overflow-hidden p-0"
                 >
                     <div className="da-modal-head pr-10">
                         <DialogTitle className="da-modal-title flex items-center gap-2">

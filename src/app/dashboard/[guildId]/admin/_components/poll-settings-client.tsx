@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { getDiscordRolesAction, updateAllowedPingRolesAction } from "@/server/actions/user-actions";
 import { PingRolesSelector } from "@/components/admin/ping-roles-selector";
 import { DiscordChannelPicker } from "@/components/shared/DiscordChannelPicker";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 
 interface PollSettingsClientProps {
     guildId: string;
@@ -75,20 +76,20 @@ export function PollSettingsClient({ guildId }: PollSettingsClientProps) {
 
     if (isLoading) {
         return (
-            <div className="flex items-center justify-center min-h-[300px]">
+            <div {...DA_DASHBOARD_SCOPE} className="da-portal flex items-center justify-center min-h-[300px]">
                 <Loader2 className="w-8 h-8 animate-spin text-info" />
             </div>
         );
     }
 
     return (
-        <div className="space-y-6">
+        <div {...DA_DASHBOARD_SCOPE} className="da-portal da-sondages-settings space-y-6">
             <UnsavedChangesGuard hasUnsavedChanges={hasUnsavedChanges} />
-            <Card className="bg-surface/60 border-border">
+            <Card className="da-sondages-panel bg-surface border-border">
                 <CardHeader>
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                         <CardTitle className="flex items-center gap-2">
-                            <span className="bg-info/20 text-info p-2 rounded-lg">
+                            <span className="da-sondages-icon p-2 rounded-lg">
                                 <Bell className="w-5 h-5" />
                             </span>
                             Notifications de Sondages
@@ -120,7 +121,7 @@ export function PollSettingsClient({ guildId }: PollSettingsClientProps) {
                             value={channelId}
                             onChange={setChannelId}
                         />
-                        <p className="text-caption text-muted-foreground italic">
+                        <p className="text-caption text-muted-foreground">
                             Le salon où les nouveaux sondages seront publiés automatiquement si l'option est cochée lors de la création.
                         </p>
                     </div>
@@ -131,7 +132,7 @@ export function PollSettingsClient({ guildId }: PollSettingsClientProps) {
                             <Users className="w-3.5 h-3.5 text-info" />
                             Rôles autorisés pour les mentions (Whitelist)
                         </Label>
-                        <p className="text-caption text-muted-foreground italic mb-2">
+                        <p className="text-caption text-muted-foreground mb-2">
                             Définissez quels rôles Discord les créateurs de sondages peuvent mentionner lors de la publication.
                         </p>
                         <PingRolesSelector
@@ -142,17 +143,17 @@ export function PollSettingsClient({ guildId }: PollSettingsClientProps) {
                         />
                     </div>
 
-                    <div className="pt-4 flex items-center justify-between border-t border-border">
+                    <div className="pt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border">
                         <div className="flex items-center gap-2 text-warning/80">
                             <AlertTriangle className="w-4 h-4" />
-                            <span className="text-caption font-medium uppercase tracking-wider">
+                            <span className="text-caption font-medium uppercase tracking-wide">
                                 Vérifiez que le bot a les droits d'écriture
                             </span>
                         </div>
                         <Button
                             onClick={handleSave}
                             disabled={isPending}
-                            className="bg-info hover:bg-info text-info-foreground min-w-[140px]"
+                            className="da-sondages-btn-main bg-info hover:bg-info text-info-foreground min-w-[140px]"
                         >
                             {isPending ? (
                                 <Loader2 className="w-4 h-4 animate-spin mr-2" />
@@ -160,18 +161,18 @@ export function PollSettingsClient({ guildId }: PollSettingsClientProps) {
                                 <Save className="w-4 h-4 mr-2" />
                             )}
                             Sauvegarder
-                            {hasUnsavedChanges && !isPending && <span className="ml-2 w-2 h-2 rounded-full bg-white animate-pulse" title="Modifications non sauvegardées" />}
+                            {hasUnsavedChanges && !isPending && <span className="ml-2 w-2 h-2 rounded-full bg-warning" title="Modifications non sauvegardées" />}
                         </Button>
                     </div>
                 </CardContent>
             </Card>
 
             {/* Help Card */}
-            <Card className="bg-info/5 border-info/10">
+            <Card className="da-sondages-panel bg-info/5 border-info/10">
                 <CardContent className="p-4 flex gap-3">
-                    <div className="p-2 bg-info/20 rounded-lg shrink-0 h-fit">
-                        <Hash className="w-4 h-4 text-info" />
-                    </div>
+                    <span className="da-sondages-icon p-2 rounded-lg shrink-0 h-fit">
+                        <Hash className="w-4 h-4" />
+                    </span>
                     <div className="space-y-1">
                         <h4 className="text-sm font-medium text-info">Comment choisir un salon ?</h4>
                         <p className="text-xs text-info/70 leading-relaxed">

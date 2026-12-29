@@ -532,14 +532,17 @@ export async function pruneDeadDofusbookBuild(
         if (!guildConfig) return { success: false, error: "Guilde introuvable" };
 
         const url = parsed.data.buildUrl.trim();
-        // Fail-closed : un simple signal client (même propriétaire/admin) ne suffit JAMAIS à
-        // supprimer un build. Seul un 404/410 confirmé par un appel serveur au relais fait foi
-        // (403/429/5xx = challenge/blocage → on conserve et on réessaiera plus tard).
+        // Fail-closed : un simple signal client ne suffit pas à supprimer un build. Un 404/410
+        // confirmé par un appel serveur au relais fait foi ; pendant un blocage 403/429/5xx
+        // (challenge Cloudflare), seul un **admin** explicitement à l'origine du 404 navigateur
+        // peut nettoyer (jamais un simple membre ni un propriétaire sur simple signal).
         const numericId = await resolveDofusbookBuildId(url);
         if (!numericId) return { success: true, data: { removed: false } };
         const relay = await fetchDofusbookRawFromRelay(numericId);
-        if (!relay.ok && relay.notFound !== true) return { success: true, data: { removed: false } };
         if (relay.ok) return { success: true, data: { removed: false } };
+        const confirmedDead = !relay.ok && relay.notFound === true;
+        const isAdmin = Boolean(user.isAdmin || user.isSuperAdmin);
+        if (!confirmedDead && !isAdmin) return { success: true, data: { removed: false } };
 
         const rows = await db.galleryBuild.findMany({
             where: { guildId: guildConfig.id, url },

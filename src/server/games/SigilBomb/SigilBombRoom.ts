@@ -10,7 +10,6 @@ type GameState = "LOBBY" | "STARTING" | "PLAYING" | "GAME_END";
 interface Player {
     id: string; // Socket ID
     userId?: string;
-    discordId?: string; // NEW — Snowflake Discord ID for voice matching
     userName: string;
     userAvatar?: string;
     lives: number;
@@ -98,6 +97,15 @@ export class SigilBombRoom {
         this.id = config.id;
         this.guildId = config.guildId;
         this.loadDictionary();
+    }
+
+    public getGuildId(): string {
+        return this.guildId;
+    }
+
+    public restartByHost(socketId: string) {
+        if (this.hostId !== socketId) return;
+        this.resetToLobby();
     }
 
     // ── Unicode normalization ──────────────────────────────────────
@@ -216,7 +224,7 @@ export class SigilBombRoom {
     }
 
     // ── Join / Leave ──────────────────────────────────────────────
-    public join(socket: Socket, playerObj: any) {
+    public join(socket: Socket, playerObj: any): boolean {
         const existing = this.players.find((p) => p.userId === playerObj.userId);
         if (existing) {
             // Reconnection — update socket id
@@ -237,14 +245,13 @@ export class SigilBombRoom {
                 socket.emit("bomb:word-error", { 
                     message: "La salle est complète (Maximum 8 joueurs)." 
                 });
-                return;
+                return false;
             }
 
             const isSpectator = this.state !== "LOBBY" || !!playerObj.isSpectator;
             const newPlayer: Player = {
                 id: socket.id,
                 userId: playerObj.userId,
-                discordId: playerObj.discordId,
                 userName: playerObj.userName,
                 userAvatar: playerObj.userAvatar,
                 lives: this.config.startingLives,
@@ -266,6 +273,7 @@ export class SigilBombRoom {
 
         socket.join(this.id);
         this.syncState();
+        return true;
     }
 
     public leave(socketId: string) {
@@ -334,9 +342,37 @@ export class SigilBombRoom {
         }
     }
 
+    private sanitizeConfigUpdate(cfg: Partial<RoomConfig>): Partial<RoomConfig> {
+        const out: Partial<RoomConfig> = {};
+        if (typeof cfg.startingLives === "number" && Number.isInteger(cfg.startingLives)) {
+            out.startingLives = Math.min(9, Math.max(1, cfg.startingLives));
+        }
+        if (typeof cfg.turnTime === "number" && Number.isInteger(cfg.turnTime)) {
+            out.turnTime = Math.min(25, Math.max(5, cfg.turnTime));
+        }
+        if (cfg.dictionaryMode === "dofus" || cfg.dictionaryMode === "mixed" || cfg.dictionaryMode === "fr") {
+            out.dictionaryMode = cfg.dictionaryMode;
+        }
+        if (cfg.syllableDifficulty === "easy" || cfg.syllableDifficulty === "medium" || cfg.syllableDifficulty === "hard") {
+            out.syllableDifficulty = cfg.syllableDifficulty;
+        }
+        if (typeof cfg.minWordLength === "number" && Number.isInteger(cfg.minWordLength)) {
+            out.minWordLength = Math.min(12, Math.max(1, cfg.minWordLength));
+        }
+        if (typeof cfg.isSoloMode === "boolean") out.isSoloMode = cfg.isSoloMode;
+        if (typeof cfg.minTurnDuration === "number" && Number.isInteger(cfg.minTurnDuration)) {
+            out.minTurnDuration = Math.min(10, Math.max(1, cfg.minTurnDuration));
+        }
+        if (typeof cfg.suddenDeathEnabled === "boolean") out.suddenDeathEnabled = cfg.suddenDeathEnabled;
+        if (typeof cfg.suddenDeathExchanges === "number" && Number.isInteger(cfg.suddenDeathExchanges)) {
+            out.suddenDeathExchanges = Math.min(40, Math.max(5, cfg.suddenDeathExchanges));
+        }
+        return out;
+    }
+
     public updateConfig(socketId: string, cfg: Partial<RoomConfig>) {
         if (this.hostId !== socketId) return;
-        this.config = { ...this.config, ...cfg };
+        this.config = { ...this.config, ...this.sanitizeConfigUpdate(cfg) };
 
         // Handle bot
         if (this.config.isSoloMode) {
@@ -463,13 +499,14 @@ export class SigilBombRoom {
 
     public handleTyping(socketId: string, text: string) {
         if (this.state !== "PLAYING") return;
+        if (typeof text !== "string") return;
         const player = this.players.find(p => p.id === socketId);
         if (!player || player.isSpectator || player.lives <= 0) return;
 
         // Broadcast typing to everyone else
         this.io.to(this.id).emit("bomb:typing-update", {
             playerId: socketId,
-            text: text.substring(0, 30) // Limit length
+            text: text.replace(/[\r\n]+/g, " ").substring(0, 30)
         });
     }
 
@@ -810,7 +847,8 @@ export class SigilBombRoom {
             // ── Persist scores to DB (fire-and-forget, don't block the game loop) ──
             const guildId = this.guildId;
             const humanPlayers = participants.filter(p => !p.isBot && p.userId && p.userId !== 'bot');
-            if (humanPlayers.length > 0) {
+            // Solo contre bot exclu du classement (comme Sigil-Guesser).
+            if (!this.config.isSoloMode && humanPlayers.length > 1) {
                 Promise.all(humanPlayers.map(async (p) => {
                     const score = p.wordsFound;
                     const userId = p.userId!;
@@ -898,7 +936,19 @@ export class SigilBombRoom {
         this.io.to(this.id).emit("bomb:sync", {
             id: this.id,
             state: this.state,
-            players: this.players,
+            players: this.players.map((p) => ({
+                id: p.id,
+                userId: p.userId,
+                userName: p.userName,
+                userAvatar: p.userAvatar,
+                lives: p.lives,
+                isConnected: p.isConnected,
+                isSpectator: p.isSpectator,
+                wordsFound: p.wordsFound,
+                alphabet: p.alphabet,
+                isReady: p.isReady,
+                isBot: p.isBot,
+            })),
             hostId: this.hostId,
             config: this.config,
             currentSyllable: this.currentSyllable,

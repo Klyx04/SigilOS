@@ -121,6 +121,15 @@ describe("Marché 3.8 — Dracorune UI, carte, embed et potions", () => {
         expect(discord).toContain("dracoruneType: listing.dracoruneType");
     });
 
+    it("un objet simple n'hérite pas des lignes vides d'un lot précédent", () => {
+        const form = read("src/app/dashboard/[guildId]/marche/_components/market-create-client.tsx");
+        expect(form).toContain("const visibleComponents = useMemo(");
+        expect(form).toContain("components: kind === \"RESOURCE\"");
+        expect(form).toContain("visibleComponents.map((component) => ({");
+        expect(form).toContain("if (picked !== kind) setComponents([]);");
+        expect(form).toContain("marketComponentSchema.array().safeParse(visibleComponents)");
+    });
+
     it("le schéma, la migration et le serveur portent les 4 colonnes nullables", () => {
         const schema = read("prisma/schema.prisma");
         expect((schema.match(/dracoruneType\s+String\?/g) || []).length).toBeGreaterThanOrEqual(2);

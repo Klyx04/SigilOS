@@ -568,6 +568,16 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
      *  Lot multiple — objets du lot vus par le moteur pur (`BundleItemInput`) :
      * le prix par objet vit dans `components[].priceKamas`.
      */
+    /**
+     * Ressources réellement nommées : une ligne vide héritée d'un changement de
+     * nature (lot → objet, lot → ressources) ne doit jamais bloquer la validation
+     * ni partir au serveur.
+     */
+    const visibleComponents = useMemo(
+        () => components.filter((component) => component.name.trim().length > 0),
+        [components]
+    );
+
     const bundleItems: BundleItemInput[] = useMemo(
         () =>
             components.map((component) => ({
@@ -634,8 +644,8 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
                 if (transcendenceConflicts.length > 0) return ["Règle le conflit de Transcendance pour continuer."];
                 return [];
             }
-            if (components.length === 0) return ["Ajoute au moins une ressource au lot pour continuer."];
-            const componentsParsed = marketComponentSchema.array().safeParse(components);
+            if (visibleComponents.length === 0) return ["Ajoute au moins une ressource au lot pour continuer."];
+            const componentsParsed = marketComponentSchema.array().safeParse(visibleComponents);
             if (!componentsParsed.success) {
                 return [describeMarketIssue(componentsParsed.error.issues[0]).message];
             }
@@ -803,16 +813,18 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
             itemIconUrl: isObjectListing ? item?.iconUrl ?? null : null,
             itemLevel: isObjectListing ? item?.level ?? null : null,
             itemTypeName: isObjectListing ? item?.typeName ?? null : null,
-            quantity: kind === "RESOURCE" && components.length === 1 ? components[0].quantity : null,
-            unitLabel: kind === "RESOURCE" && components.length === 1 ? components[0].unitLabel : null,
+            quantity: kind === "RESOURCE" && visibleComponents.length === 1 ? visibleComponents[0].quantity : null,
+            unitLabel: kind === "RESOURCE" && visibleComponents.length === 1 ? visibleComponents[0].unitLabel : null,
             minQuantity: kind === "RESOURCE" ? parseKamas(minQuantity) ?? null : null,
-            components: components.map((component) => ({
-                dofusDbItemId: component.dofusDbItemId,
-                name: component.name,
-                iconUrl: component.iconUrl,
-                quantity: component.quantity,
-                unitLabel: component.unitLabel,
-            })),
+            components: kind === "RESOURCE"
+                ? visibleComponents.map((component) => ({
+                      dofusDbItemId: component.dofusDbItemId,
+                      name: component.name.trim(),
+                      iconUrl: component.iconUrl,
+                      quantity: component.quantity,
+                      unitLabel: component.unitLabel,
+                  }))
+                : [],
             stats: declarableStats.map((stat) => ({
                 effectId: stat.effectId,
                 characteristic: stat.characteristic,
@@ -922,7 +934,7 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
                 kind === "BUNDLE"
                     ? components.map((c) => c.name.trim()).filter(Boolean).slice(0, 3).join(", ")
                     : kind === "RESOURCE"
-                      ? (components[0]?.name.trim() || "")
+                      ? (visibleComponents[0]?.name.trim() || "")
                       : (item?.name || "");
             const candidate = (kind === "BUNDLE" && fallback ? `Lot : ${fallback}` : fallback).trim();
             if (candidate.length < 3) {
@@ -945,6 +957,9 @@ export function MarketCreateClient({ guildId, initial = null, natureIcons }: Mar
                     kind={kind}
                     icons={natureIcons}
                     onPick={(picked) => {
+                        // Changer de nature repart d'une liste propre : des lignes
+                        // vides d'un lot précédent ne doivent pas bloquer un objet simple.
+                        if (picked !== kind) setComponents([]);
                         setKind(picked);
                         //  Lot multiple — on part directement sur **2 objets**
                         // (le minimum du lot) : plus besoin de cliquer « Ajouter un

@@ -157,10 +157,14 @@ export function ZoneLocationCard({
         setFailedTiles((prev) => (prev.has(index) ? prev : new Set(prev).add(index)));
 
     return (
-        <div className={cn("group overflow-hidden rounded-xl border border-border bg-surface/60", className)}>
-            <div className="flex items-center gap-2 border-b border-border px-4 py-2.5 text-sm font-semibold text-foreground">
-                <MapPin size={14} className="text-amber-500" />
-                {title}
+        <div
+            data-da="wakfu"
+            data-block="emeraude"
+            className={cn("da-portal da-map-root da-map-panel group overflow-hidden", className)}
+        >
+            <div className="da-map-head">
+                <MapPin size={14} className="text-warning" aria-hidden="true" />
+                <span className="da-map-title">{title}</span>
             </div>
             {grid ? (
                 <a href={mapHref || grid.mapHref} className="block" title={openLabel}>
@@ -204,8 +208,7 @@ export function ZoneLocationCard({
                                 <polygon
                                     key={index}
                                     points={points}
-                                    fill="rgba(15, 23, 42, 0.32)"
-                                    stroke="rgba(15, 23, 42, 0.95)"
+                                    className="da-map-zone-fill da-map-zone-stroke"
                                     strokeWidth={2}
                                     strokeLinejoin="round"
                                 />
@@ -217,24 +220,24 @@ export function ZoneLocationCard({
                             style={{ left: `${grid.focusLeftPct}%`, top: `${grid.focusTopPct}%` }}
                         >
                             <span className="relative flex h-10 w-10 items-center justify-center">
-                                <span className="absolute inset-0 animate-ping rounded-full bg-amber-500/40" />
+                                <span className="absolute inset-0 animate-ping rounded-full bg-warning/40" />
                                 {markerIcon ? (
                                     // eslint-disable-next-line @next/next/no-img-element
                                     <img
                                         src={markerIcon}
                                         alt=""
                                         draggable={false}
-                                        className="relative h-9 w-9 animate-pulse object-contain drop-shadow-[0_0_8px_rgba(251,146,60,0.9)]"
+                                        className="relative h-9 w-9 animate-pulse object-contain "
                                     />
                                 ) : (
-                                    <span className="relative h-5 w-5 animate-pulse rounded-full border-2 border-amber-400 bg-amber-500/60" />
+                                    <span className="relative h-5 w-5 animate-pulse rounded-full border-2 border-warning bg-warning/60" />
                                 )}
                             </span>
                         </div>
                     </div>
-                    <div className="flex items-center justify-between gap-2 border-t border-border px-4 py-2.5 text-sm">
-                        <span className="truncate font-medium text-foreground/90">{placeName || title}</span>
-                        <span className="shrink-0 font-semibold text-amber-500 transition-colors group-hover:text-amber-400">
+                    <div className="da-map-footer">
+                        <span className="da-map-row-title">{placeName || title}</span>
+                        <span className="shrink-0 text-xs font-semibold text-warning transition-colors">
                             {openLabel} →
                         </span>
                     </div>

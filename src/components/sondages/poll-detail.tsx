@@ -14,8 +14,10 @@ import { PollParticipationFilter } from "./poll-participation-filter";
 import {
     BarChart3, Clock, Users, Lock, CheckCircle2, XCircle, ArrowLeft,
     Crown, Trash2, AlertTriangle, Edit2, Megaphone, Send, Info, ExternalLink,
-    Lightbulb, Wrench, PartyPopper, Target, Folder, UserX, CalendarClock,
+    UserX, CalendarClock,
 } from "lucide-react";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
+import { getPollCategoryIcon, getPollCategoryTone } from "./poll-category-icons";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { castVote, closePoll, deletePoll, getPollParticipationFilters } from "@/server/actions/poll-actions";
@@ -31,17 +33,16 @@ type PollCategory = "SUGGESTION" | "AMELIORATION" | "EVENT" | "MISSION" | "AUTRE
 type PollStatus = "DRAFT" | "ACTIVE" | "CLOSED" | "CANCELLED";
 
 /**
- * Catégories : **libellé + icône + ton du thème**, jamais d'emoji picto (le module portait cinq
- * placeholders `💡🔧🎉🎯📋`) et plus de champs morts (`gradient` / `glowColor` n'étaient lus nulle part).
+ * Catégories : **libellé local + icône et ton partagés** (`poll-category-icons.ts`),
+ * jamais d'emoji picto. Le mapping icône → catégorie vit à un seul endroit pour
+ * les tuiles, la carte et la fiche.
  */
-const CATEGORY_CONFIG: Record<string, {
-    label: string; icon: React.ElementType; color: string; barColor: string;
-}> = {
-    SUGGESTION: { label: "Suggestion", icon: Lightbulb, color: "text-info", barColor: "bg-info" },
-    AMELIORATION: { label: "Amélioration", icon: Wrench, color: "text-success", barColor: "bg-success" },
-    EVENT: { label: "Événement", icon: PartyPopper, color: "text-warning", barColor: "bg-warning" },
-    MISSION: { label: "Mission", icon: Target, color: "text-danger", barColor: "bg-danger" },
-    AUTRE: { label: "Autres", icon: Folder, color: "text-muted-foreground", barColor: "bg-muted-foreground" },
+const CATEGORY_LABELS: Record<string, string> = {
+    SUGGESTION: "Suggestion",
+    AMELIORATION: "Amélioration",
+    EVENT: "Événement",
+    MISSION: "Mission",
+    AUTRE: "Autres",
 };
 
 /** Avatar de secours : un seul jeton neutre (sept familles de palette en dur auparavant, pour rien). */
@@ -199,7 +200,7 @@ const PollOptionRow = memo(function PollOptionRow({
     return (
         <div
             className={cn(
-                "w-full rounded-lg border transition-colors duration-200 overflow-hidden",
+                "da-sondages-panel w-full rounded-lg border transition-colors duration-200 overflow-hidden",
                 "bg-surface p-4 md:p-5 space-y-3",
                 "[content-visibility:auto] [contain-intrinsic-size:auto_240px]",
                 isVoted
@@ -286,8 +287,13 @@ const PollOptionRow = memo(function PollOptionRow({
                                 )}
                             </Button>
                         ) : (
-                            <span className="text-[11px] font-medium text-muted-foreground px-3 py-1.5 rounded-md bg-surface border border-border">
-                                {isVoted ? "✓ Votre vote" : "Fermé"}
+                            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground px-3 py-1.5 rounded-md bg-surface border border-border">
+                                {isVoted ? (
+                                    <>
+                                        <CheckCircle2 className="w-3 h-3 text-success" aria-hidden="true" />
+                                        Votre vote
+                                    </>
+                                ) : "Fermé"}
                             </span>
                         )}
                     </div>
@@ -384,9 +390,13 @@ const PollOptionRow = memo(function PollOptionRow({
                                         +{visibleVotes.length - 8} autres
                                     </button>
                                 </DialogTrigger>
-                                <DialogContent className="max-w-md">
+                                <DialogContent
+                                    {...DA_DASHBOARD_SCOPE}
+                                    overlayClassName="da-modal-scrim"
+                                    className="da-modal da-portal max-w-md"
+                                >
                                     <DialogHeader>
-                                        <DialogTitle className="text-sm font-semibold">
+                                        <DialogTitle className="da-modal-title">
                                             Votants — {option.label}
                                         </DialogTitle>
                                         <p className="text-xs text-muted-foreground">
@@ -443,9 +453,13 @@ function ClosePollDialog({
                     Clôturer avec décision
                 </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-xl">
+            <DialogContent
+                {...DA_DASHBOARD_SCOPE}
+                overlayClassName="da-modal-scrim"
+                className="da-modal da-portal max-w-xl"
+            >
                 <DialogHeader className="mb-4">
-                    <DialogTitle className="flex items-center gap-3 text-success text-base font-semibold">
+                    <DialogTitle className="da-modal-title flex items-center gap-3 text-success">
                         <Megaphone className="w-4 h-4" />
                         Acter la décision
                     </DialogTitle>
@@ -462,10 +476,10 @@ function ClosePollDialog({
                         />
                     </div>
 
-                    <div className="p-4 rounded-md bg-[#5865F2]/5 border border-[#5865F2]/10 flex items-center justify-between">
+                    <div className="da-sondages-panel p-4 rounded-md bg-surface border border-border flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                            <div className="bg-[#5865F2]/20 p-2 rounded-md">
-                                <Megaphone className="w-4 h-4 text-[#5865F2]" />
+                            <div className="da-sondages-icon p-2 rounded-md">
+                                <Megaphone className="w-4 h-4" />
                             </div>
                             <div>
                                 <p className="text-sm font-medium text-foreground">Annonce Discord</p>
@@ -476,7 +490,7 @@ function ClosePollDialog({
                             disabled={!isDiscordConfigured}
                             checked={notifyDiscord}
                             onCheckedChange={setNotifyDiscord}
-                            className="data-[state=checked]:bg-[#5865F2]"
+                            className="data-[state=checked]:bg-success"
                         />
                     </div>
 
@@ -524,8 +538,9 @@ export function PollDetail({ poll, guildId, isAdmin, currentProfileId, hasMicro,
     const [activeTab, setActiveTab] = useState<"results" | "absent">("results");
     const router = useRouter();
 
-    const cat = CATEGORY_CONFIG[poll.category];
-    const CatIcon = cat.icon;
+    const catLabel = CATEGORY_LABELS[poll.category] ?? poll.category;
+    const catTone = getPollCategoryTone(poll.category);
+    const CatIcon = getPollCategoryIcon(poll.category);
     const isActive = poll.status === "ACTIVE";
     // Fin de vote : une seule règle de formatage (date + heure + écart), valable aussi clôturé.
     const pollEnd = formatPollEnd(poll.expiresAt);
@@ -693,7 +708,7 @@ export function PollDetail({ poll, guildId, isAdmin, currentProfileId, hasMicro,
     };
 
     return (
-        <div className="max-w-4xl mx-auto space-y-6">
+        <div className="da-sondages-detail max-w-4xl mx-auto space-y-6">
             {/* Retour + actions de gestion */}
             <div className="flex items-center justify-between gap-4 flex-wrap px-2">
                 <Link
@@ -738,20 +753,19 @@ export function PollDetail({ poll, guildId, isAdmin, currentProfileId, hasMicro,
             </div>
 
             {/* Main Content Card */}
-            {/* PERF : fond opaque, pas de backdrop-blur (recalculé à chaque frame
-                de scroll) ni de halo blur-[120px] décoratif. */}
+            {/* PERF : fond opaque, sans flou d'arrière-plan ni halo décoratif. */}
             <div className="relative">
-                <div className="relative overflow-hidden rounded-lg border border-border bg-surface">
+                <div className="da-sondages-panel relative overflow-hidden rounded-lg border border-border bg-surface">
                     <div className="p-6 md:p-8 space-y-8">
                         {/* Status + Category Row */}
                         <div className="flex items-center justify-between flex-wrap gap-4">
                             <div className={cn(
                                 "inline-flex items-center gap-2 px-3 py-1.5 rounded-md border text-caption font-medium uppercase tracking-wide",
-                                cat.color,
+                                catTone.text,
                                 "bg-surface border-border"
                             )}>
-                                <CatIcon className="w-3.5 h-3.5" />
-                                {cat.label}
+                                <CatIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                                {catLabel}
                             </div>
 
                             <div className="flex items-center gap-2 flex-wrap">
@@ -793,7 +807,7 @@ export function PollDetail({ poll, guildId, isAdmin, currentProfileId, hasMicro,
 
                         {/* Title & Description */}
                         <div className="space-y-4">
-                            <h1 className="text-2xl md:text-3xl font-semibold text-foreground tracking-tight max-w-2xl">
+                            <h1 className="da-title text-2xl md:text-3xl max-w-2xl">
                                 {poll.title}
                             </h1>
                             {poll.description && (
@@ -968,7 +982,7 @@ export function PollDetail({ poll, guildId, isAdmin, currentProfileId, hasMicro,
                                 isActive={isActive}
                                 isPending={isPending}
                                 isAnonymous={poll.isAnonymous}
-                                barColor={cat.barColor}
+                                barColor={catTone.bar}
                                 onVote={handleVote}
                                 visibleVotes={visibleVotesByOption[option.id] ?? option.votes}
                                 profileHref={profileHref}
@@ -1005,9 +1019,13 @@ export function PollDetail({ poll, guildId, isAdmin, currentProfileId, hasMicro,
             {/* Delete Confirmation (admin uniquement, comme `deletePoll`) */}
             {isAdmin && (
                 <Dialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
-                    <DialogContent className="max-w-md">
+                    <DialogContent
+                        {...DA_DASHBOARD_SCOPE}
+                        overlayClassName="da-modal-scrim"
+                        className="da-modal da-portal max-w-md"
+                    >
                         <DialogHeader>
-                            <DialogTitle className="flex items-center gap-3 text-danger text-base font-semibold">
+                            <DialogTitle className="da-modal-title flex items-center gap-3 text-danger">
                                 <AlertTriangle className="w-4 h-4" />
                                 Suppression définitive
                             </DialogTitle>

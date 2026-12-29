@@ -119,7 +119,7 @@ export function DatePollFields({
     };
 
     return (
-        <div className="rounded-lg border border-border bg-surface/60 p-4">
+        <div className="da-sondages-panel rounded-lg border border-border bg-surface p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
@@ -168,6 +168,7 @@ export function DatePollFields({
                                         maxLength={POST_DATE_POLL_OPTION_LABEL_MAX_LENGTH}
                                         onChange={(event) => updateOption(index, { label: event.target.value })}
                                         placeholder="Ex : Soirée donjons"
+                                        className="da-sondages-input"
                                     />
                                 </div>
                                 <Button
@@ -207,13 +208,13 @@ export function DatePollFields({
                                 value={String(value.durationHours)}
                                 onValueChange={(next) => onChange({ ...value, durationHours: Number(next) })}
                             >
-                                <SelectTrigger className="min-h-11">
+                                <SelectTrigger className="da-sondages-input min-h-11">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {POST_DATE_POLL_DURATION_PRESETS.map((preset) => (
                                         <SelectItem key={preset.hours} value={String(preset.hours)}>
-                                            {preset.emoji} {preset.label}
+                                            {preset.label}
                                         </SelectItem>
                                     ))}
                                 </SelectContent>

@@ -10,23 +10,13 @@ import { logger } from "@/lib/logger";
 // ---------------------------------------------------------------------------
 
 export const CATEGORY_LABELS = {
-    PASSAGE_DONJON: "Passage Donjon",
+    PASSAGE_DONJON: "Donjon",
     FORGEMAGIE: "Forgemagie",
     METIER: "Métier",
-    QUETE: "Quête",
+    QUETE: "Combat de quête / Dofus",
     OCRE: "Quête Ocre",
     TUTORAT: "Tutorat",
     AUTRE: "Autre",
-} as const;
-
-export const CATEGORY_EMOJIS = {
-    PASSAGE_DONJON: "⚔️",
-    FORGEMAGIE: "🔨",
-    METIER: "🛠️",
-    QUETE: "📜",
-    OCRE: "👑",
-    TUTORAT: "🎓",
-    AUTRE: "🔧",
 } as const;
 
 export const CATEGORY_COLORS_HEX = {

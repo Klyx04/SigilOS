@@ -1923,6 +1923,29 @@ export async function archiveThread(threadId: string): Promise<boolean> {
     }
 }
 
+/**
+ * Verrouille un fil (les membres ne peuvent plus y répondre) sans l'archiver :
+ * utilisé pour les sujets d'annonces du forum Services (« passage seulement »).
+ */
+export async function lockThread(threadId: string): Promise<boolean> {
+    const token = process.env.DISCORD_BOT_TOKEN;
+    if (!token) return false;
+    try {
+        const res = await fetchWithRetry(`/api/v10/channels/${threadId}`, {
+            method: "PATCH",
+            headers: {
+                Authorization: `Bot ${token}`,
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ locked: true }),
+        });
+        return res.ok;
+    } catch (error) {
+        logger.warn("[Discord] Error locking thread:", error);
+        return false;
+    }
+}
+
 export async function verifyDiscordSignature(
     request: Request,
     body: string

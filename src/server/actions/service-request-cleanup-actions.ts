@@ -82,7 +82,7 @@ export async function processInactiveServiceRequests(): Promise<{
             const discordGuildId = req.guild?.discordGuildId;
             const listingTitle = req.listing?.title || "service";
             const clientLabel =
-                req.clientProfile?.pseudoDofus || req.clientProfile?.discordNickname || "👤";
+                req.clientProfile?.pseudoDofus || req.clientProfile?.discordNickname || "Membre";
 
             // ── Clôture définitive : PENDING depuis >= PURGE_DAYS sans réponse ──
             if (daysSinceCreate >= PURGE_DAYS) {
@@ -100,7 +100,7 @@ export async function processInactiveServiceRequests(): Promise<{
                     await createNotification(
                         req.clientUserId,
                         NotificationType.SERVICE_REPLY,
-                        "❌ Demande de service supprimée",
+                        "Demande de service supprimée",
                         `Ta demande pour « ${listingTitle} » est restée sans réponse du passeur depuis ${PURGE_DAYS} jours et a donc été supprimée. Tu peux refaire une demande quand tu veux.`,
                         `/dashboard/${discordGuildId}/services?tab=demandes`,
                         discordGuildId,
@@ -128,12 +128,12 @@ export async function processInactiveServiceRequests(): Promise<{
                     const mention = clientDiscordId ? `<@${clientDiscordId}>` : sanitizeMentions(clientLabel);
                     const safeTitle = sanitizeMentions(listingTitle);
                     const content = isLast
-                        ? `⚠️ **DERNIER RAPPEL ${label} (J+${REMINDER_DAYS[nextIndex]})** — ${mention}, ta demande pour « ${safeTitle} » est sans réponse depuis ${REMINDER_DAYS[nextIndex]} jours. Sans réponse sous **${remainingDays} jours**, elle sera **supprimée automatiquement**.`
-                        : `⚠️ **${label} (J+${REMINDER_DAYS[nextIndex]})** — ${mention}, ta demande pour « ${safeTitle} » est toujours sans réponse. Elle sera **supprimée automatiquement dans ${remainingDays} jours** si aucun passeur ne répond.`;
+                        ? `DERNIER RAPPEL ${label} (J+${REMINDER_DAYS[nextIndex]}) — ${mention}, ta demande pour « ${safeTitle} » est sans réponse depuis ${REMINDER_DAYS[nextIndex]} jours. Sans réponse sous **${remainingDays} jours**, elle sera **supprimée automatiquement**.`
+                        : `${label} (J+${REMINDER_DAYS[nextIndex]}) — ${mention}, ta demande pour « ${safeTitle} » est toujours sans réponse. Elle sera **supprimée automatiquement dans ${remainingDays} jours** si aucun passeur ne répond.`;
                     await postServiceMessage(
                         channelId,
                         { content },
-                        `⚠️ Rappel — ${listingTitle}`
+                        `Rappel — ${listingTitle}`
                     ).catch(() => {});
                 }
 
@@ -142,7 +142,7 @@ export async function processInactiveServiceRequests(): Promise<{
                     await createNotification(
                         req.clientUserId,
                         NotificationType.SERVICE_REPLY,
-                        `⏳ ${isLast ? "Dernier rappel" : "Rappel"} avant suppression`,
+                        `${isLast ? "Dernier rappel" : "Rappel"} avant suppression`,
                         `Ta demande pour « ${listingTitle} » sera supprimée dans ${remainingDays} jours si aucun passeur ne répond.`,
                         `/dashboard/${discordGuildId}/services?tab=demandes`,
                         discordGuildId,

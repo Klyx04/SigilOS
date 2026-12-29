@@ -133,7 +133,7 @@ export function QuestPicker({ onSelect, value, disabled = false, showSubCategory
             {selected && (
                 <div className="flex items-center gap-2 flex-wrap">
                     <Badge variant="outline" className={selected.isManual ? "border-warning/30 text-warning text-caption" : "border-info/30 text-info text-caption"}>
-                        {selected.isManual ? "Saisie libre" : "DofusDB ✓"}
+                        {selected.isManual ? "Saisie libre" : "DofusDB"}
                     </Badge>
                     {selected.dofusdbUrl && (
                         <a
@@ -154,7 +154,7 @@ export function QuestPicker({ onSelect, value, disabled = false, showSubCategory
                 <div className="space-y-1.5">
                     <p className="text-caption font-bold text-muted-foreground">Type de combat (optionnel)</p>
                     <div className="flex gap-2">
-                        {([["COMBAT", "⚔️ Combat de quête"], ["TACTIQUE", "🧩 Combat tactique"]] as const).map(([val, label]) => (
+                        {([["COMBAT", "Combat de quête"], ["TACTIQUE", "Combat tactique"]] as const).map(([val, label]) => (
                             <button
                                 key={val}
                                 type="button"

@@ -14,11 +14,11 @@ const JOUR_COURTS: Record<string, string> = {
 };
 
 type SlotColors = { pill: string };
-const SLOT_STYLE: Record<string, SlotColors & { emoji: string; label: string }> = {
-    matin: { pill: "bg-warning/20 text-warning border-warning/30", emoji: "🌅", label: "Matin" },
-    midi: { pill: "bg-warning/20 text-warning border-warning/30", emoji: "☀️", label: "Aprèm" },
-    soir: { pill: "bg-accent/15 text-foreground border-accent/40", emoji: "🌙", label: "Soir" },
-    nuit: { pill: "bg-info/20 text-info border-info/30", emoji: "🌃", label: "Nuit" },
+const SLOT_STYLE: Record<string, SlotColors & { label: string }> = {
+    matin: { pill: "bg-warning/20 text-warning border-warning/30", label: "Matin" },
+    midi: { pill: "bg-warning/20 text-warning border-warning/30", label: "Aprèm" },
+    soir: { pill: "bg-accent/15 text-foreground border-accent/40", label: "Soir" },
+    nuit: { pill: "bg-info/20 text-info border-info/30", label: "Nuit" },
 };
 
 /** Résout le contenu d'un GlobalAvailability ou AvailabilityMap en map simple jour→slots[] */
@@ -91,7 +91,6 @@ export function AvailabilityPreview({ guildId }: AvailabilityPreviewProps) {
                             {(map![jour] || []).map((slot) => {
                                 const style = SLOT_STYLE[slot] || {
                                     pill: "bg-muted/40 text-muted-foreground border-border/40",
-                                    emoji: "🕐",
                                     label: slot,
                                 };
                                 return (
@@ -99,7 +98,7 @@ export function AvailabilityPreview({ guildId }: AvailabilityPreviewProps) {
                                         key={slot}
                                         className={`text-caption px-1.5 py-0.5 rounded border font-bold whitespace-nowrap ${style.pill}`}
                                     >
-                                        {style.emoji} {style.label}
+                                        {style.label}
                                     </span>
                                 );
                             })}

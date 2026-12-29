@@ -141,7 +141,7 @@ export function LoanForm({ open, onOpenChange, guildId, currentProfileId, isDisc
                 if (file.type.startsWith("image/")) {
                     e.preventDefault();
                     processFile(file);
-                    toast.info("Image collée depuis le presse-papier ! 📋");
+                    toast.info("Image collée depuis le presse-papier");
                 }
             }
         };
@@ -469,7 +469,7 @@ export function LoanForm({ open, onOpenChange, guildId, currentProfileId, isDisc
                                 disabled={loading || !borrower || !description.trim()}
                                 className="bg-accent px-6 font-bold text-accent-foreground hover:bg-accent/90"
                             >
-                                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "🤝 Enregistrer le prêt"}
+                                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Enregistrer le prêt"}
                             </Button>
                         </div>
                     </div>

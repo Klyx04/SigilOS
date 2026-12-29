@@ -7,6 +7,9 @@ import { createNotification } from "./notification-actions";
 import { sanitizeMentions } from "@/server/discord";
 import { patchServiceMessage, postServiceMessage } from "@/server/discord-services";
 import { resolveServiceRequestsChannelId } from "@/lib/service-discord";
+import { serviceClassIconUrl } from "@/lib/services/service-embeds";
+import { canSubmitFeedbackForRequest } from "@/lib/services/service-lifecycle";
+import { rateLimit } from "@/lib/ratelimit";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { ServiceCategory, NotificationType, NotificationCategory } from "@prisma/client";
@@ -15,27 +18,11 @@ import { sanitizeName } from "@/lib/security";
 import { getAppBaseUrl } from "@/lib/utils";
 
 const submitFeedbackSchema = z.object({
-    providerProfileId: z.string().min(1, "Prestataire requis"),
-    serviceListingId: z.string().optional().nullable(),
-    serviceRequestId: z.string().optional().nullable(),
-    serviceTitle: z.string().min(1, "Titre du service requis").max(100),
-    category: z.nativeEnum(ServiceCategory),
+    serviceRequestId: z.string().min(1, "Demande de service requise").max(80),
+    feedbackToken: z.string().min(1, "Jeton d'avis requis").max(200),
     rating: z.number().int().min(1).max(5),
     comment: z.string().max(280, "Commentaire limité à 280 caractères").optional().nullable(),
 });
-
-/**
- * Cinq notes possibles — **table constante**. Pas de `String.repeat` de longueur variable :
- * CodeQL `js/resource-exhaustion` ne peut pas prouver qu'une valeur utilisateur est bornée,
- * et une chaîne construite à partir d'elle reste un sink (alerte #136 du 21/11/2026).
- */
-const STAR_TEXT: Record<number, string> = {
-    1: "⭐",
-    2: "⭐⭐",
-    3: "⭐⭐⭐",
-    4: "⭐⭐⭐⭐",
-    5: "⭐⭐⭐⭐⭐",
-};
 
 export type ServiceFeedbackWithProvider = {
     id: string;
@@ -72,14 +59,16 @@ export type ProviderRanking = {
 };
 
 /**
- * Soumettre un avis client pour un prestataire de service
+ * Soumet un avis **uniquement** pour une demande clôturée, avec le jeton one-time
+ * émis à la clôture. Toutes les données (prestataire, titre, catégorie, annonce)
+ * sont dérivées de la demande côté serveur — jamais du payload client.
  */
 export async function submitServiceFeedback(
     guildId: string,
     rawInput: z.infer<typeof submitFeedbackSchema>
 ): Promise<ActionResponse<{ id: string }>> {
     const user = await getUserContext(guildId);
-    if (!user.isAuthenticated || !user.isMember || !user.id) {
+    if (!user.isAuthenticated || !user.isMember || !user.canViewServices || !user.id) {
         return { success: false, error: "Non autorisé" };
     }
 
@@ -88,9 +77,12 @@ export async function submitServiceFeedback(
         return { success: false, error: parsed.error.issues[0]?.message || "Données invalides" };
     }
 
-    const { providerProfileId, serviceListingId, serviceRequestId, serviceTitle, category, rating, comment } = parsed.data;
-    // Note affichée : table constante (voir STAR_TEXT), jamais une répétition variable.
-    const safeRating = Number.isFinite(rating) ? Math.trunc(rating) : 1;
+    const limited = await rateLimit(`service:feedback:${user.id}:${guildId}`, 5, 10 * 60_000);
+    if (!limited.success) {
+        return { success: false, error: "Trop d'avis envoyés — réessaie plus tard." };
+    }
+
+    const { serviceRequestId, feedbackToken, rating, comment } = parsed.data;
 
     try {
         const guildConfig = await db.guildConfig.findUnique({
@@ -103,32 +95,34 @@ export async function submitServiceFeedback(
             legacyNotifyChannelId: guildConfig.servicesNotifyChannelId,
         });
 
-        // Si lié à une demande de service, vérifier son statut
-        let linkedRequest: { id: string; discordMessageId: string | null; status: string } | null = null;
-        if (serviceRequestId) {
-            const req = await db.serviceRequest.findFirst({
-                where: { id: serviceRequestId, guildId: guildConfig.id },
-                include: { feedback: { select: { id: true } } },
-            });
-            if (!req) return { success: false, error: "Demande de service introuvable" };
-            if (req.clientUserId !== user.id) {
-                return { success: false, error: "Seul le client ayant formulé cette demande peut laisser un avis" };
-            }
-            if (req.feedback) {
-                return { success: false, error: "Un avis a déjà été soumis pour cette prestation" };
-            }
-            linkedRequest = { id: req.id, discordMessageId: req.discordMessageId, status: req.status };
-        }
-
-        // Vérifier que le profil du prestataire existe et appartient à cette guilde
-        const providerProfile = await db.userProfile.findFirst({
-            where: { id: providerProfileId, guildId: guildConfig.id },
-            include: { user: { select: { id: true, name: true } } },
+        const request = await db.serviceRequest.findFirst({
+            where: {
+                id: serviceRequestId,
+                guildId: guildConfig.id,
+                clientUserId: user.id,
+                feedbackToken,
+            },
+            include: {
+                feedback: { select: { id: true } },
+                listing: { select: { id: true, title: true, category: true } },
+                providerProfile: {
+                    select: {
+                        id: true,
+                        userId: true,
+                        pseudoDofus: true,
+                        discordNickname: true,
+                        classe: true,
+                        user: { select: { id: true, name: true, image: true } },
+                    },
+                },
+            },
         });
-        if (!providerProfile) return { success: false, error: "Prestataire introuvable" };
-
-        // Anti-auto-évaluation : impossible de se noter soi-même
-        if (providerProfile.userId === user.id) {
+        if (!request) return { success: false, error: "Demande introuvable ou jeton d'avis invalide" };
+        if (!canSubmitFeedbackForRequest(request.status)) {
+            return { success: false, error: "Un avis ne peut être déposé qu'après la clôture de la prestation." };
+        }
+        if (request.feedback) return { success: false, error: "Un avis a déjà été soumis pour cette prestation" };
+        if (request.providerProfile.userId === user.id) {
             return { success: false, error: "Tu ne peux pas t'évaluer toi-même !" };
         }
 
@@ -136,96 +130,158 @@ export async function submitServiceFeedback(
         const clientName = user.name || session?.user?.name || "Client";
         const clientAvatar = session?.user?.image || null;
 
-        const feedback = await db.serviceFeedback.create({
-            data: {
-                guildId: guildConfig.id,
-                providerProfileId,
-                clientUserId: user.id,
-                clientName,
-                clientAvatar,
-                serviceListingId: serviceListingId || null,
-                serviceRequestId: serviceRequestId || null,
-                serviceTitle: sanitizeName(serviceTitle, 100) || serviceTitle,
-                category,
-                rating,
-                comment: comment ? sanitizeName(comment, 280) : null,
-            },
+        const feedback = await db.$transaction(async (tx) => {
+            // Jeton one-time : consommation conditionnelle (garde d'état dans le WHERE).
+            const consumed = await tx.serviceRequest.updateMany({
+                where: { id: request.id, guildId: guildConfig.id, status: "CLOSED", feedbackToken },
+                data: { feedbackToken: null },
+            });
+            if (consumed.count === 0) throw new Error("FEEDBACK_TOKEN_USED");
+            return tx.serviceFeedback.create({
+                data: {
+                    guildId: guildConfig.id,
+                    providerProfileId: request.providerProfileId,
+                    clientUserId: user.id!,
+                    clientName,
+                    clientAvatar,
+                    serviceListingId: request.listingId,
+                    serviceRequestId: request.id,
+                    serviceTitle: sanitizeName(request.listing.title, 100) || request.listing.title,
+                    category: request.listing.category,
+                    rating,
+                    comment: comment ? sanitizeName(comment, 280) : null,
+                },
+            });
         });
 
-        // 1. Notification Dashboard pour le prestataire
         await createNotification(
-            providerProfile.userId,
+            request.providerProfile.userId,
             NotificationType.SERVICE_REPLY,
-            "⭐ Nouvel avis reçu !",
-            `${clientName} vous a attribué la note de ${safeRating}/5 pour "${serviceTitle}".`,
+            "Nouvel avis reçu",
+            `${clientName} vous a attribué la note de ${rating}/5 pour "${request.listing.title}".`,
             `/dashboard/${guildId}/services?tab=feedbacks`,
             guildId,
             NotificationCategory.SYSTEM
         ).catch(() => {});
 
-        // 2. Publication d'un embed Discord dans le salon de service de la guilde
-        const stars = STAR_TEXT[safeRating] ?? "⭐";
-        const providerName = providerProfile.pseudoDofus || providerProfile.discordNickname || providerProfile.user?.name || "Prestataire";
+        const providerName = request.providerProfile.pseudoDofus || request.providerProfile.discordNickname || request.providerProfile.user?.name || "Prestataire";
         const appUrl = getAppBaseUrl();
+        const classIcon = serviceClassIconUrl(request.providerProfile.classe, appUrl);
 
         if (requestsChannelId) {
-            // Si la demande avait un message Discord, on met à jour le message existant pour clore le cycle
-            if (linkedRequest?.discordMessageId) {
+            if (request.discordMessageId) {
                 try {
-                    await patchServiceMessage(
-                        requestsChannelId,
-                        linkedRequest.discordMessageId,
-                        {
-                            content: `⭐ **Avis client enregistré** — **${sanitizeMentions(clientName)}** a attribué ${stars} (${safeRating}/5) à **${sanitizeMentions(providerName)}** !`,
-                            components: [], // Supprime le bouton pour empêcher les doublons
-                        }
-                    );
+                    await patchServiceMessage(requestsChannelId, request.discordMessageId, {
+                        content: `Avis client enregistré — ${sanitizeMentions(clientName)} a attribué ${rating}/5 à ${sanitizeMentions(providerName)}.`,
+                        components: [],
+                    });
                 } catch (patchErr) {
                     logger.warn("[submitServiceFeedback] Discord patch failed", { error: patchErr });
                 }
             }
 
-            // Publication globale de l'avis dans le salon de service (texte **ou** forum :
-            // un forum n'accepte que des fils, la couche `discord-services` s'en charge).
             const reviewBody = {
-                content: `⭐ **Nouvel avis client** pour **${sanitizeMentions(providerName)}** !`,
+                content: `Nouvel avis client pour ${sanitizeMentions(providerName)}`,
                 embeds: [{
-                    title: `⭐ Avis Client — ${stars} (${safeRating}/5)`,
-                    description: `**${sanitizeMentions(clientName)}** a laissé un avis sur la prestation de **${sanitizeMentions(providerName)}** :`,
+                    title: `Avis client — ${rating}/5`,
+                    description: `${sanitizeMentions(clientName)} a laissé un avis sur la prestation de ${sanitizeMentions(providerName)} :`,
                     fields: [
-                        { name: "🛠️ Service", value: sanitizeMentions(serviceTitle), inline: true },
-                        { name: "⭐ Note", value: `${stars} **${safeRating}/5**`, inline: true },
-                        ...(comment ? [{ name: "💬 Commentaire", value: `"${sanitizeMentions(comment)}"`, inline: false }] : []),
+                        { name: "Service", value: sanitizeMentions(request.listing.title), inline: true },
+                        { name: "Note", value: `${rating}/5`, inline: true },
+                        ...(comment ? [{ name: "Commentaire", value: `"${sanitizeMentions(comment)}"`, inline: false }] : []),
                     ],
                     color: 0xf59e0b,
                     footer: { text: "SigilOS • Livre d'or des Services" },
                     url: `${appUrl}/dashboard/${guildId}/services?tab=feedbacks`,
+                    ...(classIcon ? { thumbnail: { url: classIcon } } : {}),
                 }],
             };
-            await postServiceMessage(
-                requestsChannelId,
-                reviewBody,
-                `⭐ Avis — ${providerName}`
-            ).catch((err) => logger.warn("[submitServiceFeedback] Discord broadcast failed", { error: err }));
+            await postServiceMessage(requestsChannelId, reviewBody, `Avis — ${providerName}`)
+                .catch((err) => logger.warn("[submitServiceFeedback] Discord broadcast failed", { error: err }));
         }
 
         revalidatePath(`/dashboard/${guildId}/services`);
         return { success: true, data: { id: feedback.id } };
     } catch (error) {
+        if (error instanceof Error && error.message.includes("FEEDBACK_TOKEN_USED")) {
+            return { success: false, error: "Un avis a déjà été soumis pour cette prestation" };
+        }
+        if (typeof error === "object" && error && "code" in error && (error as { code?: string }).code === "P2002") {
+            return { success: false, error: "Un avis a déjà été soumis pour cette prestation" };
+        }
         logger.error("[submitServiceFeedback]", error);
         return { success: false, error: "Erreur lors de l'enregistrement de l'avis" };
     }
 }
 
 /**
- * Récupérer tous les avis d'une guilde (ou pour un prestataire spécifique)
+ * Retrouve une demande par son jeton d'avis (deep-link/notification), sans dépendre
+ * de la pagination des 100 dernières demandes de la page Services.
  */
+export async function getServiceRequestForFeedback(
+    guildId: string,
+    token: string,
+): Promise<ActionResponse<{
+    id: string;
+    listingId: string;
+    listing: { title: string; category: ServiceCategory };
+    providerName: string;
+    feedbackToken: string;
+}>> {
+    try {
+        const user = await getUserContext(guildId);
+        if (!user.isAuthenticated || !user.isMember || !user.canViewServices || !user.id) {
+            return { success: false, error: "Accès refusé" };
+        }
+        const feedbackToken = typeof token === "string" ? token.trim() : "";
+        if (!feedbackToken || feedbackToken.length > 200) return { success: false, error: "Jeton invalide" };
+
+        const guildConfig = await db.guildConfig.findUnique({
+            where: { discordGuildId: guildId },
+            select: { id: true },
+        });
+        if (!guildConfig) return { success: false, error: "Guilde introuvable" };
+
+        const request = await db.serviceRequest.findFirst({
+            where: {
+                guildId: guildConfig.id,
+                clientUserId: user.id,
+                feedbackToken,
+                status: "CLOSED",
+                feedback: null,
+            },
+            include: {
+                listing: { select: { title: true, category: true } },
+                providerProfile: { select: { pseudoDofus: true, discordNickname: true, user: { select: { name: true } } } },
+            },
+        });
+        if (!request) return { success: false, error: "Demande introuvable ou déjà évaluée" };
+
+        return {
+            success: true,
+            data: {
+                id: request.id,
+                listingId: request.listingId,
+                listing: request.listing,
+                providerName: request.providerProfile.pseudoDofus || request.providerProfile.discordNickname || request.providerProfile.user?.name || "Prestataire",
+                feedbackToken,
+            },
+        };
+    } catch (error) {
+        logger.error("[getServiceRequestForFeedback]", error);
+        return { success: false, error: "Erreur interne" };
+    }
+}
+
 export async function getServiceFeedbacks(
     guildId: string,
     providerProfileId?: string
 ): Promise<ActionResponse<ServiceFeedbackWithProvider[]>> {
     try {
         const user = await getUserContext(guildId);
+        if (!user.isAuthenticated || !user.isMember || !user.canViewServices) {
+            return { success: false, error: "Accès refusé" };
+        }
         const guildConfig = await db.guildConfig.findUnique({
             where: { discordGuildId: guildId },
             select: { id: true },
@@ -260,11 +316,12 @@ export async function getServiceFeedbacks(
     }
 }
 
-/**
- * Calculer le classement de satisfaction des passeurs / artisans de la guilde
- */
 export async function getProviderRankings(guildId: string): Promise<ActionResponse<ProviderRanking[]>> {
     try {
+        const user = await getUserContext(guildId);
+        if (!user.isAuthenticated || !user.isMember || !user.canViewServices) {
+            return { success: false, error: "Accès refusé" };
+        }
         const guildConfig = await db.guildConfig.findUnique({
             where: { discordGuildId: guildId },
             select: { id: true },
@@ -272,7 +329,10 @@ export async function getProviderRankings(guildId: string): Promise<ActionRespon
         if (!guildConfig) return { success: false, error: "Guilde introuvable" };
 
         const feedbacks = await db.serviceFeedback.findMany({
-            where: { guildId: guildConfig.id },
+            where: {
+                guildId: guildConfig.id,
+                ...(user.isAdmin ? {} : { isModerated: false }),
+            },
             include: {
                 providerProfile: {
                     select: {

@@ -21,7 +21,7 @@ import { LoanForm } from "./loan-form";
 import { type ServiceListingWithProfile, type ServiceRequestWithDetails } from "@/server/actions/service-actions";
 import { CATEGORY_LABELS } from "@/server/actions/services-constants";
 import { type LoanWithProfiles } from "@/server/actions/loan-actions";
-import { type ServiceFeedbackWithProvider, type ProviderRanking } from "@/server/actions/service-feedback-actions";
+import { type ServiceFeedbackWithProvider, type ProviderRanking, getServiceRequestForFeedback } from "@/server/actions/service-feedback-actions";
 import { FeedbacksView } from "./feedbacks-view";
 import { FeedbackModal } from "./feedback-modal";
 import { ServiceRequestsView } from "./service-requests-view";
@@ -75,16 +75,15 @@ export function PassagesClient({
     const [tab, setTab] = useState<Tab>("services");
     const searchParams = useSearchParams();
     const router = useRouter();
+    const contactListingId = searchParams.get("contact");
 
     const [showServiceForm, setShowServiceForm] = useState(false);
     const [showLoanForm, setShowLoanForm] = useState(false);
     const [feedbackTarget, setFeedbackTarget] = useState<{
-        providerProfileId: string;
         providerName: string;
         serviceTitle: string;
-        serviceCategory: ServiceCategory;
-        serviceListingId?: string;
-        serviceRequestId?: string;
+        serviceRequestId: string;
+        feedbackToken: string;
     } | null>(null);
     const tabsRef = useRef<HTMLDivElement>(null);
 
@@ -107,23 +106,30 @@ export function PassagesClient({
 
         const feedbackParam = searchParams.get("feedback");
         if (feedbackParam) {
-            const found = requests.find(
-                (r) => r.feedbackToken === feedbackParam || r.id === feedbackParam || feedbackParam.startsWith(r.id)
-            );
-            if (found && !found.hasFeedback) {
+            const found = requests.find((r) => r.feedbackToken === feedbackParam);
+            if (found && !found.hasFeedback && found.feedbackToken) {
                 setFeedbackTarget({
-                    providerProfileId: found.providerProfileId,
                     providerName: found.providerProfile?.pseudoDofus || found.providerProfile?.discordNickname || "Prestataire",
                     serviceTitle: found.listing.title,
-                    serviceCategory: found.listing.category,
-                    serviceListingId: found.listingId,
                     serviceRequestId: found.id,
+                    feedbackToken: found.feedbackToken,
                 });
+            } else {
+                // Au-delà des 100 dernières demandes chargées, lookup serveur par jeton.
+                getServiceRequestForFeedback(guildId, feedbackParam).then((res) => {
+                    if (!res.success || !res.data) return;
+                    setFeedbackTarget({
+                        providerName: res.data.providerName,
+                        serviceTitle: res.data.listing.title,
+                        serviceRequestId: res.data.id,
+                        feedbackToken: res.data.feedbackToken,
+                    });
+                }).catch(() => undefined);
             }
             // Nettoie l'URL pour ne pas rouvrir la modale à chaque rafraîchissement
             clearFeedbackParam();
         }
-    }, [searchParams, requests]);
+    }, [searchParams, requests, guildId]);
 
     const isMarketplaceDisabled = maintenance && !maintenance.serviceMarketplaceEnabled && !isAdmin;
     const isLoansDisabled = maintenance && !maintenance.serviceLoansEnabled && !isAdmin;
@@ -417,7 +423,7 @@ export function PassagesClient({
                                         guildId={guildId}
                                         currentProfileId={profileId}
                                         isAdmin={isAdmin}
-                                        servicesDiscordConfigured={servicesDiscordConfigured}
+                                        autoOpenContact={contactListingId === listing.id}
                                         onFeedbackClick={handleFeedbackClick}
                                     />
                                 ))}
@@ -437,14 +443,18 @@ export function PassagesClient({
                     isAdmin={isAdmin}
                     searchQuery={globalSearch}
                     onSearchQueryChange={setGlobalSearch}
-                    onLeaveFeedback={(req) => setFeedbackTarget({
-                        providerProfileId: req.providerProfileId,
-                        providerName: req.providerProfile?.pseudoDofus || req.providerProfile?.discordNickname || "Prestataire",
-                        serviceTitle: req.listing.title,
-                        serviceCategory: req.listing.category,
-                        serviceListingId: req.listingId,
-                        serviceRequestId: req.id,
-                    })}
+                    onLeaveFeedback={(req) => {
+                        if (!req.feedbackToken) {
+                            // Jeton absent (déjà consommé ou demande ancienne) : pas de faux bouton.
+                            return;
+                        }
+                        setFeedbackTarget({
+                            providerName: req.providerProfile?.pseudoDofus || req.providerProfile?.discordNickname || "Prestataire",
+                            serviceTitle: req.listing.title,
+                            serviceRequestId: req.id,
+                            feedbackToken: req.feedbackToken,
+                        });
+                    }}
                 />
             </div>
 
@@ -544,12 +554,10 @@ export function PassagesClient({
                         router.refresh();
                     }}
                     guildId={guildId}
-                    providerProfileId={feedbackTarget.providerProfileId}
                     providerName={feedbackTarget.providerName}
                     serviceTitle={feedbackTarget.serviceTitle}
-                    serviceCategory={feedbackTarget.serviceCategory}
-                    serviceListingId={feedbackTarget.serviceListingId}
                     serviceRequestId={feedbackTarget.serviceRequestId}
+                    feedbackToken={feedbackTarget.feedbackToken}
                 />
             )}
         </div>

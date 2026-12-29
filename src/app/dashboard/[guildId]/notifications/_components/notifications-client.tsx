@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useTransition } from "react";
 import { getAllNotifications, markAllAsRead, deleteNotification } from "@/server/actions/notification-actions";
-import { replyToServiceRequestAction } from "@/server/actions/service-actions";
+import { sendServiceReplyAction } from "@/server/actions/service-actions";
 import { NotificationType, NotificationCategory } from "@prisma/client";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -71,12 +71,11 @@ export function NotificationsClient({ guildId }: { guildId: string }) {
                 return;
             }
 
-            const res = await replyToServiceRequestAction(
+            const res = await sendServiceReplyAction(
                 guildId,
-                replyTo,
                 listingId,
                 replyText.trim(),
-                ""
+                { toUserId: replyTo }
             );
 
             if (res.success) {

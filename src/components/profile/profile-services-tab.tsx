@@ -37,7 +37,7 @@ export function ProfileServicesTab({ guildId, activeServices = [], readOnly = fa
     // Résout les icônes métiers/classes selon la catégorie du service
     const resolveProfessionIcons = (service: ActiveService): string[] => {
         const profs = service.professions || [];
-        if (service.category === "FORGEMAGIE" || service.category === "METIER") {
+        if (service.category === "FORGEMAGIE" || service.category === "METIER" || service.category === "PACK") {
             return profs.map(p => getJob(p)?.icon).filter(Boolean) as string[];
         }
         if (service.category === "TUTORAT") {

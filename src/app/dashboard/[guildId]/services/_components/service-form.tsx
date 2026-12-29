@@ -64,8 +64,9 @@ const OCRE_PACKS: { value: OcrePack; label: string }[] = [
 const VISIBLE_CATEGORIES: { key: ServiceCategory; label: string }[] = [
     { key: "PASSAGE_DONJON", label: "Donjon" },
     { key: "FORGEMAGIE", label: "Forgemagie" },
-    { key: "METIER", label: "Métier / Pack" },
-    { key: "QUETE", label: "Combat de quête / Dofus" },
+    { key: "METIER", label: "Métier" },
+    { key: "PACK", label: "Pack" },
+    { key: "COMBAT_QUETE", label: "Combat de quête" },
     { key: "OCRE", label: "Quête Ocre" },
     { key: "TUTORAT", label: "Tutorat" },
 ];
@@ -180,8 +181,8 @@ export function ServiceForm({ open, onOpenChange, guildId, editing = null }: Ser
             } else {
                 setTitle(`Forgemagie - ${selectedJobs.join(" & ")}`);
             }
-        } else if (category === "METIER") {
-            if (selectedMetierJob === "Éleveur") {
+        } else if (category === "METIER" || category === "PACK") {
+            if (category === "PACK" && selectedMetierJob === "Éleveur") {
                 const raceNames: string[] = [];
                 if (eleveurOptions.emeraude.active) raceNames.push("Passage Émeraude");
                 if (eleveurOptions.dragodinde.active) raceNames.push("Dragodinde");
@@ -190,15 +191,12 @@ export function ServiceForm({ open, onOpenChange, guildId, editing = null }: Ser
                 if (eleveurOptions.pack100.active) raceNames.push("Pack 100 naissances");
                 if (eleveurOptions.pack1000.active) raceNames.push("Pack 1000 naissances");
                 setTitle(raceNames.length > 0 ? "Éleveur — " + raceNames.join(" + ") : "Élevage de Montures");
+            } else if (category === "PACK") {
+                setTitle(selectedMetierJob ? `Pack - ${selectedMetierJob} (1→200)` : "Pack 1→200");
             } else {
-                const modeLabel = metierMode === "craft" ? "Craft sur commande" : "Pack 1→200";
-                if (!selectedMetierJob) {
-                    setTitle(`Artisanat - ${modeLabel}`);
-                } else {
-                    setTitle(`Artisanat - ${selectedMetierJob} (${modeLabel})`);
-                }
+                setTitle(selectedMetierJob ? `Artisanat - ${selectedMetierJob} (Craft sur commande)` : "Artisanat - Craft sur commande");
             }
-        } else if (category === "QUETE") {
+        } else if (category === "COMBAT_QUETE") {
             if (!questSelection) {
                 setTitle("");
                 return;
@@ -220,7 +218,7 @@ export function ServiceForm({ open, onOpenChange, guildId, editing = null }: Ser
                 setTitle(`${prefix} - ${activeOpts.join(" & ")}`);
             }
         }
-    }, [category, dungeonSelection, selectedJobs, metierMode, selectedMetierJob, questSelection, ocrePack, tutoratBases, tutoratAvance, tutoratStuff, tutoratClasses]);
+    }, [category, dungeonSelection, selectedJobs, selectedMetierJob, questSelection, ocrePack, eleveurOptions, tutoratBases, tutoratAvance, tutoratStuff, tutoratClasses]);
 
     const resetForm = () => {
         setStep(1);
@@ -251,7 +249,7 @@ export function ServiceForm({ open, onOpenChange, guildId, editing = null }: Ser
         setStep(2);
         setHydrating(true);
         try {
-            const listingCategory = listing.category;
+            const listingCategory: ServiceCategory = listing.category === "QUETE" ? "COMBAT_QUETE" : listing.category;
             setCategory(listingCategory);
             setTitle(listing.title || "");
             setDescription(listing.description || "");
@@ -333,11 +331,11 @@ export function ServiceForm({ open, onOpenChange, guildId, editing = null }: Ser
                         iconUrl: listing.dofusItemIconUrl || "/api/assets-dofus/items/23002?icon=1",
                     });
                 }
-            } else if (listingCategory === "METIER") {
+            } else if (listingCategory === "METIER" || listingCategory === "PACK") {
                 const job = professions[0] || "";
                 const titleLower = (listing.title || "").toLowerCase();
                 setSelectedMetierJob(job);
-                setMetierMode(titleLower.includes("craft") ? "craft" : titleLower.includes("pack") ? "pack" : "craft");
+                setMetierMode(listingCategory === "PACK" ? "pack" : (titleLower.includes("pack") ? "pack" : "craft"));
                 if (job === "Éleveur") {
                     const findTier = (kw: string) => rawTiers.find((tier) => tier.label.toLowerCase().includes(kw));
                     const parseGen = (label: string): string | number => {
@@ -362,7 +360,7 @@ export function ServiceForm({ open, onOpenChange, guildId, editing = null }: Ser
                         pack1000: { active: Boolean(pack1000), price: pack1000?.price || "" },
                     });
                 }
-            } else if (listingCategory === "QUETE") {
+            } else if (listingCategory === "COMBAT_QUETE") {
                 if (listing.questName) {
                     const numericId = listing.questId && /^\d+$/.test(listing.questId)
                         ? Number(listing.questId)
@@ -431,11 +429,11 @@ export function ServiceForm({ open, onOpenChange, guildId, editing = null }: Ser
             toast.error("Sélectionnez au moins un métier FM.");
             return;
         }
-        if (category === "METIER" && !selectedMetierJob) {
-            toast.error("Sélectionnez un métier.");
+        if ((category === "METIER" || category === "PACK") && !selectedMetierJob) {
+            toast.error(category === "PACK" ? "Sélectionnez un métier ou Éleveur pour le pack." : "Sélectionnez un métier.");
             return;
         }
-        if (category === "QUETE" && !questSelection) {
+        if (category === "COMBAT_QUETE" && !questSelection) {
             toast.error("Sélectionnez une quête.");
             return;
         }
@@ -445,7 +443,7 @@ export function ServiceForm({ open, onOpenChange, guildId, editing = null }: Ser
         }
         
         // Validation for Éleveur (Breeder)
-        if (category === "METIER" && selectedMetierJob === "Éleveur") {
+        if (category === "PACK" && selectedMetierJob === "Éleveur") {
             const hasActive = Object.values(eleveurOptions).some(o => o.active);
             if (!hasActive) {
                 toast.error("Veuillez activer au moins une prestation d'élevage.");
@@ -507,7 +505,7 @@ export function ServiceForm({ open, onOpenChange, guildId, editing = null }: Ser
                 finalPriceTiers = ocrePrice.trim()
                     ? [{ label: OCRE_PACKS.find(p => p.value === ocrePack)?.label ?? ocrePack, price: ocrePrice.trim() }]
                     : null;
-            } else if (category === "METIER" && selectedMetierJob === "Éleveur") {
+            } else if (category === "PACK" && selectedMetierJob === "Éleveur") {
                 const tiers: PriceTier[] = [];
                 if (eleveurOptions.emeraude.active) {
                     tiers.push({ label: "Dofus Émeraude (accouplement/naissance)", price: eleveurOptions.emeraude.price.trim() });
@@ -560,7 +558,7 @@ export function ServiceForm({ open, onOpenChange, guildId, editing = null }: Ser
                 description: description.trim() || null,
                 price: (category === "OCRE"
                     ? OCRE_PACKS.find(p => p.value === ocrePack)?.label
-                    : (category === "METIER" && selectedMetierJob === "Éleveur")
+                    : (category === "PACK" && selectedMetierJob === "Éleveur")
                         ? "Prestations Élevage"
                         : category === "TUTORAT"
                             ? "Prestations Tutorat"
@@ -573,8 +571,8 @@ export function ServiceForm({ open, onOpenChange, guildId, editing = null }: Ser
                 dungeonImageUrl: category === "PASSAGE_DONJON" ? dungeonSelection?.dungeon.imageUrl || null : null,
                 selectedAchievements: selectedAchievementIds,
                 selectedAchievementNames,
-                questId: category === "QUETE" && questSelection?.questId ? String(questSelection.questId) : null,
-                questName: category === "QUETE" ? questSelection?.questName || null : null,
+                questId: category === "COMBAT_QUETE" && questSelection?.questId ? String(questSelection.questId) : null,
+                questName: category === "COMBAT_QUETE" ? questSelection?.questName || null : null,
                 dofusItemAnkamaId: category === "FORGEMAGIE" ? fmLinkedItem?.ankamaId || null : null,
                 dofusItemName: category === "FORGEMAGIE" ? fmLinkedItem?.name || null : null,
                 dofusItemIconUrl: category === "FORGEMAGIE" ? fmLinkedItem?.iconUrl || null : null,
@@ -588,7 +586,7 @@ export function ServiceForm({ open, onOpenChange, guildId, editing = null }: Ser
                     : null,
                 professions: category === "FORGEMAGIE"
                     ? (selectedJobs.length ? selectedJobs : null)
-                    : category === "METIER" && selectedMetierJob ? [selectedMetierJob]
+                    : (category === "METIER" || category === "PACK") && selectedMetierJob ? [selectedMetierJob]
                     : category === "TUTORAT" && tutoratClasses.length ? tutoratClasses
                     : null,
             };
@@ -666,7 +664,9 @@ export function ServiceForm({ open, onOpenChange, guildId, editing = null }: Ser
                                     const descs: Record<ServiceCategory, string> = {
                                         PASSAGE_DONJON: "Proposez des passages de boss avec gestion automatique des succès et tarifs flexibles.",
                                         FORGEMAGIE: "Proposez vos améliorations d'équipements, commandes d'exo ou over-max.",
-                                        METIER: "Offrez vos services de fabrication d'objets ou de livraison de packs niveau 1 à 200.",
+                                        METIER: "Offrez vos services de fabrication d'objets (artisanat sur commande).",
+                                        PACK: "Livrez des packs de montée niveau 1 à 200 ou des prestations d'élevage.",
+                                        COMBAT_QUETE: "Aidez d'autres membres de la guilde à valider leurs combats de quête et Dofus.",
                                         QUETE: "Aidez d'autres membres de la guilde à valider leurs quêtes Dofus principales.",
                                         OCRE: "Proposez des packs spécifiques d'archimonstres ou d'étapes de l'Éternelle Moisson.",
                                         AUTRE: "Proposez d'autres services libres.",
@@ -1019,34 +1019,15 @@ export function ServiceForm({ open, onOpenChange, guildId, editing = null }: Ser
                                 </div>
                             )}
 
-                            {/* METIER */}
-                            {category === "METIER" && (
+                            {/* METIER / PACK */}
+                            {(category === "METIER" || category === "PACK") && (
                                 <div className="space-y-4">
-                                    {selectedMetierJob !== "Éleveur" && (
-                                        <div className="flex gap-2 p-1 rounded-lg bg-surface border border-border">
-                                            {(["craft", "pack"] as const).map((mode) => (
-                                                <button
-                                                    key={mode}
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setMetierMode(mode);
-                                                        setPrice("");
-                                                    }}
-                                                    className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all duration-200 ${metierMode === mode
-                                                        ? "bg-info/25 border border-info/40 text-info"
-                                                        : "text-muted-foreground hover:text-foreground"
-                                                        }`}
-                                                >
-                                                    {mode === "craft" ? "Craft sur commande" : "Pack montée 1 → 200"}
-                                                </button>
-                                            ))}
-                                        </div>
-                                    )}
-
                                     <div className="space-y-2">
-                                        <Label className="text-muted-foreground text-xs font-bold">Sélectionner le métier *</Label>
+                                        <Label className="text-muted-foreground text-xs font-bold">
+                                            {category === "PACK" ? "Sélectionner le métier (ou Éleveur) *" : "Sélectionner le métier *"}
+                                        </Label>
                                         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                                            {DOFUS_JOBS.map((job) => (
+                                            {DOFUS_JOBS.filter((job) => category === "PACK" || job.name !== "Éleveur").map((job) => (
                                                 <button
                                                     key={job.id}
                                                     type="button"
@@ -1079,7 +1060,7 @@ export function ServiceForm({ open, onOpenChange, guildId, editing = null }: Ser
                                         />
                                     )}
 
-                                    {selectedMetierJob === "Éleveur" ? (
+                                    {category === "PACK" && selectedMetierJob === "Éleveur" ? (
                                         <div className="space-y-3 border-t border-border pt-4">
                                             <Label className="text-muted-foreground text-xs font-bold block mb-1">Prestations de l'Éleveur</Label>
 
@@ -1422,8 +1403,8 @@ export function ServiceForm({ open, onOpenChange, guildId, editing = null }: Ser
                                 </div>
                             )}
 
-                            {/* QUETE */}
-                            {category === "QUETE" && (
+                            {/* COMBAT DE QUETE */}
+                            {category === "COMBAT_QUETE" && (
                                 <div className="space-y-4">
                                     <div className="space-y-2">
                                         <Label className="text-muted-foreground text-xs font-bold">Sélectionner la quête *</Label>
@@ -1710,7 +1691,7 @@ export function ServiceForm({ open, onOpenChange, guildId, editing = null }: Ser
                             )}
 
                             {/* Description for non-Quete categories */}
-                            {category !== "QUETE" && (
+                            {category !== "COMBAT_QUETE" && (
                                 <div className="space-y-2">
                                     <Label className="text-muted-foreground text-xs font-bold">Remarque / Détails</Label>
                                     <Input

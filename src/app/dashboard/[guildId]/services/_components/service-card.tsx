@@ -28,6 +28,8 @@ const CATEGORY_TEXT: Record<ServiceCategory, string> = {
     PASSAGE_DONJON: "text-info",
     FORGEMAGIE: "text-warning",
     METIER: "text-success",
+    PACK: "text-success",
+    COMBAT_QUETE: "text-info",
     QUETE: "text-info",
     OCRE: "text-warning",
     TUTORAT: "text-info",
@@ -207,7 +209,7 @@ export const ServiceCard = memo(function ServiceCard({ listing, guildId, current
         price: listing.price,
     });
     const hasDedicatedTitle = (listing.category === "PASSAGE_DONJON" && Boolean(listing.dungeonName))
-        || (listing.category === "QUETE" && Boolean(listing.questName));
+        || ((listing.category === "COMBAT_QUETE" || listing.category === "QUETE") && Boolean(listing.questName));
 
     const handleDelete = async () => {
         if (!confirm("Supprimer cette annonce ?")) return;
@@ -282,15 +284,15 @@ export const ServiceCard = memo(function ServiceCard({ listing, guildId, current
             )}
 
             {/* Quête (uniquement Quête) */}
-            {listing.category === "QUETE" && listing.questName && (
+            {(listing.category === "COMBAT_QUETE" || listing.category === "QUETE") && listing.questName && (
                 <div className="flex items-center gap-2">
-                    <CategoryIcon category="QUETE" className="h-5 w-5" />
+                    <CategoryIcon category="COMBAT_QUETE" className="h-5 w-5" />
                     <h3 className="text-lg font-bold text-foreground leading-tight">{listing.questName}</h3>
                 </div>
             )}
 
             {/* Breeder Profession Decorative Banner — races réellement sélectionnées (priceTiers) */}
-            {listing.category === "METIER" && (listing.professions as string[] | null)?.includes("Éleveur") && (() => {
+            {(listing.category === "METIER" || listing.category === "PACK") && (listing.professions as string[] | null)?.includes("Éleveur") && (() => {
                 const tiers = (listing.priceTiers as { label: string; price: string }[] | null) || [];
                 const tierLabels = tiers.map(t => t.label.toLowerCase());
                 const has = (k: string) => tierLabels.some(l => l.includes(k));
@@ -384,7 +386,7 @@ export const ServiceCard = memo(function ServiceCard({ listing, guildId, current
             ) : null}
 
             {/* ── METIER Professions ── */}
-            {listing.category === "METIER" && (listing.professions as string[] | null)?.length ? (
+            {(listing.category === "METIER" || listing.category === "PACK") && (listing.professions as string[] | null)?.length ? (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                     {(listing.professions as string[]).map((prof) => {
                         const jobDef = getJob(prof);

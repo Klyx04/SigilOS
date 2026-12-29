@@ -77,7 +77,7 @@ export default async function ServicesPage({ params }: { params: Promise<{ guild
                     description="Commandez des services, empruntez du kamas et partagez vos avis."
                     icon={ConciergeBell}
                     backHref={`/dashboard/${guildId}`}
-                    sceneSrc="/assets/illustrations/guilde/entete-guilde.webp"
+                    sceneSrc="/assets/illustrations/services/entete-services.webp"
                     className="da-services-header"
                     actions={
                         <div className="flex items-center h-9 overflow-hidden rounded-lg border border-border bg-surface/40">

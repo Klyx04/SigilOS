@@ -8115,7 +8115,6 @@ html.light [data-da="wakfu"].da-sidebar .da-side-medallion {
   text-decoration: none;
 }
 .da-side-links a:hover { color: var(--da-acc-ink); }
-.da-side-links svg { display: none; }
 .da-side-resize:hover { background: color-mix(in srgb, var(--da-acc) 55%, transparent); }
 
 [data-da="wakfu"].da-sidebar :focus-visible,

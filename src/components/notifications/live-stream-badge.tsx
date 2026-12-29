@@ -138,7 +138,7 @@ export function LiveStreamBadge({ guildId }: { guildId: string }) {
             <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
                 <DialogContent
                     {...DA_DASHBOARD_SCOPE}
-                    className="da-modal da-portal grid max-h-[calc(100dvh-2rem)] w-[min(calc(100vw-2rem),26rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0"
+                    className="da-modal da-portal grid max-h-[calc(100dvh-2rem)] w-[min(420px,calc(100vw-2rem))] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0"
                 >
                     <div className="da-modal-head flex-row items-center gap-3 pr-10">
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-danger">

@@ -418,12 +418,15 @@ export function ProfileBentoGrid({
     };
 
     const handleAvailabilitySave = async (availability: GlobalAvailability) => {
+        const previous = localProfile.availability;
         setLocalProfile(prev => ({ ...prev, availability: availability as any }));
         const res = await updateAvailability({ guildId, availability, targetUserId });
         if (res.success) {
             toast.success("Disponibilités mises à jour");
         } else {
+            setLocalProfile(prev => ({ ...prev, availability: previous as any }));
             toast.error(res.error || "Erreur");
+            throw new Error(res.error || "Erreur");
         }
     };
 

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import Image from "next/image";
-import { getISOWeek, getYear } from "date-fns";
+import { getWeekKey } from "@/lib/planning-availability";
 
 import { getUserContext } from "@/server/actions/user-actions";
 import { getUserProfileSummary } from "@/server/actions/profile-actions";
@@ -81,8 +81,7 @@ export default async function DashboardPage({
     // le pop-up de bienvenue suffit à son arrivée ; le rappel hebdo reprend ensuite.
     // JAMAIS non plus si : onboarding en cours, module inactif, pas de permission,
     // semaine déjà remplie ou déjà dismissée cette semaine sur n'importe quel appareil.
-    const now = new Date();
-    const currentWeekKey = `${getYear(now)}-W${String(getISOWeek(now)).padStart(2, "0")}`;
+    const currentWeekKey = getWeekKey(new Date());
     const profileAvail = (profile as any)?.availability as Record<string, any> | undefined;
     const isDismissedThisWeek = profileAvail?.dismissedWeek === currentWeekKey;
 

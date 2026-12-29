@@ -46,7 +46,7 @@ export default async function MarketMySpacePage({ params }: { params: Promise<{ 
                 title="Mon espace"
                 description="Tes annonces en cours et tes archives. Publie, retire, renouvelle ou supprime sans quitter cette page."
                 icon={Boxes}
-                sceneSrc="/assets/illustrations/guilde/entete-guilde.webp"
+                sceneSrc="/assets/illustrations/marche/entete-marche.webp"
                 className="da-services-header da-marche-header"
                 gouache
                 backHref={`/dashboard/${guildId}/marche`}

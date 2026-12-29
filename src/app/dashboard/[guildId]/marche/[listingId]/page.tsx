@@ -97,7 +97,7 @@ export default async function MarketListingPage({
                         : `Annonce ${listing.type === "RESOURCE" ? "de ressources" : "d'équipement"} · publiée sur le marché de la guilde`
                 }
                 icon={Store}
-                sceneSrc="/assets/illustrations/guilde/entete-guilde.webp"
+                sceneSrc="/assets/illustrations/marche/entete-marche.webp"
                 className="da-services-header da-marche-header"
                 gouache
                 backHref={`/dashboard/${guildId}/marche`}

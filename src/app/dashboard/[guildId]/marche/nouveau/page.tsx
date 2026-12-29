@@ -88,7 +88,7 @@ export default async function MarketCreatePage({ params }: { params: Promise<{ g
                 title="Publier une annonce"
                 description="Comme à l'hôtel des ventes : tu exposes ton objet ou ton lot, tu fixes ton prix, et l'échange se conclut en jeu."
                 icon={Store}
-                sceneSrc="/assets/illustrations/guilde/entete-guilde.webp"
+                sceneSrc="/assets/illustrations/marche/entete-marche.webp"
                 className="da-services-header da-marche-header"
                 gouache
                 backHref={`/dashboard/${guildId}/marche`}

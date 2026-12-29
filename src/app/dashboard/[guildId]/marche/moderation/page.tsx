@@ -44,7 +44,7 @@ export default async function MarketModerationPage({ params }: { params: Promise
                 title="Modération du marché"
                 description="Dossiers de signalement, annonces retirées, retrait et restauration. Chaque décision est journalisée dans l'audit de l'annonce."
                 icon={ShieldAlert}
-                sceneSrc="/assets/illustrations/guilde/entete-guilde.webp"
+                sceneSrc="/assets/illustrations/marche/entete-marche.webp"
                 className="da-services-header da-marche-header"
                 gouache
                 backHref={`/dashboard/${guildId}/marche`}

@@ -180,7 +180,7 @@ export default async function MarketListingEditPage({
                 title="Modifier l'annonce"
                 description="Corrige l'objet, le jet, les quantités ou le prix. L'échange se conclut toujours en jeu."
                 icon={Pencil}
-                sceneSrc="/assets/illustrations/guilde/entete-guilde.webp"
+                sceneSrc="/assets/illustrations/marche/entete-marche.webp"
                 className="da-services-header da-marche-header"
                 gouache
                 backHref={`/dashboard/${guildId}/marche/${listingId}`}

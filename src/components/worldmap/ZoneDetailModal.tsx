@@ -1,11 +1,11 @@
 'use client';
-// dark-locked — module volontairement sombre (V2 Dual-Theme Phase 2C) : ne PAS utiliser les tokens thème-aware ici (voir memo 21/08 + prompt 22/08).
 
 import React, { useState, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Swords, ShieldAlert, ChevronDown, Loader2, MapPin, Ghost, Sparkles, Info, ChevronUp, Coins, ExternalLink, Map, Layers, Search, Users } from 'lucide-react';
+import { Swords, ShieldAlert, ChevronDown, Loader2, MapPin, Ghost, Sparkles, Info, ChevronUp, Coins, ExternalLink, Map, Layers, Search, Users } from 'lucide-react';
+import { MapOverlayHeader } from './map-overlay-panel';
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { DocContent } from '../doc/doc-content';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -220,31 +220,19 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
         <Dialog open={isOpen} onOpenChange={(open) => { if (!open && !monsterFiche) onClose(); }}>
             <DialogContent 
                 showCloseButton={false} 
-                className="w-[95vw] max-w-6xl bg-[#080a10] border border-emerald-500/20 ring-1 ring-inset ring-white/[0.04] shadow-[0_50px_100px_rgba(0,0,0,0.9)] rounded-2xl md:rounded-[2rem] text-foreground p-0 overflow-hidden flex flex-col h-[min(850px,90vh)]"
+                overlayClassName="da-map-scrim"
+                data-da="wakfu"
+                data-block="emeraude"
+                className="da-portal da-map-panel flex h-[min(850px,90dvh)] w-[95vw] max-w-6xl flex-col overflow-hidden p-0 text-foreground"
             >
                 {/* En-tête — grammaire « landing » : eyebrow + titre + fermeture. */}
-                <div className="flex items-start gap-3 border-b border-border px-5 py-4 shrink-0">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface">
-                        <MapPin size={18} className="text-muted-foreground" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                        <p className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                            Zone analysée
-                            <span className="rounded-md border border-border bg-surface px-1.5 py-0.5 font-mono text-[11px] font-medium normal-case">
-                                [{position.displayX}, {position.displayY}]
-                            </span>
-                        </p>
-                        <h2 className="mt-0.5 truncate text-xl font-bold tracking-tight text-foreground">{zoneName}</h2>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        title="Fermer"
-                        className="shrink-0 rounded-lg border border-border p-2 text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
-                    >
-                        <X size={18} />
-                    </button>
-                </div>
+                <MapOverlayHeader
+                    icon={<MapPin size={18} aria-hidden="true" />}
+                    title={zoneName}
+                    subtitle={`Zone analysée · [${position.displayX}, ${position.displayY}]`}
+                    onClose={onClose}
+                    closeLabel="Fermer la fiche de zone"
+                />
 
                 {/* Content */}
                 <div className="flex-1 overflow-hidden flex flex-col">
@@ -258,20 +246,20 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex flex-col gap-5">
                                 {/* Barre d'onglets : un seul segment (verre dépoli), aucune couleur pleine. */}
                                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
-                                    <TabsList className="h-auto flex-wrap bg-surface border border-border p-1 gap-0.5">
-                                        <TabsTrigger value="tuile" className="rounded-md px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm flex items-center gap-2">
+                                    <TabsList className="da-map-tabs h-auto">
+                                        <TabsTrigger value="tuile" className="da-map-tab flex items-center gap-2">
                                             <img src="/assets/dofus/map-layers/icon-zones-on.png" alt="" className="w-3.5 h-3.5 object-contain" /> Tuile HD
                                         </TabsTrigger>
-                                        <TabsTrigger value="quetes" className="rounded-md px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm flex items-center gap-2">
+                                        <TabsTrigger value="quetes" className="da-map-tab flex items-center gap-2">
                                             <img src="/assets/dofus/icons/quest.png" alt="" className="w-3.5 h-3.5 object-contain" /> Quêtes
                                         </TabsTrigger>
-                                        <TabsTrigger value="archis" className="rounded-md px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm flex items-center gap-2">
+                                        <TabsTrigger value="archis" className="da-map-tab flex items-center gap-2">
                                             <img src="/assets/icons/ocre.png" alt="" className="w-3.5 h-3.5 object-contain" /> Archimonstres
                                         </TabsTrigger>
-                                        <TabsTrigger value="bounties" className="rounded-md px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm flex items-center gap-2">
+                                        <TabsTrigger value="bounties" className="da-map-tab flex items-center gap-2">
                                             <img src="/assets/avis/avitons.png" alt="" className="w-3.5 h-3.5 object-contain" /> Avis de recherche
                                         </TabsTrigger>
-                                        <TabsTrigger value="families" className="rounded-md px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm flex items-center gap-2">
+                                        <TabsTrigger value="families" className="da-map-tab flex items-center gap-2">
                                             <img src="/assets/dofus/game-icons/crossed-swords.png" alt="" className="w-3.5 h-3.5 object-contain" /> Familles
                                         </TabsTrigger>
                                     </TabsList>
@@ -290,7 +278,7 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                 <TabsContent value="tuile" className="m-0">
                                     <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
                                         {/* Tuile HD grande */}
-                                        <div className="lg:col-span-3 relative rounded-2xl overflow-hidden bg-black/60 border border-white/10 shadow-2xl" style={{ minHeight: '280px' }}>
+                                        <div className="lg:col-span-3 relative rounded-lg overflow-hidden bg-background/60 border border-border/10 " style={{ minHeight: '280px' }}>
                                             {resolvedMapId ? (
                                                 <>
                                                     <img
@@ -302,12 +290,12 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                             (e.target as HTMLImageElement).style.opacity = '0.2';
                                                         }}
                                                     />
-                                                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent pointer-events-none" />
-                                                    <div className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-black/80 backdrop-blur border border-white/20 text-[10px] font-black uppercase text-sky-400 tracking-widest">
+                                                    <div className="absolute inset-0 bg-gradient-to-t from-background/70 via-transparent to-transparent pointer-events-none" />
+                                                    <div className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-background/80  border border-border/20 text-[10px] font-bold uppercase text-info tracking-wide">
                                                         HD MAP
                                                     </div>
                                                     <div className="absolute bottom-3 left-3 flex items-center gap-2">
-                                                        <span className="px-3 py-1.5 rounded-xl bg-black/80 backdrop-blur border border-white/15 text-white/80 font-mono font-bold text-xs">
+                                                        <span className="px-3 py-1.5 rounded-xl bg-background/80  border border-border/15 text-foreground/80 font-mono font-bold text-xs">
                                                             [{position.displayX}, {position.displayY}]
                                                         </span>
                                                     </div>
@@ -323,7 +311,7 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                         {/* Infos rapides */}
                                         <div className="lg:col-span-2 flex flex-col gap-4">
                                             {/* Stats Zone */}
-                                            <div className="space-y-3 rounded-2xl border border-border bg-surface/60 p-4">
+                                            <div className="space-y-3 rounded-lg border border-border bg-surface/60 p-4">
                                                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Infos de la zone</p>
                                                 <div className="space-y-3">
                                                     <div className="flex items-center justify-between">
@@ -361,7 +349,7 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
 
                                             {/* Donjons de la zone */}
                                             {dungeons.length > 0 && (
-                                                <div className="p-4 rounded-2xl bg-surface/60 border border-border/80 space-y-3">
+                                                <div className="p-4 rounded-lg bg-surface/60 border border-border/80 space-y-3">
                                                     <p className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
                                                         <img src="/assets/dofus/map-layers/icon-dungeon-color.png" alt="" className="w-3.5 h-3.5 object-contain" /> Donjons
                                                     </p>
@@ -372,9 +360,9 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                                 type="button"
                                                                 onClick={() => onOpenDungeon?.(dj)}
                                                                 title={`Voir la fiche de ${dj.bossName || dj.name}`}
-                                                                className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-border/40 bg-background/50 p-2.5 text-left transition-all hover:border-amber-500/30 hover:bg-background/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                                className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-border/40 bg-background/50 p-2.5 text-left transition-all hover:border-warning/30 hover:bg-background/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                                             >
-                                                                <div className="w-8 h-8 rounded-lg bg-black/40 border border-border/60 flex items-center justify-center shrink-0 overflow-hidden">
+                                                                <div className="w-8 h-8 rounded-lg bg-background/40 border border-border/60 flex items-center justify-center shrink-0 overflow-hidden">
                                                                     {dj.imageUrl ? (
                                                                         <img src={dj.imageUrl} alt="" className="w-6 h-6 object-contain" />
                                                                     ) : (
@@ -429,7 +417,7 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                             <Loader2 size={16} className="animate-spin" /> Chargement des quêtes…
                                         </div>
                                     ) : quests.length === 0 ? (
-                                        <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border py-14 text-center">
+                                        <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border py-14 text-center">
                                             <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-surface">
                                                 <img src="/assets/dofus/icons/quest.png" alt="" className="h-6 w-6 object-contain opacity-60" />
                                             </div>
@@ -452,9 +440,9 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                     quest.stepOrder > 0 ? `Étape ${quest.stepOrder}` : null,
                                                 ].filter((part): part is string => Boolean(part));
                                                 return (
-                                                    <article key={quest.id} className="rounded-2xl border border-border/60 bg-surface/50 p-4 space-y-2">
+                                                    <article key={quest.id} className="rounded-lg border border-border/60 bg-surface/50 p-4 space-y-2">
                                                         <div className="flex items-start gap-3">
-                                                            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border/60 bg-black/40">
+                                                            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border/60 bg-background/40">
                                                                 {dofus?.imageUrl ? (
                                                                     <img src={dofus.imageUrl} alt="" className="h-7 w-7 object-contain" />
                                                                 ) : (
@@ -475,12 +463,12 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                                         <span className="text-xs font-bold text-foreground">{quest.name}</span>
                                                                     )}
                                                                     {quest.isDungeon && (
-                                                                        <span className="rounded border border-amber-500/20 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-400">
+                                                                        <span className="rounded border border-warning/20 bg-warning/10 px-1.5 py-0.5 text-[10px] font-semibold text-warning">
                                                                             Donjon
                                                                         </span>
                                                                     )}
                                                                     {quest.isOptional && (
-                                                                        <span className="rounded border border-border/60 bg-white/5 px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                                                                        <span className="rounded border border-border/60 bg-surface/5 px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
                                                                             Optionnelle
                                                                         </span>
                                                                     )}
@@ -534,15 +522,15 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                         return (
                                                             <div 
                                                                 key={archi.id} 
-                                                                className={`flex items-center gap-3 p-3 rounded-2xl border transition-all ${
+                                                                className={`flex items-center gap-3 p-3 rounded-lg border transition-all ${
                                                                     showGuildStatus 
                                                                         ? isMissing 
-                                                                            ? 'bg-rose-500/5 border-rose-500/15 hover:border-rose-500/30' 
-                                                                            : 'bg-emerald-500/5 border-emerald-500/15 hover:border-emerald-500/30'
-                                                                        : 'bg-surface/50 border-border/60 hover:border-amber-500/30'
+                                                                            ? 'bg-danger/5 border-danger/15 hover:border-danger/30' 
+                                                                            : 'bg-success/5 border-success/15 hover:border-success/30'
+                                                                        : 'bg-surface/50 border-border/60 hover:border-warning/30'
                                                                 }`}
                                                             >
-                                                                <div className="w-10 h-10 rounded-xl bg-black/40 border border-border/60 overflow-hidden flex items-center justify-center shrink-0">
+                                                                <div className="w-10 h-10 rounded-xl bg-background/40 border border-border/60 overflow-hidden flex items-center justify-center shrink-0">
                                                                     <img src={archi.image} alt="" className="w-8 h-8 object-contain" />
                                                                 </div>
                                                                 <div className="flex-1 min-w-0">
@@ -551,7 +539,7 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                                             type="button"
                                                                             onClick={() => setMonsterFiche({ slug: slugifyBossName(archi.name), name: archi.name })}
                                                                             title={`Ouvrir la fiche interne de ${archi.name}`}
-                                                                            className={`block max-w-full truncate text-left text-xs font-bold leading-tight hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${showGuildStatus ? (isMissing ? 'text-rose-400' : 'text-emerald-400') : 'text-foreground'}`}
+                                                                            className={`block max-w-full truncate text-left text-xs font-bold leading-tight hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${showGuildStatus ? (isMissing ? 'text-danger' : 'text-success') : 'text-foreground'}`}
                                                                         >
                                                                             {archi.name}
                                                                         </button>
@@ -559,12 +547,12 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                                         <Link
                                                                             href={archiFicheHref}
                                                                             title={`Ouvrir la fiche de ${archi.name}`}
-                                                                            className={`block truncate text-xs font-bold leading-tight hover:underline ${showGuildStatus ? (isMissing ? 'text-rose-400' : 'text-emerald-400') : 'text-foreground'}`}
+                                                                            className={`block truncate text-xs font-bold leading-tight hover:underline ${showGuildStatus ? (isMissing ? 'text-danger' : 'text-success') : 'text-foreground'}`}
                                                                         >
                                                                             {archi.name}
                                                                         </Link>
                                                                     ) : (
-                                                                        <p className={`text-xs font-bold truncate leading-tight ${showGuildStatus ? (isMissing ? 'text-rose-400' : 'text-emerald-400') : 'text-foreground'}`}>
+                                                                        <p className={`text-xs font-bold truncate leading-tight ${showGuildStatus ? (isMissing ? 'text-danger' : 'text-success') : 'text-foreground'}`}>
                                                                             {archi.name}
                                                                         </p>
                                                                     )}
@@ -575,22 +563,22 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                                 <div className="flex shrink-0 items-center gap-1.5">
                                                                     {showGuildStatus ? (
                                                                         isMissing ? (
-                                                                            <span className="px-2 py-0.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400 text-[10px] font-bold">
+                                                                            <span className="px-2 py-0.5 rounded-lg bg-danger/10 border border-danger/20 text-danger text-[10px] font-bold">
                                                                                 Manquant
                                                                             </span>
                                                                         ) : (
-                                                                            <span className="px-2 py-0.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-bold">
+                                                                            <span className="px-2 py-0.5 rounded-lg bg-success/10 border border-success/20 text-success text-[10px] font-bold">
                                                                                 {archi.owned > 1 ? `x${archi.owned}` : 'Capturé'}
                                                                             </span>
                                                                         )
                                                                     ) : archi.step > 0 ? (
-                                                                        <span className="px-2 py-0.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 text-[10px] font-bold">
+                                                                        <span className="px-2 py-0.5 rounded-lg bg-warning/10 border border-warning/20 text-warning text-[10px] font-bold">
                                                                             Étape {archi.step}
                                                                         </span>
                                                                     ) : (
                                                                         // Sans compte Metamob lié, l'« étape » n'existe pas :
                                                                         // on affiche le **niveau réel** du monstre, jamais un faux.
-                                                                        <span className="px-2 py-0.5 rounded-lg bg-white/5 border border-border/60 text-foreground/50 text-[10px] font-bold tabular-nums">
+                                                                        <span className="px-2 py-0.5 rounded-lg bg-surface/5 border border-border/60 text-foreground/50 text-[10px] font-bold tabular-nums">
                                                                             Niv. {archi.levelMin || archi.levelMax || "?"}
                                                                         </span>
                                                                     )}
@@ -600,7 +588,7 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                                         target="_blank"
                                                                         rel="noopener noreferrer"
                                                                         title="Ouvrir Metamob"
-                                                                        className="inline-flex h-6 w-6 items-center justify-center rounded-lg border border-border/60 text-foreground/40 transition-colors hover:text-amber-400"
+                                                                        className="inline-flex h-6 w-6 items-center justify-center rounded-lg border border-border/60 text-foreground/40 transition-colors hover:text-warning"
                                                                     >
                                                                         <ExternalLink size={12} />
                                                                     </a>
@@ -610,7 +598,7 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                     })}
                                                 </div>
                                             ) : (
-                                                <div className="py-16 flex flex-col items-center justify-center gap-3 bg-surface/30 border border-dashed border-border rounded-2xl p-6 text-center">
+                                                <div className="py-16 flex flex-col items-center justify-center gap-3 bg-surface/30 border border-dashed border-border rounded-lg p-6 text-center">
                                                     <img src="/assets/icons/ocre.png" alt="" className="w-10 h-10 object-contain opacity-30" />
                                                     <p className="text-caption text-foreground/40 font-medium">
                                                         {isGuildMode && error === "Compte non lié" 
@@ -620,7 +608,7 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                     {isGuildMode && error === "Compte non lié" && (
                                                         <a 
                                                             href={`/dashboard/${guildId}/profile`}
-                                                            className="mt-2 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-caption font-bold transition-all flex items-center gap-2"
+                                                            className="mt-2 px-4 py-2 rounded-xl bg-warning hover:bg-warning text-foreground text-caption font-bold transition-all flex items-center gap-2"
                                                         >
                                                             <Sparkles size={14} /> Lier mon compte Metamob
                                                         </a>
@@ -636,25 +624,25 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                 {isGuildMode && (
                                                     <section className="space-y-3">
                                                         <div className="flex items-center justify-between pb-2 border-b border-border/40">
-                                                            <span className="text-caption font-bold text-amber-400 flex items-center gap-1.5 uppercase tracking-wider">
+                                                            <span className="text-caption font-bold text-warning flex items-center gap-1.5 uppercase tracking-wider">
                                                                 <img src="/assets/icons/kama.png" alt="" className="w-3.5 h-3.5 object-contain" /> Échanges disponibles ({trades.length})
                                                             </span>
                                                         </div>
 
                                                         {tradesLoading ? (
-                                                            <div className="p-4 rounded-xl bg-surface/20 text-caption text-foreground/40 italic flex items-center gap-2">
+                                                            <div className="p-4 rounded-xl bg-surface/20 text-caption text-foreground/40  flex items-center gap-2">
                                                                 <Loader2 size={13} className="animate-spin" /> Recherche d'échanges de guilde...
                                                             </div>
                                                         ) : trades.length > 0 ? (
                                                             <div className="space-y-2">
                                                                 {trades.map((t) => (
-                                                                    <div key={t.id} className="p-3 rounded-xl bg-surface/50 border border-border/60 hover:border-amber-500/30 transition-all space-y-1.5">
+                                                                    <div key={t.id} className="p-3 rounded-xl bg-surface/50 border border-border/60 hover:border-warning/30 transition-all space-y-1.5">
                                                                         <div className="flex items-center gap-2">
                                                                             {t.monsterImageUrl && (
-                                                                                <img src={t.monsterImageUrl} alt="" className="w-6 h-6 object-contain rounded bg-black/40 shrink-0" />
+                                                                                <img src={t.monsterImageUrl} alt="" className="w-6 h-6 object-contain rounded bg-background/40 shrink-0" />
                                                                             )}
                                                                             <span className="text-xs font-bold text-foreground truncate flex-1">{t.monsterName}</span>
-                                                                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                                                                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-warning/10 text-warning border border-warning/20">
                                                                                 Dispo
                                                                             </span>
                                                                         </div>
@@ -677,7 +665,7 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                 {dungeons.length > 0 && (
                                                     <section className="space-y-3">
                                                         <div className="flex items-center justify-between pb-2 border-b border-border/40">
-                                                            <span className="text-caption font-bold text-amber-500 flex items-center gap-1.5 uppercase tracking-wider">
+                                                            <span className="text-caption font-bold text-warning flex items-center gap-1.5 uppercase tracking-wider">
                                                                 <img src="/assets/dofus/map-layers/icon-dungeon-color.png" alt="" className="w-3.5 h-3.5 object-contain" /> Donjons ({dungeons.length})
                                                             </span>
                                                         </div>
@@ -688,9 +676,9 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                                     type="button"
                                                                     onClick={() => onOpenDungeon?.(dj)}
                                                                     title={`Voir la fiche de ${dj.bossName || dj.name}`}
-                                                                    className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-border/60 bg-surface/50 p-3 text-left transition-all hover:border-amber-500/30 hover:bg-surface/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                                    className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-border/60 bg-surface/50 p-3 text-left transition-all hover:border-warning/30 hover:bg-surface/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                                                 >
-                                                                    <div className="w-9 h-9 rounded-lg bg-black/40 border border-border/60 overflow-hidden flex items-center justify-center shrink-0">
+                                                                    <div className="w-9 h-9 rounded-lg bg-background/40 border border-border/60 overflow-hidden flex items-center justify-center shrink-0">
                                                                         {dj.imageUrl ? (
                                                                             <img src={dj.imageUrl} alt="" className="w-7 h-7 object-contain" />
                                                                         ) : (
@@ -699,7 +687,7 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                                     </div>
                                                                     <div className="flex-1 min-w-0">
                                                                         <p className="text-xs font-bold text-foreground truncate leading-none mb-0.5">{dj.name}</p>
-                                                                        <p className="text-[11px] text-amber-400/70">Niveau {dj.level} · {dj.bossName || "Boss"}</p>
+                                                                        <p className="text-[11px] text-warning/70">Niveau {dj.level} · {dj.bossName || "Boss"}</p>
                                                                     </div>
                                                                     <ExternalLink size={12} className="shrink-0 text-muted-foreground/50" aria-hidden="true" />
                                                                 </button>
@@ -715,7 +703,7 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                 {/* TAB: AVIS DE RECHERCHE — la vraie fiche de l'avis (rendu partagé) */}
                                 <TabsContent value="bounties" className="m-0">
                                     {bounties.length === 0 ? (
-                                        <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border py-14 text-center">
+                                        <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border py-14 text-center">
                                             <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-surface">
                                                 <ShieldAlert className="text-muted-foreground" size={22} />
                                             </div>
@@ -789,10 +777,10 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                         : (familyMonsters[0]?.imageUrl || null);
 
                                                     return (
-                                                        <div key={family.id} className="flex flex-col rounded-2xl border border-white/10 bg-black/25 p-5 space-y-4">
+                                                        <div key={family.id} className="flex flex-col rounded-lg border border-border/10 bg-background/25 p-5 space-y-4">
                                                             {/* Header Famille */}
                                                             <div className="flex items-center gap-4">
-                                                                <div className="w-14 h-14 rounded-xl bg-black/40 border border-border/60 flex items-center justify-center p-1.5 shrink-0 overflow-hidden">
+                                                                <div className="w-14 h-14 rounded-xl bg-background/40 border border-border/60 flex items-center justify-center p-1.5 shrink-0 overflow-hidden">
                                                                     {familyImg ? (
                                                                         <img
                                                                             src={familyImg}
@@ -804,17 +792,17 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                                             }}
                                                                         />
                                                                     ) : (
-                                                                        <Ghost className="text-purple-400/30 w-7 h-7" />
+                                                                        <Ghost className="text-info/30 w-7 h-7" />
                                                                     )}
                                                                 </div>
 
                                                                 <div className="flex-1 min-w-0">
                                                                     <div className="flex items-center gap-2">
-                                                                        <span className="text-caption font-bold text-purple-400 uppercase tracking-wider">
+                                                                        <span className="text-caption font-bold text-info uppercase tracking-wider">
                                                                             Famille
                                                                         </span>
                                                                         {family.level && (
-                                                                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/10 border border-purple-500/20 text-purple-300 font-semibold">
+                                                                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-info/10 border border-info/20 text-info font-semibold">
                                                                                 Niv. {family.level}
                                                                             </span>
                                                                         )}
@@ -831,7 +819,7 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                             {/* Liste des monstres membres — cliquables vers LEUR fiche
                                                                 quand une fiche est publiée (slug lu en base). */}
                                                             {familyMonsters.length > 0 && (
-                                                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-3 border-t border-white/10">
+                                                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-3 border-t border-border/10">
                                                                     {familyMonsters.map((m: any) => {
                                                                         const monsterImg = m.imageUrl
                                                                             ? (m.imageUrl.startsWith('/') || m.imageUrl.startsWith('http')
@@ -841,10 +829,10 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                                         // Lien vers la fiche : `null` quand aucune fiche n'est publiée
                                                                         // (jamais d'URL fabriquée à partir du nom ⇒ aucun 404).
                                                                         const ficheHref = monsterFicheHref(isGuildMode ? guildId : null, m);
-                                                                        const rowClass = `flex items-center gap-2 p-2 rounded-xl bg-black/30 border border-white/10 transition-colors ${ficheHref ? "hover:border-purple-400/50" : "cursor-default"}`;
+                                                                        const rowClass = `flex items-center gap-2 p-2 rounded-xl bg-background/30 border border-border/10 transition-colors ${ficheHref ? "hover:border-info/50" : "cursor-default"}`;
                                                                         const rowContent = (
                                                                             <>
-                                                                                <div className="w-7 h-7 rounded-lg bg-black/30 flex items-center justify-center shrink-0 overflow-hidden">
+                                                                                <div className="w-7 h-7 rounded-lg bg-background/30 flex items-center justify-center shrink-0 overflow-hidden">
                                                                                     {monsterImg ? (
                                                                                         <img
                                                                                             src={monsterImg}
@@ -903,9 +891,9 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                                                 })}
                                             </div>
                                         ) : (
-                                            <div className="py-16 rounded-2xl bg-surface/40 border border-dashed border-border flex flex-col items-center justify-center gap-3">
-                                                <div className="w-12 h-12 rounded-xl bg-purple-500/10 flex items-center justify-center border border-purple-500/20">
-                                                    <Ghost className="text-purple-400" size={24} />
+                                            <div className="py-16 rounded-lg bg-surface/40 border border-dashed border-border flex flex-col items-center justify-center gap-3">
+                                                <div className="w-12 h-12 rounded-xl bg-info/10 flex items-center justify-center border border-info/20">
+                                                    <Ghost className="text-info" size={24} />
                                                 </div>
                                                 <div className="text-center space-y-1">
                                                     <h3 className="text-sm font-bold text-foreground">Aucune Famille Détectée</h3>
@@ -925,11 +913,11 @@ export function ZoneDetailModal({ isOpen, onClose, zoneName, position, guildId, 
                 </div>
 
                 {/* Pied de fenêtre — sobre, sans pastille clignotante ni emphase. */}
-                <div className="flex items-center justify-between gap-6 border-t border-border px-5 py-3 shrink-0">
-                    <span className="truncate text-xs text-muted-foreground">
+                <div className="da-map-footer">
+                    <span className="truncate">
                         {zoneName} · [{position.displayX}, {position.displayY}]
                     </span>
-                    <span className="shrink-0 text-xs text-muted-foreground/70">
+                    <span className="shrink-0 opacity-70">
                         Carte du Monde — SigilOS
                     </span>
                 </div>

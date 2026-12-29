@@ -72,10 +72,15 @@ export default function MinimapWrapper({
     if (isHidden) {
         return (
             <button
+                type="button"
                 onClick={() => setIsHidden(false)}
-                className="fixed bottom-10 right-10 z-[300] p-4 bg-surface/90 backdrop-blur-xl border border-success/50 rounded-full shadow-2xl text-success  transition-all pointer-events-auto shadow-emerald-500/20 animate-in fade-in zoom-in-50"
+                aria-label="Afficher la minimap"
+                title="Afficher la minimap"
+                data-da="wakfu"
+                data-block="emeraude"
+                className="da-portal da-map-root fixed bottom-10 right-10 z-[300] flex h-12 w-12 items-center justify-center rounded-lg border border-border bg-surface text-success pointer-events-auto transition-colors hover:border-success animate-in fade-in zoom-in-50"
             >
-                <Eye size={24} />
+                <Eye size={22} aria-hidden="true" />
             </button>
         );
     }
@@ -86,17 +91,19 @@ export default function MinimapWrapper({
     return (
         <div
             ref={containerRef}
+            data-da="wakfu"
+            data-block="emeraude"
             style={{
                 left: `${position.x}px`,
                 top: `${position.y}px`,
                 width: `${width}px`,
                 height: `${height + 60}px`, // +60 for the validation button area
             }}
-            className={`fixed z-[300] flex flex-col pointer-events-auto transition-shadow ${isDragging ? 'shadow-2xl cursor-grabbing' : 'shadow-xl'}`}
+            className={`da-portal da-map-root fixed z-[300] flex flex-col pointer-events-auto ${isDragging ? 'cursor-grabbing' : ''}`}
         >
             {/* Map Area */}
             <div
-                className="relative flex-1 bg-background border-2 border-border rounded-t-[2rem] overflow-hidden group shadow-2xl"
+                className="da-map-panel relative flex-1 overflow-hidden"
                 onMouseDown={handleMouseDown}
             >
                 <div className="absolute inset-0 z-0">
@@ -104,38 +111,78 @@ export default function MinimapWrapper({
                 </div>
 
                 {/* Controls Overlay */}
-                <div className="absolute top-4 right-4 z-50 flex flex-col gap-2 map-controls opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                    <div className="flex bg-surface/80 backdrop-blur-md border border-border rounded-xl overflow-hidden">
-                        <button onClick={onZoomIn} className="p-2 hover:bg-surface text-foreground/60 hover:text-foreground transition-all"><Plus size={16} /></button>
-                        <div className="px-2 py-2 text-caption font-black text-success border-x border-border flex items-center">{Math.round((zoomLevel + 4) * 20)}%</div>
-                        <button onClick={onZoomOut} className="p-2 hover:bg-surface text-foreground/60 hover:text-foreground transition-all"><Minus size={16} /></button>
+                <div className="map-controls absolute right-4 top-4 z-50 flex flex-col gap-2 opacity-0 transition-opacity duration-300 group-hover:opacity-100 focus-within:opacity-100"
+                    style={{ opacity: 1 }}
+                >
+                    <div className="da-map-panel flex overflow-hidden">
+                        <button
+                            type="button"
+                            onClick={onZoomIn}
+                            aria-label="Zoomer"
+                            title="Zoomer"
+                            className="p-2 text-foreground/60 transition-all hover:bg-surface hover:text-foreground"
+                        >
+                            <Plus size={16} aria-hidden="true" />
+                        </button>
+                        <div className="da-map-count flex items-center rounded-none border-y-0 px-2">
+                            {Math.round((zoomLevel + 4) * 20)}%
+                        </div>
+                        <button
+                            type="button"
+                            onClick={onZoomOut}
+                            aria-label="Dézoomer"
+                            title="Dézoomer"
+                            className="p-2 text-foreground/60 transition-all hover:bg-surface hover:text-foreground"
+                        >
+                            <Minus size={16} aria-hidden="true" />
+                        </button>
                     </div>
 
-                    <button onClick={onRecenter} className="p-2 bg-surface/80 backdrop-blur-md border border-border rounded-xl text-foreground/60 hover:text-foreground transition-all flex items-center justify-center">
-                        <Home size={16} />
+                    <button
+                        type="button"
+                        onClick={onRecenter}
+                        aria-label="Recentrer la minimap"
+                        title="Recentrer la minimap"
+                        className="da-map-icon-btn"
+                    >
+                        <Home size={16} aria-hidden="true" />
                     </button>
 
-                    <button onClick={() => setIsExpanded(!isExpanded)} className="p-2 bg-surface/80 backdrop-blur-md border border-border rounded-xl text-foreground/60 hover:text-foreground transition-all flex items-center justify-center">
-                        {isExpanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+                    <button
+                        type="button"
+                        onClick={() => setIsExpanded(!isExpanded)}
+                        aria-label={isExpanded ? "Réduire la minimap" : "Agrandir la minimap"}
+                        title={isExpanded ? "Réduire la minimap" : "Agrandir la minimap"}
+                        className="da-map-icon-btn"
+                    >
+                        {isExpanded ? <Minimize2 size={16} aria-hidden="true" /> : <Maximize2 size={16} aria-hidden="true" />}
                     </button>
 
-                    <button onClick={() => setIsHidden(true)} className="p-2 bg-surface/80 backdrop-blur-md border border-danger/30 rounded-xl text-danger hover:bg-danger hover:text-danger-foreground transition-all flex items-center justify-center">
-                        <EyeOff size={16} />
+                    <button
+                        type="button"
+                        onClick={() => setIsHidden(true)}
+                        aria-label="Masquer la minimap"
+                        title="Masquer la minimap"
+                        className="da-map-icon-btn text-danger hover:border-danger hover:text-danger"
+                    >
+                        <EyeOff size={16} aria-hidden="true" />
                     </button>
                 </div>
 
                 {/* Drag Handle Icon */}
-                <div className="absolute top-4 left-1/2 -translate-x-1/2 pointer-events-none opacity-20 transition-opacity group-hover:opacity-60">
-                    <Move size={16} className="text-foreground" />
+                <div className="pointer-events-none absolute left-1/2 top-4 -translate-x-1/2 opacity-20 transition-opacity group-hover:opacity-60">
+                    <Move size={16} className="text-foreground" aria-hidden="true" />
                 </div>
             </div>
 
             {/* Validation Button Area */}
-            <div className="h-[60px] bg-surface/10 border-x-2 border-b-2 border-border rounded-b-[2rem] overflow-hidden">
+            <div className="h-[60px] overflow-hidden rounded-b-[10px] border border-t-0 border-border bg-surface/10">
                 <button
+                    type="button"
                     disabled={!canValidate}
                     onClick={onValidate}
-                    className={`w-full h-full font-black uppercase italic text-xs tracking-[0.2em] transition-all active:scale-95 ${canValidate ? 'bg-success hover:bg-success text-success-foreground shadow-lg shadow-emerald-500/20' : 'bg-surface text-success-foreground/10 cursor-not-allowed'}`}
+                    data-variant={canValidate ? "main" : undefined}
+                    className="da-map-cta h-full w-full"
                 >
                     {validateLabel}
                 </button>

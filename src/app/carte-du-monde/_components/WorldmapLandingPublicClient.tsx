@@ -4,7 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { Maximize2, ExternalLink } from "lucide-react";
+import { Maximize2, ExternalLink, Gamepad2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 
 // Chargement dynamique (Leaflet ne peut pas être SSR)
@@ -143,6 +143,10 @@ export function WorldmapLandingPublicClient({
                   <ExternalLink className="h-4 w-4" aria-hidden="true" />
                   {t.worldmapPage.openOverlay}
                 </button>
+                <Link href="/sigil-guesser" className="da-map-cta">
+                  <Gamepad2 className="h-4 w-4" aria-hidden="true" />
+                  {locale === "en" ? "Play Sigil-Guesser" : "Jouer au Sigil-Guesser"}
+                </Link>
               </div>
 
               <p className="da-worldmap-note">

@@ -12296,3 +12296,299 @@ html.light [data-da="wakfu"] .da-profil-hero::before {
 .da-docs-scale-icon {
   color: var(--da-acc-ink);
 }
+
+/* ── Sigil-Guesser public — DA Gouache Wakfu (lot M-2) ─────────────────────
+   Le jeu reprend le socle de la landing carte (`.da-worldmap-*`, `.da-map-cta`)
+   et n'ajoute que la grille tuile + carte, les états de round et l'historique.
+   Jetons `--da-*` uniquement, filets 1,5 px, rayons ≤ 12 px, aucun flou. */
+
+[data-da="wakfu"].da-guesser-page {
+  color: var(--da-ink);
+  font-family: var(--da-font-text);
+}
+
+.da-guesser-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .da-guesser-head {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+}
+
+.da-guesser-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.da-guesser-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2rem;
+  padding: 0.2rem 0.55rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 6px 3px 6px 3px;
+  background: var(--da-card);
+  color: var(--da-ink);
+  font: 600 11px/1.3 var(--da-font-mono);
+  white-space: nowrap;
+}
+
+.da-guesser-chip[data-tone="warn"] {
+  border-color: var(--da-warn);
+  background: color-mix(in srgb, var(--da-warn) 12%, var(--da-card));
+  color: var(--da-warn);
+}
+
+.da-guesser-landing .da-map-cta {
+  min-height: 44px;
+}
+
+.da-guesser-landing :is(button, a):focus-visible {
+  outline: 2px solid var(--da-acc);
+  outline-offset: 2px;
+}
+
+.da-guesser-intro {
+  margin-top: 1rem;
+}
+
+.da-guesser-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-width: 0;
+  padding: 0.85rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 12px 4px 12px;
+  background: var(--da-card);
+  color: var(--da-ink);
+}
+
+.da-guesser-loading {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--da-muted);
+  font: 600 12px/1.4 var(--da-font-text);
+}
+
+.da-guesser-error {
+  margin: 0;
+  color: var(--da-warn);
+  font: 600 11.5px/1.5 var(--da-font-text);
+}
+
+.da-guesser-error-panel .da-worldmap-lead {
+  color: var(--da-muted);
+}
+
+.da-guesser-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem;
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  .da-guesser-board {
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.1fr);
+    gap: 1rem;
+  }
+}
+
+.da-guesser-tile-frame {
+  overflow: hidden;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 12px 4px 12px;
+  background: var(--da-field);
+}
+
+.da-guesser-tile-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: contain;
+  background: var(--da-field);
+}
+
+.da-guesser-timerbar {
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 2px 4px 2px;
+  background: var(--da-field);
+}
+
+.da-guesser-timerfill {
+  display: block;
+  height: 100%;
+  background: var(--da-acc);
+  transition: width 0.25s linear;
+}
+
+.da-guesser-result-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.5rem;
+}
+
+.da-guesser-result-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.6rem 0.7rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 10px 4px 10px;
+  background: var(--da-field);
+}
+
+.da-guesser-result-card[data-kind="guess"] {
+  border-color: color-mix(in srgb, var(--da-ok) 55%, var(--da-ln));
+  background: color-mix(in srgb, var(--da-ok) 10%, var(--da-card));
+}
+
+.da-guesser-result-card[data-kind="target"] {
+  border-color: color-mix(in srgb, var(--da-warn) 55%, var(--da-ln));
+  background: color-mix(in srgb, var(--da-warn) 10%, var(--da-card));
+}
+
+.da-guesser-coords {
+  color: var(--da-ink);
+  font: 600 12px/1.4 var(--da-font-mono);
+  overflow-wrap: anywhere;
+}
+
+.da-guesser-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.da-guesser-stats > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.6rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 8px 4px 8px;
+  background: var(--da-field);
+}
+
+.da-guesser-stats dt {
+  color: var(--da-muted);
+  font: 700 10px/1.3 var(--da-font-text);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.da-guesser-stats dd {
+  margin: 0;
+  color: var(--da-ink);
+  font: 700 13px/1.3 var(--da-font-mono);
+}
+
+.da-guesser-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.da-guesser-map-panel {
+  min-width: 0;
+}
+
+.da-guesser-map {
+  position: relative;
+  width: 100%;
+  height: clamp(280px, 52dvh, 560px);
+  overflow: hidden;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 12px 4px 12px;
+  background: var(--da-field);
+}
+
+.da-guesser-map-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  height: 100%;
+  color: var(--da-muted);
+  font: 600 12px/1.4 var(--da-font-text);
+}
+
+.da-guesser-history {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.da-guesser-history-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 0.6rem;
+  align-items: center;
+  padding: 0.45rem 0.6rem;
+  border: 1.5px solid var(--da-ln);
+  border-radius: 4px 8px 4px 8px;
+  background: var(--da-field);
+}
+
+@media (min-width: 560px) {
+  .da-guesser-history-row {
+    grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+  }
+}
+
+.da-guesser-history-round {
+  color: var(--da-muted);
+  font: 700 10px/1.3 var(--da-font-text);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.da-guesser-history-score {
+  color: var(--da-acc-ink);
+  font: 700 12px/1.3 var(--da-font-mono);
+  text-align: right;
+}
+
+.da-guesser-footnote {
+  margin-top: 0.85rem;
+}
+
+[data-reduced-motion="true"] .da-guesser-timerfill {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .da-guesser-timerfill {
+    transition: none;
+  }
+
+  .da-guesser-landing .animate-spin {
+    animation: none;
+  }
+}

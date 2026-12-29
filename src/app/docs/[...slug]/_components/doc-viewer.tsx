@@ -4,7 +4,7 @@ import { DocContent } from "@/components/doc/doc-content";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import Link from "next/link";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Shield, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import * as React from "react";
 import { DocBreadcrumbs } from "@/components/doc/doc-breadcrumbs";
@@ -90,9 +90,9 @@ export function DocViewer({
     }, [content]);
 
     return (
-        <div className="flex flex-col xl:flex-row gap-8 xl:gap-10 relative items-start w-full transition-all duration-300">
+        <div className="da-docs-viewer relative flex w-full flex-col items-start gap-6 xl:flex-row xl:gap-8">
             {/* Progression de lecture : une barre, à l'accent du thème (pas de dégradé). */}
-            <div className="fixed top-0 left-0 w-full h-0.5 z-[60] pointer-events-none" aria-hidden="true">
+            <div className="da-docs-progress fixed top-0 left-0 z-[60] h-0.5 w-full pointer-events-none" aria-hidden="true">
                 <div
                     className="h-full bg-accent transition-[width] duration-150"
                     style={{ width: `${scrollProgress}%` }}
@@ -100,39 +100,41 @@ export function DocViewer({
             </div>
 
             {/* Article — min-w-0 empêche le débordement sous la TOC droite */}
-            <article className="flex-1 min-w-0 overflow-hidden w-full">
-                <header className="mb-8 border-b border-border pb-6">
-                    <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <article className="da-docs-panel da-docs-article w-full min-w-0 flex-1 overflow-hidden">
+                <header className="da-docs-article-head">
+                    <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
                         <div className="flex items-center gap-4">
                             {breadcrumbs && <DocBreadcrumbs items={breadcrumbs} />}
                         </div>
                     </div>
 
-                    <div className="flex items-start gap-4">
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-accent" aria-hidden="true">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+                        <div className="da-docs-icon-tile" aria-hidden="true">
                             {(() => {
                                 const DocIcon = getDocMeta(slug ?? "").icon;
                                 return <DocIcon className="h-5 w-5" />;
                             })()}
                         </div>
-                        <div className="min-w-0">
-                            <p className="reg-eyebrow">{breadcrumbs?.[0]?.label ?? "Documentation"}</p>
-                            <h1 className="mt-1.5 text-2xl font-semibold leading-snug text-foreground">
+                        <div className="min-w-0 flex-1">
+                            <p className="da-docs-kicker">{breadcrumbs?.[0]?.label ?? "Documentation"}</p>
+                            <h1 className="da-docs-title da-docs-title-sm mt-1.5">
                                 {title}
                             </h1>
                         </div>
                     </div>
-                    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
+                    <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground">
                         {hasLastUpdate && (
-                            <span className="reg-mono">Mis à jour le {format(lastUpdateDate!, "d MMMM yyyy", { locale: fr })}</span>
+                            <span className="font-mono tabular-nums">Mis à jour le {format(lastUpdateDate!, "d MMMM yyyy", { locale: fr })}</span>
                         )}
                         {accessLevel === "ADMIN" && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-amber-400">
+                            <span className="da-docs-badge" data-tone="staff">
+                                <Shield className="h-3 w-3" aria-hidden="true" />
                                 Staff
                             </span>
                         )}
                         {accessLevel === "MEMBER" && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                            <span className="da-docs-badge">
+                                <Users className="h-3 w-3" aria-hidden="true" />
                                 Membres
                             </span>
                         )}
@@ -141,17 +143,13 @@ export function DocViewer({
 
                 {/* Sommaire chips — visible sous xl (la TOC latérale prend le relais au-delà) */}
                 {headings.length > 1 && (
-                    <nav aria-label="Sommaire" className="mb-8 flex items-center gap-2 overflow-x-auto pb-1 xl:hidden">
+                    <nav aria-label="Sommaire" className="da-docs-toc-chips mt-6 xl:hidden">
                         {headings.map((heading, i) => (
                             <a
                                 key={i}
                                 href={`#${heading.id}`}
-                                className={cn(
-                                    "shrink-0 whitespace-nowrap rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors",
-                                    activeId === heading.id
-                                        ? "border-accent bg-surface text-foreground"
-                                        : "border-transparent text-muted-foreground hover:bg-surface hover:text-foreground"
-                                )}
+                                className="da-docs-chip"
+                                data-active={activeId === heading.id ? "true" : "false"}
                             >
                                 {heading.text}
                             </a>
@@ -159,19 +157,21 @@ export function DocViewer({
                     </nav>
                 )}
 
-                {(() => {
-                    const EXTENDED_SEPARATOR = /<!--\s*(?:MORE|EXTENDED)\s*-->/i;
-                    const renderedContent = content.match(EXTENDED_SEPARATOR)
-                        ? content.replace(
-                            EXTENDED_SEPARATOR,
-                            `<div class="my-12 border-t border-border pt-4">
-                                <p class="text-[11px] font-semibold text-muted-foreground">Approfondissements & données avancées</p>
-                            </div>`
-                        )
-                        : content;
+                <div className="mt-6">
+                    {(() => {
+                        const EXTENDED_SEPARATOR = /<!--\s*(?:MORE|EXTENDED)\s*-->/i;
+                        const renderedContent = content.match(EXTENDED_SEPARATOR)
+                            ? content.replace(
+                                EXTENDED_SEPARATOR,
+                                `<div class="da-docs-extended">
+                                    <p>Approfondissements &amp; données avancées</p>
+                                </div>`
+                            )
+                            : content;
 
-                    return <DocContent content={renderedContent} />;
-                })()}
+                        return <DocContent content={renderedContent} />;
+                    })()}
+                </div>
 
                 <DocPagination prev={prev} next={next} />
             </article>
@@ -179,21 +179,16 @@ export function DocViewer({
             {/* Table of Contents - Right Sticky */}
             {
                 headings.length > 0 && (
-                    <aside className="hidden xl:block w-64 shrink-0 sticky top-24 max-h-[calc(100vh-8rem)] overflow-y-auto pr-4 scrollbar-thin scrollbar-thumb-white/5">
-                        <div className="space-y-3">
-                            <h4 className="px-2 text-[11px] font-semibold text-muted-foreground">Sur cette page</h4>
+                    <aside className="da-docs-toc hidden w-64 shrink-0 sticky top-24 max-h-[calc(100dvh-8rem)] overflow-y-auto pr-4 scrollbar-thin xl:block">
+                        <div className="space-y-4">
+                            <h4 className="da-docs-toc-title">Sur cette page</h4>
                             <nav className="flex flex-col gap-0.5">
                                 {headings.map((heading, i) => (
                                     <a
                                         key={i}
                                         href={`#${heading.id}`}
-                                        className={cn(
-                                            "border-l-2 py-1.5 pl-2.5 pr-2 text-[12px] transition-colors",
-                                            activeId === heading.id
-                                                ? "border-l-accent bg-surface font-semibold text-foreground"
-                                                : "border-l-transparent text-muted-foreground hover:bg-surface hover:text-foreground",
-                                            heading.level === 3 && "ml-4"
-                                        )}
+                                        className={cn("da-docs-toc-link", heading.level === 3 && "ml-3")}
+                                        data-active={activeId === heading.id ? "true" : "false"}
                                     >
                                         {heading.text}
                                     </a>
@@ -203,30 +198,32 @@ export function DocViewer({
                             {/* Lien vers le module associé */}
                             {moduleHref && (
                                 <div className="mt-6 border-t border-border pt-4">
-                                    <p className="mb-2 px-2 text-[11px] font-semibold text-muted-foreground">Accéder au module</p>
+                                    <p className="da-docs-toc-title">Accéder au module</p>
                                     <Link
                                         href={moduleHref}
-                                        className="group flex items-center gap-2.5 rounded-[4px] border border-border bg-surface px-3 py-2.5 transition-colors hover:border-border-strong hover:bg-elevated"
+                                        className="da-docs-aside-link"
                                     >
                                         <ExternalLink className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
                                         <span className="min-w-0">
-                                            <span className="block truncate text-[13px] font-semibold text-foreground">{moduleRoute?.label}</span>
-                                            <span className="mt-0.5 block text-[11px] text-muted-foreground">Ouvrir dans le tableau de bord</span>
+                                            <span className="da-docs-aside-label truncate">{moduleRoute?.label}</span>
+                                            <span className="da-docs-aside-sub">Ouvrir dans le tableau de bord</span>
                                         </span>
                                     </Link>
                                 </div>
                             )}
 
                             <div className="mt-6 border-t border-border pt-4">
-                                <p className="mb-2 px-2 text-[11px] font-semibold text-muted-foreground">Besoin d&apos;aide ?</p>
+                                <p className="da-docs-toc-title">Besoin d&apos;aide ?</p>
                                 <a
                                     href="https://discord.gg/BMVvXpYHEt"
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="block rounded-[4px] border border-border bg-surface px-3 py-2.5 transition-colors hover:border-border-strong hover:bg-elevated"
+                                    className="da-docs-aside-link"
                                 >
-                                    <span className="block text-[13px] font-semibold text-foreground">Rejoindre le Discord</span>
-                                    <span className="mt-0.5 block text-[11px] text-muted-foreground">Posez vos questions à la communauté.</span>
+                                    <span className="min-w-0">
+                                        <span className="da-docs-aside-label">Rejoindre le Discord</span>
+                                        <span className="da-docs-aside-sub">Posez vos questions à la communauté.</span>
+                                    </span>
                                 </a>
                             </div>
                         </div>

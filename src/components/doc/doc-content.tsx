@@ -152,7 +152,7 @@ export function DocContent({ content, className }: DocContentProps) {
                 const code = pre.querySelector('code')?.innerText || pre.innerText;
                 navigator.clipboard.writeText(code);
                 toast.success("Code copié !");
-                button.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check text-success"><polyline points="20 6 9 17 4 12"/></svg>';
+                button.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check da-docs-accent"><polyline points="20 6 9 17 4 12"/></svg>';
                 setTimeout(() => {
                     button.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-copy"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>';
                 }, 2000);
@@ -233,7 +233,7 @@ export function DocContent({ content, className }: DocContentProps) {
 
     if (!content) return null;
 
-    // 🔒 SECURITY FIX: Sanitize HTML to prevent XSS attacks
+    // SECURITY FIX: Sanitize HTML to prevent XSS attacks
     // Ref: Security Audit Report #1 - Critical XSS vulnerability
     const sanitizedContent = sanitizeHtml(content) || "";
 
@@ -242,7 +242,7 @@ export function DocContent({ content, className }: DocContentProps) {
         <>
             <div
                 className={cn(
-                    "reg-doc reg-content break-words min-w-0",
+                    "da-docs-doc reg-doc reg-content break-words min-w-0",
                     className
                 )}
                 ref={contentRef}
@@ -256,7 +256,7 @@ export function DocContent({ content, className }: DocContentProps) {
                     role="dialog"
                     aria-modal="true"
                     aria-label="Aperçu d'image agrandie"
-                    className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 backdrop-blur-md p-4 sm:p-8 cursor-zoom-out animate-in fade-in duration-150"
+                    className="da-docs-lightbox fixed inset-0 z-[100] flex cursor-zoom-out items-center justify-center p-4 sm:p-8 animate-in fade-in duration-150"
                     onClick={() => setZoomedImage(null)}
                 >
                     <button
@@ -266,7 +266,7 @@ export function DocContent({ content, className }: DocContentProps) {
                             e.stopPropagation();
                             setZoomedImage(null);
                         }}
-                        className="absolute top-4 right-4 z-[101] p-2 rounded-full bg-surface/80 border border-border text-foreground hover:bg-surface-elevated transition-colors"
+                        className="da-docs-lightbox-close absolute top-4 right-4 z-[101] p-2 transition-colors"
                     >
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -274,16 +274,16 @@ export function DocContent({ content, className }: DocContentProps) {
                         </svg>
                     </button>
                     <div
-                        className="max-w-[92vw] max-h-[90vh] flex flex-col items-center gap-3 cursor-default"
+                        className="flex max-h-[90dvh] max-w-[92vw] cursor-default flex-col items-center gap-3"
                         onClick={(e) => e.stopPropagation()}
                     >
                         <img
                             src={zoomedImage.src}
                             alt={zoomedImage.alt || ""}
-                            className="max-w-full max-h-[82vh] object-contain rounded-xl shadow-2xl border border-white/10"
+                            className="da-docs-lightbox-img max-h-[82dvh] max-w-full object-contain"
                         />
                         {zoomedImage.alt && (
-                            <p className="text-xs text-muted-foreground text-center max-w-lg select-none">
+                            <p className="max-w-lg select-none text-center text-xs text-muted-foreground">
                                 {zoomedImage.alt}
                             </p>
                         )}

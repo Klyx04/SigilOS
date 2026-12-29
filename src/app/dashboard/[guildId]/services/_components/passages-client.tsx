@@ -396,11 +396,11 @@ export function PassagesClient({
                         )}
 
                         {/* Filtre de catégorie — hauteur fixe min-h-[36px], même gabarit que les autres onglets */}
-                        <div className="flex items-center justify-between gap-3 pt-1 min-h-[36px]">
-                            <div className="flex items-center gap-2.5">
-                                <span className="text-xs font-bold text-muted-foreground">Catégorie :</span>
+                        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 min-h-[36px]">
+                            <div className="flex w-full min-w-0 items-center gap-2.5 sm:w-auto">
+                                <span className="text-xs font-bold text-muted-foreground shrink-0">Catégorie :</span>
                                 <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                                    <SelectTrigger className="w-[190px] bg-surface/80 border-border h-9 text-xs rounded-lg">
+                                    <SelectTrigger className="min-w-0 flex-1 sm:w-[190px] sm:flex-none bg-surface/80 border-border h-9 text-xs rounded-lg">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent {...DA_DASHBOARD_SCOPE} className="da-portal border-border bg-background">

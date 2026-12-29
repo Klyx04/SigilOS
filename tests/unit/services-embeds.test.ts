@@ -104,8 +104,9 @@ describe("Services — embeds Discord riches", () => {
             price: "Pack Boss",
             priceTiers: [{ label: "Pack Boss", price: "50M" }],
         });
-        expect(ocre.find((f) => f.name === "Pack Ocre")?.value).toBe("[dofus_dofus] **Pack Boss**");
-        expect(ocre.find((f) => f.name === "Tarifs / combos")?.value).toContain("[dofus_kamas] 50M");
+        expect(ocre.find((f) => f.name === "Pack Ocre")?.value).toBe("[dofus_ocre] **Pack Boss** [dofus_boss]");
+        expect(ocre.find((f) => f.name === "Tarifs / combos")?.value).toContain("[dofus_boss] Pack Boss — [dofus_kamas] 50M");
+        expect(ocre.find((f) => f.name === "Catégorie")?.value).toBe("[dofus_ocre] Quête Ocre");
 
         const tutorat = buildServiceListingFields({
             ...base,

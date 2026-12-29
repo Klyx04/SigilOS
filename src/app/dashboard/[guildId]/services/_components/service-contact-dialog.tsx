@@ -10,7 +10,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Loader2, MessageSquare, Swords, ScrollText, CheckCircle2 } from "lucide-react";
+import { Loader2, MessageSquare, CheckCircle2 } from "lucide-react";
+import { serviceCategoryIconPath, serviceOcrePackIconPaths } from "@/lib/services/service-icons";
 import { contactPasseurAction } from "@/server/actions/service-actions";
 import { type ServiceListingWithProfile } from "@/server/actions/service-actions";
 import { getAchievementIconUrl } from "@/lib/achievement-icon";
@@ -52,7 +53,8 @@ export function ServiceContactDialog({ listing, guildId, autoOpen = false }: Ser
         priceTiers: listing.priceTiers,
         professions: listing.professions,
         selectedAchievementNames: listing.selectedAchievementNames,
-    }), [listing.category, listing.priceTiers, listing.professions, listing.selectedAchievementNames]);
+        price: listing.price,
+    }), [listing.category, listing.priceTiers, listing.professions, listing.selectedAchievementNames, listing.price]);
 
     const cls = useMemo(() => {
         const raw = listing.profile.classe;
@@ -151,8 +153,8 @@ export function ServiceContactDialog({ listing, guildId, autoOpen = false }: Ser
                                     <Image src={listing.dungeonImageUrl} alt={listing.dungeonName || ""} fill className="object-cover" />
                                 </div>
                             ) : listing.category === "PASSAGE_DONJON" ? (
-                                <div className="h-10 w-10 rounded-lg shrink-0 bg-info/10 flex items-center justify-center border border-info/20">
-                                    <Swords className="h-5 w-5 text-info" />
+                                <div className="relative h-10 w-10 rounded-lg shrink-0 overflow-hidden border border-info/20 bg-surface p-1.5">
+                                    <Image src={serviceCategoryIconPath("PASSAGE_DONJON")} alt="" fill className="object-contain p-1" />
                                 </div>
                             ) : cls ? (
                                 <div className="relative h-10 w-10 rounded-lg shrink-0 bg-surface border border-border p-1.5 flex items-center justify-center overflow-hidden">
@@ -163,8 +165,8 @@ export function ServiceContactDialog({ listing, guildId, autoOpen = false }: Ser
                                     <Image src={singleProfessionIcon} alt={professionsList[0]} fill className="object-contain p-1" />
                                 </div>
                             ) : (
-                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-surface">
-                                    <ScrollText className="h-5 w-5 text-info" />
+                                <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-border bg-surface p-1.5">
+                                    <Image src={serviceCategoryIconPath(listing.category)} alt="" fill className="object-contain p-1" />
                                 </div>
                             )}
                             <div className="min-w-0">
@@ -185,8 +187,9 @@ export function ServiceContactDialog({ listing, guildId, autoOpen = false }: Ser
                         <div className="space-y-2">
                             <Label className="text-muted-foreground text-xs font-bold">Prestation proposée</Label>
                             <div className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2.5 text-xs font-semibold text-foreground">
+                                <Image src={serviceCategoryIconPath(listing.category)} alt="" width={18} height={18} className="h-4 w-4 shrink-0 object-contain" aria-hidden="true" />
+                                <span className="min-w-0 flex-1">{options[0]}</span>
                                 <CheckCircle2 className="h-4 w-4 text-success shrink-0" aria-hidden="true" />
-                                {options[0]}
                             </div>
                         </div>
                     )}
@@ -212,7 +215,10 @@ export function ServiceContactDialog({ listing, guildId, autoOpen = false }: Ser
                                     const professionIcon = (listing.category === "FORGEMAGIE" || listing.category === "METIER")
                                         ? getProfessionIcon(option)
                                         : null;
-                                    const displayIcon = achievementIcon || professionIcon;
+                                    const ocreIcon = listing.category === "OCRE"
+                                        ? (serviceOcrePackIconPaths(option)[0] ?? serviceCategoryIconPath("OCRE"))
+                                        : null;
+                                    const displayIcon = achievementIcon || professionIcon || ocreIcon;
                                     return (
                                         <button
                                             key={option}

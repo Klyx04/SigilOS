@@ -66,15 +66,31 @@ export interface ServiceCraftMeta {
 export const SERVICE_CATEGORY_EMOJI: Record<string, string> = {
     PASSAGE_DONJON: "dofus_dungeon",
     FORGEMAGIE: "dofus_hammer",
-    METIER: "dofus_rune",
+    METIER: "dofus_metier",
     QUETE: "dofus_quest",
-    OCRE: "dofus_dofus",
-    TUTORAT: "dofus_note",
+    OCRE: "dofus_ocre",
+    TUTORAT: "dofus_tutorat",
     AUTRE: "dofus_note",
 };
 
 export function serviceCategoryEmoji(emoji: ServiceEmojiResolver, category: string): string {
     return emoji(SERVICE_CATEGORY_EMOJI[category] || "dofus_note");
+}
+
+/**
+ * Pictos Discord d'un pack Ocre : Boss (`dofus_boss`), Archimonstre
+ * (`dofus_archimonster`), ou les deux pour « Pack Boss + Archi ».
+ */
+export function serviceOcrePackEmojis(emoji: ServiceEmojiResolver, packLabel: string | null | undefined): string {
+    const key = (packLabel || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+    if (!key) return "";
+    const parts: string[] = [];
+    if (key.includes("boss")) parts.push(emoji("dofus_boss"));
+    if (key.includes("archi")) parts.push(emoji("dofus_archimonster"));
+    return parts.filter(Boolean).join(" ");
 }
 
 /**
@@ -91,7 +107,7 @@ export function cleanServiceListingTitle(input: {
     if (input.category === "PASSAGE_DONJON" && input.dungeonName?.trim()) {
         return `${input.dungeonName.trim()} — Passage donjon`;
     }
-    if (input.category === "OCRE" && !title.toLowerCase().startsWith("quête ocre")) {
+    if (input.category === "OCRE") {
         const pack = input.price?.trim();
         return pack ? `Quête Ocre — ${pack}` : "Quête Ocre";
     }
@@ -178,6 +194,10 @@ export function formatServiceTierLabel(
 ): string {
     const clean = label.trim();
     if (!clean) return "";
+    if (category === "OCRE") {
+        const packIcons = serviceOcrePackEmojis(emoji, clean);
+        return packIcons ? `${packIcons} ${clean}` : clean;
+    }
     if (category !== "PASSAGE_DONJON") return clean;
     const parts = clean.split(/\s+\+\s+/).map((part) => part.trim()).filter(Boolean);
     if (parts.length === 0) return clean;
@@ -305,9 +325,10 @@ export function buildServiceListingFields(input: ServiceListingEmbedInput): Serv
         }
     } else if (category === "OCRE") {
         if (input.price) {
+            const packIcons = serviceOcrePackEmojis(emoji, input.price);
             fields.push({
                 name: "Pack Ocre",
-                value: clamp(`${emoji("dofus_dofus")} **${input.price}**`, 1024),
+                value: clamp(`${emoji("dofus_ocre")} **${input.price}**${packIcons ? ` ${packIcons}` : ""}`, 1024),
                 inline: true,
             });
         }

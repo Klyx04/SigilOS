@@ -2,7 +2,7 @@
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Trash2, Pause, Play, Swords, MessageSquare, Gamepad2, Crown, GraduationCap, Star, CloudOff, Send, Clock, ScrollText, Hammer, Wrench, Sword, Sparkles } from "lucide-react";
+import { Trash2, Pause, Play, Swords, MessageSquare, Gamepad2, Star, CloudOff, Send, Clock, Hammer } from "lucide-react";
 import { type ServiceListingWithProfile } from "@/server/actions/service-actions";
 import { CATEGORY_LABELS } from "@/server/actions/services-constants";
 import { deleteServiceListing, toggleServiceStatus, republishServiceListing } from "@/server/actions/service-actions";
@@ -17,6 +17,7 @@ import { FM_JOBS } from "./service-form";
 import { getAchievementIconUrl } from "@/lib/achievement-icon";
 import { getJob, DOFUS_CLASSES } from "@/lib/dofus-assets";
 import { cleanServiceListingTitle } from "@/lib/services/service-embeds";
+import { serviceCategoryIconPath, serviceOcrePackIconPaths } from "@/lib/services/service-icons";
 import { cn } from "@/lib/utils";
 
 // ---------------------------------------------------------------------------
@@ -54,15 +55,17 @@ const SLOT_ABBR: Record<string, string> = {
     matin: "Matin", midi: "Midi", soir: "Soir", nuit: "Nuit",
 };
 
-function CategoryGlyph({ category, className }: { category: ServiceCategory; className?: string }) {
-    const common = className || "h-3.5 w-3.5";
-    if (category === "PASSAGE_DONJON") return <Sword className={common} aria-hidden="true" />;
-    if (category === "FORGEMAGIE") return <Hammer className={common} aria-hidden="true" />;
-    if (category === "METIER") return <Wrench className={common} aria-hidden="true" />;
-    if (category === "QUETE") return <ScrollText className={common} aria-hidden="true" />;
-    if (category === "OCRE") return <Crown className={common} aria-hidden="true" />;
-    if (category === "TUTORAT") return <GraduationCap className={common} aria-hidden="true" />;
-    return <Sparkles className={common} aria-hidden="true" />;
+function CategoryIcon({ category, className = "h-3.5 w-3.5" }: { category: ServiceCategory; className?: string }) {
+    return (
+        <Image
+            src={serviceCategoryIconPath(category)}
+            alt=""
+            width={20}
+            height={20}
+            className={cn("shrink-0 object-contain", className)}
+            aria-hidden="true"
+        />
+    );
 }
 
 function resolveAvailabilityMap(raw: unknown): Record<string, string[]> {
@@ -153,9 +156,15 @@ const PACK_CONFIG: Record<string, { label: string }> = {
 function OcrePackBadge({ packLabel, price }: { packLabel: string; price: string | null }) {
     const key = packLabel.toLowerCase().trim();
     const config = PACK_CONFIG[key] ?? { label: packLabel };
+    const packIcons = serviceOcrePackIconPaths(config.label);
     return (
         <div className="flex items-center gap-3 py-1">
-            <Crown className="h-5 w-5 shrink-0 text-warning" aria-hidden="true" />
+            <div className="flex shrink-0 items-center gap-1" aria-hidden="true">
+                <Image src={serviceCategoryIconPath("OCRE")} alt="" width={28} height={28} className="object-contain" />
+                {packIcons.map((iconPath, index) => (
+                    <Image key={`${iconPath}-${index}`} src={iconPath} alt="" width={22} height={22} className="object-contain" />
+                ))}
+            </div>
             <div className="flex-1 min-w-0">
                 <p className="text-sm font-bold text-warning">{config.label}</p>
                 <p className="text-caption text-muted-foreground font-medium">Quête Ocre complète</p>
@@ -245,7 +254,7 @@ export const ServiceCard = memo(function ServiceCard({ listing, guildId, current
             {/* ── Header : catégorie + pause ── */}
             <div className="flex items-center justify-between gap-2">
                 <span className={cn("inline-flex items-center gap-1.5 text-caption font-bold", col)}>
-                    <CategoryGlyph category={listing.category} className="h-3.5 w-3.5" />
+                    <CategoryIcon category={listing.category} className="h-4 w-4" />
                     {CATEGORY_LABELS[listing.category]}
                 </span>
                 {isPaused && (
@@ -275,7 +284,7 @@ export const ServiceCard = memo(function ServiceCard({ listing, guildId, current
             {/* Quête (uniquement Quête) */}
             {listing.category === "QUETE" && listing.questName && (
                 <div className="flex items-center gap-2">
-                    <ScrollText className="h-4 w-4 shrink-0 text-info" aria-hidden="true" />
+                    <CategoryIcon category="QUETE" className="h-5 w-5" />
                     <h3 className="text-lg font-bold text-foreground leading-tight">{listing.questName}</h3>
                 </div>
             )}
@@ -397,7 +406,7 @@ export const ServiceCard = memo(function ServiceCard({ listing, guildId, current
             {listing.category === "TUTORAT" && (listing.professions as string[] | null)?.length ? (
                 <div className="space-y-1.5">
                     <p className="flex items-center gap-1.5 text-caption font-bold text-info">
-                        <GraduationCap className="h-3 w-3" aria-hidden="true" /> Classes proposées
+                        <CategoryIcon category="TUTORAT" className="h-4 w-4" /> Classes proposées
                     </p>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                         {(listing.professions as string[]).map((classId) => {

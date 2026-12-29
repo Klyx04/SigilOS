@@ -73,7 +73,9 @@ describe("nettoyage 404 — liens courts et longs", () => {
         const next = actions.indexOf("export async function", start + 10);
         const body = actions.slice(start, next === -1 ? undefined : next);
         expect(body).toContain("if (relay.ok) return { success: true, data: { removed: false } }");
-        expect(body).toContain("if (!relay.ok && relay.notFound !== true) return { success: true, data: { removed: false } }");
+        expect(body).toContain("const confirmedDead = !relay.ok && relay.notFound === true;");
+        expect(body).toContain("if (!confirmedDead && !isAdmin) return { success: true, data: { removed: false } }");
+        expect(body).toContain("const isAdmin = Boolean(user.isAdmin || user.isSuperAdmin);");
         expect(body).not.toContain("isOwner");
         expect(body).toContain("where: { guildId: guildConfig.id, id: { in:");
         expect(body).toContain('revalidatePath(`/dashboard/${parsed.data.guildId}/members/[slug]`, "page")');

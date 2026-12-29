@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useEffect, useRef, useMemo, useTransition } from "react";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Info, Loader2, RefreshCw, Search, Star } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Info, Loader2, RefreshCw, Search, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -11,20 +11,18 @@ import { DofusbookPreview } from "@/components/dofus/dofusbook-preview";
 import type { DofusbookPreviewData } from "@/lib/dofusbook-utils";
 import { DO_TAGS } from "@/lib/dofus-tags";
 import { DOFUS_CLASSES } from "@/lib/dofus-assets";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import NextImage from "next/image";
 import { getStuffGalleryPage, getSkinGalleryPage, toggleSkinVote, type GalleryBuild, type GallerySkin } from "@/server/actions/gallery-actions";
 import { bakeDofusbookFromBrowser } from "@/lib/dofusbook-client-bake";
 import { toggleBuildVote } from "@/server/actions/vote-actions";
 import { useDebounce } from "@/hooks/use-debounce";
 import { toast } from "sonner";
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { shareGalleryItemOnDiscord } from "@/server/actions/gallery-actions";
 import { ClassFilter, GenderFilter, AdvancedTagFilter, TagWithIcons, getNumericClassId } from "@/components/gallery/gallery-filters";
 import { applyVariantsToBuild } from "@/lib/dofus-variant-utils";
 import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import { GalleryBuildCard } from "./gallery-build-card";
 import { GallerySkinCard } from "./gallery-skin-card";
+import { GallerySkinModal } from "./gallery-skin-modal";
 
 const PAGE_SIZE = 24;
 
@@ -582,146 +580,16 @@ export function GalleryClient({
                 );
             })()}
 
-            <Dialog open={!!selectedSkin} onOpenChange={(open) => !open && setSelectedSkin(null)}>
-                <DialogContent {...DA_DASHBOARD_SCOPE} className="da-modal da-portal max-h-[90dvh] w-[min(36rem,calc(100vw-2rem))] overflow-hidden p-0">
-                    <DialogTitle className="sr-only">Détails du look</DialogTitle>
-                    <DialogDescription className="sr-only">Aperçu et métadonnées du skin partagé par la guilde.</DialogDescription>
-                    {selectedSkin && (
-                        <div className="flex max-h-[90dvh] flex-col">
-                            <div className="da-galerie-skin-frame relative flex aspect-video shrink-0 items-center justify-center overflow-hidden border-b border-border">
-                                {selectedSkin.thumbnailUrl ? (
-                                    <NextImage
-                                        src={selectedSkin.thumbnailUrl}
-                                        alt={selectedSkin.name}
-                                        fill
-                                        className="object-contain p-4"
-                                        unoptimized
-                                    />
-                                ) : (
-                                    <span className="text-sm text-muted-foreground">Aperçu indisponible</span>
-                                )}
-                                <div className="absolute left-3 top-3 flex flex-wrap items-center gap-2">
-                                    <span className="da-galerie-tag">{selectedSkin.provider}</span>
-                                    <span className="da-galerie-tag">
-                                        <Avatar className="h-4 w-4">
-                                            <AvatarImage src={selectedSkin.author.image || undefined} />
-                                            <AvatarFallback className="bg-surface text-[9px]">{selectedSkin.author.name.substring(0, 2)}</AvatarFallback>
-                                        </Avatar>
-                                        {selectedSkin.author.name}
-                                    </span>
-                                </div>
-                            </div>
-
-                            <div className="min-h-0 flex-1 overflow-y-auto custom-scrollbar">
-                                <div className="space-y-6 p-5">
-                                    <div>
-                                        <h2 className="text-lg font-semibold text-foreground">{selectedSkin.name}</h2>
-                                        <div className="mt-3 flex flex-wrap items-center gap-2">
-                                            {selectedSkinClass && (
-                                                <span className="da-galerie-tag">
-                                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                                    <img src={selectedSkinClass.icon} alt="" width={14} height={14} className="h-3.5 w-3.5 object-contain" loading="lazy" />
-                                                    {selectedSkinClass.name}
-                                                </span>
-                                            )}
-                                            {selectedSkin.metadata?.gender && (
-                                                <span className="da-galerie-tag">
-                                                    {selectedSkin.metadata.gender === "M" ? "Mâle" : "Femelle"}
-                                                </span>
-                                            )}
-                                            {selectedSkin.metadata?.head && (
-                                                <span className="da-galerie-tag">
-                                                    Visage {String(selectedSkin.metadata.head).startsWith("http") ? "" : selectedSkin.metadata.head}
-                                                </span>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    {selectedSkin.colors && Object.keys(selectedSkin.colors).length > 0 && (
-                                        <div className="space-y-2">
-                                            <h3 className="text-xs font-semibold text-muted-foreground">Harmonie de couleurs</h3>
-                                            <div className="grid grid-cols-2 gap-2">
-                                                {Object.entries(selectedSkin.colors).map(([label, hex]) => (
-                                                    <button
-                                                        key={label}
-                                                        type="button"
-                                                        onClick={() => {
-                                                            navigator.clipboard.writeText(hex as string);
-                                                            toast.success(`Couleur ${label} (${hex}) copiée`);
-                                                        }}
-                                                        className="da-galerie-color"
-                                                        title="Cliquer pour copier le code hexadécimal"
-                                                    >
-                                                        <span className="da-galerie-swatch" style={{ backgroundColor: hex as string }} aria-hidden="true" />
-                                                        <span className="min-w-0 flex-1 text-left">
-                                                            <span className="block truncate text-[11px] text-muted-foreground">{label}</span>
-                                                            <span className="block font-mono text-xs font-semibold text-foreground">{hex as string}</span>
-                                                        </span>
-                                                        <Copy className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {selectedSkin.equipment && Array.isArray(selectedSkin.equipment) && selectedSkin.equipment.length > 0 && (
-                                        <div className="space-y-2 pb-2">
-                                            <h3 className="text-xs font-semibold text-muted-foreground">Composition du look</h3>
-                                            <div className="grid grid-cols-1 gap-2">
-                                                {selectedSkin.equipment.map((item: { name?: string; type?: string; icon?: string }, idx: number) => (
-                                                    <div key={idx} className="da-galerie-equiprow flex items-center gap-3 p-2">
-                                                        <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-surface">
-                                                            {item.icon ? (
-                                                                <NextImage src={item.icon} alt="" width={32} height={32} unoptimized />
-                                                            ) : (
-                                                                <Star className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                                                            )}
-                                                        </span>
-                                                        <span className="min-w-0">
-                                                            <span className="block truncate text-sm font-semibold text-foreground">{item.name}</span>
-                                                            <span className="block text-xs text-muted-foreground">{item.type}</span>
-                                                        </span>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-
-                            <div className="grid shrink-0 grid-cols-2 gap-2 border-t border-border bg-surface p-4">
-                                <Button asChild variant="outline" className="da-galerie-btn gap-2">
-                                    <a href={selectedSkin.url} target="_blank" rel="noopener noreferrer">
-                                        Voir la source
-                                    </a>
-                                </Button>
-                                <Button
-                                    variant="outline"
-                                    className="da-galerie-btn gap-2"
-                                    onClick={() => {
-                                        navigator.clipboard.writeText(selectedSkin.url);
-                                        toast.success("Lien copié");
-                                    }}
-                                >
-                                    <Copy className="h-4 w-4" aria-hidden="true" />
-                                    Copier le lien
-                                </Button>
-                                {currentProfileId === selectedSkin.author.id && (
-                                    <Button
-                                        variant="outline"
-                                        className="da-galerie-btn col-span-2 gap-2"
-                                        onClick={() => void handleShare(selectedSkin.id, "SKIN", selectedSkin.author.id)}
-                                        disabled={sharingIds.has(selectedSkin.id) || !activeShareConfigured}
-                                    >
-                                        {sharingIds.has(selectedSkin.id) && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                                        Partager sur Discord
-                                    </Button>
-                                )}
-                            </div>
-                        </div>
-                    )}
-                </DialogContent>
-            </Dialog>
+            {selectedSkin && (
+                <GallerySkinModal
+                    skin={selectedSkin}
+                    isOwner={currentProfileId === selectedSkin.author.id}
+                    shareConfigured={skinShareConfigured}
+                    sharing={sharingIds.has(selectedSkin.id)}
+                    onClose={() => setSelectedSkin(null)}
+                    onShare={(skin) => void handleShare(skin.id, "SKIN", skin.author.id)}
+                />
+            )}
         </div>
     );
 }

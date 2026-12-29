@@ -6,6 +6,14 @@
 > consultables via `git log -p -- docs/agents/activeContext.md` (l'historique git n'est pas concerné).
 > En fin de session : ajouter le nouveau bloc EN HAUT, et **sortir le 7ᵉ** (récupérable via `git log`).
 
+## Session 29/12/2026 — **Galerie Skins : refonte modale détail (sprite animé H/F, rotation, palette, équipement local) + skins périmés supprimés** — branche `feat/galerie-skins-refonte`
+
+> **Demandes user** : « visuel complet à refaire » : favicon Barbofus sur la source, bouton Partager sur Discord, mouvement de classe, pouvoir tourner, couleurs, objets depuis la base locale ; « même chose skin > skin périmé : supprimé ».
+> **Mesures** : la modale skin affichait une image externe souvent cassée, des lignes d'équipement avec icônes hotlink Barbofus et pas de sprite ; `UserSkin` n'avait aucun contrôle de santé de l'URL source ; aucune version femme des sprites de classe n'existait.
+> **Fait** : 20 sprites **femme** (`*-f.webp` + `*-f-static.webp`, 80 WebP au total) ; modale `gallery-skin-modal.tsx` 2 colonnes — scène avec sprite animé H/F (bascule Tenue/Classe, Retourner `-scale-x-100`, Pause), palette avec swatches/hex copiables, équipement enrichi depuis `GameItem` local (icône locale, type, niveau, lien fiche Encyclopédie `ressources/encyclopedie/<ankamaId>`), favicon Barbofus local `public/assets/brands/barbofus.png` + `brandIconForUrl`, bouton Partager sur Discord ; carte skin : miniature via `/api/proxy-image` + repli sprite ; worker `skin-cleanup-worker` quotidien (04:15) qui retire les `UserSkin` dont l'URL répond 404/410 (migration additive `skinHealthCheckedAt`) ; styles `.da-skin-*` ; garde `galerie-skins-refonte` (8 tests).
+> **Preuves** : tests ciblés 20 verts · `tsc` 0 · `lint` 0 · `check-media-metadata` 0 métadonnée.
+> **Reste / ops** : PR → CI → merge `dev` → `deploy-beta <sha7>` (migration additive) ; **après** : embellir le rendu des sprites (demandé par l'user : plus propre/anti-aliasé comme Dofusbook/Duffus) ; reste Services 5b/5c, Marché, preview build/sorts ; prod standby.
+
 ## Session 29/12/2026 — **Galerie : sprites de classe entiers animés (20 classes) + image OG épurée** — branche `feat/galerie-sprites-classes`
 
 > **Demandes user** : « c'est quoi tous ces carrés vides et ce cercle sous l'image du personnage ? » sur l'image Discord ; « au niveau de Dofusbook/Duffus, plus épuré avec les vraies classes entières mouvantes ».
@@ -45,11 +53,3 @@
 > **Fait** : image OG 1200×675 (`src/app/api/og/build/[id]/route.ts`) — emblème + nom coloré par classe + classe/niveau/auteur, tête de classe sur socle au centre, 16 slots d'objets autour (4 gauche / 4 droite / arme-familier / 6 Dofus), stats clés en pied, tag `VARIANTE` seulement si calculée, textes échappés XML ; embed minimal (`gallery-actions.ts`) : titre sans emoji, description auteur, 2 champs max (Caractéristiques + Variante proposée), image versionnée `?v=2`, bouton lien « Voir sur Dofusbook » (« Voir la source » pour les skins), footer « Partagé depuis SigilOS », suppression équipements/panoplies/tags/résistances/éléments et emojis ; garde `galerie-partage-discord` (4 tests) + `dofus-variant-sharing` mis à jour.
 > **Preuves** : tests ciblés 24 verts · `tsc` 0 · `lint` 0.
 > **Reste / ops** : PR → CI → merge `dev` → `deploy-beta <sha7>` ; contrôle bêta partage Discord ; prochains lots Galerie : migration `GalleryBuild` + worker auto-refresh (§6b/6c) ; prod standby.
-
-## Session 28/12/2026 — **Galerie Stuff (vague 1) : cartes légères, en-tête Gouache, pagination & modale à la demande** — branche `feat/galerie-stuff-gouache`
-
-> **Demandes user** : « galerie à alléger, ça lag encore », « titre image gouache », responsive, zéro icône IA.
-> **Mesures** : 24 cartes × `DofusbookPreview` complet (~1 100 lignes, ~20 tooltips Radix/carte), hero interne dupliquant l'en-tête + `gallery-hero-bg.png` 380 Ko, « Charger plus » qui empile les cartes, palettes en dur (`sky`, `emerald`, `#5865F2`) et emoji-icônes dans les toasts.
-> **Fait** : `gallery-build-card.tsx` légère façon Duffus (tête de classe + emblème au centre sur socle, 16 slots d'objets autour en 6×5 sans tooltip, titre coloré par classe, stats clés icônes officielles, tags, auteur, actions) ; `gallery-skin-card.tsx` ; `DofusbookPreview` props `modalOnly`/`modalGouache` → preview complet monté uniquement à l'ouverture de la modale (portail DA) ; pagination serveur 24 (Précédent/Suivant, fin de l'empilement) ; barre de filtres sticky opaque conservée, toolbar Gouache ; page sous `DA_DASHBOARD_SCOPE`, en-tête Gouache + scène `entete-galerie.webp` (18 Ko) ; purge `gallery-hero-bg.png` ; variante toujours visible/bascullable (`applyVariantsToBuild`) ; garde `galerie-stuff-gouache` (7 tests).
-> **Preuves** : tests ciblés 25 verts · `tsc` 0 · `lint` 0 · `check-media-metadata` 1 903 images / 0 métadonnée.
-> **Reste / ops** : PR → CI → merge `dev` → `deploy-beta <sha7>` ; contrôle bêta 390/768/1024/1440 clair/sombre ; prochains lots Galerie : migration `GalleryBuild` + worker auto-refresh (§6b/6c) et partage Discord façon Duff (§6d) ; prod standby.

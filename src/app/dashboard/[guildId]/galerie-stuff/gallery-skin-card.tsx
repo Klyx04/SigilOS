@@ -1,10 +1,11 @@
 "use client";
 
-import NextImage from "next/image";
+import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ExternalLink, Loader2, Share2, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { DOFUS_CLASSES } from "@/lib/dofus-assets";
+import { DOFUS_CLASSES, resolveDofusClassId } from "@/lib/dofus-assets";
+import { brandIconForUrl } from "@/lib/source-icons";
 import { getNumericClassId } from "@/components/gallery/gallery-filters";
 import type { GallerySkin } from "@/server/actions/gallery-actions";
 
@@ -19,10 +20,24 @@ interface GallerySkinCardProps {
     onShare: () => void;
 }
 
+function proxyImage(url?: string | null): string | null {
+    if (!url) return null;
+    if (url.startsWith("/")) return url;
+    if (!/^https?:\/\//i.test(url)) return null;
+    return `/api/proxy-image?url=${encodeURIComponent(url)}`;
+}
+
 export function GallerySkinCard({ skin, isOwner, shareConfigured, voting, sharing, onOpen, onVote, onShare }: GallerySkinCardProps) {
-    const cls = skin.metadata?.class
-        ? DOFUS_CLASSES.find((c) => getNumericClassId(c) === Number(skin.metadata?.class))
+    const [thumbFailed, setThumbFailed] = useState(false);
+    const rawClass = skin.metadata?.class ? String(skin.metadata.class) : null;
+    const resolvedId = rawClass ? resolveDofusClassId(rawClass) : null;
+    const cls = rawClass
+        ? DOFUS_CLASSES.find((c) => c.id === resolvedId || getNumericClassId(c) === Number(rawClass))
         : undefined;
+    const female = /^f|femme|\u2640/i.test(typeof skin.metadata?.gender === "string" ? skin.metadata.gender : "");
+    const thumbnail = thumbFailed ? null : proxyImage(skin.thumbnailUrl);
+    const spriteSrc = cls ? `/assets/dofus/classes/renders/${cls.id}${female ? "-f" : ""}.webp` : null;
+    const branding = brandIconForUrl(skin.url);
 
     return (
         <article className="da-galerie-card da-galerie-skin-card relative flex flex-col">
@@ -34,14 +49,29 @@ export function GallerySkinCard({ skin, isOwner, shareConfigured, voting, sharin
             />
             <div className="pointer-events-none relative z-10 flex flex-col gap-2 p-3">
                 <div className="da-galerie-skin-frame relative aspect-[4/3] overflow-hidden">
-                    {skin.thumbnailUrl ? (
-                        <NextImage
-                            src={skin.thumbnailUrl}
+                    {thumbnail ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                            src={thumbnail}
                             alt={skin.name}
-                            fill
-                            sizes="(max-width: 768px) 100vw, 33vw"
-                            className="object-contain object-[50%_20%]"
+                            className="h-full w-full object-contain object-[50%_20%] p-1"
+                            loading="lazy"
+                            decoding="async"
+                            onError={() => setThumbFailed(true)}
                         />
+                    ) : spriteSrc && !thumbFailed ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                            src={spriteSrc}
+                            alt=""
+                            className="h-full w-full object-contain p-2"
+                            loading="lazy"
+                            decoding="async"
+                            onError={() => setThumbFailed(true)}
+                        />
+                    ) : spriteSrc ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={spriteSrc} alt="" className="h-full w-full object-contain p-2" loading="lazy" decoding="async" />
                     ) : (
                         <span className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">Aperçu indisponible</span>
                     )}
@@ -64,7 +94,13 @@ export function GallerySkinCard({ skin, isOwner, shareConfigured, voting, sharin
                         </Avatar>
                         <span className="truncate">{skin.author.name}</span>
                     </span>
-                    <span className="shrink-0">{skin.provider}</span>
+                    <span className="flex shrink-0 items-center gap-1.5">
+                        {branding && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={branding.src} alt="" className="h-3.5 w-3.5 object-contain" loading="lazy" />
+                        )}
+                        <span>{branding?.label ?? skin.provider}</span>
+                    </span>
                 </div>
             </div>
 

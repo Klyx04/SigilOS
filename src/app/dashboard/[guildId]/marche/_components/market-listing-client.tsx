@@ -6,6 +6,10 @@ import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DA_DASHBOARD_SCOPE } from "@/lib/da-scope";
 import {
     MARKET_OFFER_STATUS_LABELS,
     MARKET_ORIGIN_CLASSES,
@@ -849,20 +853,20 @@ export function MarketListingClient({
                                 <div className="space-y-2 border-t border-border pt-3">
                                     {offerOpen ? (
                                         <>
-                                            <input
+                                            <Input
                                                 value={offerKamas}
                                                 onChange={(event) => setOfferKamas(event.target.value)}
                                                 placeholder={(listing as { type?: string }).type === "WANTED" ? "Ton prix de vente en kamas" : "Ton prix en kamas (ex. 12 500)"}
                                                 inputMode="numeric"
                                                 maxLength={20}
-                                                className="w-full h-10 rounded-lg border border-border bg-background/60 px-3 text-sm"
+                                                className="h-10 bg-background/60"
                                             />
-                                            <input
+                                            <Input
                                                 value={offerNote}
                                                 onChange={(event) => setOfferNote(event.target.value)}
                                                 placeholder={(listing as { type?: string }).type === "WANTED" ? "Précisions sur ton objet (jet, état…)" : "Message au vendeur (facultatif)"}
                                                 maxLength={500}
-                                                className="w-full h-10 rounded-lg border border-border bg-background/60 px-3 text-sm"
+                                                className="h-10 bg-background/60"
                                             />
                                             <div className="flex gap-2">
                                                 <Button
@@ -935,28 +939,30 @@ export function MarketListingClient({
                         <CardContent className="space-y-2">
                             {reportOpen ? (
                                 <>
-                                    <select
+                                    <Select
                                         value={reportReason}
-                                        onChange={(event) =>
-                                            setReportReason(
-                                                event.target.value as (typeof MARKET_REPORT_REASONS)[number]
-                                            )
+                                        onValueChange={(value) =>
+                                            setReportReason(value as (typeof MARKET_REPORT_REASONS)[number])
                                         }
-                                        className="w-full h-10 rounded-lg border border-border bg-background/60 px-3 text-sm"
                                     >
-                                        {MARKET_REPORT_REASONS.map((value) => (
-                                            <option key={value} value={value}>
-                                                {MARKET_REPORT_REASON_LABELS[value]}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    <textarea
+                                        <SelectTrigger className="h-10 w-full bg-background/60" aria-label="Motif du signalement">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent {...DA_DASHBOARD_SCOPE} className="da-portal border-border bg-background">
+                                            {MARKET_REPORT_REASONS.map((value) => (
+                                                <SelectItem key={value} value={value}>
+                                                    {MARKET_REPORT_REASON_LABELS[value]}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <Textarea
                                         value={reportDetails}
                                         onChange={(event) => setReportDetails(event.target.value)}
                                         rows={3}
                                         maxLength={500}
                                         placeholder="Contexte (facultatif) : ce qui ne correspond pas, quand, avec qui…"
-                                        className="w-full rounded-lg border border-border bg-background/60 px-3 py-2 text-sm"
+                                        className="min-h-[72px] resize-none bg-background/60 text-sm"
                                     />
                                     <div className="flex flex-wrap items-center gap-2">
                                         <Button
@@ -1070,12 +1076,12 @@ export function MarketListingClient({
                             )}
                             {isOwner && ["DRAFT", "ACTIVE", "RESERVED", "EXPIRED"].includes(listing.status) && (
                                 <>
-                                    <input
+                                    <Input
                                         value={reason}
                                         onChange={(event) => setReason(event.target.value)}
                                         placeholder="Motif du retrait (facultatif)"
                                         maxLength={200}
-                                        className="w-full h-10 rounded-lg border border-border bg-background/60 px-3 text-sm"
+                                        className="h-10 bg-background/60"
                                     />
                                     <Button
                                         variant="outline"
@@ -1103,12 +1109,12 @@ export function MarketListingClient({
                                 <>
                                     {(listing.status === "ACTIVE" || listing.status === "RESERVED") && (
                                         <>
-                                            <input
+                                            <Input
                                                 value={moderationNote}
                                                 onChange={(event) => setModerationNote(event.target.value)}
                                                 placeholder="Motif du retrait (visible du vendeur)"
                                                 maxLength={200}
-                                                className="w-full h-10 rounded-lg border border-border bg-background/60 px-3 text-sm"
+                                                className="h-10 bg-background/60"
                                             />
                                             <Button
                                                 variant="outline"

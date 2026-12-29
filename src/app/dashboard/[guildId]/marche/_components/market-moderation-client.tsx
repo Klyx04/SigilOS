@@ -17,6 +17,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
     MARKET_REPORT_REASON_LABELS,
@@ -178,13 +179,13 @@ function ReportRow({ guildId, report, isPending, onResolve, onTakeDown, onRestor
 
             {open ? (
                 <>
-                    <textarea
+                    <Textarea
                         value={note}
                         onChange={(event) => setNote(event.target.value)}
                         rows={2}
                         maxLength={500}
                         placeholder="Note de résolution (facultatif, mais recommandée)"
-                        className="w-full rounded-lg border border-border bg-background/60 px-3 py-2 text-sm"
+                        className="min-h-[60px] resize-none bg-background/60 text-sm"
                     />
                     <div className="flex flex-wrap items-center gap-2">
                         <Button

@@ -104,4 +104,72 @@ describe("Services — sécurité des actions serveur", () => {
         expect(modal).not.toContain("rounded-3xl");
         expect(modal).not.toContain("backdrop-blur");
     });
+
+    it("la modale de création est uniforme (une seule teinte) et scrollable dans le viewport", () => {
+        const form = read("src/app/dashboard/[guildId]/services/_components/service-form.tsx");
+        expect(form).toContain("da-modal-grid");
+        expect(form).toContain("max-h-[calc(100dvh-2rem)]");
+        expect(form).toContain("grid-rows-[auto_minmax(0,1fr)_auto]");
+        expect(form).toContain("grid-rows-[auto_minmax(0,1fr)]");
+        expect(form).not.toContain("CATEGORY_ACCENT");
+        expect(form).not.toMatch(/\b(?:bg|text|border)-(?:warning|success)\b/);
+        expect(form).not.toContain("api.dofusdu.de");
+        expect(form).toContain("/api/assets-dofus/items/23002?icon=1");
+        for (const rel of [
+            "src/app/dashboard/[guildId]/services/_components/service-contact-dialog.tsx",
+            "src/app/dashboard/[guildId]/services/_components/feedback-modal.tsx",
+            "src/app/dashboard/[guildId]/services/_components/member-search-modal.tsx",
+            "src/app/dashboard/[guildId]/services/_components/activity-timeline.tsx",
+            REPLY_MODAL,
+        ]) {
+            expect(read(rel), rel).toContain("max-h-[calc(100dvh-2rem)]");
+        }
+    });
+
+    it("ré-édition complète : le formulaire de création repart des valeurs de l'annonce et met l'embed à jour", () => {
+        const form = read("src/app/dashboard/[guildId]/services/_components/service-form.tsx");
+        expect(form).toContain("editing?: ServiceListingWithProfile | null");
+        expect(form).toContain("hydrateFromListing");
+        expect(form).toContain("updateServiceListing");
+        expect(form).toContain("getDungeonForEdit");
+        expect(form).toContain("selectedAchievements");
+        expect(form).toContain("priceTiers");
+        expect(form).toContain("craftMeta");
+        const editDialog = read("src/app/dashboard/[guildId]/services/_components/service-edit-dialog.tsx");
+        expect(editDialog).toContain("ServiceForm");
+        expect(editDialog).toContain("editing={listing}");
+        const actions = read(ACTIONS);
+        expect(actions).toContain("createServiceSchema.partial()");
+        expect(actions).toContain("publishServiceListingToDiscord(guildId, listingId)");
+        expect(actions).toContain("action: \"UPDATED\"");
+        expect(read("src/server/actions/picker-actions.ts")).toContain("export async function getDungeonForEdit");
+    });
+
+    it("les embeds d'annonce sont riches : passeur mentionné, pictos Dofus, succès/combos", () => {
+        const actions = read(ACTIONS);
+        expect(actions).toContain("loadEmojiResolver()");
+        expect(actions).toContain("buildServiceListingFields");
+        expect(actions).toContain("cleanServiceListingTitle");
+        expect(actions).toContain("allowed_mentions");
+        expect(actions).toContain("providerMention");
+        expect(actions).toContain("selectedAchievementNames: true");
+        expect(actions).toContain("craftMeta: true");
+        const embeds = read("src/lib/services/service-embeds.ts");
+        expect(embeds).toContain("formatServiceTierLabel");
+        expect(embeds).toContain("achievementEmojiName");
+        expect(embeds).toContain("classEmojiName");
+    });
+
+    it("les cartes Services sont aplaties (plus d'étiquettes encadrées partout) et les titres sont propres", () => {
+        const card = read("src/app/dashboard/[guildId]/services/_components/service-card.tsx");
+        expect(card).toContain("cleanServiceListingTitle");
+        expect(card).not.toContain("border border-info/25");
+        expect(card).not.toContain("border border-warning/25");
+        expect(card).not.toContain("border border-success/25");
+        expect(card).not.toContain("rounded-lg border border-border bg-surface/60");
+        expect(card).not.toContain("rounded-full border px-2.5");
+        const form = read("src/app/dashboard/[guildId]/services/_components/service-form.tsx");
+        expect(form).toContain("divide-y divide-border");
+        expect(form).not.toContain("CATEGORY_ICON_BOX");
+    });
 });

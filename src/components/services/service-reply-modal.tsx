@@ -129,7 +129,7 @@ export function ServiceReplyModal({ guildId }: { guildId: string }) {
             <DialogContent
                 {...DA_DASHBOARD_SCOPE}
                 overlayClassName="da-modal-scrim"
-                className="da-modal da-portal w-[min(95vw,32rem)] max-w-lg gap-0 p-0"
+                className="da-modal da-portal max-h-[calc(100dvh-2rem)] w-[min(95vw,32rem)] max-w-lg gap-0 overflow-hidden p-0"
             >
                 <div className="da-modal-head pr-10">
                     <div className="flex items-center gap-3">

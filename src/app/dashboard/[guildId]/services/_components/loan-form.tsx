@@ -213,7 +213,7 @@ export function LoanForm({ open, onOpenChange, guildId, currentProfileId, isDisc
                 <div className="da-modal-scrim absolute inset-0" onClick={() => onOpenChange(false)} />
 
                 {/* Panel */}
-                <div {...DA_DASHBOARD_SCOPE} className="da-modal da-portal relative z-10 flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden">
+                <div {...DA_DASHBOARD_SCOPE} className="da-modal da-portal relative z-10 flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col overflow-hidden">
 
                     {/* Header */}
                     <div className="da-modal-head">
@@ -237,7 +237,7 @@ export function LoanForm({ open, onOpenChange, guildId, currentProfileId, isDisc
                     <div className="da-modal-body space-y-4">
 
                         {/* Type + Emprunteur */}
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <div className="space-y-2">
                                 <Label className="text-muted-foreground text-xs font-bold">Type</Label>
                                 <Select value={type} onValueChange={(v) => setType(v as LoanType)}>
@@ -290,7 +290,7 @@ export function LoanForm({ open, onOpenChange, guildId, currentProfileId, isDisc
                         </div>
 
                         {/* Montant + Échéance */}
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <div className="space-y-2">
                                 <Label className="text-muted-foreground text-xs font-bold">Montant / Qté</Label>
                                 <Input

@@ -27,6 +27,46 @@ export interface DungeonWithAchievements {
     }[];
 }
 
+/**
+ * Donjon complet (avec ses succès) pour ré-éditer une annonce Services existante.
+ * Même garde d'accès que le sélecteur de donjon.
+ */
+export async function getDungeonForEdit(
+    guildId: string,
+    dungeonId: string
+): Promise<{ success: true; data: DungeonWithAchievements | null } | { success: false; error: string }> {
+    try {
+        const user = await getUserContext(guildId);
+        if (!user.isAuthenticated || !user.isMember || !user.canViewServices) {
+            return { success: false, error: "Accès refusé" };
+        }
+        const id = typeof dungeonId === "string" ? dungeonId.trim() : "";
+        if (!id || id.length > 100) return { success: false, error: "Donjon invalide" };
+
+        const dungeon = await db.dungeon.findUnique({
+            where: { id },
+            include: {
+                achievements: {
+                    include: {
+                        challenge: {
+                            select: {
+                                id: true,
+                                name: true,
+                                slug: true,
+                                iconUrl: true,
+                            },
+                        },
+                    },
+                },
+            },
+        });
+        return { success: true, data: (dungeon as DungeonWithAchievements | null) ?? null };
+    } catch (error) {
+        logger.error("[getDungeonForEdit]", error);
+        return { success: false, error: "Erreur interne" };
+    }
+}
+
 export async function searchDungeons(
     guildId: string,
     query?: string

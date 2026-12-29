@@ -50,7 +50,6 @@ const ALL = [
 /** Modales complètes : en-tête, titre, corps et pied DA. */
 const FULL_MODALS = [
     ["ServiceForm", read(`${C}/service-form.tsx`)],
-    ["ServiceEditDialog", read(`${C}/service-edit-dialog.tsx`)],
     ["ServiceContactDialog", read(`${C}/service-contact-dialog.tsx`)],
     ["FeedbackModal", read(`${C}/feedback-modal.tsx`)],
     ["LoanForm", read(`${C}/loan-form.tsx`)],
@@ -59,7 +58,6 @@ const FULL_MODALS = [
 /** Modales Radix : le voile passe par `overlayClassName`. */
 const RADIX_MODALS = [
     ["ServiceForm", read(`${C}/service-form.tsx`)],
-    ["ServiceEditDialog", read(`${C}/service-edit-dialog.tsx`)],
     ["ServiceContactDialog", read(`${C}/service-contact-dialog.tsx`)],
     ["FeedbackModal", read(`${C}/feedback-modal.tsx`)],
     ["MemberSearchModal", read(`${C}/member-search-modal.tsx`)],
@@ -92,7 +90,23 @@ describe("DA Gouache — en-tête et portée du module Services", () => {
         expect(page).toContain("da-portal");
         expect(page).toContain("<UnifiedModuleHeader");
         expect(page).toMatch(/<UnifiedModuleHeader[\s\S]*?\bgouache\b[\s\S]*?\/>/);
+        expect(page).toContain('sceneSrc="/assets/illustrations/guilde/entete-guilde.webp"');
+        expect(page).toContain('className="da-services-header"');
         expect(page, "la couleur d'icône en dur ne sert plus en Gouache").not.toContain('iconColor="#');
+        // Un seul groupe Documentation/Tutoriel (plus de doublon).
+        expect(page).not.toContain("ModuleTourReplayButton");
+        expect((page.match(/<ModuleHelpActions/g) || []).length).toBe(1);
+        expect(page).toContain('docSlug="services"');
+        expect(page).toContain('appearance="grouped"');
+        const css = read("src/app/da-wakfu.css");
+        expect(css).toContain(".da-services-header");
+    });
+
+    it("sépare visuellement les services et les prêts", () => {
+        const client = read(`${C}/passages-client.tsx`);
+        expect(client).toContain('aria-label="Services"');
+        expect(client).toContain('aria-label="Prêts"');
+        expect(client).toContain("Prêts entre membres");
     });
 
     it("le client principal vit sous la portée DA", () => {
@@ -122,6 +136,13 @@ describe("DA Gouache — modales du module Services", () => {
             expect(src, `${name} : pont des jetons`).toContain("da-portal");
             expect(src, `${name} : voile DA`).toContain('overlayClassName="da-modal-scrim"');
         }
+    });
+
+    it("la modale d'édition délègue au formulaire complet DA (création = édition)", () => {
+        const edit = read(`${C}/service-edit-dialog.tsx`);
+        expect(edit).toContain("ServiceForm");
+        expect(edit).toContain("editing={listing}");
+        expect(read(`${C}/service-form.tsx`)).toContain("hydrateFromListing");
     });
 
     it("la modale maison (prêt) reprend le voile et la fenêtre DA", () => {

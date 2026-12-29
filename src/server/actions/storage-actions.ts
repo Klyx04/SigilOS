@@ -492,7 +492,7 @@ export async function getStorageOverview(force = false): Promise<{ success: bool
                 const { getGuildAdminsWithPermission } = await import("@/server/guild-admins");
                 const { PERMISSIONS } = await import("@/lib/permissions");
                 const admins = await getGuildAdminsWithPermission(e.discordGuildId, PERMISSIONS.SYSTEM_CONFIG);
-                const { createNotification } = await import("./notification-actions");
+                const { createNotification } = await import("@/server/notifications/create");
                 for (const a of admins) {
                     await createNotification(
                         a.userId,

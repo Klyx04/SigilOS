@@ -35,7 +35,7 @@ vi.mock("@/server/discord", () => ({
   updateForumThreadName: vi.fn(),
 }));
 vi.mock("@/server/agenda-mirror-sync", () => ({ syncDjMirror: mockSyncMirror }));
-vi.mock("@/server/actions/notification-actions", () => ({ createNotification: mockCreateNotification }));
+vi.mock("@/server/notifications/create", () => ({ createNotification: mockCreateNotification }));
 
 import { addDjParticipantByCreator, createDjPost, createDjPosts } from "@/server/actions/dungeon-finder-actions";
 

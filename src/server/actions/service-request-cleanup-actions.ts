@@ -5,7 +5,7 @@ import { logger } from "@/lib/logger";
 import { sanitizeMentions } from "@/server/discord";
 import { deleteServiceMessage, postServiceMessage } from "@/server/discord-services";
 import { resolveServiceRequestsChannelId } from "@/lib/service-discord";
-import { createNotification } from "@/server/actions/notification-actions";
+import { createNotification } from "@/server/notifications/create";
 import { inactiveGuildMemberIds } from "@/server/reminder-recipients";
 import { ServiceRequestStatus, NotificationType, NotificationCategory } from "@prisma/client";
 

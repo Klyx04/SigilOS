@@ -49,8 +49,8 @@ vi.mock("@/lib/prisma", () => ({ db: mockDb }));
 import { auth } from "@/auth";
 import { logger } from "@/lib/logger";
 import { getUserContext } from "@/server/actions/user-actions";
+import { createNotification } from "@/server/notifications/create";
 import {
-    createNotification,
     getUnreadNotifications,
     markAllAsRead,
 } from "@/server/actions/notification-actions";

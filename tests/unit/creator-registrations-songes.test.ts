@@ -23,7 +23,7 @@ vi.mock("@/lib/logger", () => ({
 }));
 vi.mock("@/lib/ratelimit", () => ({ rateLimit: mockRateLimit }));
 vi.mock("@/server/actions/user-actions", () => ({ getUserContext: mockGetUserContext }));
-vi.mock("@/server/actions/notification-actions", () => ({ createNotification: mockCreateNotification }));
+vi.mock("@/server/notifications/create", () => ({ createNotification: mockCreateNotification }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/server/songes-service", () => ({ updateDiscordRunEmbed: mockUpdateEmbed }));
 vi.mock("@/server/agenda-mirror-sync", () => ({ syncSongesMirror: mockSyncMirror }));

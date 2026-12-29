@@ -12,7 +12,7 @@ import { db } from "@/lib/prisma";
 import { getUserContext } from "@/server/actions/user-actions";
 import { Prisma } from "@prisma/client";
 import { buildStandBy, canToggleStandBy, isStandByActive } from "@/lib/group-standby";
-import { createNotification } from "@/server/actions/notification-actions";
+import { createNotification } from "@/server/notifications/create";
 import { sendChannelMessage } from "@/server/discord";
 import { rateLimit } from "@/lib/ratelimit";
 import { getDisplayName } from "@/lib/display-name";
@@ -636,7 +636,7 @@ export async function transferRunLead(
             },
         });
 
-        const { createNotification } = await import("@/server/actions/notification-actions");
+        const { createNotification } = await import("@/server/notifications/create");
         await createNotification(
             targetUserId,
             "SYSTEM_INFO",

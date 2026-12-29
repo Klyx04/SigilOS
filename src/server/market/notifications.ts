@@ -26,7 +26,7 @@
 import { db } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { sendChannelMessage } from "@/server/discord";
-import { createNotification } from "@/server/actions/notification-actions";
+import { createNotification } from "@/server/notifications/create";
 import { itemImageProxyUrl } from "@/lib/market/item-image";
 import {
     buildMarketNotificationCopy,

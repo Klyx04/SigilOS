@@ -1114,7 +1114,7 @@ async function sendPollOutcomeToDiscord(
 }
 
 async function notifyPollParticipants(pollId: string, outcome: string) {
-    const { createNotification } = await import("./notification-actions");
+    const { createNotification } = await import("@/server/notifications/create");
     const poll = await (db as any).poll.findUnique({
         where: { id: pollId },
         select: { title: true, guildId: true, guild: { select: { discordGuildId: true } } }

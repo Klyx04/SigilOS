@@ -51,6 +51,8 @@ export interface HarvestJob {
 
 export interface HarvestOptiFarmPanelProps {
     jobsData: HarvestJob[];
+    /** True pendant le premier chargement paresseux de harvest-resources.json. */
+    isLoading?: boolean;
     selectedJobId: number;
     onSelectJobId: (jobId: number) => void;
     selectedResourceIds: Set<number>;
@@ -70,6 +72,7 @@ export interface HarvestOptiFarmPanelProps {
 
 export function HarvestOptiFarmPanel({
     jobsData,
+    isLoading = false,
     selectedJobId,
     onSelectJobId,
     selectedResourceIds,
@@ -229,7 +232,9 @@ export function HarvestOptiFarmPanel({
                             </span>
                         </div>
                         <p className="text-[10px] text-muted-foreground truncate">
-                            {filteredResources.length} ressource(s) disponibles
+                            {isLoading && jobsData.length === 0
+                                ? "Chargement des ressources…"
+                                : `${filteredResources.length} ressource(s) disponibles`}
                         </p>
                     </div>
                 </div>
@@ -370,7 +375,12 @@ export function HarvestOptiFarmPanel({
 
             {/* Content Body */}
             <div className="flex-1 overflow-y-auto p-3 space-y-2 divide-y divide-border/20 max-h-[420px]">
-                {filteredResources.length === 0 ? (
+                {isLoading && jobsData.length === 0 ? (
+                    <div className="p-6 flex flex-col items-center gap-2 text-center text-xs text-muted-foreground">
+                        <div className="w-5 h-5 border-2 border-primary/20 border-t-primary rounded-full animate-spin" />
+                        <span>Chargement des ressources de récolte…</span>
+                    </div>
+                ) : filteredResources.length === 0 ? (
                         otherWorldMatches.length > 0 ? (
                             <div className="space-y-2 pt-1">
                                 <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs space-y-1">

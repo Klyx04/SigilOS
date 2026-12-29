@@ -191,6 +191,7 @@ export default function InteractiveMapV2({
 
     // Harvest & Zaaps states
     const [harvestJobs, setHarvestJobs] = useState<any[]>([]);
+    const [isHarvestLoading, setIsHarvestLoading] = useState(false);
     const [zaaps, setZaaps] = useState<any[]>([]);
     const [showHarvestPanel, setShowHarvestPanel] = useState(false);
     const [showZaaps, setShowZaaps] = useState(false);
@@ -245,31 +246,56 @@ export default function InteractiveMapV2({
         }
     }, [selectedWorldId]);
 
-    // Load harvest resources and zaaps data once
+    // Zaaps (6 Ko) : chargés tôt, utilisés par le panneau de zone et le zaap le plus proche.
     useEffect(() => {
         let cancelled = false;
-        async function loadHarvestData() {
-            try {
-                const [hRes, zRes] = await Promise.all([
-                    fetch('/game-data/harvest-resources.json'),
-                    fetch('/game-data/zaaps.json')
-                ]);
-                if (cancelled) return;
-                if (hRes.ok) {
-                    const hData = await hRes.json();
-                    setHarvestJobs(hData);
-                }
-                if (zRes.ok) {
-                    const zData = await zRes.json();
-                    setZaaps(zData);
-                }
-            } catch (err) {
-                console.error("Erreur chargement harvest-resources / zaaps:", err);
-            }
-        }
-        loadHarvestData();
+        fetch('/game-data/zaaps.json')
+            .then(zRes => (zRes.ok ? zRes.json() : []))
+            .then(zData => {
+                if (!cancelled) setZaaps(zData);
+            })
+            .catch(err => {
+                console.error("Erreur chargement zaaps:", err);
+            });
         return () => { cancelled = true; };
     }, []);
+
+    // Récolte (~1,2 Mo minifié) : chargée paresseusement à la première ouverture du panneau
+    // Récolte (ou du circuit), puis mémorisée — jamais de re-fetch à chaque ouverture.
+    const harvestLoadedRef = useRef(false);
+    const harvestLoadingRef = useRef(false);
+    const harvestMountedRef = useRef(true);
+    useEffect(() => {
+        harvestMountedRef.current = true;
+        return () => { harvestMountedRef.current = false; };
+    }, []);
+
+    const loadHarvestData = useCallback(() => {
+        if (harvestLoadedRef.current || harvestLoadingRef.current) return;
+        harvestLoadingRef.current = true;
+        setIsHarvestLoading(true);
+        fetch('/game-data/harvest-resources.json')
+            .then(hRes => {
+                if (!hRes.ok) throw new Error(`harvest-resources.json: HTTP ${hRes.status}`);
+                return hRes.json();
+            })
+            .then(hData => {
+                if (!harvestMountedRef.current) return;
+                setHarvestJobs(Array.isArray(hData) ? hData : []);
+                harvestLoadedRef.current = true;
+            })
+            .catch(err => {
+                console.error("Erreur chargement harvest-resources:", err);
+            })
+            .finally(() => {
+                harvestLoadingRef.current = false;
+                if (harvestMountedRef.current) setIsHarvestLoading(false);
+            });
+    }, []);
+
+    useEffect(() => {
+        if (showHarvestPanel) loadHarvestData();
+    }, [showHarvestPanel, loadHarvestData]);
 
     const selectedHarvestResources = useMemo(() => {
         const currentJob = harvestJobs.find((j: any) => j.id === selectedHarvestJobId);
@@ -2112,7 +2138,11 @@ export default function InteractiveMapV2({
                                                     onWheel={(e) => { if (e.deltaY !== 0) e.currentTarget.scrollLeft += e.deltaY; }}
                                                     className="flex items-center gap-1 overflow-x-auto no-scrollbar flex-1 min-w-0 overscroll-x-contain touch-pan-x"
                                                 >
-                                                    {harvestJobs.map((job: any) => {
+                                                    {harvestJobs.length === 0 ? (
+                                                        <span className="text-[10px] text-white/40 italic px-1">
+                                                            {isHarvestLoading ? "Chargement des métiers…" : "Aucun métier disponible"}
+                                                        </span>
+                                                    ) : harvestJobs.map((job: any) => {
                                                         const isSelected = selectedHarvestJobId === job.id;
                                                         const jobCount = job.resources?.filter((r: any) => r.spots.some((sp: any) => (sp.worldId || 1) === (selectedWorldId || 1))).length || 0;
                                                         const iconSrc = getHarvestJobIcon(job.name);
@@ -2201,7 +2231,9 @@ export default function InteractiveMapV2({
                                                     className="flex items-center gap-1 overflow-x-auto no-scrollbar flex-1 min-w-0 py-0.5 overscroll-x-contain touch-pan-x"
                                                 >
                                                     {availableResources.length === 0 ? (
-                                                        <span className="text-[10px] text-white/30 italic px-1">Aucune ressource disponible ici</span>
+                                                        <span className="text-[10px] text-white/30 italic px-1">
+                                                            {isHarvestLoading ? "Chargement des ressources…" : "Aucune ressource disponible ici"}
+                                                        </span>
                                                     ) : (
                                                         availableResources.map((res: any) => {
                                                             const active = selectedHarvestResourceIds.has(res.id);
@@ -2266,6 +2298,7 @@ export default function InteractiveMapV2({
                                 {showHarvestPanel && (
                                     <HarvestOptiFarmPanel
                                         jobsData={harvestJobs}
+                                        isLoading={isHarvestLoading}
                                         selectedJobId={selectedHarvestJobId}
                                         onSelectJobId={setSelectedHarvestJobId}
                                         selectedResourceIds={selectedHarvestResourceIds}
